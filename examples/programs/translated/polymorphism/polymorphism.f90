@@ -63,6 +63,6 @@ contains
     recursive subroutine show_area(shape)
         integer(8), value :: shape
 
-        print '(*(g0))', ut_obj_call61726561(shape)
+        call print_line(ut_obj_call61726561(shape))
     end subroutine show_area
 end program main

@@ -298,7 +298,7 @@ modules:
     files
       shared
         examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.f90
-          sha256 6cec2cc85e60d6e4f1fe5547261bef2c45febb07416009730371746e0b9bd7ce
+          sha256 ac0287140e608388691f2a413257697fc74a8234f650f0a667ed22cfab33ab2f
   'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.gml'
     kind golden
     files

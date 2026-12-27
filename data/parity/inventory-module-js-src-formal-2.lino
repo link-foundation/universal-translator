@@ -43,6 +43,34 @@ modules:
         implementations
           javascript
             js/src/formal/dialects/fortran/declarations.js VariableDeclarator typeWords 2
+  'module:js/src/formal/dialects/fortran/guards.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/fortran/guards.js
+          sha256 0a2822817c78e23af61f7aad44e1dda328cf78967175c7dc1d7650926eef24dd
+          reexports
+      rust
+        rust/src/formal/dialects/fortran/guards.rs
+          sha256 676e02845bf15d0409de4012f425d97b5162269669a0e62064f5af49dc25c130
+          reexports
+    api
+      emit
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/guards.rs function emit 44
+      guardedaccess
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/guards.js function guardedAccess 22
+      read
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/guards.rs function read 112
+      readguard
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/guards.js function readGuard 96
   'module:js/src/formal/dialects/gml.js'
     kind module
     files

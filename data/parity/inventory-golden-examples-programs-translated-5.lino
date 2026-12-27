@@ -82,7 +82,7 @@ modules:
     files
       shared
         examples/programs/translated/palindrome-detection/palindrome-detection.f90
-          sha256 d2a2ebb6c1c9a3235f765362a1c6ba2716d429db28497fb965076640462375a8
+          sha256 314caa3ee3357c45554de9ddcd78e9e46a255caceff0438b4dd29cd915b06034
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.gml'
     kind golden
     files
@@ -562,7 +562,7 @@ modules:
     files
       shared
         examples/programs/translated/polymorphism/polymorphism.f90
-          sha256 ff6e3d5b5445d1764bbdcad86573e3daf8eed564f9e4de28b24777f778ea983d
+          sha256 eef72c20785772a606cf709bcfd8e0497ff9884c3826b46664eabf4e9e4be866
   'golden:examples/programs/translated/polymorphism/polymorphism.gml'
     kind golden
     files

@@ -15,7 +15,7 @@ contains
         integer(8) :: width
         integer(8) :: count_
         integer(8) :: index
-        integer(8) :: size
+        integer(8) :: size_
 
         width = ut_scalar_length(needle)
         if (width == 0) then
@@ -24,8 +24,8 @@ contains
         end if
         count_ = 0
         index = 0
-        size = ut_scalar_length(haystack)
-        do while (index + width <= size)
+        size_ = ut_scalar_length(haystack)
+        do while (index + width <= size_)
             if (ut_scalar_compare(ut_scalar_slice(haystack, index, index + width), needle) == 0) then
                 count_ = count_ + 1
                 index = index + width

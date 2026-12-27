@@ -724,7 +724,7 @@ modules:
     files
       shared
         examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90
-          sha256 75d88fa05635025189ede4d3d9223aebf85643662e6fcf2c3fe8240ac557cb12
+          sha256 7395e0a1560d977d6c1a2209972529da91cd7f8c546d9a7f7cf3ec7866bf923c
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml'
     kind golden
     files

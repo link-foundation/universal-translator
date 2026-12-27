@@ -43,7 +43,7 @@ contains
         values = [1, 2, 3]
         do index = 0, size(values, kind=8) - 1
             value_ = values(index + 1)
-            print '(*(g0))', ut_fn_apply(callback, value_)
+            call print_line(ut_fn_apply(callback, value_))
         end do
     end subroutine apply_to_each
 end program main
