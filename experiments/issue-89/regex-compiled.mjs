@@ -14,10 +14,15 @@ function run(command, ...args) {
 
 function compile(target) {
   const program = translate(source, 'typescript', target);
-  if (target === 'crystal') {
+  if (target === 'kova' || target === 'blood') {
+    const file = `validator.${target}`;
+    writeFileSync(join(cwd, file), program);
+    assert.equal(run(target, 'run', file), stdout, target);
+  } else if (target === 'crystal') {
     writeFileSync(join(cwd, 'main.cr'), program);
     run('crystal', 'build', 'main.cr', '-o', target);
-  } else {
+    assert.equal(run(`./${target}`), stdout, target);
+  } else if (target === 'agda') {
     writeFileSync(join(cwd, 'Main.agda'), program);
     const stdlib = process.env.AGDA_STDLIB ?? '/usr/share/agda-stdlib';
     const src = join(stdlib, 'src');
@@ -43,17 +48,26 @@ function compile(target) {
       'MAlonzo/Code/Main.hs',
       '--make'
     );
+    assert.equal(run(`./${target}`), stdout, target);
+  } else {
+    throw new Error(`Unknown compiler: ${target}`);
   }
-  assert.equal(run(`./${target}`), stdout, target);
-  console.log('ok', target);
+  console.log('ok', process.env.UT_RUST ? 'Rust' : 'JavaScript', target);
 }
 
 try {
-  for (const target of ['agda', 'crystal']) {
+  const targets = process.argv.slice(2);
+  for (const target of targets.length ? targets : ['agda', 'crystal']) {
     try {
       compile(target);
     } catch (error) {
-      console.error(target, error.message);
+      // Agda writes type errors to stdout. Keep the diagnostic without
+      // printing the complete dependency build on successful checks.
+      console.error(
+        target,
+        error.message,
+        error.stdout?.toString().slice(-4000) ?? ''
+      );
       process.exitCode = 1;
     }
   }

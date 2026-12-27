@@ -84,3 +84,8 @@ jobs:
           UT_RUST: target/debug/universal-translator
           UT_PRIORITY_GROUP: ${{ matrix.group }}
         run: bash scripts/check-priority-inputs.sh
+      - name: Execute both translators' regex validators in Kova and Blood
+        if: ${{ !cancelled() && matrix.group == 'readback' }}
+        env:
+          UT_RUST: target/debug/universal-translator
+        run: bash scripts/check-regex-toolchains.sh

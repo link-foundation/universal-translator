@@ -65,3 +65,20 @@ engine passed both forms for 139 of 139 profiles after the change.
 Readback alone cannot establish native behavior. The native checks cover
 the listed toolchains and the validator, leaving other runtimes and the
 full application unverified.
+
+## Kova and Blood
+
+The [Kova 0.3.1 compiler](https://github.com/kovalang-org/kova/releases/tag/v0.3.1)
+rejected fully qualified calls such as `std::utf8::count` and reported
+untyped literals for the loop counter and the printed result.
+[Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
+reported the same type ambiguity, first at the interpolation and then at
+the counter update. On each target the fix applies to numeric declarations
+and literal fields in any string interpolation. Both readers retain the
+numeric value and distinguish integer and real literals.
+
+Run `bun experiments/issue-89/regex-compiled.mjs kova blood` with the two
+compilers on PATH. Both compiled the JavaScript engine's translation and
+printed 1, 0, 0, 0, 0 on separate lines. The paired priority workflow
+runs `UT_RUST=target/debug/universal-translator bash scripts/check-regex-toolchains.sh`
+to check both engines independently against those five answers.
