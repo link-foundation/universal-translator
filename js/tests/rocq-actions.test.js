@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'test-anywhere';
+import { createTranslator, checkEquivalence } from '../src/index.js';
+
+const translator = createTranslator();
+for (const [file, from, expression, change] of [
+  [
+    'collections/array-growth.js',
+    'javascript',
+    'List.app values [3]',
+    'List.app values [8]',
+  ],
+  [
+    'collections/empty-array-growth.rs',
+    'rust',
+    'List.app values [3]',
+    'List.app values [8]',
+  ],
+  [
+    'library/c-command-line.c',
+    'c',
+    'HostIO.exit_status 7',
+    'HostIO.exit_status 3',
+  ],
+  [
+    'library/c-stdio-stream.c',
+    'c',
+    'HostIO.write_byte byte',
+    'HostIO.write_byte 0',
+  ],
+  ['library/cpp-stream-extraction.cpp', 'cpp', 'octet =? 32', 'octet =? 33'],
+]) {
+  it(`Rocq preserves ${file} and detects a change to ${expression}`, () => {
+    const source = readFileSync(
+      new URL(`../../examples/programs/${file}`, import.meta.url),
+      'utf8'
+    );
+    const options = { source, from, to: 'rocq' };
+    const { equivalent, translation } = checkEquivalence(translator, options);
+    expect(equivalent).toBe(true);
+    const changed = checkEquivalence(translator, {
+      ...options,
+      translation: translation.replace(expression, change),
+    });
+    expect(changed.equivalent).toBe(false);
+  });
+}
+
+it('Rocq threads the growing list through every iteration', () => {
+  const source =
+    'const values = []; for (let i = 0; i < 3; i++) { values.push(i); } console.log(values.length);';
+  const { equivalent, translation } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'rocq',
+  });
+  expect(equivalent).toBe(true);
+  expect(translation.includes('values <- for_range')).toBe(true);
+  expect(translation.includes('pure values) values')).toBe(true);
+});

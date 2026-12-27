@@ -42,6 +42,8 @@ const INPUT_PREFIX: &str = "ut_io_value_";
 fn io_spelling(kind: &str) -> Option<String> {
     match kind {
         "ProcessArguments" => return Some("HostIO.process_arguments".into()),
+        "ReadByte" => return Some("HostIO.read_byte".into()),
+        "WriteByte" => return Some("HostIO.write_byte".into()),
         "RandomBelow" => return Some("HostIO.random_below".into()),
         _ => {}
     }
@@ -79,6 +81,7 @@ fn breaks_while(tree: &Node) -> bool {
 fn eager_fields(tree: &Node) -> &[&str] {
     match tree.kind.as_str() {
         "ArrayLiteral" => &["elements"],
+        "ArrayAppend" => &["value"],
         "Assignment" | "Declaration" | "Print" | "PrintError" | "Return" => &["value"],
         "Binary" if matches!(tree.str("operator"), Some("and" | "or")) => &["left"],
         "Binary" => &["left", "right"],
@@ -464,6 +467,12 @@ fn stop_statement(p: &mut Parser, scope: &mut ActionScope) -> Parsed {
     }
     let value = p.expression()?;
     let mut value = consume_inputs(p, value, scope)?;
+    if value.is("Call") && value.str("callee") == Some("HostIO.exit_status") {
+        if !p.state::<Reading>().host_library_loaded || value.nodes("arguments").len() != 1 {
+            return Err(GrammarError::new("Invalid Rocq exit status"));
+        }
+        value = value.node_list("arguments").remove(0);
+    }
     for _ in 0..p.state::<Reading>().loop_exits.iter().flatten().count() {
         if !value.is("Call")
             || value.str("callee") != Some("HostIO.return_from_loop")
@@ -512,6 +521,16 @@ fn random_action(p: &mut Parser) -> Parsed {
     ))
 }
 
+fn byte_action(p: &mut Parser, kind: &str, call: &Node) -> Parsed {
+    if p.state::<Reading>().host_library_loaded
+        && let Some(action) = crate::meta::runtime_operations::operation(kind)
+            .and_then(|operation| operation.expression(call.node_list("arguments")))
+    {
+        return Ok(action);
+    }
+    Err(GrammarError::new("Invalid Rocq byte operation"))
+}
+
 fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     let member = p.value(4);
     let collection = ["map_", "stack_", "queue_"]
@@ -520,7 +539,12 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     let known = collection
         || matches!(
             member,
-            "result" | "and_values" | "or_values" | "process_arguments" | "random_below"
+            "result"
+                | "and_values"
+                | "or_values"
+                | "process_arguments"
+                | "random_below"
+                | "read_byte"
         )
         || crate::meta::io::OPERATIONS
             .values()
@@ -566,6 +590,9 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
                 .unwrap_or_default()
                 .replacen("HostIO.", "CommonLibrary.", 1);
         action.set("callee", callee);
+    }
+    if action.is("Call") && action.str("callee") == Some("HostIO.read_byte") {
+        action = byte_action(p, "ReadByte", &action)?;
     }
     scope.pending.push((variable.clone(), action.clone()));
     let resolved = resolve_inputs(action, &scope.inputs);
@@ -657,6 +684,17 @@ fn let_statement(p: &mut Parser) -> Parsed {
             .with("value", value));
     }
     let arguments = value.node_list("arguments");
+    if value.is("Call")
+        && value.str("callee") == Some("List.app")
+        && let [array, tail] = arguments.as_slice()
+        && array.is_name(&variable)
+        && tail.is("ArrayLiteral")
+        && let [element] = tail.nodes("elements").as_slice()
+    {
+        return Ok(Node::new("ArrayAppend")
+            .with("array", array.clone())
+            .with("value", (*element).clone()));
+    }
     if value.is("Call")
         && matches!(value.str("callee"), Some("with_item" | "real_with_item"))
         && arguments
@@ -1000,9 +1038,14 @@ impl ParserDialect for Rocq {
         }
         if p.is("HostIO")
             && p.is_at(".", 1)
-            && (p.is_at("write_file", 2) || p.is_at("write_file_bytes", 2))
+            && (p.is_at("write_file", 2)
+                || p.is_at("write_file_bytes", 2)
+                || p.is_at("write_byte", 2))
         {
-            let expression = p.expression()?;
+            let mut expression = p.expression()?;
+            if expression.str("callee") == Some("HostIO.write_byte") {
+                expression = byte_action(p, "WriteByte", &expression)?;
+            }
             p.expect(";;")?;
             return Ok(Node::new("Evaluate").with("expression", expression));
         }
@@ -1061,7 +1104,7 @@ struct Writing {
 fn host_primitive(node: &Node) -> bool {
     matches!(
         node.kind.as_str(),
-        "ProcessArguments" | "RandomBelow" | "CollectionCall"
+        "ProcessArguments" | "ReadByte" | "WriteByte" | "RandomBelow" | "CollectionCall"
     ) || crate::meta::io::OPERATIONS.contains_key(&node.kind)
 }
 
@@ -1189,7 +1232,10 @@ fn bind_expression(
         }
         if (host_primitive(&expression)
             && (!direct_write
-                || !matches!(expression.kind.as_str(), "WriteFile" | "WriteFileBytes")))
+                || !matches!(
+                    expression.kind.as_str(),
+                    "WriteFile" | "WriteFileBytes" | "WriteByte"
+                )))
             || host_call(&expression, &e.state::<Writing>().io_functions)
         {
             io_action(e, &expression)?
@@ -1224,13 +1270,21 @@ fn assigned_variables(body: &Node) -> Vec<String> {
     let mut declared: Vec<String> = Vec::new();
     let mut assigned: Vec<String> = Vec::new();
     each_statement(body, &mut |statement| {
-        let variable = statement.str("name").unwrap_or_default().to_owned();
+        let variable = if statement.is("ArrayAppend") {
+            statement.node("array").and_then(|array| array.str("name"))
+        } else {
+            statement.str("name")
+        }
+        .unwrap_or_default()
+        .to_owned();
         if statement.is("Declaration") {
             declared.push(variable);
         } else if statement.is("CountingLoop") {
             declared.push(statement.str("variable").unwrap_or_default().to_owned());
-        } else if (statement.is("Assignment") || statement.is("IndexAssignment"))
-            && !declared.contains(&variable)
+        } else if matches!(
+            statement.kind.as_str(),
+            "Assignment" | "IndexAssignment" | "ArrayAppend"
+        ) && !declared.contains(&variable)
             && !assigned.contains(&variable)
         {
             assigned.push(variable);
@@ -1813,7 +1867,10 @@ impl EmitterDialect for Rocq {
             "Evaluate" => {
                 // A value nobody reads is bound to _.
                 let expression = field(statement, "expression")?;
-                let line = if matches!(expression.kind.as_str(), "WriteFile" | "WriteFileBytes") {
+                let line = if matches!(
+                    expression.kind.as_str(),
+                    "WriteFile" | "WriteFileBytes" | "WriteByte"
+                ) {
                     format!("{} ;;", io_action(e, expression)?)
                 } else if expression.is("RocqBoundValue")
                     || expression.str("type").is_some_and(|kind| kind != "nothing")
@@ -1832,7 +1889,14 @@ impl EmitterDialect for Rocq {
                     }
                     None => "tt".to_owned(),
                 };
-                for _ in &e.state::<Writing>().loop_exits {
+                let writing = e.state::<Writing>();
+                if writing.host_io
+                    && writing.current.is_empty()
+                    && statement.node("value").is_some()
+                {
+                    value = format!("(HostIO.exit_status {value})");
+                }
+                for _ in &writing.loop_exits {
                     value = format!("(HostIO.return_from_loop {value})");
                 }
                 let more = if statement.flag("final") == Some(true) {
@@ -1868,6 +1932,23 @@ impl EmitterDialect for Rocq {
                     .unwrap_or_default();
                 let value = argument(e, field(statement, "value")?, &kind, 0.0)?;
                 e.line(&format!("let {variable} := {value} in"));
+            }
+            "ArrayAppend" => {
+                let array = field(statement, "array")?;
+                let value = field(statement, "value")?;
+                if !array.is("Name")
+                    || array.str("type") != Some("array")
+                    || value.str("type") != Some("integer")
+                {
+                    return Err(GrammarError::new(
+                        "Rocq append requires a named integer list",
+                    ));
+                }
+                let variable = array.str("name").unwrap_or_default();
+                let item = e.expression_in(value, 0.0)?;
+                e.line(&format!(
+                    "let {variable} := List.app {variable} [{item}] in"
+                ));
             }
             "IndexAssignment" => {
                 let array = statement.str("name").unwrap_or_default();

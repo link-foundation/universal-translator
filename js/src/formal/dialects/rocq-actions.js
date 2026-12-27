@@ -9,6 +9,8 @@ const ioBindings = new Map(
   ])
 );
 ioBindings.set('ProcessArguments', 'HostIO.process_arguments');
+ioBindings.set('ReadByte', 'HostIO.read_byte');
+ioBindings.set('WriteByte', 'HostIO.write_byte');
 ioBindings.set('RandomBelow', 'HostIO.random_below');
 
 const inputPrefix = 'ut_io_value_';
@@ -31,6 +33,7 @@ function containsDraw(tree) {
 // Only eager positions may inline a draw that already ran outside them.
 const eagerFields = {
   ArrayLiteral: ['elements'],
+  ArrayAppend: ['value'],
   Assignment: ['value'],
   Binary: ['left', 'right'],
   Call: ['arguments'],
@@ -151,6 +154,27 @@ export const ioParser = (Base) =>
       return this.resolveInputs(tree, scope.inputs);
     }
 
+    hostOutput() {
+      const call = this.expression();
+      if (call.callee !== 'HostIO.write_byte') {
+        return call;
+      }
+      if (!this.hostLibraryLoaded || call.arguments.length !== 1) {
+        throw new Error('Invalid Rocq byte output');
+      }
+      return runtimeOperation('WriteByte', call.arguments);
+    }
+
+    statusValue(value) {
+      if (value.callee !== 'HostIO.exit_status') {
+        return value;
+      }
+      if (!this.hostLibraryLoaded || value.arguments.length !== 1) {
+        throw new Error('Invalid Rocq exit status');
+      }
+      return value.arguments[0];
+    }
+
     randomBinding() {
       return (
         this.peek().type === 'name' &&
@@ -174,6 +198,16 @@ export const ioParser = (Base) =>
         throw new Error('Rocq bounded draws require a valid constant bound');
       }
       return draw;
+    }
+
+    byteInput(action) {
+      if (action.kind === 'Call' && action.callee === 'HostIO.read_byte') {
+        if (!this.hostLibraryLoaded || action.arguments.length) {
+          throw new Error('Invalid Rocq byte input');
+        }
+        action = runtimeOperation('ReadByte', []);
+      }
+      return action;
     }
 
     inputBinding({ inputs, pending }) {
@@ -216,6 +250,7 @@ export const ioParser = (Base) =>
         }
         action.callee = action.callee.replace('HostIO.', 'CommonLibrary.');
       }
+      action = this.byteInput(action);
       pending.push([variable, action]);
       inputs.set(variable, this.resolveInputs(action, inputs));
       this.expect(';;');
@@ -296,7 +331,9 @@ export const ioEmitter = (Base) =>
         if (
           (hostPrimitive(expression.kind) &&
             (!directWrite ||
-              !['WriteFile', 'WriteFileBytes'].includes(expression.kind))) ||
+              !['WriteFile', 'WriteFileBytes', 'WriteByte'].includes(
+                expression.kind
+              ))) ||
           (expression.kind === 'Call' &&
             this.ioFunctions.has(expression.callee))
         ) {

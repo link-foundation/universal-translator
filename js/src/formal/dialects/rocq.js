@@ -156,6 +156,37 @@ function bindLocal(statement, bindings) {
   return node('Assignment', { name, operator: '=', value });
 }
 
+function rebind(variable, value) {
+  if (
+    value.kind === 'Call' &&
+    value.callee === 'List.app' &&
+    value.arguments.length === 2
+  ) {
+    const [array, tail] = value.arguments;
+    if (
+      array.kind === 'Name' &&
+      array.name === variable &&
+      tail.kind === 'ArrayLiteral' &&
+      tail.elements.length === 1
+    ) {
+      return node('ArrayAppend', { array, value: tail.elements[0] });
+    }
+  }
+  if (
+    value.kind === 'Call' &&
+    ['with_item', 'real_with_item'].includes(value.callee) &&
+    value.arguments[0]?.name === variable
+  ) {
+    const [, index, element] = value.arguments;
+    return node('IndexAssignment', {
+      name: variable,
+      index,
+      value: element,
+    });
+  }
+  return node('Assignment', { name: variable, operator: '=', value });
+}
+
 const statementParser = (Base) =>
   class RocqStatementParser extends ioParser(controlParser(Base)) {
     // The statements of an action up to the `pure` that ends it, or up to
@@ -215,7 +246,9 @@ const statementParser = (Base) =>
         this.consumeInputs(unitArgument, scope);
         return node('LoopControl', { action: 'break' });
       }
-      let value = this.consumeInputs(this.expression(), scope);
+      let value = this.statusValue(
+        this.consumeInputs(this.expression(), scope)
+      );
       for (
         let depth = this.loopExits.filter(Boolean).length;
         depth > 0;
@@ -270,9 +303,11 @@ const statementParser = (Base) =>
       if (
         this.is('HostIO') &&
         this.is('.', 1) &&
-        (this.is('write_file', 2) || this.is('write_file_bytes', 2))
+        ['write_file', 'write_file_bytes', 'write_byte'].includes(
+          this.peek(2).value
+        )
       ) {
-        const expression = this.expression();
+        const expression = this.hostOutput();
         this.expect(';;');
         return node('Evaluate', { expression });
       }
@@ -295,19 +330,7 @@ const statementParser = (Base) =>
       if (type) {
         return node('Declaration', { name: variable, type, value });
       }
-      if (
-        value.kind === 'Call' &&
-        ['with_item', 'real_with_item'].includes(value.callee) &&
-        value.arguments[0]?.name === variable
-      ) {
-        const [, index, element] = value.arguments;
-        return node('IndexAssignment', {
-          name: variable,
-          index,
-          value: element,
-        });
-      }
-      return node('Assignment', { name: variable, operator: '=', value });
+      return rebind(variable, value);
     }
   };
 
@@ -650,11 +673,15 @@ function assignedVariables(block) {
     } else if (statement.kind === 'CountingLoop') {
       declared.add(statement.variable);
     } else if (
-      ['Assignment', 'IndexAssignment'].includes(statement.kind) &&
-      !declared.has(statement.name) &&
-      !assigned.includes(statement.name)
+      ['Assignment', 'IndexAssignment', 'ArrayAppend'].includes(statement.kind)
     ) {
-      assigned.push(statement.name);
+      const target =
+        statement.kind === 'ArrayAppend'
+          ? statement.array.name
+          : statement.name;
+      if (!declared.has(target) && !assigned.includes(target)) {
+        assigned.push(target);
+      }
     }
   });
   return assigned;
@@ -775,6 +802,19 @@ const controlEmitter = (Base) =>
   };
 
 // Statements of an action.
+function appendElement(emitter, { array, value }) {
+  if (
+    array.kind !== 'Name' ||
+    array.type !== 'array' ||
+    value.type !== 'integer'
+  ) {
+    throw new Error('Rocq append requires a named integer list');
+  }
+  return emitter.line(
+    `let ${array.name} := List.app ${array.name} [${emitter.expression(value)}] in`
+  );
+}
+
 const statementEmitter = (Base) =>
   class RocqStatementEmitter extends controlEmitter(Base) {
     constructor(syntax) {
@@ -848,6 +888,8 @@ const statementEmitter = (Base) =>
           return this.line(
             `let ${statement.name} := ${this.expression(realValue(statement.value, this.variables.get(statement.name), this.syntax))} in`
           );
+        case 'ArrayAppend':
+          return appendElement(this, statement);
         case 'IndexAssignment':
           return this.indexAssignment(statement);
         case 'If':
@@ -870,6 +912,9 @@ const statementEmitter = (Base) =>
             8
           )
         : 'tt';
+      if (this.hostIo && !this.current && statement.value) {
+        value = `(HostIO.exit_status ${value})`;
+      }
       for (let depth = this.loopExits.length; depth > 0; depth--) {
         value = `(HostIO.return_from_loop ${value})`;
       }
@@ -886,7 +931,9 @@ const statementEmitter = (Base) =>
     }
 
     evaluate(expression) {
-      if (['WriteFile', 'WriteFileBytes'].includes(expression.kind)) {
+      if (
+        ['WriteFile', 'WriteFileBytes', 'WriteByte'].includes(expression.kind)
+      ) {
         return this.line(`${this.ioAction(expression)} ;;`);
       }
       // A value nobody reads is bound to _.

@@ -3,6 +3,18 @@ let trim_cr line =
   if length > 0 && line.[length - 1] = '\r' then String.sub line 0 (length - 1)
   else line
 
+let read_byte () =
+  match input_byte stdin with
+  | value -> Some (Uint63.of_int64 (Int64.of_int value))
+  | exception End_of_file -> None
+
+let write_byte value output =
+  output_byte stdout (Int64.to_int (Uint63.to_int64 value));
+  flush stdout;
+  output
+
+let exit_status value = exit (Int64.to_int (Uint63.to_int64 value))
+
 let read_line () =
   let line = Buffer.create 128 in
   let rec read () =

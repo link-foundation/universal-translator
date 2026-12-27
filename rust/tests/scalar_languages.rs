@@ -490,3 +490,60 @@ fn agda_selection_keeps_the_input_field_and_evaluation_mode() {
             .is_err()
     );
 }
+
+#[test]
+fn rocq_round_trips_list_growth_and_host_actions() {
+    let t = Translator::new();
+    for (source, language, expression, change) in [
+        (
+            include_str!("../../examples/programs/collections/array-growth.js"),
+            "javascript",
+            "List.app values [3]",
+            "List.app values [8]",
+        ),
+        (
+            include_str!("../../examples/programs/collections/empty-array-growth.rs"),
+            "rust",
+            "List.app values [3]",
+            "List.app values [8]",
+        ),
+        (
+            include_str!("../../examples/programs/library/c-command-line.c"),
+            "c",
+            "HostIO.exit_status 7",
+            "HostIO.exit_status 3",
+        ),
+        (
+            include_str!("../../examples/programs/library/c-stdio-stream.c"),
+            "c",
+            "HostIO.write_byte byte",
+            "HostIO.write_byte 0",
+        ),
+        (
+            include_str!("../../examples/programs/library/cpp-stream-extraction.cpp"),
+            "cpp",
+            "octet =? 32",
+            "octet =? 33",
+        ),
+        (
+            "const values = []; for (let i = 0; i < 3; i++) { values.push(i); } console.log(values.length);",
+            "javascript",
+            "List.app values [i]",
+            "List.app values [2]",
+        ),
+    ] {
+        let check = |translation: Option<&str>| {
+            universal_translator::check_equivalence(
+                &t,
+                (source, language),
+                (translation, "rocq"),
+                universal_translator::Options::default(),
+            )
+            .unwrap()
+        };
+        let checked = check(None);
+        assert!(checked.equivalent);
+        let changed = checked.translation.replacen(expression, change, 1);
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}
