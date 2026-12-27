@@ -105,6 +105,20 @@ pages 469 and 1541 using local stdin. Page 22873 also ran in Elixir and
 Agda with ten pinned pairs. See the [case study](../../dev/log/issues/89/pulls/91/README.md)
 for the scope of native execution checks.
 
+Run `bun experiments/issue-89/priority-inputs.mjs elixir 245 1917` to
+translate two independent callback examples and check their behavior.
+Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
+CLI path to check both engines. The JavaScript reader passed 567 inputs
+each for Crystal, Elixir, Rattle and Zig, 566 for MATLAB and 546 each for
+Blood and Kova. These checks compare meaning and observable behavior.
+The [profile list](priority/readback-profiles.mjs) identifies unavailable
+inputs. MATLAB excludes page 7361 because its identifier is Δ. Blood and
+Kova lack six callback and fifteen filesystem inputs each. Native checks
+are separate. With Elixir installed, run
+`bun experiments/issue-89/elixir-recipes.mjs --native` for callback and
+control flow examples and `bun experiments/issue-89/elixir-runtime.mjs`
+for Unicode input, filesystem operations and numeric conversions.
+
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
 covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
 Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D, Nim, Pascal, C, Objective-C,
