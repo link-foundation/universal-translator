@@ -343,7 +343,7 @@ modules:
             countingLoops
       rust
         rust/src/formal/lifting.rs
-          sha256 772739663356f32db47b50a2c4cb92507ec9247c8ecb226f90bf0c9c35a4dbc3
+          sha256 fc280a5e7e2f61e12c02142bf66d62897ee73614d3ac7b0ca64fe7cfa1029b08
           reexports
     api
       liftprogram
