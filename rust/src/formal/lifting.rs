@@ -537,7 +537,7 @@ impl BlockLifting {
 // comparisons and slots with subsequent assignments retain their operands.
 fn branch_literals(item: &Procedure, spans: &HashMap<usize, SlotSpan>) -> HashMap<usize, bool> {
     let mut literals = HashMap::new();
-    for pair in item.code.chunks_exact(2) {
+    for pair in item.code.as_chunks::<2>().0 {
         let [Instruction::Push(value), Instruction::Store(slot)] = pair else {
             break;
         };
