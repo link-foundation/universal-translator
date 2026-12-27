@@ -217,8 +217,8 @@ export const reservedWords = Object.fromEntries(
   ])
 );
 
-// Ada and Nim names cannot end with an underscore.
-const reservedSuffixes = { ada: '_Value', nim: 'Value' };
+// Ada and Nim forbid trailing underscores. Agda interprets them as argument slots.
+const reservedSuffixes = { ada: '_Value', agda: 'Value', nim: 'Value' };
 
 // A spelled name that does not collide with a reserved word of the language.
 export function avoidReserved(spelled, language) {

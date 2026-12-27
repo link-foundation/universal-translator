@@ -318,11 +318,11 @@ pub(super) fn is_reserved(spelled: &str, language: &str) -> bool {
         })
 }
 
-/// Ada and Nim names cannot end with an underscore.
+/// Ada and Nim forbid trailing underscores. Agda interprets them as argument slots.
 fn reserved_suffix(language: &str) -> &'static str {
     match language {
         "ada" => "_Value",
-        "nim" => "Value",
+        "agda" | "nim" => "Value",
         _ => "_",
     }
 }

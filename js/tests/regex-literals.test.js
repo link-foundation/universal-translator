@@ -15,6 +15,13 @@ it('round trips a regex literal with strict end-of-input matching', () => {
   expect(translate(output, 'typescript', 'elixir')).toContain(literal);
 });
 
+it('restores a standalone regex name reserved in Agda', () => {
+  const agda = translate(declaration, 'agda');
+  expect(agda).toContain('f-patternValue : IO');
+  const readback = translate(agda, 'javascript', 'agda');
+  expect(readback).toContain('function pattern(subject)');
+});
+
 it('translates local, module-level and inline regex tests', () => {
   const header = 'function valid(value: string): boolean {';
   const body = 'return pattern.test(value);\n}';

@@ -24,8 +24,9 @@ const profiles = [
   ...machineTargetIds,
   ...naturalLanguageIds(),
 ];
+const declaration = 'const pattern = /^[A-Za-z0-9_-]+$/u;';
 const source = `function valid(value: string): boolean {
-    const pattern = /^[A-Za-z0-9_-]+$/u;
+    ${declaration}
     return pattern.test(value);
 }`;
 const inputs = ['abc_X-7', '', 'abc!', 'abc\n', 'é'];
@@ -42,6 +43,18 @@ for (const id of selected) {
     const valid = runInNewContext(`${output}\nvalid`);
     assert.deepEqual(
       inputs.map((value) => valid(value)),
+      expected
+    );
+    stage = 'emit standalone literal';
+    const standalone = translate(declaration, 'typescript', id);
+    stage = 'read standalone literal';
+    const readback = translate(standalone, id, 'javascript');
+    stage = 'execute standalone literal';
+    const pattern = runInNewContext(`${readback}\npattern`);
+    assert.deepEqual(
+      inputs.map((value) =>
+        typeof pattern === 'function' ? pattern(value) : pattern.test(value)
+      ),
       expected
     );
     console.log('ok', id);

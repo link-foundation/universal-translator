@@ -41,6 +41,15 @@ fn translates_local_module_and_inline_regex_tests() {
 }
 
 #[test]
+fn agda_restores_the_name_of_a_standalone_regex() {
+    let source = format!("const pattern = {LITERAL};");
+    let agda = translate(&source, "typescript", "agda", Mode::default()).unwrap();
+    assert!(agda.contains("f-patternValue : IO"));
+    let readback = translate(&agda, "agda", "javascript", Mode::default()).unwrap();
+    assert!(readback.contains("function pattern(subject)"), "{readback}");
+}
+
+#[test]
 fn reports_unsupported_regex_and_source_line() {
     let error = translate(
         "const n = 1;\nconst pattern = /a/g;",
