@@ -138,3 +138,6 @@ fn resolves_same_class_static_calls_independently_of_method_visibility() {
         );
     }
 }
+
+#[path = "jvm_private_calls/typed.rs"]
+mod typed;
