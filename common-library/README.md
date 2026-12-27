@@ -317,8 +317,8 @@ result. Programs should join every worker once and avoid shared mutable state.
   Its TCP commands start a Python 3 coprocess on first use. Keep
   `common_library.sh` beside the translated script.
 - The MATLAB profile runs in GNU Octave. Workers require POSIX `fork` and
-  pipes. TCP sockets use the JVM bridge. Put `common_library.m` beside the
-  script.
+  pipes. TCP sockets and file truncation use the JVM bridge. Put
+  `common_library.m` beside the script.
 - The pinned Linux OpenGML interpreter uses its Unix FFI for worker
   processes and blocking sockets. Install it with
   [install-opengml.sh](../scripts/install-opengml.sh). From the repository

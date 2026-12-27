@@ -167,6 +167,7 @@ export function supportsCharacterInput(target) {
     supportsStreams(id) ||
     [
       ...machineTargetIds,
+      'matlab',
       'r',
       'lua',
       'fortran',
@@ -257,6 +258,7 @@ export function supportsFilesystem(target) {
   return (
     supportsStreams(id) ||
     [
+      'matlab',
       'gml',
       'r',
       'lua',
@@ -525,11 +527,12 @@ const libraryBindings = {
 };
 
 function importsOperation(program, language, callee) {
-  if (language === 'bash' || language === 'matlab') {
+  if (language === 'matlab') {
+    return program.imports.includes(matlabLibrary) && isIoFunction(callee);
+  }
+  if (language === 'bash') {
     return (
-      program.imports.includes(
-        language === 'bash' ? bashLibrary : matlabLibrary
-      ) &&
+      program.imports.includes(bashLibrary) &&
       (textIoNames.includes(callee) || systemSnake.includes(callee))
     );
   }

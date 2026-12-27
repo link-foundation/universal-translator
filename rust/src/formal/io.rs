@@ -91,7 +91,8 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || super::machine_io::supports(id)
         || matches!(
             id,
-            "ada"
+            "matlab"
+                | "ada"
                 | "fortran"
                 | "r"
                 | "lua"
@@ -181,7 +182,8 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
     supports_streams(id)
         || matches!(
             id,
-            "gml"
+            "matlab"
+                | "gml"
                 | "r"
                 | "lua"
                 | "ada"
@@ -530,7 +532,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
         "javascript" | "java" | "objc" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
-        "c" | "cpp" | "perl" | "lua" | "r" | "julia" | "fortran" => {
+        "c" | "cpp" | "perl" | "lua" | "r" | "julia" | "fortran" | "matlab" => {
             callee.contains('_') && !callee.contains('.')
         }
         _ => false,
@@ -593,19 +595,18 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
-        "bash" | "matlab" => {
-            let library = if language == "bash" {
-                BASH_LIBRARY
-            } else {
-                MATLAB_LIBRARY
-            };
+        "matlab" => {
+            return is_io_function(language, callee)
+                && imports.iter().any(|line| line == MATLAB_LIBRARY);
+        }
+        "bash" => {
             return (system_function(callee)
                 || matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
                 || matches!(
                     callee,
                     "read_file" | "write_file" | "read_file_lines" | "process_arguments"
                 ))
-                && imports.iter().any(|line| line == library);
+                && imports.iter().any(|line| line == BASH_LIBRARY);
         }
         "c" => {
             return (path_operation(language, callee).is_some()

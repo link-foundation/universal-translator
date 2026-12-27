@@ -2637,6 +2637,7 @@ fn character_input_is_distinct_from_line_input() {
     assert!(terms_of(&meta).contains("character-input"));
     assert!(terms_of(&meta).contains("standard-input"));
     for target in [
+        "matlab",
         "fortran",
         "gml",
         "r",
@@ -3011,6 +3012,7 @@ appendFile("history.txt", "last");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("file-append"));
     for language in [
+        "matlab",
         "fortran",
         "gml",
         "python",
@@ -3086,6 +3088,7 @@ removeDirectory("docs");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
+        "matlab",
         "gml",
         "r",
         "lua",

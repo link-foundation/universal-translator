@@ -1,6 +1,6 @@
 // Independent Octave-compatible MATLAB scripts for the controlled recipes.
 import printers from '../../../data/runtime/real-printing.json' with { type: 'json' };
-import { operation, symbols } from './recipe-operations.mjs';
+import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { recipeTypes } from './recipe-types.mjs';
 
@@ -13,15 +13,7 @@ const comparisons = new Set([
   'less-or-equal',
   'greater-or-equal',
 ]);
-const common = new Set([
-  'process-arguments',
-  'read-line',
-  'read-file',
-  'read-file-lines',
-  'read-file-bytes',
-  'write-file',
-  'write-file-bytes',
-]);
+const common = new Set(['process-arguments', ...files]);
 const library =
   "source(fullfile(fileparts(mfilename('fullpath')), 'common_library.m'));";
 const functions = new Set(['function', 'function-without-parameters']);
@@ -72,7 +64,11 @@ function expressions(rows, imports, helpers) {
     if (/^[a-zA-Z][a-zA-Z0-9_]*$/u.test(name)) {
       return name;
     }
-    if (name.startsWith('scalar-') || name === 'random-below') {
+    if (
+      name.startsWith('scalar-') ||
+      name.endsWith('-integer-radix') ||
+      name === 'random-below'
+    ) {
       const helper = operation(name, 'matlab', helpers, '%');
       if (helper !== name) {
         return helper;

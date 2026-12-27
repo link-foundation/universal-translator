@@ -170,6 +170,7 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'matlab',
     'fortran',
     'gml',
     'r',
@@ -290,6 +291,7 @@ appendFile("history.txt", "last");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('file-append')).toBe(true);
   for (const target of [
+    'matlab',
     'fortran',
     'gml',
     'python',
@@ -353,6 +355,7 @@ removeDirectory("docs");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
+    'matlab',
     'gml',
     'r',
     'lua',

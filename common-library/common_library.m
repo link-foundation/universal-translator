@@ -19,6 +19,27 @@ function end_line()
     fprintf('\n');
 end
 
+function text = read_character()
+    lead = fread(stdin, 1, 'uint8');
+    if isempty(lead)
+        text = '';
+        return;
+    end
+    if lead < 128
+        text = char(lead);
+        return;
+    end
+    count = 1 + (lead >= 224) + (lead >= 240);
+    tail = fread(stdin, count, 'uint8')';
+    if lead < 194 || lead > 244 || numel(tail) ~= count || ...
+            any(tail < 128 | tail > 191) || ...
+            (lead == 224 && tail(1) < 160) || (lead == 237 && tail(1) > 159) || ...
+            (lead == 240 && tail(1) < 144) || (lead == 244 && tail(1) > 143)
+        error('Invalid UTF-8 input');
+    end
+    text = char([lead, tail]);
+end
+
 function text = read_line()
     % Octave's fgets treats a bare CR as a line boundary. Only LF ends
     % a line here, and a CR is removed only when immediately before LF.
@@ -59,7 +80,11 @@ function write_file_bytes(path, bytes)
     if ~isreal(bytes) || any(bytes(:) < 0 | bytes(:) > 255 | bytes(:) ~= fix(bytes(:)))
         error('Expected integer bytes from 0 to 255');
     end
-    [file, message] = fopen(path, 'wb');
+    ut_store_bytes(path, bytes, 'wb');
+end
+
+function ut_store_bytes(path, bytes, mode)
+    [file, message] = fopen(path, mode);
     if file < 0
         error('%s', message);
     end
@@ -82,6 +107,107 @@ end
 
 function write_file(path, text)
     write_file_bytes(path, uint8(text));
+end
+
+function append_file(path, text)
+    ut_store_bytes(path, uint8(text), 'ab');
+end
+
+function present = is_file(path)
+    [info, status] = stat(path);
+    present = status == 0 && S_ISREG(info.mode);
+end
+
+function present = is_directory(path)
+    [info, status] = stat(path);
+    present = status == 0 && S_ISDIR(info.mode);
+end
+
+function present = is_symlink(path)
+    [info, status] = lstat(path);
+    present = status == 0 && S_ISLNK(info.mode);
+end
+
+function names = list_directory(path)
+    [entries, status, message] = readdir(path);
+    if status ~= 0
+        error('%s', message);
+    end
+    names = sort(entries(~strcmp(entries, '.') & ~strcmp(entries, '..')));
+end
+
+function resolved = real_path(path)
+    [resolved, status, message] = canonicalize_file_name(path);
+    if status ~= 0
+        error('%s', message);
+    end
+end
+
+function count = file_size(path)
+    [info, status, message] = stat(path);
+    if status ~= 0
+        error('%s', message);
+    end
+    count = info.size;
+end
+
+function make_directory(path)
+    if is_directory(path)
+        return;
+    end
+    parent = fileparts(path);
+    if ~isempty(parent) && ~is_directory(parent)
+        error('Missing parent of %s', path);
+    end
+    [success, message] = mkdir(path);
+    if ~success
+        error('%s', message);
+    end
+end
+
+function remove_directory(path)
+    [success, message] = rmdir(path);
+    if ~success
+        error('%s', message);
+    end
+end
+
+function remove_file(path)
+    [status, message] = unlink(path);
+    if status ~= 0
+        error('%s', message);
+    end
+end
+
+function rename_path(path, destination)
+    [status, message] = rename(path, destination);
+    if status ~= 0
+        error('%s', message);
+    end
+end
+
+function changed = try_truncate_file(path, count)
+    changed = false;
+    if count < 0 || count ~= fix(count) || ~is_file(path)
+        return;
+    end
+    % Use the JVM bridge to open an existing file without creating it.
+    try
+        file = javaObject('java.io.File', path);
+        options = javaArray('java.nio.file.OpenOption', 1);
+        options(1) = javaMethod('valueOf', 'java.nio.file.StandardOpenOption', 'WRITE');
+        channel = javaMethod('open', 'java.nio.channels.FileChannel', file.toPath(), options);
+        unwind_protect
+            if count < channel.size()
+                channel.truncate(int64(count));
+                changed = true;
+            end
+        unwind_protect_cleanup
+            channel.close();
+        end_unwind_protect
+    catch
+        changed = false;
+    end
 end
 
 function lines = read_file_lines(path)
