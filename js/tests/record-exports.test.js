@@ -7,7 +7,10 @@ import { auditSource } from '../../experiments/issue-57-session/source-roundtrip
 import { translateModule } from '../../experiments/issue-32/translate-source.mjs';
 import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
-import { jvmArrayIndexProcedure } from '../src/formal/machine-reader-jvm-arrays.js';
+import {
+  jvmArrayIndexProcedure,
+  jvmArrayLengthProcedure,
+} from '../src/formal/machine-reader-jvm-arrays.js';
 
 const factory = (value) => `export function makeInfo() {
   return {
@@ -17,7 +20,7 @@ const factory = (value) => `export function makeInfo() {
 `;
 
 describe('exported record constructors through nested Links', () => {
-  it('reconstructs the complete JVM index procedure, including jump targets and bindings', async () => {
+  it('reconstructs both JVM array guards, including jump targets and bindings', async () => {
     const path = 'js/src/formal/machine-reader-jvm-arrays.js';
     const js = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
     const translator = createGrammarTranslator();
@@ -27,19 +30,33 @@ describe('exported record constructors through nested Links', () => {
     assert.equal(recovered.output, js);
     assert.equal(recovered.profile, 'record-factory-export');
     assert.equal(auditSource(path, js, translator).profile, recovered.profile);
-    const [constant, fn] = readModules(recovered.meta)[0].values;
-    assert.equal(constant.values[0].id, 'jvm-array-index');
-    const fields = fn.values[1].values;
-    assert.equal(fields[0].values[1].id, 'Name');
-    const code = fields.at(-1).values[1];
-    assert.equal(code.id, 'ArrayLiteral');
-    assert.equal(code.values.length, jvmArrayIndexProcedure().code.length);
+    const bindings = readModules(recovered.meta)[0].values;
     const mod = await import(
       `data:text/javascript;base64,${Buffer.from(recovered.output).toString('base64')}`
     );
-    const changed = mod.jvmArrayIndexProcedure();
-    changed.code[0][1] = 9;
-    assert.deepEqual(mod.jvmArrayIndexProcedure(), jvmArrayIndexProcedure());
+    // The literal record profile cannot use a helper call or a spread. Keep
+    // the two independent lower-bound checks in sync across both translations.
+    assert.deepEqual(
+      jvmArrayIndexProcedure().code.slice(0, 7),
+      jvmArrayLengthProcedure().code.slice(0, 7)
+    );
+    for (const [name, procedure] of [
+      ['jvm-array-index', jvmArrayIndexProcedure],
+      ['jvm-array-length', jvmArrayLengthProcedure],
+    ]) {
+      const fn = bindings.find(
+        (item) => item.values[0].id === `${name}-procedure`
+      );
+      const fields = fn.values[1].values;
+      assert.equal(fields[0].values[1].id, 'Name');
+      assert.equal(fields[0].values[1].values[0].id, name);
+      const code = fields.at(-1).values[1];
+      assert.equal(code.id, 'ArrayLiteral');
+      assert.equal(code.values.length, procedure().code.length);
+      const changed = mod[procedure.name]();
+      changed.code[0][1] = 9;
+      assert.deepEqual(mod[procedure.name](), procedure());
+    }
   });
 
   it('retains signed integers, booleans, empty arrays and text, including Rust syntax in text', () => {

@@ -1098,7 +1098,7 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-jvm-arrays.js
-          sha256 1a3a32cec47ae40129b9a27e0809b57bb29941b348175ab73f84ab7b2dc2c0cf
+          sha256 38dda359c318577a6c71453f4ee3946a2e8b9b6a8b787c64552590f86fbb3679
           reexports
       rust
         rust/src/formal/machine_reader_jvm_arrays.rs
@@ -1124,15 +1124,15 @@ modules:
       jvmarrayindexprocedure
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayIndexProcedure 28
+            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayIndexProcedure 3
       jvmarraylength
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-arrays.js VariableDeclarator jvmArrayLength 3
+            js/src/formal/machine-reader-jvm-arrays.js VariableDeclarator jvmArrayLength 31
       jvmarraylengthprocedure
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayLengthProcedure 17
+            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayLengthProcedure 33
       new
         implementations
           rust
