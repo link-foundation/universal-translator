@@ -11,6 +11,18 @@ const t = createTranslator();
 const source = '// π\r\nconsole.log(Math.abs(-7));\r\n';
 const from = 'javascript';
 
+it('keeps nested byte ranges when generalizing a saved concrete tree', () => {
+  const parsed = t.toMeta(source, from, { form: 'specialized' });
+  const saved = JSON.parse(JSON.stringify(parsed));
+  const restored = t.generalizeMeta(saved);
+  assert.deepEqual(restored, t.generalizeMeta(parsed));
+  const call = restored.main.statements.at(-1).expression;
+  assert.equal(call.layout.start, 7);
+  const { start, end } = call.arguments[0].arguments[0].layout;
+  assert.equal(Buffer.from(source).subarray(start, end).toString(), '-7');
+  assert.deepEqual(saved, JSON.parse(JSON.stringify(parsed)));
+});
+
 it('can edit a specialized tree and generalize it without parsing its source again', () => {
   const parsed = t.toMeta(source, from, { form: 'specialized' });
   assert.equal(parsed.kind, 'SourceProgram');

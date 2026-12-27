@@ -127,7 +127,8 @@ fn general_node(mut tree: Node) -> Node {
             let value = tree.remove("value");
             tree.remove("newline");
             tree.kind = "Evaluate".to_owned();
-            let call = library_call(callee, value, Node::new("Call"));
+            let mut call = library_call(callee, value, Node::new("Call"));
+            call.origin.clone_from(&tree.origin);
             tree.with("expression", call)
         }
         "Length" => {

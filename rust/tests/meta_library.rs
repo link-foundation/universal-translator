@@ -150,6 +150,7 @@ fn nested_ontology_calls_preserve_their_meaning_and_source() {
         .node("expression")
         .unwrap();
     assert_eq!(call.str("callee"), Some("print-line"));
+    assert_eq!(call.layout().number("start"), Some(7.0));
     assert_eq!(
         call.nodes("arguments")[0].str("callee"),
         Some("absolute-value")

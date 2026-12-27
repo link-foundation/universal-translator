@@ -121,7 +121,7 @@ function generalNode(tree) {
     const callee = tree.newline ? 'print-line' : 'print';
     return node('Evaluate', {
       ...without(tree, ['value', 'newline']),
-      expression: libraryCall(callee, [tree.value], {}),
+      expression: inheritOrigin(libraryCall(callee, [tree.value], {}), tree),
     });
   }
   if (tree.kind === 'Length') {

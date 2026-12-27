@@ -5,7 +5,10 @@ import {
   sourceOrigin,
   commentOrigins,
   inheritOrigin,
+  sourceLocator,
+  withOrigin,
 } from '../translation/source-origins.js';
+import { reconstructConcrete } from '../translation/concrete-syntax.js';
 import { sourceSyntax } from '../translation/source-syntax.js';
 
 function bounds(origin) {
@@ -155,18 +158,18 @@ function ordered(program) {
   return { ...rest, kind: 'SequenceProgram', items };
 }
 
-function copy(tree, include) {
+function copy(tree, include, locate) {
   if (!tree || typeof tree !== 'object') {
     return tree;
   }
   if (Array.isArray(tree)) {
-    return tree.map((item) => copy(item, include));
+    return tree.map((item) => copy(item, include, locate));
   }
   const result = {};
   for (const [key, value] of Object.entries(tree)) {
     if (key !== 'layout') {
       Object.defineProperty(result, key, {
-        value: copy(value, include),
+        value: copy(value, include, locate),
         enumerable: true,
         writable: true,
         configurable: true,
@@ -179,7 +182,12 @@ function copy(tree, include) {
       result.layout = layout;
     }
   }
-  return inheritOrigin(result, tree);
+  inheritOrigin(result, tree);
+  if (locate && !sourceOrigin(result) && tree.layout?.kind === 'Layout') {
+    const { start, end } = tree.layout;
+    withOrigin(result, locate(start, end));
+  }
+  return result;
 }
 
 // Both views use the same CST. The sequence owns each source item
@@ -220,9 +228,18 @@ export function materializeMeta(
 
 export function dictionaryMeta(meta) {
   if (meta.kind !== 'SequenceProgram') {
-    return Object.prototype.propertyIsEnumerable.call(meta, 'layout')
-      ? copy(meta, false)
-      : meta;
+    if (!Object.prototype.propertyIsEnumerable.call(meta, 'layout')) {
+      return meta;
+    }
+    // JSON retains the byte ranges but loses the parser's weak origin map.
+    // Recover positions on the copy. Edits to the saved nodes take priority
+    // over the original text, which is never parsed a second time.
+    const syntax = meta.layout?.syntax;
+    const locate =
+      meta.kind === 'SourceProgram' && syntax?.unit === 'utf8'
+        ? sourceLocator(reconstructConcrete(syntax), 'utf8')
+        : undefined;
+    return copy(meta, false, locate);
   }
   const { items, ...rest } = copy(meta, false);
   const program = {
