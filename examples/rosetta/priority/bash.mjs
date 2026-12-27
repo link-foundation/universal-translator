@@ -47,12 +47,12 @@ function libraryOperations(helpers, emit, argument, type, word) {
       emit(libraryCommand(key, [a.includeProgram]));
       return '("${REPLY_BYTES[@]}")';
     }
-    if (
-      ['read-file', 'read-file-lines', 'read-file-bytes', 'read-line'].includes(
-        key
-      )
-    ) {
-      emit(libraryCommand(key, key === 'read-line' ? [] : [a.path]));
+    if (key === 'read-character' || key === 'read-line') {
+      emit(libraryCommand(key, []));
+      return '"$REPLY"';
+    }
+    if (['read-file', 'read-file-lines', 'read-file-bytes'].includes(key)) {
+      emit(libraryCommand(key, [a.path]));
       return type(term) === 'String' ? '"$REPLY"' : '("${REPLY_BYTES[@]}")';
     }
   }
@@ -231,6 +231,7 @@ function expressions(rows, emit, helpers, local) {
         return type(term) === 'String'
           ? lift(command(a))
           : `$(( ${numeric(term)} ))`;
+      case 'read-character':
       case 'read-line':
         return lift(io.libraryCommand(key, []));
       case 'format-text':

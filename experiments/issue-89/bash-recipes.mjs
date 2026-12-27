@@ -16,6 +16,7 @@ const text = 'Δ\0🌱\r\n\n';
 const cases = new Map([
   [403, { args, stdout: args.map((arg) => `${arg}\n`).join('') }],
   [439, { input: '17\r\n5\n', stdout: '22\n0\n' }],
+  [9350, { input: 'Δ🌱\0\r\n', stdout: 'Δ\n🌱\n\0\n\r\n\n\n' }],
   [
     722,
     {

@@ -153,3 +153,22 @@ The independent constructor consumes the same audited Python recipes and records
 The first compilation and behavior sweep accepted 303 of 400 generated inputs. On page 889 an eager logical operator could read outside the array. The recipe now checks the left operand before evaluating the subscript. Page 2337 passed a literal array to a procedure that writes through the parameter. The constructor now supplies writable storage. Page 13823 could hang by starting a second output operation while evaluating the first. Calls are evaluated before printing. These are constraints on the independent programs. Their success does not establish general equivalence of the production writer on every input.
 
 Run `node experiments/issue-89/fortran-inputs.mjs` to compile with Fortran 2018, bounds checking and overflow traps, execute the pinned fixtures, and check the Fortran reader, translated JavaScript and resulting files. All 400 derived cases passed. The standalone input passed separately. The harness only rewrites the manifest with `--write` after a complete successful run.
+
+## Bash input boundaries
+
+The Bash library previously provided only a line reader. A read with a NUL
+delimiter and a one-character limit now consumes one Unicode scalar. An empty
+successful read represents NUL and an unsuccessful read represents EOF. CR
+and LF remain distinct for character reads. The mixed test crosses a 4096-byte
+buffer boundary with a supplementary character.
+
+Page 4426 also exposed an integer passed to the scalar comparator in
+translated JavaScript. Bash expands the number as decimal text. A sole
+expansion in a text operand now reads back as an interpolation in both
+engines. The input tests cover 955, 4426, 6833, 8013, 9350 and 12142.
+
+```sh
+bun --smol experiments/issue-57-session/character-input.mjs - bash
+bun --smol experiments/issue-89/bash-recipes.mjs
+bun --smol test js/tests/bash-real.test.js js/tests/standard-input.test.js -t Bash
+```

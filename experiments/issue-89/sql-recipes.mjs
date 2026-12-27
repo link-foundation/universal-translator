@@ -31,7 +31,13 @@ let count = 0;
 for await (const record of createInterface({ input })) {
   const { pageid, rows } = JSON.parse(record);
   if (!pages.delete(pageid)) {
-    assert.throws(() => sqlSource(rows), /Unsupported SQL/u, String(pageid));
+    // Some scripts render before the reader can prove the loop bounds.
+    // Fail on unexpected parser errors or newly accepted, unreviewed pages.
+    assert.throws(
+      () => checkedTranslation(engine, sqlSource(rows), 'sql', 'javascript'),
+      /Unsupported SQL recipe:|Unsupported recursive SQLite query:/u,
+      String(pageid)
+    );
     continue;
   }
   const before = JSON.stringify(rows);
@@ -68,6 +74,13 @@ for await (const record of createInterface({ input })) {
   }
   if (pageid === 9920) {
     assert.match(sql, /zeroblob\(171 - 1\)/u);
+    assert.match(sql, /json_set\(/u);
+  }
+  if (pageid === 14103) {
+    assert.match(sql, /printf\('%s%s'/u);
+  }
+  if ([12579, 20632].includes(pageid)) {
+    assert.ok(sql.match(/json_extract\(/gu).length > 14);
     assert.match(sql, /json_set\(/u);
   }
   if (pageid === 11503) {

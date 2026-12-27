@@ -1,5 +1,7 @@
+import { scalarComparison, scalarTables } from './recipe-sql-operations.mjs';
 // SQLite scripts from the controlled recipe tree. Each recursive row performs
 // one test, write or output. Calls are specialized at their binding sites.
+import { largeArray } from './recipe-sql-arrays.mjs';
 import { symbols } from './recipe-operations.mjs';
 import { vectorProjection } from './recipe-sql-projection.mjs';
 import { recipeTree } from './recipe-range.mjs';
@@ -14,6 +16,12 @@ const operators = {
 };
 function unsupported(kind) {
   throw new Error(`Unsupported SQL recipe: ${kind}`);
+}
+function scalarTerm(value) {
+  if (typeof value !== 'string') {
+    unsupported('non-scalar operand');
+  }
+  return value;
 }
 function quote(value) {
   if (value.includes('\0')) {
@@ -30,10 +38,7 @@ function numeric(value) {
 
 function modifiesTable(items, key) {
   return items.some(
-    (row) =>
-      row.kind === 'set-element' ||
-      row.name?.[1] === key ||
-      modifiesTable(row.body, key)
+    (row) => row.name?.[1] === key || modifiesTable(row.body, key)
   );
 }
 
@@ -122,26 +127,6 @@ function filledArray(length, fill) {
   return `printf('[%s%d]', replace(hex(zeroblob(${length} - 1)), '00', printf('%d,', ${fill})), ${fill})`;
 }
 
-function scalarLiterals(body) {
-  const literals = new Set();
-  let reads = false;
-  function visit(node) {
-    if (!node || typeof node !== 'object') {
-      return;
-    }
-    if (node.callee?.[1] === 'scalar-at') {
-      reads = true;
-      const [kind, text] = node.arguments[1][0];
-      if (kind === 'text') {
-        literals.add(text);
-      }
-    }
-    Object.values(node).forEach(visit);
-  }
-  visit(body);
-  return reads ? literals : undefined;
-}
-
 const codePoints = (text) => Array.from(text, (c) => c.codePointAt(0));
 
 class Flow {
@@ -196,16 +181,22 @@ class Flow {
       return this.vector(kind, a, sub);
     }
     if (kind === 'add' && a.right[0] === 'text') {
-      if (
-        a.left[0] === 'name' &&
-        String(scope.get(a.left[1])).startsWith('(SELECT')
-      ) {
-        return this.join(a, sub);
+      return this.join(a, sub);
+    }
+    if (this.scalars) {
+      const comparison = scalarComparison(
+        this.scalars,
+        scope,
+        a,
+        operators[kind],
+        sub
+      );
+      if (comparison) {
+        return comparison;
       }
-      unsupported('text addition');
     }
     if (Object.hasOwn(operators, kind) && kind !== 'divide') {
-      return `(${sub(a.left)} ${operators[kind]} ${sub(a.right)})`;
+      return `(${scalarTerm(sub(a.left))} ${operators[kind]} ${scalarTerm(sub(a.right))})`;
     }
     return this.atom(kind, a, sub, scope);
   }
@@ -275,19 +266,25 @@ class Flow {
     return fn;
   }
 
-  packedCalls(body) {
+  packedCalls(body, numericBatch = false) {
     const fn = this.batchFunction(body);
     if (!fn) {
       return false;
     }
     const params = fn.parameters[1];
     const projection = vectorProjection(fn.body);
-    const literals = projection ? new Set() : scalarLiterals(fn.body);
+    const scalars =
+      projection || numericBatch ? undefined : scalarTables(this, fn.body);
+    const literals = scalars ? scalars.literals : new Set();
     if (
       !literals ||
-      (!projection &&
+      (scalars &&
         !body.every(({ value }) =>
-          value[1].arguments[1].every(([type]) => type === 'text')
+          value[1].arguments[1].every(
+            ([type], i) =>
+              ['number', 'text'].includes(type) &&
+              type === body[0].value[1].arguments[1][i][0]
+          )
         ))
     ) {
       return false;
@@ -297,7 +294,7 @@ class Flow {
         name,
         this.packedInput(
           body.map(({ value }) => value[1].arguments[1][i]),
-          !projection
+          Boolean(scalars)
         ),
       ])
     );
@@ -306,14 +303,15 @@ class Flow {
     for (const text of literals) {
       this.tables.set(text, this.column(codePoints(text)));
     }
+    scalars?.prepare();
     const constants = this.batchTables(items, projection, inputs);
     const statements = items.filter((item) => !constants.has(item.name?.[1]));
-    this.inputLoop(body.length, (select) => {
+    this.inputLoop(body.length, (select, index) => {
       const scope = new Map(constants);
       for (const [param, input] of inputs) {
-        scope.set(param, input.read(select));
+        scope.set(param, input.read(select, index));
       }
-      const result = this.block(statements, scope);
+      const result = this.block(loopResult(statements), scope);
       if (!projection) {
         return result;
       }
@@ -326,7 +324,10 @@ class Flow {
   }
 
   column(values) {
-    if (!values.length || values.length > 64) {
+    if (values.length > 64) {
+      return largeArray(this, values, filledArray);
+    }
+    if (!values.length) {
       unsupported('packed input size');
     }
     return this.bind(`json_array(${values.join(', ')})`);
@@ -356,7 +357,22 @@ class Flow {
       values.push(...entries);
     }
     if (!text) {
-      values.push(...Array(Math.max(1, ...lengths)).fill(0));
+      values.push(
+        ...Array(
+          Math.min(Math.max(1, ...lengths), Math.max(0, 1024 - values.length))
+        ).fill(0)
+      );
+    }
+    if (text && lengths.every((n) => n === lengths[0])) {
+      const array = this.column(values);
+      return {
+        lengths,
+        read: (_select, index) => ({
+          array,
+          offset: `(1 + (${index} * ${lengths[0]}))`,
+          length: String(lengths[0]),
+        }),
+      };
     }
     const array = this.column(values),
       starts = this.column(offsets),
@@ -508,10 +524,10 @@ class Flow {
       lengths.push(entries.length);
       elements.push(...entries);
     }
-    if (!elements.length || elements.length > 64) {
+    if (!elements.length) {
       return false;
     }
-    const column = (values) => this.bind(`json_array(${values.join(', ')})`);
+    const column = (values) => this.column(values);
     const array = column(elements),
       starts = column(offsets),
       sizes = column(lengths);
@@ -535,12 +551,34 @@ class Flow {
     const branch = this.emit({ test: `(${index} < ${count})` });
     const select = (key) =>
       this.bind(`json_extract(${key}, printf('$[%d]', ${index}))`);
-    const output = run(select);
+    const output = run(select, index);
     if (output !== undefined) {
       this.emit({ output });
     }
     this.emit({ key: index, value: `(${index} + 1)`, next: start });
     branch.next = this.steps.length;
+  }
+
+  inlineCalls(body) {
+    try {
+      this.block(body, new Map());
+    } catch (error) {
+      // Many distinct calls can exhaust the column budget when
+      // inlined. Pack the inputs and reuse one workspace across calls.
+      if (
+        !/Unsupported SQL recipe: (column|transition) count/u.test(
+          error.message
+        )
+      ) {
+        throw error;
+      }
+      const batch = new Flow(this.functions);
+      if (!batch.packedCalls(body, true)) {
+        throw error;
+      }
+      return render(batch.steps, batch.columns, batch.textTables);
+    }
+    return render(this.steps, this.columns, this.textTables);
   }
 
   query(body) {
@@ -586,7 +624,7 @@ class Flow {
       this.emit({ key, value: `(${key} + 1)`, next: start });
       branch.next = this.steps.length;
     } else {
-      this.block(body, new Map());
+      return this.inlineCalls(body);
     }
     return render(this.steps, this.columns, this.textTables);
   }
@@ -635,7 +673,11 @@ class Flow {
         const key = this.tables.get(array[1]) ?? unsupported('scalar literal');
         return `json_extract(${key}, printf('$[%d]', ${sub(index)}))`;
       }
-      return this.vector('element', { array, index }, sub);
+      const source = sub(array);
+      if (!source?.array) {
+        unsupported('scalar source');
+      }
+      return this.element(source, sub(index));
     }
   }
   invoke(a, sub) {
@@ -670,27 +712,6 @@ class Flow {
     return result;
   }
 
-  // The SQL reader limits array literals to 64 elements. Copy chunks
-  // into one mutable array before the first operation on the data.
-  // Limit the copy to three chunks to leave room for the algorithm's
-  // columns and transitions in the bounded SQL reader.
-  largeArray(values) {
-    const key = this.bind(filledArray(values.length, 0));
-    for (let i = 0; i < values.length; i += 64) {
-      const chunk = values.slice(i, i + 64);
-      const input = this.bind(`json_array(${chunk.join(', ')})`);
-      const cursor = this.bind('0');
-      const start = this.steps.length;
-      const branch = this.emit({ test: `(${cursor} < ${chunk.length})` });
-      this.emit({
-        key,
-        value: `json_set(${key}, printf('$[%d]', (${cursor} + ${i})), json_extract(${input}, printf('$[%d]', ${cursor})))`,
-      });
-      this.emit({ key: cursor, value: `(${cursor} + 1)`, next: start });
-      branch.next = this.steps.length;
-    }
-    return key;
-  }
   element(source, index) {
     const offset = source.offset ? `(${source.offset} + ${index})` : index;
     return `json_extract(${source.array ?? source}, printf('$[%d]', ${offset}))`;
@@ -698,19 +719,15 @@ class Flow {
 
   vectorLength(source) {
     if (source.array) {
-      return source.length ?? unsupported('array length');
+      return source.length ?? `json_array_length(${source.array})`;
     }
     return `json_array_length(${source})`;
   }
   vector(kind, a, sub) {
     if (kind === 'array') {
-      const values = a.elements[1].map(sub);
-      if (
-        values.length > 64 &&
-        values.length <= 192 &&
-        values.every((v) => /^-?\d+$/u.test(v))
-      ) {
-        return this.largeArray(values);
+      const values = a.elements[1].map(sub).map(scalarTerm);
+      if (values.length > 64 && values.every((v) => /^-?\d+$/u.test(v))) {
+        return largeArray(this, values, filledArray);
       }
       if (values.length > 64) {
         unsupported('large array');
@@ -749,7 +766,7 @@ class Flow {
         flatten(term[1].left);
         flatten(term[1].right);
       } else {
-        parts.push(sub(term));
+        parts.push(scalarTerm(sub(term)));
       }
     }
     flatten(['join', a]);
@@ -810,25 +827,37 @@ class Flow {
     branch.next = this.steps.length;
     return { array: key, length };
   }
+  declare(item, scope, term) {
+    const { name, value } = item;
+    if (this.helperArrays?.has(item)) {
+      const { array, values } = this.helperArrays.get(item);
+      values.forEach((n, i) => this.arrayWrite(array, String(i), n));
+      scope.set(name[1], array);
+      return;
+    }
+    if (this.tables?.has(item)) {
+      scope.set(name[1], this.resetArray(item, term));
+      return;
+    }
+    const initial = term(value);
+    scope.set(
+      name[1],
+      initial.startsWith?.('(SELECT')
+        ? initial
+        : (initial.array ??
+            (initial.startsWith("'") && name[0] === 'literal-name'
+              ? this.textBinding(initial)
+              : this.bind(initial)))
+    );
+    if (this.scalars && value[1]?.callee?.[1] === 'scalar-at') {
+      this.scalars.add(scope.get(name[1]));
+    }
+  }
+
   write(item, scope, term) {
     const { kind, name, value } = item;
     if (kind === 'declare') {
-      if (this.tables?.has(item)) {
-        scope.set(name[1], this.resetArray(item, term));
-        return;
-      }
-      const initial = term(value);
-      scope.set(
-        name[1],
-        initial.startsWith?.('(SELECT')
-          ? initial
-          : (initial.array ??
-              (initial.startsWith("'")
-                ? name[0] === 'literal-name'
-                  ? this.textBinding(initial)
-                  : initial
-                : this.bind(initial)))
-      );
+      this.declare(item, scope, term);
     } else if (kind === 'assign') {
       const key = term(name);
       if (key.startsWith?.('(SELECT')) {
@@ -839,7 +868,7 @@ class Flow {
         scope.set(name[1], next);
         return;
       }
-      if (!key.startsWith('v_')) {
+      if (!scalarTerm(key).startsWith('v_')) {
         unsupported('text assignment');
       }
       this.emit({ key, value: term(value) });
@@ -855,7 +884,11 @@ class Flow {
     const breaks = loop ? [] : exits;
     let counter, test;
     if (kind === 'for') {
-      if (item.last?.[0] !== 'subtract' || term(item.last[1].right) !== '1') {
+      if (
+        item.step ||
+        item.last?.[0] !== 'subtract' ||
+        term(item.last[1].right) !== '1'
+      ) {
         unsupported('range');
       }
       counter = this.bind(term(item.start));
@@ -957,6 +990,13 @@ class Flow {
   }
 }
 function render(steps, columns, textTables) {
+  for (const row of steps) {
+    for (const field of ['key', 'test', 'value', 'output']) {
+      if (field in row) {
+        scalarTerm(row[field]);
+      }
+    }
+  }
   if (!steps.some((row) => row.output)) {
     unsupported('no output');
   }
