@@ -130,8 +130,41 @@ function signatures(program, inferred) {
   };
 }
 
+function invoke(ctx, a, value, bind) {
+  const { helpers, actions, returns } = ctx;
+  const args = (a.arguments?.[1] ?? []).map(value).join(' ') || 'tt';
+  if (a.target) {
+    return `(${value(a.target)} ${args})`;
+  }
+  const key = a.callee[1];
+  if (key === 'random-below') {
+    return bind(`HostIO.random_below ${args}`);
+  }
+  if (Object.hasOwn(scalars, key)) {
+    const fn = `ut_${key.replaceAll('-', '_')}`;
+    const body = runtime.rocq[scalars[key]].replaceAll('@NAME@', fn);
+    helpers.set(
+      fn,
+      `(* Universal Translator Unicode scalar operation: ${fn} *)\n${body}`
+    );
+    return `(${fn} ${args})`;
+  }
+  if (key.endsWith('-radix')) {
+    throw new Error('Unsupported Rocq radix helper');
+  }
+  const structural = ctx.structural.has(key)
+    ? ctx.structural.has(ctx.current)
+      ? 'ut_struct '
+      : 'ut_struct_zero '
+    : '';
+  const call = `(${id(a.callee)} ${structural}${args})`;
+  return actions.has(key) && returns(a.callee)
+    ? bind(`HostIO.result ${call}`)
+    : call;
+}
+
 function expressions(ctx) {
-  const { type, nameOf, helpers, actions, returns } = ctx;
+  const { type, nameOf } = ctx;
   function listOperation(array, op) {
     const t = type(array);
     if (t === 'double[]') {
@@ -151,37 +184,6 @@ function expressions(ctx) {
     const tmp = `ut_io_value_${ctx.serial++}`;
     ctx.pending.push(`${tmp} <- ${action} ;;`);
     return tmp;
-  }
-  function invoke(a) {
-    const args = (a.arguments?.[1] ?? []).map(value).join(' ') || 'tt';
-    if (a.target) {
-      return `(${value(a.target)} ${args})`;
-    }
-    const key = a.callee[1];
-    if (key === 'random-below') {
-      return bind(`HostIO.random_below ${args}`);
-    }
-    if (Object.hasOwn(scalars, key)) {
-      const fn = `ut_${key.replaceAll('-', '_')}`;
-      const body = runtime.rocq[scalars[key]].replaceAll('@NAME@', fn);
-      helpers.set(
-        fn,
-        `(* Universal Translator Unicode scalar operation: ${fn} *)\n${body}`
-      );
-      return `(${fn} ${args})`;
-    }
-    if (key.endsWith('-radix')) {
-      throw new Error('Unsupported Rocq radix helper');
-    }
-    const structural = ctx.structural.has(key)
-      ? ctx.structural.has(ctx.current)
-        ? 'ut_struct '
-        : 'ut_struct_zero '
-      : '';
-    const call = `(${id(a.callee)} ${structural}${args})`;
-    return actions.has(key) && returns(a.callee)
-      ? bind(`HostIO.result ${call}`)
-      : call;
   }
   function number(literal) {
     if (!/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/u.test(literal)) {
@@ -207,6 +209,9 @@ function expressions(ctx) {
       const lhs = [...ctx.pending.splice(start), `pure ${l}`].join(' ');
       return bind(`HostIO.${key}_values (${lhs}) (${rhs})`);
     }
+    return operator(key, left, right, l, r);
+  }
+  function operator(key, left, right, l, r) {
     const t = type(left);
     if (key === 'divide' || t === 'double' || type(right) === 'double') {
       ctx.real = true;
@@ -236,11 +241,6 @@ function expressions(ctx) {
     ) {
       return binary(key, a);
     }
-    if (Object.hasOwn(inputs, key)) {
-      return bind(
-        `${hostName(key)} ${inputs[key].map((field) => value(a[field])).join(' ') || 'tt'}`
-      );
-    }
     switch (key) {
       case 'name':
         return nameOf(term);
@@ -260,6 +260,18 @@ function expressions(ctx) {
         return `(negb ${value(a.operand)})`;
       case 'negate':
         return `(${type(term) === 'double' ? 'PrimFloat.opp' : '-'} ${value(a.operand)})`;
+      default:
+        return compound(term);
+    }
+  }
+  function compound(term) {
+    const [key, a] = term;
+    if (Object.hasOwn(inputs, key)) {
+      return bind(
+        `${hostName(key)} ${inputs[key].map((field) => value(a[field])).join(' ') || 'tt'}`
+      );
+    }
+    switch (key) {
       case 'array':
         return `[${a.elements[1].map(value).join('; ')}]`;
       case 'new-array':
@@ -276,11 +288,17 @@ function expressions(ctx) {
         return `(${listOperation(a.array, 'size')} ${value(a.array)})`;
       case 'element':
         return `(${listOperation(a.array, 'item')} ${value(a.array)} ${value(a.index)})`;
+      default:
+        return callable(key, a);
+    }
+  }
+  function callable(key, a) {
+    switch (key) {
       case 'call':
       case 'call-without-arguments':
       case 'invoke':
       case 'invoke-without-arguments':
-        return invoke(a);
+        return invoke(ctx, a, value, bind);
       case 'function-reference':
         return id(a.name);
       case 'lambda':
@@ -424,6 +442,62 @@ function actions(ctx) {
   return block;
 }
 
+function functionHeader(ctx, fn, recursive, first) {
+  const { spelling } = ctx;
+  const name = id(fn.name);
+  const params = fn.parameters[1];
+
+  const witness =
+    recursive && params.length && ctx.type(params[0]) === 'double';
+  if (witness) {
+    ctx.structural.add(name);
+  }
+  const args =
+    params.map((p) => `(${id(p)} : ${spelling(p)})`).join(' ') ||
+    '(no_arguments : unit)';
+  const result = ctx.returns(fn.name) && spelling(fn.name);
+  const signature = !result
+    ? 'Action unit unit := ('
+    : ctx.actions.has(name)
+      ? `Action (${result}) (${result}) := (`
+      : `${result} := value (`;
+  const keyword = !recursive
+    ? 'Definition'
+    : first
+      ? '#[bypass_check(guard)]\nFixpoint'
+      : 'with';
+  const structural = recursive
+    ? ` {struct ${witness ? 'ut_struct' : params.length ? id(params[0]) : 'no_arguments'}}`
+    : '';
+  return {
+    header: `${keyword} ${name} ${witness ? '(ut_struct : nat) ' : ''}${args}${structural} : ${signature}`,
+    result,
+  };
+}
+
+function functionDefinitions(ctx, block) {
+  const definitions = [];
+  const { functions, info } = ctx;
+  let last = -1;
+  for (const [i, fn] of functions.entries()) {
+    const name = id(fn.name);
+    const calls = info.get(name).calls;
+    const first = i > last;
+    last = Math.max(
+      last,
+      functions.findLastIndex((f) => calls.has(id(f.name)))
+    );
+    const recursive = last >= i;
+    ctx.current = name;
+    const { header, result } = functionHeader(ctx, fn, recursive, first);
+    definitions.push(
+      `${header}\n${block(fn.body, 1, result ? 'stop default' : 'pure tt')})${i < last ? '' : '.'}`
+    );
+  }
+  ctx.current = undefined;
+  return definitions;
+}
+
 export function rocqSource(rows) {
   for (const [, kind, a] of rows) {
     if (
@@ -456,47 +530,7 @@ export function rocqSource(rows) {
     ...signatures(tree, inferred),
   };
   const block = actions(ctx);
-  const definitions = [];
-  const { functions, info, spelling } = ctx;
-  let last = -1;
-  for (const [i, fn] of functions.entries()) {
-    const name = id(fn.name);
-    const calls = info.get(name).calls;
-    const first = i > last;
-    last = Math.max(
-      last,
-      functions.findLastIndex((f) => calls.has(id(f.name)))
-    );
-    const recursive = last >= i;
-    const params = fn.parameters[1];
-    ctx.current = name;
-    const witness =
-      recursive && params.length && ctx.type(params[0]) === 'double';
-    if (witness) {
-      ctx.structural.add(name);
-    }
-    const args =
-      params.map((p) => `(${id(p)} : ${spelling(p)})`).join(' ') ||
-      '(no_arguments : unit)';
-    const result = ctx.returns(fn.name) && spelling(fn.name);
-    const signature = !result
-      ? 'Action unit unit := ('
-      : ctx.actions.has(name)
-        ? `Action (${result}) (${result}) := (`
-        : `${result} := value (`;
-    const keyword = !recursive
-      ? 'Definition'
-      : first
-        ? '#[bypass_check(guard)]\nFixpoint'
-        : 'with';
-    const structural = recursive
-      ? ` {struct ${witness ? 'ut_struct' : params.length ? id(params[0]) : 'no_arguments'}}`
-      : '';
-    definitions.push(
-      `${keyword} ${name} ${witness ? '(ut_struct : nat) ' : ''}${args}${structural} : ${signature}\n${block(fn.body, 1, result ? 'stop default' : 'pure tt')})${i < last ? '' : '.'}`
-    );
-  }
-  ctx.current = undefined;
+  const definitions = functionDefinitions(ctx, block);
   const main = block(
     tree.filter((a) => !isFunction(a)),
     1,
