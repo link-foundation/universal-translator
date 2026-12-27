@@ -510,11 +510,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 9d294dd733e5ea972f6b10d184d6af759b5a6cd3226e0d0eba751f762e15e100
+          sha256 73eff8b38cd9e1e15e0c3effc59af28e484753c83a7f201fd091aa3a800e8d5c
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 ae78b963a89e3863a5b70e3f88de0c9c851e57d762225d9fb32b6b9ba6318f32
+          sha256 a01b7a64d3b752a1ae65ed170cd30ea28c9604f2b610c448391498fe38ff1cce
           reexports
     api
       binary
@@ -532,15 +532,15 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 203
+            js/src/meta/sql-values.js function isSqlOutput 204
       issqlselection
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlSelection 75
+            js/src/meta/sql-values.js function isSqlSelection 76
       issqltext
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlText 87
+            js/src/meta/sql-values.js function isSqlText 88
       loweroutput
         implementations
           rust
@@ -548,7 +548,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 286
+            js/src/meta/sql-values.js function lowerSqlOutput 287
       printedboolean
         implementations
           rust
@@ -568,31 +568,31 @@ modules:
       sqlbinaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 12
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 13
       sqlitewritesunescaped
         implementations
           javascript
-            js/src/meta/sql-values.js function sqliteWritesUnescaped 40
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 41
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 195
+            js/src/meta/sql-values.js function sqlPrintedBoolean 196
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 144
+            js/src/meta/sql-values.js function sqlPrintedInteger 145
       sqlprintedlength
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLength 95
+            js/src/meta/sql-values.js function sqlPrintedLength 96
       sqlprintedliteral
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLiteral 53
+            js/src/meta/sql-values.js function sqlPrintedLiteral 54
       sqlunaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 30
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 31
       textvalue
         implementations
           rust
@@ -671,6 +671,26 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 336
+  'module:js/src/meta/sqlite-continuations.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-continuations.js
+          sha256 5eb8cfeabcdb2d62f8444179106d2da6b4be523e57c54cc7bb0ad37f2e544912
+          reexports
+      rust
+        rust/src/meta/sqlite_continuations.rs
+          sha256 b7cd4a83bf30d04a3526da9ebd10cdc92ecfcc55274d125d1fd0ee7207b7d563
+          reexports
+    api
+      specialize
+        implementations
+          rust
+            rust/src/meta/sqlite_continuations.rs function specialize 189
+      specializecontinuations
+        implementations
+          javascript
+            js/src/meta/sqlite-continuations.js function specializeContinuations 165
   'module:js/src/meta/sqlite-draw-loop.js'
     kind module
     files
@@ -1136,11 +1156,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 dadd578b46fd5be294312ca20164dc789fec8dc7619f644a93c9e275b83f584e
+          sha256 03937b7f72defa16e18d3fcb1809acafc1604de5ecad8b9ebec9a002f15509cd
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 107057cdc482901d115060190b9a85123879b7c6a744cc5f0d5960a1349f9b71
+          sha256 b2649013f4bd2a99a1b17f2998175e80d25494d05962e852a80b4763d994c887
           reexports
     api
       specialize
