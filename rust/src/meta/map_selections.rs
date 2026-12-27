@@ -59,8 +59,38 @@ fn map_input(expression: &Node, id: &str, reserved: &str) -> bool {
             .any(|word| word == input || word == variable)
 }
 
+// The host opens one cursor on the temporary view of a rowid table.
+pub(crate) fn deferred_field(expression: &Node) -> bool {
+    let simple = |name: &str| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    };
+    let variable = expression.str("variable").unwrap_or_default();
+    expression.is("Query")
+        && expression.flag("eager") == Some(false)
+        && expression.node("source").is_some_and(|source| {
+            source.is("Name")
+                && source.get("type").is_none()
+                && source
+                    .str("name")
+                    .is_some_and(|s| simple(s) && !s.eq_ignore_ascii_case("ut_deferred"))
+        })
+        && simple(variable)
+        && expression
+            .node("condition")
+            .is_some_and(|c| c.is("Boolean") && c.flag("value") == Some(true))
+        && expression.node("projection").is_some_and(|p| {
+            p.is("Index")
+                && map_projection(p, variable, "sql")
+                && p.node("index")
+                    .and_then(|i| i.str("value"))
+                    .is_some_and(|key| !key.eq_ignore_ascii_case("_rowid_"))
+        })
+}
+
 pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
     let (id, reserved) = match target {
+        "sql" => ("sql", ""),
         "javascript" | "javascript@es6" | "javascript@es5" => {
             ("javascript", super::names::JAVASCRIPT_KEYWORDS)
         }
@@ -86,6 +116,14 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
         && meta.texts("imports").is_empty()
         && meta.node("main").is_some_and(|main| {
             let statements = main.nodes("statements");
+            if id == "sql" {
+                let mut items = statements
+                    .iter()
+                    .filter(|n| !matches!(n.kind.as_str(), "Blank" | "Comment"));
+                return items.next().is_some_and(|n| {
+                    n.is("Evaluate") && n.node("expression").is_some_and(deferred_field)
+                }) && items.next().is_none();
+            }
             if id == "lua" && statements.iter().filter(|item| item.is("Evaluate")).count() != 1 {
                 return false;
             }

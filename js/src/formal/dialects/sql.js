@@ -1,4 +1,5 @@
 // SQL selects relations and SQLite scripts can render portable scalar output.
+import { deferredField } from '../../meta/map-selections.js';
 import { asciiLowercase } from '../../meta/names.js';
 import {
   isSqlOutput,
@@ -354,7 +355,10 @@ function writeSelection(emitter, expression) {
     condition.kind === 'Boolean' && condition.value
       ? ''
       : ` WHERE ${emitter.expression(condition.kind === 'SqlTruth' ? condition.operand : condition)}`;
-  return `SELECT ${selected} FROM ${relation} AS ${identifier(variable)}${filtered}`;
+  const select = `SELECT ${selected} FROM ${relation} AS ${identifier(variable)}${filtered}`;
+  return deferredField(expression)
+    ? `CREATE TEMP VIEW ut_deferred AS ${select} ORDER BY _rowid_`
+    : select;
 }
 
 function sqlValueText(emitter, expression, binary) {
@@ -501,6 +505,36 @@ function validateScriptDirectives(parser, items) {
   }
 }
 
+function readCreation(parser) {
+  if (!parser.is('temp', 1) || !parser.is('view', 2)) {
+    return readSqliteFiles(parser, fragmentSeparator, lineSeparator);
+  }
+  for (const word of ['create', 'temp', 'view', 'ut_deferred', 'as']) {
+    parser.expect(word);
+  }
+  const { line } = parser.expect('select');
+  const expression = parser.selection(parser.projectionList(), line);
+  expression.eager = false;
+  if (!deferredField(expression)) {
+    throw new SyntaxError('Expected a deferred field selection', line);
+  }
+  parser.expect('order');
+  parser.expect('by');
+  parser.expect('_rowid_');
+  parser.endStatement();
+  return node('Evaluate', { expression });
+}
+
+function validateView(items) {
+  if (
+    items.some((item) => deferredField(item.expression)) &&
+    items.filter(({ kind }) => !['Blank', 'Comment'].includes(kind)).length !==
+      1
+  ) {
+    throw new SyntaxError('A deferred SQLite view must be standalone', 1);
+  }
+}
+
 function validateScriptProgram(parser, program) {
   if (parser.fileItems) {
     if (
@@ -516,6 +550,7 @@ function validateScriptProgram(parser, program) {
     return program;
   }
   validateScriptDirectives(parser, program.items);
+  validateView(program.items);
   if (
     parser.flowItems &&
     (parser.directivesUsed ||
@@ -619,7 +654,7 @@ const parser = (Base) =>
         return readActions(this);
       }
       if (this.is('create')) {
-        return readSqliteFiles(this, fragmentSeparator, lineSeparator);
+        return readCreation(this);
       }
       if (this.is('with') && this.is('ut_stream', 2)) {
         return readStream(this);

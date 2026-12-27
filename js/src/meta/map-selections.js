@@ -57,7 +57,46 @@ function mapInput(expression, id) {
   );
 }
 
+// A SQLite rowid table models an ordered input. The host opens one cursor
+// on the connection-local view when the consumer starts enumeration.
+export function deferredField(expression) {
+  if (expression?.kind !== 'Query' || expression.eager !== false) {
+    return false;
+  }
+  const { source, projection, variable, condition } = expression;
+  const simple = /^[A-Za-z_][A-Za-z_0-9]*$/u;
+  return (
+    source.kind === 'Name' &&
+    !source.type &&
+    simple.test(source.name) &&
+    source.name.toLowerCase() !== 'ut_deferred' &&
+    simple.test(variable) &&
+    condition.kind === 'Boolean' &&
+    condition.value &&
+    projection.kind === 'Index' &&
+    mapProjection(projection, variable, 'sql') &&
+    projection.index.value.toLowerCase() !== '_rowid_'
+  );
+}
+
+function deferredView(meta) {
+  const items = meta.main?.statements.filter(
+    (item) => !['Blank', 'Comment'].includes(item.kind)
+  );
+  return (
+    !meta.functions?.length &&
+    !meta.definitions?.length &&
+    !meta.imports?.length &&
+    items?.length === 1 &&
+    items[0].kind === 'Evaluate' &&
+    deferredField(items[0].expression)
+  );
+}
+
 export function mapSelections(meta, target) {
+  if (target === 'sql') {
+    return deferredView(meta);
+  }
   const id = target.split('@')[0];
   return (
     Object.hasOwn(collectionKeywords, id) &&

@@ -301,6 +301,42 @@ describe('selection queries in controlled natural languages', () => {
   });
 });
 
+it('defers nullable projections until a SQLite cursor reads the ordered view', () => {
+  const source = 'from person in people select person.Name;';
+  const meta = translator.toMeta(source, 'csharp');
+  const view = translator.fromMeta(meta, 'sql');
+  assert.ok(sameMeaning(meta, translator.toMeta(view, 'sql')), view);
+  const rows = execFileSync(
+    'python3',
+    [
+      '-c',
+      'import json,sqlite3,sys\n' +
+        'db=sqlite3.connect(":memory:")\n' +
+        'db.execute("CREATE TABLE people(Name TEXT)")\n' +
+        'db.executemany("INSERT INTO people VALUES (?)", [(None,), ("old",)])\n' +
+        'db.execute(sys.stdin.read())\n' +
+        'db.execute("UPDATE people SET Name = upper(Name)")\n' +
+        'db.execute("INSERT INTO people VALUES (42)")\n' +
+        'print(json.dumps(list(db.execute("SELECT * FROM temp.ut_deferred"))))',
+    ],
+    { input: view, encoding: 'utf8' }
+  );
+  assert.deepEqual(JSON.parse(rows), [[null], ['OLD'], ['42']]);
+  for (const invalid of [
+    view.replace('ut_deferred', 'other'),
+    view.replace('ORDER BY _rowid_', 'ORDER BY Name'),
+    view.replace('ORDER BY _rowid_', 'WHERE Name IS NULL ORDER BY _rowid_'),
+    view + view,
+  ]) {
+    assert.throws(() => translator.toMeta(invalid, 'sql'), invalid);
+  }
+  for (const input of ['UT_DEFERRED', 'ut_deferred']) {
+    assert.throws(() =>
+      translator.translate(source.replace('people', input), 'csharp', 'sql')
+    );
+  }
+});
+
 it('binds qualified columns and preserves literal periods in SQL identifiers', () => {
   const queries = identifiers.cases.flatMap(({ source }) => {
     const meta = translator.toMeta(source, 'sql');

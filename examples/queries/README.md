@@ -35,6 +35,15 @@ The supported expressions vary by target. The tests also cover SQL null
 values, negation and membership. Joins, grouping and ordering remain outside
 the single-relation subset.
 
+A single deferred lookup such as `from person in people select person.Name;`
+creates a SQLite temporary view. Supply the named input as a rowid table in
+the intended row order, with `_rowid_` available as the implicit ordering key.
+Keep that binding stable and reserve `temp.ut_deferred` on the connection.
+To enumerate, open a cursor with `SELECT * FROM temp.ut_deferred;`. It reads
+the field values at enumeration time, including SQL nulls. Close the cursor
+and run `DROP VIEW temp.ut_deferred;` before reusing the name. An ordinary
+eager projection still emits a bare `SELECT`.
+
 Run `node examples/queries/verify-callbacks.mjs` with a PHP CLI to exercise
 the PHP 5 output on sparse input keys. This profile uses anonymous functions
 (PHP 5.3 and later). The deferred result is a closure. A call returns

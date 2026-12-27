@@ -38,6 +38,37 @@ fn expression(source: &str, from: &str) -> Node {
 }
 
 #[test]
+fn sqlite_preserves_an_ordered_deferred_projection() {
+    let t = Translator::new();
+    let source = "from person in people select person.Name;";
+    let meta = t.to_meta(source, "csharp").unwrap();
+    let view = t.from_meta(&meta, "sql", None, Mode::default()).unwrap();
+    assert!(
+        same_meaning(&meta, &t.to_meta(&view, "sql").unwrap()),
+        "{view}"
+    );
+    for invalid in [
+        view.replace("ut_deferred", "other"),
+        view.replace("ORDER BY _rowid_", "ORDER BY Name"),
+        view.replace("ORDER BY _rowid_", "WHERE Name IS NULL ORDER BY _rowid_"),
+        view.repeat(2),
+    ] {
+        assert!(t.to_meta(&invalid, "sql").is_err(), "{invalid}");
+    }
+    for input in ["UT_DEFERRED", "ut_deferred"] {
+        assert!(
+            t.translate(
+                &source.replace("people", input),
+                "csharp",
+                "sql",
+                Mode::default()
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
 fn nullable_fields_in_eager_and_deferred_projections() {
     let t = Translator::new();
     for (from, source, eager) in [

@@ -5,6 +5,7 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::sqlite_recurrence::SqliteQueries;
+use crate::meta::map_selections::deferred_field;
 use crate::meta::queries::query;
 use crate::meta::runtime_operations::operation;
 use crate::meta::sql_values::{
@@ -433,6 +434,20 @@ impl ParserDialect for Sql {
         let program = p.base_program()?;
         let items = program.nodes("items");
         let state = p.state::<SqliteQueries>();
+        if items
+            .iter()
+            .any(|n| n.node("expression").is_some_and(deferred_field))
+            && items
+                .iter()
+                .filter(|n| !matches!(n.kind.as_str(), "Blank" | "Comment"))
+                .count()
+                != 1
+        {
+            return Err(GrammarError::syntax(
+                "A deferred SQLite view must be standalone",
+                1,
+            ));
+        }
         if let Some(size) = state.file_items {
             if state.directives_used
                 || items
@@ -538,13 +553,18 @@ impl ParserDialect for Sql {
         if p.is("savepoint") {
             return crate::formal::sqlite_actions::read(p);
         }
-        if p.is("create") {
+        let deferred = p.is("create") && p.is_at("temp", 1) && p.is_at("view", 2);
+        if deferred {
+            for word in ["create", "temp", "view", "ut_deferred", "as"] {
+                p.expect(word)?;
+            }
+        } else if p.is("create") {
             return crate::formal::sqlite_files::read(p, FRAGMENT_SEPARATOR, LINE_SEPARATOR);
         }
-        if p.is("with") && p.is_at("ut_stream", 2) {
+        if !deferred && p.is("with") && p.is_at("ut_stream", 2) {
             return crate::formal::sqlite_stream::read(p);
         }
-        if p.is("with") {
+        if !deferred && p.is("with") {
             return crate::formal::sqlite_recurrence::read(p);
         }
         let line = p.current().line;
@@ -554,7 +574,8 @@ impl ParserDialect for Sql {
         } else {
             Some(projection_list(p)?)
         };
-        if !p.is("from")
+        if !deferred
+            && !p.is("from")
             && let Some(projection) = projection
         {
             let state = p.state::<SqliteQueries>();
@@ -624,11 +645,20 @@ impl ParserDialect for Sql {
             .map(bind)
             .transpose()?
             .unwrap_or_else(|| name(variable));
+        let selection = query(source, variable, projection, condition, !deferred);
+        if deferred {
+            if !deferred_field(&selection) {
+                return Err(GrammarError::syntax(
+                    "Expected a deferred field selection",
+                    line,
+                ));
+            }
+            p.expect("order")?;
+            p.expect("by")?;
+            p.expect("_rowid_")?;
+        }
         p.end_statement()?;
-        Ok(Node::new("Evaluate").with(
-            "expression",
-            query(source, variable, projection, condition, true),
-        ))
+        Ok(Node::new("Evaluate").with("expression", selection))
     }
 
     fn primary(&self, p: &mut Parser) -> Parsed {
@@ -843,10 +873,17 @@ impl EmitterDialect for Sql {
                 })?
             )
         };
-        Ok(format!(
+        let select = format!(
             "SELECT {selected} FROM {relation} AS {}{filter}",
             identifier(variable)
-        ))
+        );
+        if deferred_field(expression) {
+            Ok(format!(
+                "CREATE TEMP VIEW ut_deferred AS {select} ORDER BY _rowid_"
+            ))
+        } else {
+            Ok(select)
+        }
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
