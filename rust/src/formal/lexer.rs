@@ -1268,7 +1268,7 @@ impl<'a> Lexer<'a> {
         let rest = &self.source[self.index..];
         let id = self.syntax.id;
         let separated = matches!(id, "javascript" | "typescript" | "go" | "python" | "rust");
-        let mut length = decimal_digits(rest, separated);
+        let mut length = decimal_digits(rest, separated || id == "crystal");
         if length == 0
             && !(separated
                 && id != "rust"
@@ -1370,6 +1370,14 @@ impl<'a> Lexer<'a> {
         }
         self.push(TokenType::Number, &value);
         self.index += length;
+        if id == "crystal"
+            && value.bytes().all(|b| b.is_ascii_digit())
+            && self.starts_with("_i64", self.index)
+            && !self.at(4).is_some_and(is_word)
+        {
+            self.index += 4;
+            return true;
+        }
         if matches!(self.syntax.id, "java" | "csharp" | "kotlin")
             && value.bytes().all(|b| b.is_ascii_digit())
             && (self.at(0) == Some('L') || (self.syntax.id != "kotlin" && self.at(0) == Some('l')))

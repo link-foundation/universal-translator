@@ -4,6 +4,21 @@ import { createTranslator, checkEquivalence } from '../src/index.js';
 import { writeRuntimeOperation } from '../src/formal/runtime-operations.js';
 import { meaningDifference } from '../src/meta/tree.js';
 const translator = createTranslator();
+it('reads explicitly wide Crystal decimal integers without splitting the suffix', () => {
+  const wide = 'puts 4_294_967_296_i64 + 2_i64\n';
+  const plain = 'puts 4294967296 + 2\n';
+  expect(
+    meaningDifference(
+      translator.toMeta(wide, 'crystal'),
+      translator.toMeta(plain, 'crystal')
+    )
+  ).toBe(undefined);
+  for (const invalid of ['1.5_i64', '2_i64extra', '2_i64_']) {
+    expect(() => translator.toMeta(`puts ${invalid}\n`, 'crystal')).toThrow();
+  }
+  expect(() => translator.toMeta('puts 2_i64\n', 'ruby')).toThrow();
+});
+
 function verify(task, targets) {
   const source = readFileSync(
     new URL(`../../examples/programs/${task}.js`, import.meta.url),

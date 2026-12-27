@@ -895,6 +895,15 @@ class Lexer {
   decimal() {
     const source = this.rest();
     const id = this.syntax.id;
+    if (id === 'crystal') {
+      const match = /^\d(?:_?\d)*(?:\.\d+)?(?:[eE][+-]?\d+)?/u.exec(
+        source
+      )?.[0];
+      if (match?.includes('_')) {
+        this.checkSeparatedDigits(match.replaceAll('_', ''));
+      }
+      return match;
+    }
     if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
       const pattern =
         id === 'fortran'
@@ -936,6 +945,9 @@ class Lexer {
   integerSuffix(number) {
     if (!/^\d+$/u.test(number)) {
       return;
+    }
+    if (this.syntax.id === 'crystal') {
+      return /^_i64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
     if (this.syntax.id === 'kotlin') {
       return /^L(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];

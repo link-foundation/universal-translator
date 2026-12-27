@@ -1,5 +1,19 @@
 use universal_translator::meta::same_meaning;
 use universal_translator::{Mode, Translator};
+#[test]
+fn crystal_wide_decimal_literals() {
+    let t = Translator::new();
+    let wide = t
+        .to_meta("puts 4_294_967_296_i64 + 2_i64\n", "crystal")
+        .unwrap();
+    let plain = t.to_meta("puts 4294967296 + 2\n", "crystal").unwrap();
+    assert!(same_meaning(&wide, &plain));
+    for invalid in ["1.5_i64", "2_i64extra", "2_i64_"] {
+        assert!(t.to_meta(&format!("puts {invalid}\n"), "crystal").is_err());
+    }
+    assert!(t.to_meta("puts 2_i64\n", "ruby").is_err());
+}
+
 fn verify(source: &str, targets: &[&str]) {
     let t = Translator::new();
     let meta = t.to_meta(source, "javascript").unwrap();
