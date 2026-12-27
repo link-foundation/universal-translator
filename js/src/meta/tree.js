@@ -100,7 +100,9 @@ export const number = (value) => node('Number', { value });
 // The fill expression is evaluated even when there are no elements.
 export function isLiteralEmptyArray(length, fill) {
   return (
-    length?.kind === 'Number' && length.value === 0 && fill?.kind === 'Number'
+    length?.kind === 'Number' &&
+    length.value === 0 &&
+    (fill?.kind === 'Number' || fill?.kind === 'Text')
   );
 }
 
