@@ -20,6 +20,8 @@ export const typedProfiles = [
   'd',
   'nim',
   'pascal',
+  'c',
+  'objc',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 

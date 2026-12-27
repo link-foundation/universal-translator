@@ -1,6 +1,7 @@
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
+import { cProgram, cArguments } from './typed-c.mjs';
 import { nameTemporaries, scanBindings } from './typed-cpp.mjs';
 import { pascalExpression, pascalProgram, pascalIo } from './typed-pascal.mjs';
 import { vbProgram } from './typed-vb.mjs';
@@ -329,7 +330,7 @@ function arrayExpressions(language, spelling, value) {
   }
   return { allocation, array, length };
 }
-function expressions(rows, language) {
+function expressions(rows, language, custom) {
   const cs = language === 'csharp';
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
@@ -407,7 +408,8 @@ function expressions(rows, language) {
     }
     return `("" + ${value(term)})`;
   }
-  const specialize = { nim: nimExpression, pascal: pascalExpression }[language];
+  const specialize =
+    custom ?? { nim: nimExpression, pascal: pascalExpression }[language];
   function value(term) {
     return specialize?.(term, value, types, helpers) ?? basic(term);
   }
@@ -508,6 +510,16 @@ function initializeD(rows) {
 }
 
 export function typedSource(rows, language) {
+  if (language === 'c' || language === 'objc') {
+    const bindings = nameTemporaries(
+      rows,
+      functions,
+      cArguments(rows, infer(rows))
+    );
+    return cProgram(bindings, language, (custom) =>
+      expressions(bindings.statements, 'c', custom)
+    );
+  }
   if (language === 'pascal') {
     // Pascal loop variables live in the enclosing procedure. Use private
     // counters even for constant bounds when the recipe reuses a name.

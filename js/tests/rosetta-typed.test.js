@@ -41,6 +41,8 @@ it('reads the independent array function in all typed profiles and javac bytecod
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
     const signatures = {
+      c: /int var0\(int var1\[\], ut_array_length ut_count0\)/u,
+      objc: /int var0\(int var1\[\], ut_array_length ut_count0\)/u,
       nim: /proc var0\(var1: seq\[int\]\): int =/u,
       pascal: /function var0\(var1: ValuesOfInt64\): Int64;/u,
       d: /long var0\(long\[\] var1\)/u,
@@ -104,15 +106,42 @@ it('reads typed fixtures for command-line loops and file appends', () => {
         test.sources[profile],
         profile === 'kotlin' || profile.startsWith('swift')
           ? /ut(?:ProcessArguments|AppendFile)\(/u
-          : profile === 'cpp'
-            ? /#include "common_library.hpp"/u
-            : profile === 'd' || profile === 'nim'
-              ? /import common_library[;\n]/u
-              : /CommonLibrary/u
+          : profile === 'c'
+            ? /#include "common_library.h"/u
+            : profile === 'cpp'
+              ? /#include "common_library.hpp"/u
+              : profile === 'd' || profile === 'nim'
+                ? /import common_library[;\n]/u
+                : /CommonLibrary/u
       );
       assert.ok(
         checkedTranslation(engine, test.sources[profile], profile, 'javascript')
       );
+    }
+  }
+});
+
+it('keeps C and Objective-C array lengths, ownership and embedded NUL output', () => {
+  const engine = javascriptEngine();
+  for (const [id, pattern] of [
+    [6296, /sizeof var1 \/ sizeof var1\[0\]/u],
+    [6760, /ut_heap_take\(pos\d+, var12\(/u],
+    [10580, /ut_heap_replace\(var7, var0\(/u],
+    [18610, /int\* var9 = var7;/u],
+    [5191, /print(?:_l|L)ine\(var0\);/u],
+    [9701, /ut_heap_write\("output.b64", var19\);/u],
+  ]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    for (const profile of ['c', 'objc']) {
+      const source = test.sources[profile];
+      assert.match(source, pattern);
+      const js = checkedTranslation(engine, source, profile, 'javascript');
+      assertBehavior(observeProgram, js, 'javascript', test.runs);
     }
   }
 });

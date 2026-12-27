@@ -79,3 +79,21 @@ Free Pascal 3.2.2 compiled all 401 programs with range and overflow checks and w
 Pages 889 and 2337 exposed a mismatch between the engines' treatment of indexed writes and the behavior of Free Pascal. A dynamic array passed by value shares its elements with the caller. Resizing it with SetLength can detach the parameter. The two translators now propagate indexed writes through calls without treating an append alone as a write to the caller. Before this change the round-trip test lost the reference when reading the Pascal program. Run `node experiments/issue-89/native-regressions.mjs pascalArrayWrites` to check that writing zero into the first element changes the caller's output from 5 to 0.
 
 Run `node experiments/issue-89/pascal-inputs.mjs 475 889 1975 7581 13066` with `fpc` on the path. Omit the page numbers to check all 401. Page 7581 parses command-line switches and uses System.Break to disambiguate the loop exit when units are imported. Page 13066 reuses a loop variable. Private counters keep its lifetime independent of subsequent loops.
+
+## C and Objective-C inputs
+
+Clang 21 compiled and ran all 401 programs in each language with signed overflow traps and warnings treated as errors. Each source also passed translation, equivalence and execution in JavaScript. The previous fifteen profiles retained their original digests when the two new inputs were excluded from the computation.
+
+The first C run passed 395 cases. Page 477 prints a file size, which requires a long long format. Pages 5191, 9350 and 12142 need the library's text output to turn the internal sentinel back into a NUL byte. Pages 9701 and 12173 write binary output from a heap buffer, whose length belongs to its allocation. The generator also tracks array sizes within each function and evaluates array-producing arguments once. Page 10580 repeatedly replaces a deck. Page 18610 returns a reference to the caller's array.
+
+Objective-C initially failed to translate 69 of the 401 programs correctly. Both readers now recognize file buffer lengths and registered command-line arguments in Objective-C. They still reject mixed use of the normalized argument list and the native cursor. The Objective-C header and both translators now support character reads, text appends and filesystem operations. The native stream check appends the first scalar of 🍏tail to A and expects a file of five bytes containing A🍏.
+
+Run the following checks from the repository root. Omit the page numbers to run the entire typed selection. The native runner uses a separate executable for each program and a fresh directory for each observation.
+
+```sh
+bun test js/tests/standard-input.test.js js/tests/objpak.test.js js/tests/rosetta-typed.test.js
+node experiments/issue-89/native-regressions.mjs objcStreams
+node experiments/issue-89/c-inputs.mjs c 477 5191 6760 9701 10580 18610
+node experiments/issue-89/c-inputs.mjs objc 403 475 5191 7796 9350 9701
+node experiments/issue-89/typed-readback.mjs objc 403 6296 6760 9701
+```
