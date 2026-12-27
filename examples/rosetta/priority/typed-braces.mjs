@@ -503,7 +503,9 @@ function expressions(rows, language, custom) {
 }
 // D initializes new double arrays with NaN. Fill real allocations explicitly,
 // including those returned by a function, before reading the first element.
-function initializeD(rows) {
+// For zero-initializing dialects, use the allocated array length
+// as the loop bound. Only repeat literal fills, never a side-effecting call.
+function initializeArrays(rows, language) {
   return rows.flatMap((row, index) => {
     const [depth, key, a] = row;
     if (
@@ -513,14 +515,23 @@ function initializeD(rows) {
       return [row];
     }
     const { fill } = a.value[1];
-    if (literal(...fill) !== 'double') {
+    const kind = literal(...fill);
+    const real = language === 'd' && kind === 'double';
+    const nonzero =
+      kind === 'int' && fill[0] === 'number' && Number(fill[1]) !== 0;
+    if (!real && !nonzero) {
       return [row];
     }
-    const name = a.name ?? ['name', `pos${2 * index}`];
-    const variable = ['name', `pos${2 * index + 1}`];
+    const value = real
+      ? a.value
+      : ['new-array', { ...a.value[1], fill: ['number', '0'] }];
+    // Leading zeroes distinguish these names from expandSteps counters.
+    const prefix = real ? 'pos' : 'pos0';
+    const name = a.name ?? ['name', `${prefix}${2 * index}`];
+    const variable = ['name', `${prefix}${2 * index + 1}`];
     const end = ['length', { array: name }];
     const steps = [
-      [depth, 'declare', { name, value: a.value }],
+      [depth, 'declare', { name, value }],
       [depth, 'for', { variable, start: ['number', '0'], end }],
       [depth + 1, 'set-element', { name, index: variable, value: fill }],
     ];
@@ -532,6 +543,13 @@ function initializeD(rows) {
 }
 
 export function typedSource(rows, language) {
+  if (
+    ['java', 'java@1.4', 'csharp', 'csharp@5', 'd', 'pascal', 'vb'].includes(
+      language
+    )
+  ) {
+    rows = initializeArrays(rows, language);
+  }
   if (language === 'fortran') {
     const expanded = expandSteps(rows, 'fortran');
     // A procedure can write to an array argument. A literal constructor
@@ -577,9 +595,6 @@ export function typedSource(rows, language) {
     const expanded = expandSteps(rows, language);
     const { prototypes } = scanBindings(expanded, functions);
     return nimProgram(expanded, expressions(expanded, language), prototypes);
-  }
-  if (language === 'd') {
-    return otherSource(initializeD(rows), language);
   }
   if (language === 'cpp') {
     const cpp = nameTemporaries(rows, functions);
