@@ -6,6 +6,7 @@ import { priorityLanguages } from '../../scripts/rosetta-coverage.mjs';
 import { it } from 'test-anywhere';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import { priorityInputs } from '../../examples/rosetta/priority/supplemental.mjs';
+import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
 import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import {
@@ -111,14 +112,33 @@ for (const [profile, pageid, names] of [
   });
 }
 
+it('preserves literal output boundaries in SQLite shell scripts', () => {
+  const rows = [
+    [0, 'print', { value: ['text', "isn't"] }],
+    [0, 'print-line', { value: ['text', ' empty'] }],
+  ];
+  const source = sqlSource(rows);
+  assert.equal(
+    source,
+    `.separator "|" ""
+SELECT 'isn''t';
+.separator "|" "\\n"
+SELECT ' empty';
+`
+  );
+  const output = javascriptEngine().translate(source, 'sql', 'javascript');
+  assert.ok(output.includes('process.stdout.write('), output);
+  assert.ok(output.includes('console.log('), output);
+});
+
 const sqlitePages = [
   117, 402, 423, 424, 634, 657, 889, 1090, 1203, 1216, 1390, 1454, 1778, 2337,
-  2998, 3160, 5320, 5331, 5351, 5859, 6120, 6441, 6587, 6636, 6990, 7194, 7241,
-  7293, 7385, 8314, 8617, 8727, 8804, 8892, 9292, 9408, 9549, 9670, 9740, 9746,
-  9835, 9850, 9861, 9920, 10078, 10143, 10467, 10666, 10805, 10834, 10882,
+  2998, 3157, 3160, 5320, 5331, 5351, 5859, 6120, 6441, 6587, 6636, 6990, 7194,
+  7241, 7293, 7385, 8314, 8617, 8727, 8804, 8892, 9292, 9408, 9549, 9670, 9740,
+  9746, 9835, 9850, 9861, 9920, 10078, 10143, 10467, 10666, 10805, 10834, 10882,
   11503, 11585, 11937, 11965, 12118, 12252, 12579, 12630, 12964, 13492, 13556,
-  13569, 13641, 13804, 13943, 13967, 14103, 14162, 14299, 14323, 18063, 18433,
-  20275, 20278, 20575, 20632, 22236, 22666,
+  13569, 13641, 13804, 13943, 13967, 14052, 14103, 14162, 14299, 14323, 18063,
+  18433, 20275, 20278, 20575, 20632, 22236, 22666,
 ];
 for (let start = 0; start < sqlitePages.length; start += 16) {
   const batch = sqlitePages.slice(start, start + 16);

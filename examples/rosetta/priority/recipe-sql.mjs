@@ -1306,10 +1306,36 @@ export function sqlSource(rows) {
   }
 
   return (
+    literalWrites(main) ??
     fileCopy(main) ??
     argumentsQuery(main) ??
     `${new Flow(functions, testedStrings(rows)).query(main)}\n`
   );
+}
+
+// SQLite's shell normally terminates every result row with a newline.
+// Restore its row separator immediately after each unterminated write.
+function literalWrites(main) {
+  if (!main.some(({ kind }) => kind === 'print')) {
+    return;
+  }
+  const lines = [];
+  for (const { kind, value } of main) {
+    if (!['print', 'print-line'].includes(kind) || value?.[0] !== 'text') {
+      return;
+    }
+    const literal = quote(value[1]);
+    if (kind === 'print') {
+      lines.push(
+        '.separator "|" ""',
+        `SELECT ${literal};`,
+        '.separator "|" "\\n"'
+      );
+    } else {
+      lines.push(`SELECT ${literal};`);
+    }
+  }
+  return `${lines.join('\n')}\n`;
 }
 
 function fileCopy(main) {
