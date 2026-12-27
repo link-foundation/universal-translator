@@ -215,10 +215,17 @@ function unary(op, v, typed) {
     (['TextLength', 'TextUtf16Length'].includes(op) && typed(v, 'text'))
   );
 }
+const isBooleanNot = (value, typed) =>
+  value.kind === 'Unary' &&
+  value.operator === 'not' &&
+  typed(value.operand, 'boolean');
 function projection(value, scope) {
   const typed = (v, t) =>
     (t === 'text' && literal(v)) || scope.get(ref(v))?.type === t;
   const op = value.kind;
+  if (isBooleanNot(value, typed)) {
+    return { op: 'not', v: value.operand };
+  }
   const args = op === 'Length' ? [value.array] : (value.arguments ?? []);
   const [v, n, m] = args;
   if (
@@ -258,6 +265,12 @@ function declaration(item, scope, next, print) {
     return action;
   }
   scope.set(c, { type, size: type === 'text' ? value.value?.length : 0 });
+  return scalarBinding(type, value, c);
+}
+function scalarBinding(type, value, c) {
+  if (type === 'boolean' && value.kind === 'Boolean') {
+    return { op: String(value.value), c };
+  }
   if (type === 'text' && literal(value)) {
     return { op: type, c, k: value };
   }
@@ -389,7 +402,7 @@ export function actions(items) {
   }
   const useful = result.some(
     ({ op, v }) =>
-      !['text', 'integer', 'array'].includes(op) &&
+      !['text', 'integer', 'array', 'true', 'false'].includes(op) &&
       (op !== 'TextLength' || v.kind === 'Name')
   );
   return useful ? result : undefined;

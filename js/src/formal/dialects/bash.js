@@ -350,6 +350,22 @@ function bracedValue(parser) {
   return name;
 }
 
+function booleanWord(parser) {
+  // Double negation records the Boolean sort without retyping bare 0 and 1.
+  if (
+    ['$', '(', '(', '!', '!'].every((t, i) => parser.is(t, i)) &&
+    parser.peek(5).type === 'number' &&
+    ['0', '1'].includes(parser.peek(5).value) &&
+    parser.is(')', 6) &&
+    parser.is(')', 7)
+  ) {
+    const value = parser.peek(5).value === '1';
+    for (let i = 0; i < 8; i++) {
+      parser.next();
+    }
+    return node('Boolean', { value });
+  }
+}
 // Words: what a command receives as arguments and what $(( )) computes
 // with.
 const words = (Base) =>
@@ -408,6 +424,10 @@ const words = (Base) =>
 
     // One argument; a minus sign before a number belongs to it.
     word() {
+      const boolean = booleanWord(this);
+      if (boolean) {
+        return boolean;
+      }
       // (a b c): an array of the words.
       if (this.accept('(')) {
         const token = this.peek();
@@ -982,7 +1002,7 @@ const wordEmitter = (Base) =>
         case 'Number':
           return bashNumber(value);
         case 'Boolean':
-          return this.syntax.words[String(value.value)];
+          return `$((!!${Number(value.value)}))`;
         case 'Text':
           return this.quote(value.value);
         case 'Name':

@@ -901,15 +901,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             crate::formal::numbers::real_text(value.number("value").unwrap_or_default())
         }
         "Number" => number_text(value),
-        "Boolean" => {
-            let (yes, no) = e.syntax.words.unwrap_or(("true", "false"));
-            if value.flag("value") == Some(true) {
-                yes
-            } else {
-                no
-            }
-            .to_owned()
-        }
+        "Boolean" => format!("$((!!{}))", u8::from(value.flag("value") == Some(true))),
         "Text" => e.quote(value.str("value").unwrap_or_default()),
         "Name" => {
             let identifier = resolve(e, value.str("name").unwrap_or_default());

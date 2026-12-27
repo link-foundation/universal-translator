@@ -340,7 +340,7 @@ impl Emitter {
                     })
                 {
                     format!("print({written}, \"\\n\")")
-                } else if written.starts_with('-') {
+                } else if written.starts_with(['-', '!']) {
                     format!("{}({written})", pick("puts", "print"))
                 } else {
                     format!("{} {written}", pick("puts", "print"))

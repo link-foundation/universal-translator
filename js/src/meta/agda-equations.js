@@ -57,9 +57,12 @@ function builtin(x) {
   return app(spec[0], ...args.map(expr));
 }
 function show(x) {
-  const fn = { integer: 'asInt', real: 'asDecimal', text: 'asText' }[
-    x.kind === 'Text' ? 'text' : x.type
-  ];
+  const fn = {
+    integer: 'asInt',
+    real: 'asDecimal',
+    boolean: 'asBool',
+    text: 'asText',
+  }[x.kind === 'Text' ? 'text' : x.type];
   return app(requireValue(fn), expr(x));
 }
 function booleanInequality(x) {
@@ -312,6 +315,7 @@ function needsIO(program) {
         'ArrayAppend',
         'IndexAssignment',
       ].includes(x.kind) ||
+      (x.kind === 'Print' && x.value.type === 'boolean') ||
       x.type === 'real' ||
       (x.kind === 'If' && !x.otherwise) ||
       (x.kind === 'Function' &&

@@ -82,7 +82,7 @@ impl<'a> Term<'a> {
         let [x] = self.args.as_slice() else {
             return None;
         };
-        if !matches!(self.head, "asInt" | "asDecimal" | "asText") {
+        if !matches!(self.head, "asInt" | "asDecimal" | "asBool" | "asText") {
             return None;
         }
         x.expression()

@@ -9,6 +9,19 @@ use std::collections::HashSet;
 
 /// One argument; a minus sign before a number belongs to it.
 pub(super) fn word(p: &mut Parser) -> Parsed {
+    if ["$", "(", "(", "!", "!"]
+        .iter()
+        .enumerate()
+        .all(|(i, t)| p.is_at(t, i))
+        && p.kind(5) == TokenType::Number
+        && matches!(p.value(5), "0" | "1")
+        && p.is_at(")", 6)
+        && p.is_at(")", 7)
+    {
+        let value = p.value(5) == "1";
+        p.position += 8;
+        return Ok(Node::new("Boolean").with("value", value));
+    }
     // (a b c): an array of the words.
     if p.accept("(") {
         if p.is_at(")", 1)

@@ -17,7 +17,7 @@ fn tables(plan: &[Node]) -> Vec<String> {
     plan.iter()
         .filter_map(|row| {
             let prefix = match row.kind.as_str() {
-                "text" | "integer" | "array" => "v",
+                "true" | "false" | "text" | "integer" | "array" => "v",
                 "ReadFile" | "ReadFileLines" => "file",
                 other => other.strip_suffix("-create")?,
             };
@@ -243,7 +243,11 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
         ]);
     }
     if let Some(v) = row.node("v") {
-        let value = if op == "Length" {
+        let value = if op == "not" {
+            Node::new("Unary")
+                .with("operator", "not")
+                .with("operand", v.clone())
+        } else if op == "Length" {
             Node::new(op).with("array", v.clone())
         } else {
             Node::new(op).with("arguments", args(&["v", "w", "n", "m"]))
@@ -252,6 +256,11 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
     }
     let c = row.str("c")?;
     let item = match op {
+        "true" | "false" => declare(
+            c,
+            "boolean",
+            Node::new("Boolean").with("value", op == "true"),
+        ),
         "map-missing-output" => {
             let has = call("map-has", vec![name(c), row.node("k")?.clone()], "boolean");
             let condition = Node::new("Unary")

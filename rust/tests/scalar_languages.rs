@@ -709,3 +709,26 @@ fn managed_projections_look_up_rows_at_construction_or_on_access() {
         }
     }
 }
+
+#[test]
+fn boolean_negation_preserves_named_operands() {
+    let translator = Translator::new();
+    for value in [true, false] {
+        let source = format!("const enabled = {value};\nconsole.log(!enabled);\n");
+        let program = translator.to_meta(&source, "javascript").unwrap();
+        for target in ["ruby", "crystal", "bash", "agda", "sql"] {
+            let written = translator
+                .from_meta(&program, target, Some("javascript"), Mode::default())
+                .unwrap();
+            let actual = translator.to_meta(&written, target).unwrap();
+            assert!(same_meaning(&program, &actual), "{target}");
+            let statements = actual.node("main").unwrap().nodes("statements");
+            let expression = statements[1].node("value").unwrap();
+            assert_eq!(expression.str("type"), Some("boolean"));
+            assert_eq!(
+                expression.node("operand").unwrap().str("type"),
+                Some("boolean")
+            );
+        }
+    }
+}

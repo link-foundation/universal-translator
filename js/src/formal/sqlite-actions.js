@@ -33,7 +33,15 @@ function tables(plan) {
     .filter(
       ({ op }) =>
         op.endsWith('-create') ||
-        ['text', 'array', 'integer', 'ReadFile', 'ReadFileLines'].includes(op)
+        [
+          'true',
+          'false',
+          'text',
+          'array',
+          'integer',
+          'ReadFile',
+          'ReadFileLines',
+        ].includes(op)
     )
     .map(
       ({ op, c }) =>
@@ -202,14 +210,7 @@ function liftGuard({ op, c, k, n, p }) {
     ];
   }
 }
-function lift(action) {
-  const { op, c, k, n, m, v, w, x, y, a, j } = action;
-  if (['map-missing-output', 'stack-push-at-size'].includes(op)) {
-    return liftGuard(action);
-  }
-  if (op === 'stack-pop-text') {
-    return [print(call('stack-pop', [name(c)], 'text'))];
-  }
+function liftFile({ op, c, k, j, y }) {
   if (op === 'ReadFile') {
     return [
       declare(c, 'text', node(op, { arguments: [k] })),
@@ -228,6 +229,18 @@ function lift(action) {
       }),
     ];
   }
+}
+function lift(action) {
+  const { op, c, k, n, m, v, w, x, y, a } = action;
+  if (['map-missing-output', 'stack-push-at-size'].includes(op)) {
+    return liftGuard(action);
+  }
+  if (op === 'stack-pop-text') {
+    return [print(call('stack-pop', [name(c)], 'text'))];
+  }
+  if (['ReadFile', 'ReadFileLines'].includes(op)) {
+    return liftFile(action);
+  }
   if (op === 'TextCharacters') {
     const value = node('Interpolation', { parts: [name(y), name(c)] });
     const update = node('Assignment', { name: c, operator: '=', value });
@@ -240,8 +253,14 @@ function lift(action) {
   if (op === 'array') {
     return [declare(c, op, node('ArrayLiteral', { elements: a }))];
   }
-  if (op === 'text' || op === 'integer') {
+  if (['text', 'integer'].includes(op)) {
     return [declare(c, op, k ?? n)];
+  }
+  if (['true', 'false'].includes(op)) {
+    return [declare(c, 'boolean', node('Boolean', { value: op === 'true' }))];
+  }
+  if (op === 'not') {
+    return [print(node('Unary', { operator: 'not', operand: v }))];
   }
   if (op === 'Length') {
     return [print(node('Length', { array: v }))];

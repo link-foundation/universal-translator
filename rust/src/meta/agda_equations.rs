@@ -97,6 +97,7 @@ fn shown(x: &Node) -> Option<String> {
     let f = match if x.is("Text") { "text" } else { x.str("type")? } {
         "integer" => "asInt",
         "real" => "asDecimal",
+        "boolean" => "asBool",
         "text" => "asText",
         _ => return None,
     };
@@ -388,6 +389,7 @@ fn needs_io(program: &Node) -> bool {
                     | "ArrayAppend"
                     | "IndexAssignment"
             )
+            || x.is("Print") && x.node("value").and_then(|v| v.str("type")) == Some("boolean")
             || x.str("type") == Some("real")
             || x.is("If") && x.node("otherwise").is_none()
             || x.is("Function")

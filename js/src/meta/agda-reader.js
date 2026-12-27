@@ -56,7 +56,7 @@ function list(term, read) {
 }
 function shown(term) {
   arity(term, 1);
-  expect(['asInt', 'asDecimal', 'asText'].includes(term[0]));
+  expect(['asInt', 'asDecimal', 'asBool', 'asText'].includes(term[0]));
   return expression(term[1]);
 }
 function number(term) {

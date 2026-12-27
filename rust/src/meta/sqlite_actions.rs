@@ -166,6 +166,9 @@ fn projection(v: &Node, scope: &Scope) -> Option<Node> {
     let bound =
         |arg: &Node| integer(arg) && arg.number("value").is_some_and(|n| n.abs() < 2147483647.0);
     let op = v.kind.as_str();
+    if v.is("Unary") && v.str("operator")? == "not" && typed(v.node("operand")?, "boolean") {
+        return Some(Node::new("not").with("v", v.node("operand")?.clone()));
+    }
     let args = if op == "Length" {
         vec![v.node("array")?]
     } else {
@@ -377,6 +380,9 @@ pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
             let ty = item.str("type")?;
             let row = Node::new(ty).with("c", c);
             result.push(match ty {
+                "boolean" if v.is("Boolean") => {
+                    Node::new(&v.flag("value")?.to_string()).with("c", c)
+                }
                 "text" if literal(v) => row.with("k", v.clone()),
                 "integer" if integer(v) => row.with("n", v.clone()),
                 "array" if v.is("ArrayLiteral") => {

@@ -80,7 +80,7 @@ export const printers = {
     ) {
       return `print(${value}, "\\n")`;
     }
-    return value.startsWith('-')
+    return value.startsWith('-') || value.startsWith('!')
       ? `${newline ? 'puts' : 'print'}(${value})`
       : `${newline ? 'puts' : 'print'} ${value}`;
   },
