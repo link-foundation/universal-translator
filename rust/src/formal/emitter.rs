@@ -22,6 +22,12 @@ use super::stepped_range::{
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, later_calls, layout, number, text};
 
+// Scala lexes a colon immediately after a trailing underscore as part of the name.
+fn scala_binding(name: &str, kind: &str) -> String {
+    let space = if name.ends_with('_') { " " } else { "" };
+    format!("{name}{space}: {kind}")
+}
+
 /// Binding strength of a meta operator; unknown operators have none, which
 /// compares as never tighter or looser (NaN).
 pub(crate) fn precedence(operator: &str) -> f64 {
@@ -1165,9 +1171,9 @@ impl Emitter {
                 if mutable { "var" } else { "final" }
             ),
             "scala" => format!(
-                "{} {name}: {} = {initial}",
+                "{} {} = {initial}",
                 if mutable { "var" } else { "val" },
-                self.type_name(kind)
+                scala_binding(name, &self.type_name(kind))
             ),
             "r" => format!("{name} <- {initial}"),
             "nim" => {
@@ -1623,10 +1629,7 @@ impl Emitter {
                 format!("func {name}({list}){}", after(" -> "))
             }
             "perl" => format!("sub {name}"),
-            "scala" => format!(
-                "def {name}({}): {returns} =",
-                typed(self, &|id, kind| format!("{id}: {kind}"))
-            ),
+            "scala" => format!("def {name}({}): {returns} =", typed(self, &scala_binding)),
             "julia" => format!("function {name}({names})"),
             "r" => format!("{name} <- function({names})"),
             "nim" => {

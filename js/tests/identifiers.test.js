@@ -427,3 +427,20 @@ it('resolves Pascal Length from open array parameter types without a subscript',
   expect(result.equivalent).toBe(true);
   expect(result.translation).toContain('Length(A) - Length(B)');
 });
+
+describe('Scala type annotations', () => {
+  const translator = createTranslator();
+  for (const to of ['scala', 'scala@2.9']) {
+    it(`separates escaped names from type annotations in ${to}`, () => {
+      const report = checkEquivalence(translator, {
+        source:
+          'function test(match) { let yieldCount = match; let type = 0; type += yieldCount; return type; } console.log(test(1));',
+        from: 'javascript',
+        to,
+      });
+      expect(report.translation).toContain('match_ : Long');
+      expect(report.translation).toContain('var type_ : Long');
+      expect(report.equivalent).toBe(true);
+    });
+  }
+});

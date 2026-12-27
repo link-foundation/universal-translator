@@ -518,3 +518,21 @@ fn resolves_pascal_length_from_open_array_parameters_without_a_subscript() {
     assert!(result.equivalent, "{:?}", result.differences);
     assert!(result.translation.contains("Length(A) - Length(B)"));
 }
+
+#[test]
+fn separates_escaped_names_from_scala_type_annotations() {
+    let translator = Translator::new();
+    let source = "function test(match) { let yieldCount = match; let type = 0; type += yieldCount; return type; } console.log(test(1));";
+    for to in ["scala", "scala@2.9"] {
+        let report = universal_translator::check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.translation.contains("match_ : Long"));
+        assert!(report.translation.contains("var type_ : Long"));
+        assert!(report.equivalent, "{:?}", report.differences);
+    }
+}

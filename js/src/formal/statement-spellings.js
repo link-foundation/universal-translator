@@ -167,6 +167,11 @@ printers.typescript = printers.javascript;
 printers.scala = printers.kotlin;
 printers.groovy = printers.kotlin;
 
+// Scala lexes a colon immediately after a trailing underscore as part of the name.
+function scalaBinding(name, type) {
+  return `${name}${name.endsWith('_') ? ' ' : ''}: ${type}`;
+}
+
 // How each language declares a local variable.
 const rustTypes = { integer: ': i64', real: ': f64' };
 export const declarers = {
@@ -196,7 +201,7 @@ export const declarers = {
     return `${declaration} ${name} = ${initial};`;
   },
   scala: (emitter, { name, type, mutable, initial }) =>
-    `${mutable ? 'var' : 'val'} ${name}: ${emitter.type(type)} = ${initial}`,
+    `${mutable ? 'var' : 'val'} ${scalaBinding(name, emitter.type(type))} = ${initial}`,
   r: (emitter, { name, initial }) => `${name} <- ${initial}`,
   nim: (emitter, { name, type, mutable, initial }) => {
     const callable = callableType(emitter, type);
@@ -238,7 +243,7 @@ export const signatures = {
     `static ${returns} ${name}(${typed((id, type) => `${type} ${id}`)})`,
   perl: ({ name }) => `sub ${name}`,
   scala: ({ name, typed, returns }) =>
-    `def ${name}(${typed((id, type) => `${id}: ${type}`)}): ${returns} =`,
+    `def ${name}(${typed(scalaBinding)}): ${returns} =`,
   julia: ({ name, names }) => `function ${name}(${names})`,
   r: ({ name, names }) => `${name} <- function(${names})`,
   nim: ({ name, typed, after }) =>
