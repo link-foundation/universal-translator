@@ -21,6 +21,7 @@ on:
       - 'scripts/js-paths.mjs'
       - 'scripts/check-pipeline-status.sh'
       - 'js/tests/fixtures/lychee-report.md'
+      - 'js/tests/check-web-archive.test.js'
       - 'js/tests/links-workflow.test.js'
       - 'js/tests/recheck-broken-links.test.js'
   pull_request:

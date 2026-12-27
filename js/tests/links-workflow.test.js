@@ -85,6 +85,7 @@ describe('broken link workflow', () => {
       'scripts/github-api.mjs',
       'docs/case-studies/issue-57/data/task-catalog.jsonl',
       'js/tests/fixtures/lychee-report.md',
+      'js/tests/check-web-archive.test.js',
       'js/tests/links-workflow.test.js',
       'js/tests/recheck-broken-links.test.js',
     ];
