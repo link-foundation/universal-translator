@@ -181,7 +181,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   if (usesFixedAppendStorage(language)) {
     const raised = localGrowth(program, language, true);
     return boundedGrowth(raised, true, {
-      untyped: ['kotlin', 'vb'].includes(language),
+      untyped: ['kotlin', 'vb', 'fortran', 'matlab', 'gml'].includes(language),
     });
   }
   // Read legacy Dart output with preallocated storage as well as List.add.

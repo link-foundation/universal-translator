@@ -3301,3 +3301,33 @@ fn round_trips_bash_array_growth_and_rejects_unsafe_words_and_bindings() {
         assert!(translator.to_meta(bad, "bash").is_err(), "{bad}");
     }
 }
+
+#[test]
+fn recovers_bounded_array_growth_only_for_an_exact_capacity() {
+    let translator = Translator::new();
+    for target in ["objc", "fortran", "matlab", "gml"] {
+        for source in [
+            "const vals=[]; vals.push(5); vals.push(9); console.log(vals[1]);",
+            "const vals=[2,3]; for(let i=0;i<3;i+=1) { vals.push(vals[i]+1); } console.log(vals[4]);",
+        ] {
+            let meta = translator.to_meta(source, "javascript").unwrap();
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert!(output.contains("ut_used_vals"));
+            let read = translator.to_meta(&output, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &read), None, "{target}");
+            let changed = output.replace("ut_used_vals", "unrelated");
+            let ordinary = translator.to_meta(&changed, target).unwrap();
+            assert!(!terms_of(&ordinary).contains("array-growth"));
+        }
+        let observed = "const vals=[2]; vals.push(3); console.log(vals.length); vals.push(4);";
+        assert!(
+            translator
+                .translate(observed, "javascript", target, Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("array-growth")
+        );
+    }
+}

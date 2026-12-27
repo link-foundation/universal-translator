@@ -37,6 +37,12 @@ A different destination or multiple appended values do not match this
 one-element operation. The ontology reports the `array-growth` capability
 for other targets.
 
+Objective-C, Fortran, MATLAB and GML preallocate an integer array when
+consecutive appends or a fixed counting loop determine its final length.
+The reader checks the initialization, cursor updates and capacity before
+recovering appends. Reading the length between two appends prevents this
+lowering because it would expose the unused tail.
+
 JavaScript, TypeScript and Rust record writers support scalar fields.
 TypeScript uses `declare` fields and explicit constructor parameter types.
 Integer and real fields both use `number`, with literal constructor arguments

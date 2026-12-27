@@ -17,9 +17,20 @@ import { SyntaxError } from '../translation/source-syntax.js';
 import { sourceOrigin } from '../translation/source-origins.js';
 
 export const usesFixedAppendStorage = (language) =>
-  ['c', 'java', 'csharp', 'vb', 'kotlin', 'scala', 'groovy', 'd'].includes(
-    language
-  );
+  [
+    'c',
+    'objc',
+    'fortran',
+    'matlab',
+    'gml',
+    'java',
+    'csharp',
+    'vb',
+    'kotlin',
+    'scala',
+    'groovy',
+    'd',
+  ].includes(language);
 
 const integer = (value) => ({ ...value, type: 'integer' });
 const literal = (n) => integer(number(n));

@@ -951,3 +951,28 @@ it('round trips Bash array growth and rejects unsafe word splitting or unknown b
     expect(() => translator.toMeta(bad, 'bash')).toThrow();
   }
 });
+
+for (const target of ['objc', 'fortran', 'matlab', 'gml']) {
+  it(`recovers bounded growth on ${target} only when the exact capacity is known`, () => {
+    for (const source of [
+      'const vals=[]; vals.push(5); vals.push(9); console.log(vals[1]);',
+      'const vals=[2,3]; for(let i=0;i<3;i+=1) { vals.push(vals[i]+1); } console.log(vals[4]);',
+    ]) {
+      const meta = translator.toMeta(source, 'javascript');
+      const output = translator.fromMeta(meta, target);
+      expect(output).toContain('ut_used_vals');
+      expect(
+        meaningDifference(meta, translator.toMeta(output, target))
+      ).toBeUndefined();
+      const changed = output.replaceAll('ut_used_vals', 'unrelated');
+      expect(
+        termsOf(translator.toMeta(changed, target)).has('array-growth')
+      ).toBe(false);
+    }
+    const observed =
+      'const vals=[2]; vals.push(3); console.log(vals.length); vals.push(4);';
+    expect(() => translator.translate(observed, 'javascript', target)).toThrow(
+      'array-growth'
+    );
+  });
+}

@@ -29,7 +29,15 @@ const collectionTargets = process.argv.includes('--all-collections')
       (id) => id === 'typescript' || available(runners[id].tool)
     )
   : baseTargets;
-const extraArrayTargets = ['swift', 'nim', 'bash'];
+const extraArrayTargets = [
+  'swift',
+  'nim',
+  'bash',
+  'objc',
+  'fortran',
+  'matlab',
+  'gml',
+];
 const [rustBinary] = process.argv
   .slice(2)
   .filter((arg) => !arg.startsWith('--'));
