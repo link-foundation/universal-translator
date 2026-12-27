@@ -21,7 +21,9 @@ impl Translator {
         let raw = meta::for_each::raise_for_each(crate::formal::machine_workers::read(
             crate::formal::machine_objects::read(decoded)?,
         )?);
-        let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
+        let lifted = rules::infer_mutability(crate::formal::machine_growth::read(
+            crate::formal::c_array_growth::raise_inferred(raw),
+        ));
         // The concrete record here is only for an active trace.
         if let (Some(source), Some(trace)) = (source, &self.trace) {
             trace(

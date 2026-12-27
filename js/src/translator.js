@@ -86,6 +86,10 @@ import {
 import { emitProgram } from './formal/emitter.js';
 import { checkCasts } from './formal/wide-accumulators.js';
 import { objectSyntax, supportsObjects } from './formal/objects.js';
+import {
+  lowerMachineGrowth,
+  readMachineGrowth,
+} from './formal/machine-growth.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
 import {
@@ -686,7 +690,9 @@ function sequenceProgram(program, settings) {
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
   if (machineTargetIds.includes(settings.to)) {
-    return lowerMachineClosures(lowerMachineObjects(lowerWorkers(original)));
+    return lowerMachineGrowth(
+      lowerMachineClosures(lowerMachineObjects(lowerWorkers(original)))
+    );
   }
   const native = ['c', 'objc', 'ada', 'pascal', 'zig'].includes(settings.to)
     ? lowerCClosures(original, settings.to === 'objc' ? 'c' : settings.to)
@@ -720,7 +726,7 @@ function createMachineTyper({ lift, infer }, meaning, trace, custom) {
         untyped: true,
       }
     );
-    const lifted = inferMutability(raw);
+    const lifted = inferMutability(readMachineGrowth(raw));
     if (source !== undefined) {
       trace.source(source, from, lifted);
     }

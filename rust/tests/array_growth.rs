@@ -1116,3 +1116,28 @@ fn round_trips_conditional_local_appends_and_refuses_aliases() {
         );
     }
 }
+
+#[test]
+fn recovers_machine_buffers_only_if_capacity_and_ownership_are_intact() {
+    use universal_translator::meta::ontology::terms_of;
+    let translator = Translator::new();
+    let source = "let utsize1=2; let a=[7]; while (utsize1 < 24) { if(utsize1>3) a.push(utsize1); utsize1+=1; } console.log(a.length); console.log(a[1]);";
+    let text = translator
+        .translate(source, "javascript", "wat", Mode::default())
+        .unwrap();
+    assert!(text.contains("$utsize2"));
+    let changed = text.replace("i64.const 2\n    i64.mul", "i64.const 0\n    i64.mul");
+    assert_ne!(text, changed);
+    assert!(terms_of(&translator.to_meta(&text, "wat").unwrap()).contains("array-growth"));
+    assert!(!terms_of(&translator.to_meta(&changed, "wat").unwrap()).contains("array-growth"));
+    for inserted in ["const other = a;", "a=[5];"] {
+        let alias = source.replace("while", &format!("{inserted} while"));
+        assert!(
+            translator
+                .translate(&alias, "javascript", "wat", Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("array-growth")
+        );
+    }
+}

@@ -2275,15 +2275,19 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
                 .unwrap()
                 .contains("ut_heap_push(values, 3)")
         );
-        let reported = translator
-            .unsupported_concepts(program, language, "nasm", Options::default())
-            .unwrap();
-        let reason =
-            unsupported_reason("array-growth", "nasm", support_groups(), Route::default()).unwrap();
-        assert_eq!(
-            reported,
-            [("array-growth".to_owned(), format!("{reason}: \"{member}\""))]
+        assert!(
+            translator
+                .unsupported_concepts(program, language, "nasm", Options::default())
+                .unwrap()
+                .is_empty()
         );
+        let machine = translator
+            .translate(program, language, "nasm", Mode::default())
+            .unwrap();
+        assert!(universal_translator::meta::same_meaning(
+            &translator.to_meta(program, language).unwrap(),
+            &translator.to_meta(&machine, "nasm").unwrap()
+        ));
         for target in ["c", "nasm"] {
             let error = translator
                 .translate_fragment(fragment, language, target, Options::default())

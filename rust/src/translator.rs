@@ -709,9 +709,11 @@ impl Translator {
                 },
             )
         } else if machine_target_ids().contains(&settings.to.as_str()) {
-            crate::formal::machine_closures::lower(crate::formal::machine_objects::lower(
-                crate::formal::machine_workers::lower(adapted)?,
-            )?)
+            crate::formal::machine_growth::lower(crate::formal::machine_closures::lower(
+                crate::formal::machine_objects::lower(crate::formal::machine_workers::lower(
+                    adapted,
+                )?)?,
+            ))
         } else {
             adapted
         };

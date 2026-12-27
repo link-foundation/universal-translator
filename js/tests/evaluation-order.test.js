@@ -308,6 +308,13 @@ describe('formatted C++ stream fields', () => {
       'bash',
       'english',
       'chinese',
+      'nasm',
+      'gas',
+      'arm64',
+      'llvm',
+      'wat',
+      'cil',
+      'jvm',
     ]) {
       const report = checkEquivalence(t, { source, from: 'cpp', to });
       assert.ok(report.equivalent, to);

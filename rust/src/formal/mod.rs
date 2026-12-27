@@ -54,6 +54,7 @@ pub mod lowering;
 pub mod machine;
 pub mod machine_assembly;
 pub(crate) mod machine_closures;
+pub(crate) mod machine_growth;
 mod machine_io;
 mod machine_languages;
 pub mod machine_llvm;

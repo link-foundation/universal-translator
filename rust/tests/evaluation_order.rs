@@ -269,6 +269,13 @@ fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
         "bash",
         "english",
         "chinese",
+        "nasm",
+        "gas",
+        "arm64",
+        "llvm",
+        "wat",
+        "cil",
+        "jvm",
     ] {
         let report =
             check_equivalence(&t, (source, "cpp"), (None, to), Options::default()).unwrap();

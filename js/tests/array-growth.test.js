@@ -1,4 +1,4 @@
-import { termsOf, unsupportedReason } from '../src/meta/ontology.js';
+import { termsOf } from '../src/meta/ontology.js';
 import { meaningDifference } from '../src/meta/tree.js';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
@@ -500,12 +500,13 @@ it('uses the same array growth in programs and fragments with declared target re
     expect(translator.translate(program, language, 'c')).toContain(
       'ut_heap_push(values, 3)'
     );
-    expect(translator.unsupportedConcepts(program, language, 'nasm')).toEqual([
-      {
-        concept: 'array-growth',
-        reason: `${unsupportedReason('array-growth', 'nasm')}: "${member}"`,
-      },
-    ]);
+    expect(translator.unsupportedConcepts(program, language, 'nasm')).toEqual(
+      []
+    );
+    const machine = translator.translate(program, language, 'nasm');
+    expect(
+      meaningDifference(meta, translator.toMeta(machine, 'nasm'))
+    ).toBeUndefined();
     for (const target of ['c', 'nasm']) {
       expect(() =>
         translator.translateFragment(fragment, language, target)
@@ -1007,3 +1008,27 @@ for (const target of ['fortran', 'gml', 'lean', 'matlab']) {
     );
   });
 }
+
+it('recovers machine buffers only when capacity and ownership are intact', () => {
+  const source =
+    'let utsize1=2; let a=[7]; while (utsize1 < 24) { if(utsize1>3) a.push(utsize1); utsize1+=1; } console.log(a.length); console.log(a[1]);';
+  const text = translator.translate(source, 'javascript', 'wat');
+  expect(text).toContain('$utsize2');
+  const changed = text.replace(
+    'i64.const 2\n    i64.mul',
+    'i64.const 0\n    i64.mul'
+  );
+  expect(changed).not.toEqual(text);
+  expect(termsOf(translator.toMeta(text, 'wat')).has('array-growth')).toBe(
+    true
+  );
+  expect(termsOf(translator.toMeta(changed, 'wat')).has('array-growth')).toBe(
+    false
+  );
+  for (const inserted of ['const other = a;', 'a=[5];']) {
+    const alias = source.replace('while', `${inserted} while`);
+    expect(() => translator.translate(alias, 'javascript', 'wat')).toThrow(
+      'array-growth'
+    );
+  }
+});

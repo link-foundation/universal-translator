@@ -35,7 +35,13 @@ stream-operations:
   word-unit:
     Binary (operator and) (type boolean)
       left (Binary (operator greaterOrEqual) (type boolean) (left byte) (right zero))
-      right (Unary (operator not) (type boolean) (operand space))
+      right
+        Binary (operator and) (type boolean)
+          left (Binary (operator notEqual) (type boolean) (left byte) (right (Number (value 32) (type integer))))
+          right
+            Binary (operator or) (type boolean)
+              left (Binary (operator less) (type boolean) (left byte) (right (Number (value 9) (type integer))))
+              right (Binary (operator greater) (type boolean) (left byte) (right (Number (value 13) (type integer))))
   read-word:
     While (condition word-unit)
       body
