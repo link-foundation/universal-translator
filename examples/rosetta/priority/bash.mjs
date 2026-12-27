@@ -19,7 +19,12 @@ function name([key, id]) {
 }
 
 const printed = new Set(['scalar-length', 'scalar-compare']);
-const scalar = new Set([...printed, 'scalar-at', 'scalar-slice']);
+const runtimeCalls = new Set([
+  ...printed,
+  'scalar-at',
+  'scalar-slice',
+  'random-below',
+]);
 
 function comparesText(key, a, type) {
   return (
@@ -166,7 +171,7 @@ function commands(helpers, argument, numeric) {
       ].join(' ');
     }
     const id = a.callee[1];
-    const fn = scalar.has(id)
+    const fn = runtimeCalls.has(id)
       ? operation(id, 'bash', helpers, '#')
       : name(a.callee);
     const args = a.arguments?.[1] ?? [];
@@ -185,7 +190,7 @@ function loopCondition(term, { numeric, command, type }, emit) {
   if (
     ['call', 'call-without-arguments'].includes(key) &&
     type(predicate) === 'boolean' &&
-    !scalar.has(a.callee[1])
+    !runtimeCalls.has(a.callee[1])
   ) {
     emit(command(a));
     return negate ? '(!REPLY)' : 'REPLY';

@@ -73,6 +73,29 @@ function check(rows, run) {
   assertBehavior(observe, js, 'javascript', [run]);
 }
 
+// A direct draw stores REPLY, while an arithmetic operand runs in a
+// subshell. Both must advance the same fixture stream in source order.
+const draw = [
+  'call',
+  {
+    callee: ['name', 'random-below'],
+    arguments: ['items', [['number', '10']]],
+  },
+];
+check(
+  [
+    [0, 'declare', { name: ['name', 'var0'], value: draw }],
+    [0, 'print-line', { value: ['name', 'var0'] }],
+    [
+      0,
+      'print-line',
+      { value: ['add', { left: ['number', '1'], right: draw }] },
+    ],
+    [0, 'print-line', { value: draw }],
+  ],
+  { randomDraws: { bound: 10, values: [0, 9, 3] }, stdout: '0\n10\n3\n' }
+);
+
 // Append text without losing an embedded NUL or a trailing newline.
 check(
   [
