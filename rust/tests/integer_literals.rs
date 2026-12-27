@@ -96,6 +96,7 @@ fn nested_radix_operations_require_exact_adapters() {
     for target in [
         "gml",
         "ada",
+        "fortran",
         "pascal",
         "lua",
         "lua@5.1",

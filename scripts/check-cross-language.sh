@@ -282,7 +282,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-representati
   for page in 2221 1658; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,vb,csharp,csharp@5,kotlin,swift,scala,scala@2.9,groovy,dart,d,lua,lua@5.1,r "$translator"
   done
-  bun experiments/issue-57-session/radix-native.mjs ada pascal vb csharp csharp@5 kotlin swift scala scala@2.9 groovy dart d lua lua@5.1 r
+  bun experiments/issue-57-session/radix-native.mjs ada pascal fortran vb csharp csharp@5 kotlin swift scala scala@2.9 groovy dart d lua lua@5.1 r
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then

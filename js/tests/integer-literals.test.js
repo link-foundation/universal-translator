@@ -74,6 +74,7 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
   for (const target of [
     'gml',
     'ada',
+    'fortran',
     'pascal',
     'lua',
     'lua@5.1',
