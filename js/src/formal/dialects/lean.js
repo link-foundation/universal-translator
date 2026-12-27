@@ -752,7 +752,7 @@ function usesIo(expression, effects) {
     found ||=
       ioOperations.has(current.kind) ||
       current.kind === 'ProcessArguments' ||
-      current.kind === 'RandomBelow' ||
+      ['RandomBelow', 'ReadByte', 'WriteByte'].includes(current.kind) ||
       current.kind === 'CollectionCall' ||
       (current.kind === 'Call' && effects?.has(current.callee));
   });

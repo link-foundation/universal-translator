@@ -176,7 +176,8 @@ fn lower_main(main: &Node) -> Option<Node> {
 }
 
 pub(super) fn lower(mut program: Node, to: &str) -> Node {
-    if program.texts("imports") == ["#include <stdio.h>"]
+    if !matches!(to, "c" | "cpp" | "objc")
+        && program.texts("imports") == ["#include <stdio.h>"]
         && program.nodes("functions").is_empty()
         && program.nodes("mainParameters").is_empty()
         && (is_natural_language(to) || supports("ReadByte", to))

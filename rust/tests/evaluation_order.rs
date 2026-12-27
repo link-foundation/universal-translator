@@ -160,6 +160,11 @@ fn lowers_standard_byte_streams_to_explicit_reads_and_writes() {
         "ada",
         "bash",
         "vb",
+        "r",
+        "zig",
+        "gml",
+        "lean",
+        "matlab",
         "julia",
         "nim",
         "d",
@@ -200,6 +205,25 @@ fn lowers_standard_byte_streams_to_explicit_reads_and_writes() {
 }
 
 #[test]
+fn writes_independent_byte_operations_in_c_family_targets() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    let english = t
+        .translate(stream, "c", "english", Mode::default())
+        .unwrap();
+    for to in ["c", "cpp", "objc"] {
+        let report =
+            check_equivalence(&t, (&english, "english"), (None, to), Options::default()).unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        let code = t
+            .translate(&english, "english", to, Mode::default())
+            .unwrap();
+        assert!(code.contains("static int ut_read_byte(void)"));
+        assert!(code.contains("putchar((unsigned char)value)"));
+    }
+}
+
+#[test]
 fn refuses_unproven_byte_streams() {
     let t = Translator::new();
     let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
@@ -232,6 +256,9 @@ fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
         "python",
         "rust",
         "go",
+        "c",
+        "r",
+        "zig",
         "bash",
         "english",
         "chinese",
@@ -251,10 +278,12 @@ fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
         source.replace("error.what()", "error.other()"),
         source.replace("std::cin", "custom"),
     ] {
-        assert!(
-            t.translate(&changed, "cpp", "javascript", Mode::default())
-                .is_err(),
-            "{changed}"
-        );
+        for target in ["javascript", "c"] {
+            assert!(
+                t.translate(&changed, "cpp", target, Mode::default())
+                    .is_err(),
+                "{target}: {changed}"
+            );
+        }
     }
 }

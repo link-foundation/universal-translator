@@ -660,7 +660,7 @@ fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
     let mut found = false;
     walk(expression, |node| {
         found |= io_expression(node)
-            || node.is("RandomBelow")
+            || matches!(node.kind.as_str(), "RandomBelow" | "ReadByte" | "WriteByte")
             || node.is("CollectionCall")
             || (node.is("Call")
                 && node

@@ -26,6 +26,12 @@ static int natural(double value) {
     return (int)value;
 }
 
+/* Binary reads, like C getchar, use a single sentinel for EOF and errors. */
+double ut_gml_read_octet(void) {
+    int byte = getchar();
+    return byte == EOF ? -1 : byte;
+}
+
 double ut_gml_write_byte(double value) {
     if (value > 255) exit(EXIT_FAILURE);
     return putchar(natural(value));

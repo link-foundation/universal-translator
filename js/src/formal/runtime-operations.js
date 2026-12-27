@@ -137,7 +137,9 @@ function runtimeBody(target, kind) {
   return (
     runtime(target)?.[kind] ??
     (target === 'rattle' ? runtimes.rust[kind] : undefined) ??
-    (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
+    (target === 'cpp' && ['RandomBelow', 'ReadByte', 'WriteByte'].includes(kind)
+      ? runtimes.c[kind]
+      : undefined)
   );
 }
 
@@ -581,6 +583,12 @@ const operationImports = [
   ['swift', 'WriteByte', 'Foundation'],
   ['dart', 'ReadByte', 'dart:io'],
   ['dart', 'WriteByte', 'dart:io'],
+  ['c', 'ReadByte', 'stdio'],
+  ['c', 'WriteByte', 'stdio'],
+  ['cpp', 'ReadByte', 'stdio'],
+  ['cpp', 'WriteByte', 'stdio'],
+  ['objc', 'ReadByte', 'stdio'],
+  ['objc', 'WriteByte', 'stdio'],
   ['go', 'ReadByte', 'os'],
   ['go', 'WriteByte', 'os'],
   ['go', 'RandomBelow', 'math/rand'],
@@ -734,7 +742,7 @@ function prepareRuntimeImports(emitter, used, readsText) {
   // reads keep using file_text_readln without a shared library.
   if (
     emitter.syntax.id === 'gml'
-      ? used.has('ReadCharacter')
+      ? ['ReadCharacter', 'ReadByte'].some((kind) => used.has(kind))
       : readsText && (emitter.id === 'bash' || inputRuntime[emitter.id])
   ) {
     emitter.uses.add('input-lines');
@@ -854,7 +862,7 @@ export function writeRuntimeOperation(emitter, expression) {
     );
   }
   if (emitter.id === 'lean') {
-    return expression.kind === 'RandomBelow'
+    return ['RandomBelow', 'ReadByte'].includes(expression.kind)
       ? `(← ${emitter.application(binding, expression.arguments, 0)})`
       : emitter.application(binding, expression.arguments, 9);
   }

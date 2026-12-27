@@ -110,7 +110,7 @@ fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
         .or_else(|| {
             if target == "rattle" {
                 RUNTIMES.get("rust")?.get(kind)
-            } else if target == "cpp" && kind == "RandomBelow" {
+            } else if target == "cpp" && matches!(kind, "RandomBelow" | "ReadByte" | "WriteByte") {
                 RUNTIMES.get("c")?.get(kind)
             } else {
                 None
@@ -671,7 +671,14 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         emitter.uses.insert("common_library.h");
     }
     if used.contains("ReadByte") || used.contains("WriteByte") {
-        for (id, import) in [("go", "os"), ("swift", "Foundation"), ("dart", "dart:io")] {
+        for (id, import) in [
+            ("go", "os"),
+            ("swift", "Foundation"),
+            ("dart", "dart:io"),
+            ("c", "stdio"),
+            ("cpp", "stdio"),
+            ("objc", "stdio"),
+        ] {
             if emitter.id() == id {
                 emitter.uses.insert(import);
             }
@@ -685,7 +692,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     }
     // Only mixed GML input needs a line reader sharing the scalar adapter's stdin.
     let input_lines = match emitter.syntax.id {
-        "gml" => used.contains("ReadCharacter"),
+        "gml" => used.contains("ReadCharacter") || used.contains("ReadByte"),
         id => reads_text && (id == "bash" || input_runtime(id).is_some()),
     };
     if input_lines {
@@ -833,7 +840,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         );
     }
     if emitter.id() == "lean" {
-        if expression.is("RandomBelow") {
+        if expression.is("RandomBelow") || expression.is("ReadByte") {
             let written = super::dialects::lean::call(
                 emitter,
                 &binding,

@@ -166,6 +166,11 @@ describe('C standard byte streams', () => {
       'ada',
       'bash',
       'vb',
+      'r',
+      'zig',
+      'gml',
+      'lean',
+      'matlab',
       'julia',
       'nim',
       'd',
@@ -192,6 +197,21 @@ describe('C standard byte streams', () => {
         translation: changed,
       }).equivalent
     );
+  });
+
+  it('uses verified helpers for independent byte operations in C-family targets', () => {
+    const english = t.translate(stream, 'c', 'english');
+    for (const to of ['c', 'cpp', 'objc']) {
+      const report = checkEquivalence(t, {
+        source: english,
+        from: 'english',
+        to,
+      });
+      assert.ok(report.equivalent, to);
+      const code = t.translate(english, 'english', to);
+      assert.match(code, /static int ut_read_byte\(void\)/u);
+      assert.match(code, /putchar\(\(unsigned char\)value\)/u);
+    }
   });
 
   it('preserves EOF, NUL, invalid UTF-8, filtering and unsigned byte conversion', () => {
@@ -257,6 +277,9 @@ describe('formatted C++ stream fields', () => {
       'python',
       'rust',
       'go',
+      'c',
+      'r',
+      'zig',
       'bash',
       'english',
       'chinese',
@@ -322,7 +345,9 @@ int main() {
       source.replace('error.what()', 'error.other()'),
       source.replace('std::cin', 'custom'),
     ]) {
-      assert.throws(() => t.translate(changed, 'cpp', 'javascript'));
+      for (const target of ['javascript', 'c']) {
+        assert.throws(() => t.translate(changed, 'cpp', target));
+      }
     }
   });
 });

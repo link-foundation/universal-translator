@@ -182,6 +182,7 @@ function lowerLoop(local, loop) {
 
 export function lowerCStdio(program, to) {
   if (
+    ['c', 'cpp', 'objc'].includes(to) ||
     program.imports?.length !== 1 ||
     program.imports[0] !== '#include <stdio.h>' ||
     !program.main ||
