@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 // Translate every program in this folder into every grammar language, run
 // the originals and translations natively and compare stdout and files.
-// A missing toolchain counts as skipped, never passed.
 //
 //   node examples/programs/verify-native.mjs [--require-all]
 //     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
 //     [--target-group=scala-kotlin|groovy-dotnet|jvm-dotnet|other]
-//
 // --require-all turns a missing toolchain into a failure. --common-library
 // translates with the common library route and copies the library file from
 // common-library/ next to each program. LUA names the Lua
@@ -35,7 +33,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
-import { compileAgda } from './agda-source.mjs';
+import { scalarRunners } from './scalar-runners.mjs';
 import { runDSource } from './d-source.mjs';
 import {
   runAdaSource,
@@ -906,15 +904,7 @@ const pythonEdition = (version) =>
   );
 
 const observationRunners = {
-  agda: {
-    tool: 'agda',
-    extension: '.agda',
-    run: (file, _library, execution) => {
-      const cwd = dirname(file);
-      compileAgda(cwd, readFileSync(file, 'utf8'));
-      return execute(join(cwd, 'agda'), [], execution);
-    },
-  },
+  ...scalarRunners(execute),
   'swift@1': swiftOneRunner({ run, execute, executeWithRandomFixture }),
   gml: runners.gml,
   'javascript@es5': editionRunner(
@@ -1129,6 +1119,7 @@ export function observePrograms(source, target, fixtures) {
     fixtures.length > 1 &&
     [
       ...compiledMachines,
+      'rattle',
       'agda',
       'lean',
       'rocq',

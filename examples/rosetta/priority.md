@@ -18,8 +18,8 @@ Run `bun experiments/issue-89/priority-inputs.mjs elixir 245 1917` to
 translate two independent callback examples and check their behavior.
 Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
 CLI path to check both engines. The JavaScript reader passed 567 inputs
-each for Ada, Crystal, Elixir, MATLAB, Rattle and Zig,
-and 552 each for Blood, Kova, Lean, Rocq and Agda.
+each for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
+Rocq and Zig.
 These checks compare meaning and observable behavior.
 The [profile list](priority/readback-profiles.mjs) identifies unavailable
 inputs. On page 6667 the Ada bindings encode each letter as a hexadecimal
@@ -27,7 +27,6 @@ code point so the compiler distinguishes `dog`, `Dog` and `DOG`. MATLAB uses
 the same encoding for Δ on page 7361. The JavaScript readback tests check
 both spelling and output. These examples preserve the bindings without
 requiring the target to accept the original spelling.
-Blood, Kova, Lean, Rocq and Agda each lack fifteen filesystem inputs.
 The three proof languages support all ten character input examples.
 The independent recipes express
 base conversion with arithmetic and scalar access on Lean, Rocq and Agda.
@@ -43,11 +42,18 @@ text-list example on page 377 in addition to the focused readbacks. With Elixir 
 control flow examples and `bun experiments/issue-89/elixir-runtime.mjs`
 for Unicode input, filesystem operations and numeric conversions.
 
+Run `bun experiments/issue-89/path-recipes.mjs lean --native` to execute
+15 filesystem examples, both as independent inputs and as translations of
+the JavaScript fixtures. Substitute `rocq`, `agda`, `bash`, `blood`, `kova`,
+`elixir` or `rattle` for `lean` to check the same observations. The Agda runner needs GHC and the Agda
+standard library. Bash uses GNU realpath and stat, plus Python 3 for rename
+and shrink-only truncation. Omit `--native` to check both readbacks alone.
+
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 38 reviewed
-SQLite programs and 44 runs. They include argument handling, early returns,
-recursive queries and Unicode scalar scans over integer vectors.
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 69 reviewed
+SQLite programs and 75 runs. They include argument handling, early returns,
+recursive queries, Unicode scalar scans and appending scalars to text.
 Each source comes from the controlled recipe. The check runs the SQLite
 script and its JavaScript readback against the pinned observations.
 It requires the SQLite CLI, its development headers and a C compiler.
@@ -71,7 +77,7 @@ node experiments/issue-89/priority-inputs.mjs jvm
 node experiments/issue-89/priority-inputs.mjs cil
 ```
 
-The 301 Bash inputs include file operations, numeric array results and
+The 322 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.

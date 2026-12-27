@@ -5,6 +5,9 @@ case "${1:-}" in
   sources)
     bun experiments/issue-89/native-regressions.mjs
     bun experiments/issue-89/rocq-recipes.mjs --native
+    for language in lean rocq bash; do
+      bun experiments/issue-89/path-recipes.mjs "$language" --native
+    done
     bun examples/programs/collections/verify-native.mjs --extended-arrays
     bun examples/queries/verify-native.mjs
     bun examples/queries/verify-callbacks.mjs
@@ -72,6 +75,11 @@ case "${1:-}" in
     fi
     bun experiments/issue-89/regex-compiled.mjs
     bun experiments/issue-89/agda-character-input.mjs
+    bun experiments/issue-89/agda-filesystem.mjs
+    if [[ $1 == regex ]]; then
+      bun experiments/issue-89/path-recipes.mjs agda --native
+      bun experiments/issue-89/path-recipes.mjs elixir --native
+    fi
     ;;
   sqlite)
     cli=target/debug/universal-translator

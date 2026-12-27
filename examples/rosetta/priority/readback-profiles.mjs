@@ -11,21 +11,16 @@ import { crystalSource } from './recipe-crystal.mjs';
 import { matlabSource } from './recipe-matlab.mjs';
 import { zigSource } from './recipe-zig.mjs';
 
-// Runtime operations unavailable in the following five profiles.
-const missing = [
-  252, 326, 475, 476, 477, 478, 479, 7456, 7796, 7993, 8068, 8307, 10192, 10265,
-  11404,
-];
 export const readbackProfiles = {
-  lean: { render: leanSource, excluded: new Set(missing) },
-  rocq: { render: rocqSource, excluded: new Set(missing) },
+  lean: { render: leanSource, excluded: new Set() },
+  rocq: { render: rocqSource, excluded: new Set() },
   agda: {
     render: agdaSource,
-    excluded: new Set(missing),
+    excluded: new Set(),
   },
   ada: { render: adaSource, excluded: new Set() },
-  blood: { render: bloodSource, excluded: new Set(missing) },
-  kova: { render: kovaSource, excluded: new Set(missing) },
+  blood: { render: bloodSource, excluded: new Set() },
+  kova: { render: kovaSource, excluded: new Set() },
   elixir: {
     render: elixirSource,
     excluded: new Set(),

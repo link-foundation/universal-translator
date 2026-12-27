@@ -44,6 +44,17 @@ const cases = new Map([
     },
   ],
   [
+    10192,
+    {
+      files: {
+        '.hidden': '',
+        'two words': '',
+        café: '',
+      },
+      stdout: '.hidden\ncafé\ntwo words\n',
+    },
+  ],
+  [
     10848,
     {
       files: { 'input.txt': text },
@@ -60,6 +71,35 @@ function check(rows, run) {
   assertBehavior(observeProgram, source, 'bash', [run]);
   assertBehavior(observe, js, 'javascript', [run]);
 }
+
+// Append text without losing an embedded NUL or a trailing newline.
+check(
+  [
+    [
+      0,
+      'declare',
+      {
+        name: ['name', 'var0'],
+        value: ['read-file', { path: ['text', 'body.txt'] }],
+      },
+    ],
+    [
+      0,
+      'evaluate',
+      {
+        expression: [
+          'append-file',
+          { path: ['text', 'tail.txt'], contents: ['name', 'var0'] },
+        ],
+      },
+    ],
+  ],
+  {
+    files: { 'tail.txt': 'prefix', 'body.txt': text },
+    written: { 'tail.txt': `prefix${text}` },
+    stdout: '',
+  }
+);
 
 // A command substitution would swallow each printed counter value.
 const callee = ['name', 'var0'];

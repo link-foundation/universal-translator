@@ -35,6 +35,20 @@ function comparesText(key, a, type) {
   );
 }
 
+const pathNumbers = new Set([
+  'file-size',
+  'is-file',
+  'is-directory',
+  'is-symlink',
+  'try-truncate-file',
+]);
+
+function pathArguments(key, fields) {
+  return key === 'try-truncate-file'
+    ? [fields.path, fields.size]
+    : [fields.path];
+}
+
 function libraryOperations(helpers, emit, argument, type, word) {
   function libraryCommand(id, args) {
     helpers.set('library', 'source "$(dirname "$0")/common_library.sh"');
@@ -51,16 +65,39 @@ function libraryOperations(helpers, emit, argument, type, word) {
       emit(libraryCommand(key, []));
       return '"$REPLY"';
     }
-    if (['read-file', 'read-file-lines', 'read-file-bytes'].includes(key)) {
-      emit(libraryCommand(key, [a.path]));
-      return type(term) === 'String' ? '"$REPLY"' : '("${REPLY_BYTES[@]}")';
+    if (
+      [
+        'read-file',
+        'read-file-lines',
+        'read-file-bytes',
+        'real-path',
+        'list-directory',
+      ].includes(key) ||
+      pathNumbers.has(key)
+    ) {
+      emit(libraryCommand(key, pathArguments(key, a)));
+      return type(term).endsWith('[]') ? '("${REPLY_BYTES[@]}")' : '"$REPLY"';
     }
   }
   function write([id, fields]) {
-    if (!['write-file', 'write-file-bytes'].includes(id)) {
-      throw new Error(`Unsupported Bash effect ${id}`);
+    const { path, contents, destination } = fields;
+    switch (id) {
+      case 'write-file':
+      case 'write-file-bytes':
+      case 'append-file':
+        emit(libraryCommand(id, [path, contents]));
+        break;
+      case 'make-directory':
+      case 'remove-directory':
+      case 'remove-file':
+        emit(libraryCommand(id, [path]));
+        break;
+      case 'rename-path':
+        emit(libraryCommand(id, [path, destination]));
+        break;
+      default:
+        throw new Error(`Unsupported Bash effect ${id}`);
     }
-    emit(libraryCommand(id, [fields.path, fields.contents]));
   }
   function print(key, value) {
     // Print decimal literals verbatim, outside Bash integer arithmetic.
@@ -198,16 +235,23 @@ function expressions(rows, emit, helpers, local) {
           printed.has(a.callee[1]) ? '' : '; echo $REPLY'
         })`;
       default:
-        if (!Object.hasOwn(operators, key)) {
-          throw new Error(`Unknown Bash arithmetic ${key}`);
-        }
-        if (comparesText(key, a, type)) {
-          const compare = operation('scalar-compare', 'bash', helpers, '#');
-          const call = `${compare} ${argument(a.left)} ${argument(a.right)}`;
-          return `($(${call}) ${operators[key]} 0)`;
-        }
-        return `(${numeric(a.left)} ${operators[key]} ${numeric(a.right)})`;
+        return arithmetic(key, a);
     }
+  }
+
+  function arithmetic(key, a) {
+    if (pathNumbers.has(key)) {
+      return `$(${io.libraryCommand(key, pathArguments(key, a))}; echo $REPLY)`;
+    }
+    if (!Object.hasOwn(operators, key)) {
+      throw new Error(`Unknown Bash arithmetic ${key}`);
+    }
+    if (comparesText(key, a, type)) {
+      const compare = operation('scalar-compare', 'bash', helpers, '#');
+      const call = `${compare} ${argument(a.left)} ${argument(a.right)}`;
+      return `($(${call}) ${operators[key]} 0)`;
+    }
+    return `(${numeric(a.left)} ${operators[key]} ${numeric(a.right)})`;
   }
 
   // Each nested text result gets its own slot so a sibling call cannot

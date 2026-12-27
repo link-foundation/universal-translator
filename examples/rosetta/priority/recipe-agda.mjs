@@ -35,7 +35,16 @@ const builtins = {
   'scalar-characters': 'characters',
   'random-below': 'randomBelow',
 };
+const filesystem = Object.fromEntries(
+  Object.values(runtime.calls)
+    .filter(([, , feature]) => feature === 'filesystem')
+    .map(([name]) => [
+      name.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`),
+      name,
+    ])
+);
 const io = {
+  ...filesystem,
   'read-character': 'readCharacter',
   'read-line': 'readLine',
   'read-file': 'readFile',
@@ -118,6 +127,9 @@ function ioName(key, features) {
   }
   if (key === 'read-character') {
     features.add('characterInput');
+  }
+  if (Object.hasOwn(filesystem, key)) {
+    features.add('filesystem');
   }
   return io[key];
 }
@@ -442,6 +454,7 @@ export function agdaSource(rows) {
     'predicates',
     'booleanComparison',
     'characterInput',
+    'filesystem',
     'random',
     'numeric',
   ].filter((key) => features.has(key));

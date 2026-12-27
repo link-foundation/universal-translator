@@ -44,9 +44,11 @@ function checkNative(id, source, pageid) {
 
 const output = (term) => [[0, 'print-line', { value: term }]];
 for (const render of [bloodSource, kovaSource]) {
-  assert.throws(
-    () => render(output(['list-directory', {}])),
-    /list-directory/u
+  assert.match(
+    render(
+      output(['length', { array: ['list-directory', { path: ['text', '.'] }] }])
+    ),
+    /ut_list_directory\("\."/u
   );
   assert.throws(
     () => render(output(['number', '9223372036854775808'])),
@@ -57,6 +59,9 @@ for (const render of [bloodSource, kovaSource]) {
 
 // Exercise type inference, empty lists, Unicode, file writes, and loops.
 const cases = new Map([
+  [7456, /ut_try_truncate_file\(/u],
+  [7796, /ut_append_file\(/u],
+  [11404, /ut_list_directory\(/u],
   [117, /ut_scalar_compare\(/u],
   [245, /return pos\d+\(var\d+, pos\d+\(/u],
   [796, /fn pos\d+\(pos\d+: i64, pos\d+: f64\)/u],
@@ -89,7 +94,9 @@ for await (const line of createInterface({ input })) {
     assert.match(source, cases.get(pageid), String(pageid));
     const js = reader.translate(source, id, 'javascript');
     assert.match(js, /console\.log\(|writeFileBytes\(/u);
-    if ([245, 796, 1917, 7434, 10163, 22236].includes(pageid)) {
+    if (
+      [245, 796, 1917, 7434, 7456, 7796, 10163, 11404, 22236].includes(pageid)
+    ) {
       const { runs } = JSON.parse(
         readFileSync(
           new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),

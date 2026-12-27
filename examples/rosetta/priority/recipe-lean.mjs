@@ -1,7 +1,7 @@
 // Independent Lean 4 inputs from controlled Python recipe rows.
 import { proofRadix } from './recipe-proof-radix.mjs';
 import printing from '../../../data/runtime/real-printing.json' with { type: 'json' };
-import { operation, symbols } from './recipe-operations.mjs';
+import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import {
   callbackTypes,
@@ -12,16 +12,7 @@ import {
 import { expandSteps } from './typed-braces.mjs';
 
 const operators = { ...symbols, equal: '==', 'not-equal': '!=' };
-const library = new Set([
-  'read-line',
-  'read-character',
-  'read-file',
-  'read-file-lines',
-  'read-file-bytes',
-  'write-file',
-  'write-file-bytes',
-  'process-arguments',
-]);
+const library = new Set([...files, 'process-arguments']);
 const isFunction = ({ kind }) =>
   kind === 'function' || kind === 'function-without-parameters';
 const names = {
@@ -168,7 +159,7 @@ function expressions(type, name, io) {
       return application(
         `CommonLibrary.${method}`,
         Object.values(a),
-        !key.startsWith('write-')
+        !/^(write|append|remove|make|rename)-/u.test(key)
       );
     }
     return atom(term);

@@ -172,3 +172,53 @@ bun --smol experiments/issue-57-session/character-input.mjs - bash
 bun --smol experiments/issue-89/bash-recipes.mjs
 bun --smol test js/tests/bash-real.test.js js/tests/standard-input.test.js -t Bash
 ```
+
+## Filesystem operations in four more profiles
+
+Before adding filesystem bindings, the two cases selected by
+`bun test js/tests/standard-input.test.js -t 'path operations|append'`
+stopped at the Agda capability check. The readers and emitters now use
+the shared operation descriptions to distinguish commands returning no
+value from computations that return a size, path, predicate or list.
+Agda includes the additional GHC bindings only for programs that need
+them. Both readers reject a missing or repeated block. Run
+`bun experiments/issue-89/agda-filesystem.mjs` to check a broken symlink,
+the order of names on opposite sides of the UTF-16 surrogate range,
+UTF-8 byte counts, truncation and cleanup in a temporary directory.
+
+On page 7796 the Bash reader consumed the inner closing brace in a
+computed index. On 7993 the writer lifted text reads out of a loop test,
+so the test no longer saw the current index. The lexer now follows nested
+parameter expansions. A shell group runs lifted commands each time the
+condition is evaluated and respects short-circuit evaluation.
+
+The [path check](../../../../../../experiments/issue-89/path-recipes.mjs)
+ran all 15 pages and 50 observations per direction in Lean, Rocq, Agda
+as well as Bash, Blood, Kova, Elixir and Rattle. It used the JavaScript engine to check both the independent
+sources and the emitted programs. The native checks compared output
+and file effects in isolated directories. The Rust engine has a separate
+check using the CLI selected by `UT_RUST`.
+
+Run `bun --smol experiments/issue-89/path-recipes.mjs blood --native` and
+substitute any of the other seven profile names to repeat the comparison.
+The harness checks the independent input and the JavaScript translation
+natively, then checks their JavaScript readbacks against the same fixtures.
+
+Page 11404 exposed a missing numeric array result type in both readers.
+The five imperative scalar profiles now preserve the result type. Blood
+needs an explicit signed loop start and types on filled vectors. Kova
+uses the entry point's argument binding and places the I/O argument last
+in the path helpers. The readers also accept the older spelling. Rattle
+borrows paths when the program needs them again.
+
+## SQLite text accumulation
+
+The controlled recipes store arrays of strings as vectors of Unicode
+scalars. For a known finite alphabet the flow builder emits a guarded
+append for each scalar, preserving characters outside the BMP. A second
+text binding can also supply the appended string. Run
+`bun experiments/issue-89/sql-recipes.mjs` for all 75 pinned observations
+in SQLite and the JavaScript readback. The twelve additional programs
+include an apple emoji on page 423 and variable concatenation on 1090.
+Pages 1778, 5859, 13556 and 18063 also check empty-string predicates
+on text accumulators. Together the 69 reviewed programs cover 75 runs.

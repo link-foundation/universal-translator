@@ -58,7 +58,23 @@ const inputs = {
   'read-file': ['path'],
   'read-file-lines': ['path'],
   'read-file-bytes': ['path'],
+  'is-file': ['path'],
+  'is-directory': ['path'],
+  'is-symlink': ['path'],
+  'list-directory': ['path'],
+  'real-path': ['path'],
+  'file-size': ['path'],
+  'try-truncate-file': ['path', 'size'],
   'process-arguments': ['includeProgram'],
+};
+const outputs = {
+  'write-file': ['path', 'contents'],
+  'write-file-bytes': ['path', 'contents'],
+  'append-file': ['path', 'contents'],
+  'make-directory': ['path'],
+  'remove-file': ['path'],
+  'remove-directory': ['path'],
+  'rename-path': ['path', 'destination'],
 };
 const isFunction = ({ kind }) =>
   kind === 'function' || kind === 'function-without-parameters';
@@ -80,7 +96,8 @@ function dependencies(body) {
     }
     effects ||=
       Object.hasOwn(inputs, key) ||
-      ['print', 'print-line', 'write-file', 'write-file-bytes'].includes(key);
+      Object.hasOwn(outputs, key) ||
+      ['print', 'print-line'].includes(key);
     Object.values(item).forEach(visit);
   }
   visit(body);
@@ -378,9 +395,9 @@ function actions(ctx) {
         return `stop (HostIO.break_loop ${exits.at(-1)})`;
       case 'evaluate': {
         const [key, fields] = a.expression;
-        if (key === 'write-file' || key === 'write-file-bytes') {
+        if (Object.hasOwn(outputs, key)) {
           ctx.host = true;
-          return `${hostName(key)} ${value(fields.path)} ${value(fields.contents)} ;;`;
+          return `${hostName(key)} ${outputs[key].map((field) => value(fields[field])).join(' ')} ;;`;
         }
         const expr = value(a.expression);
         return ctx.type(a.expression)

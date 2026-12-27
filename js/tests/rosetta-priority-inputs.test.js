@@ -14,10 +14,9 @@ import {
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 
+const recipes = readFileSync(controlledFile, 'utf8').split('\n');
 function recipe(pageid) {
-  const line = readFileSync(controlledFile, 'utf8')
-    .split('\n')
-    .find((row) => row.startsWith(`{"pageid":${pageid},`));
+  const line = recipes.find((row) => row.startsWith(`{"pageid":${pageid},`));
   return JSON.parse(line).rows;
 }
 
@@ -56,6 +55,27 @@ for (const profile of ['agda', 'blood', 'kova']) {
   });
 }
 
+for (const profile of [
+  'lean',
+  'rocq',
+  'agda',
+  'bash',
+  'blood',
+  'kova',
+  'crystal',
+  'elixir',
+  'rattle',
+]) {
+  it(`checks independent filesystem inputs in ${profile}`, () => {
+    for (const pageid of [
+      252, 326, 475, 476, 477, 478, 479, 7456, 7796, 7993, 8068, 8307, 10192,
+      10265, 11404,
+    ]) {
+      checkInput(profile, pageid);
+    }
+  });
+}
+
 for (const profile of ['lean', 'rocq', 'agda']) {
   it(`checks Unicode character input in ${profile}`, () => {
     for (const pageid of [
@@ -87,8 +107,9 @@ for (const [profile, pageid, names] of [
 
 it('checks independent SQLite scripts with loops, text, files and arguments', () => {
   for (const pageid of [
-    634, 657, 889, 1216, 1390, 2337, 5351, 6587, 6990, 7194, 8727, 9740, 9920,
-    11503, 11937, 12579, 12630, 12964, 13943, 14103, 14299, 20632, 22236, 22666,
+    402, 423, 634, 657, 889, 1090, 1203, 1216, 1390, 1778, 2337, 5351, 5859,
+    6587, 6990, 7194, 7241, 8314, 8727, 9292, 9740, 9920, 10143, 11503, 11937,
+    12579, 12630, 12964, 13556, 13943, 14103, 14299, 18063, 20632, 22236, 22666,
   ]) {
     checkInput('sql', pageid);
   }

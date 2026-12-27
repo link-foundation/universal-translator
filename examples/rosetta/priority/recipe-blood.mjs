@@ -1,5 +1,6 @@
 // Blood and Kova adaptations of the controlled rows. Helpers are the checked
 // runtime snippets, as in the classic text and array adaptations.
+import operations from '../../../data/io-operations.json' with { type: 'json' };
 import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
@@ -31,11 +32,18 @@ const primitives = new Set([
 const io = {
   'read-character': ['ReadCharacter', 'Stdio', 'decode'],
   'read-line': ['ReadLine', 'Stdio', 'decode'],
-  'read-file': ['ReadFile', 'Fs', 'decode'],
-  'read-file-lines': ['ReadFileLines', 'Fs', 'decode'],
-  'write-file': ['WriteFile', 'Fs'],
-  'read-file-bytes': ['ReadFileBytes', 'Fs'],
-  'write-file-bytes': ['WriteFileBytes', 'Fs'],
+  ...Object.fromEntries(
+    Object.entries(operations)
+      .filter(([, op]) => op.parameters[0] === 'path')
+      .map(([kind, op]) => [
+        op.name,
+        [
+          kind,
+          'Fs',
+          ...(['ReadFile', 'ReadFileLines'].includes(kind) ? ['decode'] : []),
+        ],
+      ])
+  ),
   'process-arguments': ['ProcessArguments', 'Env', 'decode'],
 };
 const isFunction = (k) =>
@@ -119,6 +127,16 @@ function typeSpelling(language) {
   return spelling;
 }
 
+function filledArray(term, blood, value, spelling, type) {
+  const { length, fill } = term[1];
+  const size = value(length);
+  if (!blood) {
+    return `${spelling(type(term))}.filled(usize(${size}), ${value(fill)})`;
+  }
+  const count = length[0] === 'number' ? size : `(${size}).to_u64()`;
+  return `Vec.filled(${count}, ${value(fill)})`;
+}
+
 function expressions(language, name, type, effects, helpers) {
   const blood = language === 'blood';
   const spelling = typeSpelling(language);
@@ -133,7 +151,7 @@ function expressions(language, name, type, effects, helpers) {
     if (host) {
       // Kova requires capabilities last in recipe procedures. The checked
       // runtime helpers have their own fixed signatures.
-      if (effects.has(fn)) {
+      if (effects.has(fn) || needs.has('Fs')) {
         args.push('io');
       } else {
         args.unshift('io');
@@ -152,7 +170,7 @@ function expressions(language, name, type, effects, helpers) {
     const args =
       key === 'process-arguments'
         ? [a.includeProgram]
-        : [a.path, a.contents].filter(Boolean);
+        : operations[kind].parameters.map((param) => a[param]);
     return invoke(fn, args.map(value), new Set([effect]));
   }
   function call(a) {
@@ -189,6 +207,9 @@ function expressions(language, name, type, effects, helpers) {
   }
   function index(array, offset) {
     const i = value(offset);
+    if (blood && /^\d+$/u.test(i)) {
+      return `${value(array)}[${i}]`;
+    }
     return `${value(array)}[${blood ? `(${i}).to_u64()` : `usize(${i})`}]`;
   }
   function binary(key, a) {
@@ -259,9 +280,7 @@ function expressions(language, name, type, effects, helpers) {
       case 'array':
         return arrayLiteral(term);
       case 'new-array':
-        return blood
-          ? `Vec.filled(${value(a.length)}, ${value(a.fill)})`
-          : `${spelling(type(term))}.filled(usize(${value(a.length)}), ${value(a.fill)})`;
+        return filledArray(term, blood, value, spelling, type);
       default:
         throw new Error(`Unsupported ${language} expression ${key}`);
     }
@@ -297,7 +316,9 @@ function source(input, language) {
   );
   const binding = (n) => (!blood && mutable.has(id(n)) ? 'var' : 'let');
   function annotation(item) {
-    const typed = item[0] === 'number' || (blood && item[0] === 'array');
+    const typed =
+      item[0] === 'number' ||
+      (blood && ['array', 'new-array'].includes(item[0]));
     return typed ? `: ${spelling(type(item))}` : '';
   }
   function statement(a) {
@@ -399,13 +420,7 @@ function source(input, language) {
   );
 }
 
-function program(tree, blood, needs, helpers, procedure, block) {
-  const functions = tree.filter((a) => isFunction(a.kind)).flatMap(procedure);
-  const body = block(
-    tree.filter((a) => !isFunction(a.kind)),
-    blood ? 2 : 1
-  );
-
+function programHeader(blood, needs, helpers) {
   const header = blood
     ? ['namespace recipe']
     : ['import std', 'import std::stdout'];
@@ -423,6 +438,20 @@ function program(tree, blood, needs, helpers, procedure, block) {
   ) {
     header.push('import std::fs');
   }
+  if (!blood && helpers.has('ut_make_directory')) {
+    header.push('import std::path');
+  }
+  return header;
+}
+
+function program(tree, blood, needs, helpers, procedure, block) {
+  const functions = tree.filter((a) => isFunction(a.kind)).flatMap(procedure);
+  const body = block(
+    tree.filter((a) => !isFunction(a.kind)),
+    blood ? 2 : 1
+  );
+
+  const header = programHeader(blood, needs, helpers);
   const main = blood
     ? [
         `pub fn main() fails { std.sys.IoError${needs.has('decode') ? ', std.Malformed' : ''} } {`,
@@ -432,7 +461,8 @@ function program(tree, blood, needs, helpers, procedure, block) {
         '}',
       ]
     : [
-        `fn main(${needs.has('Env') ? 'ut_args: []String, ' : ''}io: std::Io) !std::IoError {`,
+        `fn main(${needs.has('Env') ? 'args: []String, ' : ''}io: std::Io) !std::IoError {`,
+        ...(needs.has('Env') ? ['    let ut_args = args'] : []),
         ...body,
         '}',
       ];
