@@ -302,6 +302,14 @@ console.log(3 + (-8 % 3) * 2);`;
   );
 });
 
+it('avoids the OpenGML choose built-in for user functions', () => {
+  const source =
+    'function choose(n, k) { return n + k; }\nconsole.log(choose(4, 2));\n';
+  const written = translator.translate(source, 'javascript', 'gml');
+  expect(written).toContain('function choose_(n, k)');
+  expect(written).toContain('show_debug_message(choose_(4, 2));');
+});
+
 it('writes GameMaker templates as OpenGML string expressions', () => {
   const source =
     'const first = 12;\nconst second = 45;\nconsole.log(`${first} ${second}`);\n';

@@ -445,6 +445,16 @@ console.log(3 + (-8 % 3) * 2);"#;
 }
 
 #[test]
+fn avoids_the_opengml_choose_builtin_for_user_functions() {
+    let source = "function choose(n, k) { return n + k; }\nconsole.log(choose(4, 2));\n";
+    let written = Translator::new()
+        .translate(source, "javascript", "gml", Mode::default())
+        .unwrap();
+    assert!(written.contains("function choose_(n, k)"));
+    assert!(written.contains("show_debug_message(choose_(4, 2));"));
+}
+
+#[test]
 fn writes_gamemaker_templates_as_opengml_string_expressions() {
     let translator = Translator::new();
     let source = "const first = 12;\nconst second = 45;\nconsole.log(`${first} ${second}`);\n";
