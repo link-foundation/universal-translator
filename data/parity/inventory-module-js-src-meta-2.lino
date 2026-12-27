@@ -1397,23 +1397,23 @@ modules:
     files
       javascript
         js/src/meta/truth.js
-          sha256 e8b899edad95c626ede9a1c2a1a41ad9bbbf99b3b029ead18603b0a3f3485c5d
+          sha256 6f0ea1cecd75088c8de523e2b92cce1c6f60f002f5535940f03f74ea6409bcdc
           reexports
       rust
         rust/src/meta/truth.rs
-          sha256 004a67d21229d3584083089034a391e5ab2a83db3cb2f9cbf3fac49960300fde
+          sha256 7f56333293824239bc579aa58038b1335818496410e9256e76a1c9c3ca45b9a5
           reexports
     api
       normalizenumerictests
         implementations
           javascript
-            js/src/meta/truth.js function normalizeNumericTests 182
+            js/src/meta/truth.js function normalizeNumericTests 215
           rust
-            rust/src/meta/truth.rs function normalize_numeric_tests 240
+            rust/src/meta/truth.rs function normalize_numeric_tests 278
       predicatebit
         implementations
           rust
-            rust/src/meta/truth.rs function predicate_bit 317
+            rust/src/meta/truth.rs function predicate_bit 382
       raiseintegerpredicates
         implementations
           rust
@@ -1427,15 +1427,15 @@ modules:
       readtruthbinding
         implementations
           javascript
-            js/src/meta/truth.js function readTruthBinding 249
+            js/src/meta/truth.js function readTruthBinding 300
           rust
-            rust/src/meta/truth.rs function read_truth_binding 331
+            rust/src/meta/truth.rs function read_truth_binding 396
       spelltruthbindings
         implementations
           javascript
-            js/src/meta/truth.js function spellTruthBindings 231
+            js/src/meta/truth.js function spellTruthBindings 282
           rust
-            rust/src/meta/truth.rs function spell_truth_bindings 297
+            rust/src/meta/truth.rs function spell_truth_bindings 362
   'module:js/src/meta/types.js'
     kind module
     files
