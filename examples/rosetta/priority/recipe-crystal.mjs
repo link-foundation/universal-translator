@@ -2,6 +2,7 @@
 import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { operation, symbols } from './recipe-operations.mjs';
 import { endLines } from './recipe-range.mjs';
+import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
 import { expandSteps } from './typed-braces.mjs';
 
 const operators = {
@@ -90,7 +91,51 @@ function interpolate([key, a], value) {
   return `#{${value(term)}}`;
 }
 
-function expressions(helpers) {
+function referenceTypes(rows) {
+  const { inputs, type } = callbackTypes(scopedRows(rows));
+  const names = new Map();
+  for (const targets of inputs.values()) {
+    for (const fn of targets) {
+      const args = (fn.parameters?.[1] ?? []).map((param) => {
+        const spelling = {
+          int: 'Int64',
+          double: 'Float64',
+          boolean: 'Bool',
+          String: 'String',
+        }[type(param)];
+        if (!spelling) {
+          throw new Error('Unsupported Crystal proc argument');
+        }
+        return spelling;
+      });
+      names.set(identifier(fn.name), args.length ? `(${args.join(', ')})` : '');
+    }
+  }
+  return names;
+}
+
+function expressions(helpers, rows) {
+  let signatures;
+  function callable(key, a) {
+    if (key === 'function-reference') {
+      signatures ??= referenceTypes(rows);
+      const name = identifier(a.name);
+      if (!signatures.has(name)) {
+        throw new Error('Unknown Crystal method reference');
+      }
+      return `->${name}${signatures.get(name)}`;
+    }
+    if (key === 'lambda') {
+      const args = a.parameters[1];
+      // The captured composition profile has a unary integer signature.
+      if (args.length !== 1) {
+        throw new Error('Unsupported Crystal closure arity');
+      }
+      return `->(${identifier(args[0])} : Int64) { ${value(a.body)} }`;
+    }
+    return `${value(a.target)}.call(${a.arguments ? value(a.arguments) : ''})`;
+  }
+
   function call(a) {
     const callee = primitives.has(a.callee[1])
       ? operation(a.callee[1], 'crystal', helpers, '#')
@@ -103,6 +148,11 @@ function expressions(helpers) {
       case 'call':
       case 'call-without-arguments':
         return call(a);
+      case 'invoke':
+      case 'invoke-without-arguments':
+      case 'function-reference':
+      case 'lambda':
+        return callable(key, a);
       case 'array':
         if (!a.elements[1].length) {
           throw new Error('An empty Crystal array needs an element type');
@@ -214,7 +264,7 @@ function validateRange([, key, a]) {
 export function crystalSource(rows) {
   rows.forEach(validateRange);
   const helpers = new Map();
-  const value = expressions(helpers);
+  const value = expressions(helpers, rows);
   const program = rows.some(([, key]) => key === 'for-stepped')
     ? expandSteps(rows, 'crystal')
     : rows;

@@ -22,7 +22,10 @@ assert.match(
   crystalSource([output(['read-character', {}])]),
   /STDIN.read_char/u
 );
-assert.throws(() => crystalSource([output(['invoke', {}])]), /invoke/u);
+assert.throws(
+  () => crystalSource([output(['lambda', { parameters: ['params', []] }])]),
+  /closure arity/u
+);
 assert.throws(
   () => crystalSource([output(['call', { callee: ['name', 'unknown'] }])]),
   /unknown/u

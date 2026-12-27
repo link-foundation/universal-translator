@@ -4,11 +4,10 @@ import { crystalSource } from './recipe-crystal.mjs';
 import { matlabSource } from './recipe-matlab.mjs';
 import { zigSource } from './recipe-zig.mjs';
 
-const callbacks = [245, 796, 1917, 7434, 10163, 22236];
 export const readbackProfiles = {
   crystal: {
     render: crystalSource,
-    excluded: new Set(callbacks),
+    excluded: new Set(),
   },
   matlab: {
     render: matlabSource,
