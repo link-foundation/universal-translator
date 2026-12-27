@@ -69,6 +69,12 @@ pub(super) fn abs_helper(node: &Node) -> &'static str {
     }
 }
 fn read_arithmetic(kind: &str, args: &[Node]) -> Option<Node> {
+    if kind == "RealRemainder" {
+        let [left, right] = args else { return None };
+        return Some(
+            crate::meta::binary("remainder", left.clone(), right.clone()).with("type", "real"),
+        );
+    }
     let (code, operands) = args.split_first()?;
     if !code.is("Number") {
         return None;
@@ -107,7 +113,8 @@ fn marker_for(kind: &str) -> &'static str {
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
-        "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" | "RealScalar" => BINARY64_MARKER,
+        "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" | "RealScalar"
+        | "RealRemainder" => BINARY64_MARKER,
         _ if IO_HELPERS.iter().any(|&(name, _)| name == kind) => IO_MARKER,
         _ => MARKER,
     }
@@ -223,6 +230,7 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
             ("Truncate", "ut_trunc"),
             ("IntegerAbs", "ut_integer_abs"),
             ("RealAbs", "ut_real_abs"),
+            ("RealRemainder", "ut_real_remainder"),
             ("RealArithmetic", "ut_real_arithmetic"),
             ("RealScalar", "ut_real_scalar"),
         ])
@@ -582,6 +590,13 @@ fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<
     (receiver.str("name") == Some(owner)).then_some(receiver)
 }
 
+pub(super) fn needs_real_remainder(emitter: &Emitter, node: &Node) -> bool {
+    node.is("Binary")
+        && node.str("operator") == Some("remainder")
+        && node.str("type") == Some("real")
+        && runtime_body(runtime_target(&emitter.syntax), "RealRemainder").is_some()
+}
+
 pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), GrammarError> {
     let mut used = HashSet::new();
     let mut taken = HashSet::new();
@@ -597,6 +612,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
                 .is_some_and(|spec| spec.parameters.first().is_some_and(|name| name == "path"))
         {
             emitter.uses.insert("perl-utf8");
+        }
+        if needs_real_remainder(emitter, node) {
+            used.insert("RealRemainder");
         }
         if emitter.id() == "bash"
             && let Some((helper, _)) = crate::meta::real_reductions::bash_real_helper(node)

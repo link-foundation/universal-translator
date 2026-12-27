@@ -482,3 +482,23 @@ fn blood_keeps_integer_type_under_real_conversion() {
     let value = statements.last().unwrap().node("value").unwrap();
     assert_eq!(value.node("left").unwrap().str("type"), Some("integer"));
 }
+
+#[test]
+fn signed_real_remainders_are_distinct_from_floor_modulo() {
+    let source = "const base = -7.5; console.log(base % 2); console.log(7 % -2.5); console.log(base % -2.25); console.log(7.5 % 2.25);";
+    verify(
+        source,
+        &[
+            "python", "python@2", "lua", "lua@5.1", "ruby", "crystal", "perl", "r",
+        ],
+    );
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    let python = t
+        .from_meta(&meta, "python", Some("javascript"), Mode::default())
+        .unwrap();
+    let changed = python.replace("math.fmod(first, second)", "first % second");
+    if let Ok(back) = t.to_meta(&changed, "python") {
+        assert!(!same_meaning(&meta, &back));
+    }
+}

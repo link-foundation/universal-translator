@@ -684,6 +684,16 @@ impl Emitter {
     }
 
     pub(crate) fn base_binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
+        if super::runtime_operations::needs_real_remainder(self, expression) {
+            let call = Node::new("RealRemainder").with(
+                "arguments",
+                vec![
+                    field(expression, "left")?.clone(),
+                    field(expression, "right")?.clone(),
+                ],
+            );
+            return super::runtime_operations::write(self, &call);
+        }
         let binary64 = with_binary64_operands(expression, &self.syntax);
         let expression = binary64.as_ref().unwrap_or(expression);
         if expression.str("operator") == Some("power") {

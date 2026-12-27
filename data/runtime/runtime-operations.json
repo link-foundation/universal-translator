@@ -19,6 +19,7 @@
     "FormatIntegerRadix": "function @NAME@(value, radix) {\n    return radix >= 2 && radix <= 36 && Math.abs(value) <= 9007199254740991 ? value.toString(radix) : \"\";\n}"
   },
   "python": {
+    "RealRemainder": "def @NAME@(first, second):\n    import math\n    return math.fmod(first, second)",
     "ReadByte": "def @NAME@():\n    import os\n    try:\n        data = os.read(0, 1)\n    except OSError:\n        return -1\n    return ord(data) if data else -1",
     "WriteByte": "def @NAME@(value):\n    import os\n    os.write(1, bytearray([value & 255]))",
     "RandomBelow": "def @NAME@(limit):\n    from random import randrange\n    return randrange(limit)",
@@ -37,6 +38,7 @@
     "FormatIntegerRadix": "def @NAME@(value, radix):\n    if not 2 <= radix <= 36 or abs(value) > 9007199254740991:\n        return \"\"\n    formats = {2: \"b\", 8: \"o\", 10: \"d\", 16: \"x\"}\n    if radix in formats:\n        return format(value, formats[radix])\n    digits = \"\"\n    n = abs(value)\n    while n:\n        n, index = divmod(n, radix)\n        digits = \"0123456789abcdefghijklmnopqrstuvwxyz\"[index] + digits\n    return (\"-\" if value < 0 else \"\") + (digits or \"0\")"
   },
   "python@2": {
+    "RealRemainder": "def @NAME@(first, second):\n    import math\n    return math.fmod(first, second)",
     "ReadByte": "def @NAME@():\n    import os\n    try:\n        data = os.read(0, 1)\n    except OSError:\n        return -1\n    return ord(data) if data else -1",
     "WriteByte": "def @NAME@(value):\n    import os\n    os.write(1, bytearray([value & 255]))",
     "RandomBelow": "def @NAME@(limit):\n    from random import randrange\n    return randrange(limit)",
@@ -52,6 +54,7 @@
     "FormatIntegerRadix": "def @NAME@(value, radix):\n    if not 2 <= radix <= 36 or abs(value) > 9007199254740991:\n        return \"\"\n    formats = {2: \"b\", 8: \"o\", 10: \"d\", 16: \"x\"}\n    if radix in formats:\n        return format(value, formats[radix])\n    digits = \"\"\n    n = abs(value)\n    while n:\n        n, index = divmod(n, radix)\n        digits = \"0123456789abcdefghijklmnopqrstuvwxyz\"[index] + digits\n    return (\"-\" if value < 0 else \"\") + (digits or \"0\")"
   },
   "ruby": {
+    "RealRemainder": "def @NAME@(first, second)\n  value = first.to_f\n  return value if value.zero?\n  residue = value.abs % second.to_f.abs\n  value < 0.0 ? -residue : residue\nend",
     "ReadByte": "def @NAME@()\n    STDIN.binmode.getbyte || -1\nrescue IOError, SystemCallError\n    -1\nend",
     "WriteByte": "def @NAME@(value)\n    STDOUT.binmode.write((value & 255).chr)\nend",
     "RandomBelow": "def @NAME@(limit)\n    Kernel.rand(limit)\nend",
@@ -462,6 +465,7 @@
     "TextUtf16Length": "function @NAME@(text)\n    return length(transcode(UInt16, text))\nend"
   },
   "lua": {
+    "RealRemainder": "local function @NAME@(first, second)\n    return math.fmod(first * 1.0, second * 1.0)\nend",
     "ReadByte": "local function @NAME@()\n    local data = io.stdin:read(1)\n    return data and string.byte(data) or -1\nend",
     "WriteByte": "local function @NAME@(value)\n    io.stdout:write(string.char(value % 256))\nend",
     "IntegerText": "local function @NAME@(value)\n    if value == 0 then return \"0\" end\n    return string.format(\"%.0f\", value)\nend",
@@ -477,6 +481,7 @@
     "TextUtf16Length": "local function @NAME@(text)\n    local _, continuation = text:gsub(\"[\\128-\\191]\", \"\")\n    local _, pairs = text:gsub(\"[\\240-\\244]\", \"\")\n    return #text - continuation + pairs\nend"
   },
   "r": {
+    "RealRemainder": "@NAME@ <- function(first, second) {\n    first <- base::as.double(first)\n    second <- base::abs(base::as.double(second))\n    if (!base::is.finite(first) || base::is.na(second) || second == 0) return(NaN)\n    residue <- base::abs(first)\n    if (residue < second) return(first)\n    step <- second\n    while (step * 2 <= residue) step <- step * 2\n    repeat {\n        if (residue >= step) residue <- residue - step\n        if (step == second) break\n        step <- step / 2\n    }\n    if (first < 0) -residue else residue\n}",
     "ReadByte": "@NAME@ <- local({\n    input <- NULL\n    function() {\n        tryCatch({\n            if (is.null(input)) input <<- file(\"stdin\", \"rb\")\n            octet <- readBin(input, \"raw\", 1L)\n            if (length(octet)) as.integer(octet) else -1L\n        }, error = function(e) -1L)\n    }\n})",
     "WriteByte": "@NAME@ <- function(value) {\n    octet <- as.raw(value %% 256)\n    if (octet != 0L) return(cat(rawToChar(octet)))\n    flush(stdout())\n    output <- pipe(\"cat\", \"wb\")\n    on.exit(close(output))\n    writeBin(octet, output)\n}",
     "RandomBelow": "@NAME@ <- function(limit) {\n    sample.int(limit, 1L) - 1L\n}",
@@ -492,6 +497,7 @@
     "IntegerText": "@NAME@ <- function(value) {\n    if (value == 0) return(\"0\")\n    base::sprintf(\"%.0f\", value)\n}"
   },
   "perl": {
+    "RealRemainder": "sub @NAME@ {\n    require POSIX;\n    return POSIX::fmod($_[0], $_[1]);\n}",
     "ReadByte": "sub @NAME@ {\n    binmode STDIN;\n    my $data = getc(STDIN);\n    return defined($data) ? ord($data) : -1;\n}",
     "WriteByte": "sub @NAME@ {\n    binmode STDOUT;\n    print STDOUT chr($_[0] & 255);\n}",
     "RandomBelow": "sub @NAME@ {\n    return int(rand($_[0]));\n}",
@@ -551,6 +557,7 @@
     "TextUtf16Length": "@NAME@ <- function(text) {\n    values <- ut_input_codes(text)\n    length(values) + sum(values > 65535L)\n}"
   },
   "crystal": {
+    "RealRemainder": "def @NAME@(first, second) : Float64\n  value = first.to_f64\n  return value if value == 0.0\n  residue = value.abs % second.to_f64.abs\n  value < 0.0 ? -residue : residue\nend",
     "ReadByte": "def @NAME@() : Int64\n  STDIN.read_byte.try(&.to_i64) || -1_i64\nrescue IO::Error\n  -1_i64\nend",
     "WriteByte": "def @NAME@(value)\n  STDOUT.write_byte((value & 255).to_u8)\nend",
     "TextLength": "def @NAME@(text)\n  text.size.to_i64\nend",

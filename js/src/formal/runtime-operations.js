@@ -37,6 +37,7 @@ const helpers = {
   TcpClose: { native: 'ut_tcp_close' },
   IntegerAbs: { native: 'ut_integer_abs' },
   RealAbs: { native: 'ut_real_abs' },
+  RealRemainder: { native: 'ut_real_remainder' },
   RealArithmetic: { native: 'ut_real_arithmetic' },
   RealScalar: { native: 'ut_real_scalar' },
   Truncate: { native: 'ut_trunc' },
@@ -80,6 +81,7 @@ const markerFor = (kind) =>
     CollectionCall: ioMarker,
     IntegerAbs: roundingMarker,
     RealAbs: roundingMarker,
+    RealRemainder: binary64Marker,
     RealArithmetic: binary64Marker,
     RealScalar: binary64Marker,
     Truncate: roundingMarker,
@@ -483,6 +485,13 @@ export function recognizeRuntimeHelpers(program) {
   });
 }
 
+function readRemainder(current) {
+  const [left, right] = current.arguments;
+  return current.arguments.length === 2
+    ? node('Binary', { operator: 'remainder', left, right, type: 'real' })
+    : current;
+}
+
 function readArithmetic(current, _language, kind) {
   const [code, left, right] = current.arguments;
   const operator =
@@ -550,6 +559,7 @@ function recognizeHelperCall(current, kind, language) {
   }
   const reader = {
     ThreadStart: readThreadStart,
+    RealRemainder: readRemainder,
     RealArithmetic: readArithmetic,
     RealScalar: readArithmetic,
   }[kind];
@@ -687,8 +697,16 @@ function integerOutput(syntax, current) {
   return undefined;
 }
 
-const requiresArithmetic = (id, current) =>
-  id === 'bash' && bashRealHelper(current);
+export const needsRealRemainder = (syntax, current) =>
+  current.kind === 'Binary' &&
+  current.operator === 'remainder' &&
+  current.type === 'real' &&
+  Boolean(runtimeBody(runtimeTarget(syntax), 'RealRemainder'));
+
+const requiresArithmetic = (syntax, current) =>
+  needsRealRemainder(syntax, current)
+    ? 'RealRemainder'
+    : syntax.id === 'bash' && bashRealHelper(current);
 export function prepareRuntimeOperations(emitter, program) {
   const wrapper = emitter.syntax.integerDivision?.runtimeWrapper;
   const used = new Set();
@@ -697,7 +715,7 @@ export function prepareRuntimeOperations(emitter, program) {
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
     preparePathEncoding(emitter, current);
-    const arithmetic = requiresArithmetic(emitter.id, current);
+    const arithmetic = requiresArithmetic(emitter.syntax, current);
     if (arithmetic) {
       used.add(arithmetic);
     }

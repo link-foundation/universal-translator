@@ -10,6 +10,7 @@ import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
   escapeTextControls,
+  needsRealRemainder,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
   writeRuntimeOperation,
@@ -369,6 +370,16 @@ class BaseEmitter {
   }
 
   binary(expression, parent) {
+    if (needsRealRemainder(this.syntax, expression)) {
+      return writeRuntimeOperation(this, {
+        kind: 'RealRemainder',
+        arguments: [expression.left, expression.right],
+      });
+    }
+    return this.nativeBinary(expression, parent);
+  }
+
+  nativeBinary(expression, parent) {
     const [level, rightStep] = binaryPrecedence(
       this.syntax,
       expression.operator

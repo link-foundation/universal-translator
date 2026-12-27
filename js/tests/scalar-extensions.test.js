@@ -488,3 +488,30 @@ it('retains the integer type beneath a Blood real conversion', () => {
   const back = translator.toMeta(code, 'blood');
   expect(back.main.statements.at(-1).value.left.type).toBe('integer');
 });
+
+it('round trips signed real remainders separately from floor modulo', () => {
+  const meta = translator.toMeta(
+    'const base = -7.5; console.log(base % 2); console.log(7 % -2.5); console.log(base % -2.25); console.log(7.5 % 2.25);',
+    'javascript'
+  );
+  for (const id of [
+    'python',
+    'python@2',
+    'lua',
+    'lua@5.1',
+    'ruby',
+    'crystal',
+    'perl',
+    'r',
+  ]) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+  const python = translator.fromMeta(meta, 'python', { from: 'javascript' });
+  const changed = python.replace('math.fmod(first, second)', 'first % second');
+  expect(
+    meaningDifference(meta, translator.toMeta(changed, 'python'))
+  ).not.toBe(undefined);
+});
