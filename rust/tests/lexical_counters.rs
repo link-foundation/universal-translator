@@ -561,3 +561,31 @@ for my $value (@{$items}) {
     assert!(out.equivalent, "{:?}", out.differences);
     assert!(out.translation.contains("items.length"));
 }
+
+#[test]
+fn declares_a_local_that_reuses_a_finished_crystal_or_matlab_loop_index() {
+    for (language, source) in [
+        (
+            "crystal",
+            "(0...3).each do |i|\n  puts(i)\nend\ni = 7\nputs(i)\n",
+        ),
+        (
+            "matlab",
+            "for i = 0:2\n    fprintf('%d\\n', i);\nend\ni = 7;\nfprintf('%d\\n', i);\n",
+        ),
+    ] {
+        let out = check_equivalence(
+            &Translator::new(),
+            (source, language),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{language}: {:?}", out.differences);
+        assert!(
+            out.translation.contains("const i = 7;"),
+            "{language}: {}",
+            out.translation
+        );
+    }
+}

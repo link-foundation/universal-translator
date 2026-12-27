@@ -453,3 +453,19 @@ for my $value (@{$items}) {
     { stdout: '13\n8\n5\n5\n8\n13\n' },
   ]);
 });
+
+it('declares a local that reuses a finished Crystal or MATLAB loop index', () => {
+  for (const [language, source] of [
+    ['crystal', '(0...3).each do |i|\n  puts(i)\nend\ni = 7\nputs(i)\n'],
+    [
+      'matlab',
+      "for i = 0:2\n    fprintf('%d\\n', i);\nend\ni = 7;\nfprintf('%d\\n', i);\n",
+    ],
+  ]) {
+    const js = checkedTranslation(engine, source, language, 'javascript');
+    expect(js).toContain('const i = 7;');
+    assertBehavior(observeProgram, js, 'javascript', [
+      { stdout: '0\n1\n2\n7\n' },
+    ]);
+  }
+});
