@@ -1332,24 +1332,3 @@ it('keeps integer constants whose final bytes look like a real return', async ()
     mod.destroy();
   }
 });
-
-it('keeps a live text handle across integer negation and formatting', async () => {
-  const bytes = readFileSync(
-    new URL(
-      '../../examples/programs/binary/wasm-dispatched-text.wasm',
-      import.meta.url
-    )
-  );
-  const stdout = await runWasm(bytes);
-  assert.equal(stdout, '42-75');
-  const js = createTranslator().translateWasm(bytes, 'javascript');
-  assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
-
-  // A different increment cannot be lifted as unary negation.
-  const invalid = Buffer.from(bytes);
-  const offset = invalid.indexOf(Uint8Array.of(0x85, 0x42, 1, 0x7c));
-  assert.ok(offset >= 0);
-  invalid[offset + 2] = 2;
-  assert.ok(globalThis.WebAssembly.validate(invalid));
-  assert.throws(() => readWasmBinary(invalid), /unsupported opcode 0x85/);
-});

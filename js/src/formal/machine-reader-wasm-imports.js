@@ -178,7 +178,73 @@ const narrowPrint = {
   expects: i32Value,
 };
 
+const i64 = 0x7e;
+const i32 = 0x7f;
+const f64 = 0x7c;
+
+function readNumericType(reader, message, allowReal = true) {
+  switch (reader.byte()) {
+    case i32:
+      return i32Value;
+    case i64:
+      return integerValue;
+    case f64:
+      if (allowReal) {
+        return realValue;
+      }
+      break;
+  }
+  throw reader.error(message);
+}
+
+function readType(reader) {
+  reader.expect(0x60, 'expected a function type');
+  const params = reader.vector(() =>
+    readNumericType(reader, 'unsupported function parameter types')
+  );
+  const results = reader.vector(() =>
+    readNumericType(reader, 'only i32, i64 and f64 results are supported')
+  );
+  if (results.length > 1) {
+    throw reader.error('multiple function results are unsupported');
+  }
+  return { params, result: results[0] };
+}
+
+function signature(reader, types) {
+  const type = types[reader.uint()];
+  if (!type) {
+    throw reader.error('unknown function type');
+  }
+  return type;
+}
+
+function readImport(reader, types) {
+  const module = reader.name();
+  const field = reader.name();
+  reader.expect(0, 'only function imports are supported');
+  const type = signature(reader, types);
+  const host =
+    field === 'print_integer' && type.params[0] === i32Value
+      ? narrowPrint
+      : hostImports.get(field);
+  if (
+    module !== 'env' ||
+    !host ||
+    type.result !== (host.result ? integerValue : undefined) ||
+    type.params.length !== host.params.length ||
+    !type.params.every((parameter, index) => parameter === host.params[index])
+  ) {
+    throw reader.error(`unsupported function import ${module}.${field}`);
+  }
+  return host;
+}
+
 export {
+  readNumericType,
+  readType,
+  signature,
+  readImport,
   integerValue,
   i32Value,
   realValue,
