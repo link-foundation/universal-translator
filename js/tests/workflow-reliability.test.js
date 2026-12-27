@@ -216,6 +216,19 @@ describe('change detection checkout', () => {
       'fetch-depth: 0',
       "filter: 'blob:none'",
     ]);
+    expectOrdered(getJobBlock(release, 'version-check'), [
+      'fetch-depth: 0',
+      'sparse-checkout-cone-mode: false',
+      'sparse-checkout: |',
+      '/scripts/check-version.mjs',
+      '/scripts/js-paths.mjs',
+      '/scripts/package-info.mjs',
+      '/scripts/pr-comparison.mjs',
+      '/package.json',
+      '/js/package.json',
+      'persist-credentials: false',
+      'node scripts/check-version.mjs',
+    ]);
   });
 });
 

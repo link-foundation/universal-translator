@@ -173,7 +173,18 @@ jobs:
     needs: [detect-changes]
     if: github.event_name == 'pull_request' && needs.detect-changes.outputs.package-metadata-changed == 'true'
     steps:
-      - *read-history
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/check-version.mjs
+            /scripts/js-paths.mjs
+            /scripts/package-info.mjs
+            /scripts/pr-comparison.mjs
+            /package.json
+            /js/package.json
+          persist-credentials: false
       - name: Check for version changes in package.json
         env:
           GITHUB_HEAD_REF: ${{ github.head_ref }}
