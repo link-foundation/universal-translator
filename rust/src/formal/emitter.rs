@@ -575,7 +575,7 @@ impl Emitter {
                 let callee = if super::wide_accumulators::wide_argument(&self.syntax, expression) {
                     "llabs"
                 } else {
-                    callee
+                    callee.as_str()
                 };
                 match self.syntax.id {
                     "c" | "objc" => {

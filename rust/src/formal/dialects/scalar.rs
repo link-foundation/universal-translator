@@ -362,10 +362,8 @@ impl EmitterDialect for Scalar {
     }
 
     fn counting_loop(&self, e: &mut Emitter, s: &Node) -> Result<()> {
-        let var = s.str("variable").unwrap_or_default();
         let start = field(s, "start")?;
         let end = field(s, "end")?;
-        let body = field(s, "body")?;
         match e.id() {
             "agda" => {
                 let action = agda_action(e, s)?;
