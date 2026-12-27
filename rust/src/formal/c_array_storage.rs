@@ -47,6 +47,18 @@ fn result_routine(prefix: &str, integer: &str) -> String {
         .replace("$INTEGER$", integer)
 }
 
+// Both result types share the allocator, cleanup and local length metadata.
+fn real_routine(prefix: &str) -> String {
+    let mut routine = result_routine("$HEAP$_real", "double");
+    for shared in ["buffer", "allocate", "lifetime", "local"] {
+        routine = routine.replace(
+            &format!("$HEAP$_real_{shared}"),
+            &format!("$HEAP$_{shared}"),
+        );
+    }
+    routine.replace("$HEAP$", prefix)
+}
+
 fn invalid() -> GrammarError {
     GrammarError::new("Invalid C array storage")
 }
@@ -92,6 +104,7 @@ fn local_array(item: &Node) -> bool {
 
 struct Producers<'a> {
     owned: HashSet<&'a str>,
+    real: HashSet<&'a str>,
     pointers: HashSet<&'a str>,
 }
 
@@ -107,7 +120,19 @@ impl<'a> Producers<'a> {
             })
             .filter_map(|f| f.str("name"))
             .collect();
-        Self { owned, pointers }
+        Self {
+            owned,
+            pointers,
+            real: HashSet::new(),
+        }
+    }
+
+    fn suffix(&self, id: Option<&str>) -> &'static str {
+        if id.is_some_and(|id| self.real.contains(id)) {
+            "_real"
+        } else {
+            ""
+        }
     }
 
     fn assigned(&self, item: &Node) -> bool {
@@ -178,7 +203,8 @@ impl<'a> Producers<'a> {
                 valid &= declared.contains(id)
                     && item.str("operator") == Some("=")
                     && value.is_some_and(|v| v.is("Call"))
-                    && self.assigned(item);
+                    && self.assigned(item)
+                    && self.suffix(value.and_then(|v| v.str("callee"))).is_empty();
             } else {
                 valid &= declared.insert(id.to_owned())
                     && item.flag("growing") != Some(true)
@@ -301,13 +327,15 @@ fn write_body(
                 );
                 return Ok(());
             }
+            let suffix = producers.suffix(value.str("callee"));
             let initial = if value.is("ArrayLiteral") {
                 returned(value, prefix, &arrays, &locals)?
             } else {
                 value.clone()
             };
             let args = vec![name(item.str("name").ok_or_else(invalid)?), initial];
-            *item = Node::new("Evaluate").with("expression", call(format!("{prefix}_take"), args));
+            *item = Node::new("Evaluate")
+                .with("expression", call(format!("{prefix}{suffix}_take"), args));
             return Ok(());
         }
         if producer && item.is("Return") {
@@ -321,7 +349,7 @@ fn write_body(
             }
             let value = returned(
                 item.node("value").ok_or_else(invalid)?,
-                prefix,
+                &format!("{prefix}{}", producers.suffix(owner.str("name"))),
                 &arrays,
                 &locals,
             )?;
@@ -397,7 +425,7 @@ pub(super) fn store(
         })
         .filter_map(|f| f.str("name"))
         .collect();
-    let producers = Producers::new(producers, program.nodes("functions"));
+    let mut producers = Producers::new(producers, program.nodes("functions"));
     let mut needed = !producers.owned.is_empty();
     let mut replacing = false;
     let mut growth = false;
@@ -422,8 +450,15 @@ pub(super) fn store(
         })
     };
     let real_results = produces("array<real>");
-    if real_results && (growth || produces("array")) {
-        return Err(GrammarError::new("Mixed C array result element types"));
+    let mixed = real_results && (growth || produces("array"));
+    if mixed {
+        producers.real = program
+            .nodes("functions")
+            .into_iter()
+            .filter(|f| f.str("returnType") == Some("array<real>"))
+            .filter_map(|f| f.str("name"))
+            .filter(|id| producers.owned.contains(id))
+            .collect();
     }
     let used = names_of(program, str::to_owned);
     let mut prefix = BASE.to_owned();
@@ -445,7 +480,10 @@ pub(super) fn store(
                     write_body(body, f, &prefix, integer, &producers, producer, growth)?,
                 );
                 if producer {
-                    function.set("returnType", format!("source:{prefix}_result"));
+                    function.set(
+                        "returnType",
+                        format!("source:{prefix}{}_result", producers.suffix(f.str("name"))),
+                    );
                 }
                 Ok(function)
             } else {
@@ -467,7 +505,7 @@ pub(super) fn store(
         header.push('\n');
         header.push_str(&result_routine(
             &prefix,
-            if real_results {
+            if real_results && !mixed {
                 "double"
             } else if wide {
                 "long long"
@@ -475,6 +513,10 @@ pub(super) fn store(
                 "int"
             },
         ));
+    }
+    if mixed {
+        header.push('\n');
+        header.push_str(&real_routine(&prefix));
     }
     if replacing {
         header.push('\n');
@@ -530,6 +572,15 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
             header.push_str(&extension);
             if integer == "double" {
                 binding.push_str("-real");
+            } else {
+                let mut second = format!("\n{}", real_routine(&prefix));
+                if tail.contains("\r\n") {
+                    second = second.replace('\n', "\r\n");
+                }
+                if tail[header.len()..].starts_with(&second) {
+                    header.push_str(&second);
+                    binding.push_str("-mixed");
+                }
             }
             binding.push_str("-results");
             for (template, marker) in [
@@ -652,7 +703,7 @@ fn read_body(
             }
             let value = restore_result(
                 item.node("value").ok_or_else(invalid)?,
-                &base,
+                &format!("{prefix}{}_", producers.suffix(owner.str("name"))),
                 &arrays,
                 &locals,
             )?;
@@ -742,7 +793,7 @@ fn read_body(
                     .with("value", (*value).clone());
                 return Ok(());
             }
-            Some("take") => {
+            Some(op @ ("take" | "real_take")) => {
                 let args = expr.nodes("arguments");
                 let [array, value] = args.as_slice() else {
                     return Err(invalid());
@@ -752,6 +803,14 @@ fn read_body(
                     .filter(|_| array.is("Name"))
                     .ok_or_else(invalid)?;
                 if locals.contains(id) || !arrays.insert(id.to_owned()) || !value.is("Call") {
+                    return Err(invalid());
+                }
+                let real = op == "real_take";
+                if real
+                    != value
+                        .str("callee")
+                        .is_some_and(|id| producers.real.contains(id))
+                {
                     return Err(invalid());
                 }
                 let initial = if value
@@ -773,7 +832,14 @@ fn read_body(
                 locals.insert(id.to_owned());
                 *item = Node::new("Declaration")
                     .with("name", id.to_owned())
-                    .with("type", state.result_kind)
+                    .with(
+                        "type",
+                        if real {
+                            "array<real>"
+                        } else {
+                            state.result_kind
+                        },
+                    )
                     .with("value", initial);
                 return Ok(());
             }
@@ -886,17 +952,30 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
         "array"
     };
     let prefix = prefix.strip_suffix("-real").unwrap_or(prefix);
+    let mixed = prefix.ends_with("-mixed");
+    let prefix = prefix.strip_suffix("-mixed").unwrap_or(prefix);
+    let real_type = format!("source:{prefix}_real_result");
+    let real: HashSet<_> = tree
+        .nodes("items")
+        .into_iter()
+        .filter(|item| {
+            mixed && item.is("Function") && item.str("returnType") == Some(real_type.as_str())
+        })
+        .filter_map(|item| item.str("name"))
+        .collect();
     let result_type = format!("source:{prefix}_result");
     let producers: HashSet<_> = tree
         .nodes("items")
         .into_iter()
         .filter(|item| item.is("Function") && item.str("returnType") == Some(result_type.as_str()))
         .filter_map(|item| item.str("name"))
+        .chain(real.iter().copied())
         .collect();
     if owned != (growth || !producers.is_empty()) {
         return Err(invalid());
     }
-    let producers = Producers::new(producers, tree.nodes("items"));
+    let mut producers = Producers::new(producers, tree.nodes("items"));
+    producers.real = real;
     let mut state = Storage {
         result_kind,
         found: owned,
@@ -923,7 +1002,17 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
                     )?,
                 );
                 if producer {
-                    function.set("returnType", state.result_kind);
+                    function.set(
+                        "returnType",
+                        if item
+                            .str("name")
+                            .is_some_and(|id| producers.real.contains(id))
+                        {
+                            "array<real>"
+                        } else {
+                            state.result_kind
+                        },
+                    );
                 }
                 function
             } else {

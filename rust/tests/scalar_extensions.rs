@@ -289,6 +289,14 @@ fn reject_ungrouped_or_effectful_kova_workers() {
 }
 
 #[test]
+fn distinct_numeric_c_array_results() {
+    verify(
+        include_str!("../../examples/programs/collections/numeric-array-results.js"),
+        &["c", "objc"],
+    );
+}
+
+#[test]
 fn array_growth_and_numeric_parameters_in_scalar_profiles() {
     use universal_translator::{Options, check_equivalence};
     for source in [

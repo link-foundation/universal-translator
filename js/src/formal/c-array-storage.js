@@ -150,7 +150,17 @@ function returnArray(value, prefix, arrays, locals, producers) {
   throw new Error('Invalid C array result');
 }
 
-function writeReplacement(item, prefix, parameters, arrays, locals) {
+function writeReplacement(
+  item,
+  prefix,
+  parameters,
+  arrays,
+  locals,
+  basePrefix
+) {
+  if (item.kind === 'Assignment' && prefix !== basePrefix) {
+    return invalidReplacement();
+  }
   const args = [name(item.name), item.value];
   let operation = 'replace';
   if (item.kind === 'Declaration') {
@@ -167,21 +177,22 @@ function writeReplacement(item, prefix, parameters, arrays, locals) {
   return node('Evaluate', { expression: call(`${prefix}_${operation}`, args) });
 }
 
-// A producer and all callers must agree on the result buffer's element width.
-function resultElement(program, producers, growth, integer) {
-  const realResults = program.functions.some(
-    (fn) => producers.has(fn.name) && fn.returnType === 'array<real>'
+// Both result types share the allocator, cleanup and local length metadata.
+function realRoutine(prefix) {
+  return resultRoutine('$HEAP$_real', 'double')
+    .replaceAll(/\$HEAP\$_real_(buffer|allocate|lifetime|local)/gu, '$HEAP$_$1')
+    .replaceAll('$HEAP$', prefix);
+}
+
+function resultTypes(program, producers, growth, integer) {
+  const real = new Set(
+    program.functions
+      .filter((fn) => producers.has(fn.name) && fn.returnType === 'array<real>')
+      .map((fn) => fn.name)
   );
-  if (
-    realResults &&
-    (growth ||
-      program.functions.some(
-        (fn) => producers.has(fn.name) && fn.returnType === 'array'
-      ))
-  ) {
-    throw new Error('Mixed C array result element types');
-  }
-  return realResults ? 'double' : integer;
+  const mixed = real.size > 0 && (growth || real.size < producers.size);
+  const element = real.size && !mixed ? 'double' : integer;
+  return { mixed, real, element };
 }
 
 export function storeCArrays(program, syntax, files) {
@@ -209,7 +220,7 @@ export function storeCArrays(program, syntax, files) {
   if (!needed && !growth) {
     return { program, prelude: bytes };
   }
-  const element = resultElement(
+  const { mixed, real, element } = resultTypes(
     program,
     producers,
     growth,
@@ -221,7 +232,9 @@ export function storeCArrays(program, syntax, files) {
     prefix = base + i;
   }
   const integer = syntax.types.integer === 'long long' ? 'i64' : 'i32';
-  const write = (body, producer = false, parameters = []) => {
+  const resultPrefix = (id) =>
+    mixed && real.has(id) ? `${prefix}_real` : prefix;
+  const write = (body, producer, parameters = []) => {
     const replaced = replacedLocals(body, producers, parameters, pointers);
     replacing ||= replaced.size > 0;
     const arrays = new Set();
@@ -250,6 +263,7 @@ export function storeCArrays(program, syntax, files) {
         locals,
         replaced,
         parameters,
+        resultPrefix,
       });
       if (result) {
         return result;
@@ -303,16 +317,41 @@ export function storeCArrays(program, syntax, files) {
         fn.body
           ? {
               ...fn,
-              body: write(fn.body, producers.has(fn.name), fn.parameters),
+              body: write(
+                fn.body,
+                producers.has(fn.name) && fn.name,
+                fn.parameters
+              ),
               ...(producers.has(fn.name)
-                ? { returnType: `source:${prefix}_result` }
+                ? { returnType: `source:${resultPrefix(fn.name)}_result` }
                 : {}),
             }
           : fn
       ),
     },
-    prelude: `${bytes}${routine(prefix)}${producers.size || growth ? `\n${resultRoutine(prefix, element)}` : ''}${replacing ? `\n${appendRoutine(prefix, replacement)}` : ''}${growth ? `\n${appendRoutine(prefix)}` : ''}\n\n`,
+    prelude: `${bytes}${routine(prefix)}${producers.size || growth ? `\n${resultRoutine(prefix, element)}` : ''}${mixed ? `\n${realRoutine(prefix)}` : ''}${replacing ? `\n${appendRoutine(prefix, replacement)}` : ''}${growth ? `\n${appendRoutine(prefix)}` : ''}\n\n`,
   };
+}
+
+function readResultHeader(tail, prefix, newline, header) {
+  let owned = false;
+  let realResults = false;
+  for (const type of ['int', 'long long', 'double']) {
+    const extended =
+      header + newline + resultRoutine(prefix, type).replaceAll('\n', newline);
+    if (tail.startsWith(extended)) {
+      header = extended;
+      owned = true;
+      realResults = type === 'double';
+      break;
+    }
+  }
+  const second = newline + realRoutine(prefix).replaceAll('\n', newline);
+  const mixed = owned && !realResults && tail.startsWith(second, header.length);
+  if (mixed) {
+    header += second;
+  }
+  return { owned, realResults, mixed, header };
 }
 
 // Match the complete macro definitions including line continuations.
@@ -339,18 +378,13 @@ export function heapSource(source, syntax, start) {
   }
   const newline = tail.includes('\r\n') ? '\r\n' : '\n';
   let header = routine(prefix).replaceAll('\n', newline);
-  let owned = false;
-  let realResults = false;
-  for (const type of ['int', 'long long', 'double']) {
-    const extended =
-      header + newline + resultRoutine(prefix, type).replaceAll('\n', newline);
-    if (tail.startsWith(extended)) {
-      header = extended;
-      owned = true;
-      realResults = type === 'double';
-      break;
-    }
-  }
+  const {
+    owned,
+    realResults,
+    mixed,
+    header: extended,
+  } = readResultHeader(tail, prefix, newline, header);
+  header = extended;
   const extension =
     newline + appendRoutine(prefix, replacement).replaceAll('\n', newline);
   const replacing = tail.startsWith(extension, header.length);
@@ -376,6 +410,7 @@ export function heapSource(source, syntax, start) {
     prefix,
     owned,
     realResults,
+    mixed,
     replacing,
     growth: Boolean(template),
     typed: template === append,
@@ -534,6 +569,56 @@ const allocationTypes = new Map([
   ['text', 'array<text>'],
 ]);
 
+function resultFunctions(tree, heap) {
+  const { prefix } = heap;
+  const real = new Set(
+    tree.items
+      .filter(
+        (item) =>
+          heap.mixed &&
+          item.kind === 'Function' &&
+          item.returnType === `source:${prefix}_real_result`
+      )
+      .map((item) => item.name)
+  );
+  const producers = new Set(
+    tree.items
+      .filter(
+        (item) =>
+          item.kind === 'Function' &&
+          (item.returnType === `source:${prefix}_result` || real.has(item.name))
+      )
+      .map((item) => item.name)
+  );
+  return { real, producers };
+}
+
+function readTake(
+  expr,
+  heap,
+  producers,
+  real,
+  { arrays, locals, results, replaceable }
+) {
+  const { prefix } = heap;
+  const realTake = heap.mixed && expr.callee === `${prefix}_real_take`;
+  if (realTake || expr.callee === `${prefix}_take`) {
+    if (Boolean(realTake) !== real.has(expr.arguments[1]?.callee)) {
+      return invalid();
+    }
+    const result = takeResult(
+      expr.arguments,
+      producers,
+      arrays,
+      locals,
+      realTake ? { ...heap, realResults: true } : heap
+    );
+    results.add(result.name);
+    replaceable.add(result.name);
+    return result;
+  }
+}
+
 // Restore only references to arrays declared in this function. The existing
 // array-length reader can then verify the padding and companion arguments.
 export function readHeapArrays(tree, heap, storage) {
@@ -541,15 +626,7 @@ export function readHeapArrays(tree, heap, storage) {
     return tree;
   }
   const { prefix, owned, growth } = heap;
-  const producers = new Set(
-    tree.items
-      .filter(
-        (item) =>
-          item.kind === 'Function' &&
-          item.returnType === `source:${prefix}_result`
-      )
-      .map((item) => item.name)
-  );
+  const { real, producers } = resultFunctions(tree, heap);
   if (owned !== Boolean(producers.size || growth)) {
     return invalid();
   }
@@ -557,13 +634,14 @@ export function readHeapArrays(tree, heap, storage) {
   let pushed = false;
   let replaced = false;
   const pointers = pointerFunctions(tree.items);
-  const read = (body, producer = false, parameters = []) => {
+  const read = (body, producer, parameters = []) => {
     const arrays = new Set();
     const results = new Set();
     const locals = new Set();
     const replaceable = new Set();
     const borrowed = new Set();
     const bindings = { locals, arrays, results, replaceable, borrowed };
+    const resultPrefix = real.has(producer) ? `${prefix}_real` : prefix;
     const declared = rewrite(body, (item) => {
       if (
         item.kind === 'Declaration' &&
@@ -574,7 +652,7 @@ export function readHeapArrays(tree, heap, storage) {
       if (producer && item.kind === 'Return') {
         return {
           ...item,
-          value: restored(item.value, prefix, arrays, locals, producers),
+          value: restored(item.value, resultPrefix, arrays, locals, producers),
         };
       }
       const expr = item.expression;
@@ -595,17 +673,9 @@ export function readHeapArrays(tree, heap, storage) {
         replaced ||= change.kind === 'Assignment';
         return change;
       }
-      if (expr.callee === `${prefix}_take`) {
-        const result = takeResult(
-          expr.arguments,
-          producers,
-          arrays,
-          locals,
-          heap
-        );
-        results.add(result.name);
-        replaceable.add(result.name);
-        return result;
+      const take = readTake(expr, heap, producers, real, bindings);
+      if (take) {
+        return take;
       }
       if (growth && expr.callee === `${prefix}_push`) {
         pushed = true;
@@ -669,9 +739,18 @@ export function readHeapArrays(tree, heap, storage) {
     item.kind === 'Function'
       ? {
           ...item,
-          body: read(item.body, producers.has(item.name), item.parameters),
+          body: read(
+            item.body,
+            producers.has(item.name) && item.name,
+            item.parameters
+          ),
           ...(producers.has(item.name)
-            ? { returnType: heap.realResults ? 'array<real>' : 'array' }
+            ? {
+                returnType:
+                  heap.realResults || real.has(item.name)
+                    ? 'array<real>'
+                    : 'array',
+              }
             : {}),
         }
       : read(item)
@@ -698,13 +777,23 @@ function writeResult(
   prefix,
   producers,
   producer,
-  { arrays, locals, replaced, parameters }
+  { arrays, locals, replaced, parameters, resultPrefix }
 ) {
+  const operation = resultPrefix(
+    item.kind === 'Return' ? producer : item.value?.callee
+  );
   if (
     replaced.has(item.name) &&
     ['Assignment', 'Declaration'].includes(item.kind)
   ) {
-    return writeReplacement(item, prefix, parameters, arrays, locals);
+    return writeReplacement(
+      item,
+      operation,
+      parameters,
+      arrays,
+      locals,
+      prefix
+    );
   }
   if (item.localAppend) {
     return call(`${prefix}_push`, item.arguments);
@@ -726,13 +815,13 @@ function writeResult(
         ? returnArray(item.value, prefix, arrays, locals)
         : item.value;
     return node('Evaluate', {
-      expression: call(`${prefix}_take`, [name(item.name), value]),
+      expression: call(`${operation}_take`, [name(item.name), value]),
     });
   }
   if (producer && item.kind === 'Return') {
     return {
       ...item,
-      value: returnArray(item.value, prefix, arrays, locals, producers),
+      value: returnArray(item.value, operation, arrays, locals, producers),
     };
   }
 }

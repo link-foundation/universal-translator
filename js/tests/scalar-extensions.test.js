@@ -322,6 +322,10 @@ it('limits runtime worker names to identifiers in direct and quoted calls', () =
   }
 });
 
+it('keeps integer and real C array results distinct', () => {
+  verify('collections/numeric-array-results', ['c', 'objc']);
+});
+
 it('round trips array growth and numeric array parameters in scalar profiles', () => {
   for (const task of [
     'array-growth',
