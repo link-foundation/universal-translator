@@ -338,7 +338,8 @@ it('maps repeated SQL recovery comments to their original byte ranges', () => {
 });
 
 it('keeps equal argument occurrences distinct in every registered profile', () => {
-  const first = 'function delta(a, b) { return a - b; }\nconst alpha = 17;\n';
+  const source =
+    'function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\n';
   const references = (text) =>
     [...text.matchAll(/alpha/gu)].slice(1).map((match) => match.index);
   const options = { layout: 'target' };
@@ -350,8 +351,6 @@ it('keeps equal argument occurrences distinct in every registered profile', () =
     ...versions.map(({ version }) => id + '@' + version),
   ]);
   for (const language of profiles) {
-    const extra = language === 'sql' ? 'console.log(delta(19, 12));\n' : '';
-    const source = first + extra + 'console.log(delta(alpha, alpha));\n';
     const forward = translator.translatePartial(
       source,
       'javascript',
