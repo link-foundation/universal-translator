@@ -27,7 +27,7 @@ modules:
           sha256 76f65137e9a3da8e0a26a1da773c8e28f6297ce396fd4a2b9c0a0695deab3097
           reexports
         js/src/formal/languages.js
-          sha256 1671515e1464ae7103ce4b0dd9c88982007f260b2853069677cc0ca037e99571
+          sha256 496a99c941d8a111105d0ef6868cfeaa3688deec4ec0612c7a36203707340660
           reexports
       rust
         rust/src/formal/languages.rs
@@ -40,7 +40,7 @@ modules:
           sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
           reexports
         rust/src/formal/scalar.rs
-          sha256 3b4e125e04fd8348a774fd782e87500d3a6fc58c441a4b73b54733491c224ce8
+          sha256 b89a6b4db48d0604659aae6e9c5f11671104bb0cb77a095c47119428387224a0
           reexports
     api
       embeds
@@ -51,7 +51,7 @@ modules:
         implementations
           javascript
             js/src/formal/languages.d.ts VariableDeclarator grammarLanguageIds 2
-            js/src/formal/languages.js VariableDeclarator grammarLanguageIds 990
+            js/src/formal/languages.js VariableDeclarator grammarLanguageIds 991
       istyped
         implementations
           rust
@@ -68,7 +68,7 @@ modules:
       languagesyntax
         implementations
           javascript
-            js/src/formal/languages.js function languageSyntax 980
+            js/src/formal/languages.js function languageSyntax 981
           rust
             rust/src/formal/languages.rs function language_syntax 1426
       machinetargetids
@@ -78,7 +78,7 @@ modules:
       namingconvention
         implementations
           javascript
-            js/src/formal/languages.js function namingConvention 973
+            js/src/formal/languages.js function namingConvention 974
           rust
             rust/src/formal/languages.rs function naming_convention 326
       operator
@@ -89,7 +89,7 @@ modules:
         implementations
           javascript
             js/src/formal/languages.d.ts VariableDeclarator queryLanguageIds 4
-            js/src/formal/languages.js VariableDeclarator queryLanguageIds 993
+            js/src/formal/languages.js VariableDeclarator queryLanguageIds 994
           rust
             rust/src/formal/query_languages.rs function query_language_ids 31
       same
@@ -338,20 +338,20 @@ modules:
     files
       javascript
         js/src/formal/lifting.js
-          sha256 7de308fcaaa0879df2b79409b158f9d726030a59c3b67b97599da8ae7cf03a2e
+          sha256 6e829f5d5ae775d5092d0a0a452307b514bdfe2c943c41ec7aec2eeb1b7d88ed
           reexports
             countingLoops
       rust
         rust/src/formal/lifting.rs
-          sha256 5ae61d060f1fbf765b46be2a2732ec1b0267b6ac2e199281b64b1360d54923c1
+          sha256 ddb3d1d575e55519666351b1e372144c0b5ca8cad4d19d1f328fa77ca34cb547
           reexports
     api
       liftprogram
         implementations
           javascript
-            js/src/formal/lifting.js function liftProgram 1016
+            js/src/formal/lifting.js function liftProgram 1017
           rust
-            rust/src/formal/lifting.rs function lift_program 1259
+            rust/src/formal/lifting.rs function lift_program 1262
   'module:js/src/formal/loop-control.js'
     kind module
     files
@@ -487,11 +487,11 @@ modules:
     files
       javascript
         js/src/formal/lowering.js
-          sha256 9a8b4949cddbf9fcca26e72d891c7b6458f6719c79e0c059c3dd103ea3fc28a2
+          sha256 13237daba225d1b56da002c15780f1b589cb910e5adffd7fca89d8396a5d05ec
           reexports
       rust
         rust/src/formal/lowering.rs
-          sha256 e13904e75a7feacd27206d2f8719a19f3507dc39496b92f185d829b00a00fd52
+          sha256 e89bf6b7b0995ef572d6755056d8f758d87a1d6e23014b72602d310c7d5be1f6
           reexports
     api
       isrelation
@@ -501,13 +501,17 @@ modules:
       lowerfortarget
         implementations
           rust
-            rust/src/formal/lowering.rs function lower_for_target 1029
+            rust/src/formal/lowering.rs function lower_for_target 1051
       lowerprogram
         implementations
           javascript
-            js/src/formal/lowering.js function lowerProgram 741
+            js/src/formal/lowering.js function lowerProgram 764
           rust
-            rust/src/formal/lowering.rs function lower_program 1025
+            rust/src/formal/lowering.rs function lower_program 1047
+      powercode
+        implementations
+          rust
+            rust/src/formal/lowering.rs function power_code 1133
       requireplatformio
         implementations
           rust
@@ -939,6 +943,28 @@ modules:
         implementations
           javascript
             js/src/formal/machine-objects.js function readMachineObjects 276
+  'module:js/src/formal/machine-power.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-power.js
+          sha256 283287b0efef2c90ec1c4c96307dde20456b0fc5ca6b5f80dbadff374327ef26
+          reexports
+      rust
+        rust/src/formal/machine_power.rs
+          sha256 45fa4fb3fd2b71d0368ad5781d94838396f084319b337647f36607d48241c4b6
+          reexports
+    api
+      foldpowers
+        implementations
+          javascript
+            js/src/formal/machine-power.js function foldPowers 84
+          rust
+            rust/src/formal/machine_power.rs function fold_powers 66
+      powercode
+        implementations
+          javascript
+            js/src/formal/machine-power.js function powerCode 7
   'module:js/src/formal/machine-reader-assembly.js'
     kind module
     files
@@ -1062,7 +1088,7 @@ modules:
             arrayParameterTypes
             primitiveArray
         js/src/formal/machine-reader-jvm-class.js
-          sha256 6806ad5196f5b94ff86eae4c38edd17b9cb39eaa673314c66aa53213b4dc5a9a
+          sha256 c6f1df597bb5a4d4dec991d49865f090eef06f75befcae71d0df2f2a608ea481
           reexports
             jvmClassEntryPoint
             jvmClassLaunchInfo
@@ -1071,10 +1097,10 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_jvm_class.rs
-          sha256 569049a935a61d83074a131eec3ec370977f16f46479f7296373fd3ce44c15fa
+          sha256 b37e37c08a6d9102013ab6b0e0844ca8f605a44fb11d30fadd6a956b099a5a73
           reexports
         rust/src/formal/machine_reader_jvm_methods.rs
-          sha256 91a7fddb4a6968e3045832ad3c2e45b5700c725e796b59046e746f3922eb5bde
+          sha256 8ea7b61fbf109d39b055223feca84853452d8e83860432cb1c4c543ed48e637b
           reexports
     api
       arrayelement
@@ -1145,10 +1171,10 @@ modules:
         implementations
           rust
             rust/src/formal/machine_reader_jvm_methods.rs function is_main 84
-      isprivatestatic
+      isstatichelper
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_methods.rs function is_private_static 88
+            rust/src/formal/machine_reader_jvm_methods.rs function is_static_helper 88
       jvmarrayoperations
         implementations
           javascript
@@ -1192,9 +1218,9 @@ modules:
       readjvmclass
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1319
+            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1320
           rust
-            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1403
+            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1405
       readmethods
         implementations
           rust

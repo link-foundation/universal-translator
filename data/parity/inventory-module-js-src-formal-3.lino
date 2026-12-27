@@ -158,7 +158,7 @@ modules:
           reexports
             commentLines
         js/src/formal/statement-spellings.js
-          sha256 44475a308ae07cb941c3cb60b2a5cc82752f5dac4cbd02dc81159700da8a2d81
+          sha256 312f49d821739918451af5a0e50d99f0058b9a9ebe9686a4ab2b4360221e9479
           reexports
       rust
         rust/src/formal/emitter.rs
@@ -171,7 +171,7 @@ modules:
           sha256 f5033ed9c93007cb67275cccecc4d28e54e897c7b15a7a6e30cf2b7de9e6e0c8
           reexports
         rust/src/formal/text_writing.rs
-          sha256 0505f263a91ed8bb1cb06ea86286e04fa0312bcb609902e371ab0fe1347bc02b
+          sha256 3431536eb00befe0621cdaef85c4c29f2f32e33ff96a428324808cd0a15cb378
           reexports
     api
       assignment

@@ -308,7 +308,7 @@ modules:
           reexports
             readPercentFormat
         js/src/formal/rules.js
-          sha256 4cfb28a8236c6759421fc1d135539a91189e158ddb7f4c33581c8041170c951f
+          sha256 210a6e53985945be2fb9db476793d1ed008c889c83a416976a04d24c70c7b66b
           reexports
             partsToValue
             recognizePrint
@@ -319,25 +319,25 @@ modules:
           reexports
       rust
         rust/src/formal/rules.rs
-          sha256 7e94dc9e894ec65bfa1feaf8aa67230bd65c4fedf1303d99935320550edf7cae
+          sha256 34107d73d8e4e9a39422b67ddb2939e419be95c6898fbe7a2565b8a122ba6614
           reexports
     api
       adaptcomments
         implementations
           javascript
-            js/src/formal/rules.js function adaptComments 1033
+            js/src/formal/rules.js function adaptComments 1040
           rust
-            rust/src/formal/rules.rs function adapt_comments 1568
+            rust/src/formal/rules.rs function adapt_comments 1576
       adaptcommenttext
         implementations
           javascript
-            js/src/formal/rules.js function adaptCommentText 1014
+            js/src/formal/rules.js function adaptCommentText 1021
           rust
-            rust/src/formal/rules.rs function adapt_comment_text 1504
+            rust/src/formal/rules.rs function adapt_comment_text 1512
       commentglossary
         implementations
           javascript
-            js/src/formal/rules.js function commentGlossary 1081
+            js/src/formal/rules.js function commentGlossary 1088
       concatenationoperator
         implementations
           javascript
@@ -353,15 +353,15 @@ modules:
       contextrules
         implementations
           javascript
-            js/src/formal/rules.js rule-set contextRules 1236
+            js/src/formal/rules.js rule-set contextRules 1243
           rust
             rust/src/formal/rules.rs function context_rules 167
       copyreassignedparameters
         implementations
           javascript
-            js/src/formal/rules.js function copyReassignedParameters 1099
+            js/src/formal/rules.js function copyReassignedParameters 1106
           rust
-            rust/src/formal/rules.rs function copy_reassigned_parameters 1619
+            rust/src/formal/rules.rs function copy_reassigned_parameters 1627
       dropemptystatements
         implementations
           javascript
@@ -427,13 +427,13 @@ modules:
       mapcomments
         implementations
           javascript
-            js/src/formal/rules.js function mapComments 1058
+            js/src/formal/rules.js function mapComments 1065
           rust
-            rust/src/formal/rules.rs function map_comments 1540
+            rust/src/formal/rules.rs function map_comments 1548
       meaningrules
         implementations
           javascript
-            js/src/formal/rules.js rule-set meaningRules 992
+            js/src/formal/rules.js rule-set meaningRules 999
           rust
             rust/src/formal/rules.rs function meaning_rules 125
       neutralnames
@@ -477,9 +477,9 @@ modules:
       spellnames
         implementations
           javascript
-            js/src/formal/rules.js function spellNames 1195
+            js/src/formal/rules.js function spellNames 1202
           rust
-            rust/src/formal/rules.rs function spell_names 1744
+            rust/src/formal/rules.rs function spell_names 1752
       understandingrules
         implementations
           javascript
@@ -1346,29 +1346,29 @@ modules:
     files
       javascript
         js/src/formal/sqlite-actions.js
-          sha256 73f4ad57aa1daaa38a0789b3b312c10fa72fa7e53338dc86ebad413ff5c8742c
+          sha256 1931609b189bac3b7b780287e1ea79a0cbcc1088ed2a8b450b3987dbe8b736b5
           reexports
       rust
         rust/src/formal/sqlite_actions.rs
-          sha256 46d092873dc8e27af9939ec8dc4b8ee99db4a8c53fa83bf72eaad26706670a7e
+          sha256 b5f5772948257c994b43bf7b6876fb257768c60585619332704e52fa5569b573
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_actions.rs function read 343
+            rust/src/formal/sqlite_actions.rs function read 409
       readactions
         implementations
           javascript
-            js/src/formal/sqlite-actions.js function readActions 272
+            js/src/formal/sqlite-actions.js function readActions 349
       write
         implementations
           rust
-            rust/src/formal/sqlite_actions.rs function write 58
+            rust/src/formal/sqlite_actions.rs function write 62
       writeactions
         implementations
           javascript
-            js/src/formal/sqlite-actions.js function writeActions 43
+            js/src/formal/sqlite-actions.js function writeActions 56
   'module:js/src/formal/sqlite-draw-loop.js'
     kind module
     files

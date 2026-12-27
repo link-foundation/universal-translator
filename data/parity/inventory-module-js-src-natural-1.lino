@@ -42,7 +42,7 @@ modules:
     files
       javascript
         js/src/natural/catalog.js
-          sha256 e309777c12374d9c9545fd9291d4a299162effa221dc93b9b4f6f706309a7e02
+          sha256 335d8e1f31db233897ed3c8e8b7737e8789a897aba1a5fdebc4017653856de9f
           reexports
         js/src/natural/sources-vocabulary.js
           sha256 98ac58a19a534ee23ead84ce0f5cbd8ce640fd7ad071cf4c1ad7f79164354b4a
@@ -52,13 +52,13 @@ modules:
           reexports
       rust
         rust/src/natural/catalog.rs
-          sha256 a841730c8e221574f0821f0344e28a0fd1e37bf9e15de63445b7d03b4957cf03
+          sha256 fe0479099284b0ac99ad6e9aee4ad161d2d063f2c671936329c1406c0dd251b0
           reexports
     api
       compilenaturallanguage
         implementations
           rust
-            rust/src/natural/catalog.rs function compile_natural_language 962
+            rust/src/natural/catalog.rs function compile_natural_language 971
       default
         implementations
           javascript
@@ -66,37 +66,37 @@ modules:
       get
         implementations
           rust
-            rust/src/natural/catalog.rs function get 437
+            rust/src/natural/catalog.rs function get 439
       insert
         implementations
           rust
-            rust/src/natural/catalog.rs function insert 444
+            rust/src/natural/catalog.rs function insert 446
       isnaturallanguage
         implementations
           javascript
-            js/src/natural/catalog.js function isNaturalLanguage 448
+            js/src/natural/catalog.js function isNaturalLanguage 454
           rust
-            rust/src/natural/catalog.rs function is_natural_language 949
+            rust/src/natural/catalog.rs function is_natural_language 958
       isownnaturallanguage
         implementations
           javascript
-            js/src/natural/catalog.js function isOwnNaturalLanguage 438
+            js/src/natural/catalog.js function isOwnNaturalLanguage 444
       naturallanguage
         implementations
           javascript
-            js/src/natural/catalog.js function naturalLanguage 440
+            js/src/natural/catalog.js function naturalLanguage 446
           rust
-            rust/src/natural/catalog.rs function natural_language 941
+            rust/src/natural/catalog.rs function natural_language 950
       naturallanguageids
         implementations
           javascript
-            js/src/natural/catalog.js function naturalLanguageIds 450
+            js/src/natural/catalog.js function naturalLanguageIds 456
           rust
-            rust/src/natural/catalog.rs function natural_language_ids 954
+            rust/src/natural/catalog.rs function natural_language_ids 963
       naturallanguagesource
         implementations
           javascript
-            js/src/natural/catalog.js function naturalLanguageSource 426
+            js/src/natural/catalog.js function naturalLanguageSource 432
       naturalsources
         implementations
           javascript
@@ -104,7 +104,7 @@ modules:
       optionaltemplatekeys
         implementations
           javascript
-            js/src/natural/catalog.js VariableDeclarator optionalTemplateKeys 32
+            js/src/natural/catalog.js VariableDeclarator optionalTemplateKeys 36
       parseroot
         implementations
           rust
@@ -112,41 +112,41 @@ modules:
       plain
         implementations
           rust
-            rust/src/natural/catalog.rs function plain 532
+            rust/src/natural/catalog.rs function plain 534
       registernaturallanguage
         implementations
           javascript
-            js/src/natural/catalog.js function registerNaturalLanguage 375
+            js/src/natural/catalog.js function registerNaturalLanguage 381
       rule
         implementations
           rust
-            rust/src/natural/catalog.rs function rule 527
+            rust/src/natural/catalog.rs function rule 529
       spelling
         implementations
           rust
-            rust/src/natural/catalog.rs function spelling 505
+            rust/src/natural/catalog.rs function spelling 507
       templatekeys
         implementations
           javascript
-            js/src/natural/catalog.js VariableDeclarator templateKeys 24
+            js/src/natural/catalog.js VariableDeclarator templateKeys 28
       tokenize
         implementations
           rust
-            rust/src/natural/catalog.rs function tokenize 514
+            rust/src/natural/catalog.rs function tokenize 516
       unregisternaturallanguage
         implementations
           javascript
-            js/src/natural/catalog.js function unregisterNaturalLanguage 411
+            js/src/natural/catalog.js function unregisterNaturalLanguage 417
       variants
         implementations
           rust
-            rust/src/natural/catalog.rs function variants 519
+            rust/src/natural/catalog.rs function variants 521
       withtemplates
         implementations
           javascript
-            js/src/natural/catalog.js function withTemplates 454
+            js/src/natural/catalog.js function withTemplates 460
           rust
-            rust/src/natural/catalog.rs function with_templates 982
+            rust/src/natural/catalog.rs function with_templates 991
   'module:js/src/natural/comments.js'
     kind module
     files
@@ -314,51 +314,51 @@ modules:
     files
       javascript
         js/src/natural/levels.js
-          sha256 1f9c60879cc9232cdfcb2faa7c0f9a8d0234897d4d4d8dba69354eb2dddf849b
+          sha256 a0d2ab2944039e168ce88d068191a52321a1a90189bf3ef232d2ec33a1a8bdd9
           reexports
       rust
         rust/src/natural/levels.rs
-          sha256 0b824277e671d922a2fbc5d50b4e4273356bf2b387e601743c0c966b52a36170
+          sha256 4d8a1ab27f432e2554737b583907c3721c163f5e447729e08c651bb293cc2beb
           reexports
     api
       binarytemplate
         implementations
           rust
-            rust/src/natural/levels.rs function binary_template 116
+            rust/src/natural/levels.rs function binary_template 123
       binarytemplates
         implementations
           javascript
-            js/src/natural/levels.js VariableDeclarator binaryTemplates 41
+            js/src/natural/levels.js VariableDeclarator binaryTemplates 43
       levelindex
         implementations
           javascript
-            js/src/natural/levels.js VariableDeclarator levelIndex 36
+            js/src/natural/levels.js VariableDeclarator levelIndex 38
           rust
-            rust/src/natural/levels.rs function level_index 81
+            rust/src/natural/levels.rs function level_index 88
       leveloftemplate
         implementations
           javascript
-            js/src/natural/levels.js VariableDeclarator levelOfTemplate 67
+            js/src/natural/levels.js VariableDeclarator levelOfTemplate 69
           rust
-            rust/src/natural/levels.rs function level_of_template 89
+            rust/src/natural/levels.rs function level_of_template 96
       levels
         implementations
           javascript
-            js/src/natural/levels.js VariableDeclarator levels 9
+            js/src/natural/levels.js VariableDeclarator levels 10
       operatoroftemplate
         implementations
           javascript
-            js/src/natural/levels.js VariableDeclarator operatorOfTemplate 61
+            js/src/natural/levels.js VariableDeclarator operatorOfTemplate 63
           rust
-            rust/src/natural/levels.rs function operator_of_template 132
+            rust/src/natural/levels.rs function operator_of_template 139
       unarytemplate
         implementations
           rust
-            rust/src/natural/levels.rs function unary_template 124
+            rust/src/natural/levels.rs function unary_template 131
       unarytemplates
         implementations
           javascript
-            js/src/natural/levels.js VariableDeclarator unaryTemplates 59
+            js/src/natural/levels.js VariableDeclarator unaryTemplates 61
   'module:js/src/natural/lines.js'
     kind module
     files
@@ -494,11 +494,11 @@ modules:
     files
       javascript
         js/src/natural/reader.js
-          sha256 660c6e5a0accd5cdcc40fe620cb992fee2c3a6e7f7b4a3fb7988e09e6421973b
+          sha256 d145d77ca4b7efbf767e070cbeff9c420937fb71aae488b06eaf534cb9a73220
           reexports
       rust
         rust/src/natural/reader.rs
-          sha256 3f2a5675e9341bc819551c5ba663c45bfb5d0f930828f7b42b800bd6a75a6a91
+          sha256 11ee21d702f70c889733dfcb59c305335c82380fbe715b4f827128a25a1ff3b9
           reexports
     api
       arguments
@@ -552,17 +552,17 @@ modules:
           javascript
             js/src/natural/reader.js function readNatural 885
           rust
-            rust/src/natural/reader.rs function read_natural 1303
+            rust/src/natural/reader.rs function read_natural 1304
       readnaturalwith
         implementations
           rust
-            rust/src/natural/reader.rs function read_natural_with 1309
+            rust/src/natural/reader.rs function read_natural_with 1310
       sentence
         implementations
           javascript
             js/src/natural/reader.js ClassMethod SentenceReader.sentence 408
           rust
-            rust/src/natural/reader.rs function sentence 611
+            rust/src/natural/reader.rs function sentence 612
       sentencereader
         implementations
           javascript
@@ -908,25 +908,25 @@ modules:
     files
       javascript
         js/src/natural/writer.js
-          sha256 8b657e0479a1211c6f4cf32cccfee0aebe78b4a796b72dbd90a84eeefbce7da3
+          sha256 5270356154cc45926f2f9896bdedcbd9b5c9d7e5c8713b6f4820711d1bd9c46c
           reexports
       rust
         rust/src/natural/writer.rs
-          sha256 a7c3d1edb989232cc6c159ca151d8ad1f1df441e9e678925faa0c17bf54483ce
+          sha256 0452f3bc77c125fab11470ca898c287fa1ef4863bb1473fb50423ffe3f64a8c2
           reexports
     api
       rendertokens
         implementations
           javascript
-            js/src/natural/writer.js function renderTokens 405
+            js/src/natural/writer.js function renderTokens 418
           rust
-            rust/src/natural/writer.rs function render_tokens 496
+            rust/src/natural/writer.rs function render_tokens 515
       writeexpression
         implementations
           javascript
-            js/src/natural/writer.js function writeExpression 375
+            js/src/natural/writer.js function writeExpression 388
           rust
-            rust/src/natural/writer.rs function write_expression 446
+            rust/src/natural/writer.rs function write_expression 465
       writename
         implementations
           javascript
@@ -936,10 +936,10 @@ modules:
       writenatural
         implementations
           javascript
-            js/src/natural/writer.js function writeNatural 750
+            js/src/natural/writer.js function writeNatural 763
           rust
-            rust/src/natural/writer.rs function write_natural 928
+            rust/src/natural/writer.rs function write_natural 947
       writenaturalwith
         implementations
           rust
-            rust/src/natural/writer.rs function write_natural_with 933
+            rust/src/natural/writer.rs function write_natural_with 952

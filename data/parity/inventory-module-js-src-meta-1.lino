@@ -32,28 +32,28 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 7b5d704632c3dc671ef419a1e2c4b52f0eba153fc0d340ee0a9fe7cdd28f8b9d
+          sha256 e8ce3fc5b0c1bfd37defbcec852caf5206c7866009b7dd8403761c089238494d
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 fce4fb58aa029882fb2de40b132c1c17d6b72657a981de219f4845b7fddb51a7
+          sha256 b92c1ff3438d906d3a0d8a8ea1995817b9a6b0a0b39d5997578f22a4c10c73d3
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 447
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 451
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 396
+            js/src/meta/agda-equations.js function agdaPlan 400
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 362
+            js/src/meta/agda-equations.js function application 366
       booleancomparison
         implementations
           javascript
@@ -81,7 +81,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 401
+            rust/src/meta/agda_equations.rs function plan 403
       predicates
         implementations
           javascript
@@ -97,23 +97,23 @@ modules:
       runtimefeatures
         implementations
           javascript
-            js/src/meta/agda-equations.js function runtimeFeatures 267
+            js/src/meta/agda-equations.js function runtimeFeatures 270
           rust
-            rust/src/meta/agda_equations.rs function runtime_features 361
+            rust/src/meta/agda_equations.rs function runtime_features 362
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 475
+            rust/src/meta/agda_equations.rs function supports 477
   'module:js/src/meta/agda-reader.js'
     kind module
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 5fe9069b3122191455f5f96760e819047a3b6a74ad3f745d283806e5ac6b2e32
+          sha256 bbf096b1eb08f37b8553fac5eaf5eea2e2f58017b8878799930935aba8077a71
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 1ca9af996a8a062ba25048ea62ed605adc762608063a971770dd1be3f50fffad
+          sha256 8f9662e4aa88300ee96b85d07bfcb380e1cf787e9842b5af5a3fd305f8c9a70e
           reexports
     api
       read
@@ -499,7 +499,7 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 abb3339667769b39b0121bf9e1c0621083ad3f03aa5faf7a41551f15b322fc0b
+          sha256 9c0f16ab14933e7f21d79eb81cd1876a255e850ea009a4e09ff5160525f2227e
           reexports
         js/src/meta/ontology.js
           sha256 61e27e1dac0a814f7a16178b48319ae39fbd8dafd92761bdc1143596e0470aae
@@ -842,23 +842,23 @@ modules:
     files
       javascript
         js/src/meta/integer-arithmetic.js
-          sha256 ded76f07d38052a14747969f5bf3b3bdf99c009f625bfb619b39ce7fc9fcd611
+          sha256 cb759ae88741338fbdd1d7589b287908583c08c7a5ebeec3bfe478f3b31f3e1f
           reexports
       rust
         rust/src/meta/integer_arithmetic.rs
-          sha256 0aca875bfcea220ebbe2f96dd3caea1f7699fb7911c377e9a64b98d8c508f487
+          sha256 e26fa6ea221d6d7b0192d0771f2f74edd19cbfccf4e8bac495d53f9734cdfc0f
           reexports
     api
       floordivision
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function floorDivision 18
+            js/src/meta/integer-arithmetic.js function floorDivision 19
           rust
             rust/src/meta/integer_arithmetic.rs function floor_division 39
       floormodulo
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function floorModulo 19
+            js/src/meta/integer-arithmetic.js function floorModulo 20
           rust
             rust/src/meta/integer_arithmetic.rs function floor_modulo 42
       lower
@@ -868,27 +868,27 @@ modules:
       lowerintegerarithmetic
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function lowerIntegerArithmetic 88
+            js/src/meta/integer-arithmetic.js function lowerIntegerArithmetic 89
       normalizemachineintegerzero
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function normalizeMachineIntegerZero 61
+            js/src/meta/integer-arithmetic.js function normalizeMachineIntegerZero 62
           rust
             rust/src/meta/integer_arithmetic.rs function normalize_machine_integer_zero 99
       normalizesourceintegerzero
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function normalizeSourceIntegerZero 67
+            js/src/meta/integer-arithmetic.js function normalizeSourceIntegerZero 68
           rust
             rust/src/meta/integer_arithmetic.rs function normalize_source_integer_zero 107
       raise
         implementations
           rust
-            rust/src/meta/integer_arithmetic.rs function raise 230
+            rust/src/meta/integer_arithmetic.rs function raise 236
       raiseintegerarithmetic
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 158
+            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 165
   'module:js/src/meta/io.js'
     kind module
     files

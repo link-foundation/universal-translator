@@ -7,14 +7,14 @@ modules:
           sha256 da16e613c3414f2cb61a898997cb9e4a9eeeb694565699e14263ed24c8ee7f38
           reexports
         js/src/formal/dialects/bash.js
-          sha256 7ed24eea8f371017c4c8a87833e6d1512c97c4f8d64186d512da8e6544619c26
+          sha256 d04ca5a54e1720368f4b3d39b5d7d35c26c32f8ba569f7a5c794b838b9400055
           reexports
       rust
         rust/src/formal/dialects/bash.rs
-          sha256 fd340c0eb432b696146b06925304303b4f8ace1073b3f128d340b289b73bc469
+          sha256 fd3c3ca64af027cfd139bc24d9ca4234465184d49a01e8b09ad0a707143bf2d7
           reexports
         rust/src/formal/dialects/bash/words.rs
-          sha256 0e8d7dd3036ae73ab9cff94ce78e437b6b09055c9be7ac9fd5ca55f77113fd41
+          sha256 26b25d6b31628fcafe00618d7638c48d89515e3fa4d770fc35c6ffd8fbee779b
           reexports
     api
       adjacent
@@ -22,15 +22,15 @@ modules:
           javascript
             js/src/formal/dialects/bash-output.js function adjacent 10
           rust
-            rust/src/formal/dialects/bash/words.rs function adjacent 257
+            rust/src/formal/dialects/bash/words.rs function adjacent 270
       append
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function append 201
+            rust/src/formal/dialects/bash/words.rs function append 214
       assignment
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method assignment 1361
+            rust/src/formal/dialects/bash.rs trait-method assignment 1353
       atcommandend
         implementations
           javascript
@@ -38,7 +38,7 @@ modules:
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1347
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1367
       bashnumber
         implementations
           javascript
@@ -50,28 +50,28 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method counting_loop 1403
+            rust/src/formal/dialects/bash.rs trait-method counting_loop 1395
       declaration
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method declaration 1342
+            rust/src/formal/dialects/bash.rs trait-method declaration 1334
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method expression_in 1175
+            rust/src/formal/dialects/bash.rs trait-method expression_in 1167
       functiondefinition
         implementations
           rust
             rust/src/formal/dialects/bash.rs trait-method function_definition 673
-            rust/src/formal/dialects/bash.rs trait-method function_definition 1423
+            rust/src/formal/dialects/bash.rs trait-method function_definition 1415
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method if_statement 1374
+            rust/src/formal/dialects/bash.rs trait-method if_statement 1366
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method interpolation 1209
+            rust/src/formal/dialects/bash.rs trait-method interpolation 1201
       joinreplies
         implementations
           javascript
@@ -83,11 +83,11 @@ modules:
       numericvector
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function numeric_vector 91
+            rust/src/formal/dialects/bash/words.rs function numeric_vector 104
       packedliteral
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function packed_literal 57
+            rust/src/formal/dialects/bash/words.rs function packed_literal 70
       primary
         implementations
           rust
@@ -95,24 +95,24 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print 1292
+            rust/src/formal/dialects/bash.rs trait-method print 1284
       printerror
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print_error 1322
+            rust/src/formal/dialects/bash.rs trait-method print_error 1314
       program
         implementations
           rust
             rust/src/formal/dialects/bash.rs trait-method program 608
-            rust/src/formal/dialects/bash.rs trait-method program 1451
+            rust/src/formal/dialects/bash.rs trait-method program 1443
       quote
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method quote 1163
+            rust/src/formal/dialects/bash.rs trait-method quote 1155
       quoted
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function quoted 116
+            rust/src/formal/dialects/bash/words.rs function quoted 129
       readoutput
         implementations
           javascript
@@ -125,23 +125,23 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/bash.rs trait-method statement 745
-            rust/src/formal/dialects/bash.rs trait-method statement 1247
+            rust/src/formal/dialects/bash.rs trait-method statement 1239
       terminator
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method terminator 1154
+            rust/src/formal/dialects/bash.rs trait-method terminator 1146
       validateappends
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function validate_appends 264
+            rust/src/formal/dialects/bash/words.rs function validate_appends 277
       validatelengthbindings
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function validate_length_bindings 223
+            rust/src/formal/dialects/bash/words.rs function validate_length_bindings 236
       variable
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method variable 1158
+            rust/src/formal/dialects/bash.rs trait-method variable 1150
       variableword
         implementations
           javascript
@@ -149,7 +149,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method while_statement 1393
+            rust/src/formal/dialects/bash.rs trait-method while_statement 1385
       word
         implementations
           rust

@@ -53,6 +53,12 @@ modules:
       shared
         data/runtime/closure-lists.json
           sha256 fdb8aa8f009cd2b6324ba15a1d508380c12d9e4c49cd280b93ed3c242b95cf56
+  'rule-set:data/runtime/jvm-typed.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/jvm-typed.json
+          sha256 7099b150580e74f2d2193fcfc3ce16750aca32e972bcea9299f0207c3ed0e42b
   'rule-set:data/runtime/managed-real-printing.json'
     kind rule-set
     files
@@ -142,7 +148,7 @@ modules:
     files
       shared
         data/runtime/sqlite-actions.json
-          sha256 98b2d44c286150b11d0a1505afde684f3a83a9b5836d247ebe9bac2856c49ab6
+          sha256 e8b9ccf029288db5cbfa6371adc949bb8b87e57c052319d0d8f2364a0e723283
   'rule-set:data/runtime/sqlite-native.json'
     kind rule-set
     files

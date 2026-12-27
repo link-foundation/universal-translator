@@ -414,11 +414,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 26d6f2ce537146df36130bf4a6be24144e3b86b884a657972ba4eca28841d262
+          sha256 1e06c564fbb3cf82cda0d8624d9d66c1facaebd2e22a9694c9d91e06be230066
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 5ba57609bd9763a4af2cac136c96cfd033235a0e686ed014378bbf6ab4b782ee
+          sha256 4f0f4af247f489c6e7180411b6004f5f40c1009db829273bba48f6d32bce5838
           reexports
     api
       binary
@@ -436,15 +436,15 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 200
+            js/src/meta/sql-values.js function isSqlOutput 201
       issqlselection
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlSelection 72
+            js/src/meta/sql-values.js function isSqlSelection 73
       issqltext
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlText 84
+            js/src/meta/sql-values.js function isSqlText 85
       loweroutput
         implementations
           rust
@@ -452,7 +452,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 283
+            js/src/meta/sql-values.js function lowerSqlOutput 284
       printedboolean
         implementations
           rust
@@ -472,31 +472,31 @@ modules:
       sqlbinaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 9
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 10
       sqlitewritesunescaped
         implementations
           javascript
-            js/src/meta/sql-values.js function sqliteWritesUnescaped 37
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 38
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 192
+            js/src/meta/sql-values.js function sqlPrintedBoolean 193
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 141
+            js/src/meta/sql-values.js function sqlPrintedInteger 142
       sqlprintedlength
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLength 92
+            js/src/meta/sql-values.js function sqlPrintedLength 93
       sqlprintedliteral
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLiteral 50
+            js/src/meta/sql-values.js function sqlPrintedLiteral 51
       sqlunaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 27
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 28
       textvalue
         implementations
           rust
@@ -514,47 +514,47 @@ modules:
     files
       javascript
         js/src/meta/sqlite-actions.js
-          sha256 108036f34d66e086cd4c1856e89aa9cec14ff741208f24786843e3cd910f454c
+          sha256 2dd8ca588b21f4392aca8b860616a999de53681804262c455eb89400bbd44a0a
           reexports
       rust
         rust/src/meta/sqlite_actions.rs
-          sha256 2df190828af20842251e8280ab2ace53cab1a6b341913b1adcbff6b46695461d
+          sha256 5c91f76e46ca629e55a41638dd3034f1d66de195be2b771617929c42508debd4
           reexports
     api
       actions
         implementations
           javascript
-            js/src/meta/sqlite-actions.js function actions 376
+            js/src/meta/sqlite-actions.js function actions 531
           rust
-            rust/src/meta/sqlite_actions.rs function actions 337
+            rust/src/meta/sqlite_actions.rs function actions 458
       plan
         implementations
           rust
-            rust/src/meta/sqlite_actions.rs function plan 405
+            rust/src/meta/sqlite_actions.rs function plan 531
       planactions
         implementations
           javascript
-            js/src/meta/sqlite-actions.js function planActions 398
+            js/src/meta/sqlite-actions.js function planActions 553
   'module:js/src/meta/sqlite-array-calls.js'
     kind module
     files
       javascript
         js/src/meta/sqlite-array-calls.js
-          sha256 b2136aa08c13f8d0d8f7b90e95b45aede962fd3e2777f5843df9947024bde187
+          sha256 5325a48c9cb4d625ce658bd2adfb79c4b87f516b9d5d1ef26b65e311bc735527
           reexports
       rust
         rust/src/meta/sqlite_array_calls.rs
-          sha256 e61ba72544fc37d3738ea0fcfda7ba6f39c5d928473c6afb81b711c3a90f8481
+          sha256 86cb8a5e7b5aafbfe342a7921db63a2091c683eba8cd197ca1c25d87d4ea7921
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_calls.rs function specialize 298
+            rust/src/meta/sqlite_array_calls.rs function specialize 323
       specializevectors
         implementations
           javascript
-            js/src/meta/sqlite-array-calls.js function specializeVectors 246
+            js/src/meta/sqlite-array-calls.js function specializeVectors 270
   'module:js/src/meta/sqlite-draw-loop.js'
     kind module
     files
@@ -1383,17 +1383,17 @@ modules:
     files
       javascript
         js/src/meta/types.js
-          sha256 12212e9bdef32d67a1821740a0d7e6e86cd2c886bae09821a464852067662da8
+          sha256 b26286c6b5bcee54982efba50cbc04f74e3d428b15709a0cb24b4418fe4a1dc3
           reexports
       rust
         rust/src/meta/types.rs
-          sha256 7e8b66d46ce98f30a071de292f2f66cd6ac624530b04f4a7ee64a7a0babbcba6
+          sha256 90de4a0e477b892f03c80db4feb8d3423632abc90746e9ca719ea4ee8a575e04
           reexports
     api
       collectionelement
         implementations
           rust
-            rust/src/meta/types.rs function collection_element 294
+            rust/src/meta/types.rs function collection_element 297
       fromiter
         implementations
           rust
@@ -1401,9 +1401,9 @@ modules:
       infertypes
         implementations
           javascript
-            js/src/meta/types.js function inferTypes 760
+            js/src/meta/types.js function inferTypes 763
           rust
-            rust/src/meta/types.rs function infer_types 1189
+            rust/src/meta/types.rs function infer_types 1192
   'module:js/src/meta/vb-pascal-selections.js'
     kind module
     files
