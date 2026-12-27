@@ -85,7 +85,30 @@ function rebinds(items, name) {
   );
 }
 
-function widths(term, items, args) {
+// Scalar constants broadcast over the arguments of a closed call batch.
+// Keep lengths paired by call so dissimilar shapes do not inflate the bound.
+function combineWidths([kind, operands], items, args) {
+  const a = vectorWidths(operands.left, items, args);
+  const b = vectorWidths(operands.right, items, args);
+  if (!a || !b) {
+    return;
+  }
+  return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => {
+    const x = a[i] ?? a[0];
+    const y = b[i] ?? b[0];
+    if (kind === 'integer-divide') {
+      return Math.trunc(x / y);
+    }
+    return kind === 'add' ? x + y : x * y;
+  });
+}
+
+const arithmetic = ['add', 'multiply', 'integer-divide'];
+
+export function vectorWidths(term, items, args) {
+  if (arithmetic.includes(term[0])) {
+    return combineWidths(term, items, args);
+  }
   if (term[0] === 'number') {
     return [Number(term[1])];
   }
@@ -113,9 +136,13 @@ function widths(term, items, args) {
       items.filter((item) => item !== declaration),
       name
     ) &&
-    ['length', 'number'].includes(declaration.value[0])
+    ['length', 'number', ...arithmetic].includes(declaration.value[0])
   ) {
-    return widths(declaration.value, items, args);
+    return vectorWidths(
+      declaration.value,
+      items.slice(0, items.indexOf(declaration)),
+      args
+    );
   }
 }
 
@@ -154,7 +181,7 @@ export function vectorProjection(body) {
     array,
     size,
     ...split,
-    widths: (args, term = size) => widths(term, items, args),
+    widths: (args) => vectorWidths(size, items, args),
   };
 }
 

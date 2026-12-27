@@ -16,7 +16,7 @@ import {
 // one test, write or output. Calls are specialized at their binding sites.
 import { largeArray } from './recipe-sql-arrays.mjs';
 import { symbols } from './recipe-operations.mjs';
-import { vectorProjection } from './recipe-sql-projection.mjs';
+import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
 const operators = {
@@ -463,14 +463,14 @@ class Flow {
         this.write(item, constants, (v) => this.expression(v, constants));
       }
       if (kind === 'new-array' && value.fill[0] === 'number') {
-        const sizes = projection
-          ? projection.widths(inputs, value.length)
-          : [1024];
+        const sizes =
+          vectorWidths(value.length, items, inputs) ??
+          (projection ? undefined : [1024]);
         if (
           !sizes ||
           sizes.some((n) => !Number.isInteger(n) || n < 0 || n > 1024)
         ) {
-          unsupported('projection workspace');
+          unsupported('vector workspace');
         }
         this.tables.set(item, this.bind(filledArray(Math.max(1, ...sizes), 0)));
       }
