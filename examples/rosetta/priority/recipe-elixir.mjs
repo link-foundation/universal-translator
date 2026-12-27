@@ -35,7 +35,7 @@ const io = {
 };
 
 function identifier([kind, name]) {
-  if (kind === 'name' && /^(?:var|pos)\d+$/u.test(name)) {
+  if (kind === 'name' && /^(?:var|pos|index)\d+$/u.test(name)) {
     return name;
   }
   if (kind === 'literal-name' && /^\p{L}+$/u.test(name)) {
@@ -325,7 +325,43 @@ function block(rows, value, bindings = [], loop, fn = false) {
   return lines;
 }
 
-export function elixirSource(rows) {
+// Elixir generators introduce fresh bindings even when a later generator
+// or declaration uses the same Python counter name. Resolve each reference
+// inside the body, leaving both bounds in the enclosing scope.
+function bindCounters(rows) {
+  const counters = [];
+  function resolve(term) {
+    if (Array.isArray(term)) {
+      if (term[0] === 'name') {
+        return (
+          counters.findLast((item) => item.name === term[1])?.variable ?? term
+        );
+      }
+      return term.map(resolve);
+    }
+    if (term && typeof term === 'object') {
+      return Object.fromEntries(
+        Object.entries(term).map(([key, item]) => [key, resolve(item)])
+      );
+    }
+    return term;
+  }
+  return rows.map(([depth, key, fields], i) => {
+    while (counters.length && counters.at(-1).depth >= depth) {
+      counters.pop();
+    }
+    const args = counters.length ? resolve(fields) : fields;
+    if (key !== 'for') {
+      return [depth, key, args];
+    }
+    const variable = ['name', `index${i}`];
+    counters.push({ depth, name: identifier(fields.variable), variable });
+    return [depth, key, { ...args, variable }];
+  });
+}
+
+export function elixirSource(input) {
+  const rows = bindCounters(input);
   const program = rows.some(([, key]) => key === 'for-stepped')
     ? expandSteps(rows, 'elixir')
     : rows;

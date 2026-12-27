@@ -18,6 +18,22 @@ assert.throws(
 );
 assert.throws(() => elixirSource([[0, 'break-loop', {}]]), /outside loop/u);
 
+// Each for binds a new counter. A nested bound still reads the outer
+// counter, and references after the inner loop recover that same binding.
+const counter = ['name', 'var0'];
+const range = (end) => [
+  'for',
+  { variable: counter, start: ['number', '0'], end },
+];
+const nested = elixirSource([
+  [0, ...range(['number', '2'])],
+  [1, ...range(counter)],
+  [2, 'print-line', { value: counter }],
+  [1, 'print-line', { value: counter }],
+]);
+assert.match(nested, /for index1 <- 0\.\.\(index0 - 1\)/u);
+assert.match(nested, /IO\.puts index1[\s\S]+IO\.puts index0/u);
+
 const samples = new Map([
   [117, [/ut_scalar_length\(var1\)/u, /console\.log/u]],
   [245, [/&var0\/1/u, /var4\(var4\(var5\)\)/u, /^81\n5\n16\n0\n$/u]],
