@@ -23,7 +23,7 @@ fn method(target: &str) -> Option<&'static str> {
 }
 
 pub(crate) fn supports(target: &str) -> bool {
-    method(target).is_some()
+    target == "rocq" || method(target).is_some()
 }
 
 fn empty_rust_vec(value: &Node) -> bool {

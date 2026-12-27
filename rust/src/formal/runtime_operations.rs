@@ -137,6 +137,9 @@ fn runtime_target(syntax: &Syntax) -> &'static str {
     }
 }
 
+fn rocq_host_operation(kind: &str) -> bool {
+    matches!(kind, "RandomBelow" | "ReadByte" | "WriteByte")
+}
 pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if super::machine_io::supports(target) {
         return super::machine_io::HostIo::for_target(kind, target).is_some();
@@ -147,7 +150,7 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if target == "agda" && matches!(kind, "ReadByte" | "WriteByte") {
         return true;
     }
-    if target == "rocq" && kind == "RandomBelow" {
+    if target == "rocq" && rocq_host_operation(kind) {
         return true; // A HostIO action, supplied by the common library.
     }
     runtime_body(target, kind).is_some()
@@ -606,7 +609,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         }
         if let Some(operation) = operation(&node.kind)
             && native_cpp_length_receiver(emitter.id(), node).is_none()
-            && !(emitter.id() == "rocq" && node.is("RandomBelow"))
+            && !(emitter.id() == "rocq" && rocq_host_operation(&node.kind))
         {
             used.insert(operation.kind);
         } else if let Some(&(kind, _)) = IO_HELPERS.iter().find(|(kind, _)| node.is(kind))

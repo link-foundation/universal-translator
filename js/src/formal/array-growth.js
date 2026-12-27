@@ -21,7 +21,7 @@ const methodOf = (language) =>
   )[0];
 
 export const supportsArrayGrowth = (target) =>
-  Boolean(methodOf(splitVersion(target).id));
+  target === 'rocq' || Boolean(methodOf(splitVersion(target).id));
 
 const emptyRustVec = (value) =>
   value?.kind === 'Call' &&

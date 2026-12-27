@@ -155,6 +155,8 @@ const runtimeTarget = ({ id, version }) => {
   return Object.hasOwn(runtimes, edition) ? edition : id;
 };
 
+const rocqHostOperation = (kind) =>
+  ['RandomBelow', 'ReadByte', 'WriteByte'].includes(kind);
 export function supportsRuntimeOperation(kind, target) {
   if (machineTargetIds.includes(target)) {
     return Boolean(machineIoName(kind, target));
@@ -165,7 +167,7 @@ export function supportsRuntimeOperation(kind, target) {
   if (target === 'agda' && ['ReadByte', 'WriteByte'].includes(kind)) {
     return true;
   }
-  if (target === 'rocq' && kind === 'RandomBelow') {
+  if (target === 'rocq' && rocqHostOperation(kind)) {
     return true; // A HostIO action, supplied by the common library.
   }
   return (
@@ -706,7 +708,7 @@ export function prepareRuntimeOperations(emitter, program) {
         (helpers[current.kind] &&
           runtimeBody(runtimeTarget(emitter.syntax), current.kind))) &&
       !nativeCppLengthReceiver(emitter.id, current) &&
-      !(emitter.id === 'rocq' && current.kind === 'RandomBelow')
+      !(emitter.id === 'rocq' && rocqHostOperation(current.kind))
     ) {
       used.add(current.kind);
     }

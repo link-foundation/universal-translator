@@ -17,9 +17,8 @@ enum Status {
 fn status(target: &str) -> Option<Status> {
     // Managed machine targets convert main's integer return into a process exit.
     Some(match target {
-        "agda" | "fortran" | "objc" | "jvm" | "cil" | "llvm" | "arm64" | "gas" | "nasm" => {
-            Status::Native
-        }
+        "agda" | "rocq" | "fortran" | "objc" | "jvm" | "cil" | "llvm" | "arm64" | "gas"
+        | "nasm" => Status::Native,
         "zig" | "lean" | "wat" => Status::Typed,
         "ada" => Status::Exit("Ada.Command_Line.Set_Exit_Status"),
         "gml" => Status::Exit("external_call"),
