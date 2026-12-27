@@ -281,10 +281,10 @@ fn rust_member_names_are_not_decimal_exponents() {
 
 #[test]
 fn fortran_constant_arguments_use_integer_kind_eight() {
-    let source = "function echo(n) { return n; } console.log(echo(0 - 100), echo((3 + 1) % 3));";
+    let source = "function echo(n) { return n; } console.log(echo(0 - 100), echo((14 * 25173 + 13849) % 65536));";
     let written = Translator::new()
         .translate(source, "javascript", "fortran", Mode::default())
         .unwrap();
     assert!(written.contains("echo(0_8 - 100_8)"));
-    assert!(written.contains("echo(mod(3_8 + 1_8, 3_8))"));
+    assert!(written.contains("echo(mod(14_8 * 25173_8 + 13849_8, 65536_8))"));
 }
