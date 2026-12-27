@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import wabt from 'wabt';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { runWasm } from '../../examples/programs/run-wasm.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
@@ -9,6 +10,7 @@ import {
   wasmFile,
 } from '../../examples/rosetta/priority/wasm-inputs.mjs';
 import {
+  assertBehavior,
   checkedTranslation,
   javascriptEngine,
 } from '../../scripts/check-rosetta.mjs';
@@ -32,7 +34,7 @@ it('assembles independent WAT, executes every binary and checks both WebAssembly
   attachWasm(tests, recipes, manifest);
   const assembler = await wabt();
   const engine = javascriptEngine();
-  assert.equal(tests.size, 17);
+  assert.equal(tests.size, 41);
   for (const [id, test] of tests) {
     const wat = test.sources.wat;
     const mod = assembler.parseWat(`${id}.wat`, wat);
@@ -47,8 +49,17 @@ it('assembles independent WAT, executes every binary and checks both WebAssembly
     for (const run of test.runs) {
       assert.equal(output, run.stdout);
     }
-    assert.ok(checkedTranslation(engine, wat, 'wat', 'javascript'));
-    assert.ok(checkedTranslation(engine, bytes, 'wasm', 'javascript'));
+    for (const [language, source] of [
+      ['wat', wat],
+      ['wasm', bytes],
+    ]) {
+      const js = checkedTranslation(engine, source, language, 'javascript');
+      assert.ok(js);
+      // Exercise recursion, text slots and numeric conversions after lifting.
+      if ([250, 401, 402, 424].includes(id)) {
+        assertBehavior(observeProgram, js, 'javascript', test.runs);
+      }
+    }
   }
 });
 it('rejects changed binary inputs, duplicate sources and stale WebAssembly recipes', () => {

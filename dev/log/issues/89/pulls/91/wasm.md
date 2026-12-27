@@ -25,3 +25,11 @@ The seven machine writers now pass named, zero-argument integer workers to a hos
 - The JS regression tests cover all seven text targets, altered binary tags, rejected worker host calls and isolated Wasm execution. The ordinary Swift, D, Nim, Pascal and Ada programs produced the same output in focused native runs. The Dart implementation uses isolates and asynchronous socket operations, with native execution left to CI.
 
 The machine worker route requires closed integer computations. Calls into the host, mutation of shared data and general callback environments are outside this route. The compiled Wasm reader accepts the supported dispatch layout with up to 32 entries under its existing 64-level limit on control nesting.
+
+## Independent Rosetta inputs
+
+The priority set now has 41 independent WAT programs and 41 matching binaries, up from 17 of each. The recipe writer supports signed division and remainder, ordered comparisons, while loops, Unicode scalar operations and integer formatting. It initializes text locals with empty text before control flow because a zero integer is not a valid host text handle.
+
+Run `node experiments/issue-89/wasm-candidates.mjs 250 401 402 424` to screen four cases. The probe limits the trial module to one million combined loop iterations and function entries. It checks the actual WebAssembly output and the JavaScript lifted from each input format. Only reviewed deterministic pages are selected by `node experiments/issue-89/build-wasm-inputs.mjs`. The binary comes from WABT and contains the computation.
+
+Both Node and Bun passed `js/tests/rosetta-wasm.test.js`. The test assembles, validates and executes every selected program, checks the binary bytes and checks both readers. It also executes both translated results for four pages. The strict inventory still lists just 681 of 1,793 pinned pages per WebAssembly format. Additional inputs in a draft do not make it a complete contract.

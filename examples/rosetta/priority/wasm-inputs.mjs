@@ -6,6 +6,11 @@ import { Buffer } from 'node:buffer';
 export const wasmFile = new URL('./wasm-inputs.jsonl', import.meta.url);
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const signatures = {
+  text_scalar_length: ' (param i64) (result i64)',
+  text_scalar_at: ' (param i64 i64) (result i64)',
+  text_scalar_compare: ' (param i64 i64) (result i64)',
+  text_scalar_slice: ' (param i64 i64 i64) (result i64)',
+  show_integer: ' (param i64) (result i64)',
   print_integer: ' (param i64)',
   print_newline: '',
   print_text_value: ' (param i64)',
@@ -13,6 +18,10 @@ const signatures = {
   join_text: ' (param i64 i64) (result i64)',
 };
 const operators = {
+  'integer-divide': 'div_s',
+  remainder: 'rem_s',
+  'greater-or-equal': 'ge_s',
+  'less-or-equal': 'le_s',
   add: 'add',
   subtract: 'sub',
   multiply: 'mul',
@@ -20,6 +29,21 @@ const operators = {
   'not-equal': 'ne',
   greater: 'gt_s',
   less: 'lt_s',
+};
+
+const inverse = {
+  equal: 'not-equal',
+  'not-equal': 'equal',
+  less: 'greater-or-equal',
+  greater: 'less-or-equal',
+  'greater-or-equal': 'less',
+  'less-or-equal': 'greater',
+};
+const scalarCalls = {
+  'scalar-length': 'text_scalar_length',
+  'scalar-at': 'text_scalar_at',
+  'scalar-compare': 'text_scalar_compare',
+  'scalar-slice': 'text_scalar_slice',
 };
 
 function tree(rows) {
@@ -70,7 +94,7 @@ class Module {
     return [
       '(module',
       ...imports,
-      ...(data
+      ...(this.imports.has('text_value')
         ? ['(memory (export "memory") 1)', `(data (i32.const 0) "${data}")`]
         : []),
       ...this.bodies,
@@ -99,28 +123,49 @@ class Procedure {
     if (kind === 'call-without-arguments') {
       return [`call $${identifier(value.callee)}`];
     }
+    if (kind === 'negate') {
+      return ['i64.const 0', ...this.expression(value.operand), 'i64.sub'];
+    }
     if (kind === 'call') {
+      const name = value.callee[1];
       return [
         ...value.arguments[1].flatMap((arg) => this.expression(arg)),
-        `call $${identifier(value.callee)}`,
+        Object.hasOwn(scalarCalls, name)
+          ? this.module.host(scalarCalls[name])
+          : `call $${identifier(value.callee)}`,
       ];
     }
     if (kind === 'join' || Object.hasOwn(operators, kind)) {
+      if (this.isText([kind, value])) {
+        return [
+          ...this.asText(value.left),
+          ...this.asText(value.right),
+          this.module.host('join_text'),
+        ];
+      }
       return [
         ...this.expression(value.left),
         ...this.expression(value.right),
-        this.isText([kind, value])
-          ? this.module.host('join_text')
-          : `i64.${operators[kind]}`,
+        ...(Object.hasOwn(inverse, kind) && this.isText(value.left)
+          ? [this.module.host('text_scalar_compare'), 'i64.const 0']
+          : []),
+        `i64.${operators[kind]}`,
       ];
     }
     throw Error(`Unsupported expression ${kind}`);
+  }
+  asText(term) {
+    const code = this.expression(term);
+    return this.isText(term)
+      ? code
+      : [...code, this.module.host('show_integer')];
   }
   isText([kind, value]) {
     return (
       (kind === 'add' && this.isText(value.left) && this.isText(value.right)) ||
       (kind === 'call' &&
-        this.module.textFunctions.has(identifier(value.callee))) ||
+        (['scalar-at', 'scalar-slice'].includes(value.callee[1]) ||
+          this.module.textFunctions.has(value.callee[1]))) ||
       kind === 'text' ||
       kind === 'join' ||
       ((kind === 'name' || kind === 'literal-name') &&
@@ -205,6 +250,13 @@ class Procedure {
       ...(row.kind === 'print-line' ? [this.module.host('print_newline')] : [])
     );
   }
+  store(id, value, out) {
+    this.locals.add(id);
+    if (this.isText(value)) {
+      this.text.add(id);
+    }
+    out.push(...this.expression(value), `local.set $${id}`);
+  }
   block(rows) {
     const out = [];
     for (const [index, row] of rows.entries()) {
@@ -213,8 +265,7 @@ class Procedure {
           if (index !== rows.length - 1) {
             throw Error('Non-tail return');
           }
-          this.locals.add('answer');
-          out.push(...this.expression(row.value), 'local.set $answer');
+          this.store('answer', row.value, out);
           break;
         case 'if': {
           if (this.conditional(rows, index, out)) {
@@ -224,17 +275,30 @@ class Procedure {
         }
         case 'else':
           break;
+        case 'while': {
+          const [kind, fields] = row.condition;
+          if (!Object.hasOwn(inverse, kind)) {
+            throw new Error('unsupported loop guard');
+          }
+          out.push(
+            'block',
+            'loop',
+            ...this.expression([inverse[kind], fields]),
+            'br_if 1',
+            ...this.block(row.body),
+            'br 0',
+            'end',
+            'end'
+          );
+          break;
+        }
         case 'for':
           out.push(...this.loop(row));
           break;
         case 'declare':
         case 'assign': {
           const id = identifier(row.name);
-          this.locals.add(id);
-          if (this.isText(row.value)) {
-            this.text.add(id);
-          }
-          out.push(...this.expression(row.value), `local.set $${id}`);
+          this.store(id, row.value, out);
           break;
         }
         case 'evaluate':
@@ -272,6 +336,25 @@ class Procedure {
       );
     }
   }
+  inferTextTypes(main, fn, params, rows) {
+    for (const { value } of main) {
+      if (
+        value?.[0] === 'call' &&
+        identifier(value[1].callee) === identifier(fn.name)
+      ) {
+        value[1].arguments[1].forEach((arg, index) => {
+          if (arg[0] === 'text') {
+            this.text.add(params[index]);
+          }
+        });
+      }
+    }
+    if (
+      rows.some((row) => row.kind === 'return-value' && this.isText(row.value))
+    ) {
+      this.module.textFunctions.add(identifier(fn.name));
+    }
+  }
   write(rows, fn, main = []) {
     const returns = fn?.kind === 'function';
     const params = fn?.parameters?.[1].map(identifier) ?? [];
@@ -281,20 +364,16 @@ class Procedure {
           .join('')}${returns ? ' (result i64)' : ''}`
       : '(export "main")';
     if (returns) {
-      for (const { value } of main) {
-        if (
-          value?.[0] === 'call' &&
-          identifier(value[1].callee) === identifier(fn.name)
-        ) {
-          value[1].arguments[1].forEach((arg, index) => {
-            if (arg[0] === 'text') {
-              this.text.add(params[index]);
-            }
-          });
-        }
-      }
+      this.inferTextTypes(main, fn, params, rows);
     }
     const code = this.block(rows);
+    // A zero i64 is not a text handle. Initialize text slots outside all
+    // control frames so a branch can assign them without changing type.
+    for (const name of this.text) {
+      if (this.locals.has(name) && !params.includes(name)) {
+        code.unshift(...this.module.literal(''), `local.set $${name}`);
+      }
+    }
     if (returns) {
       this.signature(rows, fn, params, code);
       code.push('local.get $answer');
