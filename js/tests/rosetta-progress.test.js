@@ -23,6 +23,8 @@ import {
 } from '../../examples/rosetta/priority/lua.mjs';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readFile } from 'node:fs/promises';
+import { directionContracts } from '../../scripts/rosetta-contracts.mjs';
+import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import {
   dictionaries,
   dictionaryTasks,
@@ -1196,6 +1198,31 @@ it('limits CLI batches and checks repeated text once in each direction per task'
   expect(calls).toEqual([16, 16, 8, 16, 16, 8]);
   expect(checked.translateChecked('', 'javascript', '1')).toBe('');
   expect(() => checked.translateChecked('other', 'javascript', '1')).toThrow();
+});
+
+it('loads only the selected direction sources and resolves a lesson across shards', async () => {
+  const catalog = await readCatalog();
+  const selected = catalog.filter(({ pageid }) => [117, 8030].includes(pageid));
+  const one = await directionContracts(catalog, selected, ['go']);
+  assert.equal(one.size, 2);
+  const original = async (id) =>
+    JSON.parse(
+      await readFile(
+        new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+  for (const { pageid, revision } of selected) {
+    const test = one.get(pageid);
+    const fixture = await original(pageid === 8030 ? 19 : pageid);
+    assert.equal(test.revision, revision);
+    assert.deepEqual(test.sources, { go: fixture.sources.go });
+    assert.equal(test.source, undefined);
+    assert.equal(test.binaries, undefined);
+  }
+  const all = await directionContracts(catalog, selected, priorityLanguages);
+  assert.equal(all.get(8030).source, (await original(19)).source);
+  assert.deepEqual(all.get(117).sources, (await original(117)).sources);
 });
 
 it('reads each current source once and independently checks every emitted program', () => {

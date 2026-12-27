@@ -1,40 +1,17 @@
 #!/usr/bin/env node
-import {
-  attachJvm,
-  jvmFile,
-} from '../examples/rosetta/priority/jvm-inputs.mjs';
-import { helloLesson } from '../examples/rosetta/lesson.mjs';
-import {
-  attachWasm,
-  wasmFile,
-} from '../examples/rosetta/priority/wasm-inputs.mjs';
-import {
-  attachTyped,
-  fortranFile,
-  typedFile,
-} from '../examples/rosetta/priority/typed-inputs.mjs';
-import {
-  attachSupplement,
-  supplementFile,
-  additionalControlled,
-} from '../examples/rosetta/priority/supplemental.mjs';
+import { directionContracts, loadContracts } from './rosetta-contracts.mjs';
+import { additionalControlled } from '../examples/rosetta/priority/supplemental.mjs';
 import controlledProfiles, {
   formalProfiles,
 } from '../examples/rosetta/priority/controlled-profiles.mjs';
 import {
-  attachControlled,
-  controlledFile,
   recipeProfiles,
   verifiedInput,
 } from '../examples/rosetta/priority/controlled.mjs';
-import {
-  attachEditions,
-  editionFile,
-  pythonEditions,
-} from '../examples/rosetta/priority/python-editions.mjs';
+import { pythonEditions } from '../examples/rosetta/priority/python-editions.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { appendFile, readdir, readFile } from 'node:fs/promises';
+import { appendFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,7 +41,6 @@ import {
 
 export { assertBehavior, selectIntegerTasks, selectTaskShard };
 
-const directory = new URL('../examples/rosetta/', import.meta.url);
 const binaryFormats = ['wasm', 'jvm-class'];
 const translator = createTranslator();
 const languageListing = translator.languages();
@@ -132,58 +108,6 @@ function fixtureKeyProblems(test) {
     }
   }
   return issues;
-}
-
-async function loadContracts(tasks) {
-  const tests = new Map();
-  const ids = new Set(tasks.map(({ pageid }) => pageid));
-  for (const file of await readdir(directory)) {
-    if (!file.endsWith('.json')) {
-      continue;
-    }
-    const pageid = Number(file.slice(0, -5));
-    if (!ids.has(pageid) || file !== `${pageid}.json`) {
-      throw new Error(
-        `Contract ${file} has no corresponding task in the pinned catalog`
-      );
-    }
-    tests.set(
-      pageid,
-      JSON.parse(await readFile(new URL(file, directory), 'utf8'))
-    );
-  }
-  const recipes = await readFile(controlledFile, 'utf8');
-  attachControlled(tests, recipes.trimEnd().split('\n'));
-  const editions = await readFile(editionFile, 'utf8');
-  attachEditions(tests, editions.trimEnd().split('\n'));
-  const { tasks: integers } =
-    await import('../examples/rosetta/integer-search/tasks.mjs');
-  attachSupplement(
-    tests,
-    recipes.trimEnd().split('\n'),
-    integers,
-    await readFile(supplementFile, 'utf8')
-  );
-  attachTyped(
-    tests,
-    recipes.trimEnd().split('\n'),
-    await readFile(typedFile, 'utf8'),
-    await readFile(fortranFile, 'utf8')
-  );
-  attachJvm(
-    tests,
-    recipes.trimEnd().split('\n'),
-    await readFile(jvmFile, 'utf8')
-  );
-  attachWasm(
-    tests,
-    recipes.trimEnd().split('\n'),
-    await readFile(wasmFile, 'utf8')
-  );
-  if (tests.has(8030)) {
-    tests.set(8030, helloLesson(tests.get(8030), tests.get(19)));
-  }
-  return tests;
 }
 
 export function inventoryProblems(tasks, contracts, check = caseProblems) {
@@ -331,6 +255,12 @@ export function checkedTranslation(engine, source, from, to) {
   if (engine.translateChecked) {
     return engine.translateChecked(source, from, to);
   }
+  if (
+    engine.checkMachine &&
+    (binaryFormats.includes(from) || from === 'wat' || from === 'jvm')
+  ) {
+    return engine.checkMachine(source, from, to);
+  }
   const output = binaryFormats.includes(from)
     ? engine.binary(source, from, to)
     : engine.translate(source, from, to);
@@ -401,7 +331,7 @@ export function javascriptEngine(reader = translator) {
     name: 'JavaScript',
     translate: (source, from, to) =>
       reader.translate(source, from, to, { mode: 'literal' }),
-    translateChecked: (source, from, to) => checked(source, from, to),
+    checkMachine: (source, from, to) => checked(source, from, to),
     assertMeaning(source, translation, from = 'javascript', to = 'javascript') {
       checked(source, from, to, translation);
     },
@@ -1261,7 +1191,6 @@ async function reportDirections(args) {
     return checkDirectionSources();
   }
   const tasks = await readCatalog();
-  const contracts = await loadContracts(tasks);
   const single = args[0] === '--from';
   if (single !== (args.length === 2)) {
     throw new Error(usage);
@@ -1272,11 +1201,12 @@ async function reportDirections(args) {
       ? rustEngine(args[0])
       : javascriptEngine();
   const sources = single ? [args[1]] : priorityLanguages;
-  const shard = process.env.ROSETTA_DIRECTION_SHARD;
+  const selected = selectTaskShard(tasks, process.env.ROSETTA_DIRECTION_SHARD);
+  const contracts = await directionContracts(tasks, selected, sources);
   await printReport(
     `Rosetta Code direct translations${single ? ` from ${args[1]}` : ''}`,
     checkDirections(
-      selectTaskShard(tasks, shard),
+      selected,
       contracts,
       engine,
       reportFailure,
