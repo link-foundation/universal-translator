@@ -203,6 +203,7 @@ pub fn check_equivalence(
         split_version(to).0,
     );
     let program = crate::formal::cpp_library::lower_cpp_program(program, split_version(to).0);
+    let program = crate::formal::c_entry::lower(program, split_version(to).0, false);
     let program = crate::formal::function_scope::lower_branch_locals(
         program,
         split_version(from).0,

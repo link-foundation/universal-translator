@@ -64,12 +64,80 @@ fn c_entry_point_retains_argument_bindings_and_types() {
             Some("text")
         );
     }
-    let error = translator
+    let python = translator
         .from_meta(&program, "python", None, Mode::default())
-        .unwrap_err();
-    assert!(error.to_string().contains(
-        "python does not support native-entry: C entry-point parameters require a target mapping"
-    ));
+        .unwrap();
+    assert!(python.contains("argument_values = sys.argv"));
+    assert!(python.contains("argument_count = len(argument_values)"));
+    assert!(python.contains("sys.exit(7)"));
+    for to in [
+        "python",
+        "javascript",
+        "typescript",
+        "rust",
+        "go",
+        "java",
+        "csharp",
+        "kotlin",
+        "scala",
+        "ruby",
+        "php",
+        "julia",
+        "nim",
+        "perl",
+        "lua",
+        "arm64",
+        "gas",
+        "nasm",
+    ] {
+        let check = universal_translator::check_equivalence(
+            &translator,
+            (source, "c"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+    }
+    let changed = python.replace("exit(7)", "exit(0)");
+    let check = universal_translator::check_equivalence(
+        &translator,
+        (source, "c"),
+        (Some(&changed), "python"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!check.equivalent);
+}
+
+#[test]
+fn requires_positive_in_range_argument_indexes_on_every_path() {
+    let translator = Translator::new();
+    let program =
+        |body: &str| format!("#include <stdio.h>\nint main(int n, char **v) {{ {body} }}");
+    let guarded = program("if (n > 1) { if (n >= 3) { puts(v[2]); } puts(v[1]); }");
+    let check = universal_translator::check_equivalence(
+        &translator,
+        (&guarded, "c"),
+        (None, "python"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent);
+    for body in [
+        "if (n > 0) { puts(v[0]); }",
+        r#"if (n < 2) { puts("bad"); } puts(v[1]);"#,
+        "if (n == 2) { puts(v[2]); }",
+        r#"if (n > 1) { v[1] = "changed"; }"#,
+        "if (n < 2) { return 256; } puts(v[1]);",
+        "n = 4; puts(v[3]);",
+        "leak(v);",
+    ] {
+        let error = translator
+            .translate(&program(body), "c", "python", Mode::default())
+            .unwrap_err();
+        assert!(error.message.contains("native-entry"), "{body}: {error}");
+    }
 }
 
 #[test]

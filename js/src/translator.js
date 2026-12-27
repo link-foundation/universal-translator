@@ -103,6 +103,7 @@ import { readWasmBinary } from './formal/machine-reader-wasm-binary.js';
 import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
+import { lowerCEntry } from './formal/c-entry.js';
 import { adaptNativeCProgram, lowerCppProgram } from './formal/cpp-library.js';
 import {
   pythonUtf8Declaration,
@@ -1083,7 +1084,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
       ? useCommonLibrary(requireRouteSupport(transform(meta, settings), to))
       : transform(meta, settings);
     const transformed = inIdentifierLanguage(
-      lowerCppProgram(routed, settings.to),
+      lowerCEntry(lowerCppProgram(routed, settings.to), settings.to, {
+        writing: true,
+      }),
       options
     );
     trace('transformed', transformed);

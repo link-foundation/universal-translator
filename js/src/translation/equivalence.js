@@ -1,3 +1,4 @@
+import { lowerCEntry } from '../formal/c-entry.js';
 import { lowerCppProgram } from '../formal/cpp-library.js';
 import {
   lexicalReadBack,
@@ -186,6 +187,7 @@ export function checkEquivalence(
     );
   }
   program = lowerCppProgram(program, splitVersion(to).id);
+  program = lowerCEntry(program, splitVersion(to).id);
   program = lowerBranchLocals(
     program,
     splitVersion(from).id,

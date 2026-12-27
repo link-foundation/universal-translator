@@ -655,6 +655,7 @@ impl Translator {
             transformed = common_library::use_common_library(transformed)?;
         }
         let transformed = crate::formal::cpp_library::lower_cpp_program(transformed, &settings.to);
+        let transformed = crate::formal::c_entry::lower(transformed, &settings.to, true);
         let transformed = self.in_identifier_language(transformed, options)?;
         self.report("transformed", &transformed);
         if crate::questions::lookup(&transformed).is_some() {

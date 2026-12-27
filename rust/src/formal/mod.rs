@@ -13,6 +13,7 @@ mod c_array_lengths;
 mod c_array_results;
 mod c_array_storage;
 pub(crate) mod c_closures;
+pub(crate) mod c_entry;
 mod c_exceptions;
 mod c_pointers;
 mod callable_writer;
