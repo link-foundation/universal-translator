@@ -591,7 +591,7 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             current
         })
     };
-    if !matches!(syntax.id, "scala" | "vb" | "ada") {
+    if !matches!(syntax.id, "scala" | "vb" | "ada" | "pascal") {
         return scan(constructed);
     }
     // A callback in one function may share a name with an array

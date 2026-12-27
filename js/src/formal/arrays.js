@@ -594,7 +594,7 @@ export function recognizeArrays(program, { from } = {}) {
       return preserveLength(current, builtinLength);
     });
   };
-  if (!['scala', 'vb', 'ada'].includes(syntax.id)) {
+  if (!['scala', 'vb', 'ada', 'pascal'].includes(syntax.id)) {
     return scan(constructed);
   }
   return inheritOrigin(

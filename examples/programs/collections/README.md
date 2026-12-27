@@ -12,6 +12,7 @@
 | `empty-array-growth.rs`                                               | A vector created with `Vec::new()` grows from zero to one element.                                                                  |
 | [`numeric-array-arguments.js`](numeric-array-arguments.js)            | Ada, AArch64, GNU x86-64, NASM, CIL, Jasmin, LLVM and WebAssembly pass real and integer array literals, including an empty literal. |
 | [`numeric-array-assumed-shape.js`](numeric-array-assumed-shape.js)    | GNU Fortran runs real and integer array calls, including a named empty vector.                                                      |
+| [`numeric-array-lengths.js`](numeric-array-lengths.js)                | C, Objective-C and Pascal preserve array lengths through calls, including empty arrays.                                             |
 | `record-write.js`                                                     | An integer field is read and updated while the second field retains its value.                                                      |
 | `record-sorts.rs`                                                     | A concrete Rust record stores and updates text, boolean and real fields.                                                            |
 

@@ -503,3 +503,18 @@ fn separates_pascal_array_primitives_from_bindings() {
     assert!(result.equivalent, "{:?}", result.differences);
     assert!(result.translation.contains("Length_ := Length(Values)"));
 }
+
+#[test]
+fn resolves_pascal_length_from_open_array_parameters_without_a_subscript() {
+    let source =
+        "function delta(a,b) { return a.length - b.length; } console.log(delta([1,2],[4]));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "pascal"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("Length(A) - Length(B)"));
+}

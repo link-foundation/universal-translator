@@ -416,3 +416,14 @@ it('keeps Pascal array primitives available when a variable is named length', ()
   expect(result.equivalent).toBe(true);
   expect(result.translation).toContain('Length_ := Length(Values)');
 });
+
+it('resolves Pascal Length from open array parameter types without a subscript', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source:
+      'function delta(a,b) { return a.length - b.length; } console.log(delta([1,2],[4]));',
+    from: 'javascript',
+    to: 'pascal',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('Length(A) - Length(B)');
+});
