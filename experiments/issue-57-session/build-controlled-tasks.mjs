@@ -54,7 +54,9 @@ function foreach(
 ) {
   const array = name('entries');
   const contents = phrase('array', { elements: [7, -4, 7, 0].join(separator) });
-  const each = profile.templates['for-each'];
+  // Derived evaluation forms are accepted on input only. Prefer the native
+  // counting loop when this language has no dedicated traversal sentence.
+  const each = profile.explicitForEach;
   return [
     declare(0, 'entries', contents),
     ...(each

@@ -1141,6 +1141,15 @@ describe('native translation tool setup', () => {
     ]);
   });
 
+  it('keeps controlled loop fixtures reproducible when the reader accepts derived forms', () => {
+    const result = execFileSync(
+      process.execPath,
+      ['experiments/issue-57-session/build-controlled-tasks.mjs', '--check'],
+      { encoding: 'utf8' }
+    );
+    expect(result).toContain('1173 ');
+  });
+
   it('keeps comparison and palindrome fixtures reproducible with partial input overrides', () => {
     const result = execFileSync(
       process.execPath,
