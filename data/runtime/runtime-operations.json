@@ -579,6 +579,8 @@
     "RandomBelow": "def @NAME@(bound)\n  rand(bound.to_i64)\nend"
   },
   "elixir": {
+    "ReadByte": "def @NAME@() do\n  encoding = :io.getopts(:standard_io)[:encoding]\n  :ok = :io.setopts(:standard_io, encoding: :latin1)\n  try do\n    case IO.binread(:stdio, 1) do\n      <<byte>> -> byte\n      :eof -> -1\n      {:error, _} -> -1\n    end\n  after\n    :io.setopts(:standard_io, encoding: encoding)\n  end\nend",
+    "WriteByte": "def @NAME@(value) do\n  encoding = :io.getopts(:standard_io)[:encoding]\n  :ok = :io.setopts(:standard_io, encoding: :latin1)\n  try do\n    IO.binwrite(:stdio, <<value>>)\n  after\n    :io.setopts(:standard_io, encoding: encoding)\n  end\nend",
     "TextLength": "def @NAME@(text), do: length(String.codepoints(text))",
     "TextItem": "def @NAME@(text, index) do\n  if index < 0, do: \"\", else: Enum.at(String.codepoints(text), index, \"\")\nend",
     "TextSlice": "def @NAME@(text, first, limit) do\n  start = max(0, first)\n  text |> String.codepoints() |> Enum.slice(start, max(0, limit - start)) |> Enum.join()\nend",
