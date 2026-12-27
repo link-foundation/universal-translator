@@ -122,8 +122,7 @@ function libraryOperations(helpers, emit, argument, type, word) {
 
 // Give a callback a numeric tag and dispatch only to functions supplied
 // at its call sites. Never evaluate a variable as a shell command.
-function callbacks(rows, helpers) {
-  const { inputs, type } = callbackTypes(rows);
+function callbacks({ inputs, type }, helpers) {
   const tags = new Map();
   for (const [id, targets] of inputs) {
     const functions = [...targets];
@@ -218,10 +217,10 @@ function packedVector(term, numeric) {
   return `"\${${name(term)}[*]}"`;
 }
 
-function expressions(rows, emit, helpers, local) {
+function expressions(signature, emit, helpers, local) {
   // Bash arithmetic accepts signed 64-bit literals. Use the same range
   // check and type inference whether or not this recipe uses callbacks.
-  const { type, tags } = callbacks(rows, helpers);
+  const { type, tags } = callbacks(signature, helpers);
   const vector = (term) => type(term) === 'int[]';
   const join = (term) =>
     term[0] === 'join' || (term[0] === 'add' && type(term) === 'String');
@@ -431,11 +430,47 @@ function privateBindings(recipe) {
     : recipe;
 }
 
-export function bashSource(recipe) {
+// A loop counter is a binding too. Give it a slot before resolving the
+// body so that a fresh parameter or local cannot reuse its spelling.
+function localNames(rows) {
+  const counters = new Set();
+  const bindings = [];
+  for (const row of rows) {
+    const [depth, kind, fields] = row;
+    if (kind === 'for' || kind === 'for-stepped') {
+      counters.add(bindings.length);
+      bindings.push([
+        depth,
+        'declare',
+        { name: fields.variable, value: fields.start },
+      ]);
+    }
+    bindings.push(row);
+  }
+  return scopedRows(bindings).filter((_, i) => !counters.has(i));
+}
+
+// Preserve compact private names when the recipe can share their type
+// information. Independent procedures can use the same name for unrelated
+// types, so retry with distinct bindings before rejecting a type conflict.
+function typedRecipe(recipe) {
   const rows = localTextArrays(privateBindings(recipe));
+  try {
+    return { rows, signature: callbackTypes(rows) };
+  } catch (error) {
+    if (error.message !== 'inconsistent types') {
+      throw error;
+    }
+    const scoped = localTextArrays(localNames(recipe));
+    return { rows: scoped, signature: callbackTypes(scoped) };
+  }
+}
+
+export function bashSource(recipe) {
+  const { rows, signature } = typedRecipe(recipe);
   const { lines, blocks, emit, local, open, close } = program();
   const helpers = new Map();
-  const values = expressions(rows, emit, helpers, local);
+  const values = expressions(signature, emit, helpers, local);
   const { vector, word, numeric, command, io } = values;
   function allocate(a) {
     const id = name(a.name);

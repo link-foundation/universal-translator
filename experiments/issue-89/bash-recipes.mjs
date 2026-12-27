@@ -171,6 +171,24 @@ check(
   { stdout: '0\n1\n2\n' }
 );
 
+// A text parameter and a numeric local share a recipe name. The adjacent
+// loop counter needs a separate slot when they are renamed.
+check(
+  [
+    [0, 'function', { name: callee, parameters: ['params', [parameter]] }],
+    [1, 'return-value', { value: parameter }],
+    [0, 'declare', { name: parameter, value: ['number', '2'] }],
+    [0, 'for', { variable: counter, start: ['number', '0'], end: parameter }],
+    [
+      1,
+      'print-line',
+      { value: ['call', { callee, arguments: ['items', [['text', 'x']]] }] },
+    ],
+    [1, 'print-line', { value: counter }],
+  ],
+  { stdout: 'x\n0\nx\n1\n' }
+);
+
 // Scalar splitting must preserve whitespace, shell syntax and non-BMP text.
 check(
   [
