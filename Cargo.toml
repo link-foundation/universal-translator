@@ -341,6 +341,10 @@ name = "cpp_scoped"
 path = "rust/tests/cpp_scoped.rs"
 
 [[test]]
+name = "cpp_sizes"
+path = "rust/tests/cpp_sizes.rs"
+
+[[test]]
 name = "evaluation_order"
 path = "rust/tests/evaluation_order.rs"
 

@@ -252,6 +252,10 @@ ontology:
       literal size
       languages cpp
     binding
+      form bind-method
+      literal length
+      languages cpp
+    binding
       form bind-call
       literal len
       languages go nim
