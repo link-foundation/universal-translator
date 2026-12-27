@@ -1,5 +1,6 @@
 // A write through an array index can escape the function. Propagate that
 // effect through forwarding calls, including mutually recursive functions.
+import { resolveArrayAliases } from './array-aliases.js';
 import { mapOrigins } from '../translation/source-origins.js';
 import { rewrite, walk } from '../meta/tree.js';
 
@@ -58,6 +59,7 @@ function effects(body, signatures, sharedResize = true) {
 
 export function argumentPassing(program, { from } = {}) {
   const language = from?.split('@')[0];
+  program = resolveArrayAliases(program, language);
   if (!program.functions?.length || !shared.has(language)) {
     return program;
   }

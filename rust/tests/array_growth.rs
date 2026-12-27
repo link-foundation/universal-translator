@@ -1,3 +1,6 @@
+#[path = "array_growth/container_mutations.rs"]
+mod container_mutations;
+
 use universal_translator::{Mode, Translator};
 
 #[test]

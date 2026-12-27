@@ -1,0 +1,132 @@
+// Only the fixed, closed programs below are sent to native interpreters.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createTranslator } from '../../js/src/index.js';
+import { meaningDifference } from '../../js/src/meta/tree.js';
+
+const probes = [
+  ['store', 'const xs = [1, 2]; xs[0] = 7;', '7'],
+  ['rebind', 'let xs = [1, 2]; xs = [8, 9];', '8'],
+  ['forward', 'const xs = [1, 2]; const ys = xs; ys[0] = 7;', '7'],
+  ['reverse', 'const ys = [1, 2]; const xs = ys; ys[0] = 7;', '7'],
+  ['chain', 'const xs = [1, 2]; const ys = xs; const zs = ys; zs[0] = 7;', '7'],
+  [
+    'detach',
+    'let xs = [1, 2]; const ys = xs; xs = [8, 9]; ys[0] = 7;',
+    '8\n7',
+    'console.log(ys[0]);',
+  ],
+  [
+    'store-before-detach',
+    'let xs = [1, 2]; const ys = xs; ys[0] = 7;',
+    '7\n7\n8',
+    'xs = [8, 9]; console.log(ys[0]); console.log(xs[0]);',
+  ],
+  [
+    'grow',
+    'const xs = [1, 2]; const ys = xs; ys.push(7);',
+    '3',
+    '',
+    'xs.length',
+  ],
+].map(([name, body, value, extra = '', expression = 'xs[0]']) => ({
+  name,
+  from: 'javascript',
+  source: [body, `console.log(${expression});`, extra].join(' ').trim(),
+  stdout: `${value}\n`,
+}));
+probes.push({
+  name: 'copy',
+  from: 'php',
+  source: '<?php $xs = [1, 2]; $ys = $xs; $ys[0] = 7; echo $xs[0] . "\\n";',
+  stdout: '1\n',
+});
+const runtimes = new Map([
+  ['javascript', ['node', '--permission', '--no-addons', '-']],
+  ['python', ['/usr/bin/python3', '-IS']],
+  ['php', ['php', '-n']],
+  ['ruby', ['ruby', '--disable-gems']],
+  ['perl', ['perl']],
+]);
+
+function observe(profile, source) {
+  const [command, ...args] = runtimes.get(profile);
+  const result = spawnSync(command, args, {
+    input: source,
+    encoding: 'utf8',
+    maxBuffer: 4096,
+    env: { PATH: process.env.PATH },
+  });
+  if (result.error) {
+    throw result.error;
+  }
+  const { status, stdout, stderr } = result;
+  return { status, stdout, stderr };
+}
+function check(translator, probe, meta, target, native) {
+  const row = { probe: probe.name, from: probe.from, target };
+  let output;
+  try {
+    output = translator.translate(probe.source, probe.from, target);
+  } catch (error) {
+    return { ...row, result: 'rejected', message: error.message };
+  }
+  try {
+    const difference = meaningDifference(
+      meta,
+      translator.toMeta(output, target)
+    );
+    row.result = difference ? 'changed' : 'equal';
+    if (difference) {
+      row.difference = difference;
+    }
+  } catch (error) {
+    row.result = 'unreadable';
+    row.message = error.message;
+  }
+  if (native && runtimes.has(target)) {
+    const actual = observe(target, output);
+    row.native =
+      actual.status === 0 && !actual.stderr && actual.stdout === probe.stdout
+        ? 'matched'
+        : 'failed';
+    if (row.native === 'failed') {
+      Object.assign(row, { actual, expected: probe.stdout, output });
+    }
+  }
+  return row;
+}
+const translator = createTranslator();
+const profiles = translator
+  .languages()
+  .flatMap(({ id, versions = [] }) => [
+    id,
+    ...versions.map(({ version }) => `${id}@${version}`),
+  ]);
+const native = process.argv.includes('--native');
+let failed = false;
+for (const probe of probes) {
+  if (native) {
+    assert.deepEqual(observe(probe.from, probe.source), {
+      status: 0,
+      stdout: probe.stdout,
+      stderr: '',
+    });
+  }
+  const meta = translator.toMeta(probe.source, probe.from);
+  const counts = {};
+  for (const target of profiles) {
+    const row = check(translator, probe, meta, target, native);
+    for (const key of [row.result, row.native].filter(Boolean)) {
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    failed ||= row.result !== 'equal' || row.native === 'failed';
+    console.log(JSON.stringify(row));
+  }
+  console.error(
+    JSON.stringify({ probe: probe.name, profiles: profiles.length, ...counts })
+  );
+}
+if (failed) {
+  process.exitCode = 1;
+}
