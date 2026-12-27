@@ -7,7 +7,9 @@ import {
   programFiles,
   selectTargets,
   shardOf,
+  usesObjpak,
 } from '../../examples/programs/verify-native.mjs';
+import { createTranslator } from '../src/index.js';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 const workflow = readFileSync(
@@ -73,6 +75,19 @@ function runNativeGroup(args, env = {}, group = 'jvm-dotnet') {
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+it('keeps modern Objective-C loop declarations on the GNU toolchain during observation', () => {
+  const source = createTranslator().translate(
+    'function valid(s: string): boolean { return /^[a-z]+$/u.test(s); }',
+    'typescript',
+    'objc',
+    { allOrNothing: true }
+  );
+  expect(source).toContain('for (const unsigned char *');
+  expect(usesObjpak(source)).toBe(false);
+  expect(usesObjpak('#include <objpak.h>')).toBe(true);
+  expect(usesObjpak('#import "objpak.h"')).toBe(true);
+});
 
 describe('native target cost groups', () => {
   for (const commonLibrary of [false, true]) {

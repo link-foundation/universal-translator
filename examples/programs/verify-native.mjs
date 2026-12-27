@@ -131,6 +131,14 @@ const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
+// Select the Portable Object Compiler only for programs importing
+// ObjPak. Its historical compiler rejects C99 loop declarations.
+export function usesObjpak(source) {
+  return /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
+    source
+  );
+}
+
 export function assembleJvm(file, directory) {
   return jasmin
     ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', directory, file])
@@ -545,14 +553,7 @@ export const runners = {
     tool: objc,
     run: (file, _library, execution) => {
       const source = readFileSync(file, 'utf8');
-      if (
-        (execution &&
-          !execution.randomDraws &&
-          !source.includes('"CommonLibrary.h"')) ||
-        /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
-          source
-        )
-      ) {
+      if (usesObjpak(source)) {
         const prefix = run('bash', [objpakBuild]).trim();
         const env = {
           ...process.env,
