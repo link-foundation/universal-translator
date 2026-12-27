@@ -179,7 +179,9 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
     supports_streams(id)
         || matches!(
             id,
-            "r" | "lua"
+            "gml"
+                | "r"
+                | "lua"
                 | "ada"
                 | "d"
                 | "nim"

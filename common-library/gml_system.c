@@ -2,6 +2,7 @@
  * The interpreter remains single threaded in each forked process. */
 #define UT_SYSTEM_RAW
 #include "common_library_system.h"
+#include "common_library.h"
 #include <sys/wait.h>
 #include <limits.h>
 #include <stdio.h>
@@ -23,6 +24,64 @@ static int natural(double value) {
     if (!(value >= 0 && value <= INT_MAX) || (int)value != value)
         exit(EXIT_FAILURE);
     return (int)value;
+}
+
+/* The FFI passes a C string. Check the original byte count before any
+ * operation so a path containing NUL cannot select a different file. */
+static const char *gml_path(const char *path, double bytes) {
+    if (!path || strlen(path) != (size_t)natural(bytes)) exit(EXIT_FAILURE);
+    return path;
+}
+
+double ut_gml_is_file(const char *path, double bytes) {
+    return is_file(gml_path(path, bytes));
+}
+double ut_gml_is_directory(const char *path, double bytes) {
+    return is_directory(gml_path(path, bytes));
+}
+double ut_gml_is_symlink(const char *path, double bytes) {
+    return is_symlink(gml_path(path, bytes));
+}
+double ut_gml_file_size(const char *path, double bytes) {
+    long long size = file_size(gml_path(path, bytes));
+    if (size > 9007199254740991LL) exit(EXIT_FAILURE);
+    return (double)size;
+}
+const char *ut_gml_real_path(const char *path, double bytes) {
+    return real_path(gml_path(path, bytes));
+}
+double ut_gml_make_directory(const char *path, double bytes) {
+    make_directory(gml_path(path, bytes));
+    return 0;
+}
+double ut_gml_remove_directory(const char *path, double bytes) {
+    remove_directory(gml_path(path, bytes));
+    return 0;
+}
+double ut_gml_remove_file(const char *path, double bytes) {
+    remove_file(gml_path(path, bytes));
+    return 0;
+}
+double ut_gml_rename_path(const char *path, double bytes, const char *dest, double length) {
+    rename_path(gml_path(path, bytes), gml_path(dest, length));
+    return 0;
+}
+double ut_gml_try_truncate_file(const char *path, double bytes, double size) {
+    if (!(size >= 0 && size <= 9007199254740991.0) || (long long)size != size) return 0;
+    return try_truncate_file(gml_path(path, bytes), (long long)size);
+}
+
+/* The single-threaded script copies a sorted snapshot before returning
+ * control to its caller. No delimiter can collide with a file name. */
+static ut_file_lines entries;
+double ut_gml_list_directory(const char *path, double bytes) {
+    entries = list_directory(gml_path(path, bytes));
+    return ut_file_length(entries);
+}
+const char *ut_gml_entry(double index) {
+    int i = natural(index);
+    if (!entries || i >= ut_file_length(entries)) exit(EXIT_FAILURE);
+    return entries[i];
 }
 
 typedef struct worker {

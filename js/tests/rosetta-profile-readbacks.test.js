@@ -119,8 +119,8 @@ describe('Independent Rosetta inputs', () => {
     );
   });
   const priority = [
-    117, 245, 250, 403, 955, 1658, 2221, 6131, 7361, 8170, 9350, 11503, 12953,
-    13607,
+    117, 245, 250, 252, 403, 475, 479, 955, 1658, 2221, 6131, 7361, 7456, 7796,
+    8068, 8170, 9350, 11503, 12953, 13607,
   ];
   for (const pageid of [
     ...literalPages,
@@ -156,7 +156,12 @@ describe('Independent Rosetta inputs', () => {
       const observe = fixtureObserver();
       Object.assign(fixture.sources, inputs);
       if (priority.includes(pageid)) {
-        assert.match(inputs.gml, /show_debug_message/u);
+        assert.match(
+          inputs.gml,
+          [479, 8068].includes(pageid)
+            ? /ut_rename_path/u
+            : /show_debug_message/u
+        );
       } else {
         assert.deepEqual(
           caseProblems(fixture, { pageid, revision: fixture.revision }),

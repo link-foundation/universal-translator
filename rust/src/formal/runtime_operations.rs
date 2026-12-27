@@ -16,7 +16,7 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 20] = [
+const IO_HELPERS: [(&str, &str); 32] = [
     ("ThreadStart", "ut_thread_start"),
     ("ThreadJoin", "ut_thread_join"),
     ("TcpListen", "ut_tcp_listen"),
@@ -34,6 +34,18 @@ const IO_HELPERS: [(&str, &str); 20] = [
     ("ReadFile", "ut_read_file"),
     ("ReadFileLines", "ut_read_file_lines"),
     ("WriteFile", "ut_write_file"),
+    ("AppendFile", "ut_append_file"),
+    ("IsFile", "ut_is_file"),
+    ("IsDirectory", "ut_is_directory"),
+    ("IsSymlink", "ut_is_symlink"),
+    ("ListDirectory", "ut_list_directory"),
+    ("RealPath", "ut_real_path"),
+    ("FileSize", "ut_file_size"),
+    ("MakeDirectory", "ut_make_directory"),
+    ("RemoveFile", "ut_remove_file"),
+    ("RemoveDirectory", "ut_remove_directory"),
+    ("RenamePath", "ut_rename_path"),
+    ("TryTruncateFile", "ut_try_truncate_file"),
     ("ReadFileBytes", "ut_read_file_bytes"),
     ("CollectionCall", "ut_collection"),
     ("WriteFileBytes", "ut_write_file_bytes"),
@@ -64,12 +76,7 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" => BINARY64_MARKER,
-        "ThreadStart" | "ThreadJoin" | "TcpListen" | "TcpLocalPort" | "TcpConnect"
-        | "TcpAccept" | "TcpSend" | "TcpReceive" | "TcpClose" | "CollectionCall"
-        | "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
-        | "ReadCharacter" | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => {
-            IO_MARKER
-        }
+        _ if IO_HELPERS.iter().any(|&(name, _)| name == kind) => IO_MARKER,
         _ => MARKER,
     }
 }

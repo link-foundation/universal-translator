@@ -287,6 +287,7 @@ appendFile("history.txt", "last");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('file-append')).toBe(true);
   for (const target of [
+    'gml',
     'python',
     'ada',
     'pascal',
@@ -347,6 +348,7 @@ removeDirectory("docs");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
+    'gml',
     'r',
     'lua',
     'lua@5.1',

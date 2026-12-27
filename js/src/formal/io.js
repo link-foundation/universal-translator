@@ -255,6 +255,7 @@ export function supportsFilesystem(target) {
   return (
     supportsStreams(id) ||
     [
+      'gml',
       'r',
       'lua',
       'ada',

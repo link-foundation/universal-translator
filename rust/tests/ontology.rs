@@ -2996,6 +2996,7 @@ appendFile("history.txt", "last");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("file-append"));
     for language in [
+        "gml",
         "python",
         "ada",
         "pascal",
@@ -3068,6 +3069,7 @@ removeDirectory("docs");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
+        "gml",
         "r",
         "lua",
         "lua@5.1",

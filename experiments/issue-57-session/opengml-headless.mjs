@@ -57,6 +57,29 @@ assert.equal(
   observeProgram(mixed, 'gml', { input: '😀hé\0\r\n\r\n\0終\r' }).stdout,
   '😀\nhé\0\n\r\n\n\n\0\n終\r\n\n'
 );
+// Exercise sorted names and byte counts on files created by the observer.
+const paths = createTranslator().translate(
+  `import { appendFile, fileSize, listDirectory, renamePath, tryTruncateFile } from './common-library.mjs';
+appendFile("dir/b", "é");
+renamePath("dir/b", "dir/a");
+const paths = listDirectory("dir");
+console.log(paths[0]);
+console.log(paths[1]);
+console.log(fileSize("dir/a"));
+if (tryTruncateFile("dir/a", 1)) {
+  console.log(fileSize("dir/a"));
+}`,
+  'javascript',
+  'gml'
+);
+assert.equal(
+  observeProgram(paths, 'gml', {
+    input: '',
+    files: { 'dir/b': 'x', 'dir/é': 'y' },
+  }).stdout,
+  'a\né\n3\n1\n'
+);
+
 // Seeking to offset zero in an empty growable buffer can allocate 64 bytes.
 const loaded = `var data = buffer_load("input.txt");
 show_debug_message(buffer_get_size(data));

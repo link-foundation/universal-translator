@@ -190,6 +190,11 @@ Ada uses qualified calls such as `Common_Library.File_Size`. GNAT reads
 directory entries as UTF-8 bytes and sorts them before returning a text array.
 Shortening a file calls POSIX `truncate` on 64-bit Linux.
 
+OpenGML uses the C filesystem operations through `ut_gml_system.so`.
+The adapter checks the byte count before using a path received through
+the FFI and returns sorted directory entries individually. Appends use
+`file_text_open_append` directly, preserving embedded NUL in the text.
+
 Lua uses `common_library.file_size` and the other snake case names. Path
 operations load `ut_filesystem.so` on first use. The extension requires
 POSIX and headers matching the Lua interpreter. From `common-library/`
