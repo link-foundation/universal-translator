@@ -3,7 +3,7 @@
 use super::emitter::{Emitter, Result};
 use crate::meta::regex_pattern::parse_regex_pattern;
 use crate::meta::{GrammarError, Node, Value, name};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone)]
 struct Binding {
@@ -169,40 +169,60 @@ pub(super) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
 
 // Supported calls are already RegexTest nodes. Reject leftover members on
 // regex receivers before their bindings disappear during specialization.
-type Receivers<'a> = HashMap<&'a str, &'a Node>;
-
-pub(super) fn check_regex_calls(program: &Node, target: &str) -> Result<()> {
-    let native_values = target == "elixir";
-    let mut globals = Receivers::new();
-    if let Some(main) = program.node("main") {
-        check_statements(main, &mut globals, native_values)?;
-    }
-    for function in program.nodes("functions") {
-        check_uses(function, &globals, native_values)?;
-    }
-    Ok(())
+struct Uses {
+    native_values: bool,
+    inlined: HashSet<String>,
 }
 
-fn check_statements<'a>(
-    block: &'a Node,
-    scope: &mut Receivers<'a>,
-    native_values: bool,
-) -> Result<()> {
-    for item in block.nodes("statements") {
+pub(super) fn check_regex_calls(program: &mut Node, target: &str) -> Result<HashSet<String>> {
+    let mut context = Uses {
+        native_values: target == "elixir",
+        inlined: HashSet::new(),
+    };
+    let mut globals = Bindings::new();
+    if let Some(Value::Node(main)) = program.fields.get_mut("main") {
+        check_statements(main, &mut globals, &mut context)?;
+    }
+    // Only Elixir places these native values inside main/0.
+    if context.native_values {
+        for binding in globals.values_mut() {
+            binding.local = false;
+        }
+    }
+    if let Some(Value::List(items)) = program.fields.get_mut("functions") {
+        for item in items {
+            if let Value::Node(function) = item {
+                check_uses(function, &globals, &mut context)?;
+            }
+        }
+    }
+    Ok(context.inlined)
+}
+
+fn check_statements(block: &mut Node, scope: &mut Bindings, context: &mut Uses) -> Result<()> {
+    let Some(Value::List(items)) = block.fields.get_mut("statements") else {
+        return Ok(());
+    };
+    for value in items {
+        let Value::Node(item) = value else { continue };
         let binds = matches!(item.kind.as_str(), "Declaration" | "Assignment");
         if !binds || !item.node("value").is_some_and(|v| v.is("RegexLiteral")) {
-            check_uses(item, scope, native_values)?;
+            check_uses(item, scope, context)?;
         }
         if binds && let Some(id) = item.str("name") {
-            let bound = item.node("value").and_then(|value| {
-                if value.is("Name") {
-                    scope.get(value.str("name")?).copied()
-                } else {
-                    Some(value)
-                }
-            });
-            if let Some(literal) = bound.filter(|v| v.is("RegexLiteral")) {
-                scope.insert(id, literal);
+            let value = item.node("value");
+            let bound = value
+                .filter(|v| v.is("Name"))
+                .and_then(|v| scope.get(v.str("name")?));
+            let literal = bound.map(|binding| &binding.literal).or(value);
+            if let Some(literal) = literal.filter(|v| v.is("RegexLiteral")) {
+                let binding = Binding {
+                    literal: literal.clone(),
+                    local: true,
+                    constant: item.flag("mutable") == Some(false)
+                        && bound.is_none_or(|b| b.constant),
+                };
+                scope.insert(id.to_owned(), binding);
             } else {
                 scope.remove(id);
             }
@@ -211,19 +231,30 @@ fn check_statements<'a>(
     Ok(())
 }
 
-fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>, native_values: bool) -> Result<()> {
-    if !native_values {
-        let literal = if item.is("Name") {
-            item.str("name").and_then(|id| scope.get(id).copied())
-        } else {
-            Some(item)
-        };
-        if let Some(pattern) = literal.filter(|node| node.is("RegexLiteral")) {
-            return Err(unsupported_regex(item, pattern, "value"));
+fn check_uses(item: &mut Node, scope: &Bindings, context: &mut Uses) -> Result<()> {
+    if item.is("Name")
+        && let Some(id) = item.str("name")
+        && let Some(binding) = scope.get(id)
+    {
+        if !context.native_values {
+            return Err(unsupported_regex(item, &binding.literal, "value"));
+        }
+        if !binding.local {
+            if !binding.constant {
+                return Err(unsupported_regex(item, &binding.literal, "capture of"));
+            }
+            context.inlined.insert(id.to_owned());
+            let origin = item.origin.take();
+            *item = binding.literal.clone();
+            item.origin = origin;
+            return Ok(());
         }
     }
+    if !context.native_values && item.is("RegexLiteral") {
+        return Err(unsupported_regex(item, item, "value"));
+    }
     if item.is("Block") {
-        return check_statements(item, &mut scope.clone(), native_values);
+        return check_statements(item, &mut scope.clone(), context);
     }
     if matches!(item.kind.as_str(), "Function" | "Lambda" | "BlockLambda") {
         let mut local = scope.clone();
@@ -235,26 +266,23 @@ fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>, native_values: bool) ->
         for id in item.texts("parameters") {
             local.remove(id.as_str());
         }
-        if let Some(body) = item.node("body") {
-            check_uses(body, &local, native_values)?;
+        if let Some(Value::Node(body)) = item.fields.get_mut("body") {
+            check_uses(body, &local, context)?;
         }
         return Ok(());
     }
     if matches!(item.kind.as_str(), "Call" | "Name" | "Method") {
         check_member(item, scope)?;
     }
-    if item.is("RegexTest") {
-        for subject in item.nodes("arguments").into_iter().skip(1) {
-            check_uses(subject, scope, native_values)?;
-        }
-        return Ok(());
-    }
-    for value in item.fields.values() {
+    let skip_receiver = usize::from(item.is("RegexTest"));
+    for value in item.fields.values_mut() {
         match value {
-            Value::Node(child) => check_uses(child, scope, native_values)?,
+            Value::Node(child) => check_uses(child, scope, context)?,
             Value::List(items) => {
-                for child in items.iter().filter_map(Value::as_node) {
-                    check_uses(child, scope, native_values)?;
+                for child in items.iter_mut().skip(skip_receiver) {
+                    if let Value::Node(child) = child {
+                        check_uses(child, scope, context)?;
+                    }
                 }
             }
             _ => {}
@@ -263,7 +291,7 @@ fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>, native_values: bool) ->
     Ok(())
 }
 
-fn check_member(item: &Node, scope: &Receivers<'_>) -> Result<()> {
+fn check_member(item: &Node, scope: &Bindings) -> Result<()> {
     if item.is("Method") {
         if let Some(literal) = item.node("receiver").filter(|v| v.is("RegexLiteral")) {
             let member = item.str("name").unwrap_or_default();
@@ -287,7 +315,7 @@ fn check_member(item: &Node, scope: &Receivers<'_>) -> Result<()> {
     let receiver = if id.is_empty() && item.is("Call") {
         item.nodes("arguments").first().copied()
     } else {
-        scope.get(id).copied()
+        scope.get(id).map(|binding| &binding.literal)
     };
     if let Some(literal) = receiver.filter(|v| v.is("RegexLiteral")) {
         return Err(unsupported_regex(

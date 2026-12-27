@@ -31,6 +31,10 @@ function check(source, expression, reference = expected) {
 
 check(declaration, 'Regex.match?(pattern, value)');
 check(validator, 'Main.valid(value)');
+check(
+  `${declaration}\nfunction get() { return pattern; }`,
+  'Regex.match?(Main.get(), value)'
+);
 for (const source of [
   `${header}\n${declaration}\n${body}`,
   `${declaration}\n${header}\n${body}`,

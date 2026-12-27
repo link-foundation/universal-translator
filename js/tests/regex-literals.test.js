@@ -129,3 +129,23 @@ it('reports unsupported regex properties before removing their bindings', () => 
     );
   }
 });
+
+it('inlines only lexically captured regex values into Elixir functions', () => {
+  const getter = 'function get() { return pattern; }';
+  for (const source of [
+    `${declaration}\n${getter}`,
+    `${getter}\n${declaration}`,
+  ]) {
+    const output = translate(source);
+    expect(output).toContain(`def get() do\n        ${sigil}`);
+    expect(output).not.toContain('pattern =');
+    expect(translate(source, 'typescript')).toContain('return pattern;');
+  }
+  const shadow = 'function get(pattern: string): string { return pattern; }';
+  expect(translate(`${declaration}\n${shadow}`)).toContain(
+    'def get(pattern) do\n        pattern'
+  );
+  expect(() =>
+    translate(`let pattern = /^a$/;\npattern = /^b$/;\n${getter}`)
+  ).toThrow(/Unsupported regex capture .*\/\^b\$\/.*line 3/u);
+});

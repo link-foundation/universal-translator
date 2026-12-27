@@ -150,7 +150,7 @@ type Bindings = HashMap<String, Binding>;
 
 // A module constant captured by a function is already inlined by the reader.
 // Elixir's main/0 would otherwise contain an unused second copy.
-fn remove_captured(program: &mut Node) {
+fn remove_captured(program: &mut Node, inlined: &HashSet<String>) {
     let mut names = HashSet::new();
     let mut captures = HashSet::new();
     walk(program, |item| {
@@ -182,7 +182,9 @@ fn remove_captured(program: &mut Node) {
                 && item.flag("mutable") != Some(true)
                 && item.str("name").is_some_and(|id| !names.contains(id))
                 && item.node("value").is_some_and(|v| {
-                    v.is("RegexLiteral") && v.str("value").is_some_and(|raw| captures.contains(raw))
+                    v.is("RegexLiteral")
+                        && (item.str("name").is_some_and(|id| inlined.contains(id))
+                            || v.str("value").is_some_and(|raw| captures.contains(raw)))
                 });
             !captured
         });
@@ -392,12 +394,12 @@ pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarErro
     if !has_regex {
         return Ok(program);
     }
-    super::regex_operations::check_regex_calls(&program, target)?;
+    let inlined = super::regex_operations::check_regex_calls(&mut program, target)?;
     if target == "sql" {
         return Ok(program);
     }
     if target == "elixir" {
-        remove_captured(&mut program);
+        remove_captured(&mut program, &inlined);
         return Ok(program);
     }
     let mut lowering = Lowering {

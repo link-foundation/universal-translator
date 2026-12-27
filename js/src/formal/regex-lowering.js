@@ -293,7 +293,7 @@ function specialize(program) {
   };
 }
 
-function omitInlinedBindings(program) {
+function omitInlinedBindings(program, inlined) {
   const captured = new Set();
   const referenced = new Set();
   walk(program.functions, (item) => {
@@ -315,7 +315,7 @@ function omitInlinedBindings(program) {
         item.kind === 'Declaration' &&
         !item.mutable &&
         item.value?.kind === 'RegexLiteral' &&
-        captured.has(item.value.value) &&
+        (inlined.has(item.name) || captured.has(item.value.value)) &&
         !referenced.has(item.name)
       )
   );
@@ -336,11 +336,11 @@ export function lowerRegex(program, target) {
   if (!hasRegex) {
     return program;
   }
-  checkRegexCalls(program, target);
+  const { functions, inlined } = checkRegexCalls(program, target);
   if (target === 'sql') {
     return program;
   }
   return target === 'elixir'
-    ? omitInlinedBindings(program)
+    ? omitInlinedBindings({ ...program, functions }, inlined)
     : specialize(program);
 }

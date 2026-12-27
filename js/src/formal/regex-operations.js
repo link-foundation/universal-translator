@@ -1,7 +1,7 @@
 // Match calls are resolved against lexical bindings, never just the spelling
 // of a method. The stateless subset can be copied into a function when its
 // original binding lives outside that function (e.g. in Elixir's main/0).
-import { name, node } from '../meta/tree.js';
+import { name, node, rewrite } from '../meta/tree.js';
 import { SyntaxError } from '../translation/source-syntax.js';
 import { sourceOrigin } from '../translation/source-origins.js';
 import { parseRegexPattern } from '../meta/regex-pattern.js';
@@ -161,22 +161,36 @@ function checkMember(item, bindings) {
     return;
   }
   const receiver =
-    dot === 0 && call ? item.arguments[0] : bindings.get(member.slice(0, dot));
+    dot === 0 && call
+      ? item.arguments[0]
+      : bindings.get(member.slice(0, dot))?.literal;
   if (receiver?.kind === 'RegexLiteral') {
     const operation = call ? 'call' : 'property';
     unsupportedRegex(item, receiver, `${operation} ${member} on`);
   }
 }
 
-function checkUses(item, bindings, nativeValues) {
-  if (!nativeValues) {
-    const literal = item.kind === 'Name' ? bindings.get(item.name) : item;
-    if (literal?.kind === 'RegexLiteral') {
+function checkUses(item, bindings, context) {
+  const binding = item.kind === 'Name' && bindings.get(item.name);
+  if (binding?.capture) {
+    if (!binding.constant) {
+      unsupportedRegex(item, binding.literal, 'capture of');
+    }
+    context.inlined.add(item.name);
+    item.kind = 'RegexLiteral';
+    item.value = binding.literal.value;
+    delete item.name;
+    delete item.type;
+    return;
+  }
+  if (!context.nativeValues) {
+    const literal = binding?.literal ?? item;
+    if (literal.kind === 'RegexLiteral') {
       unsupportedRegex(item, literal, 'value');
     }
   }
   if (item.kind === 'Block') {
-    checkStatements(item.statements, new Map(bindings), nativeValues);
+    checkStatements(item.statements, new Map(bindings), context);
     return;
   }
   if (['Function', 'Lambda', 'BlockLambda'].includes(item.kind)) {
@@ -184,7 +198,7 @@ function checkUses(item, bindings, nativeValues) {
     for (const parameter of item.parameters) {
       local.delete(parameter.name ?? parameter);
     }
-    checkUses(item.body, local, nativeValues);
+    checkUses(item.body, local, context);
     return;
   }
   if (['Call', 'Name', 'Method'].includes(item.kind)) {
@@ -194,33 +208,52 @@ function checkUses(item, bindings, nativeValues) {
   const permitted = item.kind === 'RegexTest' ? item.arguments[0] : undefined;
   visitChildren(item, (child) => {
     if (child !== permitted) {
-      checkUses(child, bindings, nativeValues);
+      checkUses(child, bindings, context);
     }
   });
 }
 
-function checkStatements(items, bindings, nativeValues) {
+function bindReceiver(item, bindings) {
+  const value = item.value;
+  const bound = value?.kind === 'Name' ? bindings.get(value.name) : undefined;
+  const literal = bound?.literal ?? value;
+  if (literal?.kind === 'RegexLiteral') {
+    bindings.set(item.name, {
+      literal,
+      constant: item.mutable === false && (bound?.constant ?? true),
+    });
+  } else {
+    bindings.delete(item.name);
+  }
+}
+
+function checkStatements(items, bindings, context) {
   for (const item of items) {
     const binds = item.kind === 'Declaration' || item.kind === 'Assignment';
     if (!binds || item.value?.kind !== 'RegexLiteral') {
-      checkUses(item, bindings, nativeValues);
+      checkUses(item, bindings, context);
     }
     if (binds) {
-      const value = item.value;
-      const bound = value?.kind === 'Name' ? bindings.get(value.name) : value;
-      if (bound?.kind === 'RegexLiteral') {
-        bindings.set(item.name, bound);
-      } else {
-        bindings.delete(item.name);
-      }
+      bindReceiver(item, bindings);
     }
   }
 }
 
 export function checkRegexCalls(program, target) {
   const globals = new Map();
-  checkStatements(program.main.statements, globals, target === 'elixir');
-  for (const fn of program.functions) {
-    checkUses(fn, globals, target === 'elixir');
+  const context = { nativeValues: target === 'elixir', inlined: new Set() };
+  checkStatements(program.main.statements, globals, context);
+  // Only Elixir places these native values inside main/0. Copy the function
+  // tree so rewriting a captured reference cannot affect another target.
+  let { functions } = program;
+  if (context.nativeValues && globals.size) {
+    for (const binding of globals.values()) {
+      binding.capture = true;
+    }
+    functions = rewrite(functions, (item) => item);
   }
+  for (const fn of functions) {
+    checkUses(fn, globals, context);
+  }
+  return { functions, inlined: context.inlined };
 }

@@ -264,3 +264,42 @@ fn reports_unsupported_regex_properties_before_removing_their_bindings() {
         assert!(identity.contains(property), "{identity}");
     }
 }
+
+#[test]
+fn inlines_only_lexically_captured_regex_values_in_elixir() {
+    let declaration = format!("const pattern = {LITERAL};");
+    let getter = "function get() { return pattern; }";
+    for source in [
+        format!("{declaration}\n{getter}"),
+        format!("{getter}\n{declaration}"),
+    ] {
+        let output = elixir(&source);
+        assert!(
+            output.contains(&format!("def get() do\n        {SIGIL}")),
+            "{output}"
+        );
+        assert!(!output.contains("pattern ="), "{output}");
+        let identity = translate(&source, "typescript", "typescript", Mode::default()).unwrap();
+        assert!(identity.contains("return pattern;"), "{identity}");
+    }
+    let shadow = "function get(pattern: string): string { return pattern; }";
+    let output = elixir(&format!("{declaration}\n{shadow}"));
+    assert!(
+        output.contains("def get(pattern) do\n        pattern"),
+        "{output}"
+    );
+    let error = translate(
+        &format!("let pattern = /^a$/;\npattern = /^b$/;\n{getter}"),
+        "typescript",
+        "elixir",
+        Mode::default(),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        error.contains("Unsupported regex capture")
+            && error.contains("/^b$/")
+            && error.contains("line 3"),
+        "{error}"
+    );
+}
