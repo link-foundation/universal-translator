@@ -133,6 +133,75 @@ function checkArchivedNativeBlocks(verified) {
   }
 }
 
+function checkNativeRegressions(verified) {
+  const rows = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../experiments/issue-89/original-identifiers.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  const digest = (source) => createHash('sha256').update(source).digest('hex');
+  assert.deepEqual(
+    rows.map(({ pageid, revision, language, pivot }) => [
+      pageid,
+      revision,
+      language,
+      pivot,
+    ]),
+    [
+      [6667, 415689, 'rust', 'rust'],
+      [7485, 415862, 'python', 'ruby'],
+    ]
+  );
+  for (const row of rows) {
+    const {
+      pageid,
+      revision,
+      language,
+      pivot,
+      original,
+      baseline,
+      javascript,
+      rust,
+    } = row;
+    const task = pinnedTask(pageid, revision);
+    const source = task.sources[language].slice(0, -1);
+    const expected = { status: 0, stderr: '', stdout: task.runs[0].stdout };
+    assert.deepEqual(original, { ...expected, sha256: digest(source) });
+    let written = translator.translate(source, language, pivot);
+    if (pageid === 7485) {
+      assert.deepEqual(javascript.intermediate, {
+        ...expected,
+        sha256: digest(written),
+      });
+      assert.deepEqual(baseline.intermediate, javascript.intermediate);
+      written = translator.translate(written, pivot, language);
+    } else {
+      assert.equal(
+        original.sha256,
+        '45ba0a0c95fb74e4f9f8b16a16cd97d4621d640f9e74d93cef1374e46b422c1d'
+      );
+    }
+    assert.deepEqual(javascript.result, {
+      ...expected,
+      sha256: digest(written),
+    });
+    assert.deepEqual(rust, javascript);
+    assert.equal(baseline.result.status, 0);
+    assert.equal(baseline.result.stderr, '');
+    assert.equal(
+      baseline.result.stdout,
+      pageid === 7485
+        ? 'Goodbye, World!\n'
+        : 'The three dogs are named Bernie, Bernie and Bernie.\n'
+    );
+    verified.add(pageid);
+  }
+}
+
 describe('Original Rosetta Code evidence', () => {
   it('counts historical native results once per page across engines, sources and routes', () => {
     const pages = new Map(catalog.map(({ title, pageid }) => [title, pageid]));
@@ -202,6 +271,8 @@ describe('Original Rosetta Code evidence', () => {
 
     checkArchivedNativeBlocks(verified);
     assert.equal(verified.size, 43);
+    checkNativeRegressions(verified);
+    assert.equal(verified.size, 45);
   });
 
   it('checks Hello world/Text, Standard error and Newline omission independently', () => {

@@ -1,9 +1,9 @@
 # Counting original Rosetta Code tasks for UT-16.18
 
 The [Issue 16 native evidence](../../../../../../docs/case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
-supports 39 distinct tasks beyond the historical baseline. Four new native
-comparisons below bring the total to **43 distinct tasks**.
-More than 100 requires at least 101, leaving 58 more to document.
+supports 39 distinct tasks beyond the historical baseline. Six new native
+comparisons below bring the total to **45 distinct tasks**.
+More than 100 requires at least 101, leaving 56 more to document.
 
 The [focused test](../../../../../../js/tests/rosetta-originals.test.js)
 compares the JavaScript and Rust summaries in five archived logs, including
@@ -70,6 +70,32 @@ own examples and line endings, even when the task fixture differs.
 With the same baseline and Rust CLI as above, run
 `node experiments/issue-89/original-blocks.mjs "$base/js/src/index.js" "$RUST_CLI"`.
 The replay rejects changed program digests before execution.
+
+## Case-sensitive identifiers and omitted newlines
+
+The [native replay](../../../../../../experiments/issue-89/original-identifiers.mjs)
+and [recorded outputs](../../../../../../experiments/issue-89/original-identifiers.json)
+compare JavaScript baseline `16f5217`, JavaScript in the working tree based
+on `538cf825b` and hosted Rust `fdaa5c598`. The original fixture sources
+minus the final file newline match the corresponding published directions
+SHA-256 entries. Each program ran with empty stdin, zero exit and empty stderr.
+
+* Case-sensitivity of identifiers, page 6667 revision 415689, uses Rust
+  to Rust. The baseline collapsed `dog`, `Dog` and `DOG` into one name and
+  printed Bernie three times. The original and both translations printed
+  Benjamin, Samba and Bernie in order. The runner checks the digests of
+  these tiny reviewed programs before compiling each with rustc 1.100.1.
+* Hello world/Newline omission, page 7485 revision 415862, uses Python
+  through Ruby and back to Python. The original and all three Ruby programs
+  printed exactly `Goodbye, World!`. The baseline Python readback appended
+  a newline. Both current engines retained the unterminated output.
+  Ruby 4.0.10 and CPython 3.12.3 executed only the reviewed print statements.
+  This comparison concerns the Ruby route. Direct Python translation already
+  worked at baseline.
+
+Run `node experiments/issue-89/original-identifiers.mjs "$base/js/src/index.js" "$RUST_CLI"`
+with the same baseline and CLI as above. Compare its JSON output to the
+recorded outputs. The focused test checks both page IDs for uniqueness.
 
 ## Checking published source
 

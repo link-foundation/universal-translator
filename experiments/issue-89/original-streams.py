@@ -6,6 +6,8 @@ import sys
 source = sys.stdin.read()
 # Only these reviewed programs are in scope for the native comparison.
 if source not in (
+    'print("Goodbye, World!", end="")',
+    'print("Goodbye, World!", end="")\n',
     'import sys\n\nprint("Goodbye, World!", file=sys.stderr)',
     'print("Goodbye, World!")\n',
     'import sys\n\nsys.stderr.write("Goodbye, World!\\n")\n',
