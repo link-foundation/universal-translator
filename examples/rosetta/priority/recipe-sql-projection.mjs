@@ -1,0 +1,192 @@
+// Recognize a final, side-effect-free traversal of a numeric vector. The
+// SQL reader can interpolate at most 32 parts per output, so infer possible
+// widths from the input shapes, never from the values computed by the loop.
+const is = (term, kind, value) => term?.[0] === kind && term[1] === value;
+const named = (term, name) => is(term, 'name', name);
+
+function separator(item, counter, result) {
+  const append = item.body[0];
+  if (
+    item.kind !== 'if' ||
+    item.body.length !== 1 ||
+    append.kind !== 'assign' ||
+    !named(append.name, result) ||
+    append.value[0] !== 'add' ||
+    !named(append.value[1].left, result) ||
+    append.value[1].right[0] !== 'text'
+  ) {
+    return;
+  }
+  const delimiter = append.value[1].right[1];
+  const test = item.condition;
+  const positive = test[0] === 'and' ? test[1].left : test;
+  if (
+    positive[0] !== 'greater' ||
+    !named(positive[1].left, counter) ||
+    !is(positive[1].right, 'number', '0')
+  ) {
+    return;
+  }
+  if (test === positive) {
+    return { delimiter };
+  }
+  return gridSeparator(test[1].right, counter, delimiter);
+}
+
+function gridSeparator([comparison, check], counter, delimiter) {
+  if (
+    delimiter !== '\n' ||
+    comparison !== 'equal' ||
+    !is(check.right, 'number', '0') ||
+    check.left[0] !== 'remainder'
+  ) {
+    return;
+  }
+  const { left, right } = check.left[1];
+  if (
+    named(left, counter) &&
+    right[0] === 'number' &&
+    /^[1-9]\d*$/u.test(right[1])
+  ) {
+    return { delimiter: '', stride: Number(right[1]) };
+  }
+}
+
+function projectedArray(loop, result) {
+  const [, value, join] = loop.body;
+  const append = join ?? value;
+  if (
+    append.kind !== 'assign' ||
+    !named(append.name, result) ||
+    append.value[0] !== 'join' ||
+    !named(append.value[1].left, result)
+  ) {
+    return;
+  }
+  const right = append.value[1].right;
+  if (join && (value.kind !== 'declare' || !named(right, value.name[1]))) {
+    return;
+  }
+  const element = join ? value.value : right;
+  if (
+    element[0] === 'element' &&
+    named(element[1].index, loop.variable[1]) &&
+    element[1].array[0] === 'name'
+  ) {
+    return element[1].array[1];
+  }
+}
+
+function rebinds(items, name) {
+  return items.some(
+    (item) =>
+      (item.kind !== 'set-element' && named(item.name, name)) ||
+      rebinds(item.body, name)
+  );
+}
+
+function widths(term, items, args) {
+  if (term[0] === 'number') {
+    return [Number(term[1])];
+  }
+  if (term[0] === 'length' && term[1].array[0] === 'name') {
+    const name = term[1].array[1];
+    if (!rebinds(items, name)) {
+      return args.get(name)?.lengths;
+    }
+  }
+  if (term[0] !== 'name') {
+    return;
+  }
+  const name = term[1];
+  const declaration = items.find(
+    (item) => item.kind === 'declare' && named(item.name, name)
+  );
+  if (!declaration) {
+    if (!rebinds(items, name)) {
+      return args.get(name)?.numbers;
+    }
+    return;
+  }
+  if (
+    !rebinds(
+      items.filter((item) => item !== declaration),
+      name
+    ) &&
+    ['length', 'number'].includes(declaration.value[0])
+  ) {
+    return widths(declaration.value, items, args);
+  }
+}
+
+function contiguous(loop) {
+  return (
+    loop?.kind === 'for' &&
+    !loop.step &&
+    is(loop.start, 'number', '0') &&
+    loop.last?.[0] === 'subtract' &&
+    is(loop.last[1].right, 'number', '1') &&
+    [2, 3].includes(loop.body.length)
+  );
+}
+
+export function vectorProjection(body) {
+  const [initial, loop, ret] = body.slice(-3);
+  if (
+    initial?.kind !== 'declare' ||
+    !is(initial.value, 'text', '') ||
+    !contiguous(loop) ||
+    ret?.kind !== 'return-value' ||
+    !named(ret.value, initial.name[1])
+  ) {
+    return;
+  }
+  const result = initial.name[1];
+  const array = projectedArray(loop, result);
+  const split = separator(loop.body[0], loop.variable[1], result);
+  if (!array || !split) {
+    return;
+  }
+  const items = guardedReads(body.slice(0, -3));
+  const size = loop.last[1].left;
+  return {
+    items,
+    array,
+    size,
+    ...split,
+    widths: (args, term = size) => widths(term, items, args),
+  };
+}
+
+// Preserve short circuiting when a cursor bounds a read from the same
+// vector the loop mutates. Keep the cursor test on the backward edge.
+const inverse = new Map([
+  ['greater', 'less-or-equal'],
+  ['less', 'greater-or-equal'],
+  ['greater-or-equal', 'less'],
+  ['less-or-equal', 'greater'],
+  ['equal', 'not-equal'],
+  ['not-equal', 'equal'],
+]);
+function guardedReads(items) {
+  return items.map((item) => {
+    if (!item.body.length) {
+      return item;
+    }
+    const body = guardedReads(item.body);
+    if (item.kind !== 'while' || item.condition[0] !== 'and') {
+      return { ...item, body };
+    }
+    const { left, right } = item.condition[1];
+    const opposite = inverse.get(right[0]);
+    if (!opposite) {
+      return { ...item, body };
+    }
+    const stop = {
+      kind: 'if',
+      condition: [opposite, right[1]],
+      body: [{ kind: 'break-loop', body: [] }],
+    };
+    return { ...item, condition: left, body: [stop, ...body] };
+  });
+}

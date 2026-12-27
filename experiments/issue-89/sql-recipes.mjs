@@ -44,6 +44,20 @@ for await (const record of createInterface({ input })) {
   if ([9740, 9741].includes(pageid)) {
     assert.match(sql, /\|\|/u);
   }
+  if ([889, 2337, 8727, 12964].includes(pageid)) {
+    assert.match(sql, /json_set\(/u);
+    assert.match(sql, /printf\('(?:%s)+', json_extract\(/u);
+  }
+  if (pageid === 12964) {
+    assert.equal(sql.match(/printf\('%s%s%s', json_extract\(/gu)?.length, 3);
+  }
+  if (pageid === 8727) {
+    const changed = JSON.parse(before);
+    // The last loop traverses the result. A stride would skip values
+    // and must not be mistaken for the contiguous projection.
+    changed.findLast(([, kind]) => kind === 'for')[2].step = ['number', '2'];
+    assert.throws(() => sqlSource(changed), /Unsupported SQL/u);
+  }
   if ([6587, 6990, 11937, 22666].includes(pageid)) {
     assert.match(sql, /WITH RECURSIVE/u);
     assert.match(sql, /json_extract\(/u);

@@ -1,6 +1,7 @@
 // SQLite scripts from the controlled recipe tree. Each recursive row performs
 // one test, write or output. Calls are specialized at their binding sites.
 import { symbols } from './recipe-operations.mjs';
+import { vectorProjection } from './recipe-sql-projection.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
 const operators = {
@@ -108,6 +109,15 @@ function loopResult(body) {
     { kind: 'return-value', value: name },
   ];
 }
+function numericElements([kind, a]) {
+  if (kind === 'new-array' && a.length[0] === 'number' && a.length[1] === '0') {
+    return [];
+  }
+  if (kind === 'array' && a.elements[1].every(([type]) => type === 'number')) {
+    return a.elements[1].map(([, n]) => numeric(n));
+  }
+}
+
 function filledArray(length, fill) {
   return `printf('[%s%d]', replace(hex(zeroblob(${length} - 1)), '00', printf('%d,', ${fill})), ${fill})`;
 }
@@ -240,9 +250,9 @@ class Flow {
       }
     }
   }
-  // Pack immutable text arguments as Unicode scalars. Each argument has
-  // its own data, offsets and lengths so empty strings occupy no cells.
-  scalarCalls(body) {
+  // Batch calls with the same signature. A parameter can be an integer,
+  // a mutable numeric vector, or an immutable slice of Unicode scalars.
+  batchFunction(body) {
     const first = body[0]?.value;
     if (first?.[0] !== 'call' || body.length > 64) {
       return false;
@@ -257,66 +267,162 @@ class Flow {
           kind === 'print-line' &&
           value[0] === 'call' &&
           value[1].callee[1] === name &&
-          value[1].arguments[1].length === params.length &&
-          value[1].arguments[1].every(([type]) => type === 'text')
+          value[1].arguments[1].length === params.length
       )
     ) {
       return false;
     }
-    const literals = scalarLiterals(fn.body);
-    if (!literals) {
+    return fn;
+  }
+
+  packedCalls(body) {
+    const fn = this.batchFunction(body);
+    if (!fn) {
       return false;
     }
-    this.scalars = new Map();
-    const column = (values) => {
-      if (values.length > 64) {
-        unsupported('scalar count');
-      }
-      return this.bind(`json_array(${values.join(', ')})`);
-    };
-    const inputs = params.map(([, param], i) => {
-      // SQLite can evaluate both sides of a guarded look-behind.
-      // Reserve a cell preceding the first slice for that unused read.
-      const values = [0],
-        offsets = [],
-        lengths = [];
-      for (const { value } of body) {
-        const chars = codePoints(value[1].arguments[1][i][1]);
-        offsets.push(values.length);
-        lengths.push(chars.length);
-        values.push(...chars);
-      }
-      return {
-        param,
-        array: column(values),
-        offsets: column(offsets),
-        lengths: column(lengths),
-      };
-    });
-    for (const text of literals) {
-      this.scalars.set(text, column(codePoints(text)));
+    const params = fn.parameters[1];
+    const projection = vectorProjection(fn.body);
+    const literals = projection ? new Set() : scalarLiterals(fn.body);
+    if (
+      !literals ||
+      (!projection &&
+        !body.every(({ value }) =>
+          value[1].arguments[1].every(([type]) => type === 'text')
+        ))
+    ) {
+      return false;
     }
-    const constants = this.scalarTables(fn);
-    const items = fn.body.filter((item) => !constants.has(item.name?.[1]));
+    const inputs = new Map(
+      params.map(([, name], i) => [
+        name,
+        this.packedInput(
+          body.map(({ value }) => value[1].arguments[1][i]),
+          !projection
+        ),
+      ])
+    );
+    const items = projection?.items ?? fn.body;
+    this.tables = new Map();
+    for (const text of literals) {
+      this.tables.set(text, this.column(codePoints(text)));
+    }
+    const constants = this.batchTables(items, projection, inputs);
+    const statements = items.filter((item) => !constants.has(item.name?.[1]));
     this.inputLoop(body.length, (select) => {
       const scope = new Map(constants);
-      for (const { param, array, offsets, lengths } of inputs) {
-        scope.set(param, {
-          array,
-          offset: select(offsets),
-          length: select(lengths),
-        });
+      for (const [param, input] of inputs) {
+        scope.set(param, input.read(select));
       }
-      return this.block(items, scope);
+      const result = this.block(statements, scope);
+      if (!projection) {
+        return result;
+      }
+      if (result !== undefined) {
+        unsupported('projection return');
+      }
+      this.projectVector(projection, scope, inputs);
     });
     return true;
   }
 
+  column(values) {
+    if (!values.length || values.length > 64) {
+      unsupported('packed input size');
+    }
+    return this.bind(`json_array(${values.join(', ')})`);
+  }
+
+  packedInput(terms, text) {
+    if (terms.every(([kind]) => kind === 'number')) {
+      const numbers = terms.map(([, n]) => Number(numeric(n)));
+      if (!numbers.every(Number.isSafeInteger)) {
+        unsupported('integer argument');
+      }
+      const key = this.column(numbers);
+      return { numbers, read: (select) => select(key) };
+    }
+    // SQLite can evaluate both arms of a guard. Reserve space for an
+    // unused look-behind on strings and look-ahead on numeric vectors.
+    const values = text ? [0] : [],
+      lengths = [],
+      offsets = [];
+    for (const term of terms) {
+      const entries = text ? codePoints(term[1]) : numericElements(term);
+      if (!entries) {
+        unsupported('projection argument');
+      }
+      lengths.push(entries.length);
+      offsets.push(values.length);
+      values.push(...entries);
+    }
+    if (!text) {
+      values.push(...Array(Math.max(1, ...lengths)).fill(0));
+    }
+    const array = this.column(values),
+      starts = this.column(offsets),
+      sizes = this.column(lengths);
+    return {
+      lengths,
+      read: (select) => ({
+        array,
+        offset: select(starts),
+        length: select(sizes),
+        mutable: !text,
+      }),
+    };
+  }
+
+  projectVector(projection, scope, inputs) {
+    const widths = projection.widths(inputs);
+    if (
+      !widths ||
+      !widths.every((n) => Number.isInteger(n) && n >= 0 && n <= 1024)
+    ) {
+      unsupported('projection width');
+    }
+    const source = scope.get(projection.array);
+    if (!source?.array) {
+      unsupported('projection array');
+    }
+    const size = this.expression(projection.size, scope);
+    for (const width of new Set(widths)) {
+      const branch = this.emit({ test: `(${size} = ${width})` });
+      this.projectRows(source, width, projection);
+      branch.next = this.steps.length;
+    }
+  }
+
+  projectRows(source, width, { delimiter, stride }) {
+    if (!width) {
+      this.emit({ output: "''" });
+      return;
+    }
+    const columns = stride ?? width;
+    if (columns > (delimiter ? 16 : 32)) {
+      unsupported('projection arity');
+    }
+    if (width % columns) {
+      unsupported('partial projection row');
+    }
+    for (let start = 0; start < width; start += columns) {
+      const parts = [];
+      for (let i = 0; i < columns; i++) {
+        if (i && delimiter) {
+          parts.push(quote(delimiter));
+        }
+        parts.push(this.element(source, start + i));
+      }
+      this.emit({
+        output: `printf('${'%s'.repeat(parts.length)}', ${parts.join(', ')})`,
+      });
+    }
+  }
+
   // The reader only allows top-level array allocation. Hoist immutable
-  // tables and reserve the reader's maximum workspace for mutable arrays.
-  scalarTables(fn) {
+  // tables and reserve space for mutable arrays outside the batch loop.
+  batchTables(items, projection, inputs) {
     const constants = new Map();
-    for (const item of fn.body) {
+    for (const item of items) {
       if (item.kind !== 'declare') {
         continue;
       }
@@ -325,14 +431,23 @@ class Flow {
         kind === 'array' &&
         value.elements[1].every(([type]) => type === 'number') &&
         !modifiesTable(
-          fn.body.filter((row) => row !== item),
+          items.filter((row) => row !== item),
           item.name[1]
         )
       ) {
         this.write(item, constants, (v) => this.expression(v, constants));
       }
       if (kind === 'new-array' && value.fill[0] === 'number') {
-        this.scalars.set(item, this.bind(filledArray(1024, 0)));
+        const sizes = projection
+          ? projection.widths(inputs, value.length)
+          : [1024];
+        if (
+          !sizes ||
+          sizes.some((n) => !Number.isInteger(n) || n < 0 || n > 1024)
+        ) {
+          unsupported('projection workspace');
+        }
+        this.tables.set(item, this.bind(filledArray(Math.max(1, ...sizes), 0)));
       }
     }
     return constants;
@@ -384,19 +499,14 @@ class Flow {
     const elements = [],
       offsets = [],
       lengths = [];
-    for (const [kind, a] of inputs) {
-      const entries =
-        kind === 'array'
-          ? a.elements[1]
-          : kind === 'new-array' && a.length[1] === '0'
-            ? []
-            : undefined;
-      if (!entries?.every(([k]) => k === 'number')) {
+    for (const input of inputs) {
+      const entries = numericElements(input);
+      if (!entries) {
         return false;
       }
       offsets.push(elements.length);
       lengths.push(entries.length);
-      elements.push(...entries.map(([, n]) => numeric(n)));
+      elements.push(...entries);
     }
     if (!elements.length || elements.length > 64) {
       return false;
@@ -425,13 +535,16 @@ class Flow {
     const branch = this.emit({ test: `(${index} < ${count})` });
     const select = (key) =>
       this.bind(`json_extract(${key}, printf('$[%d]', ${index}))`);
-    this.emit({ output: run(select) });
+    const output = run(select);
+    if (output !== undefined) {
+      this.emit({ output });
+    }
     this.emit({ key: index, value: `(${index} + 1)`, next: start });
     branch.next = this.steps.length;
   }
 
   query(body) {
-    if (this.scalarCalls(body) || this.batchCalls(body)) {
+    if (this.packedCalls(body) || this.batchCalls(body)) {
       return render(this.steps, this.columns, this.textTables);
     }
     const first = body[0]?.value;
@@ -513,13 +626,13 @@ class Flow {
     return this.block(depth === 0 ? base.body : fn.body.slice(1), local);
   }
   scalarOperation(a, sub) {
-    if (this.scalars && a.callee?.[1] === 'scalar-length') {
+    if (this.tables && a.callee?.[1] === 'scalar-length') {
       return this.vector('length', { array: a.arguments[1][0] }, sub);
     }
-    if (this.scalars && a.callee?.[1] === 'scalar-at') {
+    if (this.tables && a.callee?.[1] === 'scalar-at') {
       const [array, index] = a.arguments[1];
       if (array[0] === 'text') {
-        const key = this.scalars.get(array[1]) ?? unsupported('scalar literal');
+        const key = this.tables.get(array[1]) ?? unsupported('scalar literal');
         return `json_extract(${key}, printf('$[%d]', ${sub(index)}))`;
       }
       return this.vector('element', { array, index }, sub);
@@ -578,6 +691,11 @@ class Flow {
     }
     return key;
   }
+  element(source, index) {
+    const offset = source.offset ? `(${source.offset} + ${index})` : index;
+    return `json_extract(${source.array ?? source}, printf('$[%d]', ${offset}))`;
+  }
+
   vectorLength(source) {
     if (source.array) {
       return source.length ?? unsupported('array length');
@@ -616,10 +734,7 @@ class Flow {
       return this.vectorLength(sub(a.array));
     }
     if (kind === 'element') {
-      const source = sub(a.array);
-      const index = sub(a.index);
-      const offset = source.offset ? `(${source.offset} + ${index})` : index;
-      return `json_extract(${source.array ?? source}, printf('$[%d]', ${offset}))`;
+      return this.element(sub(a.array), sub(a.index));
     }
     if (kind === 'new-array') {
       const fill = sub(a.fill);
@@ -670,14 +785,19 @@ class Flow {
     return unsupported(kind);
   }
 
-  mutableArray(target) {
-    if (target.offset) {
+  arrayWrite(target, index, value) {
+    if (target.offset && !target.mutable) {
       unsupported('write to input slice');
     }
-    return target.array ?? target;
+    const key = target.array ?? target;
+    const pos = target.offset ? `(${target.offset} + ${index})` : index;
+    this.emit({
+      key,
+      value: `json_set(${key}, printf('$[%d]', ${pos}), ${value})`,
+    });
   }
   resetArray(item, term) {
-    const key = this.scalars.get(item);
+    const key = this.tables.get(item);
     const length = this.bind(term(item.value[1].length));
     const counter = this.bind('0');
     const start = this.steps.length;
@@ -693,7 +813,7 @@ class Flow {
   write(item, scope, term) {
     const { kind, name, value } = item;
     if (kind === 'declare') {
-      if (this.scalars?.has(item)) {
+      if (this.tables?.has(item)) {
         scope.set(name[1], this.resetArray(item, term));
         return;
       }
@@ -724,11 +844,7 @@ class Flow {
       }
       this.emit({ key, value: term(value) });
     } else if (kind === 'set-element') {
-      const key = this.mutableArray(term(name));
-      this.emit({
-        key,
-        value: `json_set(${key}, printf('$[%d]', ${term(item.index)}), ${term(value)})`,
-      });
+      this.arrayWrite(term(name), term(item.index), term(value));
     }
   }
 
