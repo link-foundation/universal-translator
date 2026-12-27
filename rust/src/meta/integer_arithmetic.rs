@@ -173,7 +173,7 @@ impl Lower<'_> {
                 )));
                 return current;
             }
-            if self.language == "sql" && operator == "modulo" {
+            if self.language == "sql" && matches!(operator, "modulo" | "floorDivide") {
                 return current;
             }
             let callee = self.helper(operator);

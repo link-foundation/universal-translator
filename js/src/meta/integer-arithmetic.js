@@ -154,7 +154,10 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
           `Real ${current.operator} has no verified lowering for ${target}`
         );
       }
-      if (id === 'sql' && current.operator === 'modulo') {
+      if (
+        id === 'sql' &&
+        ['modulo', 'floorDivide'].includes(current.operator)
+      ) {
         return current;
       }
       return node('Call', {

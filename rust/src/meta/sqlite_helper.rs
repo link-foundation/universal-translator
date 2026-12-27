@@ -429,7 +429,7 @@ fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
 fn integer_function(function: &Node, single: bool) -> Option<()> {
     if !function.is("Function")
         || (function.str("returnType")? != "integer"
-            && !(single && function.str("returnType")? == "boolean"))
+            && !(single && matches!(function.str("returnType")?, "boolean" | "text")))
         || function.fields.keys().any(|key| {
             !matches!(
                 key.as_str(),
@@ -451,6 +451,130 @@ fn integer_function(function: &Node, single: bool) -> Option<()> {
     Some(())
 }
 
+// SQLite truncates integer division. Subtract the divisor-signed remainder
+// before dividing, leaving the flow validator to check every intermediate.
+fn floor_term(term: &Node) -> Option<Node> {
+    let left = term.node("left")?;
+    let right = term.node("right")?;
+    if term.str("type")? != "integer"
+        || [left, right]
+            .iter()
+            .any(|v| !matches!(v.kind.as_str(), "Name" | "Number"))
+    {
+        return None;
+    }
+    let rem = term.clone().with("operator", "remainder");
+    let sum = term
+        .clone()
+        .with("operator", "add")
+        .with("left", rem.clone());
+    let diff = term
+        .clone()
+        .with("operator", "subtract")
+        .with("right", rem.with("left", sum));
+    Some(term.clone().with("operator", "divide").with("left", diff))
+}
+
+fn text_body(function: &Node) -> Option<Vec<Node>> {
+    let mut valid = true;
+    let body = rewrite(function.clone(), |part| {
+        let key = part
+            .str("name")
+            .or_else(|| part.str("variable"))
+            .unwrap_or_default();
+        if matches!(part.kind.as_str(), "LoopControl" | "Call")
+            || key == "utcall"
+            || key
+                .strip_prefix("utarg")
+                .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        {
+            valid = false;
+        }
+        if part.is("Binary") && part.str("operator") == Some("floorDivide") {
+            if let Some(result) = floor_term(&part) {
+                return result;
+            }
+            valid = false;
+        }
+        part
+    });
+    if !valid {
+        return None;
+    }
+    let mut items = body.node("body")?.node_list("statements");
+    let ret = items.pop()?;
+    items.push(
+        Node::new("Print")
+            .with("newline", true)
+            .with("value", ret.node("value")?.clone()),
+    );
+    Some(items)
+}
+
+// Transpose closed literal calls into argument vectors and execute the
+// original body once per row with fresh copies of the parameters.
+fn text_calls(function: &Node, main: &Node) -> Option<Vec<Node>> {
+    let params = function.nodes("parameters");
+    if !(1..=16).contains(&params.len()) {
+        return None;
+    }
+    let mut rows = Vec::new();
+    for item in main.nodes("statements") {
+        if matches!(item.kind.as_str(), "Comment" | "Blank") {
+            continue;
+        }
+        let call = item.node("value")?;
+        let args = call.nodes("arguments");
+        if rows.len() >= 64
+            || !item.is("Print")
+            || !item.flag("newline")?
+            || !call.is("Call")
+            || call.str("callee")? != function.str("name")?
+            || args.len() != params.len()
+            || args
+                .iter()
+                .any(|v| !v.is("Number") || v.str("type") != Some("integer"))
+        {
+            return None;
+        }
+        rows.push(args);
+    }
+    if rows.is_empty() {
+        return None;
+    }
+    let mut vectors = Vec::new();
+    let mut body = Vec::new();
+    for (i, param) in params.iter().enumerate() {
+        let key = format!("utarg{i}");
+        let elements = rows.iter().map(|row| row[i].clone()).collect::<Vec<Node>>();
+        vectors.push(
+            Node::new("Declaration")
+                .with("name", key.as_str())
+                .with("type", "array")
+                .with("mutable", false)
+                .with(
+                    "value",
+                    Node::new("ArrayLiteral").with("elements", elements),
+                ),
+        );
+        body.push(declare(
+            param.str("name")?,
+            Node::new("Index")
+                .with("array", name(&key))
+                .with("index", name("utcall")),
+        ));
+    }
+    body.extend(text_body(function)?);
+    vectors.push(
+        Node::new("CountingLoop")
+            .with("variable", "utcall")
+            .with("start", number(0.0))
+            .with("end", number(rows.len() as f64))
+            .with("body", block(body)),
+    );
+    Some(vectors)
+}
+
 pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     let functions = program.nodes("functions");
     let main = program.node("main")?;
@@ -465,6 +589,11 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     }
     for function in &functions {
         integer_function(function, functions.len() == 1)?;
+    }
+    if let [single] = functions.as_slice()
+        && single.str("returnType") == Some("text")
+    {
+        return text_calls(single, main);
     }
     // Prefer a compact recurrence for closed calls when available.
     if super::sqlite_recurrence::plans(program).is_some() {

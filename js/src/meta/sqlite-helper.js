@@ -290,7 +290,8 @@ function integerFunction(fn, fields, single) {
   return (
     fn.kind === 'Function' &&
     Object.keys(fn).every((key) => fields.has(key)) &&
-    (fn.returnType === 'integer' || (single && fn.returnType === 'boolean')) &&
+    (fn.returnType === 'integer' ||
+      (single && ['boolean', 'text'].includes(fn.returnType))) &&
     fn.parameters?.every((p) => p.type === 'integer') &&
     fn.body?.statements?.at(-1)?.kind === 'Return'
   );
@@ -447,6 +448,100 @@ function compose(program) {
   return expand(program, { ...root, body });
 }
 
+// SQLite truncates integer division. Subtract the divisor-signed remainder
+// first, so the quotient is exact even for negative operands. The flow
+// validator checks every intermediate for overflow and zero divisors.
+function floorTerm(term) {
+  if (term.kind !== 'Binary' || term.operator !== 'floorDivide') {
+    return term;
+  }
+  const { left, right } = term;
+  if (
+    term.type !== 'integer' ||
+    ![left, right].every((v) => ['Number', 'Name'].includes(v.kind))
+  ) {
+    unsupported();
+  }
+  const rem = { ...term, operator: 'remainder' };
+  const sum = { ...term, operator: 'add', left: rem };
+  const diff = { ...term, operator: 'subtract', right: { ...rem, left: sum } };
+  return { ...term, operator: 'divide', left: diff };
+}
+
+function argumentsOf(item, fn) {
+  const call = item.value;
+  if (
+    item.kind !== 'Print' ||
+    !item.newline ||
+    call?.kind !== 'Call' ||
+    call.callee !== fn.name ||
+    call.arguments.length !== fn.parameters.length ||
+    !call.arguments.every((v) => v.kind === 'Number' && v.type === 'integer')
+  ) {
+    unsupported();
+  }
+  return call.arguments;
+}
+
+// Transpose closed literal calls into argument vectors. Each iteration
+// initializes fresh parameters and executes the original body exactly once.
+function textCalls(program, fn) {
+  const calls = program.main.statements.filter(
+    (s) => !['Blank', 'Comment'].includes(s.kind)
+  );
+  if (
+    !calls.length ||
+    calls.length > 64 ||
+    !fn.parameters.length ||
+    fn.parameters.length > 16
+  ) {
+    unsupported();
+  }
+  const rows = calls.map((s) => argumentsOf(s, fn));
+  const cursor = 'utcall';
+  const vectors = [];
+  const body = fn.parameters.map((p, i) => {
+    const key = `utarg${i}`;
+    vectors.push(
+      node('Declaration', {
+        name: key,
+        type: 'array',
+        mutable: false,
+        value: node('ArrayLiteral', { elements: rows.map((row) => row[i]) }),
+      })
+    );
+    return declare(
+      p.name,
+      node('Index', { array: name(key), index: name(cursor) })
+    );
+  });
+  walk(fn, (v) => {
+    if (
+      ['LoopControl', 'Call'].includes(v.kind) ||
+      /^(?:utcall|utarg[0-9]+)$/u.test(v.name ?? v.variable)
+    ) {
+      unsupported();
+    }
+  });
+  const items = rewrite(fn.body.statements, floorTerm);
+  const last = items.pop();
+  if (!last.value) {
+    unsupported();
+  }
+  body.push(...items, node('Print', { newline: true, value: last.value }));
+  const loop = node('CountingLoop', {
+    variable: cursor,
+    start: number(0),
+    end: number(rows.length),
+    body: block(body),
+  });
+  return {
+    ...program,
+    functions: [],
+    main: { ...program.main, statements: [...vectors, loop] },
+  };
+}
+
 export function inlineIntegerHelper(program, functionFields) {
   const functions = program.functions;
   if (
@@ -464,6 +559,9 @@ export function inlineIntegerHelper(program, functionFields) {
       return compose(program);
     }
     const [fn] = functions;
+    if (fn.returnType === 'text') {
+      return textCalls(program, fn);
+    }
     let calls = 0;
     walk(program.main, (part) => {
       if (part.kind === 'Call' && part.callee === fn.name) {

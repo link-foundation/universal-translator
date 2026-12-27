@@ -1,0 +1,45 @@
+use universal_translator::{Mode, Options, Translator, check_equivalence};
+
+#[test]
+fn sqlite_preserves_ordered_text_results() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/1090.json"),
+        include_str!("../../examples/rosetta/13299.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = translator
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(checked.translation.contains("json_extract(v_utarg0,"));
+            assert!(checked.translation.contains("ORDER BY ut_tick"));
+        }
+    }
+}
+
+#[test]
+fn sqlite_preserves_signed_floor_division_and_rejects_zero_or_changed_arguments() {
+    let translator = Translator::new();
+    let source = "function show(a,b) { const n = Math.floor(a / b); return `value=${n}`; } console.log(show(-7,3)); console.log(show(7,-3));";
+    let check = |input: &str, translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (input, "javascript"),
+            (translation, "sql"),
+            Options::default(),
+        )
+    };
+    let result = check(source, None).unwrap();
+    assert!(result.equivalent);
+    assert!(result.translation.contains("v_a % v_b"));
+    let changed = result
+        .translation
+        .replace("json_array(-7, 7)", "json_array(-10, 7)");
+    assert!(!check(source, Some(&changed)).unwrap().equivalent);
+    assert!(check(&source.replace("7,-3", "7,0"), None).is_err());
+}

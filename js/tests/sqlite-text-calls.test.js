@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { it } from 'test-anywhere';
+import { checkEquivalence, createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+
+for (const id of [1090, 13299]) {
+  it(`preserves ordered text results in SQLite for Rosetta ${id}`, () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const rust = translator.translate(source, 'javascript', 'rust');
+    for (const [from, input] of [
+      ['javascript', source],
+      ['rust', rust],
+    ]) {
+      const checked = checkEquivalence(translator, {
+        source: input,
+        from,
+        to: 'sql',
+      });
+      assert.ok(checked.equivalent);
+      assert.match(checked.translation, /json_extract\(v_utarg0,/u);
+      assert.match(checked.translation, /ORDER BY ut_tick/u);
+    }
+  });
+}
+
+it('preserves signed floor division and rejects a zero divisor or a changed argument', () => {
+  const source =
+    'function show(a,b) { const n = Math.floor(a / b); return `value=${n}`; } console.log(show(-7,3)); console.log(show(7,-3));';
+  const check = (input, translation) =>
+    checkEquivalence(translator, {
+      source: input,
+      from: 'javascript',
+      to: 'sql',
+      translation,
+    });
+  const result = check(source);
+  assert.ok(result.equivalent);
+  assert.match(result.translation, /v_a % v_b/u);
+  const changed = result.translation.replace(
+    'json_array(-7, 7)',
+    'json_array(-10, 7)'
+  );
+  assert.equal(check(source, changed).equivalent, false);
+  assert.throws(() => check(source.replace('7,-3', '7,0')));
+});
