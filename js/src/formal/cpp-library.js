@@ -1,5 +1,6 @@
 import { lowerCppConstants } from './cpp-constants.js';
 import { lowerCppGlobals } from './cpp-globals.js';
+import { lowerCppOptionals } from './cpp-optionals.js';
 import { lowerCppScoped } from './cpp-scoped.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { node, text, rewrite } from '../meta/tree.js';
@@ -723,7 +724,7 @@ export function cppFileItems(program) {
 // comparing an independently read translation against its source.
 export function lowerCppProgram(program, to) {
   return lowerCppGlobals(
-    lowerCppScoped(lowerCppConstants(program, to), to),
+    lowerCppScoped(lowerCppOptionals(lowerCppConstants(program, to), to), to),
     to
   );
 }

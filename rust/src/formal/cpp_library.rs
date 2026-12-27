@@ -265,5 +265,6 @@ pub(crate) fn cpp_file_items(program: &Node) -> Vec<&Node> {
 
 pub(crate) fn lower_cpp_program(program: Node, to: &str) -> Node {
     let program = super::cpp_constants::lower(program, to);
+    let program = super::cpp_optionals::lower(program, to);
     super::cpp_globals::lower_globals(super::cpp_scoped::lower_scoped(program, to), to)
 }
