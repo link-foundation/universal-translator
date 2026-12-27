@@ -57,13 +57,16 @@ case "${1:-}" in
     ;;
   regex)
     bun experiments/issue-89/regex-profiles.mjs
-    if ! command -v elixir >/dev/null; then
+    if ! command -v elixir >/dev/null || ! command -v agda >/dev/null ||
+      ! command -v ghc >/dev/null || ! command -v crystal >/dev/null ||
+      [[ ! -d ${AGDA_STDLIB:-/usr/share/agda-stdlib} ]]; then
       sudo apt-get update
-      sudo apt-get install --no-install-recommends -y elixir
+      sudo apt-get install --no-install-recommends -y elixir agda-bin agda-stdlib ghc crystal
     fi
     bun experiments/issue-89/regex-elixir.mjs
     bun experiments/issue-89/elixir-runtime.mjs
     bun experiments/issue-89/elixir-recipes.mjs --native
+    bun experiments/issue-89/regex-compiled.mjs
     ;;
   sqlite)
     cli=target/debug/universal-translator

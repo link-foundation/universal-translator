@@ -338,7 +338,7 @@ jobs:
       - name: Check source regions through every registered profile
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: bun experiments/issue-89/regions.mjs
-      - name: Check regex predicates in every profile and execute native Elixir examples
+      - name: Check regex predicates in every profile and run Elixir, Agda and Crystal examples
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: bash scripts/check-native-examples.sh regex
       - name: Check active parity requirements and their archive

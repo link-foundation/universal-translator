@@ -17,3 +17,15 @@ export const translate = translator
   ? (input, from, to) =>
       translator.translate(input, from, to, { allOrNothing: true })
   : rustEngine(process.env.UT_RUST).translate;
+
+export const source = `${validator}
+${inputs
+  .map(
+    (value) => `if (valid(${JSON.stringify(value)})) {
+  console.log(1);
+} else {
+  console.log(0);
+}`
+  )
+  .join('\n')}`;
+export const stdout = expected.map((value) => `${Number(value)}\n`).join('');

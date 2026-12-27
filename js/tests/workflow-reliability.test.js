@@ -763,6 +763,7 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'bun experiments/issue-89/regex-elixir.mjs',
     'bun experiments/issue-89/elixir-runtime.mjs',
     'bun experiments/issue-89/elixir-recipes.mjs --native',
+    'bun experiments/issue-89/regex-compiled.mjs',
     'sqlite)',
     'bun scripts/check-rosetta.mjs probe-text 1541 sql',
   ]);

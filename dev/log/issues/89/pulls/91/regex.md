@@ -55,7 +55,7 @@ original bounds before restoring a predicate.
 | Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` checks the standalone literal, the typed validator and four more ways to bind or inline the expression. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
 | Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on ten inputs in Python and SQLite, including a NUL and repetitions with upper bounds. It also checks mutable bindings across branches, shadowed names, helper collisions and a modified SQL predicate. |
 | Every registered profile | `bun experiments/issue-89/regex-profiles.mjs` translates both forms to every profile and executes the JavaScript readback against all five values. Use `UT_RUST=target/debug/universal-translator` to run the Rust CLI path. |
-| Native execution | `bun experiments/issue-89/regex-native.mjs --target-group=other` and the groups `scala-kotlin` and `groovy-dotnet` check all 40 executable targets. SQLite and Elixir have additional runtime checks. |
+| Native execution | `bun experiments/issue-89/regex-native.mjs --target-group=other` and the groups `scala-kotlin` and `groovy-dotnet` check all 40 executable targets. SQLite and Elixir have additional runtime checks. Run `bun experiments/issue-89/regex-compiled.mjs` with Agda, its standard library, GHC and Crystal to compile and run the same validator in both languages. |
 
 The first standalone pass succeeded for 138 of 139 profiles. The translator
 trace showed that Agda's reserved word `pattern` acquired a trailing
