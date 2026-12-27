@@ -64,6 +64,7 @@ import {
   isCppTemplateDeclaration,
   readCppDirectInitializer,
   readCppInitializerList,
+  readCppStringCopy,
   readCppStringInitializer,
   recordCppBinding,
   withCppValueScope,
@@ -790,7 +791,7 @@ class BaseParser extends FunctionParser {
       value =
         isCppTemplateDeclaration(this.syntax, words) && this.is('{')
           ? readCppInitializerList(this)
-          : this.expression();
+          : (readCppStringCopy(this, words) ?? this.expression());
     }
     this.endStatement();
     return node('Declaration', {

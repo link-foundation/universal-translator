@@ -351,6 +351,29 @@ export function readCppStringInitializer(parser) {
       arguments: parser.elementList(')'),
     });
   }
+  const value = readPointerLiteral(parser);
+  parser.skipLineEnds();
+  parser.expect(')');
+  return value;
+}
+
+// A plain literal also selects the character-pointer overload in a copy
+// initializer. An expression starting with the literal may select another.
+export function readCppStringCopy(parser, words) {
+  if (
+    parser.syntax.id === 'cpp' &&
+    ['std :: string', 'string', 'const std :: string', 'const string'].includes(
+      words.join(' ')
+    ) &&
+    parser.peek().quote === '"' &&
+    parser.is(';', afterCppLineEnds(parser, 0))
+  ) {
+    return readPointerLiteral(parser);
+  }
+}
+
+function readPointerLiteral(parser) {
+  const literal = parser.peek();
   if (!cppStringCharacters.test(literal.value)) {
     throw new SyntaxError(
       'Unsupported C++ string initializer escape',
@@ -360,8 +383,6 @@ export function readCppStringInitializer(parser) {
   const value = parser.expression();
   // The selected constructor takes a null-terminated character pointer.
   value.value = value.value.split('\0', 1)[0];
-  parser.skipLineEnds();
-  parser.expect(')');
   return value;
 }
 

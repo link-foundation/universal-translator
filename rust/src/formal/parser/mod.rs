@@ -1175,7 +1175,7 @@ impl Parser {
             Some(if cpp_template && self.is("{") {
                 self.read_cpp_initializer_list(false)?
             } else {
-                self.expression()?
+                self.copy_initializer(&spelling)?
             })
         } else if self.syntax.id == "cpp" && matches!(spelling.as_str(), "std :: string" | "string")
         {
