@@ -250,6 +250,16 @@ fn identifier_parts(reference: &Node) -> Vec<String> {
     }
 }
 
+fn known_qualifier(parts: &[String], qualifiers: &[Vec<String>]) -> bool {
+    qualifiers.iter().any(|candidate| {
+        candidate.len() == parts.len()
+            && candidate
+                .iter()
+                .zip(parts)
+                .all(|(part, other)| part.eq_ignore_ascii_case(other))
+    })
+}
+
 fn bind_columns(
     expression: Node,
     variable: &str,
@@ -271,15 +281,7 @@ fn bind_columns(
         }
         let mut parts = identifier_parts(&current);
         let field = parts.pop().unwrap_or_default();
-        if !parts.is_empty()
-            && !qualifiers.iter().any(|candidate| {
-                candidate.len() == parts.len()
-                    && candidate
-                        .iter()
-                        .zip(&parts)
-                        .all(|(part, other)| part.eq_ignore_ascii_case(other))
-            })
-        {
+        if !parts.is_empty() && !known_qualifier(&parts, qualifiers) {
             invalid.get_or_insert_with(|| parts.join("."));
         }
         Node::new("Index")
@@ -569,6 +571,14 @@ impl ParserDialect for Sql {
         }
         let line = p.current().line;
         p.expect("select")?;
+        // A qualified star selects the whole row. A quoted "*" is a column.
+        let wildcard = if p.kind(0) == TokenType::Name && p.is_at(".", 1) && p.is_at("*", 2) {
+            let qualifier = p.expect_name()?;
+            p.expect(".")?;
+            Some(qualifier)
+        } else {
+            None
+        };
         let projection = if p.accept("*") {
             None
         } else {
@@ -631,6 +641,14 @@ impl ParserDialect for Sql {
             },
             |alias| vec![vec![alias.clone()]],
         );
+        if let Some(qualifier) = wildcard
+            && !known_qualifier(std::slice::from_ref(&qualifier), &qualifiers)
+        {
+            return Err(GrammarError::syntax(
+                format!("Unknown SQL column qualifier {qualifier}"),
+                line,
+            ));
+        }
         if source.fields.contains_key("parts") {
             source.kind = "SqlRelation".into();
             source.remove("name");

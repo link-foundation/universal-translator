@@ -82,3 +82,35 @@ print(json.dumps(${expression}))`,
     [4, 4],
   ]);
 });
+
+it('binds qualified SQL stars to the visible range before a LINQ continuation', () => {
+  const sql = 'SELECT P.* FROM people AS p WHERE p.age IS NOT NULL;';
+  const meta = translator.toMeta(sql, 'sql');
+  assert.ok(
+    sameMeaning(meta, translator.toMeta(sql.replace('P.*', '*'), 'sql'))
+  );
+  const linq = translator.fromMeta(meta, 'csharp');
+  const selection = continuation(
+    linq.replace(').ToArray()', ' into p select p["age"]).ToArray()')
+  );
+  assert.equal(
+    selection.main.statements[0].expression.source.projection.name,
+    'p'
+  );
+
+  const read = (source) =>
+    translator.toMeta(source, 'sql').main.statements[0].expression;
+  assert.equal(
+    read('SELECT "Staff.Today".* FROM people AS "staff.today";').projection
+      .kind,
+    'Name'
+  );
+  assert.equal(
+    read('SELECT p."*" FROM people AS p;').projection.index.value,
+    '*'
+  );
+  assert.throws(
+    () => read('SELECT people.* FROM people AS p;'),
+    /Unknown SQL column qualifier people/u
+  );
+});

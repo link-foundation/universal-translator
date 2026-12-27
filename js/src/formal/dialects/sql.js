@@ -203,6 +203,23 @@ const table = (value) => value.split('.').map(identifier).join('.');
 
 const identifierParts = (reference) => reference.parts ?? [reference.name];
 
+function checkQualifier(parts, qualifiers, line) {
+  const qualifier = parts.map(asciiLowercase);
+  if (
+    qualifier.length &&
+    !qualifiers.some(
+      (candidate) =>
+        candidate.length === qualifier.length &&
+        candidate.every((part, index) => part === qualifier[index])
+    )
+  ) {
+    throw new SyntaxError(
+      `Unknown SQL column qualifier ${parts.join('.')}`,
+      line
+    );
+  }
+}
+
 function bindColumns(expression, variable, qualifiers, line) {
   return rewrite(expression, (current) => {
     if (current.kind === 'SqlCast') {
@@ -212,20 +229,7 @@ function bindColumns(expression, variable, qualifiers, line) {
       return current;
     }
     const parts = identifierParts(current);
-    const qualifier = parts.slice(0, -1).map(asciiLowercase);
-    if (
-      qualifier.length &&
-      !qualifiers.some(
-        (candidate) =>
-          candidate.length === qualifier.length &&
-          candidate.every((part, index) => part === qualifier[index])
-      )
-    ) {
-      throw new SyntaxError(
-        `Unknown SQL column qualifier ${parts.slice(0, -1).join('.')}`,
-        line
-      );
-    }
+    checkQualifier(parts.slice(0, -1), qualifiers, line);
     return node('Index', { array: name(variable), index: text(parts.at(-1)) });
   });
 }
@@ -673,6 +677,12 @@ const parser = (Base) =>
         );
       }
       const { line } = this.expect('select');
+      // A qualified star selects the whole row. A quoted "*" is a column.
+      let wildcard;
+      if (this.peek().type === 'name' && this.is('.', 1) && this.is('*', 2)) {
+        wildcard = this.expectName();
+        this.expect('.');
+      }
       const projection = this.accept('*') ? undefined : this.projectionList();
       if (projection && !this.is('from')) {
         const output = scriptOutput(this, projection, line);
@@ -680,7 +690,7 @@ const parser = (Base) =>
         this.endStatement();
         return output;
       }
-      const expression = this.selection(projection, line);
+      const expression = this.selection(projection, line, wildcard);
       this.endStatement();
       return node('Evaluate', { expression });
     }
@@ -701,7 +711,7 @@ const parser = (Base) =>
       return node('Statements', { statements: [] });
     }
 
-    selection(projection, line) {
+    selection(projection, line, wildcard) {
       this.expect('from');
       const relation = super.postfix();
       if (relation.kind !== 'Name') {
@@ -716,6 +726,9 @@ const parser = (Base) =>
         alias === undefined
           ? [folded, [folded.at(-1)]]
           : [[asciiLowercase(alias)]];
+      if (wildcard !== undefined) {
+        checkQualifier([wildcard], qualifiers, line);
+      }
       const bind = (expression) =>
         bindColumns(expression, variable, qualifiers, line);
       const source = relation.parts

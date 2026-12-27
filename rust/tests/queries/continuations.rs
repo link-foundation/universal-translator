@@ -68,6 +68,14 @@ fn range_reuse_respects_eager_sources_and_surrounding_declarations() {
     );
 }
 
+fn inner_query(meta: &Node) -> &Node {
+    meta.node("main").unwrap().nodes("statements")[0]
+        .node("expression")
+        .unwrap()
+        .node("source")
+        .unwrap()
+}
+
 #[test]
 fn sql_truth_and_nullable_projection_survive_continuation() {
     let t = Translator::new();
@@ -82,11 +90,46 @@ fn sql_truth_and_nullable_projection_survive_continuation() {
             " into n select new object[] {n, n}).ToArray()",
         ),
     );
-    let inner = meta.node("main").unwrap().nodes("statements")[0]
-        .node("expression")
-        .unwrap()
-        .node("source")
-        .unwrap();
+    let inner = inner_query(&meta);
     assert!(inner.node("condition").unwrap().is("SqlTruth"));
     assert!(inner.node("projection").unwrap().is("SqlBinary"));
+}
+
+#[test]
+fn qualified_sql_stars_bind_to_the_visible_range_before_continuation() {
+    let t = Translator::new();
+    let sql = "SELECT P.* FROM people AS p WHERE p.age IS NOT NULL;";
+    let meta = t.to_meta(sql, "sql").unwrap();
+    assert!(same_meaning(
+        &meta,
+        &t.to_meta(&sql.replace("P.*", "*"), "sql").unwrap()
+    ));
+    let linq = t
+        .from_meta(&meta, "csharp", None, Mode::ContextDependent)
+        .unwrap();
+    let selection = continuation(
+        &t,
+        &linq.replace(").ToArray()", r#" into p select p["age"]).ToArray()"#),
+    );
+    let inner = inner_query(&selection);
+    assert!(inner.node("projection").unwrap().is_name("p"));
+
+    let projection = |source| {
+        super::expression(source, "sql")
+            .node("projection")
+            .unwrap()
+            .clone()
+    };
+    assert!(projection(r#"SELECT "Staff.Today".* FROM people AS "staff.today";"#).is("Name"));
+    assert_eq!(
+        projection(r#"SELECT p."*" FROM people AS p;"#)
+            .node("index")
+            .unwrap()
+            .str("value"),
+        Some("*")
+    );
+    assert!(
+        t.to_meta("SELECT people.* FROM people AS p;", "sql")
+            .is_err()
+    );
 }
