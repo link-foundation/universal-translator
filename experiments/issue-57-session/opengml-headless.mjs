@@ -20,6 +20,17 @@ const expression = `var report = function(sample) {
 report("test");
 `;
 assert.equal(observeProgram(expression, 'gml', fixture).stdout, 'test\n');
+const ordering = `function check_names() {
+    if ("a" < "é" && "é" <= "é" && "é" > "a" && "z" >= "a") return;
+    show_error("unexpected order", true);
+}
+check_names();
+show_debug_message("ordered");`;
+assert.equal(observeProgram(ordering, 'gml', fixture).stdout, 'ordered\n');
+assert.throws(
+  () => observeProgram('show_error("missing key", true);', 'gml', fixture),
+  /fatal error[\s\S]*missing key/u
+);
 assert.throws(
   () =>
     observeProgram(
