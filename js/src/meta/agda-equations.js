@@ -273,7 +273,7 @@ function block(b) {
   return b.statements.reduceRight((tail, s) => {
     if (s.kind === 'Comment') {
       // Group the remaining action so a comment also has a home before done.
-      const text = s.text.replaceAll(/[\r\n]/gu, ' ');
+      const text = commentText(s.text);
       return `(\n    -- ${text}\n    ${tail})`;
     }
     if (s.kind === 'Blank') {
@@ -285,9 +285,15 @@ function block(b) {
     return app('next', statement(s), tail);
   }, 'done');
 }
+// A continuation stays inside its equation or declaration. Each new
+// statement already has its own parentheses, even for adjacent comments.
+function commentText(text) {
+  return text.replaceAll(/\r(?!\n)|\n/gu, '\n    -- ');
+}
+
 function comments(owner, indent) {
   return (owner.comments ?? []).map(
-    (text) => `${indent}-- ${text.replaceAll(/[\r\n]/gu, ' ')}`
+    (text) => `${indent}-- ${commentText(text)}`
   );
 }
 function equation(f) {
@@ -405,7 +411,7 @@ function definitions(program) {
 
 // Consume one token at the cursor. An unfinished string ends the parse.
 function* applicationTokens(source) {
-  const unquoted = /-- [^\r\n]*|\s+|[()]|[^\s()"]+/uy;
+  const unquoted = /-- [^\r\n]*(?:\r?\n {4}-- [^\r\n]*)*|\s+|[()]|[^\s()"]+/uy;
   let cursor = 0;
   while (cursor < source.length) {
     if (source[cursor] !== '"') {

@@ -6,15 +6,31 @@ use super::{
         BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, FILESYSTEM, GROWTH,
         IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX, RANDOM,
     },
-    block, number, text,
+    block, number, text, walk,
 };
 use crate::source_origins::{SourceLocator, SourceOrigin};
 use regex::Regex;
 use std::sync::Arc;
 use std::sync::LazyLock;
 static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"^(?:-- [^\r\n]*|"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+)"#).unwrap()
+    Regex::new(
+        r#"^(?:-- [^\r\n]*(?:\r?\n    -- [^\r\n]*)*|"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+)"#,
+    )
+    .unwrap()
 });
+fn comment(text: &str, origin: Option<Arc<SourceOrigin>>) -> Option<Node> {
+    if text
+        .split('\n')
+        .skip(1)
+        .any(|line| !line.starts_with("    -- "))
+    {
+        return None;
+    }
+    let mut item = Node::new("Comment").with("text", text.replace("\n    -- ", "\n"));
+    item.origin = origin;
+    Some(item)
+}
+
 struct Term<'a> {
     head: &'a str,
     args: Vec<Term<'a>>,
@@ -327,9 +343,7 @@ impl<'a> Term<'a> {
             match (term.head, term.args.as_slice()) {
                 ("done", []) => return Some(block(items)),
                 (head, [tail]) if head.starts_with("-- ") => {
-                    let mut comment = Node::new("Comment").with("text", head.strip_prefix("-- ")?);
-                    comment.origin = term.origin.clone();
-                    items.push(comment);
+                    items.push(comment(head.strip_prefix("-- ")?, term.origin.clone())?);
                     term = tail;
                 }
                 ("local", [ty, value, body]) => {
@@ -524,9 +538,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         .peekable();
     let mut items = Vec::new();
     while let Some((offset, line)) = lines.next_if(|(_, line)| line.starts_with("-- ")) {
-        let mut comment = Node::new("Comment").with("text", &line[3..]);
-        comment.origin = Some(locator.range(offset, offset + line.chars().count()));
-        items.push(comment);
+        let origin = locator.range(offset, offset + line.chars().count());
+        items.push(comment(&line[3..], Some(origin))?);
     }
     if !items.is_empty() {
         if !lines.next()?.1.is_empty() {
@@ -548,9 +561,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
                 if lines.peek()?.1.is_empty() {
                     return None;
                 }
-                let mut comment = Node::new("Comment").with("text", text);
-                comment.origin = Some(locator.range(offset + 2, offset + line.chars().count()));
-                items.push(comment);
+                let origin = locator.range(offset + 2, offset + line.chars().count());
+                items.push(comment(text, Some(origin))?);
                 continue;
             }
             let (start, definition) = lines.next()?;
@@ -579,6 +591,20 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     {
         return None;
     }
+    // One logical comment owns the full range. Register the physical
+    // lines separately for the CST's single-line comment tokens.
+    let mut comment_lines = Vec::new();
+    walk(&tree, |item| {
+        if item.is("Comment")
+            && let Some(origin) = &item.origin
+            && origin.lines.len() > 1
+        {
+            for &line in &origin.lines {
+                comment_lines.push(locator.at_line(Node::new("Comment"), line));
+            }
+        }
+    });
+    let tree = tree.with("commentLines", comment_lines);
     Some(
         crate::source_syntax::source_tree(source, "agda", &tree)
             .with("items", tree.node_list("items")),

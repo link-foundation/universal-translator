@@ -469,3 +469,50 @@ console.log(second(first(2)));`;
     expect(translator.fromMeta(program, 'agda')).toBe(written);
   }
 });
+
+it('keeps multiline Agda notes grouped while tokenizing their physical lines', () => {
+  const source = `/* α
+ π */
+
+/* 中文
+ 😃 */
+function plus(a) {
+/* 日本\r\n\n  🌸 */
+// next
+return a + 1;
+}
+console.log(plus(5));`;
+  const written = translator.translate(source, 'javascript', 'agda');
+  const program = translator.toMeta(written, 'agda');
+  const fn = program.functions[0];
+  const [note, next] = fn.body.statements;
+  expect(program.comments).toEqual(['α\n π']);
+  expect(fn.comments).toEqual(['中文\n 😃']);
+  expect(note.text).toBe('日本\r\n\n  🌸');
+  expect(next.text).toBe('next');
+  const { syntax } = program.layout;
+  expect(reconstructConcrete(syntax)).toBe(written);
+  const tokens = syntax.children.filter((child) => child.type === 'comment');
+  expect(tokens.map((child) => child.text)).toEqual([
+    '-- α',
+    '--  π',
+    '-- 中文',
+    '--  😃',
+    '-- 日本',
+    '-- ',
+    '--   🌸',
+    '-- next',
+  ]);
+  for (const [owner, first, last] of [
+    [program, 0, 1],
+    [fn, 2, 3],
+    [fn.body, 4, 6],
+  ]) {
+    const ref = owner.layout.references[0];
+    expect([ref.start, ref.end]).toEqual([
+      tokens[first].start,
+      tokens[last].end,
+    ]);
+  }
+  expect(translator.fromMeta(program, 'agda')).toBe(written);
+});

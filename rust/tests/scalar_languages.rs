@@ -944,3 +944,64 @@ console.log(second(first(2)));"#;
         );
     }
 }
+
+#[test]
+fn multiline_agda_notes_group_physical_comment_lines() {
+    let source = "/* α
+ π */
+
+/* 中文
+ 😃 */
+function plus(a) {
+/* 日本\r\n\n  🌸 */
+// next
+return a + 1;
+}
+console.log(plus(5));";
+    let t = Translator::new();
+    let written = t
+        .translate(source, "javascript", "agda", Mode::default())
+        .unwrap();
+    let program = t.to_meta(&written, "agda").unwrap();
+    let function = program.nodes("functions")[0];
+    let body = function.node("body").unwrap();
+    let statements = body.nodes("statements");
+    assert_eq!(program.texts("comments"), ["α\n π"]);
+    assert_eq!(function.texts("comments"), ["中文\n 😃"]);
+    assert_eq!(statements[0].str("text"), Some("日本\r\n\n  🌸"));
+    assert_eq!(statements[1].str("text"), Some("next"));
+    let syntax = program.concrete().unwrap();
+    assert_eq!(reconstruct_concrete(syntax).unwrap(), written);
+    let tokens: Vec<_> = syntax
+        .nodes("children")
+        .into_iter()
+        .filter(|child| child.str("type") == Some("comment"))
+        .collect();
+    assert_eq!(
+        tokens
+            .iter()
+            .map(|child| child.str("text").unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "-- α",
+            "--  π",
+            "-- 中文",
+            "--  😃",
+            "-- 日本",
+            "-- ",
+            "--   🌸",
+            "-- next"
+        ]
+    );
+    for (owner, first, last) in [(&program, 0, 1), (function, 2, 3), (body, 4, 6)] {
+        let layout = owner.layout();
+        let reference = layout.nodes("references")[0];
+        assert_eq!(reference.number("start"), tokens[first].number("start"));
+        assert_eq!(reference.number("end"), tokens[last].number("end"));
+    }
+    assert_eq!(
+        t.from_meta(&program, "agda", None, Mode::default())
+            .unwrap(),
+        written
+    );
+}

@@ -343,7 +343,7 @@ fn block(b: &Node) -> Option<String> {
             "Blank" => continue,
             "Comment" => {
                 // Parentheses locate the comment on the following action, even done.
-                let text = s.str("text")?.replace(['\r', '\n'], " ");
+                let text = comment_text(s.str("text")?);
                 format!("(\n    -- {text}\n    {tail})")
             }
             "Declaration" => local(s, &expr(s.node("value")?)?, &tail)?,
@@ -352,11 +352,26 @@ fn block(b: &Node) -> Option<String> {
     }
     Some(tail)
 }
+// A four-space continuation belongs to the same equation or declaration.
+// Adjacent action comments each have their own parentheses.
+fn comment_text(text: &str) -> String {
+    let mut result = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\n' || (c == '\r' && chars.peek() != Some(&'\n')) {
+            result.push_str("\n    -- ");
+        } else {
+            result.push(c);
+        }
+    }
+    result
+}
+
 fn comments(body: &mut String, owner: &Node, indent: &str) {
     for comment in owner.texts("comments") {
         body.push_str(indent);
         body.push_str("-- ");
-        body.push_str(&comment.replace(['\r', '\n'], " "));
+        body.push_str(&comment_text(&comment));
         body.push('\n');
     }
 }

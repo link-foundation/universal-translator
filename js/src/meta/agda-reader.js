@@ -1,6 +1,6 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { readSelection } from './agda-selection.js';
-import { node, block } from './tree.js';
+import { node, block, walk } from './tree.js';
 import {
   application,
   numeric,
@@ -21,6 +21,7 @@ import {
 import {
   inheritOrigin,
   sourceLocator,
+  sourceOrigin,
   withOrigin,
 } from '../translation/source-origins.js';
 import { sourceTree } from '../translation/source-syntax.js';
@@ -344,14 +345,17 @@ function statement(term) {
       throw new Error('Unexpected Agda statement');
   }
 }
+function comment(text) {
+  expect(!/\n(?! {4}-- )/u.test(text));
+  return node('Comment', { text: text.replaceAll('\n    -- ', '\n') });
+}
+
 function body(term) {
   const statements = [];
   while (term !== 'done') {
     if (term[0].startsWith('-- ')) {
       arity(term, 1);
-      statements.push(
-        inheritOrigin(node('Comment', { text: term[0].slice(3) }), term)
-      );
+      statements.push(inheritOrigin(comment(term[0].slice(3)), term));
       term = term[1];
     } else if (term[0] === 'local') {
       arity(term, 3);
@@ -466,7 +470,20 @@ export function readAgda(source, target) {
   );
   const needed = runtimeFeatures(items);
   expect(Object.keys(flags).every((key) => flags[key] === needed[key]));
-  return { ...sourceTree(source, target, { items }), items };
+  // The AST keeps one comment and its full range. Give the line-oriented
+  // CST a lexical view for each physical comment in that range.
+  const commentLines = [];
+  walk(items, (item) => {
+    const origin = sourceOrigin(item);
+    if (item.kind === 'Comment' && origin?.lines.length > 1) {
+      for (const line of origin.lines) {
+        commentLines.push(
+          withOrigin(node('Comment'), { source, lines: [line] })
+        );
+      }
+    }
+  });
+  return { ...sourceTree(source, target, { items, commentLines }), items };
 }
 
 function readEquations(bodyText, offset, locate, cli) {
@@ -482,7 +499,7 @@ function readEquations(bodyText, offset, locate, cli) {
     const line = take();
     declarations.push(
       withOrigin(
-        node('Comment', { text: line.slice(3) }),
+        comment(line.slice(3)),
         locate(position, position + line.length)
       )
     );
@@ -499,7 +516,7 @@ function readEquations(bodyText, offset, locate, cli) {
       if (signature.startsWith('  -- ')) {
         declarations.push(
           withOrigin(
-            node('Comment', { text: signature.slice(5) }),
+            comment(signature.slice(5)),
             locate(position + 2, position + signature.length)
           )
         );
