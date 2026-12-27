@@ -116,6 +116,29 @@ it('maps independent statements to their full expansion in every machine target'
   }
 });
 
+it('keeps nested array instructions with their literal when a stack slot is reused', () => {
+  const source = 'const a = [[11, 12], [21, 22]];\nconst b = [31, 32];\n';
+  const options = { layout: 'target' };
+  const machine = translator.translatePartial(
+    source,
+    'javascript',
+    'arm64',
+    options
+  );
+  expect(machine.complete).toBe(true);
+  const restored = translator.translatePartial(
+    machine.text,
+    'arm64',
+    'javascript',
+    options
+  );
+  expect(restored.complete).toBe(true);
+  expect(restored.text).toBe(source);
+  expect(restored.lineMap).toEqual(
+    machine.lineMap.map(([statement, instruction]) => [instruction, statement])
+  );
+});
+
 it('retains ownership through machine arrays, conditions, loops and interpolated calls', () => {
   const source = readFileSync(
     'examples/translation/machine-mapping.js',

@@ -163,6 +163,31 @@ function fallThrough(test, whenTarget, next) {
   return either(both(test, whenTarget), both(negate(test), next));
 }
 
+// Each literal owns a fresh combined origin while it is being built.
+// Append disjoint locations in source order without re-sorting the prefix.
+function extendLiteralOrigin(literal, origins) {
+  const previous = sourceOrigin(literal);
+  const next = combineOrigins(origins);
+  if (!next) {
+    return;
+  }
+  // Machine readers record line numbers alone. Use the full merge for
+  // origins with byte ranges or overlapping lines.
+  if (
+    previous &&
+    previous.source === next.source &&
+    !previous.spans &&
+    !next.spans &&
+    !previous.covered.length &&
+    !next.covered.length &&
+    previous.lines.at(-1) < next.lines[0]
+  ) {
+    previous.lines.push(...next.lines);
+  } else {
+    withOrigin(literal, combineOrigins([previous, ...origins]));
+  }
+}
+
 // The statements of one block while they are lifted: the symbolic stack,
 // the names declared so far and the parts of a print without its newline.
 class BlockLifting {
@@ -271,7 +296,7 @@ class BlockLifting {
     const top = this.stack.at(-1);
     const built = this.building.get(top);
     if (built && top.elements.length < built) {
-      withOrigin(top, combineOrigins([sourceOrigin(top), this.origin]));
+      extendLiteralOrigin(top, [this.origin]);
       this.stack.push({ kind: 'Building', literal: top });
       return;
     }
@@ -308,14 +333,7 @@ class BlockLifting {
         throw liftError('array literal elements out of order');
       }
       elements.push(value);
-      withOrigin(
-        array.literal,
-        combineOrigins([
-          sourceOrigin(array.literal),
-          sourceOrigin(index),
-          this.origin,
-        ])
-      );
+      extendLiteralOrigin(array.literal, [sourceOrigin(index), this.origin]);
       return;
     }
     if (array.kind !== 'Name') {

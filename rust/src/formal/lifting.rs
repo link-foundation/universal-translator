@@ -22,6 +22,7 @@ use machine_power::fold_powers;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
@@ -214,6 +215,39 @@ struct Found {
     end: usize,
 }
 
+/// Array instructions normally arrive in source order. Append disjoint
+/// locations directly instead of sorting every earlier element again.
+fn extend_literal_origin(literal: &mut Node, mut origins: Origins) {
+    let Some(next) = combine_origins(&origins) else {
+        return;
+    };
+    if let Some(previous) = literal.origin.as_mut().and_then(Arc::get_mut)
+        && previous.source == next.source
+        && previous
+            .lines
+            .last()
+            .zip(next.lines.first())
+            .is_none_or(|(a, b)| a < b)
+        && previous
+            .spans
+            .last()
+            .zip(next.spans.first())
+            .is_none_or(|(a, b)| a.1 < b.0)
+        && previous
+            .covered
+            .last()
+            .zip(next.covered.first())
+            .is_none_or(|(a, b)| a.1 < b.0)
+    {
+        previous.lines.extend_from_slice(&next.lines);
+        previous.spans.extend_from_slice(&next.spans);
+        previous.covered.extend_from_slice(&next.covered);
+    } else {
+        origins.extend(literal.origin.take());
+        literal.origin = combine_origins(&origins);
+    }
+}
+
 /// The statements of one block while they are lifted: the symbolic stack,
 /// the names declared so far and the parts of a print without its newline.
 struct BlockLifting {
@@ -347,9 +381,7 @@ impl BlockLifting {
         };
         let at = size - 1;
         if self.building.iter().any(|&(place, _)| place == at) && top.is("ArrayLiteral") {
-            let mut origins = current();
-            origins.extend(top.origin.clone());
-            self.stack[at].origin = combine_origins(&origins);
+            extend_literal_origin(&mut self.stack[at], current());
             self.stack.push(building(at));
             return Ok(());
         }
@@ -391,18 +423,18 @@ impl BlockLifting {
                 .get_mut(at)
                 .filter(|literal| literal.is("ArrayLiteral"))
                 .ok_or_else(|| lift_error("array literal elements out of order"))?;
-            let count = literal.nodes("elements").len();
+            let Some(Value::List(elements)) = literal.fields.get_mut("elements") else {
+                return Err(lift_error("array literal elements out of order"));
+            };
+            let count = elements.len();
             if !index.is_number(count as f64) {
                 return Err(lift_error("array literal elements out of order"));
             }
-            if let Some(Value::List(elements)) = literal.fields.get_mut("elements") {
-                elements.push(Value::Node(value));
-            }
+            elements.push(Value::Node(value));
             let mut origins = current();
-            origins.extend(literal.origin.clone());
             origins.extend(index.origin.clone());
             origins.extend(array.origin.clone());
-            literal.origin = combine_origins(&origins);
+            extend_literal_origin(literal, origins);
             // A full literal is no longer being built.
             self.building
                 .retain(|&(place, length)| place != at || count + 1 < length);

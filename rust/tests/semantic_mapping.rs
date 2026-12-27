@@ -122,6 +122,27 @@ fn independent_statements_map_to_their_full_expansion_in_every_machine_target() 
 }
 
 #[test]
+fn nested_array_instructions_stay_with_their_literal_when_a_stack_slot_is_reused() {
+    let source = "const a = [[11, 12], [21, 22]];\nconst b = [31, 32];\n";
+    let translator = Translator::new();
+    let machine = translator
+        .translate_partial(source, "javascript", "arm64", options(), false)
+        .unwrap();
+    assert!(machine.complete);
+    let expected = machine
+        .line_map
+        .iter()
+        .map(|&(statement, instruction)| (instruction, statement))
+        .collect::<Vec<_>>();
+    let restored = translator
+        .translate_partial(&machine.text, "arm64", "javascript", options(), false)
+        .unwrap();
+    assert!(restored.complete);
+    assert_eq!(restored.text, source);
+    assert_eq!(restored.line_map, expected);
+}
+
+#[test]
 fn machine_arrays_conditions_loops_and_interpolated_calls_keep_their_owners() {
     let source = include_str!("../../examples/translation/machine-mapping.js");
     let translator = Translator::new();
