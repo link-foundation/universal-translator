@@ -1,4 +1,233 @@
 modules:
+  'module:js/src/meta/tree.js'
+    kind module
+    files
+      javascript
+        js/src/meta/tree.js
+          sha256 68b4f2296647eb6aae082d7c14343b667186f29e7601eadd59aa44d23b65e6ca
+          reexports
+      rust
+        rust/src/meta/tree.rs
+          sha256 78ec1e886b2a86cf3073bf52e95dbc7391f74a03a749b4c5ea56de2e32e5b39c
+          reexports
+    api
+      add
+        implementations
+          javascript
+            js/src/meta/tree.js function add 158
+          rust
+            rust/src/meta/tree.rs function add 391
+      aslist
+        implementations
+          rust
+            rust/src/meta/tree.rs function as_list 170
+      asnode
+        implementations
+          rust
+            rust/src/meta/tree.rs function as_node 156
+      asstr
+        implementations
+          rust
+            rust/src/meta/tree.rs function as_str 163
+      binary
+        implementations
+          rust
+            rust/src/meta/tree.rs function binary 383
+      block
+        implementations
+          javascript
+            js/src/meta/tree.js function block 79
+          rust
+            rust/src/meta/tree.rs function block 292
+      canonicaldecimaldigits
+        implementations
+          rust
+            rust/src/meta/tree.rs function canonical_decimal_digits 318
+      decimalintegervalue
+        implementations
+          javascript
+            js/src/meta/tree.js function decimalIntegerValue 113
+          rust
+            rust/src/meta/tree.rs function decimal_integer_value 326
+      eq
+        implementations
+          rust
+            rust/src/meta/tree.rs trait-method eq 83
+      essence
+        implementations
+          javascript
+            js/src/meta/tree.js function essence 277
+          rust
+            rust/src/meta/tree.rs function essence 573
+      flag
+        implementations
+          rust
+            rust/src/meta/tree.rs function flag 242
+      formatnumber
+        implementations
+          rust
+            rust/src/meta/tree.rs function format_number 644
+      from
+        implementations
+          rust
+            rust/src/meta/tree.rs trait-method from 114
+            rust/src/meta/tree.rs trait-method from 120
+            rust/src/meta/tree.rs trait-method from 126
+            rust/src/meta/tree.rs trait-method from 132
+            rust/src/meta/tree.rs trait-method from 138
+            rust/src/meta/tree.rs trait-method from 144
+            rust/src/meta/tree.rs trait-method from 150
+      get
+        implementations
+          rust
+            rust/src/meta/tree.rs function get 221
+      is
+        implementations
+          rust
+            rust/src/meta/tree.rs function is 217
+      isliteralemptyarray
+        implementations
+          javascript
+            js/src/meta/tree.js function isLiteralEmptyArray 103
+          rust
+            rust/src/meta/tree.rs function is_literal_empty_array 288
+      isname
+        implementations
+          rust
+            rust/src/meta/tree.rs function is_name 282
+      isnumber
+        implementations
+          rust
+            rust/src/meta/tree.rs function is_number 277
+      jsonnode
+        implementations
+          rust
+            rust/src/meta/tree.rs function json_node 89
+      latercalls
+        implementations
+          javascript
+            js/src/meta/tree.js function laterCalls 237
+          rust
+            rust/src/meta/tree.rs function later_calls 520
+      layout
+        implementations
+          javascript
+            js/src/meta/tree.js function layout 83
+          rust
+            rust/src/meta/tree.rs function layout 298
+      meaningdifference
+        implementations
+          javascript
+            js/src/meta/tree.js function meaningDifference 289
+          rust
+            rust/src/meta/tree.rs function meaning_difference 722
+      name
+        implementations
+          javascript
+            js/src/meta/tree.js function name 153
+          rust
+            rust/src/meta/tree.rs function name 379
+      new
+        implementations
+          rust
+            rust/src/meta/tree.rs function new 179
+      node
+        implementations
+          javascript
+            js/src/meta/tree.js function node 77
+          rust
+            rust/src/meta/tree.rs function node 226
+      nodelist
+        implementations
+          rust
+            rust/src/meta/tree.rs function node_list 272
+      nodes
+        implementations
+          rust
+            rust/src/meta/tree.rs function nodes 250
+      number
+        implementations
+          javascript
+            js/src/meta/tree.js function number 100
+          rust
+            rust/src/meta/tree.rs function number 235
+            rust/src/meta/tree.rs function number 312
+      numbertype
+        implementations
+          javascript
+            js/src/meta/tree.js function numberType 118
+      offset
+        implementations
+          javascript
+            js/src/meta/tree.js function offset 128
+          rust
+            rust/src/meta/tree.rs function offset 343
+      remove
+        implementations
+          rust
+            rust/src/meta/tree.rs function remove 213
+      rewrite
+        implementations
+          javascript
+            js/src/meta/tree.js function rewrite 198
+          rust
+            rust/src/meta/tree.rs function rewrite 490
+      rewriteopt
+        implementations
+          rust
+            rust/src/meta/tree.rs function rewrite_opt 482
+      samemeaning
+        implementations
+          javascript
+            js/src/meta/tree.js function sameMeaning 311
+          rust
+            rust/src/meta/tree.rs function same_meaning 730
+      set
+        implementations
+          rust
+            rust/src/meta/tree.rs function set 200
+      setopt
+        implementations
+          rust
+            rust/src/meta/tree.rs function set_opt 204
+      str
+        implementations
+          rust
+            rust/src/meta/tree.rs function str 231
+      subtract
+        implementations
+          javascript
+            js/src/meta/tree.js function subtract 180
+          rust
+            rust/src/meta/tree.rs function subtract 416
+      text
+        implementations
+          javascript
+            js/src/meta/tree.js function text 123
+          rust
+            rust/src/meta/tree.rs function text 335
+      texts
+        implementations
+          rust
+            rust/src/meta/tree.rs function texts 258
+      tojson
+        implementations
+          rust
+            rust/src/meta/tree.rs function to_json 598
+      walk
+        implementations
+          javascript
+            js/src/meta/tree.js function walk 219
+          rust
+            rust/src/meta/tree.rs function walk 498
+      with
+        implementations
+          rust
+            rust/src/meta/tree.rs function with 189
+      withopt
+        implementations
+          rust
+            rust/src/meta/tree.rs function with_opt 195
   'module:js/src/meta/truth.js'
     kind module
     files

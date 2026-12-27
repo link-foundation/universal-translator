@@ -510,11 +510,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 5180dc168090c478cc0f7d2c9fca00ac5b08b096bd788996daa25bb5d6d4beb0
+          sha256 9d294dd733e5ea972f6b10d184d6af759b5a6cd3226e0d0eba751f762e15e100
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 9af24d1f3c1846b786edc82dfba19b81c6e520245c0774c181170bf8a137a623
+          sha256 ae78b963a89e3863a5b70e3f88de0c9c851e57d762225d9fb32b6b9ba6318f32
           reexports
     api
       binary
@@ -532,15 +532,15 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 202
+            js/src/meta/sql-values.js function isSqlOutput 203
       issqlselection
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlSelection 74
+            js/src/meta/sql-values.js function isSqlSelection 75
       issqltext
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlText 86
+            js/src/meta/sql-values.js function isSqlText 87
       loweroutput
         implementations
           rust
@@ -548,7 +548,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 285
+            js/src/meta/sql-values.js function lowerSqlOutput 286
       printedboolean
         implementations
           rust
@@ -568,31 +568,31 @@ modules:
       sqlbinaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 11
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 12
       sqlitewritesunescaped
         implementations
           javascript
-            js/src/meta/sql-values.js function sqliteWritesUnescaped 39
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 40
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 194
+            js/src/meta/sql-values.js function sqlPrintedBoolean 195
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 143
+            js/src/meta/sql-values.js function sqlPrintedInteger 144
       sqlprintedlength
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLength 94
+            js/src/meta/sql-values.js function sqlPrintedLength 95
       sqlprintedliteral
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLiteral 52
+            js/src/meta/sql-values.js function sqlPrintedLiteral 53
       sqlunaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 29
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 30
       textvalue
         implementations
           rust
@@ -651,6 +651,26 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-array-calls.js function specializeVectors 285
+  'module:js/src/meta/sqlite-array-inputs.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-array-inputs.js
+          sha256 b1230202f4bcdfba9649bfc88c75e540dbb9a1d6aa236e0879ee538b0d943098
+          reexports
+      rust
+        rust/src/meta/sqlite_array_inputs.rs
+          sha256 afe31473390430d4ffff4664a0cc4300c49a350cc69b38f1d30f48ce2d819e0c
+          reexports
+    api
+      specialize
+        implementations
+          rust
+            rust/src/meta/sqlite_array_inputs.rs function specialize 178
+      specializearrayinputs
+        implementations
+          javascript
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 154
   'module:js/src/meta/sqlite-draw-loop.js'
     kind module
     files
@@ -814,11 +834,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 58e76c034f52ab76e43fa51b85facc6e059a956aabc785e8c016782b762e442b
+          sha256 8f5d56c661e301a7cd70496763667c32ccf8012ac094f6768d3a131af2755601
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 bb2d354415640e46736f4675687d50c90d396969400a525694038b4962bb4a74
+          sha256 ade51d29b182cedbacf9c50d3359f5405722a64fe9816e3e86e70c1ab65e24d7
           reexports
     api
       declare
@@ -828,11 +848,11 @@ modules:
       inline
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function inline 610
+            rust/src/meta/sqlite_helper.rs function inline 616
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 577
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 581
       set
         implementations
           rust
@@ -1116,21 +1136,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 4adb366f81aed11184d6afca39e397a05ba2aa5156d891ccfcb25c5c34d032ca
+          sha256 d2bb029a70ce195f5f4a8ca948c091c603a80955cc28dff276bb7d8f696b0007
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 e16de89a995976df8090aec516f9f1c4825b7a0e726695bb26a8fc1d902fdef9
+          sha256 0532e3fc0a53cf90e826951807b6074f22a073c0d3586a5a5e598924af9f86e2
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 412
+            rust/src/meta/sqlite_text_inputs.rs function specialize 578
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 300
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 424
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files
@@ -1261,232 +1281,3 @@ modules:
         implementations
           javascript
             js/src/meta/text-repetition.js function repetitionFunction 9
-  'module:js/src/meta/tree.js'
-    kind module
-    files
-      javascript
-        js/src/meta/tree.js
-          sha256 68b4f2296647eb6aae082d7c14343b667186f29e7601eadd59aa44d23b65e6ca
-          reexports
-      rust
-        rust/src/meta/tree.rs
-          sha256 78ec1e886b2a86cf3073bf52e95dbc7391f74a03a749b4c5ea56de2e32e5b39c
-          reexports
-    api
-      add
-        implementations
-          javascript
-            js/src/meta/tree.js function add 158
-          rust
-            rust/src/meta/tree.rs function add 391
-      aslist
-        implementations
-          rust
-            rust/src/meta/tree.rs function as_list 170
-      asnode
-        implementations
-          rust
-            rust/src/meta/tree.rs function as_node 156
-      asstr
-        implementations
-          rust
-            rust/src/meta/tree.rs function as_str 163
-      binary
-        implementations
-          rust
-            rust/src/meta/tree.rs function binary 383
-      block
-        implementations
-          javascript
-            js/src/meta/tree.js function block 79
-          rust
-            rust/src/meta/tree.rs function block 292
-      canonicaldecimaldigits
-        implementations
-          rust
-            rust/src/meta/tree.rs function canonical_decimal_digits 318
-      decimalintegervalue
-        implementations
-          javascript
-            js/src/meta/tree.js function decimalIntegerValue 113
-          rust
-            rust/src/meta/tree.rs function decimal_integer_value 326
-      eq
-        implementations
-          rust
-            rust/src/meta/tree.rs trait-method eq 83
-      essence
-        implementations
-          javascript
-            js/src/meta/tree.js function essence 277
-          rust
-            rust/src/meta/tree.rs function essence 573
-      flag
-        implementations
-          rust
-            rust/src/meta/tree.rs function flag 242
-      formatnumber
-        implementations
-          rust
-            rust/src/meta/tree.rs function format_number 644
-      from
-        implementations
-          rust
-            rust/src/meta/tree.rs trait-method from 114
-            rust/src/meta/tree.rs trait-method from 120
-            rust/src/meta/tree.rs trait-method from 126
-            rust/src/meta/tree.rs trait-method from 132
-            rust/src/meta/tree.rs trait-method from 138
-            rust/src/meta/tree.rs trait-method from 144
-            rust/src/meta/tree.rs trait-method from 150
-      get
-        implementations
-          rust
-            rust/src/meta/tree.rs function get 221
-      is
-        implementations
-          rust
-            rust/src/meta/tree.rs function is 217
-      isliteralemptyarray
-        implementations
-          javascript
-            js/src/meta/tree.js function isLiteralEmptyArray 103
-          rust
-            rust/src/meta/tree.rs function is_literal_empty_array 288
-      isname
-        implementations
-          rust
-            rust/src/meta/tree.rs function is_name 282
-      isnumber
-        implementations
-          rust
-            rust/src/meta/tree.rs function is_number 277
-      jsonnode
-        implementations
-          rust
-            rust/src/meta/tree.rs function json_node 89
-      latercalls
-        implementations
-          javascript
-            js/src/meta/tree.js function laterCalls 237
-          rust
-            rust/src/meta/tree.rs function later_calls 520
-      layout
-        implementations
-          javascript
-            js/src/meta/tree.js function layout 83
-          rust
-            rust/src/meta/tree.rs function layout 298
-      meaningdifference
-        implementations
-          javascript
-            js/src/meta/tree.js function meaningDifference 289
-          rust
-            rust/src/meta/tree.rs function meaning_difference 722
-      name
-        implementations
-          javascript
-            js/src/meta/tree.js function name 153
-          rust
-            rust/src/meta/tree.rs function name 379
-      new
-        implementations
-          rust
-            rust/src/meta/tree.rs function new 179
-      node
-        implementations
-          javascript
-            js/src/meta/tree.js function node 77
-          rust
-            rust/src/meta/tree.rs function node 226
-      nodelist
-        implementations
-          rust
-            rust/src/meta/tree.rs function node_list 272
-      nodes
-        implementations
-          rust
-            rust/src/meta/tree.rs function nodes 250
-      number
-        implementations
-          javascript
-            js/src/meta/tree.js function number 100
-          rust
-            rust/src/meta/tree.rs function number 235
-            rust/src/meta/tree.rs function number 312
-      numbertype
-        implementations
-          javascript
-            js/src/meta/tree.js function numberType 118
-      offset
-        implementations
-          javascript
-            js/src/meta/tree.js function offset 128
-          rust
-            rust/src/meta/tree.rs function offset 343
-      remove
-        implementations
-          rust
-            rust/src/meta/tree.rs function remove 213
-      rewrite
-        implementations
-          javascript
-            js/src/meta/tree.js function rewrite 198
-          rust
-            rust/src/meta/tree.rs function rewrite 490
-      rewriteopt
-        implementations
-          rust
-            rust/src/meta/tree.rs function rewrite_opt 482
-      samemeaning
-        implementations
-          javascript
-            js/src/meta/tree.js function sameMeaning 311
-          rust
-            rust/src/meta/tree.rs function same_meaning 730
-      set
-        implementations
-          rust
-            rust/src/meta/tree.rs function set 200
-      setopt
-        implementations
-          rust
-            rust/src/meta/tree.rs function set_opt 204
-      str
-        implementations
-          rust
-            rust/src/meta/tree.rs function str 231
-      subtract
-        implementations
-          javascript
-            js/src/meta/tree.js function subtract 180
-          rust
-            rust/src/meta/tree.rs function subtract 416
-      text
-        implementations
-          javascript
-            js/src/meta/tree.js function text 123
-          rust
-            rust/src/meta/tree.rs function text 335
-      texts
-        implementations
-          rust
-            rust/src/meta/tree.rs function texts 258
-      tojson
-        implementations
-          rust
-            rust/src/meta/tree.rs function to_json 598
-      walk
-        implementations
-          javascript
-            js/src/meta/tree.js function walk 219
-          rust
-            rust/src/meta/tree.rs function walk 498
-      with
-        implementations
-          rust
-            rust/src/meta/tree.rs function with 189
-      withopt
-        implementations
-          rust
-            rust/src/meta/tree.rs function with_opt 195
