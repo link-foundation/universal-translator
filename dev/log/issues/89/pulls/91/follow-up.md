@@ -1,6 +1,6 @@
-# Acceptance audit after the second request
+# Acceptance audit for the expanded request
 
-The [author’s follow-up](https://github.com/link-foundation/universal-translator/pull/91#issuecomment-8115874753) adds requirements to the [original plan](README.md). The [two author comments](issues-91-comments.json) and [edited issue](issue-89.json) are the inputs to this audit. Both issues have empty comment and sub-issue lists. The first comment explicitly adds [issue 83](issue-83.json). The session-log, status and resource notifications contain no additional product requirements.
+The [author’s follow-up](https://github.com/link-foundation/universal-translator/pull/91#issuecomment-8115874753) adds requirements to the [original plan](README.md). The [scope comments and response](issues-91-comments.json) and [edited issue](issue-89.json) are the inputs to this audit. The first comment adds [issue 83](issue-83.json), and a later one adds [issue 97](issue-97.json) for every supported language. [Its author](issues-97-comments.json) confirms the scope. Issues 89 and 83 have no comments. All three have empty sub-issue lists. The session-log, status and resource notifications contain no additional product requirements.
 
 ## Plan and checks
 
@@ -8,6 +8,7 @@ The [author’s follow-up](https://github.com/link-foundation/universal-translat
 | --- | --- |
 | Match every feature, bug fix, check and documentation change across languages and editions | Compare the registered profiles and ontology with the executable reference, portable and native suites. Track explicit capability refusals separately. |
 | Support every Rosetta Code task, including unfinished pages, in every language | Count complete revision-bound input contracts. Test readers, writers and independent execution. Fail on missing pages, missing languages or partial verification. |
+| Translate TypeScript regex literals and tests in all languages | Verify strict translation, matching behavior, source positions and native toolchains in both engines. See [issue 97 evidence](regex.md). |
 | Fail CI on outstanding requirements, including on this PR | Test the failure path with a missing contract. Inspect the actual job conclusions on the current SHA. Report freshness and pinned completeness separately. |
 | Import, compose and override the best available grammar sources | Check digests, conflicts, unclassified rules, negative parses and semantics against the catalog. |
 | Replace text substitutions with recursive reasoning in the meta ontology | Inspect the shared operations and their typed fields. Exercise nested calls, ordinary user calls, reversed transformations and unsupported inputs. |
@@ -17,7 +18,7 @@ The [author’s follow-up](https://github.com/link-foundation/universal-translat
 | Switch both comparison panes between forms, defaulting to generalized CST | Check original source recovery including trivia, partial text, reverse editing, interface locales, browser behavior and non-execution of incomplete trees. |
 | Exercise every demo control including random WebAssembly generation | Reproduce the deterministic failure and review [browser and execution evidence](demo.md). Exercise the changed controls in a browser. |
 | Review the complete history, current main runs, warnings, false positives and false negatives | Preserve the historical index and failure analysis in the original plan. Compare main and branch SHAs, job logs and reviews on each push. |
-| Use bulk work, preserve the case study and deliver in one PR | Use all three available parallel agent slots with the requested model and low effort. Coordinate with the main engine work. Commit and verify on PR 91 only. |
+| Use bulk work, preserve the case study and deliver in one PR | The requested maximum rose from 12 to 24. Use all three available parallel agent slots with the requested model and low effort. [Concurrency report](https://github.com/link-foundation/universal-translator/pull/91#issuecomment-8130427040). Coordinate with the main engine work. Commit and verify on PR 91 only. |
 
 A successful check on a finite program suite establishes coverage of those programs only. Missing inventory or missing native verification cannot be credited as completed parity.
 
@@ -512,3 +513,29 @@ The inventory jobs reported 1,096 incomplete contracts on lines 421 and
 324. After the [additional SQLite and Bash inputs](typed-recipes.md), 710
 contracts have a source for each target, 498 have partial coverage and
 585 are missing. Native equivalence in every direction remains open.
+
+## Branches, arrays and workflow checkout
+
+On `1ad47356d` the [program check](https://github.com/link-foundation/universal-translator/actions/runs/52172185316/job/161329670463)
+reported zero failures across 84 programs and 139 profiles at line 296.
+The requirements check at line 1441 still lists nine parity groups. Both
+inventory jobs reported 1,083 incomplete contracts at
+[line 427](https://github.com/link-foundation/universal-translator/actions/runs/52172185316/job/161329670287)
+and [line 316](https://github.com/link-foundation/universal-translator/actions/runs/52172185316/job/161329670243).
+The local scan after the [Unicode slice cases](typed-recipes.md) found
+718 populated, 490 partial and 585 missing contracts.
+
+The [workflow run](https://github.com/link-foundation/universal-translator/actions/runs/52172185254)
+started a full fetch on line 373 and cancelled it on line 374 after nearly
+ten minutes. The gate reported the cancellation on lines 1408–1411. The
+status check now fetches the workflow and action directories and both
+validation scripts. A local checkout containing just these inputs passed
+both scripts, including the checks for all five workflow gates. The new
+checkout test failed on the old configuration. All 50 workflow tests passed
+with the restricted checkout and the same ten-minute job budget.
+
+The [array audit](container-mutations.md) adds a nested conditional append
+and a copy after a conditional write. Both pass across 139 profiles in the
+JavaScript engine and six native interpreters. The array growth, copy and
+SQLite action suites passed 193 tests. The [region audit](regions.md)
+covers repeated literal arguments when calls are inlined.
