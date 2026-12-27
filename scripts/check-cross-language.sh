@@ -31,9 +31,6 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   for page in 6667 7361; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,ada,pascal,fortran "$translator"
   done
-  for page in 245 1917 10163; do
-    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,csharp,csharp@5,kotlin,scala,scala@2.9,groovy,swift "$translator"
-  done
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 vb "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 722 csharp,csharp@5,vb,kotlin "$translator"
   for page in 9625 10230 10451; do
@@ -51,6 +48,12 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   bun experiments/issue-57-session/sqlite-recursive-query.mjs "$translator"
   bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"
   bun experiments/issue-57-session/ruby-tail-results.mjs "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-collections ]]; then
+  for page in 245 1917 10163; do
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,csharp,csharp@5,kotlin,scala,scala@2.9,groovy,swift "$translator"
+  done
 fi
 
 # Every native group already checks all direct pairs with both engines.
@@ -275,11 +278,14 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-standard-err
   bun experiments/issue-57-session/standard-error.mjs "$translator" arm64,gas,llvm,nasm --nul
 fi
 
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-representations ]]; then
   for page in 2221 1658; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,vb,csharp,csharp@5,kotlin,swift,scala,scala@2.9,groovy,dart,d,lua,lua@5.1,r "$translator"
   done
   bun experiments/issue-57-session/radix-native.mjs ada pascal vb csharp csharp@5 kotlin swift scala scala@2.9 groovy dart d lua lua@5.1 r
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1331 \
     ada,arm64,bash,cil,csharp,csharp@5,d,dart,fortran,gas,gml,groovy,java@1.4,javascript@es5,julia,jvm,kotlin,lean,llvm,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,sql,swift,vb,zig \
     "$translator"
@@ -437,10 +443,14 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 10577,18874 c,cpp,java,ada,pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 12998,12999,13005,13007 c,cpp,java,ada,pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 11907 java "$translator"
-  bun experiments/issue-57-session/probe-rosetta-targets.mjs 722,1194,1447,1548,1557,1982,2437,2635,4709,8047,10451,10591,11603,20594 ada,pascal "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 722,1194,1447,1548,1557,1982,2437,2635,4709,8047,10451,10591 ada,pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 9984,14304,18182 pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 1598,2501,2502,9701,10580,11404,12173,13386,18610 pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,475,476,477,478,479,7456,7993,8068,8307,10192,10265 pascal "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-text-scalars ]]; then
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 11603,20594 ada,pascal "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-streams || "$phase" == rosetta-native-streams-scripts ]]; then

@@ -368,7 +368,7 @@ jobs:
         env:
           CHECK_GROUP: ${{ matrix.group }}
           CHECK_BUDGET: ${{ matrix.budget }}
-          ROSETTA_VERBOSE: ${{ (matrix.group == 'rosetta-loop-continue' || matrix.group == 'rosetta-file-io' || startsWith(matrix.group, 'rosetta-native-')) && '1' || '0' }}
+          ROSETTA_VERBOSE: ${{ (matrix.group == 'rosetta-representations' || matrix.group == 'rosetta-loop-continue' || matrix.group == 'rosetta-file-io' || startsWith(matrix.group, 'rosetta-native-')) && '1' || '0' }}
           OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
           chmod +x target/debug/universal-translator
