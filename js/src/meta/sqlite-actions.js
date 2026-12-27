@@ -219,13 +219,30 @@ const isBooleanNot = (value, typed) =>
   value.kind === 'Unary' &&
   value.operator === 'not' &&
   typed(value.operand, 'boolean');
+function textProjection(parts, typed) {
+  if (
+    parts.length >= 2 &&
+    parts.length <= 32 &&
+    parts.some(ref) &&
+    parts.every((part) => typed(part, 'text'))
+  ) {
+    return { op: 'Interpolation', p: parts };
+  }
+}
 function projection(value, scope) {
   const typed = (v, t) =>
     (t === 'text' && literal(v)) || scope.get(ref(v))?.type === t;
   const op = value.kind;
+  if (op === 'Interpolation') {
+    return textProjection(value.parts, typed);
+  }
   if (isBooleanNot(value, typed)) {
     return { op: 'not', v: value.operand };
   }
+  return callProjection(value, typed);
+}
+function callProjection(value, typed) {
+  const op = value.kind;
   const args = op === 'Length' ? [value.array] : (value.arguments ?? []);
   const [v, n, m] = args;
   if (

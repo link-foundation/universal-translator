@@ -100,6 +100,11 @@ fn parts(p: &Parser, i: &mut usize) -> Option<Value> {
         if p.kind(*i) == TokenType::Text {
             result.push(text(p.value(*i)));
             *i += 1;
+        } else if p.is_at("value", *i + 2) {
+            let Value::Node(part) = slot(p, i, "", "v")? else {
+                return None;
+            };
+            result.push(part);
         } else {
             for word in ["(", "select", "count", "(", "*", ")", "from"] {
                 if !p.is_at(word, *i) {
@@ -222,6 +227,9 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
             .filter_map(|key| row.node(key).cloned())
             .collect::<Vec<_>>()
     };
+    if op == "Interpolation" {
+        return Some(vec![print(Node::new(op).with("parts", row.node_list("p")))]);
+    }
     if op == "TextCharacters" {
         let (c, x, y) = (row.str("c")?, row.str("x")?, row.str("y")?);
         let value = Node::new("Interpolation").with("parts", vec![name(y), name(c)]);

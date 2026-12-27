@@ -102,6 +102,12 @@ function match(p, op, pattern) {
       }
       if (p.peek(offset).type === 'text') {
         result.push(text(p.peek(offset++).value));
+      } else if (p.is('value', offset + 2)) {
+        const part = slot('', 'v');
+        if (!part) {
+          return;
+        }
+        result.push(part);
       } else {
         if (!['(', 'select', 'count', '(', '*', ')', 'from'].every(take)) {
           return;
@@ -230,10 +236,22 @@ function liftFile({ op, c, k, j, y }) {
     ];
   }
 }
+function liftProjection({ op, v, w, n, m }) {
+  if (op === 'not') {
+    return [print(node('Unary', { operator: 'not', operand: v }))];
+  }
+  if (op === 'Length') {
+    return [print(node('Length', { array: v }))];
+  }
+  return [print(node(op, { arguments: [v, w, n, m].filter(Boolean) }))];
+}
 function lift(action) {
-  const { op, c, k, n, m, v, w, x, y, a } = action;
+  const { op, c, k, n, v, x, y, a } = action;
   if (['map-missing-output', 'stack-push-at-size'].includes(op)) {
     return liftGuard(action);
+  }
+  if (op === 'Interpolation') {
+    return [print(node(op, { parts: action.p }))];
   }
   if (op === 'stack-pop-text') {
     return [print(call('stack-pop', [name(c)], 'text'))];
@@ -259,14 +277,8 @@ function lift(action) {
   if (['true', 'false'].includes(op)) {
     return [declare(c, 'boolean', node('Boolean', { value: op === 'true' }))];
   }
-  if (op === 'not') {
-    return [print(node('Unary', { operator: 'not', operand: v }))];
-  }
-  if (op === 'Length') {
-    return [print(node('Length', { array: v }))];
-  }
   if (v) {
-    return [print(node(op, { arguments: [v, w, n, m].filter(Boolean) }))];
+    return liftProjection(action);
   }
   if (op.endsWith('-create')) {
     const type = op.split('-')[0];

@@ -425,3 +425,19 @@ describe('SQLite collections', () => {
     assert.equal(execute(sql), '');
   });
 });
+
+it('preserves ordered text bindings in SQLite joins and checks each read', () => {
+  const source =
+    'const left = "it\'s"; const right = "😀"; console.log(`${right} || ${left}:${right}`);';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent);
+  const sql = result.translation;
+  assert.equal(execute(sql), "😀 || it's:😀\n");
+  const changed = sql.replace('FROM v_left', 'FROM v_missing');
+  assert.notEqual(changed, sql);
+  assert.throws(() => translator.toMeta(changed, 'sql'));
+});

@@ -166,6 +166,13 @@ fn projection(v: &Node, scope: &Scope) -> Option<Node> {
     let bound =
         |arg: &Node| integer(arg) && arg.number("value").is_some_and(|n| n.abs() < 2147483647.0);
     let op = v.kind.as_str();
+    if v.is("Interpolation") {
+        let parts = v.node_list("parts");
+        return ((2..=32).contains(&parts.len())
+            && parts.iter().any(|part| part.is("Name"))
+            && parts.iter().all(|part| typed(part, "text")))
+        .then(|| Node::new(op).with("p", parts));
+    }
     if v.is("Unary") && v.str("operator")? == "not" && typed(v.node("operand")?, "boolean") {
         return Some(Node::new("not").with("v", v.node("operand")?.clone()));
     }

@@ -129,3 +129,22 @@ fn sqlite_collection_programs_round_trip() {
         }
     }
 }
+
+#[test]
+fn sqlite_text_joins_check_each_binding_in_order() {
+    let source =
+        r#"const left = "it's"; const right = "😀"; console.log(`${right} || ${left}:${right}`);"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    let sql = result.translation;
+    let changed = sql.replace("FROM v_left", "FROM v_missing");
+    assert_ne!(changed, sql);
+    assert!(translator.to_meta(&changed, "sql").is_err());
+}
