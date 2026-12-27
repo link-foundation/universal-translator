@@ -471,7 +471,7 @@ function checkedBatches(engine) {
       let bytes = 0;
       while (i < requests.length && chunk.length < 16) {
         const size = Buffer.byteLength(requests[i].source);
-        if (chunk.length && bytes + size > 256 * 1024) {
+        if (chunk.length && bytes + size > 128 * 1024) {
           break;
         }
         bytes += size;

@@ -164,7 +164,12 @@ for (const profile of ['gas', 'nasm']) {
 
 it('isolates large assembly inputs without dropping later readbacks', () => {
   const calls = [];
-  const sources = ['first', 'Δ'.repeat(131073), 'third', 'last'];
+  // The 191 KiB assembly in the final group once exhausted the whole
+  // process budget and hid three subsequent, unrelated results.
+  const assembly = [20632, 21041, 21042, 21050].map((pageid) =>
+    profiles.arm64.render(recipe(pageid))
+  );
+  const sources = ['first', 'Δ'.repeat(65537), ...assembly];
   const reader = prepareReadbacks(
     {
       translateBatch(requests) {
@@ -177,7 +182,7 @@ it('isolates large assembly inputs without dropping later readbacks', () => {
     'arm64',
     sources
   );
-  assert.deepEqual(calls, [1, 1, 2]);
+  assert.deepEqual(calls, [1, 1, 1, 3]);
   for (const source of sources) {
     assert.equal(
       reader.translateChecked(source, 'arm64', 'javascript'),
