@@ -459,3 +459,26 @@ fn crystal_and_elixir_keep_true_floor_and_truncating_division_distinct() {
         }
     }
 }
+
+#[test]
+fn bash_and_perl_distinguish_boolean_operands_from_integer_bits() {
+    verify(
+        "const base = true; console.log(base === false); console.log(base !== false); console.log(base && false); console.log(base || false); console.log(true === base); console.log(1 + 0);",
+        &["bash", "perl"],
+    );
+}
+
+#[test]
+fn blood_keeps_integer_type_under_real_conversion() {
+    let t = Translator::new();
+    let meta = t
+        .to_meta("const base = 7; console.log(base + 2.5);", "javascript")
+        .unwrap();
+    let code = t
+        .from_meta(&meta, "blood", Some("javascript"), Mode::default())
+        .unwrap();
+    let back = t.to_meta(&code, "blood").unwrap();
+    let statements = back.node("main").unwrap().nodes("statements");
+    let value = statements.last().unwrap().node("value").unwrap();
+    assert_eq!(value.node("left").unwrap().str("type"), Some("integer"));
+}

@@ -277,6 +277,13 @@ fn map_bindings(mut current: Node, transform: impl Fn(&mut Node)) -> Node {
                 }
             }
         }
+        "Binary" => {
+            for side in ["left", "right"] {
+                if let Some(Value::Node(value)) = current.fields.get_mut(side) {
+                    transform(value);
+                }
+            }
+        }
         "Declaration" | "Assignment" => {
             if let Some(Value::Node(value)) = current.fields.get_mut("value") {
                 transform(value);

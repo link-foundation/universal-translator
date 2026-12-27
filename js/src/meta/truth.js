@@ -216,6 +216,9 @@ export function normalizeNumericTests(program, language) {
 function mapBindings(current, transform) {
   if (current.kind === 'Call') {
     current.arguments = current.arguments.map(transform);
+  } else if (current.kind === 'Binary') {
+    current.left = transform(current.left);
+    current.right = transform(current.right);
   } else if (
     ['Declaration', 'Assignment'].includes(current.kind) &&
     current.value

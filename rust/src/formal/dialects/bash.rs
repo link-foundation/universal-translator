@@ -1171,6 +1171,10 @@ impl EmitterDialect for Bash {
             return Err(GrammarError::new(LAZY_DRAW_ERROR));
         }
         match expression.kind.as_str() {
+            "Boolean" => Ok(format!(
+                "(!!{})",
+                u8::from(expression.flag("value") == Some(true))
+            )),
             "RandomBelow" => {
                 let call = runtime_call(e, expression)?;
                 self.expression_in(e, &call, parent)

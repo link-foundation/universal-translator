@@ -465,3 +465,26 @@ it('keeps true, floor and truncating division distinct in Crystal and Elixir', (
     }
   }
 });
+
+it('keeps Boolean operands distinct from integer bits in Bash and Perl', () => {
+  const meta = translator.toMeta(
+    'const base = true; console.log(base === false); console.log(base !== false); console.log(base && false); console.log(base || false); console.log(true === base); console.log(1 + 0);',
+    'javascript'
+  );
+  for (const id of ['bash', 'perl']) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+});
+
+it('retains the integer type beneath a Blood real conversion', () => {
+  const meta = translator.toMeta(
+    'const base = 7; console.log(base + 2.5);',
+    'javascript'
+  );
+  const code = translator.fromMeta(meta, 'blood', { from: 'javascript' });
+  const back = translator.toMeta(code, 'blood');
+  expect(back.main.statements.at(-1).value.left.type).toBe('integer');
+});

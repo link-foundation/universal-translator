@@ -964,6 +964,8 @@ const wordEmitter = (Base) =>
         }
       }
       switch (expression.kind) {
+        case 'Boolean':
+          return `(!!${Number(expression.value)})`;
         case 'RandomBelow':
           return this.expression(this.randomCall(expression), parent);
         case 'Call':
