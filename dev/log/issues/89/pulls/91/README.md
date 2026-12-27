@@ -65,6 +65,18 @@ The [first affected run](https://github.com/link-foundation/universal-translator
 
 The [app run on 21d432306](https://github.com/link-foundation/universal-translator/actions/runs/52030624809) timed out in the change detector. Lines 93–95 show an all-branches and all-tags fetch with no progress from 00:21:30 to 00:26:29 UTC. Lines 365–366 correctly reported the cancellation. Standalone detectors now request only the detector, its path helper and the possible package manifests. They retain the full commit graph to verify predecessors. Shared release checkouts request historical blobs on demand.
 
+The [next combined run](https://github.com/link-foundation/universal-translator/actions/runs/52032791061) passed the app and standalone checks. In the downloaded Checks and release log the following failures remained.
+
+| Log lines | Cause | Regression check |
+| --- | --- | --- |
+| 25238, 25297, 44544, 44552 | Two real-printing fixtures still used a Fortran intrinsic as a variable name. | Regenerate functions and positions and check the committed output in each engine. |
+| 28429, 28857 | Conditional worker test registration hid the tests from one runner. The API expectation omitted the socket and thread exports. | Register worker tests unconditionally and compare the public names in the translation test. |
+| 43228, 43282, 43288, 44269, 44677, 44683, 44688, 44721 | Rattle skipped Rust's borrowed primary expression when reading a value. | Both scalar extension suites read borrowed values. The Rust reader delegates the primary expression to Rust. |
+| 43928, 44040 | Machine tests assumed every example had a JavaScript reference. The concurrency and socket cases use Python. | Resolve each source and its language from the example registry for translation and lifting. |
+| 1500, 1831, 3274, 3304, 3351, 3825, 3856 | Seven files exceeded the warning threshold of 1,350 lines. | Extract output parsing, binary host signatures, range emission, native execution and contract checks. Share workflow steps and test helpers. All seven files are below the unchanged threshold. |
+
+The [fragment check](https://github.com/link-foundation/universal-translator/actions/runs/52037190378/job/160898410103) at lines 742–744 of the job log caught two stale function fragments after the range fixes. The [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52037190378/job/160898410110) reported the same mismatch at lines 8795–8802 in `fragments.test.js:189`. The program and fragment drift commands and the Bun regression now agree. [Typed input evidence](typed-recipes.md) covers the 401 independent programs in each of ten profiles, including the native Groovy and Swift regressions. The eight automated typed input tests include the two Groovy cases.
+
 ### Open scope
 
 Run `node scripts/check-rosetta.mjs inventory` to distinguish complete contracts, drafts and missing pages. The pinned inventory currently has 640 populated contracts, 567 priority drafts, 586 missing pages and no stale contracts among 1,793 pages. The published examples and candidate matches are leads only. Even a complete fixture would still require successful translation and execution checks. The live inventory returned HTTP 403. A pinned scan cannot detect subsequent membership changes. The request for every task also includes cryptanalysis and credential attacks that are outside the implemented scope. Full catalog support and unrestricted language parity remain unverified.
