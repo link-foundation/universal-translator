@@ -396,14 +396,14 @@ modules:
           sha256 97c66ff8dfca086992f376c502e7fb28cc213d53a4f9811f6d9bbad411f90f79
           reexports
         js/src/formal/parse-text-literal.js
-          sha256 4c1533750488eb7dce8e27a08b2815020f1f6af161aa0544ef547ec3f1022492
+          sha256 37ad2e83b8586ac4ed84690b1ade9412d507d0f214fc91f6f04422865e95e4ac
           reexports
       rust
         rust/src/formal/interpolation.rs
-          sha256 7f0ac2f0e674f8f38e9d412ef35df144c7d99ca101e642015602427bb995a107
+          sha256 645559457e62f463461e1a7f370f2652ea07465e7060f8debbc0afd6955e322c
           reexports
         rust/src/formal/parser/text_literals.rs
-          sha256 003c8672e0c24242c6922c0ed9a503f03cd7a4eba2b4c32d3994aea4af72ab05
+          sha256 e218aa6be648f450fb50619ac5bb71b750366beb444ba569783fc4a9713ae8d7
           reexports
     api
       braceddelimiterend
@@ -411,21 +411,21 @@ modules:
           javascript
             js/src/formal/lexer/interpolation.js function bracedDelimiterEnd 123
           rust
-            rust/src/formal/interpolation.rs function braced_delimiter_end 251
+            rust/src/formal/interpolation.rs function braced_delimiter_end 269
       builtintemplate
         implementations
           javascript
-            js/src/formal/parse-text-literal.js function builtinTemplate 284
+            js/src/formal/parse-text-literal.js function builtinTemplate 304
       fieldtokens
         implementations
           rust
-            rust/src/formal/interpolation.rs function field_tokens 210
+            rust/src/formal/interpolation.rs function field_tokens 228
       hasnestedquotes
         implementations
           javascript
             js/src/formal/lexer/interpolation.js function hasNestedQuotes 17
           rust
-            rust/src/formal/interpolation.rs function has_nested_quotes 232
+            rust/src/formal/interpolation.rs function has_nested_quotes 250
       nimtemplate
         implementations
           rust
@@ -433,7 +433,11 @@ modules:
       parsetextliteral
         implementations
           javascript
-            js/src/formal/parse-text-literal.js function parseTextLiteral 5
+            js/src/formal/parse-text-literal.js function parseTextLiteral 6
+      positionedpieces
+        implementations
+          rust
+            rust/src/formal/interpolation.rs function positioned_pieces 61
       rawtemplate
         implementations
           rust
@@ -472,8 +476,9 @@ modules:
           sha256 cd3bb32600e3f6554ee2ebc885251805aefb38ecab7c0e64a3965f6f2ad91606
           reexports
         js/src/meta/library-members.js
-          sha256 ee6cd9d95edfba986398d643218152220bb48d926745aa9b4553072ad7fa481c
+          sha256 aeb9d9d76839862b97adc5c795d8e00b85b0402a18c4f8931666637e1efaf721
           reexports
+            librarySource
       rust
         rust/src/meta/library_members.rs
           sha256 7ee4f28c83d6cea9ff00c6ad1acdc6658fd1da1555098fb01a5e5015a4bad52c
@@ -482,29 +487,27 @@ modules:
       absolutevalue
         implementations
           javascript
-            js/src/meta/library-members.js function absoluteValue 22
+            js/src/meta/library-members.js function absoluteValue 23
           rust
             rust/src/meta/library_members.rs function absolute_value 25
       absolutevaluename
         implementations
           javascript
-            js/src/meta/library-members.js VariableDeclarator absoluteValueName 12
+            js/src/meta/library-members.js VariableDeclarator absoluteValueName 13
       absolutevaluespelling
         implementations
           javascript
-            js/src/meta/library-members.js function absoluteValueSpelling 28
+            js/src/meta/library-members.js function absoluteValueSpelling 29
           rust
             rust/src/meta/library_members.rs function absolute_value_spelling 30
       librarysource
         implementations
-          javascript
-            js/src/meta/library-members.js function librarySource 136
           rust
             rust/src/meta/library_members.rs function library_source 128
       overloadedlength
         implementations
           javascript
-            js/src/meta/library-members.js function overloadedLength 17
+            js/src/meta/library-members.js function overloadedLength 18
           rust
             rust/src/meta/library_members.rs function overloaded_length 19
       preparelibrarywriter
@@ -518,7 +521,7 @@ modules:
       resolvelibraryexpression
         implementations
           javascript
-            js/src/meta/library-members.js function resolveLibraryExpression 1318
+            js/src/meta/library-members.js function resolveLibraryExpression 1269
       writeabsolutevalue
         implementations
           javascript
@@ -1232,21 +1235,37 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-jvm-arithmetic.js
-          sha256 5c163018deec8d396f0095b10da9b8d9eae281b71c8d41588cca4dbec8e1219e
+          sha256 97f7f629f270b6ab7bfa1589c5853d274dd78ba9e28ca90121a644a8c7c0b86b
           reexports
       rust
         rust/src/formal/machine_reader_jvm_arithmetic.rs
           sha256 9ce90219964b7bfc4b5ad68de164d899e7ab6d5385ca9c5b0f0308866b64f577
           reexports
     api
+      addhelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator addHelper 61
+      binaryoperations
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator binaryOperations 67
       convertinteger
         implementations
           rust
             rust/src/formal/machine_reader_jvm_arithmetic.rs function convert_integer 8
+      dividehelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator divideHelper 64
       divisionprocedure
         implementations
           rust
             rust/src/formal/machine_reader_jvm_arithmetic.rs function division_procedure 140
+      doubleoperators
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator doubleOperators 75
       i32arithmetic
         implementations
           rust
@@ -1259,22 +1278,42 @@ modules:
         implementations
           rust
             rust/src/formal/machine_reader_jvm_arithmetic.rs function i32_negation 118
+      jvmarithmeticprocedures
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js function jvmArithmeticProcedures 114
       longaddition
         implementations
           rust
             rust/src/formal/machine_reader_jvm_arithmetic.rs function long_addition 33
+      multiplyhelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator multiplyHelper 63
       pushjvmlongbounds
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js function pushJvmLongBounds 24
+            js/src/formal/machine-reader-jvm-arithmetic.js function pushJvmLongBounds 31
       readjvmintegerconversion
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmIntegerConversion 4
+            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmIntegerConversion 11
       readjvmlongaddition
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmLongAddition 39
+            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmLongAddition 46
+      remainderhelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator remainderHelper 65
+      subtracthelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator subtractHelper 62
+      wrappingi32opcodes
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator wrappingI32Opcodes 74
   'module:js/src/formal/machine-reader-jvm-array-ops.js'
     kind module
     files
@@ -1286,7 +1325,7 @@ modules:
             arrayParameterTypes
             primitiveArray
         js/src/formal/machine-reader-jvm-class.js
-          sha256 c6f1df597bb5a4d4dec991d49865f090eef06f75befcae71d0df2f2a608ea481
+          sha256 902fe9cd1140cfad4033e189bd593715f102f37f8d85415dd0d92be66080ebd1
           reexports
             jvmClassEntryPoint
             jvmClassLaunchInfo
@@ -1416,7 +1455,7 @@ modules:
       readjvmclass
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1320
+            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1255
           rust
             rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1405
       readmethods

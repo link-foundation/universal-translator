@@ -122,19 +122,19 @@ modules:
     files
       javascript
         js/src/formal/array-aliases.js
-          sha256 ca8c11ca4618ccd68a88fb6cd4b8ef0b61cc329659833d41bca6816cf62d5ec7
+          sha256 136548ef623219954604ae19d71c44fe2036e5aa2eb2f0ec4934b39a258d8b42
           reexports
       rust
         rust/src/formal/rules/argument_passing/array_aliases.rs
-          sha256 66c33d884e63109a8d579b8632b219956344b1423f566bddcf142b0da35abfaf
+          sha256 b4205e4ae9adcda8c9656849b135aa46906d542bdac9adab289815e070b5ab8f
           reexports
     api
       resolvearrayaliases
         implementations
           javascript
-            js/src/formal/array-aliases.js function resolveArrayAliases 150
+            js/src/formal/array-aliases.js function resolveArrayAliases 223
           rust
-            rust/src/formal/rules/argument_passing/array_aliases.rs function resolve_array_aliases 154
+            rust/src/formal/rules/argument_passing/array_aliases.rs function resolve_array_aliases 222
   'module:js/src/formal/array-growth.js'
     kind module
     files

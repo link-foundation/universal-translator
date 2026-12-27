@@ -32,7 +32,7 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 462c67b80e957659c5ca5dac950a4275693925bf4a963dd010d879a870d7521b
+          sha256 90146c8e80a64c3de660c9e6376770f0187bf27546d8d89eac6325af61f0dc47
           reexports
             prefix
             network
@@ -45,31 +45,31 @@ modules:
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 489
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 496
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 437
+            js/src/meta/agda-equations.js function agdaPlan 444
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 403
+            js/src/meta/agda-equations.js function application 404
       booleancomparison
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator booleanComparison 9
+            js/src/meta/agda-equations.js VariableDeclarator booleanComparison 10
       bytestream
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator byteStream 10
+            js/src/meta/agda-equations.js VariableDeclarator byteStream 11
       commandline
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator commandLine 13
+            js/src/meta/agda-equations.js VariableDeclarator commandLine 14
       growth
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator growth 12
+            js/src/meta/agda-equations.js VariableDeclarator growth 13
       lines
         implementations
           rust
@@ -77,15 +77,15 @@ modules:
       needsnumeric
         implementations
           javascript
-            js/src/meta/agda-equations.js function needsNumeric 82
+            js/src/meta/agda-equations.js function needsNumeric 83
       network
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator network 14
+            js/src/meta/agda-equations.js VariableDeclarator network 15
       numeric
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator numeric 76
+            js/src/meta/agda-equations.js VariableDeclarator numeric 77
       plan
         implementations
           rust
@@ -93,19 +93,19 @@ modules:
       predicates
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator predicates 11
+            js/src/meta/agda-equations.js VariableDeclarator predicates 12
       prefix
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator prefix 7
+            js/src/meta/agda-equations.js VariableDeclarator prefix 8
       random
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator random 8
+            js/src/meta/agda-equations.js VariableDeclarator random 9
       runtimefeatures
         implementations
           javascript
-            js/src/meta/agda-equations.js function runtimeFeatures 298
+            js/src/meta/agda-equations.js function runtimeFeatures 299
           rust
             rust/src/meta/agda_equations.rs function runtime_features 381
       supports
@@ -117,29 +117,29 @@ modules:
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 2b6df5790a28e3eafa9ad380858fd91170ff438e84f9075317c4f39ebd8ebb01
+          sha256 9c459e684a0b76eb9bdedaf4970de1dece54996353f5e0c6508b924a6c7f26a0
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 b343bad7b1430ac7f5e38deb0c358779701c945b44cdd311eaa38c14107339bf
+          sha256 6ce9a9c0897fecb7a60df1c1fb71e13355f4e78ab1ac83ca91ed9b3d95723fba
           reexports
     api
       needsnumeric
         implementations
           rust
-            rust/src/meta/agda_reader.rs function needs_numeric 335
+            rust/src/meta/agda_reader.rs function needs_numeric 353
       read
         implementations
           rust
-            rust/src/meta/agda_reader.rs function read 420
+            rust/src/meta/agda_reader.rs function read 449
       readagda
         implementations
           javascript
-            js/src/meta/agda-reader.js function readAgda 424
+            js/src/meta/agda-reader.js function readAgda 430
       withinlimits
         implementations
           rust
-            rust/src/meta/agda_reader.rs function within_limits 362
+            rust/src/meta/agda_reader.rs function within_limits 390
   'module:js/src/meta/agda-selection.js'
     kind module
     files
@@ -1234,7 +1234,7 @@ modules:
     files
       javascript
         js/src/meta/names.js
-          sha256 032505ce475ebef34e4ee451876a8470078ae19745ae4b3af525a90251700ca4
+          sha256 de678f64b5415e8392daf1c98d96a128d99d3c8df2b111da98a72e525c84f5dd
           reexports
       rust
         rust/src/meta/names.rs
@@ -1244,27 +1244,31 @@ modules:
       asciilowercase
         implementations
           javascript
-            js/src/meta/names.js function asciiLowercase 5
+            js/src/meta/names.js function asciiLowercase 6
       collectionkeywords
         implementations
           javascript
-            js/src/meta/names.js VariableDeclarator collectionKeywords 49
+            js/src/meta/names.js VariableDeclarator collectionKeywords 50
       declarednames
         implementations
           javascript
-            js/src/meta/names.js function declaredNames 25
+            js/src/meta/names.js function declaredNames 26
           rust
             rust/src/meta/names.rs function declared_names 37
+      librarysource
+        implementations
+          javascript
+            js/src/meta/names.js function librarySource 118
       namewords
         implementations
           javascript
-            js/src/meta/names.js function nameWords 11
+            js/src/meta/names.js function nameWords 12
           rust
             rust/src/meta/names.rs function name_words 14
       neutralname
         implementations
           javascript
-            js/src/meta/names.js function neutralName 20
+            js/src/meta/names.js function neutralName 21
           rust
             rust/src/meta/names.rs function neutral_name 32
   'module:js/src/meta/notation.js'
@@ -1326,7 +1330,7 @@ modules:
     files
       javascript
         js/src/meta/queries.js
-          sha256 f9fb6985909f3621c309202e5087125fdd04b635d221256ecd6b50c8555adcea
+          sha256 0840d83476d66908c8312c9354a2a99f7e4b8ab29965bb3e01487e9e30940dcc
           reexports
       rust
         rust/src/meta/queries.rs
@@ -1352,6 +1356,10 @@ modules:
         implementations
           rust
             rust/src/meta/queries.rs function key 51
+      purequeryexpression
+        implementations
+          javascript
+            js/src/meta/queries.js function pureQueryExpression 90
       query
         implementations
           rust

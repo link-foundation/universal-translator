@@ -788,17 +788,17 @@ modules:
     files
       javascript
         js/src/formal/query-parser.js
-          sha256 4c8014e06099219cd80bb901a6ed49007374eda49befa661c5f3627044ce2e7b
+          sha256 da7fe1c26a5f761de33bb073e0ac020c21c1adbe83886a47e78302d45720ac12
           reexports
       rust
         rust/src/formal/parser/queries.rs
-          sha256 2cff21063ef79affdce464362ed3d34d7582386c68a3ede32818ba821a7cb82e
+          sha256 5cff8b5daa20aaa066ba6254f9e253bb6c8a7e0e3675ada16db764fbe745512a
           reexports
     api
       mergepurequeries
         implementations
           javascript
-            js/src/formal/query-parser.js function mergePureQueries 92
+            js/src/formal/query-parser.js function mergePureQueries 61
       query
         implementations
           javascript
@@ -806,25 +806,25 @@ modules:
       querycall
         implementations
           rust
-            rust/src/formal/parser/queries.rs function query_call 30
+            rust/src/formal/parser/queries.rs function query_call 90
       queryprimary
         implementations
           rust
-            rust/src/formal/parser/queries.rs function query_primary 718
+            rust/src/formal/parser/queries.rs function query_primary 800
       withqueryparser
         implementations
           javascript
-            js/src/formal/query-parser.js function withQueryParser 827
+            js/src/formal/query-parser.js function withQueryParser 880
   'module:js/src/formal/query-writer.js'
     kind module
     files
       javascript
         js/src/formal/query-writer.js
-          sha256 4a149d8e93e6f688217a32ae993f7423a821bafbcd03265bf5f0dbf04358508e
+          sha256 c4345261abfa1d2c87c969d3fa938d22bc1100abbeab77f7a3e91a7a1cb5fc06
           reexports
       rust
         rust/src/formal/query_writer.rs
-          sha256 b583de7115a6e4bc33a75593c863ed4df60d2784bbe4e349829b7f3888b0c707
+          sha256 c2bf9f25ceca44554cfcac8662293b1191fdbbefeb09d2999e66ff098b5f8a53
           reexports
     api
       csharpquerynames
@@ -842,15 +842,15 @@ modules:
       withquerywriter
         implementations
           javascript
-            js/src/formal/query-writer.js function withQueryWriter 320
+            js/src/formal/query-writer.js function withQueryWriter 328
       writelambda
         implementations
           rust
-            rust/src/formal/query_writer.rs function write_lambda 489
+            rust/src/formal/query_writer.rs function write_lambda 495
       writequery
         implementations
           javascript
-            js/src/formal/query-writer.js function writeQuery 276
+            js/src/formal/query-writer.js function writeQuery 284
           rust
             rust/src/formal/query_writer.rs function write_query 335
   'module:js/src/formal/question-parser.js'

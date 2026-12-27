@@ -364,7 +364,7 @@ modules:
     files
       javascript
         js/src/natural/lines.js
-          sha256 a3c4ad3f58863023100c819bde6dafa98a40efe6f825f22aa5656ec8d3881a01
+          sha256 1d61608b83f932624fea530aa13405d7534a80e0eadcb0d67bbda5d85f13ac31
           reexports
       rust
         rust/src/natural/lines.rs
@@ -386,7 +386,7 @@ modules:
       sentencelines
         implementations
           javascript
-            js/src/natural/lines.js function sentenceLines 32
+            js/src/natural/lines.js function sentenceLines 28
           rust
             rust/src/natural/lines.rs function sentence_lines 40
   'module:js/src/natural/objects.js'
@@ -494,87 +494,87 @@ modules:
     files
       javascript
         js/src/natural/reader.js
-          sha256 d145d77ca4b7efbf767e070cbeff9c420937fb71aae488b06eaf534cb9a73220
+          sha256 811b2aaf8f53c47fcc194dc76f8f8e28324514e7404d474f14eb8e6f694a9d01
           reexports
       rust
         rust/src/natural/reader.rs
-          sha256 11ee21d702f70c889733dfcb59c305335c82380fbe715b4f827128a25a1ff3b9
+          sha256 58c524f458afe125124c108b3b329f9534e0a5223aeac978e6631716bd8692ae
           reexports
     api
       arguments
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.arguments 215
+            js/src/natural/reader.js ClassMethod SentenceReader.arguments 224
       atom
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.atom 307
+            js/src/natural/reader.js ClassMethod SentenceReader.atom 316
       constructor
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.constructor 61
+            js/src/natural/reader.js ClassMethod SentenceReader.constructor 66
       expression
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.expression 143
+            js/src/natural/reader.js ClassMethod SentenceReader.expression 149
       match
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.match 89
+            js/src/natural/reader.js ClassMethod SentenceReader.match 95
       names
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.names 353
+            js/src/natural/reader.js ClassMethod SentenceReader.names 364
       new
         implementations
           rust
-            rust/src/natural/reader.rs function new 139
+            rust/src/natural/reader.rs function new 145
       operator
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.operator 175
+            js/src/natural/reader.js ClassMethod SentenceReader.operator 184
       parseexpression
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.parseExpression 156
+            js/src/natural/reader.js ClassMethod SentenceReader.parseExpression 165
       primary
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.primary 236
+            js/src/natural/reader.js ClassMethod SentenceReader.primary 245
       readname
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.readName 66
+            js/src/natural/reader.js ClassMethod SentenceReader.readName 72
           rust
-            rust/src/natural/reader.rs function read_name 148
+            rust/src/natural/reader.rs function read_name 155
       readnatural
         implementations
           javascript
-            js/src/natural/reader.js function readNatural 885
+            js/src/natural/reader.js function readNatural 911
           rust
-            rust/src/natural/reader.rs function read_natural 1304
+            rust/src/natural/reader.rs function read_natural 1348
       readnaturalwith
         implementations
           rust
-            rust/src/natural/reader.rs function read_natural_with 1310
+            rust/src/natural/reader.rs function read_natural_with 1354
       sentence
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.sentence 408
+            js/src/natural/reader.js ClassMethod SentenceReader.sentence 419
           rust
-            rust/src/natural/reader.rs function sentence 612
+            rust/src/natural/reader.rs function sentence 629
       sentencereader
         implementations
           javascript
-            js/src/natural/reader.js ClassDeclaration SentenceReader 60
+            js/src/natural/reader.js ClassDeclaration SentenceReader 65
       slot
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.slot 386
+            js/src/natural/reader.js ClassMethod SentenceReader.slot 397
       slotexpression
         implementations
           javascript
-            js/src/natural/reader.js ClassMethod SentenceReader.slotExpression 332
+            js/src/natural/reader.js ClassMethod SentenceReader.slotExpression 341
   'module:js/src/natural/rules.js'
     kind module
     files
@@ -766,11 +766,11 @@ modules:
     files
       javascript
         js/src/natural/tokens.js
-          sha256 3addf7d96c9ee41432f864042cac08c0f543cd506860891682572701d5c7b492
+          sha256 1a969ff0b8cd9b5184b9771ecc7a4bd981380bf0cbbca018f82fe56ede61f0fb
           reexports
       rust
         rust/src/natural/tokens.rs
-          sha256 c9126c67d9214472c481f025c09b67c81bfce8fbe125802a646b894ddc46851e
+          sha256 6e338d05d43909f9128822612680e9f7dd366c664757a596edf5c691d5d2e663
           reexports
     api
       fold
@@ -780,7 +780,7 @@ modules:
       foldword
         implementations
           javascript
-            js/src/natural/tokens.js VariableDeclarator foldWord 179
+            js/src/natural/tokens.js VariableDeclarator foldWord 184
       isletter
         implementations
           rust
@@ -807,6 +807,10 @@ modules:
             js/src/natural/tokens.js function tokenize 153
           rust
             rust/src/natural/tokens.rs function tokenize 272
+      tokenizewithspans
+        implementations
+          rust
+            rust/src/natural/tokens.rs function tokenize_with_spans 276
       word
         implementations
           rust

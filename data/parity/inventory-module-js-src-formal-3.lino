@@ -220,7 +220,7 @@ modules:
     files
       javascript
         js/src/formal/emitter-syntax.js
-          sha256 5dba76c69017102ab531a135b9a6d5cbb6d18cdf81de0a6243af50834050eec5
+          sha256 c8c8e4da2644dd976cc181c17d83c0aacbcfe63a51b584b2000e5090f11d9942
           reexports
             precedence
             binaryPrecedence
@@ -232,7 +232,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 11032a6149954ece62e1f0aa9174ee2c40402179253b993b20be080330fb8fe1
+          sha256 095fa2e015bc726426e57b31f01487ead75924394336754366db1993482d8e3c
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -430,16 +430,20 @@ modules:
         implementations
           rust
             rust/src/formal/emitter.rs function embedding 64
+      embeddings
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 196
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1315
+            js/src/formal/emitter.js function emitProgram 1289
           rust
             rust/src/formal/emitter.rs function emit_program 1909
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1339
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1313
       escape
         implementations
           rust
@@ -502,6 +506,10 @@ modules:
         implementations
           rust
             rust/src/formal/text_writing.rs function joined 38
+      joinjavatext
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js function joinJavaText 181
       line
         implementations
           rust
@@ -874,22 +882,22 @@ modules:
     files
       javascript
         js/src/formal/function-parser.js
-          sha256 594f1e28cec5dc5ceb71afdce5bdf6d67e8ef2dc8bc160c2d0a2abb44c0bf66e
+          sha256 e84db44222f0e1f345f33b1764255afee9f1fa48b5c36b7407cf8eb9930fb955
           reexports
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 f684576f4422f172892707ecc784da34cc982d4a1f3f6b143c9bc4fe212fda0d
+          sha256 2601af2d20833137c0c6ea2eddf5a27b5e9f6d1c9a44c3244615e716563fb413
           reexports
         js/src/formal/source-parser.js
           sha256 a5c2bfb7e7e261e10fb0663049bbd3cc8f1d9d8898c69374d3cc7d8605e15dd7
           reexports
       rust
         rust/src/formal/parser/concrete.rs
-          sha256 36d34dd52f0797efbb07454033853c31af8965b375b35df305fe4240d00e23c0
+          sha256 723c34d1176e8255cbe7d53d4861ef22c1b6b0d53dda4c3af8abc64e54c03c89
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 baedb2ded7b722a7636e8eb3a680d5ea4db2762d6330b61cc7fdd7218961fada
+          sha256 4fff69c3fe6723d24cb81aa4a472e198c695dc2d881779740ae14aa6667dbbbc
           reexports
     api
       accept
@@ -899,21 +907,21 @@ modules:
       afterparentheses
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.afterParentheses 233
+            js/src/formal/function-parser.js ClassMethod FunctionParser.afterParentheses 237
           rust
             rust/src/formal/parser/mod.rs function after_parentheses 659
       announcementlength
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.announcementLength 180
+            js/src/formal/function-parser.js ClassMethod FunctionParser.announcementLength 184
       arrowfunctiondefinition
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.arrowFunctionDefinition 115
+            js/src/formal/function-parser.js ClassMethod FunctionParser.arrowFunctionDefinition 119
       arrowlanguages
         implementations
           javascript
-            js/src/formal/function-parser.js VariableDeclarator arrowLanguages 6
+            js/src/formal/function-parser.js VariableDeclarator arrowLanguages 10
       assignment
         implementations
           rust
@@ -970,6 +978,10 @@ modules:
         implementations
           rust
             rust/src/formal/parser/mod.rs function block 912
+      calleename
+        implementations
+          javascript
+            js/src/formal/function-parser.js function calleeName 289
       closekeywordblock
         implementations
           rust
@@ -977,7 +989,7 @@ modules:
       closingparenthesis
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.closingParenthesis 242
+            js/src/formal/function-parser.js ClassMethod FunctionParser.closingParenthesis 246
       commandcall
         implementations
           rust
@@ -1021,7 +1033,7 @@ modules:
       functionparser
         implementations
           javascript
-            js/src/formal/function-parser.js ClassDeclaration FunctionParser 33
+            js/src/formal/function-parser.js ClassDeclaration FunctionParser 37
       hasclosurehandles
         implementations
           rust
@@ -1029,7 +1041,7 @@ modules:
       headinglength
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.headingLength 194
+            js/src/formal/function-parser.js ClassMethod FunctionParser.headingLength 198
           rust
             rust/src/formal/parser/mod.rs function heading_length 631
       ifstatement
@@ -1047,7 +1059,7 @@ modules:
       isarrowfunctionstart
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.isArrowFunctionStart 49
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isArrowFunctionStart 53
       isat
         implementations
           rust
@@ -1055,11 +1067,11 @@ modules:
       isblockafterparentheses
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.isBlockAfterParentheses 226
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isBlockAfterParentheses 230
       isfunctionstart
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.isFunctionStart 34
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isFunctionStart 38
           rust
             rust/src/formal/parser/mod.rs function is_function_start 578
       isimportstart
@@ -1069,7 +1081,7 @@ modules:
       iskeywordfunctionstart
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.isKeywordFunctionStart 147
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isKeywordFunctionStart 151
           rust
             rust/src/formal/parser/mod.rs function is_keyword_function_start 591
       ismodifier
@@ -1079,7 +1091,7 @@ modules:
       isprefixfunctionstart
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.isPrefixFunctionStart 159
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isPrefixFunctionStart 163
           rust
             rust/src/formal/parser/mod.rs function is_prefix_function_start 597
       isstatementend
@@ -1089,7 +1101,7 @@ modules:
       isstaticmethodstart
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.isStaticMethodStart 82
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isStaticMethodStart 86
       item
         implementations
           rust
@@ -1105,7 +1117,7 @@ modules:
       localannouncementlength
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.localAnnouncementLength 208
+            js/src/formal/function-parser.js ClassMethod FunctionParser.localAnnouncementLength 212
       locaterule
         implementations
           rust
@@ -1117,7 +1129,7 @@ modules:
       modifiers
         implementations
           javascript
-            js/src/formal/function-parser.js VariableDeclarator modifiers 7
+            js/src/formal/function-parser.js VariableDeclarator modifiers 11
       new
         implementations
           rust
@@ -1157,10 +1169,14 @@ modules:
         implementations
           rust
             rust/src/formal/parser/mod.rs function postfix 1694
+      postfixcall
+        implementations
+          javascript
+            js/src/formal/function-parser.js function postfixCall 267
       prefixheadlength
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.prefixHeadLength 170
+            js/src/formal/function-parser.js ClassMethod FunctionParser.prefixHeadLength 174
           rust
             rust/src/formal/parser/mod.rs function prefix_head_length 651
       prefixstep
@@ -1210,7 +1226,7 @@ modules:
       staticmethoddefinition
         implementations
           javascript
-            js/src/formal/function-parser.js ClassMethod FunctionParser.staticMethodDefinition 98
+            js/src/formal/function-parser.js ClassMethod FunctionParser.staticMethodDefinition 102
       tokennode
         implementations
           rust

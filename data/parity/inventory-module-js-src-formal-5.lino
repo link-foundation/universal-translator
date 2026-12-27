@@ -344,7 +344,7 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_llvm.rs
-          sha256 945189126b5d9c52aa747a7a184bbe8d80c5110ab8d7497c53132309998580a0
+          sha256 87fc84143c0c85ca733594b73c05f27fa33f5ccc53108024664395296c6e1187
           reexports
     api
       readllvm
@@ -352,7 +352,7 @@ modules:
           javascript
             js/src/formal/machine-reader-llvm.js function readLlvm 937
           rust
-            rust/src/formal/machine_reader_llvm.rs function read_llvm 1122
+            rust/src/formal/machine_reader_llvm.rs function read_llvm 1121
   'module:js/src/formal/machine-reader-shared.js'
     kind module
     files
@@ -363,7 +363,7 @@ modules:
             sourceLines
       rust
         rust/src/formal/machine_reader_shared.rs
-          sha256 01adc82015e59bcfa5f7616625580ddfb9bfc4120fc6526437a3794d1c60f619
+          sha256 634877549f3203d0bc59c6b0c61a6b950d93177127f4a4fb4166f3bbfd6f377c
           reexports
     api
       decodebytes
@@ -371,13 +371,17 @@ modules:
           javascript
             js/src/formal/machine-reader-shared.js function decodeBytes 114
           rust
-            rust/src/formal/machine_reader_shared.rs function decode_bytes 252
+            rust/src/formal/machine_reader_shared.rs function decode_bytes 260
       exact
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function exact 21
           rust
-            rust/src/formal/machine_reader_shared.rs function exact 247
+            rust/src/formal/machine_reader_shared.rs function exact 255
+      finishinstructions
+        implementations
+          rust
+            rust/src/formal/machine_reader_shared.rs function finish_instructions 119
       fixed
         implementations
           rust
@@ -385,39 +389,39 @@ modules:
       float
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function float 278
+            rust/src/formal/machine_reader_shared.rs function float 286
       group
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function group 171
+            rust/src/formal/machine_reader_shared.rs function group 179
       i32addprocedure
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function i32AddProcedure 141
           rust
-            rust/src/formal/machine_reader_shared.rs function i32_add_procedure 356
+            rust/src/formal/machine_reader_shared.rs function i32_add_procedure 364
       i32subtractprocedure
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function i32SubtractProcedure 191
           rust
-            rust/src/formal/machine_reader_shared.rs function i32_subtract_procedure 400
+            rust/src/formal/machine_reader_shared.rs function i32_subtract_procedure 408
       integer
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function integer 72
           rust
-            rust/src/formal/machine_reader_shared.rs function integer 161
+            rust/src/formal/machine_reader_shared.rs function integer 169
       leadingcomments
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function leadingComments 59
           rust
-            rust/src/formal/machine_reader_shared.rs function leading_comments 131
+            rust/src/formal/machine_reader_shared.rs function leading_comments 139
       machinetypes
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function machine_types 314
+            rust/src/formal/machine_reader_shared.rs function machine_types 322
       maxwasmstatictextbytes
         implementations
           javascript
@@ -425,7 +429,7 @@ modules:
       mergeslottypes
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function merge_slot_types 333
+            rust/src/formal/machine_reader_shared.rs function merge_slot_types 341
       patternregex
         implementations
           rust
@@ -433,13 +437,13 @@ modules:
       procedure
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function procedure 198
+            rust/src/formal/machine_reader_shared.rs function procedure 206
       program
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function program 81
           rust
-            rust/src/formal/machine_reader_shared.rs function program 185
+            rust/src/formal/machine_reader_shared.rs function program 193
       readerror
         implementations
           javascript
@@ -455,15 +459,15 @@ modules:
       realarithmetic
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function real_arithmetic 289
+            rust/src/formal/machine_reader_shared.rs function real_arithmetic 297
       realbits
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function real_bits 283
+            rust/src/formal/machine_reader_shared.rs function real_bits 291
       realcomparisons
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function real_comparisons 299
+            rust/src/formal/machine_reader_shared.rs function real_comparisons 307
       relationsbyjump
         implementations
           javascript
@@ -473,7 +477,7 @@ modules:
           javascript
             js/src/formal/machine-reader-shared.js function resolveResults 96
           rust
-            rust/src/formal/machine_reader_shared.rs function resolve_results 224
+            rust/src/formal/machine_reader_shared.rs function resolve_results 232
       rule
         implementations
           rust
@@ -483,21 +487,21 @@ modules:
           javascript
             js/src/formal/machine-reader-shared.js function signedRemainderProcedure 214
           rust
-            rust/src/formal/machine_reader_shared.rs function signed_remainder_procedure 424
+            rust/src/formal/machine_reader_shared.rs function signed_remainder_procedure 432
       trimmedlines
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function trimmed_lines 175
+            rust/src/formal/machine_reader_shared.rs function trimmed_lines 183
       typedprocedure
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function typed_procedure 345
+            rust/src/formal/machine_reader_shared.rs function typed_procedure 353
       wasmmemorytext
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function wasmMemoryText 126
           rust
-            rust/src/formal/machine_reader_shared.rs function wasm_memory_text 259
+            rust/src/formal/machine_reader_shared.rs function wasm_memory_text 267
       wasmpagebytes
         implementations
           javascript
@@ -1025,7 +1029,7 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_wasm.rs
-          sha256 20185cff5f0fcbc98cabb9969e61e5a58f11b5de847508ccd6153b7cf6c16d32
+          sha256 217b4316f4dfe712396262bee765f43d808bb340032b546f0762215febe51ffd
           reexports
         rust/src/formal/machine_wasm.rs
           sha256 df656be2379a785227ef471a0e4b4bfa8b048641401d97c4e6e38049e0694241
@@ -1036,7 +1040,7 @@ modules:
           javascript
             js/src/formal/machine-reader-wasm.js function readWat 758
           rust
-            rust/src/formal/machine_reader_wasm.rs function read_wat 884
+            rust/src/formal/machine_reader_wasm.rs function read_wat 882
       stripwasmtextsignature
         implementations
           javascript

@@ -85,10 +85,10 @@ modules:
     files
       javascript
         js/src/formal/dialects/bash-output.js
-          sha256 da16e613c3414f2cb61a898997cb9e4a9eeeb694565699e14263ed24c8ee7f38
+          sha256 03ce3dfb1c657fa71eff9093f9b2545dfd78016eae84b9c76654bab585455314
           reexports
         js/src/formal/dialects/bash.js
-          sha256 31041bfd94f0076fa663483e6052be8d9a008c162049e2b2e3a89388457f1941
+          sha256 c3b92752ff13cadd503d9b329d3f1406a44d3b69f133d22b60505589f8fbf206
           reexports
       rust
         rust/src/formal/dialects/bash.rs
@@ -101,7 +101,7 @@ modules:
       adjacent
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function adjacent 10
+            js/src/formal/dialects/bash-output.js function adjacent 11
           rust
             rust/src/formal/dialects/bash/words.rs function adjacent 270
       append
@@ -115,19 +115,19 @@ modules:
       atcommandend
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function atCommandEnd 4
+            js/src/formal/dialects/bash-output.js function atCommandEnd 5
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1373
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1317
       bashnumber
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function bashNumber 139
+            js/src/formal/dialects/bash-output.js function bashNumber 140
       commandword
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function commandWord 112
+            js/src/formal/dialects/bash-output.js function commandWord 113
       countingloop
         implementations
           rust
@@ -156,11 +156,11 @@ modules:
       joinreplies
         implementations
           javascript
-            js/src/formal/dialects/bash.js function joinReplies 248
+            js/src/formal/dialects/bash.js function joinReplies 192
       numericarray
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function numericArray 109
+            js/src/formal/dialects/bash-output.js function numericArray 110
       numericvector
         implementations
           rust
@@ -194,10 +194,14 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/bash/words.rs function quoted 129
+      readcommandsubstitution
+        implementations
+          javascript
+            js/src/formal/dialects/bash-output.js function readCommandSubstitution 179
       readoutput
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function readOutput 81
+            js/src/formal/dialects/bash-output.js function readOutput 82
       setrandomdrawbindings
         implementations
           rust
@@ -226,7 +230,7 @@ modules:
       variableword
         implementations
           javascript
-            js/src/formal/dialects/bash-output.js function variableWord 130
+            js/src/formal/dialects/bash-output.js function variableWord 131
       whilestatement
         implementations
           rust
@@ -1443,11 +1447,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/sql.js
-          sha256 2d949b2595346d866f38f50d1e7e6eef93db98fc16af9ab9f7e371132f656fb3
+          sha256 fb0c00c36604d3867d167f56ef4ecf27c68744bdbef2a7c3255989c2d2219260
           reexports
       rust
         rust/src/formal/dialects/sql.rs
-          sha256 8c5413adc4608a3b9571ff9c8bad9b4eb9d1e7d0f54c8c383d7eaad52c8035de
+          sha256 676e89da1f9fddd2baf62135f64e8833fb9d39f7e47fd187303c7966d76ad99d
           reexports
     api
       expression
@@ -1486,7 +1490,7 @@ modules:
       sql
         implementations
           javascript
-            js/src/formal/dialects/sql.js VariableDeclarator sql 916
+            js/src/formal/dialects/sql.js VariableDeclarator sql 921
       unary
         implementations
           rust
