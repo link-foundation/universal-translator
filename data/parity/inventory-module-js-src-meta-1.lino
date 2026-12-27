@@ -752,11 +752,11 @@ modules:
     files
       javascript
         js/src/meta/library.js
-          sha256 75d1ace01888407888e159d2478a9b8ceca919416356bce743ebd663ef9007e2
+          sha256 af8668a94a5f42ff6170a4e0cf4f0f6d9856ba0c0c99400d7fba00ed569c7afe
           reexports
       rust
         rust/src/meta/library.rs
-          sha256 44b70da8c4f9becbecda40f95ea9706bbc9df0425c4fdc338183518fec001786
+          sha256 4f46e22c20a9e99c1575444b81e67524d07c03b9d1b927e84689dcae18f9cc07
           reexports
     api
       generalize
@@ -764,13 +764,13 @@ modules:
           javascript
             js/src/meta/library.js function generalize 193
           rust
-            rust/src/meta/library.rs function generalize 206
+            rust/src/meta/library.rs function generalize 207
       specialize
         implementations
           javascript
             js/src/meta/library.js function specialize 202
           rust
-            rust/src/meta/library.rs function specialize 211
+            rust/src/meta/library.rs function specialize 212
       standardlibrary
         implementations
           javascript
@@ -1186,7 +1186,7 @@ modules:
     files
       javascript
         js/src/meta/source-layout.js
-          sha256 cc8410894df1103bdf7f0f63b0427db3d40ff018fc00dc75f935b15d7b9a18a3
+          sha256 32a4401174a52db55e3967f2726270991dd0818605b9ad37c586e72c3a568804
           reexports
       rust
         rust/src/meta/source_layout.rs
@@ -1200,7 +1200,7 @@ modules:
       dictionarymeta
         implementations
           javascript
-            js/src/meta/source-layout.js function dictionaryMeta 221
+            js/src/meta/source-layout.js function dictionaryMeta 229
       fragment
         implementations
           rust
@@ -1212,7 +1212,7 @@ modules:
       materializemeta
         implementations
           javascript
-            js/src/meta/source-layout.js function materializeMeta 187
+            js/src/meta/source-layout.js function materializeMeta 195
       retain
         implementations
           rust
@@ -1220,7 +1220,7 @@ modules:
       retainlayout
         implementations
           javascript
-            js/src/meta/source-layout.js function retainLayout 110
+            js/src/meta/source-layout.js function retainLayout 113
       toast
         implementations
           rust

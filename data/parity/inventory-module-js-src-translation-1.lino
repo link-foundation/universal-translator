@@ -904,7 +904,7 @@ modules:
     files
       javascript
         js/src/translation/source-origins.js
-          sha256 eebae25662313827981f6133673039ea2663552937dd5ace181874048821b2fd
+          sha256 96de33acb5a45bfbd35506fbb13e5d83568bdac167b2c60e2d452c878b9a3bd9
           reexports
       rust
         rust/src/source_origins.rs
@@ -982,13 +982,13 @@ modules:
       registerorigins
         implementations
           javascript
-            js/src/translation/source-origins.js function registerOrigins 165
+            js/src/translation/source-origins.js function registerOrigins 178
           rust
             rust/src/source_origins.rs function register_origins 231
       remaporigins
         implementations
           javascript
-            js/src/translation/source-origins.js function remapOrigins 227
+            js/src/translation/source-origins.js function remapOrigins 240
           rust
             rust/src/source_origins.rs function remap_origins 301
       sourcelocator
