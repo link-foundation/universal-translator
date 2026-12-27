@@ -346,3 +346,24 @@ fn elixir_else_if_preserves_the_conditional_tree() {
         .unwrap();
     assert!(same_meaning(&meta, &t.to_meta(&code, "elixir").unwrap()));
 }
+
+#[test]
+fn agda_preserves_c_arguments_and_exit_status() {
+    let t = Translator::new();
+    let source = include_str!("../../examples/programs/library/c-command-line.c");
+    let checked = universal_translator::check_equivalence(
+        &t,
+        (source, "c"),
+        (None, "agda"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    let code = checked.translation;
+    assert!(code.contains("main = (executeStatus (local Texts (programArguments)"));
+    assert!(code.contains("(yield (integer (pos 7)))"));
+    assert!(
+        t.to_meta(&code.replace("(programArguments)", "(arguments)"), "agda")
+            .is_err()
+    );
+}

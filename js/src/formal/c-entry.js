@@ -4,6 +4,7 @@ import { inheritOrigin } from '../translation/source-origins.js';
 
 // Managed machine targets convert main's integer return into a process exit.
 const nativeStatus = new Set([
+  'agda',
   'jvm',
   'cil',
   'llvm',

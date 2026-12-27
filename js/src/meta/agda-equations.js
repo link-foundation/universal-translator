@@ -5,6 +5,7 @@ import { walk } from './tree.js';
 const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
 const random = `${data.random.join('\n')}\n`;
+export const commandLine = `${data.commandLine.join('\n')}\n`;
 const network = `${data.network.join('\n')}\n`;
 const app = (...args) => `(${args.join(' ')})`;
 const bound = (name, body) => app('λ', id('v', name), '→', body);
@@ -77,6 +78,8 @@ function binary(x) {
 }
 function expr(x) {
   switch (x.kind) {
+    case 'ProcessArguments':
+      return x.includeProgram ? app('programArguments') : builtin(x);
     case 'Number':
       return number(x);
     case 'Text':
@@ -226,6 +229,13 @@ function equation(f) {
     )}`,
   ];
 }
+export function usesCommandLine(program) {
+  let needed = false;
+  walk(program, (x) => {
+    needed ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
+  });
+  return needed;
+}
 export function usesRandom(program) {
   let needed = false;
   walk(program, (x) => {
@@ -323,25 +333,33 @@ export function application(source) {
   requireValue(stack.length === 1 && root.length === 1);
   return root[0];
 }
+function supportsImports(imports, cli) {
+  return (
+    !imports?.length ||
+    (cli && imports.length === 1 && imports[0] === '#include <stdio.h>')
+  );
+}
 export function agdaPlan(program, target) {
   if (
     target !== 'agda' ||
     program.kind !== 'Program' ||
-    program.imports?.length ||
     (!program.definitions?.length && !needsIO(program))
   ) {
     return;
   }
   try {
+    const cli = usesCommandLine(program);
+    requireValue(supportsImports(program.imports, cli));
     const lines = definitions(program);
     lines.push(
       'main : IO ⊤',
-      `main = ${app('execute', block(program.main))}`,
+      `main = ${app(cli ? 'executeStatus' : 'execute', block(program.main))}`,
       ''
     );
     const body = lines.join('\n');
     const result = `${
       prefix +
+      (cli ? commandLine : '') +
       (usesRandom(program) ? random : '') +
       (/\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b/u.test(
         body

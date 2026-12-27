@@ -590,6 +590,19 @@
     "file-bytes",
     "random-below"
   ],
+  "commandLine": [
+    "{-# FOREIGN GHC import qualified System.Exit as Exit #-}",
+    "postulate",
+    "  programArguments : IO Texts",
+    "  exitStatus : Int → IO ⊤",
+    "{-# COMPILE GHC programArguments = fmap (map T.pack) ((:) <$> Env.getProgName <*> Env.getArgs) #-}",
+    "{-# COMPILE GHC exitStatus = \\n -> Exit.exitWith (if n == 0 then Exit.ExitSuccess else Exit.ExitFailure (fromInteger n)) #-}",
+    "finishStatus : Outcome Int → IO ⊤",
+    "finishStatus (returned n) = exitStatus n",
+    "finishStatus _ = return tt",
+    "executeStatus : Flow Int → IO ⊤",
+    "executeStatus code = code >>= finishStatus"
+  ],
   "random": [
     "{-# FOREIGN GHC import qualified System.Random as Random #-}",
     "postulate randomBelow : IO Int → IO Int",

@@ -2,6 +2,8 @@ import data from '../../../data/runtime/agda-equations.json' with { type: 'json'
 import { node, block } from './tree.js';
 import {
   application,
+  commandLine,
+  usesCommandLine,
   prefix,
   network,
   random,
@@ -98,6 +100,10 @@ function call(term) {
       left: expression(args[0]),
       right: expression(args[1]),
     });
+  }
+  if (head === 'programArguments') {
+    arity(term, 0);
+    return node('ProcessArguments', { includeProgram: true });
   }
   const { k, count } = expect(calls.get(head));
   arity(term, count);
@@ -346,6 +352,10 @@ export function readAgda(source, target) {
     return;
   }
   let rest = source.slice(prefix.length);
+  const cli = rest.startsWith(commandLine);
+  if (cli) {
+    rest = rest.slice(commandLine.length);
+  }
   const withRandom = rest.startsWith(random);
   if (withRandom) {
     rest = rest.slice(random.length);
@@ -370,8 +380,9 @@ export function readAgda(source, target) {
   );
   const main = application(lines[1].slice(7));
   arity(main, 1);
-  expect(main[0] === 'execute');
+  expect(main[0] === (cli ? 'executeStatus' : 'execute'));
   const items = [...functions, ...body(main[1]).statements];
+  expect(usesCommandLine(items) === cli);
   expect(usesRandom(items) === withRandom);
   return { ...sourceTree(source, target, { items }), items };
 }

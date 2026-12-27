@@ -18,6 +18,7 @@ fn lines(key: &str) -> String {
         .collect()
 }
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
+pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
 pub(super) static RANDOM: LazyLock<String> = LazyLock::new(|| lines("random"));
 pub(super) static NETWORK: LazyLock<String> = LazyLock::new(|| lines("network"));
 static SOCKET: LazyLock<Regex> = LazyLock::new(|| {
@@ -132,6 +133,7 @@ fn list(items: Vec<&Node>, emit: fn(&Node) -> Option<String>) -> Option<String> 
 fn expr(x: &Node) -> Option<String> {
     let get = |key: &str| expr(x.node(key)?);
     Some(match x.kind.as_str() {
+        "ProcessArguments" if x.flag("includeProgram") == Some(true) => "(programArguments)".into(),
         "Number" => return number(x.number("value")?, x.str("type") == Some("real")),
         "Text" => {
             let s = x.str("value")?;
@@ -308,6 +310,13 @@ fn equation(f: &Node) -> Option<String> {
         lhs.join(" ")
     ))
 }
+pub(super) fn uses_command_line(program: &Node) -> bool {
+    let mut needed = false;
+    walk(program, |x| {
+        needed |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true)
+    });
+    needed
+}
 pub(super) fn uses_random(program: &Node) -> bool {
     let mut needed = false;
     walk(program, |x| needed |= x.is("RandomBelow"));
@@ -360,8 +369,17 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         }
         body.push('\n');
     }
+    let (cli, execute) = if uses_command_line(program) {
+        let imports = program.texts("imports");
+        if !imports.is_empty() && imports != ["#include <stdio.h>"] {
+            return None;
+        }
+        (COMMAND_LINE.as_str(), "executeStatus")
+    } else {
+        ("", "execute")
+    };
     body.push_str(&format!(
-        "main : IO ⊤\nmain = (execute {})\n",
+        "main : IO ⊤\nmain = ({execute} {})\n",
         block(program.node("main")?)?
     ));
     if body.encode_utf16().count() > 64000 || !super::agda_reader::within_limits(&body) {
@@ -377,7 +395,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     } else {
         ""
     };
-    Some(format!("{}{random}{net}\n{body}", PREFIX.as_str()))
+    Some(format!("{}{cli}{random}{net}\n{body}", PREFIX.as_str()))
 }
 pub(super) fn supports(term: &str) -> bool {
     DATA["capabilities"]

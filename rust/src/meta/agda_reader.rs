@@ -2,7 +2,7 @@
 //! variables. Only the typed IO library has a special treatment here.
 use super::{
     Node,
-    agda_equations::{DATA, IDENT, NETWORK, PREFIX, RANDOM},
+    agda_equations::{COMMAND_LINE, DATA, IDENT, NETWORK, PREFIX, RANDOM},
     block, number, text,
 };
 use regex::Regex;
@@ -112,6 +112,9 @@ impl<'a> Term<'a> {
                     .with("left", left)
                     .with("right", right),
             );
+        }
+        if self.head == "programArguments" && args.is_empty() {
+            return Some(Node::new("ProcessArguments").with("includeProgram", true));
         }
         let (kind, spec) = DATA["calls"]
             .as_object()?
@@ -358,6 +361,13 @@ fn equation(signature: &str, line: &str) -> Option<Node> {
 }
 pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = source.strip_prefix(PREFIX.as_str())?;
+    let cli = rest.strip_prefix(COMMAND_LINE.as_str());
+    let rest = cli.unwrap_or(rest);
+    let execute = if cli.is_some() {
+        "executeStatus"
+    } else {
+        "execute"
+    };
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
     let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
@@ -383,12 +393,14 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         return None;
     }
     let code = application(lines.next()?.strip_prefix("main = ")?)?;
-    if lines.next().is_some() || code.head != "execute" || code.args.len() != 1 {
+    if lines.next().is_some() || code.head != execute || code.args.len() != 1 {
         return None;
     }
     items.extend(code.args[0].body()?.node_list("statements"));
     let tree = Node::new("SourceProgram").with("items", items);
-    if super::agda_equations::uses_random(&tree) != random.is_some() {
+    if super::agda_equations::uses_command_line(&tree) != cli.is_some()
+        || super::agda_equations::uses_random(&tree) != random.is_some()
+    {
         return None;
     }
     Some(

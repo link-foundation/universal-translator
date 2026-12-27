@@ -123,3 +123,31 @@ it('consumes quoted Agda arguments once and rejects malformed escapes', () => {
     expect(() => application(source)).toThrow();
   }
 });
+
+it('preserves C argument indexing and exit status in Agda', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/library/c-command-line.c',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const options = { source, from: 'c', to: 'agda' };
+  const { equivalent, translation } = checkEquivalence(translator, options);
+  expect(equivalent).toBe(true);
+  expect(translation).toContain(
+    'main = (executeStatus (local Texts (programArguments)'
+  );
+  expect(
+    checkEquivalence(translator, {
+      ...options,
+      translation: translation.replace('(pos 7)', '(pos 4)'),
+    }).equivalent
+  ).toBe(false);
+  expect(() =>
+    translator.toMeta(
+      translation.replace('(programArguments)', '(arguments)'),
+      'agda'
+    )
+  ).toThrow();
+});
