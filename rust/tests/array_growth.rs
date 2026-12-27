@@ -80,6 +80,30 @@ fn forwards_real_c_buffers_without_shadowing_parameters() {
 }
 
 #[test]
+fn protects_fortran_control_characters_across_internal_functions() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"const ut_text_cr = "a\rb";
+function sample() { return "\t\r\n"; }
+console.log(ut_text_cr + sample());"#;
+    let written = translator
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(!written.contains(['\r', '\t']), "{written}");
+    assert!(
+        written.contains("ut_text_cr2 => c_carriage_return"),
+        "{written}"
+    );
+    assert!(
+        written.contains("ut_text_tab => c_horizontal_tab"),
+        "{written}"
+    );
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let actual = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+}
+
+#[test]
 fn wraps_fortran_expressions_outside_quoted_text() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

@@ -501,6 +501,22 @@ end program`;
     }
   });
 
+  it('quotes Fortran tabs and carriage returns without changing records', () => {
+    const source = [
+      'const ut_text_cr = "a\\rb";',
+      'function sample() { return "\\t\\r\\n"; }',
+      'console.log(ut_text_cr + sample());',
+    ].join('\n');
+    const written = translator.translate(source, 'javascript', 'fortran');
+    expect(written).not.toContain('\r');
+    expect(written).not.toContain('\t');
+    expect(written).toContain('ut_text_cr2 => c_carriage_return');
+    expect(written).toContain('ut_text_tab => c_horizontal_tab');
+    expect(native(translator.translate(written, 'fortran', 'javascript'))).toBe(
+      'a\rb\t\r\n\n'
+    );
+  });
+
   it('uses the intrinsic NUL constant and keeps ordinary variables distinct', () => {
     const javascript = [
       'const ut_text_nul = "\\u0000😀";',

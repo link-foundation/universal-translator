@@ -33,7 +33,12 @@ const typeWords = {
 const format = "'(*(g0))'";
 
 const assumedLengthCharacter = /^\((?:len=)?\*\)(?:,intent\(in\))?$/u;
-const nullImportPrefix = [
+const controlCharacters = [
+  ['\0', 'ut_text_nul', 'c_null_char'],
+  ['\r', 'ut_text_cr', 'c_carriage_return'],
+  ['\t', 'ut_text_tab', 'c_horizontal_tab'],
+];
+const characterImportPrefix = [
   ',',
   'intrinsic',
   '::',
@@ -48,25 +53,30 @@ const fortranScope = (hostScope) => ({
   byteText: new Set(),
   defaultIntegers: new Set(),
   intrinsics: new Set(),
-  nullAliases: new Set(hostScope?.nullAliases),
+  characterAliases: new Map(hostScope?.characterAliases),
   errorAliases: new Set(hostScope?.errorAliases),
   ordinaryDo: new Set(),
   steppedDo: new Set(),
 });
 
-function readNullImport(parser, scope) {
-  const alias = parser.peek(nullImportPrefix.length);
-  const suffix = nullImportPrefix.length + 1;
+function readCharacterImport(parser, scope) {
+  const alias = parser.peek(characterImportPrefix.length);
+  const suffix = characterImportPrefix.length + 1;
   if (
-    !nullImportPrefix.every((token, offset) => parser.is(token, offset)) ||
+    !characterImportPrefix.every((token, offset) => parser.is(token, offset)) ||
     alias.type !== 'name' ||
     !parser.is('=>', suffix) ||
-    !parser.is('c_null_char', suffix + 1) ||
     !['newline', 'comment'].includes(parser.peek(suffix + 2).type)
   ) {
     return false;
   }
-  scope.nullAliases.add(alias.value.toLowerCase());
+  const control = controlCharacters.find(([, , name]) =>
+    parser.is(name, suffix + 1)
+  );
+  if (!control) {
+    return false;
+  }
+  scope.characterAliases.set(alias.value.toLowerCase(), control[0]);
   parser.position += suffix + 2;
   return true;
 }
@@ -108,7 +118,7 @@ function readDeclaration(parser, scope) {
     byteText,
     defaultIntegers,
     intrinsics,
-    nullAliases,
+    characterAliases,
     errorAliases,
   } = scope;
   const head = parser.next().value.toLowerCase();
@@ -136,7 +146,7 @@ function readDeclaration(parser, scope) {
         ? arrayType
         : type;
     types[binding] = bindingType;
-    nullAliases.delete(binding);
+    characterAliases.delete(binding);
     errorAliases.delete(binding);
     if (bindingType === 'integer' && modifiers === '') {
       defaultIntegers.add(binding);
@@ -643,10 +653,12 @@ const statements = (Base) =>
       const token = this.peek();
       if (
         token.type === 'name' &&
-        this.fortranTextScope?.nullAliases.has(token.value.toLowerCase())
+        this.fortranTextScope?.characterAliases.has(token.value.toLowerCase())
       ) {
         this.next();
-        return textNode('\0');
+        return textNode(
+          this.fortranTextScope.characterAliases.get(token.value.toLowerCase())
+        );
       }
       if (token.type === 'symbol' && /^\.(true|false)\.$/i.test(token.value)) {
         this.next();
@@ -760,7 +772,10 @@ const parser = (Base) =>
       while (true) {
         this.skipLines();
         if (this.accept('use')) {
-          if (!readNullImport(this, scope) && !readErrorImport(this, scope)) {
+          if (
+            !readCharacterImport(this, scope) &&
+            !readErrorImport(this, scope)
+          ) {
             items.push(node('Import', { text: `use ${this.expectName()}` }));
           }
         } else if (this.is('implicit')) {
@@ -810,7 +825,7 @@ const parser = (Base) =>
       }
       const types = this.specification([]);
       for (const local of [...names, this.result]) {
-        this.fortranTextScope.nullAliases.delete(local.toLowerCase());
+        this.fortranTextScope.characterAliases.delete(local.toLowerCase());
         this.fortranTextScope.errorAliases.delete(local.toLowerCase());
       }
       const body = this.statementsUntil(() => this.is('end'));
@@ -998,14 +1013,18 @@ const textEmitter = (Base) =>
       }
     }
 
-    // A line end and a null character must be assembled outside a literal.
+    // Keep record separators and tabs out of physical source lines.
     quote(value) {
       const characters = new Map([
         ['\n', "new_line('a')"],
-        ['\0', this.nullAlias ?? 'achar(0)'],
+        ...controlCharacters.map(([character]) => [
+          character,
+          this.controlAliases?.get(character) ??
+            `achar(${character.charCodeAt(0)})`,
+        ]),
       ]);
       return value
-        .split(/([\n\0])/u)
+        .split(/([\n\0\r\t])/u)
         .filter((part) => part || !value)
         .map((part) => characters.get(part) ?? `'${part.replace(/'/g, "''")}'`)
         .join(` ${this.syntax.operators.concatenate} `);
@@ -1204,21 +1223,25 @@ function emitOutputImports(emitter, program) {
     emitter.line('use common_library');
   }
 
-  emitter.nullAlias = outputAlias(
-    program,
-    'ut_text_nul',
-    (item) => item.kind === 'Text' && item.value.includes('\0')
-  );
+  emitter.controlAliases = new Map();
+  for (const [character, base, constant] of controlCharacters) {
+    const alias = outputAlias(
+      program,
+      base,
+      (item) => item.kind === 'Text' && item.value.includes(character)
+    );
+    if (alias) {
+      emitter.controlAliases.set(character, alias);
+      emitter.line(
+        `use, intrinsic :: iso_c_binding, only: ${alias} => ${constant}`
+      );
+    }
+  }
   emitter.errorAlias = outputAlias(
     program,
     'ut_error_unit',
     (item) => item.kind === 'PrintError'
   );
-  if (emitter.nullAlias) {
-    emitter.line(
-      `use, intrinsic :: iso_c_binding, only: ${emitter.nullAlias} => c_null_char`
-    );
-  }
   if (emitter.errorAlias) {
     emitter.line(
       `use, intrinsic :: iso_fortran_env, only: ${emitter.errorAlias} => error_unit`

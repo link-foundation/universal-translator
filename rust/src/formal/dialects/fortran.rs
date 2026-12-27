@@ -37,8 +37,8 @@ struct Result_ {
     name: Option<String>,
     formats: HashMap<String, String>,
     text_scope: TextScope,
-    host_null_aliases: HashSet<String>,
-    output_null_alias: Option<String>,
+    host_character_aliases: HashMap<String, &'static str>,
+    output_control_aliases: HashMap<&'static str, String>,
     host_error_aliases: HashSet<String>,
     output_error_alias: Option<String>,
 }
@@ -50,7 +50,7 @@ struct TextScope {
     byte_text: HashSet<String>,
     default_integers: HashSet<String>,
     intrinsics: HashSet<String>,
-    null_aliases: HashSet<String>,
+    character_aliases: HashMap<String, &'static str>,
     error_aliases: HashSet<String>,
     ordinary_do: HashSet<String>,
     stepped_do: HashSet<String>,
@@ -82,7 +82,7 @@ impl ParserDialect for Fortran {
         p.skip_line();
         specification(p, &mut items)?;
         let state = p.state::<Result_>();
-        state.host_null_aliases = state.text_scope.null_aliases.clone();
+        state.host_character_aliases = state.text_scope.character_aliases.clone();
         state.host_error_aliases = state.text_scope.error_aliases.clone();
         items.extend(statements_until(
             p,
@@ -135,13 +135,14 @@ impl ParserDialect for Fortran {
                 .with("index", index));
         }
         if token.kind == TokenType::Name
-            && p.state::<Result_>()
+            && let Some(&value) = p
+                .state::<Result_>()
                 .text_scope
-                .null_aliases
-                .contains(&lower)
+                .character_aliases
+                .get(&lower)
         {
             p.position += 1;
-            return Ok(text("\0"));
+            return Ok(text(value));
         }
         if token.kind == TokenType::Symbol && (lower == ".true." || lower == ".false.") {
             p.position += 1;
@@ -701,14 +702,14 @@ fn fortran_if(p: &mut Parser, requires_then: bool) -> Parsed {
 fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String, &'static str>> {
     let mut types = HashMap::new();
     let mut scope = TextScope {
-        null_aliases: p.state::<Result_>().host_null_aliases.clone(),
+        character_aliases: p.state::<Result_>().host_character_aliases.clone(),
         error_aliases: p.state::<Result_>().host_error_aliases.clone(),
         ..TextScope::default()
     };
     loop {
         p.skip_lines();
         if p.accept("use") {
-            if !read_null_import(p, &mut scope) && !read_error_import(p, &mut scope) {
+            if !read_character_import(p, &mut scope) && !read_error_import(p, &mut scope) {
                 let module = p.expect_name()?;
                 items.push(Node::new("Import").with("text", format!("use {module}")));
             }
@@ -723,7 +724,13 @@ fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String
     }
 }
 
-fn read_null_import(p: &mut Parser, scope: &mut TextScope) -> bool {
+const CONTROL_CHARACTERS: [(&str, &str, &str); 3] = [
+    ("\0", "ut_text_nul", "c_null_char"),
+    ("\r", "ut_text_cr", "c_carriage_return"),
+    ("\t", "ut_text_tab", "c_horizontal_tab"),
+];
+
+fn read_character_import(p: &mut Parser, scope: &mut TextScope) -> bool {
     let prefix = [",", "intrinsic", "::", "iso_c_binding", ",", "only", ":"];
     let suffix = prefix.len() + 1;
     if !prefix
@@ -732,14 +739,19 @@ fn read_null_import(p: &mut Parser, scope: &mut TextScope) -> bool {
         .all(|(index, token)| p.is_at(token, index))
         || p.kind(prefix.len()) != TokenType::Name
         || !p.is_at("=>", suffix)
-        || !p.is_at("c_null_char", suffix + 1)
         || !matches!(p.kind(suffix + 2), TokenType::Newline | TokenType::Comment)
     {
         return false;
     }
+    let Some((value, _, _)) = CONTROL_CHARACTERS
+        .into_iter()
+        .find(|(_, _, name)| p.is_at(name, suffix + 1))
+    else {
+        return false;
+    };
     scope
-        .null_aliases
-        .insert(p.peek(prefix.len()).value.to_ascii_lowercase());
+        .character_aliases
+        .insert(p.peek(prefix.len()).value.to_ascii_lowercase(), value);
     p.position += suffix + 2;
     true
 }
@@ -818,7 +830,7 @@ fn declaration(
         } else {
             kind
         };
-        scope.null_aliases.remove(&binding);
+        scope.character_aliases.remove(&binding);
         scope.error_aliases.remove(&binding);
         if let Some(kind) = kind {
             types.insert(binding.clone(), kind);
@@ -886,7 +898,7 @@ fn procedure(p: &mut Parser) -> Parsed {
     let scope = &mut p.state::<Result_>().text_scope;
     for local in names.iter().chain(std::iter::once(&result)) {
         let binding = local.to_ascii_lowercase();
-        scope.null_aliases.remove(&binding);
+        scope.character_aliases.remove(&binding);
         scope.error_aliases.remove(&binding);
     }
     let body = statements_until(p, &|p| p.is("end"), false)?;
@@ -976,24 +988,21 @@ impl EmitterDialect for Fortran {
 
     /// A line end and a null character must be assembled outside a literal.
     fn quote(&self, e: &Emitter, value: &str) -> String {
-        let null = e
-            .current_state::<Result_>()
-            .and_then(|state| state.output_null_alias.as_deref())
-            .unwrap_or("achar(0)");
+        let state = e.current_state::<Result_>();
         let mut pieces = Vec::new();
         let mut start = 0;
-        for (end, special) in value.match_indices(['\n', '\0']) {
+        for (end, special) in value.match_indices(['\n', '\0', '\r', '\t']) {
             if end > start {
                 pieces.push(format!("'{}'", value[start..end].replace('\'', "''")));
             }
-            pieces.push(
-                if special == "\n" {
-                    "new_line('a')"
-                } else {
-                    null
-                }
-                .to_owned(),
-            );
+            pieces.push(if special == "\n" {
+                "new_line('a')".to_owned()
+            } else {
+                state
+                    .and_then(|s| s.output_control_aliases.get(special))
+                    .cloned()
+                    .unwrap_or_else(|| format!("achar({})", special.as_bytes()[0]))
+            });
             start = end + special.len();
         }
         if start < value.len() || value.is_empty() {
@@ -1266,13 +1275,20 @@ impl EmitterDialect for Fortran {
         }
         e.line("program main");
         e.depth += 1;
-        if let Some(alias) = output_alias(program, "ut_text_nul", |item| {
-            item.is("Text") && item.str("value").is_some_and(|text| text.contains('\0'))
-        }) {
-            e.line(&format!(
-                "use, intrinsic :: iso_c_binding, only: {alias} => c_null_char"
-            ));
-            e.state::<Result_>().output_null_alias = Some(alias);
+        for (character, base, constant) in CONTROL_CHARACTERS {
+            if let Some(alias) = output_alias(program, base, |item| {
+                item.is("Text")
+                    && item
+                        .str("value")
+                        .is_some_and(|text| text.contains(character))
+            }) {
+                e.line(&format!(
+                    "use, intrinsic :: iso_c_binding, only: {alias} => {constant}"
+                ));
+                e.state::<Result_>()
+                    .output_control_aliases
+                    .insert(character, alias);
+            }
         }
         if let Some(alias) = output_alias(program, "ut_error_unit", |item| item.is("PrintError")) {
             e.line(&format!(
