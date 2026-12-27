@@ -70,6 +70,28 @@ fn still_parses_chained_division() {
     assert!(elixir("const ratio = 18 / 3 / 2;").contains("18 / 3 / 2"));
 }
 
+#[test]
+fn identifies_dangling_regex_calls_with_the_pattern_and_line() {
+    for call in ["p.exec(value)", "p.test()", "/^a$/.exec(value)"] {
+        let input = format!(
+            "function valid(value: string): boolean {{\n  const p = /^a$/;\n  return {call};\n}}"
+        );
+        for target in ["python", "elixir", "sql"] {
+            let error = translate(&input, "typescript", target, Mode::default())
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains("Unsupported regex call")
+                    && error.contains("/^a$/")
+                    && error.contains("line 3"),
+                "{target}: {error}"
+            );
+        }
+        let identity = translate(&input, "typescript", "typescript", Mode::default()).unwrap();
+        assert!(identity.contains(call), "{identity}");
+    }
+}
+
 fn validator() -> String {
     format!(
         "function valid(value: string): boolean {{\n  const pattern = {LITERAL};\n  return pattern.test(value);\n}}"

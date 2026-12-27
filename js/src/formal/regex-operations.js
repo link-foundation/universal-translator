@@ -3,6 +3,7 @@
 // original binding lives outside that function (e.g. in Elixir's main/0).
 import { name, node } from '../meta/tree.js';
 import { SyntaxError } from '../translation/source-syntax.js';
+import { sourceOrigin } from '../translation/source-origins.js';
 import { parseRegexPattern } from '../meta/regex-pattern.js';
 
 export function regexLiteral(token) {
@@ -54,7 +55,7 @@ function resolve(item, bindings, elixir) {
     resolveStatements(item.statements, new Map(bindings), elixir);
     return;
   }
-  resolveChildren(item, bindings, elixir);
+  visitChildren(item, (child) => resolve(child, bindings, elixir));
   if (item.kind === 'Call') {
     const args = matchArguments(item, bindings, elixir);
     if (args) {
@@ -65,16 +66,16 @@ function resolve(item, bindings, elixir) {
   }
 }
 
-function resolveChildren(item, bindings, elixir) {
+function visitChildren(item, visit) {
   for (const child of Object.values(item)) {
     if (Array.isArray(child)) {
       for (const part of child) {
         if (part?.kind) {
-          resolve(part, bindings, elixir);
+          visit(part);
         }
       }
     } else if (child?.kind) {
-      resolve(child, bindings, elixir);
+      visit(child);
     }
   }
 }
@@ -133,4 +134,66 @@ export function emitRegex(writer, expression) {
   return id === 'elixir'
     ? `Regex.match?(${pattern}, ${subject})`
     : `${pattern}.test(${subject})`;
+}
+
+// The reader has resolved the supported calls to RegexTest. A remaining
+// method on a regex must not survive erasure of its original binding.
+function checkCall(item, bindings) {
+  const dot = item.callee.indexOf('.');
+  if (dot < 0) {
+    return;
+  }
+  const receiver =
+    dot === 0 ? item.arguments[0] : bindings.get(item.callee.slice(0, dot));
+  if (receiver?.kind === 'RegexLiteral') {
+    const message = `Unsupported regex call ${item.callee} on ${receiver.value}`;
+    const line =
+      sourceOrigin(item)?.lines[0] ?? sourceOrigin(receiver)?.lines[0];
+    if (line === undefined) {
+      throw new Error(message);
+    }
+    throw new SyntaxError(message, line + 1);
+  }
+}
+
+function checkUses(item, bindings) {
+  if (item.kind === 'Block') {
+    checkStatements(item.statements, new Map(bindings));
+    return;
+  }
+  if (['Function', 'Lambda', 'BlockLambda'].includes(item.kind)) {
+    const local = new Map(bindings);
+    for (const parameter of item.parameters) {
+      local.delete(parameter.name ?? parameter);
+    }
+    checkUses(item.body, local);
+    return;
+  }
+  if (item.kind === 'Call') {
+    checkCall(item, bindings);
+  }
+  visitChildren(item, (child) => checkUses(child, bindings));
+}
+
+function checkStatements(items, bindings) {
+  for (const item of items) {
+    checkUses(item, bindings);
+    if (item.kind === 'Declaration' || item.kind === 'Assignment') {
+      const value = item.value;
+      const bound = value?.kind === 'Name' ? bindings.get(value.name) : value;
+      if (bound?.kind === 'RegexLiteral') {
+        bindings.set(item.name, bound);
+      } else {
+        bindings.delete(item.name);
+      }
+    }
+  }
+}
+
+export function checkRegexCalls(program) {
+  const globals = new Map();
+  checkStatements(program.main.statements, globals);
+  for (const fn of program.functions) {
+    checkUses(fn, globals);
+  }
 }

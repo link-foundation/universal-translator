@@ -18,6 +18,14 @@ division and comments. It keeps the raw token and its span. Both readers
 construct a `RegexLiteral` and translate the boolean operation via `RegexTest`.
 Unsupported patterns such as `/a/g` retain the spelling and line in the error.
 
+A second failure occurred after parsing. Given `const p = /^a$/;` followed
+by `return p.exec(value);`, the Python writer removed the declaration but
+kept the method call. The two engines now check the receiver before
+removing a binding. The regression in `js/tests/regex-literals.test.js`
+and `rust/tests/regex_literals.rs` expects the call, literal and call line
+for a named method, the wrong argument count and an inline method.
+It also checks that TypeScript can still print the original calls.
+
 ## Preserve the final newline distinction
 
 The expected output is `pattern = ~r/\A[A-Za-z0-9_-]+\z/u`. JavaScript

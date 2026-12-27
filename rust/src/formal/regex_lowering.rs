@@ -382,7 +382,7 @@ impl Lowering {
 }
 
 pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarError> {
-    if matches!(target, "javascript" | "typescript" | "sql") || !program.is("Program") {
+    if matches!(target, "javascript" | "typescript") || !program.is("Program") {
         return Ok(program);
     }
     let mut has_regex = false;
@@ -390,6 +390,10 @@ pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarErro
         has_regex |= item.is("RegexLiteral") || item.is("RegexTest")
     });
     if !has_regex {
+        return Ok(program);
+    }
+    super::regex_operations::check_regex_calls(&program)?;
+    if target == "sql" {
         return Ok(program);
     }
     if target == "elixir" {

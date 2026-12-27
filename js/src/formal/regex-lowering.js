@@ -3,6 +3,7 @@
 import { block, node, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { parseRegexPattern } from '../meta/regex-pattern.js';
+import { checkRegexCalls } from './regex-operations.js';
 
 const integer = (value) => node('Number', { value, type: 'integer' });
 const variable = (name, type = 'integer') => node('Name', { name, type });
@@ -323,7 +324,7 @@ function omitInlinedBindings(program) {
 
 export function lowerRegex(program, target) {
   if (
-    ['javascript', 'typescript', 'sql'].includes(target) ||
+    ['javascript', 'typescript'].includes(target) ||
     program.kind !== 'Program'
   ) {
     return program;
@@ -333,6 +334,10 @@ export function lowerRegex(program, target) {
     hasRegex ||= item.kind === 'RegexLiteral' || item.kind === 'RegexTest';
   });
   if (!hasRegex) {
+    return program;
+  }
+  checkRegexCalls(program);
+  if (target === 'sql') {
     return program;
   }
   return target === 'elixir'

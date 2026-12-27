@@ -53,3 +53,18 @@ it('reports the unsupported regex and its source line', () => {
 it('still parses chained division', () => {
   expect(translate('const ratio = 18 / 3 / 2;')).toContain('18 / 3 / 2');
 });
+
+it('identifies dangling regex calls with the pattern and line', () => {
+  for (const call of ['p.exec(value)', 'p.test()', '/^a$/.exec(value)']) {
+    const input = `function valid(value: string): boolean {
+  const p = /^a$/;
+  return ${call};
+}`;
+    for (const target of ['python', 'elixir', 'sql']) {
+      expect(() => translate(input, target)).toThrow(
+        /Unsupported regex call .*\/\^a\$\/.*line 3/u
+      );
+    }
+    expect(translate(input, 'typescript')).toContain(call);
+  }
+});

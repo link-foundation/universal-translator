@@ -166,3 +166,98 @@ pub(super) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
         format!("{pattern}.test({value})")
     })
 }
+
+// Supported calls are already RegexTest nodes. Reject leftover methods on
+// regex receivers before their bindings disappear during specialization.
+type Receivers<'a> = HashMap<&'a str, &'a Node>;
+
+pub(super) fn check_regex_calls(program: &Node) -> Result<()> {
+    let mut globals = Receivers::new();
+    if let Some(main) = program.node("main") {
+        check_statements(main, &mut globals)?;
+    }
+    for function in program.nodes("functions") {
+        check_uses(function, &globals)?;
+    }
+    Ok(())
+}
+
+fn check_statements<'a>(block: &'a Node, scope: &mut Receivers<'a>) -> Result<()> {
+    for item in block.nodes("statements") {
+        check_uses(item, scope)?;
+        if matches!(item.kind.as_str(), "Declaration" | "Assignment")
+            && let Some(id) = item.str("name")
+        {
+            let bound = item.node("value").and_then(|value| {
+                if value.is("Name") {
+                    scope.get(value.str("name")?).copied()
+                } else {
+                    Some(value)
+                }
+            });
+            if let Some(literal) = bound.filter(|v| v.is("RegexLiteral")) {
+                scope.insert(id, literal);
+            } else {
+                scope.remove(id);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>) -> Result<()> {
+    if item.is("Block") {
+        return check_statements(item, &mut scope.clone());
+    }
+    if matches!(item.kind.as_str(), "Function" | "Lambda" | "BlockLambda") {
+        let mut local = scope.clone();
+        for parameter in item.nodes("parameters") {
+            if let Some(id) = parameter.str("name") {
+                local.remove(id);
+            }
+        }
+        for id in item.texts("parameters") {
+            local.remove(id.as_str());
+        }
+        if let Some(body) = item.node("body") {
+            check_uses(body, &local)?;
+        }
+        return Ok(());
+    }
+    if item.is("Call") {
+        check_call(item, scope)?;
+    }
+    for value in item.fields.values() {
+        match value {
+            Value::Node(child) => check_uses(child, scope)?,
+            Value::List(items) => {
+                for child in items.iter().filter_map(Value::as_node) {
+                    check_uses(child, scope)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn check_call(item: &Node, scope: &Receivers<'_>) -> Result<()> {
+    let callee = item.str("callee").unwrap_or_default();
+    let Some((id, _)) = callee.split_once('.') else {
+        return Ok(());
+    };
+    let receiver = if id.is_empty() {
+        item.nodes("arguments").first().copied()
+    } else {
+        scope.get(id).copied()
+    };
+    if let Some(literal) = receiver.filter(|v| v.is("RegexLiteral")) {
+        let pattern = literal.str("value").unwrap_or_default();
+        let mut error = GrammarError::new(format!("Unsupported regex call {callee} on {pattern}"));
+        error.line = [item, literal]
+            .iter()
+            .find_map(|n| n.origin.as_ref()?.lines.first().map(|line| line + 1));
+        return Err(error);
+    }
+    Ok(())
+}
