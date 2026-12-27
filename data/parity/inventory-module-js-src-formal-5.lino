@@ -1,4 +1,98 @@
 modules:
+  'module:js/src/formal/machine-reader-jvm-verification.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-jvm-verification.js
+          sha256 901f4ae386590035937be51f81106f22404d1a4c1aa54cfcc670002caf99ac8a
+          reexports
+      rust
+        rust/src/formal/machine_reader_jvm_verification.rs
+          sha256 5e1ed6d2c42b0ddfec8ae117e1c35b320c80385ed36321c6ea0f1fa26cb48b86
+          reexports
+    api
+      argumentsclass
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js VariableDeclarator argumentsClass 5
+      atinstruction
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.atInstruction 144
+          rust
+            rust/src/formal/machine_reader_jvm_verification.rs function at_instruction 162
+      constructor
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.constructor 139
+      finish
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.finish 160
+          rust
+            rust/src/formal/machine_reader_jvm_verification.rs function finish 180
+      frameat
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.frameAt 156
+          rust
+            rust/src/formal/machine_reader_jvm_verification.rs function frame_at 84
+      read
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_verification.rs function read 88
+      stackmaps
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js ClassDeclaration StackMaps 138
+      stackmaptable
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js function stackMapTable 107
+      stringbuilder
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js VariableDeclarator stringBuilder 6
+      validatetypes
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js function validateTypes 167
+          rust
+            rust/src/formal/machine_reader_jvm_verification.rs function validate_types 188
+      verificationkind
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js function verificationKind 43
+      verificationslots
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js function verificationSlots 40
+      verificationwidth
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-verification.js function verificationWidth 38
+      width
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_verification.rs function width 19
+  'module:js/src/formal/machine-reader-llvm.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-llvm.js
+          sha256 beca740f697bf39e976fbb53788f75e0d1bc5ea0fd2c342058d4a5b8ba982ca7
+          reexports
+      rust
+        rust/src/formal/machine_reader_llvm.rs
+          sha256 2c9db12f510fc9819b08b93a67e8b0225aedc40ff7d1cc1f3ff7cc46eb9a1c88
+          reexports
+    api
+      readllvm
+        implementations
+          javascript
+            js/src/formal/machine-reader-llvm.js function readLlvm 909
+          rust
+            rust/src/formal/machine_reader_llvm.rs function read_llvm 1097
   'module:js/src/formal/machine-reader-shared.js'
     kind module
     files
@@ -1370,103 +1464,3 @@ modules:
         implementations
           javascript
             js/src/formal/objpak-expressions.js function objpakExpression 131
-  'module:js/src/formal/objpak-reader.js'
-    kind module
-    files
-      javascript
-        js/src/formal/objpak-reader.js
-          sha256 4c75350dc221e0ff5d7a1fb5bb79549f2236e555d3c34202bd0f6ff984331343
-          reexports
-      rust
-        rust/src/formal/objpak_reader.rs
-          sha256 30b0e5be3cdbd725c113e60b7f54c19f1e085d291796953d8f02853f6bf0d7e6
-          reexports
-    api
-      concrete
-        implementations
-          rust
-            rust/src/formal/objpak_reader.rs function concrete 219
-      libraryend
-        implementations
-          javascript
-            js/src/formal/objpak-reader.js function libraryEnd 48
-          rust
-            rust/src/formal/objpak_reader.rs function library_end 43
-      maskdefinitions
-        implementations
-          rust
-            rust/src/formal/objpak_reader.rs function mask_definitions 202
-      objpakconcrete
-        implementations
-          javascript
-            js/src/formal/objpak-reader.js function objpakConcrete 153
-      objpakprimary
-        implementations
-          rust
-            rust/src/formal/objpak_reader.rs function objpak_primary 337
-      objpaksource
-        implementations
-          javascript
-            js/src/formal/objpak-reader.js function objpakSource 111
-      prepare
-        implementations
-          rust
-            rust/src/formal/objpak_reader.rs function prepare 135
-      toplevel
-        implementations
-          javascript
-            js/src/formal/objpak-reader.js function topLevel 88
-          rust
-            rust/src/formal/objpak_reader.rs function top_level 107
-      withobjpakparser
-        implementations
-          javascript
-            js/src/formal/objpak-reader.js function withObjpakParser 312
-  'module:js/src/formal/objpak-runtime.js'
-    kind module
-    files
-      javascript
-        js/src/formal/objpak-runtime.js
-          sha256 2f0ff027aaae98f534f067c33465de6827ca2b45113b24fccca352a4a2cb6d44
-          reexports
-      rust
-        rust/src/formal/objpak_runtime.rs
-          sha256 5c799f1132be26f191bfc05d0e78512cb10a968c0f11cec98b56f21379442074
-          reexports
-    api
-      objpakruntime
-        implementations
-          javascript
-            js/src/formal/objpak-runtime.js VariableDeclarator objpakRuntime 5
-  'module:js/src/formal/objpak-writer.js'
-    kind module
-    files
-      javascript
-        js/src/formal/objpak-writer.js
-          sha256 442cc6643cced0d16c7a31dbe71d72145926a4a7d44921a385847c1a0bdde03d
-          reexports
-      rust
-        rust/src/formal/objpak_writer.rs
-          sha256 00df61602e866858fd02c2db4e5ad80ccbb0da15fc4040e4c7b3ab822416741a
-          reexports
-    api
-      argumentmain
-        implementations
-          rust
-            rust/src/formal/objpak_writer.rs function argument_main 56
-      expression
-        implementations
-          rust
-            rust/src/formal/objpak_writer.rs function expression 108
-      prelude
-        implementations
-          rust
-            rust/src/formal/objpak_writer.rs function prelude 253
-      prepare
-        implementations
-          rust
-            rust/src/formal/objpak_writer.rs function prepare 7
-      withobjpakwriter
-        implementations
-          javascript
-            js/src/formal/objpak-writer.js function withObjpakWriter 110

@@ -1,4 +1,104 @@
 modules:
+  'module:js/src/formal/objpak-reader.js'
+    kind module
+    files
+      javascript
+        js/src/formal/objpak-reader.js
+          sha256 4c75350dc221e0ff5d7a1fb5bb79549f2236e555d3c34202bd0f6ff984331343
+          reexports
+      rust
+        rust/src/formal/objpak_reader.rs
+          sha256 30b0e5be3cdbd725c113e60b7f54c19f1e085d291796953d8f02853f6bf0d7e6
+          reexports
+    api
+      concrete
+        implementations
+          rust
+            rust/src/formal/objpak_reader.rs function concrete 219
+      libraryend
+        implementations
+          javascript
+            js/src/formal/objpak-reader.js function libraryEnd 48
+          rust
+            rust/src/formal/objpak_reader.rs function library_end 43
+      maskdefinitions
+        implementations
+          rust
+            rust/src/formal/objpak_reader.rs function mask_definitions 202
+      objpakconcrete
+        implementations
+          javascript
+            js/src/formal/objpak-reader.js function objpakConcrete 153
+      objpakprimary
+        implementations
+          rust
+            rust/src/formal/objpak_reader.rs function objpak_primary 337
+      objpaksource
+        implementations
+          javascript
+            js/src/formal/objpak-reader.js function objpakSource 111
+      prepare
+        implementations
+          rust
+            rust/src/formal/objpak_reader.rs function prepare 135
+      toplevel
+        implementations
+          javascript
+            js/src/formal/objpak-reader.js function topLevel 88
+          rust
+            rust/src/formal/objpak_reader.rs function top_level 107
+      withobjpakparser
+        implementations
+          javascript
+            js/src/formal/objpak-reader.js function withObjpakParser 312
+  'module:js/src/formal/objpak-runtime.js'
+    kind module
+    files
+      javascript
+        js/src/formal/objpak-runtime.js
+          sha256 2f0ff027aaae98f534f067c33465de6827ca2b45113b24fccca352a4a2cb6d44
+          reexports
+      rust
+        rust/src/formal/objpak_runtime.rs
+          sha256 5c799f1132be26f191bfc05d0e78512cb10a968c0f11cec98b56f21379442074
+          reexports
+    api
+      objpakruntime
+        implementations
+          javascript
+            js/src/formal/objpak-runtime.js VariableDeclarator objpakRuntime 5
+  'module:js/src/formal/objpak-writer.js'
+    kind module
+    files
+      javascript
+        js/src/formal/objpak-writer.js
+          sha256 442cc6643cced0d16c7a31dbe71d72145926a4a7d44921a385847c1a0bdde03d
+          reexports
+      rust
+        rust/src/formal/objpak_writer.rs
+          sha256 00df61602e866858fd02c2db4e5ad80ccbb0da15fc4040e4c7b3ab822416741a
+          reexports
+    api
+      argumentmain
+        implementations
+          rust
+            rust/src/formal/objpak_writer.rs function argument_main 56
+      expression
+        implementations
+          rust
+            rust/src/formal/objpak_writer.rs function expression 108
+      prelude
+        implementations
+          rust
+            rust/src/formal/objpak_writer.rs function prelude 253
+      prepare
+        implementations
+          rust
+            rust/src/formal/objpak_writer.rs function prepare 7
+      withobjpakwriter
+        implementations
+          javascript
+            js/src/formal/objpak-writer.js function withObjpakWriter 110
   'module:js/src/formal/objpak.js'
     kind module
     files
@@ -761,11 +861,11 @@ modules:
     files
       javascript
         js/src/formal/runtime-operations.js
-          sha256 32c412880d0df983a1b07bbf6c41c5c92f5b57f30500e7d618f3c63d06017de2
+          sha256 e7c0296222710eef86c18a4c62c30002bfbce542bf3ff5b9b0949cf120c1f016
           reexports
       rust
         rust/src/formal/runtime_operations.rs
-          sha256 ba0737e20cf6dfdc0cfc99d5dc9abc5cf3cf989b57a8b55afab50c253a73f33c
+          sha256 3a726ead215862313305955433b7c80e155903d2267e2782128b6ebc98c14fc2
           reexports
     api
       abshelper
@@ -793,7 +893,7 @@ modules:
           javascript
             js/src/formal/runtime-operations.js function checkPythonSlices 920
           rust
-            rust/src/formal/runtime_operations.rs function check_python_slices 899
+            rust/src/formal/runtime_operations.rs function check_python_slices 907
       completedrawlanguages
         implementations
           javascript
@@ -801,7 +901,7 @@ modules:
       definitions
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function definitions 700
+            rust/src/formal/runtime_operations.rs function definitions 703
       escapetextcontrols
         implementations
           javascript
@@ -829,7 +929,7 @@ modules:
       lowerequality
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function lower_equality 982
+            rust/src/formal/runtime_operations.rs function lower_equality 990
       lowertextequality
         implementations
           javascript
@@ -837,7 +937,7 @@ modules:
       prepare
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function prepare 545
+            rust/src/formal/runtime_operations.rs function prepare 548
       prepareruntimeoperations
         implementations
           javascript
@@ -853,7 +953,7 @@ modules:
       recognizereceivers
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function recognize_receivers 938
+            rust/src/formal/runtime_operations.rs function recognize_receivers 946
       recognizeruntimehelpers
         implementations
           javascript
@@ -885,7 +985,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function write 731
+            rust/src/formal/runtime_operations.rs function write 734
       writeruntimeoperation
         implementations
           javascript
@@ -1377,69 +1477,3 @@ modules:
         implementations
           javascript
             js/src/formal/sqlite-stream.js function writeStream 66
-  'module:js/src/formal/standard-error.js'
-    kind module
-    files
-      javascript
-        js/src/formal/standard-error.js
-          sha256 c551f8d91de8f4b40467538139b62b3a0cc6bfa8ff1c020794ae5949bacc966d
-          reexports
-      rust
-        rust/src/formal/standard_error.rs
-          sha256 9c588f42bca56da240f9547962be2f67efcea6426de6041cb4153e34439d0095
-          reexports
-    api
-      readperlstandarderror
-        implementations
-          rust
-            rust/src/formal/standard_error.rs function read_perl_standard_error 82
-      recognize
-        implementations
-          rust
-            rust/src/formal/standard_error.rs function recognize 330
-      recognizestandarderror
-        implementations
-          javascript
-            js/src/formal/standard-error.js function recognizeStandardError 323
-      redirectsnativeprint
-        implementations
-          javascript
-            js/src/formal/standard-error.js function redirectsNativePrint 28
-          rust
-            rust/src/formal/standard_error.rs function redirects_native_print 59
-      standarderroroutput
-        implementations
-          javascript
-            js/src/formal/standard-error.js function standardErrorOutput 47
-          rust
-            rust/src/formal/standard_error.rs function standard_error_output 78
-      withperlstandarderror
-        implementations
-          javascript
-            js/src/formal/standard-error.js function withPerlStandardError 100
-      write
-        implementations
-          rust
-            rust/src/formal/standard_error.rs function write 408
-      writestandarderror
-        implementations
-          javascript
-            js/src/formal/standard-error.js function writeStandardError 386
-  'module:js/src/formal/stateful-closures.js'
-    kind module
-    files
-      javascript
-        js/src/formal/stateful-closures.js
-          sha256 73381ef750f682116b6ce43e8233a9492f582e2740a30b5d5f2fee2616cdff6a
-          reexports
-      rust
-        rust/src/formal/stateful_closures.rs
-          sha256 f5ccc7be10e238fb763bc423583445d1909eb3b14ae48ece0d565719c19414e3
-          reexports
-    api
-      threadstate
-        implementations
-          javascript
-            js/src/formal/stateful-closures.js function threadState 132
-          rust
-            rust/src/formal/stateful_closures.rs function thread_state 85

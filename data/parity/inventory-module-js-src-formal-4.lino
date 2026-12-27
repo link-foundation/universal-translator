@@ -1,4 +1,114 @@
 modules:
+  'module:js/src/formal/java-string-builders.js'
+    kind module
+    files
+      javascript
+        js/src/formal/java-string-builders.js
+          sha256 1e4d9f6fa9e174c15b23be1040d65a38897a8be9179b87c92c1ec3c7fa61c9fd
+          reexports
+      rust
+        rust/src/formal/java_string_builders.rs
+          sha256 d023abf02e1b3521adeff1a81b672e42ca8c1217b26eadc20949f69ddfdaae64
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/java_string_builders.rs function lower 209
+      lowerjavastringbuilders
+        implementations
+          javascript
+            js/src/formal/java-string-builders.js function lowerJavaStringBuilders 167
+  'module:js/src/formal/languages.js'
+    kind module
+    files
+      javascript
+        js/src/formal/languages.d.ts
+          sha256 76f65137e9a3da8e0a26a1da773c8e28f6297ce396fd4a2b9c0a0695deab3097
+          reexports
+        js/src/formal/languages.js
+          sha256 1671515e1464ae7103ce4b0dd9c88982007f260b2853069677cc0ca037e99571
+          reexports
+      rust
+        rust/src/formal/languages.rs
+          sha256 cef444413834ebb6c95a1568af840ec451bd0794bef01d1e087a37869bd93849
+          reexports
+        rust/src/formal/more_languages.rs
+          sha256 609433d71250b284f70f65ed4690164b25f91008fcc8c72662239414d9eacca8
+          reexports
+        rust/src/formal/query_languages.rs
+          sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
+          reexports
+        rust/src/formal/scalar.rs
+          sha256 3b4e125e04fd8348a774fd782e87500d3a6fc58c441a4b73b54733491c224ce8
+          reexports
+    api
+      embeds
+        implementations
+          rust
+            rust/src/formal/languages.rs function embeds 128
+      grammarlanguageids
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator grammarLanguageIds 2
+            js/src/formal/languages.js VariableDeclarator grammarLanguageIds 990
+      istyped
+        implementations
+          rust
+            rust/src/formal/languages.rs function is_typed 333
+      languageids
+        implementations
+          rust
+            rust/src/formal/languages.rs function language_ids 1447
+      languages
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator languages 1
+            js/src/formal/languages.js VariableDeclarator languages 25
+      languagesyntax
+        implementations
+          javascript
+            js/src/formal/languages.js function languageSyntax 980
+          rust
+            rust/src/formal/languages.rs function language_syntax 1426
+      machinetargetids
+        implementations
+          rust
+            rust/src/formal/languages.rs function machine_target_ids 1411
+      namingconvention
+        implementations
+          javascript
+            js/src/formal/languages.js function namingConvention 973
+          rust
+            rust/src/formal/languages.rs function naming_convention 326
+      operator
+        implementations
+          rust
+            rust/src/formal/languages.rs function operator 310
+      querylanguageids
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator queryLanguageIds 4
+            js/src/formal/languages.js VariableDeclarator queryLanguageIds 993
+          rust
+            rust/src/formal/query_languages.rs function query_language_ids 31
+      same
+        implementations
+          rust
+            rust/src/formal/languages.rs function same 30
+      scalarlanguageids
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator scalarLanguageIds 3
+            js/src/formal/languages.js VariableDeclarator scalarLanguageIds 904
+      supportsmachinearrayparameters
+        implementations
+          rust
+            rust/src/formal/languages.rs function supports_machine_array_parameters 1415
+      syntax
+        implementations
+          rust
+            rust/src/formal/scalar.rs function syntax 11
   'module:js/src/formal/lexer.js'
     kind module
     files
@@ -377,11 +487,11 @@ modules:
     files
       javascript
         js/src/formal/lowering.js
-          sha256 3013864df6f040f99f3f957a3dffc9f93af80b5f70e9543a7237abc49beb81ac
+          sha256 a24d830076e90be2601090b3a0b7adf115ca34390e113559d6f7d2af23ed29e3
           reexports
       rust
         rust/src/formal/lowering.rs
-          sha256 528c11e46f8c02ff85a08e0a40d98d732fa6feba87a756d2415968d78d7baa6f
+          sha256 9388326220ab50a86ef232def8c82c21a76ceb5d88fbd528ceb002cf5df19113
           reexports
     api
       isrelation
@@ -391,13 +501,13 @@ modules:
       lowerfortarget
         implementations
           rust
-            rust/src/formal/lowering.rs function lower_for_target 1011
+            rust/src/formal/lowering.rs function lower_for_target 1019
       lowerprogram
         implementations
           javascript
-            js/src/formal/lowering.js function lowerProgram 719
+            js/src/formal/lowering.js function lowerProgram 727
           rust
-            rust/src/formal/lowering.rs function lower_program 1007
+            rust/src/formal/lowering.rs function lower_program 1015
       requireplatformio
         implementations
           rust
@@ -1329,97 +1439,3 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reader-jvm-text.js VariableDeclarator stringClass 1
-  'module:js/src/formal/machine-reader-jvm-verification.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-jvm-verification.js
-          sha256 901f4ae386590035937be51f81106f22404d1a4c1aa54cfcc670002caf99ac8a
-          reexports
-      rust
-        rust/src/formal/machine_reader_jvm_verification.rs
-          sha256 5e1ed6d2c42b0ddfec8ae117e1c35b320c80385ed36321c6ea0f1fa26cb48b86
-          reexports
-    api
-      argumentsclass
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js VariableDeclarator argumentsClass 5
-      atinstruction
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.atInstruction 144
-          rust
-            rust/src/formal/machine_reader_jvm_verification.rs function at_instruction 162
-      constructor
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.constructor 139
-      finish
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.finish 160
-          rust
-            rust/src/formal/machine_reader_jvm_verification.rs function finish 180
-      frameat
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js ClassMethod StackMaps.frameAt 156
-          rust
-            rust/src/formal/machine_reader_jvm_verification.rs function frame_at 84
-      read
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_verification.rs function read 88
-      stackmaps
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js ClassDeclaration StackMaps 138
-      stackmaptable
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js function stackMapTable 107
-      stringbuilder
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js VariableDeclarator stringBuilder 6
-      validatetypes
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js function validateTypes 167
-          rust
-            rust/src/formal/machine_reader_jvm_verification.rs function validate_types 188
-      verificationkind
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js function verificationKind 43
-      verificationslots
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js function verificationSlots 40
-      verificationwidth
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-verification.js function verificationWidth 38
-      width
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_verification.rs function width 19
-  'module:js/src/formal/machine-reader-llvm.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-llvm.js
-          sha256 beca740f697bf39e976fbb53788f75e0d1bc5ea0fd2c342058d4a5b8ba982ca7
-          reexports
-      rust
-        rust/src/formal/machine_reader_llvm.rs
-          sha256 2c9db12f510fc9819b08b93a67e8b0225aedc40ff7d1cc1f3ff7cc46eb9a1c88
-          reexports
-    api
-      readllvm
-        implementations
-          javascript
-            js/src/formal/machine-reader-llvm.js function readLlvm 909
-          rust
-            rust/src/formal/machine_reader_llvm.rs function read_llvm 1097
