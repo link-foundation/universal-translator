@@ -64,9 +64,9 @@ describe('Rust warning gates', () => {
     );
   });
 
-  it('checks all independent typed inputs in both engines before uploading the CLI', () => {
+  it('splits the independent inputs into four paired checks before uploading the CLI', () => {
     const typed = workflow.indexOf(
-      'UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired'
+      '--shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired'
     );
     expect(typed).toBeGreaterThan(workflow.indexOf('- name: Test Rust'));
     expect(typed).toBeLessThan(

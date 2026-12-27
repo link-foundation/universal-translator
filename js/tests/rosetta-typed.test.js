@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -22,6 +23,32 @@ const line = (file, id = page) =>
     .find((value) => value.startsWith(`{"pageid":${id},`));
 const recipe = line(controlledFile);
 const entry = line(typedFile);
+
+it('checks only the requested shard of the selected typed pages', () => {
+  const output = execFileSync(
+    process.execPath,
+    [
+      'experiments/issue-89/typed-recipes.mjs',
+      '--profile=fortran',
+      '--shard=2/3',
+      '7796',
+      '889',
+      '2337',
+      '403',
+      '11503',
+    ],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, UT_RUST: '', ROSETTA_VERBOSE: '1' },
+    }
+  );
+  assert.deepEqual(output.match(/Checking typed inputs for page \d+/gu), [
+    'Checking typed inputs for page 889',
+    'Checking typed inputs for page 11503',
+  ]);
+  assert.match(output, /Verified 2 inputs with JavaScript/u);
+});
+
 function contract(id = page) {
   const {
     revision,

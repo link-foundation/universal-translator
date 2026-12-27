@@ -20,6 +20,7 @@ import {
   javascriptEngine,
   prepareChecked,
   rustEngine,
+  selectTaskShard,
 } from '../../scripts/check-rosetta.mjs';
 
 const flags = new Set(process.argv.slice(2));
@@ -42,6 +43,11 @@ if (flags.has('--paired') && !process.env.UT_RUST) {
   throw new Error('--paired requires the UT_RUST translator path');
 }
 const selected = [...flags].filter((arg) => /^\d+$/u.test(arg)).map(Number);
+const shards = [...flags].filter((arg) => arg.startsWith('--shard='));
+if (shards.length > 1 || (shards.length && flags.has('--add-classes'))) {
+  throw new Error('Provide one --shard=INDEX/COUNT for verification only');
+}
+const shard = shards[0]?.slice('--shard='.length);
 const lines = readFileSync(controlledFile, 'utf8').trimEnd().split('\n');
 const manifest = readFileSync(typedFile, 'utf8');
 const tests = new Map(
@@ -174,7 +180,15 @@ if (flags.has('--add-classes')) {
   console.log('Added', selected.length, 'class files');
 } else {
   let total = 0;
-  for (const pageid of selected.length ? selected : tests.keys()) {
+  // Keep all inputs of a page together so both readers share its observations.
+  const pages = selectTaskShard(
+    selected.length ? selected : [...tests.keys()],
+    shard
+  );
+  if (shard) {
+    console.log(`Checking shard ${shard} with ${pages.length} typed pages`);
+  }
+  for (const pageid of pages) {
     if (!tests.has(pageid)) {
       throw new Error(`Missing typed page ${pageid}`);
     }
@@ -183,7 +197,7 @@ if (flags.has('--add-classes')) {
     }
     total += verify(pageid, tests.get(pageid));
   }
-  console.log(
-    `Verified ${total} inputs with ${engines.map((e) => e.name).join(' and ')}`
-  );
+  const readers = engines.map((e) => e.name).join(' and ');
+  const scope = shard ? ` on shard ${shard}` : '';
+  console.log(`Verified ${total} inputs with ${readers}${scope}`);
 }
