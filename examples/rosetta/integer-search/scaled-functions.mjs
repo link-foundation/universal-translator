@@ -50,13 +50,13 @@ ${arcs.map((row) => `console.log(majorArc(${row.join(', ')}));`).join('\n')}`,
   python: `sample = 0
 while sample < ${arcs.length}:
 ${arcs
-    .map(
-      ([r, a, b], index) => `    if sample == ${index}:
+  .map(
+    ([r, a, b], index) => `    if sample == ${index}:
         radius = ${r}
         first = ${a}
         second = ${b}`
-    )
-    .join('\n')}
+  )
+  .join('\n')}
     delta = first - second
     if delta < 0:
         delta = second - first
