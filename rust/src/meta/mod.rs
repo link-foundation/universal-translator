@@ -21,6 +21,7 @@ pub mod library;
 pub(crate) mod library_members;
 pub mod links;
 pub(crate) mod loop_control;
+pub(crate) mod map_selections;
 pub(crate) mod names;
 pub mod notation;
 pub mod ontology;

@@ -1,7 +1,8 @@
 //! Comprehensions, LINQ clauses and expression lambdas retain their scopes.
 use super::{Parsed, Parser};
 use crate::formal::lexer::TokenType;
-use crate::meta::queries::{map_projection, query, rewrite_free, row_members};
+use crate::meta::map_selections::map_projection;
+use crate::meta::queries::{query, rewrite_free, row_members};
 use crate::meta::{GrammarError, Node, name, walk};
 
 fn pure(expression: &Node) -> bool {

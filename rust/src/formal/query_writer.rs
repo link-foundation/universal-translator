@@ -1,6 +1,7 @@
 //! Query emitters compose ordinary expressions, keeping deferred evaluation.
 use super::emitter::{Emitter, Result, field};
-use crate::meta::queries::{map_projection, rewrite_free};
+use crate::meta::map_selections::map_projection;
+use crate::meta::queries::rewrite_free;
 use crate::meta::{GrammarError, Node, name, rewrite, walk};
 use std::collections::HashSet;
 
