@@ -50,6 +50,9 @@ for await (const line of createInterface({ input })) {
   const before = JSON.stringify(rows);
   const source = leanSource(rows);
   assert.equal(JSON.stringify(rows), before);
+  if (pageid === 272) {
+    assert.doesNotMatch(source, /return default/u);
+  }
   if (pageid === 402) {
     assert.match(source, /let text\d+ : String := "0123456789"/u);
   }

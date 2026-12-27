@@ -1523,6 +1523,14 @@ fn copies_only_lean_array_parameters_updated_by_indexed_writes() {
 }
 
 #[test]
+fn adds_a_lean_fallback_only_when_a_branch_can_fall_through() {
+    let complete = "function sign(n) { if (n < 0) { return -1; } else if (n > 0) { return 1; } else { return 0; } } console.log(sign(-2));";
+    let partial = complete.replace(" else { return 0; }", "");
+    assert!(!translate(complete, "javascript", "lean").contains("return default"));
+    assert!(translate(&partial, "javascript", "lean").contains("return default"));
+}
+
+#[test]
 fn writes_compound_assignment_only_where_the_language_has_it() {
     let squares = source("sum-of-squares");
     assert!(translate(&squares, "javascript", "lua").contains("total = total + number * number"));

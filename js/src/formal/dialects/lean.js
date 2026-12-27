@@ -732,6 +732,18 @@ const statementEmitter = (Base) =>
     }
   };
 
+function alwaysReturns(item) {
+  if (item?.kind === 'Block') {
+    return alwaysReturns(item.statements.at(-1));
+  }
+  return (
+    item?.kind === 'Return' ||
+    (item?.kind === 'If' &&
+      alwaysReturns(item.then) &&
+      alwaysReturns(item.otherwise))
+  );
+}
+
 function effectfulCall(writer, expression, parent) {
   const lift =
     (expression.kind === 'CollectionCall' ||
@@ -930,12 +942,7 @@ const emitter = (Base) =>
       this.comments(item, 'comments');
       this.line(this.signature(item));
       this.indented(item.body);
-      // A value function whose last statement does not return still needs a
-      // value at its end.
-      if (
-        !this.procedure(item) &&
-        item.body.statements.at(-1)?.kind !== 'Return'
-      ) {
+      if (!this.procedure(item) && !alwaysReturns(item.body)) {
         this.depth += 1;
         this.line('return default');
         this.depth -= 1;

@@ -331,6 +331,17 @@ export function leanSource(rows) {
     );
     return [...bindings, ...lines];
   }
+  function alwaysReturns(items) {
+    const last = items.at(-1);
+    const branch = items.at(-2);
+    return (
+      last?.kind === 'return-value' ||
+      (last?.kind === 'else' &&
+        branch?.kind === 'if' &&
+        alwaysReturns(branch.body) &&
+        alwaysReturns(last.body))
+    );
+  }
   function procedure(fn) {
     const setup = [];
     const params = fn.parameters[1].map((p) => {
@@ -346,7 +357,7 @@ export function leanSource(rows) {
       ? `IO ${result.startsWith('Array ') ? `(${result})` : result} := do`
       : `${result} := Id.run do`;
     const body = bodyLines(fn.body);
-    if (returns && fn.body.at(-1).kind !== 'return-value') {
+    if (returns && !alwaysReturns(fn.body)) {
       body.push('  return default');
     }
     return [

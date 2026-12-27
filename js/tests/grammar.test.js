@@ -370,6 +370,18 @@ describe('grammar translator: target conventions', () => {
     expect(lean).not.toContain('let mut b');
   });
 
+  it('adds a Lean fallback only when a branch can fall through', () => {
+    const complete =
+      'function sign(n) { if (n < 0) { return -1; } else if (n > 0) { return 1; } else { return 0; } } console.log(sign(-2));';
+    const partial = complete.replace(' else { return 0; }', '');
+    expect(translator.translate(complete, 'javascript', 'lean')).not.toContain(
+      'return default'
+    );
+    expect(translator.translate(partial, 'javascript', 'lean')).toContain(
+      'return default'
+    );
+  });
+
   it('writes compound assignment only where the language has it', () => {
     const squares = read(source('sum-of-squares'));
     expect(translator.translate(squares, 'javascript', 'lua')).toContain(

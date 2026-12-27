@@ -739,6 +739,21 @@ pub(in crate::formal) fn call(
     Ok(applied(format!("{callee} {written}"), parent))
 }
 
+fn always_returns(item: &Node) -> bool {
+    match item.kind.as_str() {
+        "Return" => true,
+        "Block" => item
+            .nodes("statements")
+            .last()
+            .is_some_and(|last| always_returns(last)),
+        "If" => {
+            item.node("then").is_some_and(always_returns)
+                && item.node("otherwise").is_some_and(always_returns)
+        }
+        _ => false,
+    }
+}
+
 fn is_procedure(item: &Node) -> bool {
     item.str("returnType").is_none_or(|kind| kind == "nothing")
 }
@@ -1038,13 +1053,7 @@ impl EmitterDialect for Lean {
         e.line(&signature);
         let body = field(item, "body")?;
         indented(e, body)?;
-        // A value function whose last statement does not return still needs
-        // a value at its end.
-        let returns = body
-            .nodes("statements")
-            .last()
-            .is_some_and(|last| last.is("Return"));
-        if !is_procedure(item) && !returns {
+        if !is_procedure(item) && !always_returns(body) {
             e.depth += 1;
             e.line("return default");
             e.depth -= 1;
