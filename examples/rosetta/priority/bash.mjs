@@ -1,5 +1,6 @@
 // Independent shell inputs from the Python recipe tree. Keep Bash words
 // distinct from arithmetic expressions and pack only dense integer vectors.
+import { localTextArrays } from './bash-arrays.mjs';
 import { infer } from './typed-braces.mjs';
 import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
 import { symbols, operation } from './recipe-operations.mjs';
@@ -199,6 +200,20 @@ function literalInteger(a) {
   return a;
 }
 
+function packedVector(term, numeric) {
+  const [key, a] = term;
+  if (key === 'new-array' && a.length[0] === 'number' && a.length[1] === '0') {
+    return "''";
+  }
+  if (key === 'array') {
+    if (a.elements[1].some(([item]) => item !== 'number')) {
+      throw new Error('Packed Bash array needs integer literals');
+    }
+    return `'${a.elements[1].map(numeric).join(' ')}'`;
+  }
+  return `"\${${name(term)}[*]}"`;
+}
+
 function expressions(rows, emit, helpers, local) {
   const { type, tags } = rows.some(([, , a]) => a.value?.[0] === 'invoke')
     ? callbacks(rows, helpers)
@@ -296,6 +311,9 @@ function expressions(rows, emit, helpers, local) {
 
   function argument(term) {
     const [key, a] = term;
+    if (type(term) === 'String[]') {
+      throw new Error('Expected a constant Bash text vector');
+    }
     if (key === 'function-reference') {
       const tag = tags?.get(name(a.name));
       if (!tag) {
@@ -303,22 +321,8 @@ function expressions(rows, emit, helpers, local) {
       }
       return tag;
     }
-    if (
-      key === 'new-array' &&
-      a.length[0] === 'number' &&
-      a.length[1] === '0' &&
-      vector(term)
-    ) {
-      return "''";
-    }
     if (vector(term)) {
-      if (key === 'array') {
-        if (a.elements[1].some(([item]) => item !== 'number')) {
-          throw new Error('Packed Bash array needs integer literals');
-        }
-        return `'${a.elements[1].map(numeric).join(' ')}'`;
-      }
-      return `"\${${name(term)}[*]}"`;
+      return packedVector(term, numeric);
     }
     if (key === 'number' || key === 'bool') {
       return numeric(term);
@@ -419,7 +423,7 @@ function privateBindings(recipe) {
 }
 
 export function bashSource(recipe) {
-  const rows = privateBindings(recipe);
+  const rows = localTextArrays(privateBindings(recipe));
   const { lines, blocks, emit, local, open, close } = program();
   const helpers = new Map();
   const values = expressions(rows, emit, helpers, local);

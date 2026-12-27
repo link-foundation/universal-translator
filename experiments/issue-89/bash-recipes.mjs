@@ -1,4 +1,5 @@
 // Exercise independent Bash inputs with values outside the pinned runs.
+import { throws } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bashSource } from '../../examples/rosetta/priority/bash.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
@@ -127,6 +128,63 @@ check(
     ],
   ],
   { stdout: '0\n1\n2\n' }
+);
+
+// Repeated vectors and empty strings must preserve argument
+// boundaries, even for text containing shell syntax.
+const select = [
+  [
+    0,
+    'function',
+    { name: callee, parameters: ['params', [parameter, counter]] },
+  ],
+  [
+    1,
+    'return-value',
+    { value: ['element', { array: parameter, index: counter }] },
+  ],
+];
+const words = [
+  'array',
+  { elements: ['items', args.map((value) => ['text', value])] },
+];
+function lookup(vector, index) {
+  return [
+    0,
+    'print-line',
+    {
+      value: [
+        'call',
+        { callee, arguments: ['items', [vector, ['number', String(index)]]] },
+      ],
+    },
+  ];
+}
+check(
+  [
+    ...select,
+    ...args.map((_, i) => lookup(words, i)),
+    lookup(['array', { elements: ['items', [['text', 'other']]] }], 0),
+    lookup(words, 1),
+  ],
+  { stdout: `${[...args, 'other', 'two words'].join('\n')}\n` }
+);
+throws(
+  () => bashSource([...select, lookup(words, 0), lookup(counter, 0)]),
+  /Expected constant Bash text vectors/u
+);
+
+// An untyped empty list inherits the text element type at this position.
+const empty = ['new-array', { length: ['number', '0'], fill: ['number', '0'] }];
+check(
+  [
+    select[0],
+    [1, 'return-value', { value: ['length', { array: parameter }] }],
+    lookup(words, 0),
+    lookup(empty, 0),
+    lookup(words, 0),
+  ],
+  { stdout: '5\n0\n5\n' }
 );
 
 for (const line of readFileSync(controlledFile, 'utf8').trimEnd().split('\n')) {
