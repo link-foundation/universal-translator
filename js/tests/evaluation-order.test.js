@@ -299,6 +299,8 @@ describe('formatted C++ stream fields', () => {
   it('reads back typed byte loops, decimal parsing and the caught continuation', () => {
     for (const to of [
       'javascript',
+      'java',
+      'java@1.4',
       'python',
       'rust',
       'go',

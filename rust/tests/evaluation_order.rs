@@ -260,6 +260,8 @@ fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
     let source = include_str!("../../examples/programs/library/cpp-stream-extraction.cpp");
     for to in [
         "javascript",
+        "java",
+        "java@1.4",
         "python",
         "rust",
         "go",

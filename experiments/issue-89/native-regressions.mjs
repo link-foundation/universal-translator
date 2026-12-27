@@ -230,6 +230,7 @@ function cppExtraction() {
   const commands = [
     ['javascript', 'node', 'extract.cjs'],
     ['python', 'python3', 'extract.py'],
+    ['java', 'java', 'Main.java'],
     ['bash', 'bash', 'extract.sh'],
     ['rust', './from-rust', 'extract.rs'],
     ['c', './from-c', 'extract.c'],
@@ -268,24 +269,20 @@ function cppExtraction() {
         '-o',
         file
       );
+    } else if (to === 'java') {
+      run('javac', '-J-Xmx128m', file);
     } else if (to === 'rust') {
       run('rustc', '--edition', '2021', file, '-o', 'from-rust');
     } else if (to === 'c' || to === 'objc') {
       run('clang', '-I', libraries, file, '-o', command);
     }
+    const args = {
+      java: ['-Xmx64m', '-XX:ActiveProcessorCount=1', 'Main'],
+      wat: [resolve('examples/programs/run-wasm.mjs'), file],
+    };
+    const argv = args[to] ?? (command.startsWith('./') ? [] : [file]);
     for (const { input, expected } of examples) {
-      const actual = execFileSync(
-        command,
-        to === 'wat'
-          ? [resolve('examples/programs/run-wasm.mjs'), file]
-          : command.startsWith('./')
-            ? []
-            : [file],
-        {
-          cwd,
-          input,
-        }
-      );
+      const actual = execFileSync(command, argv, { cwd, input });
       assert.deepEqual(
         actual,
         expected,

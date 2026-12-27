@@ -755,6 +755,7 @@ function writeJavaGrowth(body, locals) {
       const length = node('Length', { array, type: 'integer' });
       const copy = node('Call', {
         callee: javaCopy,
+        library: 'standard',
         arguments: [array, integer(add(length, literal(1)))],
         type: array.type,
       });

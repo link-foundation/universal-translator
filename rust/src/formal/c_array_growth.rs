@@ -839,6 +839,7 @@ fn write_java_growth(body: &Node, locals: &HashSet<String>) -> Node {
                 let index = crate::meta::subtract(length, literal(1)).with("type", "integer");
                 let copy = Node::new("Call")
                     .with("callee", JAVA_COPY)
+                    .with("library", "standard")
                     .with("arguments", vec![array.clone(), size])
                     .with("type", array.str("type").unwrap_or("array"));
                 statements.push(
