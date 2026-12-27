@@ -1,3 +1,4 @@
+import { parse } from 'yaml';
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -152,7 +153,7 @@ describe('native target cost groups', () => {
     expect(nativeJob).toContain(
       'name: Native translation (${{ matrix.target-group }})'
     );
-    const steps = nativeJob.split('\n      - name: ');
+    const steps = parse(workflow).jobs['native-translation'].steps;
     for (const [stepName, flags] of [
       ['Run every translation with its native toolchain', '--require-all'],
       [
@@ -160,11 +161,9 @@ describe('native target cost groups', () => {
         '--require-all --common-library',
       ],
     ]) {
-      const step = steps.find((candidate) =>
-        candidate.startsWith(`${stepName}\n`)
-      );
-      expect(step).toContain('NATIVE_TARGET_GROUP: ${{ matrix.target-group }}');
-      expect(step).toContain(
+      const step = steps.find((candidate) => candidate.name === stepName);
+      expect(step.env.NATIVE_TARGET_GROUP).toBe('${{ matrix.target-group }}');
+      expect(step.run).toContain(
         `verify-native.mjs ${flags} --target-group="$NATIVE_TARGET_GROUP"`
       );
     }

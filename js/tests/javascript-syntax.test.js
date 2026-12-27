@@ -1,3 +1,4 @@
+import { parse } from 'yaml';
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import {
@@ -115,14 +116,11 @@ describe('JavaScript syntax gate', () => {
       '.github/workflows/release.yml',
       'utf8'
     ).replaceAll('\r\n', '\n');
-    const testJob = workflow
-      .slice(workflow.indexOf('\n  test:\n') + 1)
-      .split(/\n(?= {2}[\w-]+:\n)/)[0];
-    const setupNode = testJob.match(
-      /\n {6}- uses: actions\/setup-node@v7\n((?: {8}.*\n)+)/
+    const setupNode = parse(workflow).jobs.test.steps.find(
+      (step) => step.uses === 'actions/setup-node@v7'
     );
-    expect(setupNode?.[1]).toContain("node-version: '24.x'");
-    expect(setupNode?.[1]).not.toContain('if:');
+    expect(setupNode?.with?.['node-version']).toBe('24.x');
+    expect(setupNode.if).toBe(undefined);
   });
 
   it('is the syntax step of the release workflow', () => {
