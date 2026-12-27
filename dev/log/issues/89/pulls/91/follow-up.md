@@ -336,3 +336,11 @@ The [operator inventory](operators.md) adds a separate signature check.
 The [JVM replay](jvm-inputs.md) covers the missing assembled inputs on
 327 reviewed priority pages. The [archived original blocks](rosetta-originals.md)
 add four distinct native comparisons to the historical count.
+
+## Regression checks after the operator changes
+
+The [program matrix for 01417dcea](https://github.com/link-foundation/universal-translator/actions/runs/52122056644/job/161168964530) reported one failure at lines 291–292. Declaring Kotlin's fully qualified Java power function registered the namespace `java`. The Java array append expansion used an unmarked `java.util.Arrays.copyOf` call, which the library check consequently classified as an unresolved member. The writers now assign standard library provenance when they construct that call. The original unknown-member check still applies to user code.
+
+Run `bun test js/tests/evaluation-order.test.js` and `cargo test --test evaluation_order extracts_cpp_words_and_signed_ints_before_a_guarded_throw`. Both include Java and Java 1.4. The 13 native C++ observations also matched the Java output with `node experiments/issue-89/native-regressions.mjs cppExtraction`. This used the available JDK for the current Java profile. The [format job](https://github.com/link-foundation/universal-translator/actions/runs/52122056644/job/161169131993) identified the integer power profile list at line 504. Prettier expanded it without changing the values.
+
+The [pinned inventory](https://github.com/link-foundation/universal-translator/actions/runs/52122056644/job/161168964815) at line 427 still has 586 absent and 567 partial contracts. Line 475 records an HTTP 403 challenge on the separate live check. The [open requirements check](https://github.com/link-foundation/universal-translator/actions/runs/52122056644/job/161168964530) at line 319 continues to report unfinished groups. The [original-source comparisons](rosetta-originals.md) now cover 45 distinct tasks beyond the historical baseline. A fresh `npm view meta-language version` returned 0.46.0 while [upstream issue 230](https://github.com/link-foundation/meta-language/issues/230) remained open.
