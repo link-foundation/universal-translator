@@ -207,3 +207,23 @@ fn respects_php_copies_before_and_after_conditional_stores() {
         assert!(output.contains(declaration), "{output}");
     }
 }
+
+#[test]
+fn resolves_aliases_and_php_copies_across_scalar_branch_conditions() {
+    let translator = Translator::new();
+    let source = "const xs = [1, 2]; const ys = xs; const flag = ys[0] === 1; if (flag) { ys[0] = 7; ys.push(5); } console.log(xs[0]); console.log(xs.length);";
+    let direct = source.replace("const ys = xs; ", "").replace("ys", "xs");
+    let output = translator
+        .translate(source, "javascript", "php", Mode::default())
+        .unwrap();
+    assert!(!output.contains("ys"), "{output}");
+    let expected = translator.to_meta(&direct, "javascript").unwrap();
+    let read = translator.to_meta(&output, "php").unwrap();
+    assert_eq!(meaning_difference(&expected, &read), None, "{output}");
+
+    let copy = r#"<?php $xs = [1, 2]; $flag = true; if ($flag) { $xs[0] = 7; } $ys = $xs; $xs[0] = 3; echo $ys[0] . "\n";"#;
+    let written = translator
+        .translate(copy, "php", "javascript", Mode::default())
+        .unwrap();
+    assert!(written.contains("const ys = [xs[0], xs[1]];"), "{written}");
+}

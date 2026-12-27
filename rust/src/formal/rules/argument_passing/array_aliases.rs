@@ -5,6 +5,7 @@ use crate::meta::{rewrite, rewrite_opt};
 #[derive(Default)]
 struct Storage {
     owners: HashMap<String, String>,
+    scalars: HashSet<String>,
     literals: HashMap<String, Node>,
     stores: HashSet<String>,
     resized: HashSet<String>,
@@ -16,9 +17,9 @@ impl Storage {
         let mut safe = true;
         walk(line, |item| {
             safe &= match item.kind.as_str() {
-                "Name" => item
-                    .str("name")
-                    .is_some_and(|name| self.owners.contains_key(name)),
+                "Name" => item.str("name").is_some_and(|name| {
+                    self.owners.contains_key(name) || self.scalars.contains(name)
+                }),
                 "IndexAssignment" | "ArrayAppend" => {
                     let receiver = if item.is("ArrayAppend") {
                         item.node("array")
@@ -56,10 +57,20 @@ impl Storage {
                 continue;
             }
             let name = line.str("name")?;
-            if data.owners.contains_key(name) || !line.str("type")?.starts_with("array") {
+            if data.owners.contains_key(name) || data.scalars.contains(name) {
                 return None;
             }
             let value = line.node("value")?;
+            let kind = line.str("type")?;
+            if matches!(kind, "integer" | "real" | "text" | "boolean")
+                && value.str("type") == Some(kind)
+            {
+                data.scalars.insert(name.to_owned());
+                continue;
+            }
+            if !kind.starts_with("array") {
+                return None;
+            }
             let owner = if value.is("ArrayLiteral") {
                 data.literals.insert(name.to_owned(), value.clone());
                 name.to_owned()
@@ -94,7 +105,7 @@ impl Storage {
         };
         let alias = self.owners.get(name);
         let stored = self.stores.contains(name);
-        if item.is("Declaration") {
+        if item.is("Declaration") && !self.scalars.contains(name) {
             if alias.is_some() {
                 if !copy {
                     return None;

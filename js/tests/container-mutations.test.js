@@ -179,3 +179,21 @@ it('leaves storage alone when the unused suffix might be observed or the cursor 
     expect(statements[0].value.elements.length).toBe(2);
   }
 });
+
+it('resolves aliases and PHP copies across scalar branch conditions', () => {
+  const source =
+    'const xs = [1, 2]; const ys = xs; const flag = ys[0] === 1; if (flag) { ys[0] = 7; ys.push(5); } console.log(xs[0]); console.log(xs.length);';
+  const direct = source.replace('const ys = xs; ', '').replaceAll('ys', 'xs');
+  const output = translator.translate(source, 'javascript', 'php');
+  expect(output).not.toContain('ys');
+  expect(
+    meaningDifference(
+      translator.toMeta(direct, 'javascript'),
+      translator.toMeta(output, 'php')
+    )
+  ).toBeUndefined();
+  const copy = String.raw`<?php $xs = [1, 2]; $flag = true; if ($flag) { $xs[0] = 7; } $ys = $xs; $xs[0] = 3; echo $ys[0] . "\n";`;
+  expect(translator.translate(copy, 'php', 'javascript')).toContain(
+    'const ys = [xs[0], xs[1]];'
+  );
+});

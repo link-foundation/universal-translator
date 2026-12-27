@@ -42,9 +42,7 @@ const simple = new Set([
   'Unary',
 ]);
 
-function invalidDeclaration(name, type, owners) {
-  return owners.has(name) || !type?.startsWith('array');
-}
+const scalar = new Set(['integer', 'real', 'text', 'boolean']);
 
 // PHP copies the value at this point. Read current elements from the
 // immediate source, even if that source was itself copied earlier.
@@ -56,11 +54,7 @@ function snapshot(source, literal, modified) {
   ) {
     return literal;
   }
-  if (
-    elements.some(
-      (e) => !['integer', 'real', 'text', 'boolean'].includes(e.type)
-    )
-  ) {
+  if (elements.some((e) => !scalar.has(e.type))) {
     return undefined;
   }
   return {
@@ -76,19 +70,28 @@ function snapshot(source, literal, modified) {
 
 function storage(lines, copy) {
   const owners = new Map();
+  const scalars = new Set();
   const literals = new Map();
   const stores = new Set();
   const aliases = new Map();
   const resized = new Set();
+  const locals = { owners, scalars, stores, copy, literals, resized };
   for (const line of lines) {
-    if (!localStatement(line, owners, stores, copy, literals, resized)) {
+    if (!localStatement(line, locals)) {
       return undefined;
     }
     const { kind, name, value, type } = line;
     if (kind !== 'Declaration') {
       continue;
     }
-    if (invalidDeclaration(name, type, owners)) {
+    if (owners.has(name) || scalars.has(name)) {
+      return undefined;
+    }
+    if (scalar.has(type) && value?.type === type) {
+      scalars.add(name);
+      continue;
+    }
+    if (!type?.startsWith('array')) {
       return undefined;
     }
     if (value?.kind === 'ArrayLiteral') {
@@ -119,14 +122,18 @@ function storage(lines, copy) {
   return stores.size && aliases.size ? { aliases, stores } : undefined;
 }
 
-function localStatement(line, owners, stores, copy, literals, resized) {
+function localStatement(
+  line,
+  { owners, scalars, stores, copy, literals, resized }
+) {
   let safe = true;
   walk(line, (current) => {
     safe &&=
       simple.has(current.kind) &&
       (current.kind !== 'Declaration' || current === line) &&
-      (!['Name', 'IndexAssignment'].includes(current.kind) ||
-        owners.has(current.name));
+      (current.kind !== 'Name' ||
+        owners.has(current.name) ||
+        scalars.has(current.name));
     if (!safe || !['ArrayAppend', 'IndexAssignment'].includes(current.kind)) {
       return;
     }
@@ -284,7 +291,7 @@ export function resolveArrayAliases(program, language) {
   const { aliases, stores } = changes;
   const main = rewrite(bindings, (current) => {
     const alias = aliases.get(current.name);
-    if (current.kind === 'Declaration') {
+    if (current.kind === 'Declaration' && !scalar.has(current.type)) {
       if (alias) {
         if (!copy) {
           return undefined;
