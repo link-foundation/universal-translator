@@ -15,7 +15,7 @@ before it can be checked off. Completed groups are stored in
 ## UT-16.3 Complete semantic line and region mapping
 
 - [ ] Audit alignment through formal, natural and machine expansion, including declaration references, argument order, ambiguity and partial recovery.
-- [ ] Reproduce and fix the reported Monaco gutter highlight below the last source line.
+- [x] Reproduce and fix the reported Monaco gutter highlight below the last source line. [WebKit reproduction and pixel regression](case-studies/issue-16/GUTTER-INVESTIGATION.md#page-selection-in-webkit) cover page-wide selection. The original Safari gesture is unknown.
 
 ## UT-16.5 Compose controlled prose and comment agreement
 
