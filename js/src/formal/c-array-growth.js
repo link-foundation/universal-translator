@@ -522,7 +522,7 @@ function writeLinkedGrowth(body, locals, helper) {
       return { ...n, mutable: true };
     }
     if (n.kind === 'ArrayAppend' && locals.has(n.array.name)) {
-      if (helper === '~=') {
+      if (helper === '~=' || helper === '+=') {
         return node('Assignment', {
           name: n.array.name,
           operator: helper,
@@ -584,7 +584,7 @@ export function localGrowth(program, target, reading = false) {
   if (
     !helper &&
     target !== 'java' &&
-    (reading || !['c', 'ada', 'd'].includes(target))
+    (reading || !['c', 'ada', 'd', 'bash'].includes(target))
   ) {
     return program;
   }
@@ -624,17 +624,21 @@ export function localGrowth(program, target, reading = false) {
       });
       return valid ? candidate : body;
     }
-    if (target === 'ada' && locals.size) {
-      return writeVectors(body, locals);
-    }
-    if ((helper || target === 'd') && locals.size) {
-      return writeLinkedGrowth(body, locals, helper ?? '~=');
-    }
-    if (target === 'java' && locals.size) {
-      return writeJavaGrowth(body, locals);
-    }
     if (!locals.size) {
       return body;
+    }
+    if (target === 'ada') {
+      return writeVectors(body, locals);
+    }
+    if (helper || target === 'd' || target === 'bash') {
+      return writeLinkedGrowth(
+        body,
+        locals,
+        helper ?? (target === 'bash' ? '+=' : '~=')
+      );
+    }
+    if (target === 'java') {
+      return writeJavaGrowth(body, locals);
     }
     return rewrite(body, (n) => {
       if (n.kind === 'Declaration' && locals.has(n.name)) {

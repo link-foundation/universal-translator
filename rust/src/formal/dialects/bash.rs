@@ -5,13 +5,13 @@
 //! literal text, "$name" or $((arithmetic)).
 
 mod words;
-use words::{integer_vector, quoted, word};
+use words::{adjacent, integer_vector, quoted, validate_length_bindings, word};
 
 use std::collections::{HashMap, HashSet};
 
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
-use crate::formal::lexer::{Token, TokenType};
+use crate::formal::lexer::TokenType;
 use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser, counting_loop};
 use crate::meta::GrammarError;
@@ -27,12 +27,13 @@ const REPLY: &str = "REPLY";
 const BYTE_REPLY: &str = "REPLY_BYTES";
 
 /// The statements whose values may use REPLY, and the fields that hold them.
-const STATEMENT_KINDS: [&str; 9] = [
+const STATEMENT_KINDS: [&str; 10] = [
     "Print",
     "Return",
     "Declaration",
     "Assignment",
     "IndexAssignment",
+    "ArrayAppend",
     "Evaluate",
     "If",
     "While",
@@ -257,35 +258,6 @@ fn read_scoped_length(p: &mut Parser) -> Option<Node> {
     Some(expression)
 }
 
-fn validate_length_bindings(body: &Node, line: usize) -> Parsed<()> {
-    let mut updated = HashSet::new();
-    let mut measured = Vec::new();
-    walk(body, |term| match term.kind.as_str() {
-        "Declaration" | "Assignment" | "IndexAssignment" | "CountingLoop" => {
-            if let Some(binding) = term.str("name").or_else(|| term.str("variable")) {
-                updated.insert(binding.to_owned());
-            }
-        }
-        "TextLength" | "TextUtf8Length" => {
-            if let Some(binding) = term
-                .node_list("arguments")
-                .first()
-                .and_then(|arg| arg.str("name"))
-            {
-                measured.push(binding.to_owned());
-            }
-        }
-        _ => {}
-    });
-    if let Some(binding) = measured.iter().find(|binding| updated.contains(*binding)) {
-        return Err(GrammarError::syntax(
-            format!("Bash text length requires an unchanged scalar parameter \"{binding}\""),
-            line,
-        ));
-    }
-    Ok(())
-}
-
 /// $((arithmetic)), $(command; echo $REPLY), $name, ${name} and $'text'.
 fn substitution(p: &mut Parser) -> Parsed {
     p.expect("$")?;
@@ -391,12 +363,6 @@ fn at_command_end(p: &Parser) -> bool {
             p.kind(0),
             TokenType::Newline | TokenType::End | TokenType::Comment
         )
-}
-
-fn adjacent(left: &Token, right: &Token) -> bool {
-    left.raw_span
-        .zip(right.raw_span)
-        .is_some_and(|((_, end), (start, _))| end == start)
 }
 
 // A shell function can override the bare builtin spelling.
@@ -682,6 +648,9 @@ impl ParserDialect for Bash {
         let source = Node::new("SourceProgram")
             .with("language", p.syntax.id)
             .with("items", items);
+        if p.tokens.iter().any(|token| token.value == "+=") {
+            words::validate_appends(source.nodes("items"), p.current().line)?;
+        }
         let bindings = &p.state::<ReadScope>().random_draw_bindings;
         if !bindings.is_empty() {
             let mut found = false;
@@ -813,6 +782,14 @@ impl ParserDialect for Bash {
                 .with("name", variable)
                 .with("index", index)
                 .with("value", word(p)?));
+        }
+        if p.kind(0) == TokenType::Name
+            && p.is_at("+=", 1)
+            && p.is_at("(", 2)
+            && adjacent(p.peek(0), p.peek(1))
+            && adjacent(p.peek(1), p.peek(2))
+        {
+            return words::append(p);
         }
         if p.kind(0) == TokenType::Name && p.is_at("=", 1) {
             let variable = p.next()?.value;
@@ -1396,6 +1373,11 @@ impl EmitterDialect for Bash {
     }
 
     fn assignment(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if statement.str("operator") == Some("+=") {
+            let value = word_of(e, field(statement, "value")?, false)?;
+            let id = statement.str("name").unwrap_or_default();
+            return Ok(format!("{id}+=({value})"));
+        }
         let written = word_of(e, field(statement, "value")?, true)?;
         Ok(format!(
             "{}={written}",

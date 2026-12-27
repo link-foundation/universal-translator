@@ -3,7 +3,8 @@
 use super::{QUOTED_ESCAPES, ReadScope, is_word_character, substitution};
 use crate::formal::lexer::{Token, TokenType, bash_delimiter_end, tokenize};
 use crate::formal::parser::{Parsed, Parser};
-use crate::meta::{GrammarError, Node, name, number, text};
+use crate::meta::{GrammarError, Node, name, number, text, walk};
+use std::collections::HashSet;
 
 /// One argument; a minus sign before a number belongs to it.
 pub(super) fn word(p: &mut Parser) -> Parsed {
@@ -163,4 +164,106 @@ fn variable_reference(rest: &str) -> Option<(&str, usize)> {
     inside[length..]
         .starts_with('}')
         .then_some((identifier, 3 + length))
+}
+
+/// A single word in parentheses appends one element. Scalar concatenation
+/// and expanding another array require different semantics.
+pub(super) fn append(p: &mut Parser) -> Parsed {
+    let array = name(p.expect_name()?);
+    p.expect("+=")?;
+    let splits =
+        p.is_at("$", 1) && p.peek(1).quote.is_none() && !(p.is_at("(", 2) && p.is_at("(", 3));
+    let words = word(p)?;
+    if words.is("ArrayLiteral")
+        && let [value] = words.nodes("elements").as_slice()
+        && !splits
+        && !value.is("ArrayLiteral")
+        && super::at_command_end(p)
+    {
+        return Ok(Node::new("ArrayAppend")
+            .with("array", array)
+            .with("value", (*value).clone()));
+    }
+    Err(GrammarError::syntax(
+        "Expected one Bash element",
+        p.current().line,
+    ))
+}
+
+pub(super) fn validate_length_bindings(body: &Node, line: usize) -> Parsed<()> {
+    let mut updated = HashSet::new();
+    let mut measured = Vec::new();
+    walk(body, |term| match term.kind.as_str() {
+        "Declaration" | "Assignment" | "IndexAssignment" | "CountingLoop" => {
+            if let Some(binding) = term.str("name").or_else(|| term.str("variable")) {
+                updated.insert(binding.to_owned());
+            }
+        }
+        "ArrayAppend" => {
+            if let Some(binding) = term.node("array").and_then(|a| a.str("name")) {
+                updated.insert(binding.to_owned());
+            }
+        }
+        "TextLength" | "TextUtf8Length" => {
+            if let Some(binding) = term
+                .node_list("arguments")
+                .first()
+                .and_then(|arg| arg.str("name"))
+            {
+                measured.push(binding.to_owned());
+            }
+        }
+        _ => {}
+    });
+    if let Some(binding) = measured.iter().find(|binding| updated.contains(*binding)) {
+        return Err(GrammarError::syntax(
+            format!("Bash text length requires an unchanged scalar parameter \"{binding}\""),
+            line,
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn adjacent(left: &Token, right: &Token) -> bool {
+    left.raw_span
+        .zip(right.raw_span)
+        .is_some_and(|((_, end), (start, _))| end == start)
+}
+
+/// Only direct initializers establish an array on every path to an append.
+pub(super) fn validate_appends(items: Vec<&Node>, line: usize) -> Parsed<()> {
+    let mut arrays = HashSet::new();
+    for item in items {
+        if item.is("Function")
+            && let Some(body) = item.node("body")
+        {
+            validate_appends(body.nodes("statements"), line)?;
+            continue;
+        }
+        let mut invalid = false;
+        walk(item, |term| match term.kind.as_str() {
+            "Declaration" | "Assignment" | "IndexAssignment" | "CountingLoop" => {
+                if let Some(binding) = term.str("name").or_else(|| term.str("variable")) {
+                    arrays.remove(binding);
+                }
+            }
+            "ArrayAppend" => {
+                invalid |= !term
+                    .node("array")
+                    .and_then(|a| a.str("name"))
+                    .is_some_and(|id| arrays.contains(id));
+            }
+            _ => {}
+        });
+        if invalid {
+            return Err(GrammarError::syntax("Expected Bash array binding", line));
+        }
+        if (item.is("Declaration") || item.is("Assignment"))
+            && item.node("value").is_some_and(|v| v.is("ArrayLiteral"))
+            && let Some(id) = item.str("name")
+        {
+            arrays.insert(id);
+        }
+    }
+    Ok(())
 }

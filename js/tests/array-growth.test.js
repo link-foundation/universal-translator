@@ -928,3 +928,26 @@ console.log(increment([-3, 2]));`;
     )
   ).toThrow();
 });
+
+it('round trips Bash array growth and rejects unsafe word splitting or unknown bindings', () => {
+  for (const source of [
+    'const vals=[1,2]; let j=7; if(j>1) vals.push(j+1); console.log(vals[2]);',
+    'const vals=["seed"]; vals.push("two words"); console.log(vals[1]);',
+  ]) {
+    const expected = translator.toMeta(source, 'javascript');
+    const output = translator.fromMeta(expected, 'bash');
+    expect(output).toContain('vals+=(');
+    expect(
+      meaningDifference(expected, translator.toMeta(output, 'bash'))
+    ).toBeUndefined();
+  }
+  for (const bad of [
+    'v+=(3)',
+    'v=1\nv+=(3)',
+    'v=(1)\nv+=(2 3)',
+    'v=(1)\nv+=($x)',
+    'v=(1)\nv+=((3))',
+  ]) {
+    expect(() => translator.toMeta(bad, 'bash')).toThrow();
+  }
+});

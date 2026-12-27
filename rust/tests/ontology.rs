@@ -3275,3 +3275,29 @@ console.log(Math.abs(mapGet(items, "key")));
         }
     }
 }
+
+#[test]
+fn round_trips_bash_array_growth_and_rejects_unsafe_words_and_bindings() {
+    let translator = Translator::new();
+    for source in [
+        "const vals=[1,2]; let j=7; if(j>1) vals.push(j+1); console.log(vals[2]);",
+        r#"const vals=["seed"]; vals.push("two words"); console.log(vals[1]);"#,
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .from_meta(&expected, "bash", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(output.contains("vals+=("));
+        let read = translator.to_meta(&output, "bash").unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None);
+    }
+    for bad in [
+        "v+=(3)",
+        "v=1\nv+=(3)",
+        "v=(1)\nv+=(2 3)",
+        "v=(1)\nv+=($x)",
+        "v=(1)\nv+=((3))",
+    ] {
+        assert!(translator.to_meta(bad, "bash").is_err(), "{bad}");
+    }
+}

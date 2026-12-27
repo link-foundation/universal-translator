@@ -17,7 +17,7 @@
 
 Run the examples with the JavaScript engine, then add the Rust binary as an
 argument to check both engines. Node.js 24, Python 3, Ruby, `rustc` and `g++`
-run the emitted programs. Swift, Nim, GNU Fortran, ILAsm, Jasmin and LLVM are
+run the emitted programs. Bash, Swift, Nim, GNU Fortran, ILAsm, Jasmin and LLVM are
 checked when installed. Each translation is also translated back to JavaScript and run
 against the same expected output. Add `--all-collections` to include each
 collection target with an available toolchain.
@@ -29,8 +29,10 @@ node examples/programs/collections/verify-native.mjs target/debug/universal-tran
 ```
 
 Both engines represent an array append as `ArrayAppend`, with native
-spellings for JavaScript, TypeScript, Python, Ruby, Rust, Go, C++, Swift
-and Nim. In Go, `items = append(items, value)` updates the slice header.
+spellings for JavaScript, TypeScript, Python, Ruby, Rust, Go, C++, Swift,
+Nim and Bash. Bash accepts one word in `items+=(word)` after an array
+initializer. Quote variable expansions to preserve spaces. In Go,
+`items = append(items, value)` updates the slice header.
 A different destination or multiple appended values do not match this
 one-element operation. The ontology reports the `array-growth` capability
 for other targets.

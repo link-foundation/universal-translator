@@ -45,6 +45,7 @@ const statementKinds = new Set([
   'Declaration',
   'Assignment',
   'IndexAssignment',
+  'ArrayAppend',
   'Evaluate',
   'If',
   'While',
@@ -168,6 +169,8 @@ function validateLengthBindings(body, line) {
   walk(body, (term) => {
     if (shellUpdates.has(term.kind)) {
       updated.add(term.name ?? term.variable);
+    } else if (term.kind === 'ArrayAppend') {
+      updated.add(term.array.name);
     } else if (term.kind === 'TextLength' || term.kind === 'TextUtf8Length') {
       measured.add(term.arguments[0].name);
     }
@@ -556,8 +559,63 @@ function readCommandStatement(parser) {
 }
 
 // Statements: assignments, local declarations, loops, if, output and commands.
+// Only direct initializers establish an array on every path to an append.
+function validateAppends(items, line) {
+  const arrays = new Set();
+  for (const item of items) {
+    if (item.kind === 'Function') {
+      validateAppends(item.body.statements, line);
+      continue;
+    }
+    walk(item, (term) => {
+      if (shellUpdates.has(term.kind)) {
+        arrays.delete(term.name ?? term.variable);
+      } else if (term.kind === 'ArrayAppend' && !arrays.has(term.array.name)) {
+        throw new SyntaxError('Expected Bash array binding', line);
+      }
+    });
+    if (
+      ['Declaration', 'Assignment'].includes(item.kind) &&
+      item.value?.kind === 'ArrayLiteral'
+    ) {
+      arrays.add(item.name);
+    }
+  }
+}
+
 const statements = (Base) =>
   class BashStatements extends Base {
+    isArrayAppend() {
+      // Parentheses distinguish indexed array growth from scalar concatenation.
+      return (
+        this.peek().type === 'name' &&
+        this.is('+=', 1) &&
+        this.is('(', 2) &&
+        adjacent(this.peek(), this.peek(1)) &&
+        adjacent(this.peek(1), this.peek(2))
+      );
+    }
+
+    readAppend() {
+      const array = node('Name', { name: this.expectName() });
+      this.next();
+      const splits =
+        this.is('$', 1) &&
+        !this.peek(1).quote &&
+        !(this.is('(', 2) && this.is('(', 3));
+      const words = this.word();
+      if (
+        splits ||
+        words.kind !== 'ArrayLiteral' ||
+        words.elements.length !== 1 ||
+        words.elements[0].kind === 'ArrayLiteral' ||
+        !atCommandEnd(this)
+      ) {
+        throw new SyntaxError('Expected one Bash element', this.peek().line);
+      }
+      return node('ArrayAppend', { array, value: words.elements[0] });
+    }
+
     statement() {
       if (this.accept('if')) {
         return this.bashIf();
@@ -590,6 +648,9 @@ const statements = (Base) =>
         this.expect(']');
         this.expect('=');
         return node('IndexAssignment', { name, index, value: this.word() });
+      }
+      if (this.isArrayAppend()) {
+        return this.readAppend();
       }
       if (this.peek().type === 'name' && this.is('=', 1)) {
         const name = this.next().value;
@@ -739,6 +800,9 @@ const parser = (Base) =>
             throw new SyntaxError(lazyDrawError, this.peek().line);
           }
         });
+      }
+      if (this.tokens.some((token) => token.value === '+=')) {
+        validateAppends(program, this.peek().line);
       }
       return source;
     }
@@ -1190,7 +1254,10 @@ const statementEmitter = (Base) =>
       return `${this.inFunction ? 'local ' : ''}${name}=${written}`;
     }
 
-    assignment({ name, value }) {
+    assignment({ name, value, operator }) {
+      if (operator === '+=') {
+        return `${name}+=(${this.word(value)})`;
+      }
       return `${name}=${this.word(value, true)}`;
     }
 

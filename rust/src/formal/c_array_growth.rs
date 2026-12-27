@@ -584,7 +584,7 @@ fn write_linked_growth(body: &Node, locals: &HashSet<String>, helper: &str) -> N
             && let Some(id) = array.str("name").filter(|id| locals.contains(*id))
             && let Some(value) = n.node("value")
         {
-            if helper == "~=" {
+            if matches!(helper, "~=" | "+=") {
                 return Node::new("Assignment")
                     .with("name", id)
                     .with("operator", helper)
@@ -645,7 +645,10 @@ fn shadows_append(program: &Node, target: &str, helper: &str) -> bool {
 
 pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
     let helper = linked_append(target);
-    if helper.is_none() && target != "java" && (reading || !matches!(target, "c" | "ada" | "d")) {
+    if helper.is_none()
+        && target != "java"
+        && (reading || !matches!(target, "c" | "ada" | "d" | "bash"))
+    {
         return program;
     }
     let mut needed = false;
@@ -688,6 +691,9 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
         }
         if target == "ada" {
             return super::ada_vectors::write_vectors(body, &locals);
+        }
+        if target == "bash" {
+            return write_linked_growth(body, &locals, "+=");
         }
         if let Some(helper) = helper.or_else(|| (target == "d").then_some("~=")) {
             return write_linked_growth(body, &locals, helper);
