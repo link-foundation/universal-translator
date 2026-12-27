@@ -24,6 +24,7 @@ import {
   rustRangeError,
   scalaRangeEnd,
   scalaRangeError,
+  swiftDynamicRange,
   swiftRangeError,
 } from './stepped-range.js';
 
@@ -188,6 +189,18 @@ function nimCountdown(parser) {
     );
   }
   return { start, end: number(end), step };
+}
+
+function dynamicRangePrefix(parser) {
+  if (!parser.is('(')) {
+    return;
+  }
+  if (parser.syntax.id === 'r' && parser.is('function', 1)) {
+    return rDynamicRange;
+  }
+  if (parser.syntax.id === 'swift' && parser.is('{', 1)) {
+    return swiftDynamicRange;
+  }
 }
 
 function isSwiftStride(parser) {
@@ -828,8 +841,9 @@ const withRanges = (Base) =>
       if (isArray) {
         return { array: this.expression() };
       }
-      if (this.syntax.id === 'r' && this.is('(') && this.is('function', 1)) {
-        const pattern = tokenize(`${rDynamicRange}(`, this.syntax).filter(
+      const prefix = dynamicRangePrefix(this);
+      if (prefix) {
+        const pattern = tokenize(`${prefix}(`, this.syntax).filter(
           ({ type }) => !['newline', 'end'].includes(type)
         );
         if (

@@ -7,9 +7,9 @@ use crate::formal::languages::Blocks;
 use crate::formal::lexer::{TokenType, tokenize};
 use crate::formal::stepped_range::{
     JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE, R_RANGE_ERROR,
-    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, empty_r_range,
-    integer_literal, kotlin_range_bound, literal_range_bound, lua_range_bound, r_range_bound,
-    rust_stride, scala_range_end,
+    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_DYNAMIC_RANGE, SWIFT_RANGE_ERROR,
+    empty_r_range, integer_literal, kotlin_range_bound, literal_range_bound, lua_range_bound,
+    r_range_bound, rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::names::neutral_name;
@@ -746,8 +746,13 @@ impl Parser {
         if is_array {
             return Ok(Over::Array(self.expression()?));
         }
-        if self.syntax.id == "r" && self.is("(") && self.is_at("function", 1) {
-            let expected = tokenize(&format!("{R_DYNAMIC_RANGE}("), &self.syntax)?;
+        let dynamic_range = match self.syntax.id {
+            "r" if self.is("(") && self.is_at("function", 1) => Some(R_DYNAMIC_RANGE),
+            "swift" if self.is("(") && self.is_at("{", 1) => Some(SWIFT_DYNAMIC_RANGE),
+            _ => None,
+        };
+        if let Some(source) = dynamic_range {
+            let expected = tokenize(&format!("{source}("), &self.syntax)?;
             let prefix: Vec<_> = expected
                 .iter()
                 .filter(|token| !matches!(token.kind, TokenType::Newline | TokenType::End))

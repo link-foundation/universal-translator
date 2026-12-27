@@ -910,6 +910,31 @@ fn round_trips_signed_scala_steps_in_both_editions_and_enforces_range_size() {
 }
 
 #[test]
+fn preserves_empty_and_dynamic_half_open_swift_ranges_in_both_editions() {
+    let translator = Translator::new();
+    let source = "limit = 0\nfor term in range(1, limit):\n    print(term)\nfor term in range(3, 1):\n    print(term)\n";
+    for edition in ["swift", "swift@1"] {
+        let result = check_equivalence(
+            &translator,
+            (source, "python"),
+            (None, edition),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert_eq!(result.translation.matches("Swift.max").count(), 2);
+        assert!(
+            translator
+                .to_meta(
+                    &result.translation.replace("Swift.max", "Swift.min"),
+                    edition
+                )
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn round_trips_swift_stride_calls_and_validates_the_integer_controls() {
     let translator = Translator::new();
     let swift = "for term in Swift.stride(from: 7, through: 0, by: -2) { print(term) }";

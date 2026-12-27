@@ -701,6 +701,22 @@ it('round trips signed Scala steps in both editions and enforces the range size'
   }
 });
 
+it('preserves empty and dynamic half-open Swift ranges in both editions', () => {
+  const source =
+    'limit = 0\nfor term in range(1, limit):\n    print(term)\nfor term in range(3, 1):\n    print(term)\n';
+  for (const to of ['swift', 'swift@1']) {
+    const result = checkEquivalence(translator, { source, from: 'python', to });
+    expect(result.equivalent).toBe(true);
+    assert.equal(result.translation.match(/Swift\.max/gu)?.length, 2);
+    assert.throws(() =>
+      translator.toMeta(
+        result.translation.replace('Swift.max', 'Swift.min'),
+        to
+      )
+    );
+  }
+});
+
 it('round trips Swift stride calls and validates the integer controls', () => {
   const swift = `for term in Swift.stride(from: 7, through: 0, by: -2) {
     print(term)

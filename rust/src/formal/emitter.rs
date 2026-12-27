@@ -15,8 +15,9 @@ use super::numbers::{
 use super::power::write_power;
 use super::stepped_range::{
     JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE, R_RANGE_ERROR,
-    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound,
-    literal_range_bound, lua_range_bound, r_stepped_sequence, rust_stride, scala_range_end,
+    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_DYNAMIC_RANGE, SWIFT_RANGE_ERROR,
+    kotlin_range_bound, literal_range_bound, lua_range_bound, r_stepped_sequence, rust_stride,
+    scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, later_calls, layout, number, text};
@@ -1372,8 +1373,10 @@ impl Emitter {
                     format!(
                         "for {identifier} in Swift.stride(from: {from}, to: {limit}, by: {stride})"
                     )
-                } else {
+                } else if is_literal_range(start, end) && !to.starts_with('-') {
                     format!("for {identifier} in {from}..<{to}")
+                } else {
+                    format!("for {identifier} in {SWIFT_DYNAMIC_RANGE}({from}, {to})")
                 }
             }
             "perl" => format!("for my {target} ({from} .. {last})"),

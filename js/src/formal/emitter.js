@@ -82,6 +82,7 @@ import {
   rustSteppedHeader,
   scalaRangeEnd,
   scalaRangeError,
+  swiftDynamicRange,
   swiftRangeError,
   emitSteppedLoop,
   rangeRuntimeLines,
@@ -878,7 +879,10 @@ class BaseEmitter {
       lua: `for ${identifier} = ${from}, ${this.expression(add(end, number(-1)))} do`,
       rust: `for ${identifier} in ${from}..${to}`,
       kotlin: `for (${identifier} in ${from} until ${to})`,
-      swift: `for ${identifier} in ${from}..<${to}`,
+      swift:
+        isLiteralRange(start, end) && !to.startsWith('-')
+          ? `for ${identifier} in ${from}..<${to}`
+          : `for ${identifier} in ${swiftDynamicRange}(${from}, ${to})`,
       perl: `for my ${target} (${from} .. ${last})`,
       dart: `for (var ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       // A Long start makes the range Long, so a Long end fits.

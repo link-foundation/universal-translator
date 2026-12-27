@@ -74,6 +74,11 @@ export function rRangeBound(start, bound, step, inclusive) {
 export const emptyRRange = (start, last, step) =>
   step > 0 ? start > last : start < last;
 
+// A half-open Swift range traps when its upper bound is below the
+// lower bound. Bind each expression once before clamping the upper bound.
+export const swiftDynamicRange =
+  '({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })';
+
 // R's colon operator counts down on reversed bounds. Evaluate both
 // arguments once and produce an empty sequence when the interval is empty.
 export const rDynamicRange =

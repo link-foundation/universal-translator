@@ -46,6 +46,28 @@ function compiled(source, to) {
   return run('./main');
 }
 
+function swiftRanges() {
+  const source = `limit = 0
+for term in range(1, limit):
+    print(term)
+for term in range(3, 1):
+    print(term)
+for term in range(-2, -1):
+    print(term)
+for term in range(limit, 2):
+    print(term)
+`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'python',
+    to: 'swift',
+  });
+  assert.deepEqual(result.differences, []);
+  writeFileSync(join(cwd, 'main.swift'), result.translation);
+  run('swiftc', '-j', '1', 'main.swift', '-o', 'main');
+  assert.equal(run('./main'), '-2\n0\n1\n');
+}
+
 function keys() {
   writeFileSync(join(cwd, 'nul'), new Uint8Array([0]));
   run(
@@ -118,7 +140,14 @@ console.log(queueDequeue(q));`;
 }
 
 try {
-  for (const check of [keys, tcp, javascript, absolute, collections]) {
+  for (const check of [
+    keys,
+    tcp,
+    javascript,
+    absolute,
+    collections,
+    swiftRanges,
+  ]) {
     if (process.argv.length === 2 || process.argv.includes(check.name)) {
       check();
       console.log(`Verified ${check.name}`);
