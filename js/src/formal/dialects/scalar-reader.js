@@ -226,11 +226,32 @@ function agda(tokens) {
   return out;
 }
 
+// Drop only redundant literal annotations. A conversion such as i64(1.5)
+// changes the value and must remain visible to the parser.
+function kovaLiteral(tokens, i) {
+  if (!matches(tokens, i, 'i64', '(') && !matches(tokens, i, 'f64', '(')) {
+    return null;
+  }
+  const n = matches(tokens, i + 2, '-') ? i + 3 : i + 2;
+  const number = tokens[n];
+  return number?.type === 'number' &&
+    matches(tokens, n + 1, ')') &&
+    (tokens[i].value === 'f64') === /[.eE]/u.test(number.value)
+    ? n
+    : null;
+}
+
 // An interpolation has its own token stream without the enclosing function
-// declarations. Recognize only explicit error propagation and I/O arguments.
+// declarations. Remove explicit propagation, I/O arguments and type hints.
 function interpolationCalls(tokens, id) {
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
+    const n = id === 'kova' ? kovaLiteral(tokens, i) : null;
+    if (n !== null) {
+      out.push(...tokens.slice(i + 2, n + 1));
+      i = n + 1;
+      continue;
+    }
     if (id === 'blood' && matches(tokens, i - 1, ')', '?')) {
       continue;
     }

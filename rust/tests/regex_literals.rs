@@ -203,3 +203,20 @@ fn reports_the_pattern_and_use_site_for_unsupported_first_class_regex_values() {
         assert!(output.contains("/^a$/"), "{output}");
     }
 }
+
+#[test]
+fn types_kova_counters_and_printed_literals_and_imports_utf8_helpers() {
+    let source = format!(
+        r#"{}
+if (valid("abc")) {{ console.log(1); }} else {{ console.log(-1); }}"#,
+        validator()
+    );
+    let output = translate(&source, "typescript", "kova", Mode::default()).unwrap();
+    assert!(output.contains("import std::utf8"));
+    assert!(output.contains("i64(utf8::count(text))"));
+    assert!(output.contains("var run: i64 = 0"));
+    assert!(output.contains("${i64(-1)}"));
+    let js = translate(&output, "kova", "javascript", Mode::default()).unwrap();
+    assert!(js.contains("console.log(-1)"));
+    assert!(js.contains("console.log(1)"));
+}

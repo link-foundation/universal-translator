@@ -334,6 +334,18 @@ pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec
     let mut out = Vec::new();
     let mut i = 0;
     while i < ts.len() {
+        if id == "kova" && (at(&ts, i, &["i64", "("]) || at(&ts, i, &["f64", "("])) {
+            let n = i + 2 + usize::from(at(&ts, i + 2, &["-"]));
+            if let Some(number) = ts.get(n)
+                && number.kind == TokenType::Number
+                && at(&ts, n + 1, &[")"])
+                && (ts[i].value == "f64") == number.value.contains(['.', 'e', 'E'])
+            {
+                out.extend_from_slice(&ts[i + 2..=n]);
+                i = n + 2;
+                continue;
+            }
+        }
         if id == "blood" && i > 0 && at(&ts, i - 1, &[")", "?"]) {
             i += 1;
             continue;

@@ -198,7 +198,9 @@ const withOutputAndControlFlow = (Base) =>
         .map((part) =>
           part.kind === 'Text'
             ? this.escape(part.value)
-            : `${sigil}{${this.expression(part)}}`
+            : this.id === 'kova' && part.kind === 'Number'
+              ? `\${${scalarType(this, part.type)}(${this.expression(part)})}`
+              : `${sigil}{${this.expression(part)}}`
         )
         .join('')}${newline ? '\\n' : ''}"`;
     }
@@ -319,10 +321,11 @@ function scalarBinding(writer, statement) {
   const prefix = bindingPrefix(writer.id, statement);
   const { name, type, value } = statement;
   const annotation =
-    writer.id === 'blood' &&
     prefix &&
-    value.kind === 'ArrayLiteral' &&
-    !value.elements.length
+    ((writer.id === 'kova' && value.kind === 'Number') ||
+      (writer.id === 'blood' &&
+        value.kind === 'ArrayLiteral' &&
+        !value.elements.length))
       ? `: ${scalarType(writer, type)}`
       : '';
   return `${prefix}${name}${annotation} = ${writer.valueOfNode(value)}`;
@@ -332,7 +335,11 @@ function isComprehension(id, s) {
   return id === 'elixir' && ['CountingLoop', 'ForEach'].includes(s.kind);
 }
 
-function kovaImports(emitter, program, main) {
+function kovaImports(emitter, program, main, helpers) {
+  const utf8 = helpers.some((line) => line.includes('utf8::'));
+  if (utf8) {
+    emitter.line('import std::utf8');
+  }
   let math = false;
   walk(program, (item) => {
     math ||=
@@ -547,7 +554,7 @@ export const scalarWriter = (Base) =>
         this.line('namespace main');
       }
       if (this.id === 'kova') {
-        kovaImports(this, program, main);
+        kovaImports(this, program, main, helpers);
       }
       if (wrapped) {
         this.line('defmodule Main do');

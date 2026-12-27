@@ -83,3 +83,18 @@ it('reports the pattern and use site for unsupported first-class regex values', 
     expect(translate(input, 'typescript')).toContain('/^a$/');
   }
 });
+
+it('types Kova numeric counters and printed literals and imports UTF-8 helpers', () => {
+  const program = translate(
+    `function valid(value: string): boolean { return ${literal}.test(value); }
+    if (valid("abc")) { console.log(1); } else { console.log(-1); }`,
+    'kova'
+  );
+  expect(program).toContain('import std::utf8');
+  expect(program).toContain('i64(utf8::count(text))');
+  expect(program).toContain('var run: i64 = 0');
+  expect(program).toContain('${i64(-1)}');
+  const js = translate(program, 'javascript', 'kova');
+  expect(js).toContain('console.log(-1)');
+  expect(js).toContain('console.log(1)');
+});

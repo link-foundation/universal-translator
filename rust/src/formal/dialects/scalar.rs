@@ -204,7 +204,13 @@ fn output_string(e: &mut Emitter, v: &Node, newline: bool) -> Result<String> {
         } else {
             result.push_str(sigil);
             result.push('{');
-            result.push_str(&e.expression(part)?);
+            let expression = e.expression(part)?;
+            if e.id() == "kova" && part.is("Number") {
+                let ty = scalar_type(e, part.str("type").unwrap_or_default())?;
+                result.push_str(&format!("{ty}({expression})"));
+            } else {
+                result.push_str(&expression);
+            }
             result.push('}');
         }
     }
@@ -564,10 +570,11 @@ impl EmitterDialect for Scalar {
                     "let "
                 };
                 let item = field(s, "value")?;
-                let annotation = if e.id() == "blood"
-                    && s.is("Declaration")
-                    && item.is("ArrayLiteral")
-                    && item.nodes("elements").is_empty()
+                let annotation = if s.is("Declaration")
+                    && ((e.id() == "kova" && item.is("Number"))
+                        || (e.id() == "blood"
+                            && item.is("ArrayLiteral")
+                            && item.nodes("elements").is_empty()))
                 {
                     format!(": {}", scalar_type(e, s.str("type").unwrap_or_default())?)
                 } else {
@@ -661,6 +668,9 @@ impl EmitterDialect for Scalar {
         let helpers = crate::formal::runtime_operations::definitions(e);
         let mut math = false;
         if e.id() == "kova" {
+            if helpers.iter().any(|line| line.contains("utf8::")) {
+                e.line("import std::utf8");
+            }
             crate::meta::walk(p, |item| {
                 math |= item.is("Binary")
                     && item.str("operator") == Some("power")
