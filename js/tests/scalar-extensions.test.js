@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
+import { writeRuntimeOperation } from '../src/formal/runtime-operations.js';
 import { meaningDifference } from '../src/meta/tree.js';
 const translator = createTranslator();
 function verify(task, targets) {
@@ -243,5 +244,33 @@ it('refuses Kova launches outside a task group or requiring I/O', () => {
     expect(() => translator.fromMeta(meta, 'kova', { from: 'python' })).toThrow(
       /Kova/u
     );
+  }
+});
+
+it('limits runtime worker names to identifiers in direct and quoted calls', () => {
+  for (const id of ['elixir', 'crystal', 'gml', 'blood', 'kova']) {
+    const emitter = {
+      syntax: { id },
+      runtimeOperations: new Map([['ThreadStart', 'ut_thread_start']]),
+    };
+    const launch = (name) =>
+      writeRuntimeOperation(emitter, {
+        kind: 'ThreadStart',
+        arguments: [
+          { kind: 'FunctionReference', type: 'function<;integer>', name },
+        ],
+      });
+    expect(launch('compute_2')).toContain('compute_2');
+    for (const name of [
+      '',
+      undefined,
+      'two words',
+      'call()',
+      '"quoted"',
+      '#{name}',
+      'line\nbreak',
+    ]) {
+      expect(() => launch(name)).toThrow(/named worker/u);
+    }
   }
 });

@@ -766,14 +766,24 @@ function processArgumentsCall(emitter, expression, binding) {
   return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
 }
 
-function threadLaunch(id, binding, name) {
+function threadLaunch(id, binding, worker) {
+  if (
+    worker?.kind !== 'FunctionReference' ||
+    worker.type !== 'function<;integer>' ||
+    typeof worker.name !== 'string' ||
+    !/^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u.test(worker.name)
+  ) {
+    throw new Error('thread-start requires a named worker');
+  }
+  const { name } = worker;
   if (id === 'blood') {
     return `${binding}(${name})?`;
   }
   if (id === 'kova' || id === 'gml') {
     return `${binding}(${name})`;
   }
-  return `${binding}(${JSON.stringify(name)})`;
+  // Crystal and Elixir dispatch by the same identifier in a string.
+  return `${binding}("${name}")`;
 }
 export function writeRuntimeOperation(emitter, expression) {
   const sizeReceiver = nativeCppLengthReceiver(emitter.id, expression);
@@ -785,14 +795,7 @@ export function writeRuntimeOperation(emitter, expression) {
   }
   const binding = runtimeBinding(emitter, expression);
   if (expression.kind === 'ThreadStart') {
-    const [worker] = expression.arguments;
-    if (
-      worker?.kind !== 'FunctionReference' ||
-      worker.type !== 'function<;integer>'
-    ) {
-      throw new Error('thread-start requires a named worker');
-    }
-    return threadLaunch(emitter.syntax.id, binding, worker.name);
+    return threadLaunch(emitter.syntax.id, binding, expression.arguments[0]);
   }
   if (expression.kind === 'ProcessArguments') {
     return processArgumentsCall(emitter, expression, binding);

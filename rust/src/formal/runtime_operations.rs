@@ -706,6 +706,12 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     lines
 }
 
+fn worker_identifier(name: &str) -> bool {
+    static NAME: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"^[\p{L}_][\p{L}\p{M}\p{N}_]*\z").unwrap());
+    NAME.is_match(name)
+}
+
 pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
     if let Some(receiver) = native_cpp_length_receiver(emitter.id(), expression) {
         let text = emitter.expression(receiver)?;
@@ -743,11 +749,12 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 arg.is("FunctionReference") && arg.str("type") == Some("function<;integer>")
             })
             .and_then(|arg| arg.str("name"))
+            .filter(|name| worker_identifier(name))
             .ok_or_else(|| GrammarError::new("thread-start requires a named worker"))?;
         return Ok(match emitter.syntax.id {
             "blood" => format!("{binding}({name})?"),
             "kova" | "gml" => format!("{binding}({name})"),
-            _ => format!("{binding}({name:?})"),
+            _ => format!(r#"{binding}("{name}")"#),
         });
     }
     if expression.is("ProcessArguments") {
@@ -974,4 +981,25 @@ pub(super) fn lower_equality(program: Node, to: &str) -> Node {
         }
         node
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::worker_identifier;
+    #[test]
+    fn named_workers_use_identifiers() {
+        for name in ["compute_2", "_first", "λ"] {
+            assert!(worker_identifier(name));
+        }
+        for name in [
+            "",
+            "two words",
+            "call()",
+            "\"quoted\"",
+            "#{name}",
+            "line\nbreak",
+        ] {
+            assert!(!worker_identifier(name));
+        }
+    }
 }
