@@ -60,19 +60,16 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
-For the [temporary exception in PR 68](https://github.com/link-foundation/universal-translator/pull/68#issuecomment-7935649247),
-CI sets `ROSETTA_WARN_INCOMPLETE=true` on the inventory step. Absent pages
-and current priority drafts with valid fixtures for all four required languages
-produce a warning. A confirmed Cloudflare challenge can warn on pull requests and manual
-checks on non-default branches. Default-branch checks still require live
-confirmation. A challenge cannot erase drift observed on earlier pages. Real catalog drift, stale
-revisions, invalid fixtures, and failures in the direct, cross-language or
-native checks still block release. The CLI defaults to strict checks.
+Every direction shard checks the entire pinned inventory. Missing pages,
+partial drafts, stale revisions and invalid fixtures fail both local and CI
+checks. The first shard publishes the detailed report. Direct translation
+checks still run after inventory failure to identify additional regressions.
+Both release paths require successful inventory and conformance jobs.
 
-Both release paths allow the full conformance matrix to stay skipped only
-when the inventory reports incomplete coverage. Once the catalog is complete,
-the matrix runs automatically and must pass. Remove the environment setting
-to restore the strict inventory gate earlier.
+The separate live catalog check tolerates a confirmed Cloudflare challenge
+only on pull requests and manual checks on non-default branches. Observed
+drift still fails. Default-branch and publication checks require live
+confirmation, even if all pinned contracts pass.
 
 The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew

@@ -107,8 +107,7 @@ export function caseProblems(test, task) {
   return issues;
 }
 
-// Unknown keys are often misspelled language IDs. They should never turn a
-// corrupt optional draft input into a warning about work still to do.
+// Unknown keys are often misspelled language IDs.
 function fixtureKeyProblems(test) {
   const issues = [];
   for (const [field, supported] of [
@@ -934,17 +933,12 @@ export function coverageOnly(gaps, contracts) {
   });
 }
 
-// Every direction shard validates the entire inventory and emits the same
-// gating output. Only the first posts a shared warning. Broken inputs always
-// fail locally, regardless of the shard or the incomplete-coverage setting.
+// Every shard fails on every gap. Show malformed fixtures first so that a
+// large number of absent pages cannot hide regressions in current inputs.
 export function inventoryPlan(tasks, contracts, gaps, env = process.env) {
   const [first] = selectTaskShard(tasks, env.ROSETTA_DIRECTION_SHARD);
-  const blockers = gaps.filter((task) => !coverageOnly([task], contracts));
-  const warning =
-    gaps.length > 0 &&
-    !blockers.length &&
-    env.ROSETTA_WARN_INCOMPLETE === 'true';
-  return { blockers, warning, primary: first === tasks[0] };
+  const malformed = gaps.filter((task) => !coverageOnly([task], contracts));
+  return { blockers: gaps, malformed, primary: first === tasks[0] };
 }
 
 async function reportInventory(tasks, contracts, gaps) {
@@ -957,23 +951,12 @@ async function reportInventory(tasks, contracts, gaps) {
     audit.diagnoses,
     audit
   );
-  if (plan.warning && process.env.GITHUB_OUTPUT) {
-    await appendFile(process.env.GITHUB_OUTPUT, 'incomplete=true\n');
-  }
-  if (
-    plan.primary ||
-    process.env.ROSETTA_VERBOSE === '1' ||
-    plan.blockers.length
-  ) {
+  if (plan.primary || process.env.ROSETTA_VERBOSE === '1') {
     await printReport('Rosetta Code task coverage', inventory);
   }
-  if (plan.warning && !plan.primary) {
-    console.log(
-      'Full inventory checked. See direction shard 1 for the shared coverage warning and task report.'
-    );
-  } else if (gaps.length) {
-    reportGaps('inventory', gaps, tasks.length, {
-      ...plan,
+  if (plan.blockers.length) {
+    reportGaps('inventory', plan.blockers, tasks.length, {
+      malformed: plan.malformed,
       breakdown: inventory.breakdown,
     });
   } else {
@@ -983,27 +966,11 @@ async function reportInventory(tasks, contracts, gaps) {
   }
 }
 
-function reportGaps(
-  mode,
-  gaps,
-  total,
-  { blockers = [], warning = false, breakdown } = {}
-) {
-  let visible = blockers.length ? blockers : gaps;
+function reportGaps(mode, gaps, total, { malformed = [], breakdown } = {}) {
+  let visible = malformed.length ? malformed : gaps;
   if (process.env.ROSETTA_VERBOSE === '1') {
     visible = mode === 'inventory' ? [] : gaps;
   } else {
-    if (warning) {
-      const seen = new Set();
-      visible = gaps.filter(({ problems }) => {
-        const key = problems.join('\n');
-        if (seen.has(key)) {
-          return false;
-        }
-        seen.add(key);
-        return true;
-      });
-    }
     visible = visible.slice(0, 12);
   }
   for (const { pageid, title, problems } of visible) {
@@ -1013,11 +980,7 @@ function reportGaps(
     ? ` ${breakdown}. See examples/rosetta/README.md.`
     : '';
   const message = `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers.${detail} Set ROSETTA_VERBOSE=1 for all gaps.`;
-  if (warning) {
-    console.warn(`::warning::${message}`);
-  } else {
-    reportFailure(message);
-  }
+  reportFailure(message);
 }
 
 // Translate the independent programs directly in each direction. This

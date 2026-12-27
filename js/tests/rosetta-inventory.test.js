@@ -116,25 +116,28 @@ describe('Rosetta Code shard reporting', () => {
     sources: { python: 'print(1)', rust: 'rust', go: 'go' },
     runs: [{ stdout: '1\n' }],
   };
-  const plan = (fixture, shard, warn = 'true') => {
+  const plan = (fixture, shard) => {
     const contracts = new Map([[2, fixture]]);
     return inventoryPlan(
       pinned,
       contracts,
       inventoryProblems(pinned, contracts),
       {
-        ROSETTA_WARN_INCOMPLETE: warn,
+        ROSETTA_WARN_INCOMPLETE: 'true',
         ROSETTA_DIRECTION_SHARD: shard,
       }
     );
   };
 
-  it('validates both shards but designates only one to report coverage warnings', () => {
+  it('blocks absent and draft contracts on every shard even with the old warning flag', () => {
     for (const shard of ['1/2', '2/2']) {
       const result = plan(draft, shard);
-      assert.equal(result.warning, true);
+      assert.deepEqual(
+        result.blockers.map((task) => task.pageid),
+        [1, 2]
+      );
       assert.equal(result.primary, shard === '1/2');
-      assert.equal(plan(draft, shard, 'false').warning, false);
+      assert.deepEqual(result.malformed, []);
       for (const broken of [
         { revision: -1 },
         { sources: { ...draft.sources, rubby: 'typo' } },
@@ -145,9 +148,9 @@ describe('Rosetta Code shard reporting', () => {
         { binaries: null },
       ]) {
         const blocked = plan({ ...draft, ...broken }, shard);
-        assert.equal(blocked.warning, false);
+        assert.equal(blocked.blockers.length, 2);
         assert.deepEqual(
-          blocked.blockers.map((task) => task.pageid),
+          blocked.malformed.map((task) => task.pageid),
           [2]
         );
       }

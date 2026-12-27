@@ -72,7 +72,7 @@ function expectOrdered(text, markers) {
   let lastIndex = -1;
 
   for (const marker of markers) {
-    const index = text.indexOf(marker);
+    const index = text.indexOf(marker, lastIndex + 1);
     expect(index).toBeGreaterThan(lastIndex);
     lastIndex = index;
   }
@@ -820,16 +820,15 @@ describe('Rosetta Code workflow checks', () => {
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
     const shardCondition = getMultilineIfExpression(conformance);
     expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
-    context.needs['rosetta-inventory'].outputs.incomplete = 'true';
-    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
-    expect(evaluateWorkflowIf(condition, context)).toBe(false);
-    delete context.needs['rosetta-inventory'].outputs.incomplete;
+    const gate = getJobBlock(workflow, 'pipeline-status');
+    expect(gate).toContain("needs.rosetta-inventory.result != 'success'");
+    expect(gate).toContain("needs.rosetta-conformance.result != 'success'");
+    expect(workflow).not.toContain('ROSETTA_WARN_INCOMPLETE');
+    expect(workflow).not.toContain('outputs.incomplete');
+    expect(inventory).not.toContain('continue-on-error');
     expectOrdered(inventory, [
       'fail-fast: false',
       'shard: [1/2, 2/2]',
-      'incomplete: ${{ steps.contracts.outputs.incomplete }}',
-      'id: contracts',
-      "ROSETTA_WARN_INCOMPLETE: 'true'",
       'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs inventory',
       'if: ${{ !cancelled() }}',
@@ -911,7 +910,7 @@ function getManualReleaseContext({
   return context;
 }
 
-it('allows only the documented coverage skip in both release paths', () => {
+it('requires positive conformance evidence in both release paths', () => {
   const workflow = readWorkflow('.github/workflows/release.yml');
   for (const job of ['release', 'instant-release']) {
     const condition = getMultilineIfExpression(getJobBlock(workflow, job));
@@ -925,7 +924,7 @@ it('allows only the documented coverage skip in both release paths', () => {
       context.needs['detect-changes'].outputs['should-release'] = 'true';
     }
     expect(evaluateWorkflowIf(condition, context)).toBe(false);
-    context.needs['rosetta-inventory'].outputs.incomplete = 'true';
+    context.needs['rosetta-conformance'].result = 'success';
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
     for (const gate of [
       'rosetta-inventory',
@@ -934,7 +933,7 @@ it('allows only the documented coverage skip in both release paths', () => {
       'cross-language',
     ]) {
       const previous = context.needs[gate].result;
-      for (const result of ['failure', 'cancelled']) {
+      for (const result of ['failure', 'cancelled', 'skipped']) {
         context.needs[gate].result = result;
         expect(evaluateWorkflowIf(condition, context)).toBe(false);
       }

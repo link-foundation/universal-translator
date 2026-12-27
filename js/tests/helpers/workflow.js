@@ -48,7 +48,6 @@ export function evaluateWorkflowIf(expression, context) {
     .replaceAll('!cancelled()', '!context.cancelled')
     .replaceAll('github.event_name', 'context.github.event_name')
     .replaceAll('github.event.action', 'context.github.event.action')
-    .replaceAll('steps.contracts.outputs.incomplete', 'context.incomplete')
     .replace(/github\.ref\b/g, 'context.github.ref')
     .replaceAll('github.ref_name', 'context.github.ref_name')
     .replaceAll('github.ref_type', 'context.github.ref_type')

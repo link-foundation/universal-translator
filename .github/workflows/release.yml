@@ -308,7 +308,6 @@ jobs:
     timeout-minutes: 9
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
-      incomplete: ${{ steps.contracts.outputs.incomplete }}
     steps:
       - *read-source
       - uses: actions/setup-node@v7
@@ -318,10 +317,7 @@ jobs:
       - name: Install inventory dependencies
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
       - name: Check behavioral contract coverage for every Rosetta Code task
-        id: contracts
         env:
-          # Temporary until the pinned inventory is complete.
-          ROSETTA_WARN_INCOMPLETE: 'true'
           ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
       - name: Check direct Python, JavaScript, Rust and Go translations
@@ -485,7 +481,7 @@ jobs:
         (
           needs.detect-changes.result == 'success' &&
           (
-            (needs.rosetta-inventory.result == 'success' && needs.rosetta-inventory.outputs.incomplete != 'true') ||
+            needs.rosetta-inventory.result == 'success' ||
             (
               (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
               (
@@ -504,7 +500,7 @@ jobs:
       - *read-preview
       - name: Simulate fresh merge with base branch (PR only)
         # Full Rosetta shards use the same event SHA as the compiler artifact.
-        if: github.event_name == 'pull_request' && (needs.rosetta-inventory.result != 'success' || needs.rosetta-inventory.outputs.incomplete == 'true')
+        if: github.event_name == 'pull_request' && needs.rosetta-inventory.result != 'success'
         env:
           BASE_REF: ${{ github.base_ref }}
         run: bash scripts/simulate-fresh-merge.sh
@@ -609,7 +605,7 @@ jobs:
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator
       - name: Upload the Rosetta Code translator
-        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success' && needs.rosetta-inventory.outputs.incomplete != 'true'
+        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: rosetta-translator
@@ -622,7 +618,6 @@ jobs:
     needs: [rosetta-inventory, native-translation]
     if: |
       needs.rosetta-inventory.result == 'success' &&
-      needs.rosetta-inventory.outputs.incomplete != 'true' &&
       needs.native-translation.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -791,8 +786,7 @@ jobs:
       needs.translation.result == 'success' &&
       needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
-      (needs.rosetta-conformance.result == 'success' ||
-        (needs.rosetta-inventory.outputs.incomplete == 'true' && needs.rosetta-conformance.result == 'skipped')) &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -902,8 +896,7 @@ jobs:
       needs.translation.result == 'success' &&
       needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
-      (needs.rosetta-conformance.result == 'success' ||
-        (needs.rosetta-inventory.outputs.incomplete == 'true' && needs.rosetta-conformance.result == 'skipped')) &&
+      needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -1322,6 +1315,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with: { node-version: '24.x' }
+
+      - name: Reject missing Rosetta verification
+        if: >-
+          needs.rosetta-inventory.result != 'success' ||
+          ((github.event_name != 'workflow_dispatch' || inputs.release_mode == 'checks' || inputs.release_mode == 'instant') &&
+          needs.rosetta-conformance.result != 'success')
+        run: |
+          echo "::error::Rosetta inventory and required conformance must succeed. Review the inventory and native checks."
+          exit 1
 
       - name: Require verified Pages delivery after publication
         if: needs.release.outputs.published == 'true' || needs.instant-release.outputs.published == 'true'
