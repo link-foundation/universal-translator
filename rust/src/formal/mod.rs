@@ -24,6 +24,7 @@ pub(crate) mod comment_syntax;
 pub mod common_library;
 pub(crate) mod cpp_characters;
 pub(crate) mod cpp_constants;
+mod cpp_extraction;
 pub(crate) mod cpp_fixed_arrays;
 pub(crate) mod cpp_globals;
 pub(crate) mod cpp_library;

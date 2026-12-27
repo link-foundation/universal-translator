@@ -274,5 +274,5 @@ pub(crate) fn lower_cpp_program(program: Node, to: &str) -> Node {
     let program = super::cpp_optionals::lower(program, to);
     let program =
         super::cpp_globals::lower_globals(super::cpp_scoped::lower_scoped(program, to), to);
-    super::cpp_streams::lower(program, to)
+    super::cpp_extraction::lower(super::cpp_streams::lower(program, to), to)
 }

@@ -222,3 +222,39 @@ fn refuses_unproven_byte_streams() {
         );
     }
 }
+
+#[test]
+fn extracts_cpp_words_and_signed_ints_before_a_guarded_throw() {
+    let t = Translator::new();
+    let source = include_str!("../../examples/programs/library/cpp-stream-extraction.cpp");
+    for to in [
+        "javascript",
+        "python",
+        "rust",
+        "go",
+        "bash",
+        "english",
+        "chinese",
+    ] {
+        let report =
+            check_equivalence(&t, (source, "cpp"), (None, to), Options::default()).unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+    }
+    let native = t.translate(source, "cpp", "cpp", Mode::default()).unwrap();
+    assert!(native.contains("std::cin >> label >> count"));
+    assert!(native.contains("error.what()"));
+    for changed in [
+        source.replace("label >> count", "count >> label"),
+        source.replace("int count", "long count"),
+        source.replace("int count = 0", "int count = 42"),
+        source.replace("throw std::invalid_argument", "throw std::runtime_error"),
+        source.replace("error.what()", "error.other()"),
+        source.replace("std::cin", "custom"),
+    ] {
+        assert!(
+            t.translate(&changed, "cpp", "javascript", Mode::default())
+                .is_err(),
+            "{changed}"
+        );
+    }
+}

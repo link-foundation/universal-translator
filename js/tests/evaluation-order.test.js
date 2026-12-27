@@ -241,3 +241,88 @@ describe('C standard byte streams', () => {
     }
   });
 });
+
+describe('formatted C++ stream fields', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/library/cpp-stream-extraction.cpp',
+      import.meta.url
+    ),
+    'utf8'
+  );
+
+  it('reads back typed byte loops, decimal parsing and the caught continuation', () => {
+    for (const to of [
+      'javascript',
+      'python',
+      'rust',
+      'go',
+      'bash',
+      'english',
+      'chinese',
+    ]) {
+      const report = checkEquivalence(t, { source, from: 'cpp', to });
+      assert.ok(report.equivalent, to);
+    }
+    const emitted = t.translate(source, 'cpp', 'cpp');
+    assert.match(emitted, /std::cin >> label >> count/u);
+    assert.match(emitted, /error\.what\(\)/u);
+    const translation = t
+      .translate(source, 'cpp', 'python')
+      .replace('>= 56', '>= 57');
+    assert.ok(
+      !checkEquivalence(t, { source, from: 'cpp', to: 'python', translation })
+        .equivalent
+    );
+  });
+
+  it('keeps raw string bytes, stops what() at NUL and clamps decimal overflow', () => {
+    const code = t.translate(source, 'cpp', 'javascript');
+    for (const [input, expected] of [
+      ['', '\n'],
+      ['\v\r猫\f\t+0042x', '猫 42\n'],
+      ['a\0b -0', 'a\n'],
+      ['a\0b -9', 'a\0b -9\n'],
+      ['x -9999999999999', 'x -2147483648\n'],
+      ['x 2147483648', 'x 2147483647\n'],
+      ['word +bad', 'word\n'],
+      [Buffer.from([255, 32, 49]), Buffer.from([255, 32, 49, 10])],
+    ]) {
+      assert.deepEqual(
+        execFileSync(process.execPath, ['-e', code], { input }),
+        Buffer.from(expected)
+      );
+    }
+  });
+
+  it('retains lookahead across words and avoids user identifiers', () => {
+    const words = `#include <iostream>
+#include <string>
+int main() {
+  std::string octet;
+  std::string position;
+  std::cin >> octet >> position;
+  std::cout << position << ":" << octet << std::endl;
+}`;
+    const code = t.translate(words, 'cpp', 'javascript');
+    assert.equal(
+      execFileSync(process.execPath, ['-e', code], {
+        input: ' a  b ',
+      }).toString(),
+      'b:a\n'
+    );
+  });
+
+  it('refuses unsafe field orders, non-int storage and other exception paths', () => {
+    for (const changed of [
+      source.replace('label >> count', 'count >> label'),
+      source.replace('int count', 'long count'),
+      source.replace('int count = 0', 'int count = 42'),
+      source.replace('throw std::invalid_argument', 'throw std::runtime_error'),
+      source.replace('error.what()', 'error.other()'),
+      source.replace('std::cin', 'custom'),
+    ]) {
+      assert.throws(() => t.translate(changed, 'cpp', 'javascript'));
+    }
+  });
+});

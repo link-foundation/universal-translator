@@ -46,6 +46,7 @@ pub(crate) mod sqlite_recursions;
 mod sqlite_specialize;
 pub(crate) mod sqlite_stream;
 pub(crate) mod sqlite_vector;
+pub(crate) mod stream_operations;
 pub(crate) mod text_repetition;
 pub mod tree;
 pub mod truth;

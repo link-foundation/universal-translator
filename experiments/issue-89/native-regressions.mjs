@@ -2,7 +2,7 @@
 // small integers alongside values beyond the signed 32-bit range.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createTranslator, checkEquivalence } from '../../js/src/index.js';
@@ -200,6 +200,54 @@ function keys() {
   run('./keys');
 }
 
+function cppExtraction() {
+  const path = resolve('examples/programs/library/cpp-stream-extraction.cpp');
+  const source = readFileSync(path, 'utf8');
+  run('g++', '-std=c++17', path, '-o', 'extract');
+  const commands = [
+    ['javascript', 'node', 'extract.cjs'],
+    ['python', 'python3', 'extract.py'],
+    ['bash', 'bash', 'extract.sh'],
+    ['rust', './from-rust', 'extract.rs'],
+  ];
+  const examples = [
+    '',
+    'no-number',
+    ' \t\v\r猫\f+0042x',
+    'bad +',
+    'a\0b 0',
+    'a\0b -1',
+    'a 2147483647',
+    'a 2147483648',
+    'a -2147483648',
+    'a -2147483649',
+    'a 500000000000000000000000',
+    Buffer.from([255, 128, 32, 49]),
+  ].map((input) => ({
+    input,
+    expected: execFileSync('./extract', [], { cwd, input }),
+  }));
+  for (const [to, command, file] of commands) {
+    const report = checkEquivalence(translator, { source, from: 'cpp', to });
+    assert.deepEqual(report.differences, []);
+    writeFileSync(join(cwd, file), report.translation);
+    if (to === 'rust') {
+      run('rustc', '--edition', '2021', file, '-o', 'from-rust');
+    }
+    for (const { input, expected } of examples) {
+      const actual = execFileSync(command, to === 'rust' ? [] : [file], {
+        cwd,
+        input,
+      });
+      assert.deepEqual(
+        actual,
+        expected,
+        `${to} input ${JSON.stringify(input)}`
+      );
+    }
+  }
+}
+
 function javascript() {
   const script = resolve('experiments/issue-89/socket-runtime.cjs');
   run('node', script);
@@ -262,6 +310,7 @@ try {
   for (const check of [
     keys,
     objcStreams,
+    cppExtraction,
     tcp,
     javascript,
     absolute,

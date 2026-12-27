@@ -1,3 +1,4 @@
+import { lowerCppExtraction } from './cpp-extraction.js';
 import { lowerCStdio } from './c-stdio.js';
 import { lowerCppCharacters } from './cpp-characters.js';
 import { lowerCppConstants } from './cpp-constants.js';
@@ -773,5 +774,5 @@ export function lowerCppProgram(program, to) {
   const arrays = lowerCppFixedArrays(constants, to);
   const optionals = lowerCppOptionals(arrays, to);
   const globals = lowerCppGlobals(lowerCppScoped(optionals, to), to);
-  return lowerCppStreams(globals, to);
+  return lowerCppExtraction(lowerCppStreams(globals, to), to);
 }

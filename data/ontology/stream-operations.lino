@@ -1,0 +1,122 @@
+stream-operations:
+  zero:
+    Number (value 0) (type integer)
+  one:
+    Number (value 1) (type integer)
+  byte:
+    Name (name byte) (type integer)
+  word:
+    Name (name word) (type array)
+  result:
+    Name (name result) (type integer)
+  negative:
+    Name (name negative) (type integer)
+  position:
+    Name (name position) (type integer)
+  size:
+    Length (array word) (type integer)
+  element:
+    Index (array word) (index position) (type integer)
+  read:
+    ReadByte (arguments) (type integer)
+  start:
+    Declaration (name byte) (type integer) (mutable true) (value read)
+  advance:
+    Assignment (name byte) (operator =) (value read)
+  space:
+    Binary (operator or) (type boolean)
+      left (Binary (operator equal) (type boolean) (left byte) (right (Number (value 32) (type integer))))
+      right
+        Binary (operator and) (type boolean)
+          left (Binary (operator greaterOrEqual) (type boolean) (left byte) (right (Number (value 9) (type integer))))
+          right (Binary (operator lessOrEqual) (type boolean) (left byte) (right (Number (value 13) (type integer))))
+  skip-space:
+    While (condition space) (body (Block (statements advance)))
+  word-unit:
+    Binary (operator and) (type boolean)
+      left (Binary (operator greaterOrEqual) (type boolean) (left byte) (right zero))
+      right (Unary (operator not) (type boolean) (operand space))
+  read-word:
+    While (condition word-unit)
+      body
+        Block
+          statements
+            ArrayAppend (array word) (value byte)
+            advance
+  minus:
+    Binary (operator equal) (type boolean) (left byte) (right (Number (value 45) (type integer)))
+  plus:
+    Binary (operator equal) (type boolean) (left byte) (right (Number (value 43) (type integer)))
+  ascii-zero:
+    Number (value 48) (type integer)
+  decimal:
+    Binary (operator and) (type boolean)
+      left (Binary (operator greaterOrEqual) (type boolean) (left byte) (right ascii-zero))
+      right (Binary (operator lessOrEqual) (type boolean) (left byte) (right (Number (value 57) (type integer))))
+  digit:
+    Binary (operator subtract) (type integer) (left byte) (right ascii-zero)
+  cutoff:
+    Number (value -214748364) (type integer)
+  saturates:
+    Binary (operator or) (type boolean)
+      left (Binary (operator less) (type boolean) (left result) (right cutoff))
+      right
+        Binary (operator and) (type boolean)
+          left (Binary (operator equal) (type boolean) (left result) (right cutoff))
+          right (Binary (operator greaterOrEqual) (type boolean) (left byte) (right (Number (value 56) (type integer))))
+  saturate:
+    Assignment (name result) (operator =)
+      value
+        Binary (operator subtract) (type integer)
+          left (Number (value -2147483647) (type integer))
+          right negative
+  accumulate:
+    Assignment (name result) (operator =)
+      value
+        Binary (operator subtract) (type integer)
+          left (Binary (operator multiply) (type integer) (left result) (right (Number (value 10) (type integer))))
+          right digit
+  read-signed-32:
+    Block
+      statements
+        Declaration (name negative) (type integer) (mutable true) (value zero)
+        If (condition minus)
+          then (Block (statements (Assignment (name negative) (operator =) (value one)) advance))
+          otherwise (Block (statements (If (condition plus) (then (Block (statements advance))))))
+        While (condition decimal)
+          body
+            Block
+              statements
+                If (condition saturates) (then (Block (statements saturate))) (otherwise (Block (statements accumulate)))
+                advance
+        If
+          condition (Binary (operator equal) (type boolean) (left negative) (right zero))
+          then
+            Block
+              statements
+                Assignment (name result) (operator =)
+                  value (Binary (operator subtract) (type integer) (left zero) (right result))
+  write-element:
+    Evaluate (expression (WriteByte (arguments element) (type nothing)))
+  increment:
+    Assignment (name position) (operator =) (value (Binary (operator add) (type integer) (left position) (right one)))
+  available:
+    Binary (operator less) (type boolean) (left position) (right size)
+  rewind:
+    Declaration (name position) (type integer) (mutable true) (value zero)
+  write-word:
+    Block
+      statements
+        CountingLoop (variable position) (start zero) (end size) (body (Block (statements write-element)))
+  write-terminated:
+    Block
+      statements
+        rewind
+        While (condition available)
+          body
+            Block
+              statements
+                If
+                  condition (Binary (operator equal) (type boolean) (left element) (right zero))
+                  then (Block (statements (Assignment (name position) (operator =) (value size))))
+                  otherwise (Block (statements write-element increment))
