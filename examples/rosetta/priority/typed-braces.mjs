@@ -1,6 +1,7 @@
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
+import { vbProgram } from './typed-vb.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
@@ -436,6 +437,10 @@ function expressions(rows, language) {
   return { spelling, value, helpers, cs };
 }
 export function typedSource(rows, language) {
+  if (language === 'vb') {
+    const expanded = expandSteps(rows, true, true);
+    return vbProgram(expanded, { type: infer(expanded), system, id, literal });
+  }
   if (language === 'scala' || language === 'scala@2.9') {
     const expanded = expandSteps(rows, true);
     return scalaProgram(expanded, expressions(expanded, 'scala'));

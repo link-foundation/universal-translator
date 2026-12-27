@@ -15,6 +15,7 @@ export const typedProfiles = [
   'scala',
   'scala@2.9',
   'groovy',
+  'vb',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 

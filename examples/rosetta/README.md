@@ -110,7 +110,7 @@ for the scope of native execution checks.
 
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
 covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
-Swift 1, Scala, Scala 2.9 and Groovy. Of these,
+Swift 1, Scala, Scala 2.9, Groovy and Visual Basic .NET. Of these,
 302 also supply C++ and 17 have compiled JVM fixtures. To recheck one
 page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
 `node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute
@@ -123,6 +123,8 @@ to check loop exits and a large array in a separate JVM per example.
 Set `GROOVY_JAR` to the Groovy runtime jar and run
 `node experiments/issue-89/groovy-inputs.mjs 2257 14386` to check list
 arguments and repeated loop names.
+Run `node experiments/issue-89/vb-inputs.mjs 11503 250 403` to check
+empty arrays, text conversion and arguments with the .NET SDK.
 
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one

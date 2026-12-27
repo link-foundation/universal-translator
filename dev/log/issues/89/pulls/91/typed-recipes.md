@@ -51,3 +51,9 @@ Groovy iterates backwards for a reversed interval. The earlier translation produ
 The independent inputs use while loops for dynamic intervals. Native execution caught two problems that survived JavaScript readback. Page 2257 passed lists to a method expecting primitive arrays. Page 14386 reused the name of a stepped counter in another loop. The fixture generator now uses typed lists, keeps the counter private and binds the loop variable inside the body.
 
 All 401 independent Groovy programs passed JavaScript readback and execution with Groovy 5.0.4 on JDK 25. The first 350 passed after the list fix. I reran all nine changed inputs from that set with the last 51 programs after the scope fix. Use `GROOVY_JAR=/path/to/groovy.jar node experiments/issue-89/groovy-inputs.mjs 2257 14386` for the regressions. Omit the IDs for all the programs.
+
+## Visual Basic .NET inputs
+
+All 401 Visual Basic programs passed JavaScript readback and ran with .NET SDK 10.0.115. The reader reserves ampersand joins for literal lines. The fixtures convert computed numeric values to text through interpolation and add text operands. Page 250 exercises this in a recursive call. Visual Basic takes an inclusive last array index. Page 11503 passes an empty array through a temporary with upper bound −1.
+
+Run `node experiments/issue-89/typed-readback.mjs vb` to audit the candidate outputs. Run `node experiments/issue-89/vb-inputs.mjs 11503 250 403` to check these cases and command-line arguments with both the JavaScript engine and .NET. Omit the IDs for all the programs. The native runner uses isolated namespaces in batches of up to 50 modules, treats compiler warnings as errors, and invokes a fresh process per fixture. The driver selects a module through an environment variable so that every argument belongs to the program.

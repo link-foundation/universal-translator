@@ -35,12 +35,13 @@ function contract(id = page) {
   return { revision, sources: { python }, runs };
 }
 
-it('reads the independent array function in ten typed profiles and javac bytecode', () => {
+it('reads the independent array function in eleven typed profiles and javac bytecode', () => {
   const test = contract();
   attachTyped(new Map([[page, test]]), [recipe], entry);
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
     const signatures = {
+      vb: /Function var0\(var1 As Long\(\)\) As Long/u,
       groovy: /long var0\(List<Long> var1\)/u,
       scala: /def var0\(var1: Array\[Long\]\): Long/u,
       'scala@2.9': /def var0\(var1: Array\[Long\]\): Long/u,
@@ -205,6 +206,28 @@ it('passes Groovy lists to methods and limits stepped counters to their loop', (
     const source = test.sources.groovy;
     assert.match(source, pattern);
     const js = checkedTranslation(engine, source, 'groovy', 'javascript');
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+});
+
+it('preserves empty Visual Basic arrays and text containing computed numbers', () => {
+  const engine = javascriptEngine();
+  for (const [id, pattern] of [
+    [
+      11503,
+      /Dim (buffer\d+)\(0 - 1\) As Long\s+Console\.WriteLine\(var0\(\1\)\)/u,
+    ],
+    [250, /\$"\{var1\}" \+ " "/u],
+  ]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    const source = test.sources.vb;
+    assert.match(source, pattern);
+    const js = checkedTranslation(engine, source, 'vb', 'javascript');
     assertBehavior(observeProgram, js, 'javascript', test.runs);
   }
 });
