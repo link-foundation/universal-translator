@@ -3,7 +3,7 @@
 func fibonacci(_ count: Int) -> Int {
     var previous = 0
     var current = 1
-    for step in 0..<count {
+    for step in ({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })(0, count) {
         let next = previous + current
         previous = current
         current = next
