@@ -231,8 +231,20 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
                     )
             })
         }
-        "matlab" => (call(expression, "repmat", Some(3)) && arguments[1].is_number(1.0))
-            .then(|| new_array(argument(expression, 2), argument(expression, 0))),
+        "matlab" if call(expression, "repmat", Some(3)) && arguments[1].is_number(1.0) => {
+            let fill = &arguments[0];
+            if fill.is("ArrayLiteral") && fill.str("type") == Some("array<text>") {
+                let elements = fill.nodes("elements");
+                let [element] = elements.as_slice() else {
+                    return None;
+                };
+                return Some(
+                    new_array(argument(expression, 2), (*element).clone())
+                        .with("type", "array<text>"),
+                );
+            }
+            Some(new_array(argument(expression, 2), argument(expression, 0)))
+        }
         // GameMaker Language: array_create(n, fill).
         "gml" => filled("array_create", 0, 1),
         _ => None,

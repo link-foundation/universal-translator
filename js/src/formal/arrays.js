@@ -267,13 +267,21 @@ const constructors = {
         })
       : undefined;
   },
-  matlab: (expression) =>
-    call(expression, 'repmat', 3) && isNumber(expression.arguments[1], 1)
-      ? node('NewArray', {
-          length: expression.arguments[2],
-          fill: expression.arguments[0],
-        })
-      : undefined,
+  matlab: (expression) => {
+    if (
+      !call(expression, 'repmat', 3) ||
+      !isNumber(expression.arguments[1], 1)
+    ) {
+      return;
+    }
+    const [fill, , length] = expression.arguments;
+    if (fill.kind === 'ArrayLiteral' && fill.type === 'array<text>') {
+      return fill.elements.length === 1
+        ? node('NewArray', { length, fill: fill.elements[0], type: fill.type })
+        : undefined;
+    }
+    return node('NewArray', { length, fill });
+  },
 };
 constructors.typescript = constructors.javascript;
 // GameMaker Language: array_create(n, fill).

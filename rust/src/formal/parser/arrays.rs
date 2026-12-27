@@ -974,7 +974,9 @@ impl Parser {
         if self.kind(0) != TokenType::Name {
             return None;
         }
-        let (open, close) = if PARENTHESES_INDEX.contains(&self.syntax.id) {
+        let (open, close) = if self.syntax.id == "matlab" && self.is_at("{", 1) {
+            ("{", "}")
+        } else if PARENTHESES_INDEX.contains(&self.syntax.id) {
             ("(", ")")
         } else {
             ("[", "]")

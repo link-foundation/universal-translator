@@ -343,6 +343,7 @@ const realArrayTypes = {
 };
 
 const textLiterals = {
+  matlab: (elements) => `{${elements}}`,
   go: (elements) => `[]string{${elements}}`,
   kotlin: (elements) => `arrayOf(${elements})`,
 };
@@ -398,6 +399,9 @@ function filledArrayDeclaration(emitter, name, value, type) {
 }
 
 function textAllocation(emitter, length, fill) {
+  if (emitter.id === 'matlab') {
+    return `repmat({${emitter.expression(fill)}}, 1, ${emitter.expression(length)})`;
+  }
   if (emitter.id === 'java') {
     if (fill.kind !== 'Null') {
       throw new Error('Java needs a declaration to fill a text array');
@@ -429,7 +433,7 @@ function newArray(emitter, { length, fill, type }, parent) {
   if (emitter.id === 'go') {
     return goAllocation(emitter, length, fill, type);
   }
-  if (type === 'array<text>' && ['java', 'd'].includes(emitter.id)) {
+  if (type === 'array<text>' && ['java', 'd', 'matlab'].includes(emitter.id)) {
     return textAllocation(emitter, length, fill);
   }
   if (emitter.id === 'swift' && emitter.syntax.version === '1') {
@@ -634,7 +638,11 @@ export const withArrays = (Base) =>
         : written;
     }
 
-    element(array, index) {
+    element(array, index, cell = false) {
+      // A cell subscript returns the text, while parentheses retain the cell.
+      if (this.id === 'matlab' && cell) {
+        return `${this.variable(array)}{${this.writtenIndex(index)}}`;
+      }
       if (this.id === 'elixir') {
         return `Enum.fetch!(${array}, ${this.writtenIndex(index)})`;
       }
@@ -646,16 +654,12 @@ export const withArrays = (Base) =>
       if (['Call', 'Index'].includes(array.kind)) {
         return computedElement(this, array, index);
       }
-      // A cell subscript returns the text, while parentheses retain the cell.
-      if (this.id === 'matlab' && array.type === 'array<text>') {
-        return `${this.variable(array.name)}{${this.writtenIndex(index)}}`;
-      }
       // An input scalar can contain a raw NUL. Extract the element of
       // the list, as single brackets would leave a one-element list.
       if (this.id === 'r' && type === 'text' && this.uses.has('input-lines')) {
         return `${this.variable(array.name)}[[${this.writtenIndex(index)}]]`;
       }
-      return this.element(array.name, index);
+      return this.element(array.name, index, array.type === 'array<text>');
     }
 
     lengthOf({ array }, parent) {
@@ -690,7 +694,7 @@ export const withArrays = (Base) =>
         return `${name} = List.replace_at(${name}, ${this.writtenIndex(index)}, ${this.expression(value)})`;
       }
       const operator = this.syntax.assignment ?? '=';
-      return `${this.element(name, index)} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
+      return `${this.element(name, index, (type ?? value.type) === 'text')} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
     }
 
     arrayDeclaration(statement) {

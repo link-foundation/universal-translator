@@ -472,9 +472,7 @@ fn growable_locals(
             && let Some(value) = n.node("value")
         {
             if (!reading && value.str("type") != element_type(array))
-                || (!reading
-                    && matches!(target, "fortran" | "matlab")
-                    && array.str("type") != Some("array"))
+                || (!reading && target == "fortran" && array.str("type") != Some("array"))
                 || (!reading && target == "fortran" && !value.is("Name") && !value.is("Number"))
                 || (!matches!(target, "ada" | "pascal" | "d" | "zig")
                     && names_of(value, str::to_owned).contains(&id))

@@ -411,7 +411,7 @@ const ownsArray = (n, producers, reading, target) =>
     producers.has(n.value.callee));
 
 function writableAppend(n, target) {
-  if (['fortran', 'matlab'].includes(target) && n.array.type !== 'array') {
+  if (target === 'fortran' && n.array.type !== 'array') {
     return false;
   }
   if (target === 'fortran' && !['Name', 'Number'].includes(n.value.kind)) {

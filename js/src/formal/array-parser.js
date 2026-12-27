@@ -1025,6 +1025,9 @@ const withArrayStatements = (Base) =>
       if (this.peek().type !== 'name') {
         return undefined;
       }
+      if (this.syntax.id === 'matlab' && this.is('{', 1)) {
+        return matchingStore(this, 1, '{', '}');
+      }
       const [open, close] = parenthesesIndex.has(this.syntax.id)
         ? ['(', ')']
         : ['[', ']'];

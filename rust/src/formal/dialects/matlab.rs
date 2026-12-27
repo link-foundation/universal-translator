@@ -258,6 +258,21 @@ impl ParserDialect for Matlab {
 
     /// rem(a, b) is the remainder and sprintf(format, ...) is text.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.accept("{") {
+            let elements = p.element_list("}")?;
+            if elements
+                .iter()
+                .any(|item| matches!(item.kind.as_str(), "Number" | "Boolean" | "ArrayLiteral"))
+            {
+                return Err(GrammarError::syntax(
+                    "Expected a text cell vector",
+                    p.current().line,
+                ));
+            }
+            return Ok(Node::new("ArrayLiteral")
+                .with("elements", elements)
+                .with("type", "array<text>"));
+        }
         if p.kind(0) == TokenType::Name && p.is_at("{", 1) {
             let array = Node::new("Name").with("name", p.expect_name()?);
             p.expect("{")?;

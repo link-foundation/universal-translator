@@ -351,6 +351,9 @@ impl Emitter {
             };
             return Ok(format!("[] of {element}"));
         }
+        if text && self.id() == "matlab" {
+            return Ok(format!("{{{written}}}"));
+        }
         if text && self.id() == "kotlin" {
             return Ok(format!("arrayOf({written})"));
         }
@@ -489,6 +492,9 @@ impl Emitter {
         } else {
             self.array_value(field(expression, "fill")?, real)?
         };
+        if id == "matlab" && expression.str("type") == Some("array<text>") {
+            return Ok(format!("repmat({{{fill}}}, 1, {length})"));
+        }
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {
             format!("({result})")
@@ -577,6 +583,15 @@ impl Emitter {
     }
 
     pub(crate) fn index_assignment(&mut self, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        if self.id() == "matlab"
+            && statement.str("type").or_else(|| value.str("type")) == Some("text")
+        {
+            let name = self.variable(statement.str("name").unwrap_or_default());
+            let index = self.written_index(field(statement, "index")?)?;
+            let value = self.expression(value)?;
+            return Ok(format!("{name}{{{index}}} = {value};"));
+        }
         if self.id() == "elixir" {
             let name = statement.str("name").unwrap_or_default();
             let index = self.written_index(field(statement, "index")?)?;

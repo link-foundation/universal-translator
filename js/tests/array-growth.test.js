@@ -1032,3 +1032,37 @@ it('recovers machine buffers only when capacity and ownership are intact', () =>
     );
   }
 });
+
+it('preserves MATLAB text cell vectors, filled cells and one-based writes', () => {
+  for (const [initial, written] of [
+    ['["short", "longer"]', "{'short', 'longer'}"],
+    ['new Array(2).fill("blank")', "repmat({'blank'}, 1, 2)"],
+  ]) {
+    const source = `const labels = ${initial}; labels[1] = "β"; console.log(labels[1]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    const code = translator.fromMeta(meta, 'matlab');
+    expect(code).toContain(written);
+    expect(code).toContain("labels{2} = 'β';");
+    expect(
+      meaningDifference(meta, translator.toMeta(code, 'matlab'))
+    ).toBeUndefined();
+  }
+});
+
+it('distinguishes cell and real appends in MATLAB', () => {
+  for (const [item, store] of [
+    ['"word"', "data{numel(data) + 1} = 'word';"],
+    ['1.5', 'data(numel(data) + 1) = 1.5;'],
+  ]) {
+    const source = `const data = [${item}]; data.push(${item}); console.log(data[1]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    const code = translator.fromMeta(meta, 'matlab');
+    expect(code).toContain(store);
+    expect(
+      meaningDifference(meta, translator.toMeta(code, 'matlab'))
+    ).toBeUndefined();
+  }
+  for (const cells of ["{'a', 3}", "{{'nested'}}", "{'a'; 'b'}"]) {
+    expect(() => translator.toMeta(`a = ${cells};`, 'matlab')).toThrow();
+  }
+});

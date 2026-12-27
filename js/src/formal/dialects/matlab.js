@@ -154,6 +154,17 @@ function readOutput(parser) {
 }
 
 function readCell(parser) {
+  if (parser.accept('{')) {
+    const elements = parser.elementList('}');
+    if (
+      elements.some((item) =>
+        ['Number', 'Boolean', 'ArrayLiteral'].includes(item.kind)
+      )
+    ) {
+      throw new SyntaxError('Expected a text cell vector', parser.peek().line);
+    }
+    return node('ArrayLiteral', { elements, type: 'array<text>' });
+  }
   if (parser.peek().type !== 'name' || !parser.is('{', 1)) {
     return undefined;
   }

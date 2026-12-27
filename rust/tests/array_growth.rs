@@ -1144,3 +1144,50 @@ fn recovers_machine_buffers_only_if_capacity_and_ownership_are_intact() {
         );
     }
 }
+
+#[test]
+fn matlab_text_cell_vectors_use_one_based_cell_writes() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    for (initial, written) in [
+        (r#"["short", "longer"]"#, "{'short', 'longer'}"),
+        (r#"new Array(2).fill("blank")"#, "repmat({'blank'}, 1, 2)"),
+    ] {
+        let source =
+            format!(r#"const labels = {initial}; labels[1] = "β"; console.log(labels[1]);"#);
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        let code = t
+            .from_meta(&meta, "matlab", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(written), "{code}");
+        assert!(code.contains("labels{2} = 'β';"), "{code}");
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&code, "matlab").unwrap()),
+            None
+        );
+    }
+}
+
+#[test]
+fn matlab_appends_keep_text_in_cells_and_reals_in_numeric_vectors() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    for (item, store) in [
+        (r#""word""#, "data{numel(data) + 1} = 'word';"),
+        ("1.5", "data(numel(data) + 1) = 1.5;"),
+    ] {
+        let source = format!("const data = [{item}]; data.push({item}); console.log(data[1]);");
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        let code = t
+            .from_meta(&meta, "matlab", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(store), "{code}");
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&code, "matlab").unwrap()),
+            None
+        );
+    }
+    for cells in ["{'a', 3}", "{{'nested'}}", "{'a'; 'b'}"] {
+        assert!(t.to_meta(&format!("a = {cells};"), "matlab").is_err());
+    }
+}
