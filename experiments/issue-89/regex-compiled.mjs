@@ -2,7 +2,14 @@
 // the entire general-purpose native runner contract.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { source, stdout, translate } from './regex-validator.mjs';
@@ -26,16 +33,13 @@ function compile(target) {
     writeFileSync(join(cwd, 'Main.agda'), program);
     const stdlib = process.env.AGDA_STDLIB ?? '/usr/share/agda-stdlib';
     const src = join(stdlib, 'src');
-    run(
-      'agda',
-      '-i',
-      existsSync(src) ? src : stdlib,
-      '-i',
-      '.',
-      '--compile',
-      '--ghc-dont-call-ghc',
-      'Main.agda'
-    );
+    // Ubuntu ships prebuilt interfaces for a different Agda build. Agda
+    // needs to replace them, and the package directory is read-only.
+    mkdirSync(join(cwd, 'IO/Primitive'), { recursive: true });
+    for (const file of ['IO/Primitive.agda', 'IO/Primitive/Finite.agda']) {
+      copyFileSync(join(existsSync(src) ? src : stdlib, file), join(cwd, file));
+    }
+    run('agda', '-i', '.', '--compile', '--ghc-dont-call-ghc', 'Main.agda');
     run(
       'ghc',
       '-O0',

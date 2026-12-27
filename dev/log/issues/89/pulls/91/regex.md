@@ -82,3 +82,18 @@ compilers on PATH. Both compiled the JavaScript engine's translation and
 printed 1, 0, 0, 0, 0 on separate lines. The paired priority workflow
 runs `UT_RUST=target/debug/universal-translator bash scripts/check-regex-toolchains.sh`
 to check both engines independently against those five answers.
+
+## Agda
+
+[The hosted check](https://github.com/link-foundation/universal-translator/actions/runs/52153438469/job/161269479655)
+failed in Agda before invoking GHC. To reproduce, use Ubuntu's Agda 2.6.3
+and standard library 1.7.3 as a non-root user and pass the system library
+directory to Agda with `-i`. When Agda rejects a prebuilt interface it
+tries to remove `IO/Primitive.agdai` in that read-only directory. The
+validator now compiles its two library dependencies in the same temporary
+directory as the generated program. The system library stays unchanged.
+
+With those packages and GHC 9.4.7, `bun experiments/issue-89/regex-compiled.mjs agda`
+compiled the JavaScript engine's output and checked all five results.
+The compiler harness also records the end of compiler stdout on failure
+so that Agda's source diagnostics appear in CI.
