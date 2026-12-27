@@ -83,3 +83,18 @@ fn bash_named_integer_powers_preserve_both_signs_and_reject_unsafe_results() {
     assert!(translate("console.log(2 ** 3);", "javascript", "bash").contains("2 ** 3"));
     read_back("console.log(2 ** -3);", "bash");
 }
+
+#[test]
+fn runtime_powers_use_required_imports_and_operand_types() {
+    let source = "const factor = 0; const degree = 0; console.log(factor ** degree);";
+    for target in ["csharp", "csharp@5", "fortran"] {
+        read_back(source, target);
+        let written = translate(source, "javascript", target);
+        if target == "fortran" {
+            assert!(written.contains("real(factor, 8) ** degree"));
+        } else {
+            assert!(written.contains("using System;"));
+            assert!(written.contains("Math.Pow(factor, degree)"));
+        }
+    }
+}

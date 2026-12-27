@@ -104,6 +104,7 @@ const blockCommentLanguages = new Set(['c', 'csharp']);
 // The import lines a used feature needs, before and after the common
 // library imports.
 const importsBeforeLibrary = [
+  ['System', 'using System;'],
   ['System.Linq', 'using System.Linq;'],
   ['inspect', 'import inspect'],
   ['sys', 'import sys'],

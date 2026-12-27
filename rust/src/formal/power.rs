@@ -34,6 +34,7 @@ fn library_power(
     let dependency = match id {
         "c" | "objc" => Some("math.h"),
         "cpp" => Some("cmath"),
+        "csharp" => Some("System"),
         "go" => Some("math"),
         "swift" => Some("Foundation"),
         "dart" => Some("dart:math"),
@@ -108,9 +109,22 @@ pub(crate) fn write_power(
     } else {
         8.0
     };
+    // An integer base and exponent would truncate negative powers in Fortran.
+    let base = if id == "fortran"
+        && expression.str("type") == Some("real")
+        && left.str("type") == Some("integer")
+        && right.str("type") == Some("integer")
+    {
+        emitter.expression(
+            &Node::new("ToReal")
+                .with("operand", left.clone())
+                .with("type", "real"),
+        )?
+    } else {
+        emitter.expression_in(left, 9.0)?
+    };
     let result = format!(
-        "{} {symbol} {}",
-        emitter.expression_in(left, 9.0)?,
+        "{base} {symbol} {}",
         emitter.expression_in(right, right_level)?
     );
     // Keep powers starting with a parenthesis inside a command argument.

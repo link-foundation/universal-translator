@@ -89,3 +89,18 @@ it('removes paired conversions only when the power stays real', () => {
   assert.equal(power.left.callee, 'float64');
   assert.equal(power.right.callee, 'float64');
 });
+
+it('emits runtime powers with the required imports and operand types', () => {
+  const source =
+    'const factor = 0; const degree = 0; console.log(factor ** degree);';
+  for (const to of ['csharp', 'csharp@5', 'fortran']) {
+    const result = checkEquivalence(translator, { source, from, to });
+    assert.ok(result.equivalent, result.translation);
+    if (to === 'fortran') {
+      assert.ok(result.translation.includes('real(factor, 8) ** degree'));
+    } else {
+      assert.ok(result.translation.includes('using System;'));
+      assert.ok(result.translation.includes('Math.Pow(factor, degree)'));
+    }
+  }
+});

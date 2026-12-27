@@ -35,6 +35,7 @@ const dependencies = new Map(
     c: 'math.h',
     objc: 'math.h',
     cpp: 'cmath',
+    csharp: 'System',
     go: 'math',
     swift: 'Foundation',
     dart: 'dart:math',
@@ -92,7 +93,15 @@ export function writePower(emitter, expression, parent) {
   // Keep both nested operands explicit for left-associative grammars
   // and Ada, where an unparenthesized chain is invalid.
   const rightLevel = leftPower(emitter.id) || emitter.id === 'ada' ? 9 : 8;
-  const result = `${emitter.expression(left, 9)} ${symbol} ${emitter.expression(right, rightLevel)}`;
+  // An integer base and exponent would truncate negative powers in Fortran.
+  const base =
+    emitter.id === 'fortran' &&
+    expression.type === 'real' &&
+    left.type === 'integer' &&
+    right.type === 'integer'
+      ? { kind: 'ToReal', operand: left, type: 'real' }
+      : left;
+  const result = `${emitter.expression(base, 9)} ${symbol} ${emitter.expression(right, rightLevel)}`;
   // A command such as puts (a ** b) ** c can parse as a call followed
   // by exponentiation. Keep its entire argument inside the parentheses.
   const command =
