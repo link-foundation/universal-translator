@@ -762,7 +762,7 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'UT_OPERATOR_SHARD: ${{ matrix.shard }}',
     'node scripts/parity/operators.mjs --directions --summary',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
-    'node experiments/issue-89/regions.mjs',
+    'bun experiments/issue-89/regions.mjs',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'node scripts/check-active-requirements.mjs --parity',
   ]);

@@ -3,7 +3,7 @@
 Run from the repository root.
 
 ```sh
-node experiments/issue-89/regions.mjs > /tmp/regions.jsonl
+bun experiments/issue-89/regions.mjs > /tmp/regions.jsonl
 node --test --test-concurrency=1 js/tests/{comment-mapping,region-mapping,semantic-mapping,issue-67-recovery}.test.js
 ```
 
