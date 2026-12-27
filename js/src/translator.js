@@ -1,8 +1,4 @@
-import {
-  dictionaryMeta,
-  retainLayout,
-  materializeMeta,
-} from './meta/source-layout.js';
+import { dictionaryMeta, retainLayout } from './meta/source-layout.js';
 import {
   readLookup,
   writeLookup,
@@ -138,6 +134,7 @@ import { createLanguageDetector } from './translation/detect.js';
 import { compileCustomRules } from './translation/custom-rules.js';
 import { transferLayout } from './translation/layout.js';
 import { applyStyle, checkStyle, hasStyle } from './translation/style.js';
+import { metaForms } from './translator/forms.js';
 import { specialize } from './meta/library.js';
 import { absoluteValueSpelling } from './meta/library-members.js';
 import {
@@ -707,7 +704,7 @@ const listNaturalLanguages = () =>
   });
 
 function createMachineTyper({ lift, infer }, meaning, trace) {
-  return (machine, from, source) => {
+  return (machine, from, source, stopAfterLift = false) => {
     // Lifted instructions have no declaration annotations before inference.
     const raw = boundedGrowth(
       raiseForEach(
@@ -723,6 +720,9 @@ function createMachineTyper({ lift, infer }, meaning, trace) {
       trace.source(source, from, lifted);
     }
     trace('lifted', lifted);
+    if (stopAfterLift) {
+      return lifted;
+    }
     const typed = applyRules(infer(lifted), meaning, { from });
     trace('typed', typed);
     return typed;
@@ -920,35 +920,53 @@ function sourceReader({
   meaning,
   infer,
 }) {
-  return function readMeta(text, from) {
+  // The parser's concrete record belongs to layout. Never feed tokens or
+  // trivia through an ontology rewrite as if they were executable nodes.
+  function parseMeta(text, from) {
     const source = custom.source(text, from);
     const lookup = readLookup(source, from);
-    if (lookup) {
-      trace.source(source, from, lookup);
-      trace(isNaturalLanguage(from) ? 'read' : 'understood', lookup);
-      trace('typed', lookup);
-      return { typed: lookup };
-    }
-    if (isNaturalLanguage(from)) {
-      // Sentence reading supplies semantic nodes alongside the concrete record.
-      const read = inferMutability(
-        stages.readNatural(source, from, custom.naturalLanguage(from))
-      );
-      trace.source(source, from, read);
-      trace('read', read);
-      const typed = applyRules(infer(read), meaning, {});
-      trace('typed', typed);
-      return { typed };
+    if (lookup || isNaturalLanguage(from)) {
+      const reading =
+        lookup ??
+        inferMutability(
+          stages.readNatural(source, from, custom.naturalLanguage(from))
+        );
+      trace.source(source, from, reading);
+      trace(isNaturalLanguage(from) ? 'read' : 'understood', reading);
+      return { kind: 'SourceProgram', language: from, program: reading };
     }
     const syntax = languageSyntax(from);
     if (syntax.machine) {
-      // Instruction reading and lifting retain their concrete source record.
-      return {
-        typed: typeMachine(stages.readMachine(source, from), from, source),
-      };
+      const reading = typeMachine(
+        stages.readMachine(source, from),
+        from,
+        source,
+        true
+      );
+      return { kind: 'SourceProgram', language: from, program: reading };
     }
-    const sourceTree = parse(source, syntax);
-    trace('parsed', sourceTree);
+    const tree = parse(source, syntax);
+    trace('parsed', tree);
+    return {
+      ...tree,
+      language: from,
+      syntax: source === text ? tree.syntax : undefined,
+    };
+  }
+
+  function understand(sourceTree) {
+    const { language: from, program: reading } = sourceTree;
+    if (reading) {
+      const typed = lookupOf(reading)
+        ? reading
+        : applyRules(
+            infer(reading),
+            meaning,
+            isNaturalLanguage(from) ? {} : { from }
+          );
+      trace('typed', typed);
+      return typed;
+    }
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
     const formal = typeFormal(infer, meaning, meta, from, true);
@@ -960,21 +978,18 @@ function sourceReader({
       ? readMachineObjects(inferred)
       : inferred;
     trace('typed', typed);
-    return { typed, syntax: source === text ? sourceTree.syntax : undefined };
-  };
+    return typed;
+  }
+
+  return { parseMeta, understand };
 }
 
-function metaWriter({ infer, meaning, writeFragment, writeMeta }) {
+function metaWriter({ complete, writeFragment, writeMeta }) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
   return function fromMeta(meta, to, options = {}) {
     const from = options.from ?? to;
-    const typed = typeFormal(
-      infer,
-      meaning,
-      completed(dictionaryMeta(meta)),
-      from
-    );
+    const typed = complete(meta, from);
     return options.fragment
       ? writeFragment(typed, to, options)
       : writeMeta(typed, to, options);
@@ -1000,11 +1015,16 @@ function buildTranslator(settings, wrapReader = (read) => read) {
 
   // The typed meta program of a text, with what its reading lost marked.
   const toMeta = wrapReader((text, from) => {
-    const { typed, syntax } = readMeta(text, from);
-    return retainLayout(markImprecision(typed), text, from, syntax);
+    const tree = parseMeta(text, from);
+    return retainLayout(
+      markImprecision(understand(tree)),
+      text,
+      from,
+      tree.syntax
+    );
   });
 
-  const readMeta = sourceReader({
+  const { parseMeta, understand } = sourceReader({
     understanding,
     custom,
     stages,
@@ -1093,9 +1113,10 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     emit: (adapted, to) => custom.output(emit(adapted, to), to),
     requireSupport,
   });
+  const complete = (meta, from) =>
+    typeFormal(infer, meaning, completed(dictionaryMeta(meta)), from);
   const fromMeta = metaWriter({
-    infer,
-    meaning,
+    complete,
     writeFragment: fragments.writeFragment,
     writeMeta,
   });
@@ -1111,10 +1132,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   return {
     languages: listLanguages,
     naturalLanguages: listNaturalLanguages,
-    toMeta(text, from, options) {
-      const program = toMeta(text, from);
-      return options ? materializeMeta(program, options) : program;
-    },
+    ...metaForms({ toMeta, parseMeta, understand, adapt, write, complete }),
     ...binaryMethods(typeMachine, writeMeta),
     fromMeta,
     translate: styledText(translate),

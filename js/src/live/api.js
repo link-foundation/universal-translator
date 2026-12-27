@@ -156,10 +156,11 @@ async function runViews(pair, task, execute, settings) {
     left: views[0].source,
     right: views[1].source,
     output: text,
-    views: views.map(({ source, language, meta, error }) => ({
+    views: views.map(({ source, language, meta, specializedMeta, error }) => ({
       source,
       language,
       meta,
+      specializedMeta,
       error,
     })),
     results,

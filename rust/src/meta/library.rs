@@ -18,7 +18,9 @@
 //! translates to every language. The JavaScript twin is
 //! js/src/meta/library.js.
 
+use super::ontology::ontology;
 use super::tree::{Node, Value, rewrite};
+use std::sync::LazyLock;
 
 /// The name of the standard library in the `library` field of a call.
 pub const STANDARD_LIBRARY: &str = "standard";
@@ -60,6 +62,52 @@ pub const STANDARD_PROCEDURES: [Procedure; 3] = [
     },
 ];
 
+// The name and arity of a positional operation come from its links.
+// Concepts with several operations need a discriminator and keep their
+// specialized shape until a signature is declared.
+struct Operation {
+    name: &'static str,
+    kind: &'static str,
+    arity: usize,
+}
+
+static OPERATIONS: LazyLock<Vec<Operation>> = LazyLock::new(|| {
+    let terms = ontology();
+    terms
+        .terms_under("library-member")
+        .into_iter()
+        .filter_map(|member| {
+            let name = member.strip_prefix("library-")?;
+            let [kind] = terms.get(member)?.first("means") else {
+                return None;
+            };
+            if terms.field_sort(kind, "arguments").as_deref() != Some("expressions")
+                || !terms.reaches(kind, "expression")
+            {
+                return None;
+            }
+            let arity = terms.get(kind)?.first("signatureParameters").len();
+            (arity != 0 || terms.reaches(kind, "IOOperation")).then_some(Operation {
+                name,
+                kind,
+                arity,
+            })
+        })
+        .collect()
+});
+
+fn operation(tree: &Node, general: bool) -> Option<&'static Operation> {
+    let arity = tree.get("arguments")?.as_list()?.len();
+    OPERATIONS.iter().find(|op| {
+        op.arity == arity
+            && if general {
+                tree.is(op.kind)
+            } else {
+                tree.str("callee") == Some(op.name)
+            }
+    })
+}
+
 fn library_call(callee: &str, argument: Option<Value>, mut call: Node) -> Node {
     call.kind = "Call".to_owned();
     call.set("callee", callee);
@@ -86,7 +134,14 @@ fn general_node(mut tree: Node) -> Node {
             let array = tree.remove("array");
             library_call("length", array, tree)
         }
-        _ => tree,
+        _ => {
+            if let Some(op) = operation(&tree, true) {
+                tree.kind = "Call".into();
+                tree.set("callee", op.name);
+                tree.set("library", STANDARD_LIBRARY);
+            }
+            tree
+        }
     }
 }
 
@@ -135,6 +190,14 @@ fn special_node(mut tree: Node) -> Node {
             tree.remove(field);
         }
         return concept(procedure, &call, tree);
+    }
+    if tree.is("Call")
+        && tree.str("library") == Some(STANDARD_LIBRARY)
+        && let Some(op) = operation(&tree, false)
+    {
+        tree.kind = op.kind.into();
+        tree.remove("callee");
+        tree.remove("library");
     }
     tree
 }

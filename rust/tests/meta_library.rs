@@ -126,3 +126,55 @@ fn every_example_reads_back_and_writes_the_same_text() {
     }
     assert!(checked >= 18);
 }
+
+#[test]
+fn nested_ontology_calls_preserve_their_meaning_and_source() {
+    let translator = Translator::new();
+    let source = "// π\r\nconsole.log(Math.abs(-7));\r\n";
+    let parsed = translator.parse_meta(source, "javascript").unwrap();
+    let raw = parsed
+        .nodes("items")
+        .last()
+        .unwrap()
+        .node("expression")
+        .unwrap();
+    assert_eq!(raw.str("callee"), Some("console.log"));
+    let general = translator.generalize_meta(&parsed).unwrap();
+    assert_eq!(
+        universal_translator::reconstruct_concrete(general.concrete().unwrap()).unwrap(),
+        source
+    );
+    let call = statements(&general)
+        .last()
+        .unwrap()
+        .node("expression")
+        .unwrap();
+    assert_eq!(call.str("callee"), Some("print-line"));
+    assert_eq!(
+        call.nodes("arguments")[0].str("callee"),
+        Some("absolute-value")
+    );
+    let target = translator
+        .specialize_meta(&general, "python", Some("javascript"), Default::default())
+        .unwrap();
+    let text = translator
+        .write_from(&target, "python", Some("javascript"))
+        .unwrap();
+    assert!(text.contains("print(abs(-7))"), "{text}");
+    assert_eq!(
+        specialize(general),
+        translator.to_meta(source, "javascript").unwrap()
+    );
+}
+
+#[test]
+fn positional_members_require_an_explicit_library_and_exact_arity() {
+    let user = Node::new("Call")
+        .with("callee", "absolute-value")
+        .with("arguments", vec![Node::new("Name").with("name", "x")]);
+    assert_eq!(specialize(user.clone()), user);
+    let invalid = user
+        .with("library", "standard")
+        .with("arguments", Vec::<Node>::new());
+    assert_eq!(specialize(invalid.clone()), invalid);
+}

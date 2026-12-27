@@ -1,7 +1,11 @@
 // Layout is orthogonal to meaning. Non-enumerable accessors keep tokens
 // out of semantic walkers and equality checks. materializeMeta exposes a
 // plain, serializable representation when a client wants the layout data.
-import { sourceOrigin, commentOrigins } from '../translation/source-origins.js';
+import {
+  sourceOrigin,
+  commentOrigins,
+  inheritOrigin,
+} from '../translation/source-origins.js';
 import { sourceSyntax } from '../translation/source-syntax.js';
 
 function bounds(origin) {
@@ -175,7 +179,7 @@ function copy(tree, include) {
       result.layout = layout;
     }
   }
-  return result;
+  return inheritOrigin(result, tree);
 }
 
 // Both views use the same CST. The sequence owns each source item

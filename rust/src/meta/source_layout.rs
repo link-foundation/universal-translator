@@ -149,6 +149,16 @@ impl Node {
         layout
     }
 
+    /// Expose layout as ordinary fields for JSON or Links Notation output.
+    pub fn with_layout(self) -> Node {
+        super::rewrite(self, |mut node| {
+            if !node.kind.is_empty() {
+                node.set("layout", node.layout());
+            }
+            node
+        })
+    }
+
     /// Discard the source record and all nested locations.
     pub fn to_ast(&self) -> Node {
         let mut tree = self.clone();

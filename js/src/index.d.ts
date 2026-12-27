@@ -375,6 +375,7 @@ export declare function formatMeta(
   program: unknown,
   options?: {
     nested?: boolean;
+    form?: 'generalized' | 'specialized';
     layout?: boolean;
     representation?: 'dictionary' | 'sequence';
   }
@@ -557,6 +558,7 @@ export interface LiveView {
   source: string;
   language: string;
   meta: string;
+  specializedMeta: string;
   error?: string;
 }
 type DiscoveredQuestion = Awaited<

@@ -15,7 +15,9 @@
 // program written with plain calls to the standard library translates to
 // every language. The Rust twin is rust/src/meta/library.rs.
 
+import { fieldSort, ontology, reaches, termsUnder } from './ontology.js';
 import { node } from './tree.js';
+import { retainLayout } from './source-layout.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
 export const standardLibrary = 'standard';
@@ -37,6 +39,52 @@ export const standardProcedures = {
   length: { concept: 'Length', parameters: ['array'], returns: 'integer' },
 };
 
+// Members with positional arguments have no target-specific field mapping.
+// Index their declared signatures once. Multi-operation concepts (such as
+// collections) require further discrimination and keep their original form.
+let operations;
+function signatures() {
+  if (!operations) {
+    const concepts = new Map();
+    const procedures = new Map();
+    for (const member of termsUnder('library-member')) {
+      const signature = operation(member);
+      if (signature) {
+        concepts.set(signature.kind, signature);
+        procedures.set(signature.name, signature);
+      }
+    }
+    operations = { concepts, procedures };
+  }
+  return operations;
+}
+
+function operation(member) {
+  const meaning = ontology()
+    .get(member)
+    .keys.find(({ key }) => key === 'means')?.values;
+  const kind = meaning?.[0];
+  if (
+    !member.startsWith('library-') ||
+    meaning?.length !== 1 ||
+    fieldSort(kind, 'arguments') !== 'expressions' ||
+    !reaches(kind, 'expression')
+  ) {
+    return undefined;
+  }
+  const types = ontology()
+    .get(kind)
+    .keys.find(({ key }) => key === 'signatureParameters')?.values;
+  if (!types && !reaches(kind, 'IOOperation')) {
+    return undefined;
+  }
+  return {
+    kind,
+    name: member.slice('library-'.length),
+    arity: types?.length ?? 0,
+  };
+}
+
 const isNode = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -48,7 +96,10 @@ function mapTree(value, visit) {
     return value;
   }
   const mapped = Object.fromEntries(
-    Object.entries(value).map(([field, item]) => [field, mapTree(item, visit)])
+    Object.entries(value).map(([field, item]) => [
+      field,
+      field === 'layout' ? item : mapTree(item, visit),
+    ])
   );
   inheritOrigin(mapped, value);
   return value.kind ? inheritOrigin(visit(mapped), value) : mapped;
@@ -76,6 +127,18 @@ function generalNode(tree) {
   if (tree.kind === 'Length') {
     return libraryCall('length', [tree.array], without(tree, ['array']));
   }
+  const signature = signatures().concepts.get(tree.kind);
+  if (
+    signature &&
+    Array.isArray(tree.arguments) &&
+    tree.arguments.length === signature.arity
+  ) {
+    return libraryCall(
+      signature.name,
+      tree.arguments,
+      without(tree, ['arguments'])
+    );
+  }
   return tree;
 }
 
@@ -83,6 +146,9 @@ function generalNode(tree) {
 // arguments the procedure needs.
 function procedureOf(call) {
   if (call?.kind !== 'Call' || call.library !== standardLibrary) {
+    return undefined;
+  }
+  if (!Object.hasOwn(standardProcedures, call.callee)) {
     return undefined;
   }
   const procedure = standardProcedures[call.callee];
@@ -110,11 +176,27 @@ function specialNode(tree) {
     const rest = without(tree, ['callee', 'library', 'arguments']);
     return concept(procedure, tree, rest);
   }
+  if (tree.kind === 'Call' && tree.library === standardLibrary) {
+    const signature = signatures().procedures.get(tree.callee);
+    if (
+      signature &&
+      Array.isArray(tree.arguments) &&
+      tree.arguments.length === signature.arity
+    ) {
+      return node(signature.kind, without(tree, ['callee', 'library']));
+    }
+  }
   return tree;
 }
 
 // Concepts -> calls to the standard library.
-export const generalize = (tree) => mapTree(tree, generalNode);
+export function generalize(tree) {
+  const result = mapTree(tree, generalNode);
+  const syntax = tree?.layout?.syntax;
+  return syntax && !Object.hasOwn(result, 'layout')
+    ? retainLayout(result, undefined, syntax.language, syntax)
+    : result;
+}
 
 // Calls to the standard library -> concepts.
 export const specialize = (tree) => mapTree(tree, specialNode);

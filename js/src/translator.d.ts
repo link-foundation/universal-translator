@@ -192,10 +192,31 @@ export interface GrammarTranslator {
     source: string,
     from: string,
     options?: {
+      form?: 'generalized' | 'specialized';
       representation?: 'dictionary' | 'sequence';
       syntax?: 'cst' | 'ast';
     }
   ): unknown;
+  /** Understand an editable SourceProgram without reading its text again. */
+  generalizeMeta(
+    parsed: unknown,
+    options?: {
+      representation?: 'dictionary' | 'sequence';
+      syntax?: 'cst' | 'ast';
+    }
+  ): unknown;
+  /** Adapt a general program to the target's concepts. */
+  specializeMeta(
+    meta: unknown,
+    to: string,
+    options?: TranslationOptions & { from?: string }
+  ): unknown;
+  /** Write an already adapted program. */
+  emitMeta(
+    meta: unknown,
+    to: string,
+    options?: TranslationOptions & { from?: string }
+  ): string;
   /** Read the supported WebAssembly version 1 binary instructions. */
   toMetaWasm(source: Uint8Array): unknown;
   /** Read the supported straight-line JVM class file instructions. */

@@ -1566,9 +1566,10 @@ ontology:
     mainParameters parameters
   SourceProgram:
     is node
-    carries language syntax items
+    carries language syntax items program
     language word
-    syntax word
+    syntax ConcreteSyntax
+    program node
     items nodes
     gloss 'a program kept with the syntax it was read in'
   Statements:
@@ -1945,46 +1946,55 @@ ontology:
     body block
   ThreadStart:
     is expression
+    signatureParameters function
     carries arguments
     arguments expressions
     gloss 'starts a new thread that runs a named zero-argument integer function'
   ThreadJoin:
     is expression
+    signatureParameters thread-handle
     carries arguments
     arguments expressions
     gloss 'waits for a thread to finish and yields its result'
   TcpListen:
     is expression
+    signatureParameters text integer
     carries arguments
     arguments expressions
     gloss 'binds a TCP listener to a host and port; zero selects an available port'
   TcpLocalPort:
     is expression
+    signatureParameters tcp-listener
     carries arguments
     arguments expressions
     gloss 'returns the actual local port of the listener'
   TcpConnect:
     is expression
+    signatureParameters text integer
     carries arguments
     arguments expressions
     gloss 'opens a TCP connection to the given host and port'
   TcpAccept:
     is expression
+    signatureParameters tcp-listener
     carries arguments
     arguments expressions
     gloss 'accepts the next TCP connection on a listener'
   TcpSend:
     is expression
+    signatureParameters tcp-stream text
     carries arguments
     arguments expressions
     gloss 'sends the entire UTF-8 encoding of a text'
   TcpReceive:
     is expression
+    signatureParameters tcp-stream integer
     carries arguments
     arguments expressions
     gloss 'reads exactly the requested number of bytes and decodes UTF-8'
   TcpClose:
     is expression
+    signatureParameters any
     carries arguments
     arguments expressions
     gloss 'closes a TCP stream or listener'
@@ -2019,6 +2029,7 @@ ontology:
     type integer
   AbsoluteValue:
     is expression
+    signatureParameters number
     carries arguments type
     arguments expressions
     type number
@@ -2061,6 +2072,7 @@ ontology:
     gloss 'format a signed safe integer in base 2 through 36 with lowercase ASCII digits and no prefix. Invalid inputs yield empty text'
   TextUtf16Length:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type integer
@@ -2068,6 +2080,7 @@ ontology:
     gloss 'the number of UTF-16 code units in a text'
   TextUtf8Length:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type integer
@@ -2089,6 +2102,7 @@ ontology:
     gloss 'a fresh host pseudo-random integer from zero up to but excluding a positive signed 32-bit literal bound'
   TextLength:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type integer
@@ -2096,6 +2110,7 @@ ontology:
     gloss 'the number of Unicode scalar values in a text'
   TextItem:
     is expression
+    signatureParameters text integer
     carries arguments type
     arguments expressions
     type text
@@ -2103,6 +2118,7 @@ ontology:
     gloss 'one scalar at a zero-based position, or empty text outside the text'
   TextSlice:
     is expression
+    signatureParameters text integer integer
     carries arguments type
     arguments expressions
     type text
@@ -2110,6 +2126,7 @@ ontology:
     gloss 'a half-open scalar range; bounds clamp to the text and a reversed range is empty'
   TextCharacters:
     is expression
+    signatureParameters text
     carries arguments type
     arguments expressions
     type 'array<text>'
@@ -2117,6 +2134,7 @@ ontology:
     gloss 'the scalars in the text, in order, as one-scalar texts'
   TextCompare:
     is expression
+    signatureParameters text text
     carries arguments type
     arguments expressions
     type integer

@@ -39,6 +39,8 @@ use crate::stages::{
 };
 use crate::style::{Style, apply_style};
 
+mod forms;
+
 /// How a translation is written.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
@@ -471,118 +473,10 @@ impl Translator {
             target: from.to_owned(),
             mode: Mode::default(),
         };
-        self.type_machine(machine, None, &settings)
-            .map(crate::meta::imprecision::mark_imprecision)
-    }
-
-    fn type_machine(
-        &self,
-        machine: &LoweredProgram,
-        source: Option<&str>,
-        settings: &Settings,
-    ) -> Result<Node, GrammarError> {
-        let decoded = crate::formal::machine_closures::read((self.stages.lift)(machine)?)?;
-        let raw = meta::for_each::raise_for_each(crate::formal::machine_workers::read(
-            crate::formal::machine_objects::read(decoded)?,
-        )?);
-        let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
-        // The concrete record here is only for an active trace.
-        if let (Some(source), Some(trace)) = (source, &self.trace) {
-            trace(
-                "parsed",
-                &crate::source_syntax::source_tree(source, &settings.from, &lifted),
-            );
-        }
-        self.report("lifted", &lifted);
-        let typed = apply_rules((self.stages.infer)(lifted), &self.meaning, settings);
-        self.report("typed", &typed);
-        Ok(typed)
-    }
-
-    fn read_source(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
-        let source = &self.rules.source(text, from);
-        if let Some(lookup) = crate::questions::read_source(source, from, self.trace.as_ref()) {
-            return Ok(lookup);
-        }
-        if natural::is_natural_language(from) {
-            // Sentence reading supplies semantics alongside the concrete record.
-            let language = match self.rules.natural_language(from) {
-                Some(language) => language,
-                None => natural::natural_language(from).map_err(GrammarError::new)?,
-            };
-            let read = (self.stages.read_natural)(source, from, language)?;
-            let read = rules::infer_mutability(read);
-            if let Some(trace) = &self.trace {
-                trace(
-                    "parsed",
-                    &crate::source_syntax::source_tree(source, from, &read),
-                );
-            }
-            self.report("read", &read);
-            let settings = Settings {
-                from: from.to_owned(),
-                to: from.to_owned(),
-                target: from.to_owned(),
-                mode: Mode::default(),
-            };
-            let typed = apply_rules((self.stages.infer)(read), &self.meaning, &settings);
-            self.report("typed", &typed);
-            return Ok(typed);
-        }
-        let syntax = languages::language_syntax(from)?;
-        // The reading rules see the version: `swift@1` reads `print` as
-        // output without a line end, like the JavaScript reader.
-        let settings = Settings {
-            from: from.to_owned(),
-            to: from.to_owned(),
-            target: from.to_owned(),
-            mode: Mode::default(),
-        };
-        if syntax.machine {
-            // Instruction reading and lifting retain the concrete source record.
-            let machine = (self.stages.read_machine)(source, from)?;
-            return self.type_machine(&machine, Some(source), &settings);
-        }
-        let source_tree = (self.stages.parse)(source, &syntax)?;
-        self.report("parsed", &source_tree);
-        let concrete = (source == text)
-            .then(|| source_tree.node("syntax").cloned())
-            .flatten();
-        let meta = apply_rules(source_tree, &self.understanding, &settings);
-        self.report("understood", &meta);
-        let meta = meta.with("memberLanguage", from);
-        let inferred = self.infer_formal(meta, from);
-        let inferred = if matches!(syntax.id, "c" | "objc" | "java") {
-            crate::formal::wide_accumulators::check_casts(inferred, syntax.id)?
-        } else if syntax.id == "python" {
-            crate::formal::runtime_operations::check_python_slices(inferred, from)?
-        } else if matches!(syntax.id, "javascript" | "typescript") {
-            crate::formal::arrays::check_filled_array_lengths(inferred)?
-        } else {
-            inferred
-        };
-        let typed = apply_rules(inferred, &self.meaning, &settings);
-        let typed = if matches!(syntax.id, "c" | "objc") {
-            crate::meta::evaluation_order::raise_arrays(typed)
-        } else {
-            typed
-        };
-        let typed = if crate::formal::objects::syntax(from).closures
-            && crate::formal::machine_closures::encoded(&typed)
-        {
-            self.infer_formal(crate::formal::machine_closures::read(typed)?, from)
-        } else {
-            typed
-        };
-        let typed = if crate::formal::objects::syntax(from).handle.is_some() {
-            crate::formal::machine_objects::read(typed)?
-        } else {
-            typed
-        };
-        self.report("typed", &typed);
-        let mut typed = typed;
-        typed.syntax = concrete.map(Arc::new);
-        Ok(typed)
+        let lifted = self.lift_machine(machine, None, &settings)?;
+        Ok(crate::meta::imprecision::mark_imprecision(
+            self.type_reading(lifted, &settings),
+        ))
     }
 
     /// Write a meta program in a language or machine target. `from` names
@@ -609,8 +503,7 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<String, GrammarError> {
-        let complete = self.complete_meta(meta, to, from);
-        let adapted = self.adapt(&complete, to, from, options)?;
+        let adapted = self.specialize_meta(meta, to, from, options)?;
         self.write_with(&adapted, to, from, options)
     }
 
