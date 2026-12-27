@@ -184,6 +184,7 @@ const portPaths = new Map([
   ['natural/sources.js', ['natural/catalog.rs']],
   ['natural/sources-vocabulary.js', ['natural/catalog.rs']],
   ['meta/queries.js', ['meta/queries.rs', 'natural/query_templates.rs']],
+  ['formal/dialects/sql-aliases.js', ['formal/dialects/sql/aliases.rs']],
   ['meta/sql-recurrence.js', ['meta/sqlite_recurrence.rs']],
   ['server.js', ['server/api.rs', 'server/config.rs', 'server/mod.rs']],
   ['translation/comment-syntax.js', ['formal/comment_syntax.rs']],
