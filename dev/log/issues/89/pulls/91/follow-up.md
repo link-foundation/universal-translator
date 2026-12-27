@@ -509,6 +509,6 @@ program on all profiles. The four affected native programs printed 4
 followed by 0.25.
 
 The inventory jobs reported 1,096 incomplete contracts on lines 421 and
-324. After the [additional SQLite and Bash inputs](typed-recipes.md), 707
-contracts have a source for each target, 501 have partial coverage and
+324. After the [additional SQLite and Bash inputs](typed-recipes.md), 710
+contracts have a source for each target, 498 have partial coverage and
 585 are missing. Native equivalence in every direction remains open.
