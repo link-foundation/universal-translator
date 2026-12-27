@@ -387,7 +387,7 @@ modules:
     files
       javascript
         js/src/formal/emitter-syntax.js
-          sha256 7d50d1da437f9cc5d03231d798a8e51bfadfc2f6fad3d80805bded15fbf3f539
+          sha256 c8c8e4da2644dd976cc181c17d83c0aacbcfe63a51b584b2000e5090f11d9942
           reexports
             precedence
             binaryPrecedence
@@ -410,7 +410,7 @@ modules:
           sha256 2d9c06d73a6aa07d7a41a854ed39f1b0f5535c0cfed524217e402281bf66a3bf
           reexports
         rust/src/formal/prelude.rs
-          sha256 caf8ece91b289508b2b0a186e66e534d733d3046b81f12020297fca1e1cb025d
+          sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
           reexports
         rust/src/formal/quotes.rs
           sha256 f5033ed9c93007cb67275cccecc4d28e54e897c7b15a7a6e30cf2b7de9e6e0c8
@@ -474,7 +474,7 @@ modules:
       baseprelude
         implementations
           rust
-            rust/src/formal/prelude.rs function base_prelude 51
+            rust/src/formal/prelude.rs function base_prelude 50
       baseprint
         implementations
           rust
@@ -542,7 +542,7 @@ modules:
       commentlines
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function commentLines 142
+            js/src/formal/emitter-syntax.js function commentLines 141
           rust
             rust/src/formal/emitter.rs function comment_lines 198
       comments
@@ -600,7 +600,7 @@ modules:
       embeddings
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 197
+            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 196
       emitprogram
         implementations
           javascript
@@ -656,7 +656,7 @@ modules:
       importsafterlibrary
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator importsAfterLibrary 120
+            js/src/formal/emitter-syntax.js VariableDeclarator importsAfterLibrary 119
       importsbeforelibrary
         implementations
           javascript
@@ -676,7 +676,7 @@ modules:
       joinjavatext
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function joinJavaText 182
+            js/src/formal/emitter-syntax.js function joinJavaText 181
       line
         implementations
           rust
@@ -716,7 +716,7 @@ modules:
       prelude
         implementations
           rust
-            rust/src/formal/prelude.rs function prelude 46
+            rust/src/formal/prelude.rs function prelude 45
       print
         implementations
           rust

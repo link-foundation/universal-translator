@@ -94,11 +94,11 @@ modules:
     files
       javascript
         js/src/formal/argument-passing.js
-          sha256 14f6662e7fc529cfca86d0ab5c9ef2815968a8378386543e14f4cfe181b87441
+          sha256 57b7a1ba1d3dfcc54a2618183f5e1b876011c090cf585a2bc3762f54c5e9e1a6
           reexports
       rust
         rust/src/formal/rules/argument_passing.rs
-          sha256 0a87410840d6535ce41ef16f461db9cb1fc323829be8846b6efc972b354fca6d
+          sha256 f8d621c00a82658d77e4aefc81c962c1ebd8dc6e69f3a9f1a33867eb8df689c8
           reexports
     api
       argumentpassing
@@ -108,11 +108,17 @@ modules:
       borrow
         implementations
           rust
-            rust/src/formal/rules/argument_passing.rs function borrow 131
+            rust/src/formal/rules/argument_passing.rs function borrow 159
       borrowarguments
         implementations
           javascript
-            js/src/formal/argument-passing.js function borrowArguments 125
+            js/src/formal/argument-passing.js function borrowArguments 149
+      fresharrayarguments
+        implementations
+          javascript
+            js/src/formal/argument-passing.js function freshArrayArguments 127
+          rust
+            rust/src/formal/rules/argument_passing.rs function fresh_array_arguments 133
       infer
         implementations
           rust
