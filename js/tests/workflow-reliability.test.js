@@ -2,6 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { describe, it, expect } from 'test-anywhere';
 import { readFileSync, readdirSync } from 'node:fs';
 
+import {
+  getJobBlock,
+  getMultilineIfExpression,
+  evaluateWorkflowIf,
+} from './helpers/workflow.js';
+
 const WORKFLOW_DIRECTORY = '.github/workflows';
 const SUPPORTED_CONCURRENCY_KEYS = new Set([
   'group',
@@ -60,82 +66,6 @@ function getUnsupportedConcurrencyKeys(workflow) {
   }
 
   return unsupportedKeys;
-}
-
-function getJobBlock(workflow, jobName) {
-  const lines = workflow.split('\n');
-  const jobHeader = `  ${jobName}:`;
-  const start = lines.findIndex((line) => line === jobHeader);
-
-  if (start === -1) {
-    return '';
-  }
-
-  const end = lines.findIndex(
-    (line, index) => index > start && /^[ ]{2}[a-zA-Z0-9_-]+:\s*$/.test(line)
-  );
-
-  return lines.slice(start, end === -1 ? lines.length : end).join('\n');
-}
-
-function getMultilineIfExpression(jobBlock) {
-  const lines = jobBlock.split('\n');
-  const start = lines.findIndex((line) => line === '    if: |');
-
-  if (start === -1) {
-    return '';
-  }
-
-  const expressionLines = [];
-
-  for (const line of lines.slice(start + 1)) {
-    if (/^[ ]{4}\S/.test(line)) {
-      break;
-    }
-
-    expressionLines.push(line.slice(6));
-  }
-
-  return expressionLines.join('\n').trim();
-}
-
-function evaluateWorkflowIf(expression, context) {
-  const javaScriptExpression = expression
-    .replaceAll(
-      "contains(needs.*.result, 'failure')",
-      "Object.values(context.needs).some((job) => job.result === 'failure')"
-    )
-    .replaceAll(
-      "contains(needs.*.result, 'cancelled')",
-      "Object.values(context.needs).some((job) => job.result === 'cancelled')"
-    )
-    .replaceAll('!cancelled()', '!context.cancelled')
-    .replaceAll('github.event_name', 'context.github.event_name')
-    .replaceAll('github.event.action', 'context.github.event.action')
-    .replaceAll('steps.contracts.outputs.incomplete', 'context.incomplete')
-    .replace(/github\.ref\b/g, 'context.github.ref')
-    .replaceAll('github.ref_name', 'context.github.ref_name')
-    .replaceAll('github.ref_type', 'context.github.ref_type')
-    .replaceAll('github.event.repository', 'context.github.event.repository')
-    .replaceAll(
-      'github.event.pull_request',
-      'context.github.event.pull_request'
-    )
-    .replaceAll(
-      'github.event.inputs.release_mode',
-      'context.github.event.inputs.release_mode'
-    )
-    .replace(
-      /needs\.([a-zA-Z0-9_-]+)\.outputs\.([a-zA-Z0-9_-]+)/g,
-      'context.needs["$1"].outputs["$2"]'
-    )
-    .replace(/(?<![.\w])inputs\.release_mode/g, 'context.inputs.release_mode')
-    .replace(/needs\.([a-zA-Z0-9_-]+)\.result/g, 'context.needs["$1"].result');
-
-  return Function(
-    'context',
-    `"use strict"; return (${javaScriptExpression});`
-  )(context);
 }
 
 function expectOrdered(text, markers) {

@@ -186,7 +186,8 @@ jobs:
       needs.detect-changes.outputs.any-code-changed == 'true'
     steps:
       - *read-history
-      - name: Setup Node.js
+      - &node-24
+        name: Setup Node.js
         uses: actions/setup-node@v7
         with: { node-version: '24.x' }
       - &restore-grammar
@@ -204,9 +205,7 @@ jobs:
           GITHUB_HEAD_REF: ${{ github.head_ref }}
           GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RELEASE_PR_ACTOR: ${{ vars.RELEASE_PR_ACTOR }}
-        run: |
-          # Require one new changeset relative to the base branch.
-          node scripts/validate-changeset.mjs
+        run: node scripts/validate-changeset.mjs
 
   # Keep lint independent of changeset-check (https://github.com/link-assistant/hive-mind/pull/1024).
   # See docs/case-studies/issue-23 for the fresh merge simulation.
@@ -226,9 +225,7 @@ jobs:
     steps:
       - *read-history
       - *fresh-merge
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - uses: actions/cache@v6
         with: *grammar-cache
       - name: Install dependencies
@@ -284,7 +281,8 @@ jobs:
       - *fresh-merge
       - uses: actions/setup-node@v7
         with: { node-version: '24.x', cache: npm }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - &install-bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: '1.x' }
       - *restore-grammar
       - name: Install locked dependencies and materialize the grammar
@@ -313,8 +311,7 @@ jobs:
       - *read-source
       - uses: actions/setup-node@v7
         with: { node-version: '24.x', cache: npm }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version: '1.x' }
+      - *install-bun
       - *restore-grammar
       - name: Install inventory dependencies
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
@@ -389,8 +386,7 @@ jobs:
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version: '1.x' }
+      - *install-bun
       - *restore-grammar
       - run: bash scripts/run-with-budget-warning.sh 240 "Rust parity dependencies" npm ci --no-audit --no-fund
       - name: Check the shared golden translations
@@ -737,8 +733,7 @@ jobs:
       # Match the publish job permissions to probe npm provenance.
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-        with: { persist-credentials: false }
+      - *read-source
       - name: Probe every release credential
         env:
           # Report credential issues on PRs and fail closed for publication.
@@ -1002,8 +997,7 @@ jobs:
         with:
           ref: refs/tags/v${{ env.RELEASE_VERSION }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - uses: actions/configure-pages@v6
         id: configure-pages
       - name: Explain GitHub Pages configuration failure
@@ -1046,8 +1040,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - *read-source
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - name: Deploy tagged Pages artifact
         id: deployment
         env:
@@ -1240,9 +1233,7 @@ jobs:
             echo "::error::RELEASE_PR_TOKEN is required to create a changeset pull request."
             exit 1
           fi
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with: { node-version: '24.x' }
+      - *node-24
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Create changeset file
