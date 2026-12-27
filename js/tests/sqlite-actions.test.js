@@ -441,3 +441,59 @@ it('preserves ordered text bindings in SQLite joins and checks each read', () =>
   assert.notEqual(changed, sql);
   assert.throws(() => translator.toMeta(changed, 'sql'));
 });
+
+describe('SQLite typed scalar operations', () => {
+  for (const [from, source, expected] of [
+    [
+      'javascript',
+      'const x = 7.5; console.log(x + 2.5); console.log(x % 2); console.log(x ** 2); console.log(x / 2); console.log(-x); console.log(x > 2);',
+      '10\n1.5\n56.25\n3.75\n-7.5\ntrue\n',
+    ],
+    [
+      'javascript',
+      'const x = true; console.log(x && false); console.log(x !== false);',
+      'false\ntrue\n',
+    ],
+    [
+      'javascript',
+      'const x = "007"; console.log(x === "7"); console.log(x !== "007");',
+      'false\nfalse\n',
+    ],
+    ['python', 'x = -7\nprint(x // 2)\nprint(x % 2)\n', '-4\n1\n'],
+    ['python', 'x = 7\nprint(x // -2)\nprint(x % -2)\n', '-4\n-1\n'],
+  ]) {
+    it(`executes ${source.split(/[;\n]/u)[0]}`, () => {
+      const result = checkEquivalence(translator, { source, from, to: 'sql' });
+      assert.ok(result.equivalent);
+      assert.equal(execute(result.translation), expected);
+    });
+  }
+  it('checks repeated divisors, operand types and whole-result casts', () => {
+    for (const [from, source, before, after] of [
+      ['python', 'x = -7\nprint(x // 2)\n', '/ 2', '/ 3'],
+      [
+        'javascript',
+        'const x = true; console.log(x && false);',
+        'AND FALSE',
+        'AND 0',
+      ],
+      ['javascript', 'const x = 7.5; console.log(x + 2.5);', '+ 2.5', '+ 2.25'],
+      ['javascript', 'const x = 7.5; console.log(x / 2);', '/ 2', '/ 0'],
+      [
+        'javascript',
+        'const x = 7.5; console.log(x / 2);',
+        '7.5',
+        '7.5000000000000001',
+      ],
+    ]) {
+      const { translation } = checkEquivalence(translator, {
+        source,
+        from,
+        to: 'sql',
+      });
+      const changed = translation.replace(before, after);
+      assert.notEqual(changed, translation);
+      assert.throws(() => translator.toMeta(changed, 'sql'));
+    }
+  });
+});

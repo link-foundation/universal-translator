@@ -229,6 +229,124 @@ function textProjection(parts, typed) {
     return { op: 'Interpolation', p: parts };
   }
 }
+// Short, exact decimal spellings in both writers and SQLite.
+const real = (v) =>
+  v?.kind === 'Number' &&
+  v.type === 'real' &&
+  typeof v.value === 'number' &&
+  Math.abs(v.value) <= 1024 &&
+  Number.isInteger(v.value * 1024) &&
+  !Object.is(v.value, -0);
+function scalarType(v) {
+  if (integer(v) || real(v)) {
+    return 'number';
+  }
+  if (literal(v)) {
+    return 'text';
+  }
+  if (v?.kind === 'Boolean') {
+    return 'boolean';
+  }
+}
+function arithmetic(op, a, b) {
+  const x = a.value,
+    y = b.value;
+  if (op === 'floorDivide' || op === 'modulo') {
+    return integer(a) && integer(b) && y !== 0 ? 'scalar' : undefined;
+  }
+  if (integer(a) && integer(b) && !['realDivide', 'power'].includes(op)) {
+    return;
+  }
+  if (Math.abs(x) > 1024 || Math.abs(y) > 1024) {
+    return;
+  }
+  return numericResult(op, x, y);
+}
+function numericResult(op, x, y) {
+  const z = {
+    add: x + y,
+    subtract: x - y,
+    multiply: x * y,
+    realDivide: x / y,
+    remainder: x % y,
+    power: x ** y,
+  }[op];
+  if (
+    !Number.isFinite(z) ||
+    Math.abs(z) > Number.MAX_SAFE_INTEGER ||
+    Object.is(z, -0)
+  ) {
+    return;
+  }
+  if (op === 'power' && (Math.abs(y) > 32 || (x === 0 && y === 0))) {
+    return;
+  }
+  // SQLite displays integer-valued REAL results with a trailing .0.
+  // Choose the cast only after proving the closed result is integral.
+  return Number.isInteger(z) ? 'whole' : 'scalar';
+}
+function scalarOperator(op, a, b) {
+  const t = scalarType(a);
+  if (!t || t !== scalarType(b)) {
+    return;
+  }
+  if (op === 'equal' || op === 'notEqual') {
+    return 'scalar';
+  }
+  if (t === 'boolean' && ['and', 'or'].includes(op)) {
+    return 'scalar';
+  }
+  if (t !== 'number') {
+    return;
+  }
+  if (['less', 'greater', 'lessOrEqual', 'greaterOrEqual'].includes(op)) {
+    return 'scalar';
+  }
+  return arithmetic(op, a, b);
+}
+function textComparison(l, r, op) {
+  return (
+    l.kind === 'TextCompare' &&
+    l.arguments.length === 2 &&
+    integer(r) &&
+    r.value === 0 &&
+    ['equal', 'notEqual'].includes(op)
+  );
+}
+function scalarProjection(v, scope) {
+  const resolve = (x) => (ref(x) ? scope.get(ref(x))?.value : x);
+  const op = v.operator;
+  if (
+    v.kind === 'Unary' &&
+    op === 'negate' &&
+    ref(v.operand) &&
+    real(resolve(v.operand))
+  ) {
+    return {
+      op: Number.isInteger(resolve(v.operand).value)
+        ? 'whole-negate'
+        : 'scalar-negate',
+      l: v.operand,
+    };
+  }
+  if (v.kind !== 'Binary') {
+    return;
+  }
+  let { left: l, right: r } = v;
+  if (textComparison(l, r, op)) {
+    [l, r] = l.arguments;
+    if (!literal(resolve(l)) || !literal(resolve(r))) {
+      return;
+    }
+  }
+  if (!ref(l) && !ref(r)) {
+    return;
+  }
+  const tag = scalarOperator(op, resolve(l), resolve(r));
+  if (tag) {
+    return { op: `${tag}-${op}`, l, r };
+  }
+}
 function projection(value, scope) {
   const typed = (v, t) =>
     (t === 'text' && literal(v)) || scope.get(ref(v))?.type === t;
@@ -239,7 +357,7 @@ function projection(value, scope) {
   if (isBooleanNot(value, typed)) {
     return { op: 'not', v: value.operand };
   }
-  return callProjection(value, typed);
+  return scalarProjection(value, scope) ?? callProjection(value, typed);
 }
 function callProjection(value, typed) {
   const op = value.kind;
@@ -281,7 +399,11 @@ function declaration(item, scope, next, print) {
     }
     return action;
   }
-  scope.set(c, { type, size: type === 'text' ? value.value?.length : 0 });
+  scope.set(c, {
+    type,
+    value,
+    size: type === 'text' ? value.value?.length : 0,
+  });
   return scalarBinding(type, value, c);
 }
 function scalarBinding(type, value, c) {
@@ -290,6 +412,9 @@ function scalarBinding(type, value, c) {
   }
   if (type === 'text' && literal(value)) {
     return { op: type, c, k: value };
+  }
+  if (type === 'real' && real(value)) {
+    return { op: type, c, f: value };
   }
   if (type === 'integer' && integer(value)) {
     return { op: type, c, n: value };
@@ -419,7 +544,7 @@ export function actions(items) {
   }
   const useful = result.some(
     ({ op, v }) =>
-      !['text', 'integer', 'array', 'true', 'false'].includes(op) &&
+      !['real', 'text', 'integer', 'array', 'true', 'false'].includes(op) &&
       (op !== 'TextLength' || v.kind === 'Name')
   );
   return useful ? result : undefined;

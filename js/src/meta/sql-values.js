@@ -1,4 +1,5 @@
 import { specializeVectors } from './sqlite-array-calls.js';
+import { planActions } from './sqlite-actions.js';
 import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
@@ -293,6 +294,9 @@ export function lowerSqlOutput(program, target) {
     )
   ) {
     program = { ...program, imports: [] };
+  }
+  if (planActions(program)) {
+    return program;
   }
   program = rewrite(program, (expr) => {
     // The SQL reader canonicalizes underscores in column identifiers.

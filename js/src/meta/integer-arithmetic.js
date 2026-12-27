@@ -1,4 +1,5 @@
 // Rounding modes are semantic operations; helpers lower them to native ones.
+import { planActions } from './sqlite-actions.js';
 import data from '../../../data/integer-arithmetic.json' with { type: 'json' };
 import { node, number, rewrite, walk, sameMeaning } from './tree.js';
 
@@ -86,6 +87,12 @@ const native = (operator, id) => {
 };
 
 export function lowerIntegerArithmetic(program, { from, to: id, target }) {
+  if (
+    id === 'sql' &&
+    planActions(program)?.some(({ op }) => op === 'scalar-floorDivide')
+  ) {
+    return program;
+  }
   const used = new Set();
   walk(program, (current) => {
     if (current.name) {

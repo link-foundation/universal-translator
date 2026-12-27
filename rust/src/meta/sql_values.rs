@@ -273,6 +273,9 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     {
         program.set("imports", Vec::<String>::new());
     }
+    if super::sqlite_actions::plan(&program).is_some() {
+        return program;
+    }
     program = super::rewrite(program, |expr| {
         // The SQL reader canonicalizes underscores in column identifiers.
         if let Some(cursor) = expr.str("name").filter(|s| s.starts_with("ut_used_")) {

@@ -148,3 +148,58 @@ fn sqlite_text_joins_check_each_binding_in_order() {
     assert_ne!(changed, sql);
     assert!(translator.to_meta(&changed, "sql").is_err());
 }
+
+#[test]
+fn sqlite_typed_scalar_operations_recheck_domains_and_repeated_operands() {
+    let translator = Translator::new();
+    for (language, source, before, after) in [
+        (
+            "python",
+            "x = -7\nprint(x // 2)\nprint(x % 2)\n",
+            "/ 2",
+            "/ 3",
+        ),
+        (
+            "javascript",
+            "const x = true; console.log(x && false);",
+            "AND FALSE",
+            "AND 0",
+        ),
+        (
+            "javascript",
+            "const x = 7.5; console.log(x + 2.5); console.log(x % 2); console.log(x ** 2); console.log(x / 2); console.log(-x); console.log(x > 2);",
+            "+ 2.5",
+            "+ 2.25",
+        ),
+        (
+            "javascript",
+            "const x = 7.5; console.log(x / 2);",
+            "/ 2",
+            "/ 0",
+        ),
+        (
+            "javascript",
+            "const x = 7.5; console.log(x / 2);",
+            "7.5",
+            "7.5000000000000001",
+        ),
+        (
+            "javascript",
+            r#"const x = "007"; console.log(x === "7");"#,
+            "= '7'",
+            "= 7",
+        ),
+    ] {
+        let checked = check_equivalence(
+            &translator,
+            (source, language),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{source} {:?}", checked.differences);
+        let changed = checked.translation.replacen(before, after, 1);
+        assert_ne!(changed, checked.translation);
+        assert!(translator.to_meta(&changed, "sql").is_err());
+    }
+}

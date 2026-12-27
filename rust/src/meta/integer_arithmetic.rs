@@ -188,6 +188,12 @@ impl Lower<'_> {
 }
 
 pub(crate) fn lower(program: Node, settings: &Settings) -> Result<Node, GrammarError> {
+    if settings.to == "sql"
+        && super::sqlite_actions::plan(&program)
+            .is_some_and(|plan| plan.iter().any(|row| row.is("scalar-floorDivide")))
+    {
+        return Ok(program);
+    }
     let mut used = HashSet::new();
     walk(&program, |current| {
         for key in ["name", "variable", "callee"] {

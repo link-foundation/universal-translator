@@ -76,6 +76,7 @@ fn iteration(item: &Node, loop_: &Node, c: &str) -> Option<Node> {
 }
 #[derive(Default)]
 struct State<'a> {
+    value: Option<&'a Node>,
     ty: &'a str,
     size: usize,
     text: bool,
@@ -156,7 +157,117 @@ fn collection<'a>(
         _ => None,
     }
 }
+// Short, exact decimal spellings in both writers and SQLite.
+fn real(v: &Node) -> bool {
+    v.is("Number")
+        && v.str("type") == Some("real")
+        && v.number("value").is_some_and(|n| {
+            n.abs() <= 1024.0 && (n * 1024.0).fract() == 0.0 && n.to_bits() != (-0.0_f64).to_bits()
+        })
+}
+fn scalar_type(v: &Node) -> Option<&'static str> {
+    if integer(v) || real(v) {
+        Some("number")
+    } else if literal(v) {
+        Some("text")
+    } else if v.is("Boolean") {
+        Some("boolean")
+    } else {
+        None
+    }
+}
+fn arithmetic(op: &str, a: &Node, b: &Node) -> Option<&'static str> {
+    let (x, y) = (a.number("value")?, b.number("value")?);
+    if matches!(op, "floorDivide" | "modulo") {
+        return (integer(a) && integer(b) && y != 0.0).then_some("scalar");
+    }
+    if integer(a) && integer(b) && !matches!(op, "realDivide" | "power") {
+        return None;
+    }
+    if x.abs() > 1024.0 || y.abs() > 1024.0 {
+        return None;
+    }
+    let z = match op {
+        "add" => x + y,
+        "subtract" => x - y,
+        "multiply" => x * y,
+        "realDivide" => x / y,
+        "remainder" => x % y,
+        "power" if y.abs() <= 32.0 && (x != 0.0 || y != 0.0) => x.powf(y),
+        _ => return None,
+    };
+    if !z.is_finite() || z.abs() > MAX_SAFE_INTEGER || z.to_bits() == (-0.0_f64).to_bits() {
+        return None;
+    }
+    Some(if z.fract() == 0.0 { "whole" } else { "scalar" })
+}
+fn scalar_operator(op: &str, a: &Node, b: &Node) -> Option<&'static str> {
+    let ty = scalar_type(a)?;
+    if ty != scalar_type(b)? {
+        return None;
+    }
+    match (ty, op) {
+        (_, "equal" | "notEqual")
+        | ("boolean", "and" | "or")
+        | ("number", "less" | "greater" | "lessOrEqual" | "greaterOrEqual") => Some("scalar"),
+        ("number", _) => arithmetic(op, a, b),
+        _ => None,
+    }
+}
+fn resolve<'a>(v: &'a Node, scope: &Scope<'a>) -> Option<&'a Node> {
+    if let Some(id) = reference(v) {
+        scope.get(id)?.value
+    } else {
+        Some(v)
+    }
+}
+fn scalar_projection(v: &Node, scope: &Scope) -> Option<Node> {
+    let op = v.str("operator")?;
+    if v.is("Unary") && op == "negate" {
+        let l = v.node("operand")?;
+        let a = scope.get(reference(l)?)?.value?;
+        if !real(a) {
+            return None;
+        }
+        let tag = if a.number("value")?.fract() == 0.0 {
+            "whole-negate"
+        } else {
+            "scalar-negate"
+        };
+        return Some(Node::new(tag).with("l", l.clone()));
+    }
+    if !v.is("Binary") {
+        return None;
+    }
+    let (mut l, mut r) = (v.node("left")?, v.node("right")?);
+    if l.is("TextCompare")
+        && integer(r)
+        && r.number("value") == Some(0.0)
+        && matches!(op, "equal" | "notEqual")
+    {
+        let args = l.nodes("arguments");
+        if args.len() != 2 {
+            return None;
+        }
+        (l, r) = (args[0], args[1]);
+        if !literal(resolve(l, scope)?) || !literal(resolve(r, scope)?) {
+            return None;
+        }
+    }
+    if reference(l).is_none() && reference(r).is_none() {
+        return None;
+    }
+    let tag = scalar_operator(op, resolve(l, scope)?, resolve(r, scope)?)?;
+    Some(
+        Node::new(&format!("{tag}-{op}"))
+            .with("l", l.clone())
+            .with("r", r.clone()),
+    )
+}
 fn projection(v: &Node, scope: &Scope) -> Option<Node> {
+    if let Some(row) = scalar_projection(v, scope) {
+        return Some(row);
+    }
     let typed = |arg: &Node, ty: &str| {
         (ty == "text" && literal(arg))
             || reference(arg)
@@ -391,6 +502,7 @@ pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
                     Node::new(&v.flag("value")?.to_string()).with("c", c)
                 }
                 "text" if literal(v) => row.with("k", v.clone()),
+                "real" if real(v) => row.with("f", v.clone()),
                 "integer" if integer(v) => row.with("n", v.clone()),
                 "array" if v.is("ArrayLiteral") => {
                     let a = v.node_list("elements");
@@ -402,6 +514,7 @@ pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
                 _ => return None,
             });
             bind(&mut scope, c, ty);
+            scope.get_mut(c)?.value = Some(v);
             if ty == "text" {
                 scope.get_mut(c)?.size = v.str("value")?.encode_utf16().count();
             }

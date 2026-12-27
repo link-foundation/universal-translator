@@ -17,7 +17,7 @@ fn tables(plan: &[Node]) -> Vec<String> {
     plan.iter()
         .filter_map(|row| {
             let prefix = match row.kind.as_str() {
-                "true" | "false" | "text" | "integer" | "array" => "v",
+                "true" | "false" | "text" | "integer" | "real" | "array" => "v",
                 "ReadFile" | "ReadFileLines" => "file",
                 other => other.strip_suffix("-create")?,
             };
@@ -48,6 +48,10 @@ fn render(v: &Value) -> String {
         }
         Value::Node(n) if n.is("Name") => {
             format!("( SELECT value FROM v_{} )", n.str("name").unwrap())
+        }
+        Value::Node(n) if n.is("Boolean") => n.flag("value").unwrap().to_string().to_uppercase(),
+        Value::Node(n) if n.is("Number") && n.str("type") == Some("real") => {
+            super::numbers::real_text(n.number("value").unwrap())
         }
         Value::Node(n) if n.is("Number") => (n.number("value").unwrap() as i64).to_string(),
         Value::Node(n) => format!("'{}'", n.str("value").unwrap().replace('\'', "''")),
@@ -131,7 +135,37 @@ fn parts(p: &Parser, i: &mut usize) -> Option<Value> {
     }
     Some(result.into())
 }
+fn scalar_slot(p: &Parser, i: &mut usize, key: &str) -> Option<Value> {
+    if key != "f" && (p.is_at("true", *i) || p.is_at("false", *i)) {
+        let value = p.is_at("true", *i);
+        *i += 1;
+        return Some(Node::new("Boolean").with("value", value).into());
+    }
+    let negative = p.is_at("-", *i);
+    let j = *i + usize::from(negative);
+    if p.kind(j) != TokenType::Number {
+        return None;
+    }
+    let x = p.value(j).parse::<f64>().ok()?;
+    if super::numbers::real_text(x) == p.value(j) {
+        *i = j + 1;
+        return Some(
+            number(if negative { -x } else { x })
+                .with("type", "real")
+                .into(),
+        );
+    }
+    if key == "f" {
+        return None;
+    }
+    Some(signed(p, i)?.into())
+}
 fn slot(p: &Parser, i: &mut usize, prefix: &str, key: &str) -> Option<Value> {
+    if key == "f"
+        || (matches!(key, "l" | "r") && !p.is_at("(", *i) && p.kind(*i) != TokenType::Text)
+    {
+        return scalar_slot(p, i, key);
+    }
     if !prefix.is_empty() {
         return Some(binding(p, i, prefix)?.into());
     }
@@ -227,6 +261,20 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
             .filter_map(|key| row.node(key).cloned())
             .collect::<Vec<_>>()
     };
+    if let Some(operator) = op
+        .strip_prefix("scalar-")
+        .or_else(|| op.strip_prefix("whole-"))
+    {
+        let l = row.node("l")?.clone();
+        let value = if operator == "negate" {
+            Node::new("Unary")
+                .with("operator", operator)
+                .with("operand", l)
+        } else {
+            crate::meta::binary(operator, l, row.node("r")?.clone())
+        };
+        return Some(vec![print(value)]);
+    }
     if op == "Interpolation" {
         return Some(vec![print(Node::new(op).with("parts", row.node_list("p")))]);
     }
@@ -320,6 +368,7 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
             op,
             Node::new("ArrayLiteral").with("elements", row.node_list("a")),
         ),
+        "real" => declare(c, op, row.node("f")?.clone()),
         "text" | "integer" => declare(c, op, row.node("k").or_else(|| row.node("n"))?.clone()),
         "map-keys" => {
             let x = row.str("x")?;

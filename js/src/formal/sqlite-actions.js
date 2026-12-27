@@ -4,6 +4,7 @@ import patterns from '../../../data/runtime/sqlite-actions.json' with { type: 'j
 import { actions } from '../meta/sqlite-actions.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
+import { realText } from './numbers.js';
 const identifier = (value) => value.replaceAll('-', '_');
 function render(value) {
   if (typeof value === 'string') {
@@ -24,7 +25,10 @@ function render(value) {
     return `( SELECT value FROM v_${identifier(value.name)} )`;
   }
   if (value.kind === 'Number') {
-    return String(value.value);
+    return value.type === 'real' ? realText(value.value) : String(value.value);
+  }
+  if (value.kind === 'Boolean') {
+    return value.value ? 'TRUE' : 'FALSE';
   }
   return `'${value.value.replaceAll("'", "''")}'`;
 }
@@ -39,6 +43,7 @@ function tables(plan) {
           'text',
           'array',
           'integer',
+          'real',
           'ReadFile',
           'ReadFileLines',
         ].includes(op)
@@ -125,7 +130,32 @@ function match(p, op, pattern) {
     } while (take('||'));
     return result;
   }
+  function scalarSlot(key) {
+    if (key !== 'f' && (p.is('true', offset) || p.is('false', offset))) {
+      return node('Boolean', { value: p.is('true', offset++) });
+    }
+    const sign = take('-') ? -1 : 1;
+    const token = p.peek(offset++);
+    if (token.type !== 'number') {
+      return;
+    }
+    const value = sign * Number(token.value);
+    if (realText(Math.abs(value)) === token.value) {
+      return { ...number(value), type: 'real' };
+    }
+    if (key !== 'f' && /^\d+$/u.test(token.value)) {
+      return number(value);
+    }
+  }
   function slot(prefix, key) {
+    if (
+      key === 'f' ||
+      (['l', 'r'].includes(key) &&
+        !p.is('(', offset) &&
+        p.peek(offset).type !== 'text')
+    ) {
+      return scalarSlot(key);
+    }
     if (key === 'p') {
       return parts();
     }
@@ -138,6 +168,9 @@ function match(p, op, pattern) {
     if (key === 'a') {
       return arraySlot();
     }
+    return referenceOrText(key);
+  }
+  function referenceOrText(key) {
     if (key !== 'k' && key !== 'j' && take('(')) {
       if (!take('select') || !take('value') || !take('from')) {
         return;
@@ -246,6 +279,19 @@ function liftProjection({ op, v, w, n, m }) {
   return [print(node(op, { arguments: [v, w, n, m].filter(Boolean) }))];
 }
 function lift(action) {
+  if (/^(?:scalar|whole)-/u.test(action.op)) {
+    const operator = action.op.split('-')[1];
+    return [
+      print(
+        operator === 'negate'
+          ? node('Unary', { operator, operand: action.l })
+          : node('Binary', { operator, left: action.l, right: action.r })
+      ),
+    ];
+  }
+  return liftAction(action);
+}
+function liftAction(action) {
   const { op, c, k, n, v, x, y, a } = action;
   if (['map-missing-output', 'stack-push-at-size'].includes(op)) {
     return liftGuard(action);
@@ -271,8 +317,8 @@ function lift(action) {
   if (op === 'array') {
     return [declare(c, op, node('ArrayLiteral', { elements: a }))];
   }
-  if (['text', 'integer'].includes(op)) {
-    return [declare(c, op, k ?? n)];
+  if (['real', 'text', 'integer'].includes(op)) {
+    return [declare(c, op, k ?? n ?? action.f)];
   }
   if (['true', 'false'].includes(op)) {
     return [declare(c, 'boolean', node('Boolean', { value: op === 'true' }))];
