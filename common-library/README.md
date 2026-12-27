@@ -36,6 +36,9 @@ JavaScript ES5 uses the CommonJS library. Lean stores rows in an IO reference.
 Rocq sequences collection actions in the extracted OCaml host. Blood, Crystal,
 Elixir, Kova and Rattle embed [helper definitions](../data/runtime/runtime-operations.json).
 Both readers verify each embedded definition before recognizing its calls.
+Kova 0.3.1 attaches operations to the first collection argument. Read-only
+methods use `.` and mutations use `->`. The readers also recognize the
+complete helper library emitted by earlier versions with positional arguments.
 The table lists the portable operation names in `CollectionCall` nodes.
 
 | Collection | Operations and arguments                                                                                               |

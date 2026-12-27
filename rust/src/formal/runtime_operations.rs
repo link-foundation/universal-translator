@@ -298,6 +298,12 @@ pub(crate) fn prepare_source(
             .chain(text_builders.iter().map(String::as_str))
             .filter_map(|builder| definition(target, kind, binding, builder))
             .chain(input_runtime(target).and_then(|input| definition(input, kind, binding, "")))
+            // Accept complete positional helpers from earlier Kova writers.
+            .chain(
+                (target == "kova")
+                    .then(|| definition("kova-legacy", kind, binding, ""))
+                    .flatten(),
+            )
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {

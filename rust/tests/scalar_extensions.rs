@@ -181,13 +181,20 @@ fn nested_io_calls() {
         ),
         (
             "kova",
-            "fn nested(io: std::Io, n: i64) !std::IoError",
-            "try leaf(io, n)",
+            "fn nested(n: i64, io: std::Io) !std::IoError",
+            "try leaf(n, io)",
         ),
     ] {
         let code = t
             .from_meta(&meta, id, Some("javascript"), Mode::default())
             .unwrap();
+        if id == "kova" {
+            let legacy = code
+                .replace("n: i64, io: std::Io", "io: std::Io, n: i64")
+                .replace("leaf(n, io)", "leaf(io, n)")
+                .replace("nested(1, io)", "nested(io, 1)");
+            assert!(same_meaning(&meta, &t.to_meta(&legacy, id).unwrap()));
+        }
         assert!(code.contains(signature) && code.contains(call), "{code}");
     }
 }

@@ -37,7 +37,7 @@ export function scalarBorrows(program, id) {
     for (const fn of program.functions) {
       const changed = writes(fn.body, routines);
       const positions = fn.parameters.flatMap((p, i) =>
-        p.type === 'map' && changed.has(p.name) ? [i] : []
+        p.type === 'map' && (p.writable || changed.has(p.name)) ? [i] : []
       );
       if (positions.length > (routines.get(fn.name)?.length ?? 0)) {
         routines.set(fn.name, positions);
@@ -52,13 +52,21 @@ export function scalarBorrows(program, id) {
         return { ...item, mutable: true };
       }
       const writable = writableArguments(item, routines);
+      const attached =
+        item.attached ||
+        (id === 'kova' &&
+          item.kind === 'CollectionCall' &&
+          collectionOperations.get(item.operation)?.access);
+      if (attached) {
+        item = { ...item, receiverOperator: writable.includes(0) ? '->' : '.' };
+      }
       if (!writable.length) {
         return item;
       }
       return {
         ...item,
         arguments: item.arguments.map((arg, i) =>
-          writable.includes(i) && arg.kind === 'Name'
+          (!attached || i !== 0) && writable.includes(i) && arg.kind === 'Name'
             ? { ...arg, name: `mut ${arg.name}` }
             : arg
         ),

@@ -1,7 +1,7 @@
 //! Lower only the parsing view. The concrete tree owns the unmodified tokens.
 use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::Parsed;
-use crate::meta::GrammarError;
+use crate::meta::{GrammarError, Node, Value, collections::OPERATIONS, name, rewrite};
 use std::collections::{HashMap, HashSet};
 
 pub(super) fn code(t: &Token) -> bool {
@@ -331,6 +331,7 @@ pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec
     if !matches!(id, "kova" | "blood") {
         return Ok(ts);
     }
+    let mut skip = HashSet::new();
     let mut out = Vec::new();
     let mut i = 0;
     while i < ts.len() {
@@ -350,13 +351,29 @@ pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec
             i += 1;
             continue;
         }
-        if id == "kova"
-            && at(&ts, i, &["try"])
-            && ts.get(i + 1).is_some_and(|t| t.kind == TokenType::Name)
-            && at(&ts, i + 2, &["(", "io"])
-        {
-            out.extend_from_slice(&ts[i + 1..i + 3]);
-            i += if at(&ts, i + 4, &[","]) { 5 } else { 4 };
+        if id == "kova" && at(&ts, i, &["try"]) {
+            let method = super::capabilities::attempted_method(&ts, i + 1)?;
+            if ts.get(method).is_some_and(|t| t.kind == TokenType::Name)
+                && at(&ts, method + 1, &["("])
+            {
+                let end = close(&ts, method + 1, "(", ")")?;
+                if at(&ts, method + 2, &["io"]) {
+                    skip.insert(method + 2);
+                    if at(&ts, method + 3, &[","]) {
+                        skip.insert(method + 3);
+                    }
+                    i += 1;
+                    continue;
+                }
+                if at(&ts, end - 2, &[",", "io"]) {
+                    skip.extend(end - 2..end);
+                    i += 1;
+                    continue;
+                }
+            }
+        }
+        if skip.contains(&i) {
+            i += 1;
             continue;
         }
         out.push(ts[i].clone());
@@ -439,6 +456,102 @@ fn handle_tokens(ts: &[Token], id: &str) -> Vec<Token> {
     }
     out
 }
+// Keep the receiver operator on the name until all declarations and
+// interpolations have been read. The shared parser sees positional parameters.
+fn attached_signature(ts: &[Token], i: usize, out: &mut Vec<Token>) -> Parsed<usize> {
+    let mutable = at(ts, i + 4, &["mut"]);
+    let ty = i + if mutable { 5 } else { 4 };
+    let op = if mutable { "->" } else { "." };
+    if ts.get(i + 2).is_none_or(|t| t.kind != TokenType::Name)
+        || !at(ts, i + 3, &[":"])
+        || !at(ts, ty, &["UtCollection", ")", op])
+        || ts.get(ty + 3).is_none_or(|t| t.kind != TokenType::Name)
+        || !at(ts, ty + 4, &["("])
+    {
+        return Err(GrammarError::syntax(
+            "Expected a Kova collection receiver",
+            ts[i].line,
+        ));
+    }
+    let method = &ts[ty + 3];
+    out.extend([
+        ts[i].clone(),
+        word(method, &format!("{op}{}", method.value)),
+        ts[ty + 4].clone(),
+        ts[i + 2].clone(),
+        ts[i + 3].clone(),
+        word(&ts[ty], "i64"),
+    ]);
+    if !at(ts, ty + 5, &[")"]) {
+        out.push(symbol(&ts[ty + 1], ","));
+    }
+    Ok(ty + 5)
+}
+
+fn collection_operator(method: &str) -> Option<&'static str> {
+    let spelling = method
+        .strip_prefix("ut_collection")?
+        .trim_start_matches(|c: char| c.is_ascii_digit())
+        .strip_prefix('_')?
+        .replace('_', "-");
+    let key = crate::formal::collection_writer::read_name("kova", method, &spelling, true)?;
+    let access = OPERATIONS.get(key)?.access.as_deref()?;
+    Some(if access == "write" { "->" } else { "." })
+}
+
+pub(in crate::formal) fn attached_calls(mut program: Node, line: usize) -> Parsed {
+    let mut methods = HashMap::new();
+    if let Some(Value::List(items)) = program.fields.get_mut("items") {
+        for item in items {
+            if let Value::Node(item) = item
+                && item.is("Function")
+                && let Some(Value::Text(id)) = item.fields.get_mut("name")
+                && let Some(op) = [".", "->"].into_iter().find(|op| id.starts_with(*op))
+            {
+                id.drain(..op.len());
+                methods.insert(id.clone(), op);
+            }
+        }
+    }
+    let mut error = None;
+    let program = rewrite(program, |mut item| {
+        if item.is("Call")
+            && let Some((receiver, member)) = item.str("callee").and_then(|s| s.rsplit_once('.'))
+        {
+            let mutable = member.starts_with("->");
+            let method = member.strip_prefix("->").unwrap_or(member);
+            let op = methods
+                .get(method)
+                .copied()
+                .or_else(|| collection_operator(method));
+            if op.is_none() && mutable && method == "push" {
+                let callee = format!("{receiver}.push");
+                return item.with("callee", callee);
+            }
+            if op.is_none() && !mutable {
+                return item;
+            }
+            if op != Some(if mutable { "->" } else { "." }) || (mutable && receiver.is_empty()) {
+                error.get_or_insert_with(|| {
+                    GrammarError::syntax(format!("Invalid receiver for {method}"), line)
+                });
+                return item;
+            }
+            // For a computed receiver, base_postfix already prepended the expression.
+            let method = method.to_owned();
+            let receiver = (!receiver.is_empty()).then(|| name(receiver));
+            if let Some(receiver) = receiver
+                && let Some(Value::List(args)) = item.fields.get_mut("arguments")
+            {
+                args.insert(0, Value::Node(receiver));
+            }
+            item.set("callee", method);
+        }
+        item
+    });
+    error.map_or(Ok(program), Err)
+}
+
 pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
@@ -573,6 +686,19 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             continue;
         }
         if id == "kova" {
+            if at(ts, i, &["fn", "("]) {
+                i = attached_signature(ts, i, &mut out)?;
+                continue;
+            }
+            if at(ts, i, &["->"])
+                && ts.get(i + 1).is_some_and(|v| v.kind == TokenType::Name)
+                && at(ts, i + 2, &["("])
+            {
+                let method = &ts[i + 1];
+                out.extend([symbol(t, "."), word(method, &format!("->{}", method.value))]);
+                i += 2;
+                continue;
+            }
             let base = |v: &Token| {
                 v.value
                     .trim_end_matches(|c: char| c.is_ascii_digit())
@@ -620,11 +746,6 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             } else {
                 "i64"
             };
-            if at(ts, i, &["->", "push", "("]) {
-                out.push(symbol(t, "."));
-                i += 1;
-                continue;
-            }
             if at(ts, i, &["i64", "("])
                 && ts
                     .get(i + 2)

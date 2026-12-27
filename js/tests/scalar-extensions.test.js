@@ -191,9 +191,18 @@ it('threads I/O through calls while preserving ordinary arguments', () => {
     expect(code).toContain(
       id === 'blood'
         ? 'fn nested(n: i64) needs { std.sys.Stdio } fails { std.sys.IoError }'
-        : 'fn nested(io: std::Io, n: i64) !std::IoError'
+        : 'fn nested(n: i64, io: std::Io) !std::IoError'
     );
-    expect(code).toContain(id === 'blood' ? 'leaf(n)?' : 'try leaf(io, n)');
+    expect(code).toContain(id === 'blood' ? 'leaf(n)?' : 'try leaf(n, io)');
+    if (id === 'kova') {
+      const legacy = code
+        .replaceAll('n: i64, io: std::Io', 'io: std::Io, n: i64')
+        .replace('leaf(n, io)', 'leaf(io, n)')
+        .replace('nested(1, io)', 'nested(io, 1)');
+      expect(meaningDifference(meta, translator.toMeta(legacy, id))).toBe(
+        undefined
+      );
+    }
     expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
       undefined
     );

@@ -119,6 +119,16 @@ it('keeps nested callable slots separate from scalar captures', () => {
   );
   for (const target of ['blood', 'kova', 'crystal']) {
     const code = translator.translate(source, 'javascript', target);
+    if (target === 'kova') {
+      expect(code).toContain('ut_fn_env.ut_collection_map_get_map("1")');
+      expect(code).toContain(
+        'ut_fn_env->ut_collection_map_set_map("0", ut_fn_slot0)'
+      );
+      expect(code).toContain(
+        'fn (outer: UtCollection).compose(inner: UtCollection)'
+      );
+      continue;
+    }
     expect(code).toContain('ut_collection_map_get_map(ut_fn_env, "1")');
     if (target !== 'crystal') {
       expect(code).toContain(

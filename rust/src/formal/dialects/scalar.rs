@@ -16,6 +16,7 @@ impl ParserDialect for Scalar {
         if p.syntax.id != "kova" {
             return Ok(program);
         }
+        let program = crate::formal::scalar::reader::attached_calls(program, p.current().line)?;
         let mut items = program.node_list("items");
         let count = items.len();
         items.retain(|item| !(item.is("Import") && item.str("text") == Some("import std::math")));
@@ -663,8 +664,12 @@ impl EmitterDialect for Scalar {
     }
 
     fn program(&self, e: &mut Emitter, p: &Node) -> Result<String> {
-        let prepared = matches!(e.id(), "blood" | "kova")
-            .then(|| io::prepare(handles::prepare(borrows::prepare(p), e.id()), e.id()));
+        let prepared = matches!(e.id(), "blood" | "kova").then(|| {
+            borrows::prepare(
+                handles::prepare(io::prepare(p.clone(), e.id()), e.id()),
+                e.id(),
+            )
+        });
         let p = prepared.as_ref().unwrap_or(p);
         e.comments(p, "comments");
         let body = field(p, "main")?;

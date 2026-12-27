@@ -1,4 +1,86 @@
 modules:
+  'module:js/src/formal/dialects/shared.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/shared.js
+          sha256 e548af463fce4e992a13df21018d106a2e06f66a1624de1e11dde7e2618e2583
+          reexports
+      rust
+        rust/src/formal/dialects/shared.rs
+          sha256 1f5c84acbd87e87e946d5627a75b89fddb49089e483bc925151a579a6d3b76bd
+          reexports
+    api
+      blanknode
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function blankNode 71
+          rust
+            rust/src/formal/dialects/shared.rs function blank_node 75
+      called
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function called 160
+      commentnode
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function commentNode 59
+          rust
+            rust/src/formal/dialects/shared.rs function comment_node 62
+      declaredvariables
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function declaredVariables 167
+          rust
+            rust/src/formal/dialects/shared.rs function declared_variables 194
+      defaultvalue
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function default_value 221
+      defaultvalues
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js VariableDeclarator defaultValues 183
+      eachstatement
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function eachStatement 151
+          rust
+            rust/src/formal/dialects/shared.rs function each_statement 173
+      gathercomments
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function gather_comments 116
+      keywordparser
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function keywordParser 77
+      readcallbacktype
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function readCallbackType 12
+          rust
+            rust/src/formal/dialects/shared.rs function read_callback_type 10
+      skipline
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function skip_line 153
+      skiplines
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function skip_lines 83
+      skiplineskeeping
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function skip_lines_keeping 91
+      statementsuntil
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function statements_until 100
+      typeof
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function type_of 129
   'module:js/src/formal/dialects/sql.js'
     kind module
     files
@@ -1366,89 +1448,3 @@ modules:
             js/src/formal/function-results.js function validateResults 149
           rust
             rust/src/formal/parser/function_results.rs function validate_results 178
-  'module:js/src/formal/function-scope.js'
-    kind module
-    files
-      javascript
-        js/src/formal/function-scope.js
-          sha256 dc46823530731eff337b1c5c1d7d440fb05472861ded534a1ebe930f59e0949f
-          reexports
-      rust
-        rust/src/formal/function_scope.rs
-          sha256 f0ace2a7a37f77d3c9d1beafaf69cbd8cc2ae5e545d25d4ad00f44340be88430
-          reexports
-    api
-      adapt
-        implementations
-          rust
-            rust/src/formal/function_scope.rs function adapt 153
-      capturerangebounds
-        implementations
-          javascript
-            js/src/formal/function-scope.js function captureRangeBounds 269
-      counterbindings
-        implementations
-          javascript
-            js/src/formal/function-scope.js function counterBindings 159
-      declarebindings
-        implementations
-          rust
-            rust/src/formal/function_scope.rs function declare_bindings 517
-      declareonfirstassignment
-        implementations
-          javascript
-            js/src/formal/function-scope.js function declareOnFirstAssignment 286
-          rust
-            rust/src/formal/function_scope.rs function declare_on_first_assignment 513
-      functionscope
-        implementations
-          javascript
-            js/src/formal/function-scope.js function functionScope 140
-      lexicalreadback
-        implementations
-          javascript
-            js/src/formal/function-scope.js function lexicalReadBack 242
-          rust
-            rust/src/formal/function_scope.rs function lexical_read_back 290
-      lowerbranchlocals
-        implementations
-          javascript
-            js/src/formal/function-scope.js function lowerBranchLocals 117
-          rust
-            rust/src/formal/function_scope.rs function lower_branch_locals 122
-      new
-        implementations
-          rust
-            rust/src/formal/function_scope.rs function new 188
-      separate
-        implementations
-          rust
-            rust/src/formal/function_scope.rs function separate 226
-  'module:js/src/formal/gml-output.js'
-    kind module
-    files
-      javascript
-        js/src/formal/gml-output.js
-          sha256 56d646550d6742a294871a772e519697c71e04c933a4277c330927b4488b40b9
-          reexports
-      rust
-        rust/src/formal/gml_output.rs
-          sha256 ddf3a7361361e98ecfc71785b11a35862cd230403b8fe3870d43f7fef51c9ecc
-          reexports
-    api
-      lower
-        implementations
-          rust
-            rust/src/formal/gml_output.rs function lower 163
-      lowerbufferedgmllines
-        implementations
-          javascript
-            js/src/formal/gml-output.js function lowerBufferedGmlLines 124
-      raise
-        implementations
-          rust
-            rust/src/formal/gml_output.rs function raise 279
-      raisebufferedgmllines
-        implementations
-          javascript
-            js/src/formal/gml-output.js function raiseBufferedGmlLines 160

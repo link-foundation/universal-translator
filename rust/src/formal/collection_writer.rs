@@ -168,6 +168,13 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         };
         written.push(format!("{prefix}{value}"));
     }
+    if let Some(operator) = expression.str("receiverOperator") {
+        let receiver = written.remove(0);
+        return Ok(format!(
+            "{receiver}{operator}{callee}({})",
+            written.join(", ")
+        ));
+    }
     let suffix = if contract.result == "element" && expression.str("type") == Some("integer") {
         match (emitter.syntax.id, emitter.syntax.number_suffix) {
             ("java", Some("L")) | ("objc", Some("LL")) => "Wide",

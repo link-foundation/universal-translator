@@ -1,8 +1,10 @@
 import { elixirCallback, elixirInvocation } from './elixir-callbacks.js';
 import { taskTokens } from './kova-workers.js';
 import { handleTokens } from './scalar-handles.js';
-import { node, walk } from '../../meta/tree.js';
-import { capabilityTokens } from './scalar-io.js';
+import { collectionOperations } from '../../meta/collections.js';
+import { readCollectionName } from '../collection-writer.js';
+import { name, node, walk } from '../../meta/tree.js';
+import { attemptedMethod, capabilityTokens } from './scalar-io.js';
 import { earlyReturns, lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
 // CST. Generated punctuation belongs to the source construct it delimits.
@@ -244,6 +246,7 @@ function kovaLiteral(tokens, i) {
 // An interpolation has its own token stream without the enclosing function
 // declarations. Remove explicit propagation, I/O arguments and type hints.
 function interpolationCalls(tokens, id) {
+  const skip = new Set();
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
     const n = id === 'kova' ? kovaLiteral(tokens, i) : null;
@@ -255,14 +258,25 @@ function interpolationCalls(tokens, id) {
     if (id === 'blood' && matches(tokens, i - 1, ')', '?')) {
       continue;
     }
-    if (
-      id === 'kova' &&
-      matches(tokens, i, 'try') &&
-      tokens[i + 1]?.type === 'name' &&
-      matches(tokens, i + 2, '(', 'io')
-    ) {
-      out.push(tokens[i + 1], tokens[i + 2]);
-      i += matches(tokens, i + 4, ',') ? 4 : 3;
+    if (id === 'kova' && matches(tokens, i, 'try')) {
+      const method = attemptedMethod(tokens, i + 1, matches, closing);
+      if (tokens[method]?.type === 'name' && matches(tokens, method + 1, '(')) {
+        const end = closing(tokens, method + 1);
+        if (matches(tokens, method + 2, 'io')) {
+          skip.add(method + 2);
+          if (matches(tokens, method + 3, ',')) {
+            skip.add(method + 3);
+          }
+          continue;
+        }
+        if (matches(tokens, end - 2, ',', 'io')) {
+          skip.add(end - 2);
+          skip.add(end - 1);
+          continue;
+        }
+      }
+    }
+    if (skip.has(i)) {
       continue;
     }
     out.push(tokens[i]);
@@ -550,10 +564,6 @@ function listOperation(tokens, i, out, skip) {
   if (at('List') && !listElements.includes(element)) {
     return undefined;
   }
-  if (at('->', 'push', '(')) {
-    out.push(token(t, '.'));
-    return i;
-  }
   if (
     at('i64', '(') &&
     tokens[i + 2]?.type === 'name' &&
@@ -621,12 +631,120 @@ function kovaIo(tokens, i, out) {
   }
   return undefined;
 }
+// Keep the receiver operator on the name until all declarations and
+// interpolations have been read. The shared parser sees positional parameters.
+function attachedSignature(tokens, i, out) {
+  const mutable = matches(tokens, i + 4, 'mut');
+  const type = i + (mutable ? 5 : 4);
+  const op = mutable ? '->' : '.';
+  const method = tokens[type + 3];
+  if (
+    tokens[i + 2]?.type !== 'name' ||
+    !matches(tokens, i + 3, ':') ||
+    !matches(tokens, type, 'UtCollection', ')', op) ||
+    method?.type !== 'name' ||
+    !matches(tokens, type + 4, '(')
+  ) {
+    throw new SyntaxError(
+      'Expected a Kova collection receiver',
+      tokens[i].line
+    );
+  }
+  out.push(
+    tokens[i],
+    word(method, op + method.value),
+    tokens[type + 4],
+    tokens[i + 2],
+    tokens[i + 3],
+    word(tokens[type], 'i64')
+  );
+  if (!matches(tokens, type + 5, ')')) {
+    out.push(token(tokens[type + 1], ','));
+  }
+  return type + 4;
+}
+
+function collectionOperator(method) {
+  const spelling = /^ut_collection[0-9]*_(.+)$/u.exec(method)?.[1];
+  if (spelling) {
+    const key = readCollectionName(
+      'kova',
+      method,
+      spelling.replaceAll('_', '-'),
+      true
+    );
+    const access = collectionOperations.get(key)?.access;
+    if (access) {
+      return access === 'write' ? '->' : '.';
+    }
+  }
+}
+
+function attachedCalls(program, line) {
+  const methods = new Map();
+  for (const item of program.items) {
+    if (
+      item.kind === 'Function' &&
+      (item.name.startsWith('.') || item.name.startsWith('->'))
+    ) {
+      const op = item.name.startsWith('.') ? '.' : '->';
+      item.name = item.name.slice(op.length);
+      methods.set(item.name, op);
+    }
+  }
+  walk(program, (item) => {
+    if (item.kind !== 'Call' || !item.callee.includes('.')) {
+      return;
+    }
+    // For a computed receiver, postfixCall already prepended the expression.
+    const dot = item.callee.lastIndexOf('.');
+    const member = item.callee.slice(dot + 1);
+    const mutable = member.startsWith('->');
+    const method = mutable ? member.slice(2) : member;
+    const op = methods.get(method) ?? collectionOperator(method);
+    if (!op && mutable && method === 'push') {
+      item.callee = `${item.callee.slice(0, dot)}.push`;
+      return;
+    }
+    if (!op && !mutable) {
+      return;
+    }
+    if (op !== (mutable ? '->' : '.') || (mutable && !dot)) {
+      throw new SyntaxError(`Invalid receiver for ${method}`, line);
+    }
+    if (dot) {
+      item.arguments.unshift(name(item.callee.slice(0, dot)));
+    }
+    item.callee = method;
+  });
+}
+
+function attachedTokens(tokens, i, out) {
+  if (matches(tokens, i, 'fn', '(')) {
+    return attachedSignature(tokens, i, out);
+  }
+  if (
+    matches(tokens, i, '->') &&
+    tokens[i + 1]?.type === 'name' &&
+    matches(tokens, i + 2, '(')
+  ) {
+    out.push(
+      token(tokens[i], '.'),
+      word(tokens[i + 1], `->${tokens[i + 1].value}`)
+    );
+    return i + 1;
+  }
+}
+
 function kova(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
-  const list = kovaIo(tokens, i, out) ?? listOperation(tokens, i, out, skip);
-  if (list !== undefined) {
-    return list;
+  const next =
+    attachedTokens(tokens, i, out) ??
+    kovaIo(tokens, i, out) ??
+    listOperation(tokens, i, out, skip);
+  if (next !== undefined) {
+    return next;
   }
   if (at('stderr', '::', 'print', '(')) {
     const end = closing(tokens, i + 3);
@@ -692,6 +810,7 @@ export const scalarReader = (Base) =>
     program() {
       const program = super.program();
       if (this.syntax.id === 'kova') {
+        attachedCalls(program, this.peek().line);
         const imported = (item) =>
           item.kind === 'Import' && item.text === 'import std::math';
         if (!program.items.some(imported)) {

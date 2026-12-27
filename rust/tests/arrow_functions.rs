@@ -164,6 +164,12 @@ fn keeps_nested_callable_slots_separate_from_scalar_captures() {
     let source = include_str!("../../examples/programs/callables/function-composition.js");
     for target in ["blood", "kova", "crystal"] {
         let code = translate(source, "javascript", target);
+        if target == "kova" {
+            assert!(code.contains(r#"ut_fn_env.ut_collection_map_get_map("1")"#));
+            assert!(code.contains(r#"ut_fn_env->ut_collection_map_set_map("0", ut_fn_slot0)"#));
+            assert!(code.contains("fn (outer: UtCollection).compose(inner: UtCollection)"));
+            continue;
+        }
         assert!(code.contains(r#"ut_collection_map_get_map(ut_fn_env, "1")"#));
         if target != "crystal" {
             assert!(code.contains(r#"ut_collection_map_set_map(mut ut_fn_env, "0", ut_fn_slot0)"#));

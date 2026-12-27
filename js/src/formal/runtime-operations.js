@@ -246,6 +246,10 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
           ? [definition(inputRuntime[target], kind, binding)]
           : []
       )
+      // Earlier Kova writers emitted ordinary functions for collection methods.
+      .concat(
+        target === 'kova' ? [definition('kova-legacy', kind, binding)] : []
+      )
       .find((body) =>
         body?.every((expected, offset) =>
           helperLineMatches(

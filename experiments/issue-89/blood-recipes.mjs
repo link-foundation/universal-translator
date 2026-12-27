@@ -16,6 +16,7 @@ import {
   kovaSource,
 } from '../../examples/rosetta/priority/recipe-blood.mjs';
 import { createTranslator } from '../../js/src/index.js';
+import { rustEngine } from '../../scripts/check-rosetta.mjs';
 
 // Kova formats its input in place. Keep both compilers away from fixtures.
 function checkNative(id, source, pageid) {
@@ -88,3 +89,26 @@ for await (const line of createInterface({ input })) {
   }
 }
 assert.equal(cases.size, 0);
+
+// These translations exercise closures and the shared collection library.
+// They are separate from independent recipes, which start from controlled rows.
+if (process.argv.includes('--native')) {
+  const engines = [reader];
+  if (process.env.UT_RUST) {
+    engines.push(rustEngine(process.env.UT_RUST));
+  }
+  for (const pageid of [245, 1917, 7434]) {
+    const { sources } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    for (const engine of engines) {
+      for (const id of ['kova', 'blood']) {
+        const program = engine.translate(sources.python, 'python', id);
+        checkNative(id, program, pageid);
+      }
+    }
+  }
+}

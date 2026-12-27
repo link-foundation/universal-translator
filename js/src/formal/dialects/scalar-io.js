@@ -47,11 +47,26 @@ export function scalarIO(program, id) {
       changed ||= before !== needs.size;
     }
   }
+  // Only attach when no injected capability precedes the collection.
+  const methods = new Set(
+    program.functions
+      .filter(
+        (f) =>
+          id === 'kova' &&
+          f.parameters[0]?.type === 'map' &&
+          !required.get(f.name).has('argv')
+      )
+      .map((f) => f.name)
+  );
   return rewrite(program, (item) => {
-    const needs =
+    const name =
       item.kind === 'Call'
-        ? required.get(item.callee)
-        : item.kind === 'Function' && required.get(item.name);
+        ? item.callee
+        : item.kind === 'Function' && item.name;
+    if (methods.has(name)) {
+      item = { ...item, attached: true };
+    }
+    const needs = required.get(name);
     return needs?.size
       ? { ...item, ...Object.fromEntries([...needs].map((k) => [k, true])) }
       : item;
@@ -84,14 +99,18 @@ export function signature(id, f, args, result) {
       args.unshift('ut_args: []String');
     }
     if (io(f)) {
-      args.unshift('io: std::Io');
+      args.push('io: std::Io');
       result += ' !std::IoError';
+    }
+    if (f.attached) {
+      const operator = f.parameters[0].writable ? '->' : '.';
+      return `fn (${args.shift()})${operator}${f.name}(${args.join(', ')})${result} {`;
     }
   }
   return `fn ${f.name}(${args.join(', ')})${result} {`;
 }
 export function capabilityCall(e, item) {
-  if (!io(item) && !item.argv) {
+  if (!io(item) && !item.argv && !item.receiverOperator) {
     return undefined;
   }
   const args = item.arguments.map((arg) => e.expression(arg));
@@ -102,17 +121,20 @@ export function capabilityCall(e, item) {
     args.unshift('ut_args');
   }
   if (io(item)) {
-    args.unshift('io');
+    args.push('io');
   }
-  return `${io(item) ? 'try ' : ''}${item.callee}(${args.join(', ')})`;
+  const target = item.receiverOperator
+    ? args.shift() + item.receiverOperator
+    : '';
+  return `${io(item) ? 'try ' : ''}${target}${item.callee}(${args.join(', ')})`;
 }
 
 // Only remove an injected call argument when the matching function declares
 // that capability, so an ordinary variable called io remains visible.
-function capabilityParameters(tokens, i, matches) {
-  const io = matches(tokens, i, 'io', ':', 'std', '::', 'Io');
-  let end = io ? i + 5 : i;
-  if (io && matches(tokens, end, ',')) {
+function capabilityParameters(tokens, i, close, matches) {
+  const leading = matches(tokens, i, 'io', ':', 'std', '::', 'Io');
+  let end = leading ? i + 5 : i;
+  if (leading && matches(tokens, end, ',')) {
     end++;
   }
   const argv = matches(tokens, end, 'ut_args', ':', '[', ']', 'String');
@@ -122,16 +144,47 @@ function capabilityParameters(tokens, i, matches) {
       end++;
     }
   }
-  return { end, io, argv };
+  const trailing =
+    !leading &&
+    close >= i + 6 &&
+    matches(tokens, close - 6, ',', 'io', ':', 'std', '::', 'Io');
+  return { end, io: leading || trailing, trailing, argv };
+}
+function stripParameters(tokens, i, end, matches, functions, skip) {
+  const params = capabilityParameters(tokens, i + 3, end, matches);
+  if (!params.io && !params.argv) {
+    return;
+  }
+  const suffix = end + (matches(tokens, end + 1, '!') ? 1 : 2);
+  if (params.io && !matches(tokens, suffix, '!', 'std', '::', 'IoError')) {
+    return;
+  }
+  functions.set(tokens[i + 1].value, params);
+  for (let j = i + 3; j < params.end; j++) {
+    skip.add(j);
+  }
+  if (params.trailing) {
+    for (let j = end - 6; j < end; j++) {
+      skip.add(j);
+    }
+  }
+  if (params.io) {
+    for (let j = suffix; j < suffix + 4; j++) {
+      skip.add(j);
+    }
+  }
 }
 function declarations(tokens, id, matches, closing, skip) {
-  const routine = (i) =>
-    matches(tokens, i, 'fn') &&
-    matches(tokens, i + 2, '(') &&
-    !matches(tokens, i + 1, 'main');
   const functions = new Map();
-  for (let i = 0; i < tokens.length; i++) {
-    if (!routine(i)) {
+  for (let fn = 0; fn < tokens.length; fn++) {
+    if (!matches(tokens, fn, 'fn')) {
+      continue;
+    }
+    const i =
+      id === 'kova' && matches(tokens, fn + 1, '(')
+        ? closing(tokens, fn + 1) + 1
+        : fn;
+    if (!matches(tokens, i + 2, '(') || matches(tokens, i + 1, 'main')) {
       continue;
     }
     const end = closing(tokens, i + 2);
@@ -143,30 +196,17 @@ function declarations(tokens, id, matches, closing, skip) {
       }
       continue;
     }
-    const params = capabilityParameters(tokens, i + 3, matches);
-    if (!params.io && !params.argv) {
-      continue;
-    }
-    const suffix = end + (matches(tokens, end + 1, '!') ? 1 : 2);
-    if (params.io && !matches(tokens, suffix, '!', 'std', '::', 'IoError')) {
-      continue;
-    }
-    functions.set(name, params);
-    for (let j = i + 3; j < params.end; j++) {
-      skip.add(j);
-    }
-    if (params.io) {
-      for (let j = suffix; j < suffix + 4; j++) {
-        skip.add(j);
-      }
-    }
+    stripParameters(tokens, i, end, matches, functions, skip);
   }
   return functions;
 }
-function stripCall(tokens, i, params, matches, skip) {
+function stripCall(tokens, i, params, { matches, closing }, skip, attempt) {
   let start = i + 2;
-  if (params.io) {
-    if (!matches(tokens, i - 1, 'try') || !matches(tokens, start, 'io')) {
+  if (params.io && attempt === undefined) {
+    return;
+  }
+  if (params.io && !params.trailing) {
+    if (!matches(tokens, start, 'io')) {
       return;
     }
     start += matches(tokens, start + 1, ',') ? 2 : 1;
@@ -178,16 +218,41 @@ function stripCall(tokens, i, params, matches, skip) {
     start += matches(tokens, start + 1, ',') ? 2 : 1;
   }
   if (params.io) {
-    skip.add(i - 1);
+    if (params.trailing) {
+      const end = closing(tokens, i + 1);
+      if (!matches(tokens, end - 2, ',', 'io')) {
+        return;
+      }
+      skip.add(end - 2);
+      skip.add(end - 1);
+    }
+    skip.add(attempt);
   }
   for (let j = i + 2; j < start; j++) {
     skip.add(j);
   }
 }
+export function attemptedMethod(tokens, method, matches, closing) {
+  while (method < tokens.length) {
+    const next = matches(tokens, method + 1, '(')
+      ? closing(tokens, method + 1) + 1
+      : method + 1;
+    if (!matches(tokens, next, '.') && !matches(tokens, next, '->')) {
+      break;
+    }
+    method = next + 1;
+  }
+  return method;
+}
 export function capabilityTokens(tokens, id, matches, closing) {
   const skip = new Set();
   const functions = declarations(tokens, id, matches, closing, skip);
+  const attempts = new Map();
   for (let i = 0; i < tokens.length; i++) {
+    // A temporary receiver may itself be a chain of calls.
+    if (id === 'kova' && matches(tokens, i, 'try')) {
+      attempts.set(attemptedMethod(tokens, i + 1, matches, closing), i);
+    }
     const params = functions.get(tokens[i].value);
     if (
       !params ||
@@ -202,7 +267,7 @@ export function capabilityTokens(tokens, id, matches, closing) {
         skip.add(after);
       }
     } else {
-      stripCall(tokens, i, params, matches, skip);
+      stripCall(tokens, i, params, { matches, closing }, skip, attempts.get(i));
     }
   }
   return tokens.filter((_, i) => !skip.has(i));

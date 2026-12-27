@@ -39,16 +39,32 @@ fn writes(body: &Node, routines: &Routines) -> HashSet<String> {
     changed
 }
 
-fn body(block: Node, routines: &Routines) -> Node {
+fn body(block: Node, routines: &Routines, id: &str) -> Node {
     let changed = writes(&block, routines);
     rewrite(block, |mut item| {
         if item.is("Declaration") && item.str("name").is_some_and(|name| changed.contains(name)) {
             item.set("mutable", true);
         }
         let positions = writable(&item, routines);
+        let attached = item.flag("attached") == Some(true)
+            || (id == "kova"
+                && item.is("CollectionCall")
+                && item
+                    .str("operation")
+                    .and_then(|op| OPERATIONS.get(op))
+                    .is_some_and(|op| op.access.is_some()));
+        if attached {
+            item.set(
+                "receiverOperator",
+                if positions.contains(&0) { "->" } else { "." },
+            );
+        }
         if !positions.is_empty() {
             let mut args = item.node_list("arguments");
             for &i in positions {
+                if attached && i == 0 {
+                    continue;
+                }
                 if let Some(arg) = args.get_mut(i).filter(|arg| arg.is("Name")) {
                     arg.set(
                         "name",
@@ -62,7 +78,7 @@ fn body(block: Node, routines: &Routines) -> Node {
     })
 }
 
-pub(super) fn prepare(program: &Node) -> Node {
+pub(super) fn prepare(mut program: Node, id: &str) -> Node {
     let mut routines = Routines::new();
     let mut functions = program.node_list("functions");
     loop {
@@ -78,7 +94,8 @@ pub(super) fn prepare(program: &Node) -> Node {
                 .enumerate()
                 .filter(|(_, p)| {
                     p.str("type") == Some("map")
-                        && p.str("name").is_some_and(|n| changed.contains(n))
+                        && (p.flag("writable") == Some(true)
+                            || p.str("name").is_some_and(|n| changed.contains(n)))
                 })
                 .map(|(i, _)| i)
                 .collect();
@@ -101,13 +118,12 @@ pub(super) fn prepare(program: &Node) -> Node {
             f.set("parameters", params);
         }
         if let Some(block) = f.node("body") {
-            f.set("body", body(block.clone(), &routines))
+            f.set("body", body(block.clone(), &routines, id))
         }
     }
-    let mut result = program.clone();
-    result.set("functions", functions);
+    program.set("functions", functions);
     if let Some(block) = program.node("main") {
-        result.set("main", body(block.clone(), &routines))
+        program.set("main", body(block.clone(), &routines, id))
     }
-    result
+    program
 }

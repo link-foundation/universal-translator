@@ -543,8 +543,8 @@ export const scalarWriter = (Base) =>
       this.line(this.id === 'elixir' ? 'end' : '}');
     }
     program(program) {
-      program = scalarIO(
-        scalarHandles(scalarBorrows(program, this.id), this.id),
+      program = scalarBorrows(
+        scalarHandles(scalarIO(program, this.id), this.id),
         this.id
       );
       this.comments(program, 'comments');
