@@ -1714,9 +1714,9 @@ fn labels_the_dialects() {
 fn writes_every_task_in_every_dialect_as_the_committed_translation() {
     let mut mismatches = Vec::new();
     for task in tasks() {
-        let code = source(&task);
+        let (code, language) = source(&task);
         for target in machine_target_ids() {
-            if translate(&code, "javascript", target) != golden(&task, target) {
+            if translate(&code, &language, target) != golden(&task, target) {
                 mismatches.push(format!("{task} -> {target}"));
             }
         }
@@ -1726,19 +1726,19 @@ fn writes_every_task_in_every_dialect_as_the_committed_translation() {
 
 #[test]
 fn spells_each_dialect_in_its_own_syntax() {
-    let gcd = source("greatest-common-divisor");
-    let gas = translate(&gcd, "javascript", "gas");
+    let (gcd, language) = source("greatest-common-divisor");
+    let gas = translate(&gcd, &language, "gas");
     assert!(gas.contains("# Greatest common divisor in x86-64 assembly"));
     assert!(gas.contains(".type greatest_common_divisor, @function"));
     assert!(gas.contains("call greatest_common_divisor"));
-    let arm64 = translate(&gcd, "javascript", "arm64");
+    let arm64 = translate(&gcd, &language, "arm64");
     assert!(arm64.contains("// Greatest common divisor in ARM64 assembly"));
     assert!(arm64.contains("stp x29, x30, [sp, #-16]!"));
     assert!(arm64.contains("bl greatest_common_divisor"));
-    let llvm = translate(&gcd, "javascript", "llvm");
+    let llvm = translate(&gcd, &language, "llvm");
     assert!(llvm.contains("; Greatest common divisor in LLVM IR"));
     assert!(llvm.contains("define i64 @greatest_common_divisor("));
-    let wat = translate(&gcd, "javascript", "wat");
+    let wat = translate(&gcd, &language, "wat");
     assert!(wat.contains(";; Greatest common divisor in WebAssembly text"));
     assert!(wat.contains("(func $greatest_common_divisor"));
     assert!(wat.contains("(export \"main\")"));

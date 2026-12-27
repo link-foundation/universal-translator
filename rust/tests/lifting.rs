@@ -39,12 +39,19 @@ fn run(source: &str) -> Option<String> {
 /// The same meaning as the JavaScript source, and the same output when
 /// Node.js is available.
 fn assert_same_program(lifted: &str, original: &str) {
+    assert_same_reference(lifted, original, "javascript");
+}
+
+fn assert_same_reference(lifted: &str, original: &str, language: &str) {
     let translator = Translator::new();
-    let expected = translator.to_meta(original, "javascript").unwrap();
+    let expected = translator.to_meta(original, language).unwrap();
     let actual = translator.to_meta(lifted, "javascript").unwrap();
     if let Some(difference) =
         universal_translator::translator::meaning_difference(&expected, &actual)
     {
+        // Node can only compare JavaScript sources. Require structural
+        // equivalence for references written in other languages.
+        assert_eq!(language, "javascript", "{difference}\n{lifted}");
         // Lifting may spell an equivalent program differently, so the
         // printed output decides when Node.js can run both.
         let (Some(expected), Some(actual)) = (run(original), run(lifted)) else {
@@ -148,7 +155,7 @@ fn reports_code_it_does_not_recognize() {
 fn translates_between_assembly_cil_and_jvm_bytecode() {
     for task in tasks() {
         let task = task.as_str();
-        let original = source(task);
+        let (original, language) = source(task);
         for from in machine_target_ids() {
             let source = golden(task, from);
             for to in machine_target_ids() {
@@ -158,7 +165,11 @@ fn translates_between_assembly_cil_and_jvm_bytecode() {
                     "{task}: {from} -> {to}"
                 );
             }
-            assert_same_program(&translate(&source, from, "javascript"), &original);
+            assert_same_reference(
+                &translate(&source, from, "javascript"),
+                &original,
+                &language,
+            );
         }
     }
 }

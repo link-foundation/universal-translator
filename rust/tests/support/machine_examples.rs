@@ -41,18 +41,18 @@ fn extension(target: &str) -> &'static str {
     }
 }
 
-// The shared reference registry includes nested callback and object examples.
-pub fn source(task: &str) -> String {
+// The registry includes nested references in multiple source languages.
+pub fn source(task: &str) -> (String, String) {
     let registry: serde_json::Value =
         serde_json::from_str(include_str!("../../../data/conformance/reference.json")).unwrap();
-    let file = format!("{task}.js");
-    let path = registry["programs"]
+    let (path, entry) = registry["programs"]
         .as_object()
         .unwrap()
-        .keys()
-        .find(|path| Path::new(path).ends_with(&file))
-        .unwrap_or_else(|| panic!("missing JavaScript reference for {task}"));
-    read(programs().join(path))
+        .iter()
+        .find(|(path, _)| Path::new(path).file_stem().and_then(|s| s.to_str()) == Some(task))
+        .unwrap_or_else(|| panic!("missing reference for {task}"));
+    let language = entry["language"].as_str().expect("reference language");
+    (read(programs().join(path)), language.to_owned())
 }
 
 pub fn golden(task: &str, target: &str) -> String {
