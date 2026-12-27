@@ -69,6 +69,14 @@ it('copies the full Bash result array before a subsequent call', () => {
   checkInput('bash', 7921);
 });
 
+it('preserves individual Bash elements when appending bytes, numbers and text', () => {
+  for (const pageid of [722, 1219, 8047]) {
+    const source = profiles.bash.render(recipe(pageid));
+    assert.match(source, /\+=\(/u);
+    checkInput('bash', pageid);
+  }
+});
+
 it('keeps Bash arithmetic separate from untrusted text', () => {
   const text = '$(echo hello) `pwd` $var0 "quoted"';
   const rows = [[0, 'print-line', { value: ['text', text] }]];

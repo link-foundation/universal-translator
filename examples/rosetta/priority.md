@@ -64,8 +64,11 @@ node experiments/issue-89/priority-inputs.mjs jvm
 node experiments/issue-89/priority-inputs.mjs cil
 ```
 
-The 289 Bash inputs include file operations, numeric array results and
-functions that return more than one value. Pages [6667](6667.json) and
+The 301 Bash inputs include file operations, numeric array results and
+functions that return more than one value. Run
+`bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
+data, numbers and text containing spaces and shell metacharacters.
+Pages [6667](6667.json) and
 [7361](7361.json) use scoped aliases for names outside Bash’s identifier syntax.
 Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
