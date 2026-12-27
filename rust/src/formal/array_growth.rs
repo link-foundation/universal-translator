@@ -171,7 +171,7 @@ fn returns_array(function: &Node, body: &Node, language: &str) -> bool {
     walk(body, |item| {
         if let Some(name) = item.str("name")
             && ((item.is("Assignment")
-                && !(language == "r"
+                && !(matches!(language, "r" | "elixir")
                     && method(language).is_some_and(|op| rebinds_array(item, op).is_some())))
                 || item.is("Declaration") && !written.insert(name.to_owned()))
         {

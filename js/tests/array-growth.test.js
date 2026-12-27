@@ -344,6 +344,10 @@ describe('appending to a function result', () => {
       'def make():\n    a = []\n    return a\nxs = make()\nxs.append(7)',
     ],
     [
+      'elixir',
+      'defmodule Main do\n  def make() do\n    a = []\n    a = List.insert_at(a, -1, 1)\n    a\n  end\n  def main() do\n    xs = make()\n    xs = List.insert_at(xs, -1, 7)\n  end\nend\nMain.main()\n',
+    ],
+    [
       'go',
       'func makeList() []int { return []int{1} }\nfunc main() { xs := makeList()\n xs = append(xs, 7) }',
     ],

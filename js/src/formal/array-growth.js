@@ -70,7 +70,10 @@ function returnsArray(fn, language) {
     }
     if (
       (item.kind === 'Assignment' &&
-        !(language === 'r' && rebindsArray(item, methodOf(language)))) ||
+        !(
+          ['r', 'elixir'].includes(language) &&
+          rebindsArray(item, methodOf(language))
+        )) ||
       (written.has(item.name) && item.kind === 'Declaration')
     ) {
       locals.delete(item.name);
