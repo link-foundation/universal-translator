@@ -36,6 +36,10 @@ diff -u <(printf '4\n0\n0\n7\n') <(printf '%s\n' "$array_output")
 empty_array_output=$("$install_dir/ogm" "$repo_dir/experiments/issue-57-session/opengml-empty-array.gml")
 diff -u <(printf '0\n0\n0\n1\n4\n') <(printf '%s\n' "$empty_array_output")
 
+# Whole real operands stay wide and decimals round once.
+wide_output=$("$install_dir/ogm" "$repo_dir/experiments/issue-89/opengml-wide.gml")
+diff -u <(printf '182605794\n-1\n500000000\n-500000000\n4294967294\nTrue\n4294967297\n4294967294\n4294967293\n') <(printf '%s\n' "$wide_output")
+
 # The signature includes a return type before its parameters. Exercise
 # OpenGML's zero-, one- and two-argument Unix FFI using the actual adapter.
 cc -std=c11 -shared -fPIC "$repo_dir/common-library/gml_system.c" -o "$work/ut_gml_system.so"
