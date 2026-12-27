@@ -322,6 +322,25 @@ it('limits runtime worker names to identifiers in direct and quoted calls', () =
   }
 });
 
+it('rebinds real array results alongside integer results in C and Objective-C', () => {
+  for (const initial of ['weights()', '[0.5]']) {
+    const source = `function bounds() { return [1, 2]; } function weights() { return [0.25, 0.75]; } const limits = bounds(); let a = ${initial}; a = weights(); console.log(limits[1]); console.log(a[0]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    for (const id of ['c', 'objc']) {
+      const code = translator.fromMeta(meta, id, { from: 'javascript' });
+      expect(code).toContain('void *ut_heap_adopt');
+      expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+        undefined
+      );
+      const changed = code.replace(
+        'ut_heap_replace(a, weights())',
+        'ut_heap_replace(a, bounds())'
+      );
+      expect(() => translator.toMeta(changed, id)).toThrow();
+    }
+  }
+});
+
 it('keeps integer and real C array results distinct', () => {
   verify('collections/numeric-array-results', ['c', 'objc']);
 });

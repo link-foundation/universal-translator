@@ -5,7 +5,7 @@ use super::{
     emitter::Result, languages::Syntax, objpak_reader::LibrarySource, real_printing::names_of,
 };
 use crate::meta::{GrammarError, Node, add, binary, name, number, text, walk};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 const WIDE_BYTES: &str = "#define UT_WIDE_FILE_BYTES 1";
@@ -135,6 +135,17 @@ impl<'a> Producers<'a> {
         }
     }
 
+    fn binding_suffix(&self, item: &Node, value: &Node) -> &'static str {
+        if value.is("ArrayLiteral")
+            && !self.real.is_empty()
+            && item.str("type") == Some("array<real>")
+        {
+            "_real"
+        } else {
+            self.suffix(value.str("callee"))
+        }
+    }
+
     fn assigned(&self, item: &Node) -> bool {
         item.is("Assignment")
             && item
@@ -177,7 +188,7 @@ impl<'a> Producers<'a> {
         {
             return Err(invalid());
         }
-        let mut declared = HashSet::new();
+        let mut declared = HashMap::new();
         let mut valid = true;
         walk(body, |item| {
             if item.str("variable").is_some_and(|id| ids.contains(id))
@@ -199,14 +210,14 @@ impl<'a> Producers<'a> {
             let Some(id) = item.str("name").filter(|id| ids.contains(*id)) else {
                 return;
             };
+            let suffix = value.map(|v| self.binding_suffix(item, v));
             if item.is("Assignment") {
-                valid &= declared.contains(id)
+                valid &= declared.get(id) == Some(&suffix)
                     && item.str("operator") == Some("=")
                     && value.is_some_and(|v| v.is("Call"))
-                    && self.assigned(item)
-                    && self.suffix(value.and_then(|v| v.str("callee"))).is_empty();
+                    && self.assigned(item);
             } else {
-                valid &= declared.insert(id.to_owned())
+                valid &= declared.insert(id.to_owned(), suffix).is_none()
                     && item.flag("growing") != Some(true)
                     && (takes(item, &self.owned)
                         || value.is_some_and(|v| v.is("Name") || v.is("ArrayLiteral")));
@@ -327,9 +338,9 @@ fn write_body(
                 );
                 return Ok(());
             }
-            let suffix = producers.suffix(value.str("callee"));
+            let suffix = producers.binding_suffix(item, value);
             let initial = if value.is("ArrayLiteral") {
-                returned(value, prefix, &arrays, &locals)?
+                returned(value, &format!("{prefix}{suffix}"), &arrays, &locals)?
             } else {
                 value.clone()
             };
@@ -592,6 +603,12 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
                 if tail.contains("\r\n") {
                     append = append.replace('\n', "\r\n");
                 }
+                if marker == "-replace" && !tail[header.len()..].starts_with(&append) {
+                    append = append.replace(
+                        &format!("void *{prefix}_adopt"),
+                        &format!("{prefix}_element *{prefix}_adopt"),
+                    );
+                }
                 if tail[header.len()..].starts_with(&append) {
                     header.push_str(&append);
                     binding.push_str(marker);
@@ -806,20 +823,27 @@ fn read_body(
                     return Err(invalid());
                 }
                 let real = op == "real_take";
-                if real
-                    != value
-                        .str("callee")
-                        .is_some_and(|id| producers.real.contains(id))
-                {
-                    return Err(invalid());
-                }
                 let initial = if value
                     .str("callee")
                     .is_some_and(|callee| producers.owned.contains(callee))
                 {
+                    if real
+                        != value
+                            .str("callee")
+                            .is_some_and(|id| producers.real.contains(id))
+                    {
+                        return Err(invalid());
+                    }
                     (*value).clone()
-                } else if state.growth || state.replacing {
-                    let literal = restore_result(value, &base, &arrays, &locals)?;
+                } else if (state.growth && !real)
+                    || (state.replacing && (!real || !producers.real.is_empty()))
+                {
+                    let literal_base = if real {
+                        format!("{base}real_")
+                    } else {
+                        base.clone()
+                    };
+                    let literal = restore_result(value, &literal_base, &arrays, &locals)?;
                     if !literal.is("ArrayLiteral") {
                         return Err(invalid());
                     }

@@ -289,6 +289,27 @@ fn reject_ungrouped_or_effectful_kova_workers() {
 }
 
 #[test]
+fn rebind_real_arrays_alongside_integer_results() {
+    let t = Translator::new();
+    for initial in ["weights()", "[0.5]"] {
+        let source = "function bounds() { return [1, 2]; } function weights() { return [0.25, 0.75]; } const limits = bounds(); let a = INITIAL; a = weights(); console.log(limits[1]); console.log(a[0]);".replace("INITIAL", initial);
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        for id in ["c", "objc"] {
+            let code = t
+                .from_meta(&meta, id, Some("javascript"), Mode::default())
+                .unwrap();
+            assert!(code.contains("void *ut_heap_adopt"));
+            assert!(same_meaning(&meta, &t.to_meta(&code, id).unwrap()));
+            let changed = code.replace(
+                "ut_heap_replace(a, weights())",
+                "ut_heap_replace(a, bounds())",
+            );
+            assert!(t.to_meta(&changed, id).is_err());
+        }
+    }
+}
+
+#[test]
 fn distinct_numeric_c_array_results() {
     verify(
         include_str!("../../examples/programs/collections/numeric-array-results.js"),

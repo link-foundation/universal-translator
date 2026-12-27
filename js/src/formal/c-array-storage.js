@@ -57,7 +57,7 @@ const invalidReplacement = () => {
 
 // Only replace a unique local whose previous storage cannot be retained
 // through another binding. A borrowed input stays owned by the caller.
-function replacedLocals(body, producers, parameters, pointers) {
+function replacedLocals(body, producers, parameters, pointers, real) {
   const ids = new Set();
   walk(body, (item) => {
     if (item.kind === 'Assignment' && producers.has(item.value.callee)) {
@@ -67,7 +67,7 @@ function replacedLocals(body, producers, parameters, pointers) {
   if (!ids.size) {
     return ids;
   }
-  const declared = new Set(parameters.map((p) => p.name));
+  const declared = new Map();
   walk(body, (item) => {
     if (
       ids.has(item.variable) ||
@@ -82,7 +82,7 @@ function replacedLocals(body, producers, parameters, pointers) {
       invalidReplacement();
     }
     if (ids.has(item.name)) {
-      validateWriter(item, declared, producers);
+      validateWriter(item, declared, producers, real);
     }
   });
   if (parameters.some((p) => ids.has(p.name))) {
@@ -100,11 +100,17 @@ function retainsPointer(value, pointers, ids) {
   );
 }
 
-function validateWriter(item, declared, producers) {
+function realBinding(item, real) {
+  return item.value.kind === 'ArrayLiteral'
+    ? real.size > 0 && item.type === 'array<real>'
+    : real.has(item.value.callee);
+}
+
+function validateWriter(item, declared, producers, real) {
   const { name: id, value } = item;
   if (item.kind === 'Assignment') {
     if (
-      !declared.has(id) ||
+      declared.get(id) !== real.has(value.callee) ||
       item.operator !== '=' ||
       value.kind !== 'Call' ||
       !producers.has(value.callee)
@@ -120,7 +126,7 @@ function validateWriter(item, declared, producers) {
   ) {
     invalidReplacement();
   }
-  declared.add(id);
+  declared.set(id, realBinding(item, real));
 }
 
 const pointerFunctions = (functions) =>
@@ -150,17 +156,11 @@ function returnArray(value, prefix, arrays, locals, producers) {
   throw new Error('Invalid C array result');
 }
 
-function writeReplacement(
-  item,
-  prefix,
-  parameters,
-  arrays,
-  locals,
-  basePrefix
-) {
-  if (item.kind === 'Assignment' && prefix !== basePrefix) {
-    return invalidReplacement();
-  }
+function writeReplacement(item, basePrefix, parameters, arrays, locals, real) {
+  const prefix =
+    item.kind === 'Declaration' && realBinding(item, real)
+      ? `${basePrefix}_real`
+      : basePrefix;
   const args = [name(item.name), item.value];
   let operation = 'replace';
   if (item.kind === 'Declaration') {
@@ -192,7 +192,7 @@ function resultTypes(program, producers, growth, integer) {
   );
   const mixed = real.size > 0 && (growth || real.size < producers.size);
   const element = real.size && !mixed ? 'double' : integer;
-  return { mixed, real, element };
+  return { mixed, real: mixed ? real : new Set(), element };
 }
 
 export function storeCArrays(program, syntax, files) {
@@ -232,10 +232,15 @@ export function storeCArrays(program, syntax, files) {
     prefix = base + i;
   }
   const integer = syntax.types.integer === 'long long' ? 'i64' : 'i32';
-  const resultPrefix = (id) =>
-    mixed && real.has(id) ? `${prefix}_real` : prefix;
+  const resultPrefix = (id) => (real.has(id) ? `${prefix}_real` : prefix);
   const write = (body, producer, parameters = []) => {
-    const replaced = replacedLocals(body, producers, parameters, pointers);
+    const replaced = replacedLocals(
+      body,
+      producers,
+      parameters,
+      pointers,
+      real
+    );
     replacing ||= replaced.size > 0;
     const arrays = new Set();
     const results = new Set(replaced);
@@ -264,6 +269,7 @@ export function storeCArrays(program, syntax, files) {
         replaced,
         parameters,
         resultPrefix,
+        real,
       });
       if (result) {
         return result;
@@ -385,8 +391,15 @@ export function heapSource(source, syntax, start) {
     header: extended,
   } = readResultHeader(tail, prefix, newline, header);
   header = extended;
-  const extension =
+  let extension =
     newline + appendRoutine(prefix, replacement).replaceAll('\n', newline);
+  if (!tail.startsWith(extension, header.length)) {
+    // Older runtimes returned a typed pointer.
+    extension = extension.replace(
+      `void *${prefix}_adopt`,
+      `${prefix}_element *${prefix}_adopt`
+    );
+  }
   const replacing = tail.startsWith(extension, header.length);
   if (replacing) {
     header += extension;
@@ -603,7 +616,12 @@ function readTake(
   const { prefix } = heap;
   const realTake = heap.mixed && expr.callee === `${prefix}_real_take`;
   if (realTake || expr.callee === `${prefix}_take`) {
-    if (Boolean(realTake) !== real.has(expr.arguments[1]?.callee)) {
+    const callee = expr.arguments[1]?.callee;
+    if (
+      producers.has(callee)
+        ? Boolean(realTake) !== real.has(callee)
+        : realTake && !heap.replacing
+    ) {
       return invalid();
     }
     const result = takeResult(
@@ -611,7 +629,7 @@ function readTake(
       producers,
       arrays,
       locals,
-      realTake ? { ...heap, realResults: true } : heap
+      realTake ? { ...heap, prefix: `${prefix}_real`, realResults: true } : heap
     );
     results.add(result.name);
     replaceable.add(result.name);
@@ -696,7 +714,13 @@ export function readHeapArrays(tree, heap, storage) {
       return declaration;
     });
     if (heap.replacing) {
-      const ids = replacedLocals(declared, producers, parameters, pointers);
+      const ids = replacedLocals(
+        declared,
+        producers,
+        parameters,
+        pointers,
+        real
+      );
       if ([...borrowed].some((id) => !ids.has(id))) {
         return invalid();
       }
@@ -777,7 +801,7 @@ function writeResult(
   prefix,
   producers,
   producer,
-  { arrays, locals, replaced, parameters, resultPrefix }
+  { arrays, locals, replaced, parameters, resultPrefix, real }
 ) {
   const operation = resultPrefix(
     item.kind === 'Return' ? producer : item.value?.callee
@@ -786,14 +810,7 @@ function writeResult(
     replaced.has(item.name) &&
     ['Assignment', 'Declaration'].includes(item.kind)
   ) {
-    return writeReplacement(
-      item,
-      operation,
-      parameters,
-      arrays,
-      locals,
-      prefix
-    );
+    return writeReplacement(item, prefix, parameters, arrays, locals, real);
   }
   if (item.localAppend) {
     return call(`${prefix}_push`, item.arguments);
