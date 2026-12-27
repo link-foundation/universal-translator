@@ -210,10 +210,19 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                 return Err(fail("multiple updates in one transition"));
             }
             step.key = Some(key.clone());
-            step.value = Some(
+            let string = term.is("Text")
+                || (term.is("Call")
+                    && term
+                        .str("callee")
+                        .is_some_and(|s| s.eq_ignore_ascii_case("printf"))
+                    && term.nodes("arguments").first().and_then(|n| n.str("value"))
+                        != Some("[%s%d]"));
+            step.value = Some(if string {
+                vector::term(&term, &scope, fail, true, output)?
+            } else {
                 vector::update(&term, key, &scope, fail, true)
-                    .ok_or_else(|| fail("invalid SQLite update"))?,
-            );
+                    .ok_or_else(|| fail("invalid SQLite update"))?
+            });
         }
         if step.guard.is_some() && step.value.is_some() {
             return Err(fail("unexpected write at a guard"));

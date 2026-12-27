@@ -38,7 +38,7 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
       : row.next;
     const result = row.value && !row.key ? output(row.value) : 'NULL';
     const updates = names.map((key) =>
-      key === row.key ? render(row.value, column) : column(key)
+      key === row.key ? output(row.value) : column(key)
     );
     lines.push(
       '  UNION ALL',
@@ -82,6 +82,17 @@ function destination(parser, fail) {
   return Number(token.value);
 }
 
+function readUpdate(term, key, scope, fail) {
+  const string =
+    term.kind === 'Text' ||
+    (term.kind === 'Call' &&
+      asciiLowercase(term.callee) === 'printf' &&
+      term.arguments[0]?.value !== '[%s%d]');
+  return string
+    ? vectorTerm(term, scope, fail, true, flowOutput)
+    : vectorUpdate(term, key, scope, fail, true);
+}
+
 function transition(parser, index, scope, fail) {
   consume(parser, 'ALL SELECT ut_tick + 1 ,');
   let guard;
@@ -119,7 +130,7 @@ function transition(parser, index, scope, fail) {
       fail('multiple updates in one transition');
     }
     step.key = key;
-    step.value = vectorUpdate(term, key, scope, fail, true);
+    step.value = readUpdate(term, key, scope, fail);
   }
   if (guard && step.value) {
     fail('unexpected write at a guard');

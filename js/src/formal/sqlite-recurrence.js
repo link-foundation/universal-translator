@@ -440,11 +440,15 @@ export function readSqliteRecurrence(
   markDrawLoop
 ) {
   const { line } = parser.expect('with');
-  const fail = (message) => {
-    throw new SyntaxError(
+  const fail = (message, cause) => {
+    const error = new SyntaxError(
       `Unsupported recursive SQLite query: ${message}`,
       line
     );
+    if (cause) {
+      error.cause = cause;
+    }
+    throw error;
   };
   parser.expect('recursive');
   const seed = cte(parser, fail);

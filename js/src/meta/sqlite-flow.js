@@ -22,8 +22,8 @@ import { block, name, node, number, text, walk } from './tree.js';
 // Count distinct instructions separately from the rows executed by loops.
 export const flowLimit = 128;
 export const flowBindingLimit = 32;
-const fail = () => {
-  throw new RangeError('Unsupported integer control flow');
+const fail = (reason) => {
+  throw new RangeError(reason ?? 'Unsupported integer control flow');
 };
 const binary = (operator, left, right) =>
   node('Binary', { operator, left, right });
@@ -127,6 +127,88 @@ export function flowOutput(expr, scope, invalid, sql = true) {
   return node('Interpolation', { parts: parts.map(part), type: 'text' });
 }
 
+const textValue = (value) =>
+  value?.kind === 'Text' || value?.kind === 'Interpolation';
+
+// A text column can be projected or interpolated, never coerced to a
+// number. Validate even unreachable assignments before simulating the rows.
+function textColumns(steps) {
+  const keys = new Set(
+    steps.filter((row) => row.key && textValue(row.value)).map((row) => row.key)
+  );
+  if (!keys.size) {
+    return keys;
+  }
+  for (const { key, guard, value } of steps) {
+    if (key) {
+      requireFlow(keys.has(key) === textValue(value));
+    }
+    const expr = guard ?? value;
+    if (!expr) {
+      continue;
+    }
+    const printable = !guard && (!key || keys.has(key));
+    for (const term of expr.parts ?? [expr]) {
+      if (!printable || term.kind !== 'Name') {
+        walk(term, (node) =>
+          requireFlow(node.kind !== 'Name' || !keys.has(node.name))
+        );
+      }
+    }
+  }
+  return keys;
+}
+
+function textMemory(steps, evaluate) {
+  // A rejected range can reach this more general planner. Retain the
+  // projection limits for queries that can emit text.
+  const mixed = steps.some(({ value }) => textValue(value));
+  const columns = textColumns(steps);
+  const sizes = new Map();
+  let lines = 20_000;
+  let remaining = 8_000_000;
+  // Each recursive row carries all live strings. Track their lengths
+  // without building potentially exponential intermediate strings.
+  let carried = 0;
+  let storage = 64_000_000;
+  function width(expr) {
+    let length = 0;
+    for (const part of expr.parts ?? [expr]) {
+      if (part.kind === 'Name' && columns.has(part.name)) {
+        requireFlow(sizes.has(part.name));
+        length += sizes.get(part.name);
+        continue;
+      }
+      const real = fixedOutput(part, false);
+      const value = part.kind === 'Text' ? part.value : evaluate(real ?? part);
+      if (real) {
+        requireFlow(Math.abs(value) <= 1600000000);
+      }
+      requireFlow(!Object.is(value, -0));
+      length += String(value).length;
+    }
+    return length;
+  }
+  return {
+    columns,
+    advance() {
+      storage -= carried;
+      requireFlow(storage >= 0);
+    },
+    write(key, value) {
+      const length = width(value);
+      carried += length - (sizes.get(key) ?? 0);
+      requireFlow(carried <= 8_000_000);
+      sizes.set(key, length);
+    },
+    output(value) {
+      requireFlow(!mixed || --lines >= 0);
+      remaining -= 1 + width(value);
+      requireFlow(!mixed || remaining >= 0);
+    },
+  };
+}
+
 function bounded(steps) {
   const values = new Map();
   const memory = vectorMemory(steps, values, fail);
@@ -138,27 +220,7 @@ function bounded(steps) {
   // evaluated and a second cap bounds the total number of recursive rows.
   let transitions = 600_000;
   let rows = memory ? 20_000 : 2_400_000;
-  // A rejected range can reach this more general planner. Retain the
-  // projection limits for queries that can emit text.
-  const mixed = steps.some(({ value }) =>
-    ['Text', 'Interpolation'].includes(value?.kind)
-  );
-  let lines = 20_000;
-  let remaining = 8_000_000;
-  function checkOutput(row) {
-    requireFlow(!mixed || --lines >= 0);
-    remaining--;
-    for (const part of row.value.parts ?? [row.value]) {
-      const real = fixedOutput(part, false);
-      const value = part.kind === 'Text' ? part.value : evaluate(real ?? part);
-      if (real) {
-        requireFlow(Math.abs(value) <= 1600000000);
-      }
-      requireFlow(!Object.is(value, -0));
-      remaining -= String(value).length;
-    }
-    requireFlow(!mixed || remaining >= 0);
-  }
+  const strings = textMemory(steps, evaluate);
   while (pc < steps.length) {
     const row = steps[pc];
     if (--rows < 0) {
@@ -171,15 +233,18 @@ function bounded(steps) {
         `SQLite flow exceeds 600000 transitions at statement ${pc}`
       );
     }
+    strings.advance();
     if (row.guard) {
       pc = evaluateGuard(row.guard, evaluate) ? pc + 1 : row.next;
     } else {
       if (memory?.arrays.has(row.key)) {
         memory.write(row.key, row.value);
+      } else if (strings.columns.has(row.key)) {
+        strings.write(row.key, row.value);
       } else if (row.key) {
         values.set(row.key, evaluate(row.value));
       } else if (row.value) {
-        checkOutput(row);
+        strings.output(row.value);
       }
       pc = row.next;
     }
@@ -231,6 +296,26 @@ function bindColumn(names, scope, key) {
   names.add(key);
   scope.set(key, key);
 }
+function scalar(item, scope, counters, declare) {
+  const key = item.name;
+  const isText = textValue(item.value);
+  const value = vectorTerm(
+    item.value,
+    scope,
+    fail,
+    false,
+    isText ? flowOutput : integerExpression
+  );
+  requireFlow(value.kind !== 'Name' || value.name !== key);
+  if (item.kind === 'Declaration') {
+    requireFlow(item.type === (isText ? 'text' : 'integer'));
+    declare(scope, key);
+  } else {
+    requireFlow(item.operator === '=' && scope.has(key) && !counters.has(key));
+  }
+  return { key, value };
+}
+
 function compile(statements) {
   const names = new Set();
   const steps = [];
@@ -337,20 +422,6 @@ function compile(statements) {
     }
     add({ key, value: initial });
   }
-  function scalar(item, scope) {
-    const key = item.name;
-    const value = vectorTerm(item.value, scope, fail, false);
-    requireFlow(value.kind !== 'Name' || value.name !== key);
-    if (item.kind === 'Declaration') {
-      requireFlow(item.type === 'integer');
-      declare(scope, key);
-    } else {
-      requireFlow(
-        item.operator === '=' && scope.has(key) && !counters.has(key)
-      );
-    }
-    add({ key, value });
-  }
   function visit(items, scope, depth) {
     requireFlow(depth <= 16);
     for (const item of items) {
@@ -372,7 +443,7 @@ function compile(statements) {
           value: vectorUpdate(item, item.name, scope, fail, false),
         });
       } else if (['Declaration', 'Assignment'].includes(item.kind)) {
-        scalar(item, scope);
+        add(scalar(item, scope, counters, declare));
       } else if (!['Comment', 'Blank'].includes(item.kind)) {
         fail();
       }
@@ -449,7 +520,7 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
   const typeOf = (value, key) =>
     ['ArrayLiteral', 'NewArray'].includes(value.kind)
       ? 'array'
-      : (types.get(key) ?? 'integer');
+      : (types.get(key) ?? (textValue(value) ? 'text' : 'integer'));
   function read(start, end, depth = 0, declared = new Set(), targets) {
     requireFlow(depth <= 16);
     const items = [];
@@ -511,6 +582,6 @@ export function liftIntegerFlow(plan, invalid) {
     if (!(error instanceof RangeError)) {
       throw error;
     }
-    return invalid('invalid or unbounded integer control flow');
+    return invalid('invalid or unbounded integer control flow', error);
   }
 }

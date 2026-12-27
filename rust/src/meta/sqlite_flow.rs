@@ -120,6 +120,54 @@ pub(crate) fn output(
         .with("type", "text"))
 }
 
+fn text_value(expr: &Node) -> bool {
+    expr.is("Text") || expr.is("Interpolation")
+}
+
+// Check the whole graph, including untaken branches. Only a direct
+// projection or interpolation can read a text column.
+fn text_columns(steps: &[Step]) -> Option<BTreeSet<&str>> {
+    let columns: BTreeSet<_> = steps
+        .iter()
+        .filter(|row| row.value.as_ref().is_some_and(text_value))
+        .filter_map(|row| row.key.as_deref())
+        .collect();
+    if columns.is_empty() {
+        return Some(columns);
+    }
+    for row in steps {
+        let Some(expr) = row.guard.as_ref().or(row.value.as_ref()) else {
+            continue;
+        };
+        if let Some(key) = row.key.as_deref()
+            && columns.contains(key) != text_value(expr)
+        {
+            return None;
+        }
+        let printable = row.guard.is_none() && (row.key.is_none() || text_value(expr));
+        let mut valid = true;
+        let mut check = |term: &Node| {
+            if !printable || !term.is("Name") {
+                walk(term, |node| {
+                    if node.is("Name") && node.str("name").is_some_and(|key| columns.contains(key))
+                    {
+                        valid = false;
+                    }
+                });
+            }
+        };
+        if expr.is("Interpolation") {
+            expr.nodes("parts").into_iter().for_each(check);
+        } else {
+            check(expr);
+        }
+        if !valid {
+            return None;
+        }
+    }
+    Some(columns)
+}
+
 fn bounded(steps: &[Step]) -> Option<()> {
     let mut memory = vector::Memory::new(steps)?;
     let mut values = BTreeMap::new();
@@ -136,14 +184,19 @@ fn bounded(steps: &[Step]) -> Option<()> {
         2_400_000_usize
     };
     // Retain projection limits when a range can also use this planner.
-    let mixed = steps.iter().any(|row| {
-        row.value
-            .as_ref()
-            .is_some_and(|n| n.is("Text") || n.is("Interpolation"))
-    });
+    let mixed = steps
+        .iter()
+        .any(|row| row.value.as_ref().is_some_and(text_value));
+    let columns = text_columns(steps)?;
+    let mut sizes = BTreeMap::new();
     let mut lines = 20_000_usize;
     let mut remaining = 8_000_000_usize;
+    // Track the UTF-16 width copied through recursive rows without
+    // allocating the potentially exponential intermediate strings.
+    let mut carried = 0_usize;
+    let mut storage = 64_000_000_usize;
     while let Some(step) = steps.get(pc) {
+        storage = storage.checked_sub(carried)?;
         rows = rows.checked_sub(1)?;
         if step.key.is_none() || step.next != pc + 1 {
             transitions = transitions.checked_sub(1)?;
@@ -156,45 +209,52 @@ fn bounded(steps: &[Step]) -> Option<()> {
             };
         } else {
             if let Some(expr) = &step.value {
-                if let Some(key) = &step.key {
+                if let Some(key) = step.key.as_deref()
+                    && !columns.contains(key)
+                {
                     if vector::creates(expr) || expr.is("IndexAssignment") {
                         memory.write(key, expr, &values)?;
                     } else {
                         let result =
                             evaluate_integer(memory.resolve(expr, &values)?.as_ref(), &values)?;
-                        values.insert(key.as_str(), result);
+                        values.insert(key, result);
                     }
                 } else {
-                    if mixed {
-                        lines = lines.checked_sub(1)?;
-                        remaining = remaining.checked_sub(1)?;
-                    }
-                    let mut check = |part: &Node| {
+                    let width = |part: &Node| -> Option<usize> {
                         if part.is("Text") {
-                            remaining =
-                                remaining.checked_sub(part.str("value")?.encode_utf16().count())?;
-                        } else {
-                            let real = super::sqlite_fixed::operand(part, false);
-                            let result = evaluate_integer(
-                                memory.resolve(real.unwrap_or(part), &values)?.as_ref(),
-                                &values,
-                            )?;
-                            if real.is_some() && result.abs() > 1_600_000_000.0 {
-                                return None;
-                            }
-                            if result == 0.0 && result.is_sign_negative() {
-                                return None;
-                            }
-                            if mixed {
-                                remaining = remaining.checked_sub(result.to_string().len())?;
-                            }
+                            return Some(part.str("value")?.encode_utf16().count());
                         }
-                        Some(())
+                        if part.is("Name") && columns.contains(part.str("name")?) {
+                            return sizes.get(part.str("name")?).copied();
+                        }
+                        let real = super::sqlite_fixed::operand(part, false);
+                        let result = evaluate_integer(
+                            memory.resolve(real.unwrap_or(part), &values)?.as_ref(),
+                            &values,
+                        )?;
+                        if real.is_some() && result.abs() > 1_600_000_000.0
+                            || result == 0.0 && result.is_sign_negative()
+                        {
+                            return None;
+                        }
+                        Some(if mixed { result.to_string().len() } else { 0 })
                     };
-                    if expr.is("Interpolation") {
-                        expr.nodes("parts").into_iter().try_for_each(check)?;
+                    let length = if expr.is("Interpolation") {
+                        expr.nodes("parts")
+                            .into_iter()
+                            .try_fold(0usize, |sum, part| sum.checked_add(width(part)?))?
                     } else {
-                        check(expr)?;
+                        width(expr)?
+                    };
+                    if let Some(key) = step.key.as_deref() {
+                        carried -= sizes.insert(key, length).unwrap_or_default();
+                        carried = carried.checked_add(length)?;
+                        if carried > 8_000_000 {
+                            return None;
+                        }
+                    } else if mixed {
+                        lines = lines.checked_sub(1)?;
+                        remaining = remaining.checked_sub(1)?.checked_sub(length)?;
                     }
                 }
             }
@@ -446,19 +506,18 @@ impl<'a> Builder<'a> {
                 }
                 "Assignment" | "Declaration" => {
                     let key = item.str("name")?;
-                    let value = vector::term(
-                        item.node("value")?,
-                        &scope,
-                        &fail,
-                        false,
-                        integer_expression,
-                    )
+                    let expr = item.node("value")?;
+                    let value = if text_value(expr) {
+                        vector::term(expr, &scope, &fail, false, output)
+                    } else {
+                        vector::term(expr, &scope, &fail, false, integer_expression)
+                    }
                     .ok()?;
                     if value.is("Name") && value.str("name") == Some(key) {
                         return None;
                     }
                     if item.is("Declaration") {
-                        if item.str("type")? != "integer" {
+                        if item.str("type")? != if text_value(expr) { "text" } else { "integer" } {
                             return None;
                         }
                         self.declare(&mut scope, key)?;
@@ -647,6 +706,8 @@ impl Flow {
                         bindings.types.and_then(|ts| ts.get(key)).map_or(
                             if vector::creates(value) {
                                 "array"
+                            } else if text_value(value) {
+                                "text"
                             } else {
                                 "integer"
                             },

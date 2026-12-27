@@ -907,3 +907,23 @@ console.log(delta(alpha, alpha));
     assert.throws(() => check(invalid));
   }
 });
+
+it('bounds text accumulators independently from integer columns', () => {
+  const source =
+    'let word = "it\'s 100%";\nfor (let n = 1; n < 4; n++) { word = `${word} ${n}`; }\nconsole.log(word);';
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const sql = report.translation;
+  assert.match(sql, /printf\('%s%s%s', v_word, ' ', v_n\)/u);
+  for (const changed of [
+    sql.replace('%s%s%s', '%d%s%s'),
+    sql.replace("'it''s 100%'", '0'),
+    sql.replace('v_n < 4', 'v_word < 4'),
+  ]) {
+    assert.notEqual(changed, sql);
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  }
+  assert.throws(() =>
+    check(source.replace('n < 4', 'n < 32').replace(' ${n}', '${word}'))
+  );
+});

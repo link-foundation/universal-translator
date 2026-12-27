@@ -157,3 +157,41 @@ console.log(delta(alpha, alpha));
         );
     }
 }
+
+#[test]
+fn recursive_rows_bound_text_accumulators_independently_from_integers() {
+    let translator = Translator::new();
+    let source = r#"let word = "it's 100%";
+for (let n = 1; n < 4; n++) { word = `${word} ${n}`; }
+console.log(word);"#;
+    let report = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    let sql = report.translation;
+    assert!(sql.contains("printf('%s%s%s', v_word, ' ', v_n)"));
+    for changed in [
+        sql.replace("%s%s%s", "%d%s%s"),
+        sql.replace("'it''s 100%'", "0"),
+        sql.replace("v_n < 4", "v_word < 4"),
+    ] {
+        assert_ne!(changed, sql);
+        assert!(
+            translator
+                .translate(&changed, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+    let growing = source
+        .replace("n < 4", "n < 32")
+        .replace(" ${n}", "${word}");
+    assert!(
+        translator
+            .translate(&growing, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
