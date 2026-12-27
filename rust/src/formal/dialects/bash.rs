@@ -850,7 +850,7 @@ impl ParserDialect for Bash {
 struct Script {
     in_function: bool,
     pending: Option<String>,
-    pending_array: bool,
+    pending_array: Option<&'static str>,
     kept: usize,
     placeholders: usize,
     moved: HashMap<String, String>,
@@ -1050,15 +1050,22 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.placeholders += 1;
             let placeholder = format!("{PLACEHOLDER}{}", state.placeholders);
             state.pending = Some(placeholder.clone());
-            state.pending_array = expression.is("ReadFileBytes")
+            state.pending_array = if expression.is("ReadFileBytes")
                 || expression.is("ReadFileLines")
                 || expression.is("TextCharacters")
                 || expression.is("ProcessArguments")
-                || expression.str("operation") == Some("map-keys");
-            return Ok(if state.pending_array {
-                state
-                    .moved
-                    .insert(placeholder.clone(), BYTE_REPLY.to_owned());
+                || expression.str("operation") == Some("map-keys")
+            {
+                Some(BYTE_REPLY)
+            } else if expression.is("Call")
+                && matches!(expression.str("type"), Some("array" | "array<real>"))
+            {
+                Some(REPLY)
+            } else {
+                None
+            };
+            return Ok(if let Some(binding) = state.pending_array {
+                state.moved.insert(placeholder.clone(), binding.to_owned());
                 name(placeholder).with("type", "array")
             } else {
                 name(placeholder)
@@ -1115,10 +1122,10 @@ fn keep(e: &mut Emitter) {
     if let Some(pending) = state.pending.take() {
         state.moved.insert(pending, kept.clone());
     }
-    let value = if state.pending_array {
-        r#"("${REPLY_BYTES[@]}")"#
-    } else {
-        "$REPLY"
+    let value = match state.pending_array {
+        Some(BYTE_REPLY) => r#"("${REPLY_BYTES[@]}")"#,
+        Some(_) => r#"("${REPLY[@]}")"#,
+        None => "$REPLY",
     };
     e.line(&format!("{local}{kept}={value}"));
 }

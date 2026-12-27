@@ -566,6 +566,19 @@ for (let idx = 0; idx < 2; idx += 1) {
 }
 
 #[test]
+fn bash_copies_every_element_of_array_results() {
+    let source = "function sumDifference(left, right) { return [left + right, left - right]; }
+const values = sumDifference(9, 3);
+console.log(values[1]);
+";
+    let bash = translate(source, "javascript", "bash");
+    assert!(bash.contains(r#"values=("${REPLY[@]}")"#), "{bash}");
+    let back = translate(&bash, "bash", "javascript");
+    assert!(back.contains("values = sumDifference(9, 3)"), "{back}");
+    assert!(back.contains("values[1]"), "{back}");
+}
+
+#[test]
 fn bash_integer_array_literals_only_accept_decimal_words() {
     let source = "function last(data) {return data[1];}\nconsole.log(last([7, -11, 13]));\n";
     let bash = translate(source, "javascript", "bash");

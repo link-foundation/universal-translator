@@ -36,6 +36,24 @@ function run(source) {
   return result.stdout;
 }
 
+it('copies every value when a Bash function returns a numeric array', () => {
+  const program = translator.toMeta(
+    `function sumDifference(left, right) {
+  return [left + right, left - right];
+}
+const [total, delta] = sumDifference(9, 3);
+const [secondTotal, secondDelta] = sumDifference(-1, 6);
+console.log(total);
+console.log(delta);
+console.log(secondTotal);
+console.log(secondDelta);
+`,
+    'javascript'
+  );
+  const written = checkProgram(program);
+  assert.equal(run(written), '12\n6\n5\n-7\n');
+});
+
 const operations = {
   remainder: (a, b) => a % b,
   power: (a, b) => a ** b,

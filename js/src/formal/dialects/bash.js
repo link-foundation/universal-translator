@@ -1100,7 +1100,10 @@ const commandEmitter = (Base) =>
         ].includes(expression.kind) || expression.operation === 'map-keys';
       this.pending = node('Name', {
         name: bytes ? byteReply : reply,
-        ...(bytes ? { type: 'array' } : {}),
+        ...(bytes ||
+        (expression.kind === 'Call' && numericArray(expression.type))
+          ? { type: 'array' }
+          : {}),
       });
       return this.pending;
     }
