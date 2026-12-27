@@ -214,13 +214,51 @@ pub(crate) fn lift(plan: Reduction) -> Node {
         .with("main", block(statements))
 }
 
-pub(crate) const BASH_OPERATORS: [&str; 4] = ["add", "subtract", "multiply", "realDivide"];
-pub(crate) fn bash_real_helper(item: &Node) -> Option<usize> {
-    if !item.is("Binary") || item.str("type") != Some("real") {
-        return None;
+// Each awk definition has its own one-based codes. Keep the original
+// four-operation definition readable alongside the extended scalar helper.
+pub(crate) fn bash_operators(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "RealArithmetic" => &["add", "subtract", "multiply", "realDivide"],
+        "RealScalar" => &[
+            "remainder",
+            "power",
+            "negate",
+            "equal",
+            "notEqual",
+            "less",
+            "lessOrEqual",
+            "greater",
+            "greaterOrEqual",
+        ],
+        _ => &[],
     }
+}
+
+pub(crate) fn bash_real_helper(item: &Node) -> Option<(&'static str, usize)> {
     let op = item.str("operator")?;
-    BASH_OPERATORS.iter().position(|v| *v == op).map(|i| i + 1)
+    let real = item.str("type") == Some("real");
+    let kind = if item.is("Unary") && op == "negate" && real {
+        "RealScalar"
+    } else if item.is("Binary") {
+        if real && bash_operators("RealArithmetic").contains(&op) {
+            "RealArithmetic"
+        } else {
+            let types = [
+                item.node("left")?.str("type")?,
+                item.node("right")?.str("type")?,
+            ];
+            if !types.contains(&"real") || !types.iter().all(|t| matches!(*t, "integer" | "real")) {
+                return None;
+            }
+            "RealScalar"
+        }
+    } else {
+        return None;
+    };
+    bash_operators(kind)
+        .iter()
+        .position(|v| *v == op)
+        .map(|i| (kind, i + 1))
 }
 // Fill and for-each are counting loops after lowering. Keep the original
 // vector bounds and permit one addition of the element or its square.
@@ -289,7 +327,16 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
             | "Assignment" => true,
             "Function" => numeric_function(item),
             "CountingLoop" => numeric_loop(item) == Some(true),
-            "If" => item.node("condition").and_then(|n| n.str("type")) == Some("boolean"),
+            // An elif test has no preceding statement in which to lift a call.
+            "If" => {
+                item.node("condition").and_then(|n| n.str("type")) == Some("boolean")
+                    && item
+                        .node("otherwise")
+                        .filter(|n| n.is("If"))
+                        .and_then(|n| n.node("condition"))
+                        .and_then(bash_real_helper)
+                        .is_none()
+            }
             "Interpolation" => item
                 .nodes("parts")
                 .iter()
@@ -301,13 +348,14 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
                 index.str("type") == Some("integer")
                     || (index.is("Name") && index.str("type").is_none())
             }),
+            "Unary" => bash_real_helper(item).is_some(),
             "Binary" => {
                 (item.str("type") != Some("real")
                     && ["left", "right"]
                         .iter()
                         .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("integer")))
                     || (bash_real_helper(item).is_some()
-                        && (item.str("operator") != Some("realDivide")
+                        && (!matches!(item.str("operator"), Some("realDivide" | "remainder"))
                             || item
                                 .node("right")
                                 .is_some_and(|n| n.is("Number") && n.number("value") != Some(0.0))))

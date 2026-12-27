@@ -1117,7 +1117,7 @@ describe('translation by declared target support', () => {
 
   it('refuses a fragment as it refuses a program, by the first name', () => {
     // A statement fragment: the same refusal as the whole program.
-    const real = 'x = 3.75\nprint(x > 0.5)\n';
+    const real = 'x = 3.75\nprint(7 / x)\n';
     expect(() => translator.translateFragment(real, 'python', 'bash')).toThrow(
       'bash does not support real-number'
     );

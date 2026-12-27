@@ -1,4 +1,4 @@
-import { bashRealHelper } from '../../meta/real-reductions.js';
+import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
 // Bash: functions read their arguments into local variables and leave
 // their value in REPLY; integers are computed inside (( )) and $(( )).
 // A call inside a value runs first as a command of its own, so `f(g(x))`
@@ -1064,12 +1064,17 @@ const commandEmitter = (Base) =>
     // Calls inside a value run first, innermost first; each leaves its
     // value in REPLY, which the next call or the statement reads.
     lift(expression) {
-      const code = expression && bashRealHelper(expression);
-      if (code) {
+      const helper = expression && bashRealHelper(expression);
+      if (helper) {
+        const code = bashOperators[helper].indexOf(expression.operator) + 1;
+        const args =
+          expression.kind === 'Unary'
+            ? [expression.operand]
+            : [expression.left, expression.right];
         return this.liftCall(
           node('Call', {
-            callee: this.runtimeOperations.get('RealArithmetic'),
-            arguments: [number(code), expression.left, expression.right],
+            callee: this.runtimeOperations.get(helper),
+            arguments: [number(code), ...args],
           })
         );
       }

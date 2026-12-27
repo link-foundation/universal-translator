@@ -978,16 +978,18 @@ fn runtime_call(e: &Emitter, expression: &Node) -> Result<Node> {
 /// Calls inside a value run first, innermost first; each leaves its value
 /// in REPLY, which the next call or the statement reads.
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
-    if let Some(code) = crate::meta::real_reductions::bash_real_helper(expression) {
-        let binding = runtime_binding(e, "RealArithmetic")?;
-        let call = Node::new("Call").with("callee", binding).with(
-            "arguments",
-            vec![
-                number(code as f64),
-                field(expression, "left")?.clone(),
-                field(expression, "right")?.clone(),
-            ],
-        );
+    if let Some((kind, code)) = crate::meta::real_reductions::bash_real_helper(expression) {
+        let binding = runtime_binding(e, kind)?;
+        let mut args = vec![number(code as f64)];
+        if expression.is("Unary") {
+            args.push(field(expression, "operand")?.clone());
+        } else {
+            args.push(field(expression, "left")?.clone());
+            args.push(field(expression, "right")?.clone());
+        }
+        let call = Node::new("Call")
+            .with("callee", binding)
+            .with("arguments", args);
         return lift(e, &call);
     }
     let mut lifted = expression.clone();

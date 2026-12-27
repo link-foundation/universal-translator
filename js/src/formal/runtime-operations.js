@@ -38,6 +38,7 @@ const helpers = {
   IntegerAbs: { native: 'ut_integer_abs' },
   RealAbs: { native: 'ut_real_abs' },
   RealArithmetic: { native: 'ut_real_arithmetic' },
+  RealScalar: { native: 'ut_real_scalar' },
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
   IntegerText: { native: 'ut_integer_text' },
@@ -80,6 +81,7 @@ const markerFor = (kind) =>
     IntegerAbs: roundingMarker,
     RealAbs: roundingMarker,
     RealArithmetic: binary64Marker,
+    RealScalar: binary64Marker,
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
     IntegerText: ioMarker,
@@ -481,13 +483,21 @@ export function recognizeRuntimeHelpers(program) {
   });
 }
 
-function readArithmetic(current) {
-  if (current.arguments.length === 3) {
-    const [code, left, right] = current.arguments;
-    const operator = code.kind === 'Number' && bashOperators[code.value - 1];
-    if (operator) {
-      return node('Binary', { operator, left, right, type: 'real' });
-    }
+function readArithmetic(current, _language, kind) {
+  const [code, left, right] = current.arguments;
+  const operator =
+    code?.kind === 'Number' && bashOperators[kind][code.value - 1];
+  if (operator === 'negate') {
+    return current.arguments.length === 2
+      ? node('Unary', { operator, operand: left, type: 'real' })
+      : current;
+  }
+  if (operator && current.arguments.length === 3) {
+    const type =
+      kind === 'RealArithmetic' || ['power', 'remainder'].includes(operator)
+        ? 'real'
+        : 'boolean';
+    return node('Binary', { operator, left, right, type });
   }
   return current;
 }
@@ -541,9 +551,10 @@ function recognizeHelperCall(current, kind, language) {
   const reader = {
     ThreadStart: readThreadStart,
     RealArithmetic: readArithmetic,
+    RealScalar: readArithmetic,
   }[kind];
   if (reader) {
-    return reader(current, language);
+    return reader(current, language, kind);
   }
   if (ioOperations.get(kind)?.parameters.length === current.arguments.length) {
     return node(kind, {
@@ -686,8 +697,9 @@ export function prepareRuntimeOperations(emitter, program) {
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
     preparePathEncoding(emitter, current);
-    if (requiresArithmetic(emitter.id, current)) {
-      used.add('RealArithmetic');
+    const arithmetic = requiresArithmetic(emitter.id, current);
+    if (arithmetic) {
+      used.add(arithmetic);
     }
     const output = integerOutput(emitter.syntax, current);
     if (output) {

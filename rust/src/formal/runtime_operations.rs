@@ -68,6 +68,37 @@ pub(super) fn abs_helper(node: &Node) -> &'static str {
         "IntegerAbs"
     }
 }
+fn read_arithmetic(kind: &str, args: &[Node]) -> Option<Node> {
+    let (code, operands) = args.split_first()?;
+    if !code.is("Number") {
+        return None;
+    }
+    let operator = crate::meta::real_reductions::bash_operators(kind)
+        .iter()
+        .enumerate()
+        .find_map(|(i, op)| (code.number("value") == Some((i + 1) as f64)).then_some(*op))?;
+    if operator == "negate" {
+        let [operand] = operands else {
+            return None;
+        };
+        return Some(
+            Node::new("Unary")
+                .with("operator", operator)
+                .with("operand", operand.clone())
+                .with("type", "real"),
+        );
+    }
+    let [left, right] = operands else {
+        return None;
+    };
+    let result = if kind == "RealArithmetic" || matches!(operator, "power" | "remainder") {
+        "real"
+    } else {
+        "boolean"
+    };
+    Some(crate::meta::binary(operator, left.clone(), right.clone()).with("type", result))
+}
+
 fn marker_for(kind: &str) -> &'static str {
     match kind {
         "IntegerAbs" | "RealAbs" | "Truncate" => ROUNDING_MARKER,
@@ -76,7 +107,7 @@ fn marker_for(kind: &str) -> &'static str {
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
-        "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" => BINARY64_MARKER,
+        "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" | "RealScalar" => BINARY64_MARKER,
         _ if IO_HELPERS.iter().any(|&(name, _)| name == kind) => IO_MARKER,
         _ => MARKER,
     }
@@ -193,6 +224,7 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
             ("IntegerAbs", "ut_integer_abs"),
             ("RealAbs", "ut_real_abs"),
             ("RealArithmetic", "ut_real_arithmetic"),
+            ("RealScalar", "ut_real_scalar"),
         ])
         .chain(IO_HELPERS)
 }
@@ -506,18 +538,8 @@ pub(super) fn recognize(mut program: Node) -> Node {
             if matches!(kind, "IntegerAbs" | "RealAbs") && args.len() == 1 {
                 return Node::new("AbsoluteValue").with("arguments", args);
             }
-            if kind == "RealArithmetic"
-                && let [code, left, right] = args.as_slice()
-                && code.is("Number")
-                && let Some(&operator) = crate::meta::real_reductions::BASH_OPERATORS
-                    .iter()
-                    .enumerate()
-                    .find_map(|(i, op)| {
-                        (code.number("value") == Some((i + 1) as f64)).then_some(op)
-                    })
-            {
-                return crate::meta::binary(operator, left.clone(), right.clone())
-                    .with("type", "real");
+            if let Some(value) = read_arithmetic(kind, &args) {
+                return value;
             }
             if kind == "Truncate" && args.len() == 1 {
                 return node.with("callee", "Math.trunc");
@@ -576,9 +598,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         {
             emitter.uses.insert("perl-utf8");
         }
-        if emitter.id() == "bash" && crate::meta::real_reductions::bash_real_helper(node).is_some()
+        if emitter.id() == "bash"
+            && let Some((helper, _)) = crate::meta::real_reductions::bash_real_helper(node)
         {
-            used.insert("RealArithmetic");
+            used.insert(helper);
         }
         if node.is("AbsoluteValue")
             && runtime_body(runtime_target(&emitter.syntax), abs_helper(node)).is_some()

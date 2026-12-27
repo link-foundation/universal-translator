@@ -92,6 +92,7 @@
     "TextUtf16Length": "@NAME@() {\n    local LC_ALL=C.UTF-8 i code units=0\n    for (( i = 0; i < ${#1}; ++i )); do\n        builtin printf -v code '%d' \"'${1:i:1}\"\n        (( units += 1 + (code > 65535) ))\n    done\n    builtin printf '%s' \"$units\"\n}",
     "TextCharacters": "@NAME@() {\n    local LC_ALL=C.UTF-8 i\n    REPLY_BYTES=()\n    for ((i=0; i<${#1}; i++)); do\n        REPLY_BYTES+=(\"${1:i:1}\")\n    done\n}",
     "IntegerAbs": "@NAME@() {\n    printf '%s' \"${1#-}\"\n}",
+    "RealScalar": "@NAME@() {\n    REPLY=$(LC_ALL=C awk -v op=\"$1\" -v lhs=\"$2\" -v rhs=\"${3-}\" 'BEGIN {\n        lhs += 0\n        rhs += 0\n        if (op == 1) value = lhs % rhs\n        else if (op == 2) value = lhs ^ rhs\n        else if (op == 3) value = -lhs\n        else if (op == 4) value = (lhs == rhs)\n        else if (op == 5) value = (lhs != rhs)\n        else if (op == 6) value = (lhs < rhs)\n        else if (op == 7) value = (lhs <= rhs)\n        else if (op == 8) value = (lhs > rhs)\n        else if (op == 9) value = (lhs >= rhs)\n        else exit 1\n        printf \"%.17g\", value\n    }')\n}",
     "RealArithmetic": "@NAME@() {\n    REPLY=$(LC_ALL=C awk -v op=\"$1\" -v lhs=\"$2\" -v rhs=\"$3\" 'BEGIN {\n        if (op == 1) value = lhs + rhs\n        else if (op == 2) value = lhs - rhs\n        else if (op == 3) value = lhs * rhs\n        else if (op == 4) value = lhs / rhs\n        else exit 1\n        printf \"%.17g\", value\n    }')\n}",
     "RealAbs": "@NAME@() {\n    printf '%s' \"${1#-}\"\n}"
   },

@@ -199,13 +199,49 @@ export function normalizeReduction(program, target) {
   return plan ? liftReduction(plan) : program;
 }
 
-// Bash itself only does integer arithmetic. Pure numeric expressions can
-// use explicit awk calls, but control tests still use the shell's integers.
-export const bashOperators = ['add', 'subtract', 'multiply', 'realDivide'];
+// Keep the original four-operation helper readable alongside the extended
+// scalar helper. Codes are one-based and local to each awk definition.
+export const bashOperators = {
+  RealArithmetic: ['add', 'subtract', 'multiply', 'realDivide'],
+  RealScalar: [
+    'remainder',
+    'power',
+    'negate',
+    'equal',
+    'notEqual',
+    'less',
+    'lessOrEqual',
+    'greater',
+    'greaterOrEqual',
+  ],
+};
+
 export function bashRealHelper(item) {
-  return item.kind === 'Binary' && item.type === 'real'
-    ? bashOperators.indexOf(item.operator) + 1
-    : undefined;
+  if (
+    item.kind === 'Unary' &&
+    item.operator === 'negate' &&
+    item.type === 'real'
+  ) {
+    return 'RealScalar';
+  }
+  if (item.kind !== 'Binary') {
+    return undefined;
+  }
+  if (
+    item.type === 'real' &&
+    bashOperators.RealArithmetic.includes(item.operator)
+  ) {
+    return 'RealArithmetic';
+  }
+  const types = [item.left.type, item.right.type];
+  if (
+    types.includes('real') &&
+    types.every((type) => ['integer', 'real'].includes(type)) &&
+    bashOperators.RealScalar.includes(item.operator)
+  ) {
+    return 'RealScalar';
+  }
+  return undefined;
 }
 const arithmeticNodes = new Set([
   'Parameter',
@@ -284,13 +320,24 @@ function numericFunction(item) {
 }
 
 function numericBinary(item) {
-  if (item.type !== 'real') {
-    return item.left.type === 'integer' && item.right.type === 'integer';
+  if (!bashRealHelper(item)) {
+    return (
+      item.type !== 'real' &&
+      item.left.type === 'integer' &&
+      item.right.type === 'integer'
+    );
   }
   return (
-    !!bashRealHelper(item) &&
-    (item.operator !== 'realDivide' ||
-      (item.right.kind === 'Number' && item.right.value !== 0))
+    !['realDivide', 'remainder'].includes(item.operator) ||
+    (item.right.kind === 'Number' && item.right.value !== 0)
+  );
+}
+
+// An elif test has no preceding statement in which to lift a call.
+function numericCondition({ condition, otherwise }) {
+  return (
+    condition.type === 'boolean' &&
+    !(otherwise?.kind === 'If' && bashRealHelper(otherwise.condition))
   );
 }
 
@@ -301,7 +348,7 @@ function arithmeticNode(item) {
     case 'Interpolation':
       return item.parts.every((part) => ['Text', 'Name'].includes(part.kind));
     case 'If':
-      return item.condition.type === 'boolean';
+      return numericCondition(item);
     case 'Function':
       return numericFunction(item);
     case 'Index':
@@ -313,6 +360,8 @@ function arithmeticNode(item) {
       );
     case 'ArrayLiteral':
       return item.type !== arrayType || boundedVector(item);
+    case 'Unary':
+      return !!bashRealHelper(item);
     case 'Binary':
       return numericBinary(item);
     case 'Number':

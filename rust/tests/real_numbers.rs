@@ -1385,3 +1385,39 @@ fn allocates_real_matrix_results_in_the_consuming_c_caller() {
         }
     }
 }
+
+#[test]
+fn bash_real_operators_keep_their_operands_and_signed_results() {
+    for expression in [
+        "x % 2",
+        "x ** 2",
+        "-x",
+        "x === 2.5",
+        "x !== 2.5",
+        "x < 2",
+        "x <= 2",
+        "x > 2",
+        "x >= 2",
+        "2 < x",
+        "(x + 1) > (x - 1)",
+    ] {
+        let source = format!("const x = -7.5; console.log({expression});");
+        read_back(&source, "bash");
+    }
+    read_back(
+        "const x = -7.5; if (x < 2) { console.log(1); } else { console.log(0); }",
+        "bash",
+    );
+    for statement in [
+        "console.log(x % 0);",
+        "console.log(x % x);",
+        "if (x > 2) { console.log(1); } else if (x > 1) { console.log(2); }",
+    ] {
+        let source = format!("const x = 7.5; {statement}");
+        assert!(
+            Translator::new()
+                .translate(&source, "javascript", "bash", Mode::default())
+                .is_err()
+        );
+    }
+}

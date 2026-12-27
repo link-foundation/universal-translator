@@ -1841,7 +1841,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
             .collect::<Vec<_>>()
     };
     // A statement fragment: the same refusal as the whole program.
-    let real = "x = 3.75\nprint(x > 0.5)\n";
+    let real = "x = 3.75\nprint(7 / x)\n";
     let error = translator
         .translate_fragment(real, "python", "bash", Options::default())
         .expect_err("declined");
