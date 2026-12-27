@@ -1,6 +1,7 @@
 // Audit a candidate recipe writer before adding any digest to the manifest.
 import { readFileSync } from 'node:fs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
+import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import { typedSource } from '../../examples/rosetta/priority/typed-braces.mjs';
 import { typedFile } from '../../examples/rosetta/priority/typed-inputs.mjs';
 import {
@@ -14,12 +15,20 @@ const entries = (file) =>
     .trimEnd()
     .split('\n')
     .map((line) => JSON.parse(line));
-const pages = new Set(entries(typedFile).map(({ pageid }) => pageid));
 const engine = javascriptEngine();
 const language = process.argv[2];
+const recipes = entries(controlledFile);
+// Include excluded pages here so new capabilities surface during development.
+const independent = Object.hasOwn(readbackProfiles, language);
+const pages = new Set(
+  (independent ? recipes : entries(typedFile)).map(({ pageid }) => pageid)
+);
+const render = independent
+  ? readbackProfiles[language].render
+  : (rows) => typedSource(rows, language);
 const selected = process.argv.slice(3).map(Number);
 let passed = 0;
-for (const { pageid, rows } of entries(controlledFile)) {
+for (const { pageid, rows } of recipes) {
   if (!pages.has(pageid) || (selected.length && !selected.includes(pageid))) {
     continue;
   }
@@ -30,9 +39,12 @@ for (const { pageid, rows } of entries(controlledFile)) {
     )
   );
   try {
-    const source = typedSource(rows, language);
+    const source = render(rows);
     const js = checkedTranslation(engine, source, language, 'javascript');
     assertBehavior(observeProgram, js, 'javascript', runs);
+    if (process.env.ROSETTA_VERBOSE) {
+      console.log('ok', pageid);
+    }
     passed++;
   } catch (error) {
     process.exitCode = 1;

@@ -4,6 +4,7 @@ import { it } from 'test-anywhere';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import { priorityInputs } from '../../examples/rosetta/priority/supplemental.mjs';
 import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
+import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import {
   javascriptEngine,
   prepareReadbacks,
@@ -27,6 +28,21 @@ function checkInput(id, pageid) {
   const inputs = priorityInputs(recipe(pageid), pageid);
   assert.ok(Object.hasOwn(inputs, id));
   verifySource({ ...fixture, sources: inputs }, id, javascriptEngine());
+}
+
+for (const [profile, { render, excluded }] of Object.entries(
+  readbackProfiles
+)) {
+  it(`checks priority readbacks and explicit gaps for ${profile}`, () => {
+    for (const id of [117, 7117, 13091]) {
+      checkInput(profile, id);
+    }
+    for (const id of excluded) {
+      const rows = recipe(id);
+      assert.throws(() => render(rows), /Unsupported/u);
+      assert.equal(Object.hasOwn(priorityInputs(rows, id), profile), false);
+    }
+  });
 }
 
 it('checks recursive calls, Unicode operations and dense vectors in Bash', () => {

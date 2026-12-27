@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
+import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import { typedFile } from '../../examples/rosetta/priority/typed-inputs.mjs';
 import {
   assertBehavior,
@@ -18,30 +19,36 @@ const entries = (file) =>
     .trimEnd()
     .split('\n')
     .map((line) => JSON.parse(line));
-const pages = new Set(entries(typedFile).map(({ pageid }) => pageid));
+const candidates = entries(controlledFile);
 const engines = [javascriptEngine()];
 if (process.env.UT_RUST) {
   engines.push(rustEngine(process.env.UT_RUST));
 }
 const [profile, ...ids] = process.argv.slice(2);
-if (!Object.hasOwn(profiles, profile)) {
+const readbackOnly = Object.hasOwn(readbackProfiles, profile);
+if (readbackOnly === Object.hasOwn(profiles, profile)) {
   throw new Error('Expected a fixture profile');
 }
-const { render, reviewed } = profiles[profile];
-const selected = ids.length ? ids.map(Number) : reviewed;
+const { render, excluded, reviewed } = readbackOnly
+  ? readbackProfiles[profile]
+  : profiles[profile];
+const pages = new Set(
+  (readbackOnly ? candidates : entries(typedFile)).map(({ pageid }) => pageid)
+);
+const selected = ids.length
+  ? ids.map(Number)
+  : (reviewed ?? [...pages].filter((pageid) => !excluded.has(pageid)));
 if (
   !selected.length ||
   new Set(selected).size !== selected.length ||
-  selected.some((id) => !pages.has(id))
+  selected.some((id) => !pages.has(id) || excluded?.has(id))
 ) {
-  throw new Error('Expected distinct IDs from the typed manifest');
+  throw new Error('Expected distinct IDs covered by the fixture profile');
 }
 let passed = 0;
 const started = performance.now();
 console.log(`Checking ${selected.length} ${profile} inputs`);
-const recipes = entries(controlledFile).filter(({ pageid }) =>
-  selected.includes(pageid)
-);
+const recipes = candidates.filter(({ pageid }) => selected.includes(pageid));
 for (let index = 0; index < recipes.length; index += 16) {
   const chunk = recipes
     .slice(index, index + 16)
@@ -68,12 +75,17 @@ for (let index = 0; index < recipes.length; index += 16) {
         const js = checkedTranslation(engine, source, profile, 'javascript');
         assertBehavior(observe, js, 'javascript', runs);
       }
-      stage = 'native';
-      if (process.env.UT_MACHINE_HOST_DIR && ['jvm', 'cil'].includes(profile)) {
-        const { checkManaged } = await import('./managed-native.mjs');
-        checkManaged(source, profile, runs, process.env.UT_MACHINE_HOST_DIR);
-      } else {
-        assertBehavior(observeProgram, source, profile, runs);
+      if (!readbackOnly) {
+        stage = 'native';
+        if (
+          process.env.UT_MACHINE_HOST_DIR &&
+          ['jvm', 'cil'].includes(profile)
+        ) {
+          const { checkManaged } = await import('./managed-native.mjs');
+          checkManaged(source, profile, runs, process.env.UT_MACHINE_HOST_DIR);
+        } else {
+          assertBehavior(observeProgram, source, profile, runs);
+        }
       }
       console.log('ok', profile, pageid);
       passed++;

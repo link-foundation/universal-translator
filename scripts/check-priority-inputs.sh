@@ -46,6 +46,8 @@ echo "Native priority worker limit is $workers"
 # lets xargs schedule the remaining inputs and fails the combined step.
 node --input-type=module -e '
   import { profiles } from "./examples/rosetta/priority/verified-recipes.mjs";
+  import { readbackProfiles } from "./examples/rosetta/priority/readback-profiles.mjs";
   if (!Object.keys(profiles).length) throw new Error("No native profiles");
   for (const id of Object.keys(profiles)) console.log(id);
+  for (const id of Object.keys(readbackProfiles)) console.log(id);
 ' | xargs -n 1 -P "$workers" node experiments/issue-89/priority-inputs.mjs

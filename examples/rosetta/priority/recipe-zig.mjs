@@ -246,7 +246,7 @@ function closureHandles(rows) {
     if (
       kind === 'declare' &&
       a.value[0] === 'call' &&
-      handles.has(id(a.value[1].callee))
+      handles.has(a.value[1].callee[1])
     ) {
       handles.add(id(a.name));
     }
