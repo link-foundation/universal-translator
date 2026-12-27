@@ -368,6 +368,14 @@ The matching `ut_gml_write_byte` accepts an unsigned byte as a number.
 When a program mixes character and line reads, both helpers consume the
 same standard input buffer. Standalone line input needs no shared object.
 
+### Binary standard streams
+
+All machine targets share `read_byte()` and `write_byte(value)`. A read
+returns one unsigned octet or -1 at EOF. A write emits the low eight bits
+and returns zero on the machine stack. It has no result in Meta. Text and
+byte input advance the same cursor. The WebAssembly CLI writes raw bytes.
+The browser decodes adjacent byte writes as streaming UTF-8 for display.
+
 ### Line input
 
 `readLine()` reads one UTF-8 line from standard input. It removes the

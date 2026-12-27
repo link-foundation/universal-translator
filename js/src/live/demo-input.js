@@ -24,7 +24,12 @@ export function demoInputForTask(task) {
 export function demoImports(fixture, { text, intern, array, written }) {
   const files = new Map(Object.entries(fixture?.files ?? {}));
   const allowed = new Set(fixture?.written);
-  let input = fixture?.input;
+  const input =
+    typeof fixture?.input === 'string'
+      ? new globalThis.TextEncoder().encode(fixture.input)
+      : fixture?.input;
+  const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
+  let offset = 0;
   function read(path) {
     const name = text(path);
     if (!files.has(name)) {
@@ -46,18 +51,28 @@ export function demoImports(fixture, { text, intern, array, written }) {
         includeProgram ? ['program', ...fixture.args] : fixture.args
       );
     },
+    read_byte() {
+      requireInput();
+      return offset < input.length ? BigInt(input[offset++]) : -1n;
+    },
     read_line() {
       requireInput();
-      const end = input.indexOf('\n');
-      const line = end < 0 ? input : input.slice(0, end).replace(/\r$/u, '');
-      input = end < 0 ? '' : input.slice(end + 1);
-      return intern(line);
+      const start = offset;
+      const end = input.indexOf(10, start);
+      offset = end < 0 ? input.length : end + 1;
+      const stop = end < 0 ? offset : end - Number(input[end - 1] === 13);
+      return intern(decoder.decode(input.subarray(start, stop)));
     },
     read_character() {
       requireInput();
-      const scalar = input ? String.fromCodePoint(input.codePointAt(0)) : '';
-      input = input.slice(scalar.length);
-      return intern(scalar);
+      if (offset === input.length) {
+        return intern('');
+      }
+      const start = offset;
+      const lead = input[offset++];
+      const width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+      offset = Math.min(input.length, start + width);
+      return intern(decoder.decode(input.subarray(start, offset)));
     },
     read_file: (path) => intern(read(path)),
     read_file_lines(path) {

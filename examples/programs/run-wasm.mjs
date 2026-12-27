@@ -7,6 +7,7 @@
 
 import {
   wasmArray,
+  wasmOutput,
   wasmValueOperations,
   drawBelow,
 } from '../../js/src/formal/wasm-host.js';
@@ -17,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  readByte,
   readCharacter,
   readFile,
   readFileBytes,
@@ -106,6 +108,7 @@ function hostOperations(exports, write, args, decoder) {
     text_utf16_length: (value) => BigInt(text(value).length),
     ...wasmValueOperations(text, intern, array),
     ...(args && {
+      read_byte: () => BigInt(readByte()),
       read_character: () => intern(readCharacter()),
       read_line: () => intern(readLine()),
       read_file: (path) => intern(readFile(text(path))),
@@ -162,6 +165,7 @@ export async function runWasm(
   {
     args,
     sink,
+    binarySink,
     onStatus,
     errorSink = (text) => process.stderr.write(text),
     randomDraws,
@@ -169,11 +173,13 @@ export async function runWasm(
 ) {
   let output = '';
   const exports = {};
-  const write =
+  const { write, writeByte, flush } = wasmOutput(
     sink ??
-    ((text) => {
-      output += text;
-    });
+      ((text) => {
+        output += text;
+      }),
+    binarySink
+  );
   const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
   const readText = (address, length) =>
     decoder.decode(
@@ -182,6 +188,7 @@ export async function runWasm(
   const random = randomHost(randomDraws);
   const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
     env: {
+      write_byte: writeByte,
       print_integer: (value) => write(String(value)),
       print_real: (value) => write(Object.is(value, -0) ? '-0' : String(value)),
       print_text: (address, length) => write(readText(address, length)),
@@ -195,6 +202,7 @@ export async function runWasm(
   });
   exports.current = instance.exports;
   const result = exports.current.main();
+  flush();
   // Integer-valued entry points expose a C process status to the host.
   if (typeof result === 'bigint') {
     onStatus?.(Number(BigInt.asIntN(32, result)));
@@ -209,6 +217,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const options = {
     args,
     sink: (text) => process.stdout.write(text),
+    binarySink: (bytes) => process.stdout.write(bytes),
     onStatus(status) {
       process.exitCode = status;
     },

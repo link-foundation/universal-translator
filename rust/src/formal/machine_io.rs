@@ -42,6 +42,8 @@ pub enum HostIo {
     TcpSend,
     TcpReceive,
     TcpClose,
+    ReadByte,
+    WriteByte,
     ReadCharacter,
     ReadLine,
     ReadFile,
@@ -67,7 +69,7 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 24] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 26] = [
         ("thread_start", "ThreadStart", Self::ThreadStart),
         ("thread_join", "ThreadJoin", Self::ThreadJoin),
         ("tcp_listen", "TcpListen", Self::TcpListen),
@@ -77,6 +79,8 @@ impl HostIo {
         ("tcp_send", "TcpSend", Self::TcpSend),
         ("tcp_receive", "TcpReceive", Self::TcpReceive),
         ("tcp_close", "TcpClose", Self::TcpClose),
+        ("read_byte", "ReadByte", Self::ReadByte),
+        ("write_byte", "WriteByte", Self::WriteByte),
         ("read_character", "ReadCharacter", Self::ReadCharacter),
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
@@ -320,7 +324,7 @@ impl HostIo {
     pub fn parameters(self) -> usize {
         match self {
             Self::Collection { operation, .. } => OPERATIONS[operation].arity,
-            Self::ReadCharacter | Self::ReadLine => 0,
+            Self::ReadByte | Self::ReadCharacter | Self::ReadLine => 0,
             Self::TcpListen
             | Self::TcpConnect
             | Self::TcpSend
@@ -362,7 +366,9 @@ impl HostIo {
                     GrammarError::new("The machine random draw needs a positive literal bound")
                 });
         }
-        let text_operation = match self {
+        let scalar_operation = match self {
+            Self::ReadByte => Some("ReadByte"),
+            Self::WriteByte => Some("WriteByte"),
             Self::TextUtf16Length => Some("TextUtf16Length"),
             Self::TextUtf8Length => Some("TextUtf8Length"),
             Self::TextScalarLength => Some("TextLength"),
@@ -372,10 +378,10 @@ impl HostIo {
             Self::TextScalarCompare => Some("TextCompare"),
             _ => None,
         };
-        if let Some(kind) = text_operation {
+        if let Some(kind) = scalar_operation {
             return crate::meta::runtime_operations::operation(kind)
                 .and_then(|operation| operation.expression(args))
-                .ok_or_else(|| GrammarError::new("Invalid machine text operation arguments"));
+                .ok_or_else(|| GrammarError::new("Invalid machine scalar operation arguments"));
         }
         if self == Self::DecodeFloat64LE {
             return crate::meta::runtime_operations::operation("DecodeFloat64LE")

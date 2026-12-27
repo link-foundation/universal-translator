@@ -1186,7 +1186,7 @@ function readBody(reader, type, context) {
     code.push(...prefix, instruction);
     if (
       instruction[0] === 'host-io' &&
-      ['write_file', 'write_file_bytes'].includes(instruction[1])
+      ['write_byte', 'write_file', 'write_file_bytes'].includes(instruction[1])
     ) {
       // Emit the effect here. The native host returns the numeric constant zero.
       code.push(['pop']);

@@ -575,6 +575,8 @@ impl Operation {
             | HostIo::TcpLocalPort
             | HostIo::TcpAccept
             | HostIo::TcpClose
+            | HostIo::ReadByte
+            | HostIo::WriteByte
             | HostIo::AbsoluteInteger
             | HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
             HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
@@ -1205,9 +1207,9 @@ fn read_body(
             values.apply(&reader, &operation, nested)?;
         }
         let instruction = operation.instruction;
-        let writes_file = matches!(
+        let writes_output = matches!(
             &instruction,
-            Instruction::HostIo(HostIo::WriteFile | HostIo::WriteFileBytes)
+            Instruction::HostIo(HostIo::WriteByte | HostIo::WriteFile | HostIo::WriteFileBytes)
         );
         let materialize = operation.result.is_some()
             && (dispatch.is_none() || !Dispatch::is_deferred(&instruction))
@@ -1218,7 +1220,7 @@ fn read_body(
         code.push(instruction);
         // Materialize values when the machine evaluates them, before changes
         // to locals or other calls that could affect the lifted expression.
-        if writes_file {
+        if writes_output {
             // Emit the effect here. The native host returns the numeric constant zero.
             code.push(Instruction::Pop);
             if reader.offset < reader.end && reader.source[reader.offset] == 0x1a {

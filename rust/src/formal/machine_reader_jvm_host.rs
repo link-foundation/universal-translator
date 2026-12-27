@@ -13,6 +13,8 @@ impl MainBody<'_, '_, '_> {
             return Ok(false);
         }
         let (parameters, result, instruction): (&[Kind], _, _) = match (name, descriptor) {
+            ("read_byte", "()J") => (&[], Some(Long), Some(HostIo::ReadByte)),
+            ("write_byte", "(J)J") => (&[Long], Some(Long), Some(HostIo::WriteByte)),
             ("read_character", "()J") => (&[], Some(TextHandle), Some(HostIo::ReadCharacter)),
             ("read_line", "()J") => (&[], Some(TextHandle), Some(HostIo::ReadLine)),
             ("random_below", "(J)J") => (&[Long], Some(Long), Some(HostIo::RandomBelow)),
@@ -48,6 +50,11 @@ impl MainBody<'_, '_, '_> {
         }
         if let Some(kind) = result {
             let bounds = match name {
+                "read_byte" => Some(IntegerBounds {
+                    lower: -1,
+                    upper: 255,
+                }),
+                "write_byte" => Some(IntegerBounds { lower: 0, upper: 0 }),
                 "text_scalar_length" => Some(IntegerBounds {
                     lower: 0,
                     upper: i64::from(i32::MAX),

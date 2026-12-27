@@ -1,6 +1,7 @@
 /* global WebAssembly, TextDecoder, TextEncoder */
 import {
   wasmArray,
+  wasmOutput,
   wasmValueOperations,
   drawBelow,
 } from '../formal/wasm-host.js';
@@ -36,7 +37,8 @@ function wasmJobs(dispatch) {
 
 // Mirror the console and text subset of examples/programs/run-wasm.mjs.
 // Demo files and input are private to this run. The host remains inaccessible.
-async function runWasm(code, write, fixture, written) {
+async function runWasm(code, sink, fixture, written) {
+  const { write, writeByte, flush } = wasmOutput(sink);
   const { default: loadWabt } = await import('wabt');
   const wabt = await loadWabt();
   const module = wabt.parseWat('program.wat', code);
@@ -75,6 +77,7 @@ async function runWasm(code, write, fixture, written) {
   const array = (items) => wasmArray(instance.exports, items, intern);
   const { instance } = await WebAssembly.instantiate(bytes, {
     env: {
+      write_byte: writeByte,
       print_integer: (value) => write(String(value)),
       print_real: (value) => write(Object.is(value, -0) ? '-0' : String(value)),
       print_text: print,
@@ -94,6 +97,7 @@ async function runWasm(code, write, fixture, written) {
     },
   });
   instance.exports.main();
+  flush();
 }
 
 // SVG stays in image context. Never insert console output into the DOM.

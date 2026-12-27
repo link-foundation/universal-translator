@@ -199,6 +199,18 @@ int64_t ut_host_text_scalar_compare(value left, value right) {
     return (a->length > b->length) - (a->length < b->length);
 }
 
+int64_t ut_host_read_byte(void) {
+    if (fflush(stdout) == EOF) fail("flush standard output");
+    int byte = fgetc(stdin);
+    if (byte == EOF && ferror(stdin)) fail("read standard input");
+    return byte == EOF ? -1 : byte;
+}
+
+value ut_host_write_byte(value byte) {
+    if (fputc((unsigned char)byte, stdout) == EOF) fail("write standard output");
+    return 0;
+}
+
 value ut_host_read_character(void) {
     if (fflush(stdout) == EOF) fail("flush standard output");
     int lead = fgetc(stdin);

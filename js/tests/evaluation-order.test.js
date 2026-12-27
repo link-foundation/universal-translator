@@ -1,3 +1,4 @@
+import { execute } from '../src/live/execution-runtime.js';
 import { describe, it } from 'test-anywhere';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -175,6 +176,13 @@ describe('C standard byte streams', () => {
       'nim',
       'd',
       'crystal',
+      'nasm',
+      'gas',
+      'arm64',
+      'llvm',
+      'jvm',
+      'cil',
+      'wat',
       'english',
       'minimal-arabic',
       'chinese',
@@ -197,6 +205,23 @@ describe('C standard byte streams', () => {
         translation: changed,
       }).equivalent
     );
+  });
+
+  it('decodes adjacent bytes once in the isolated Wasm console', async () => {
+    const program = t.toMeta(stream, 'c');
+    for (const input of ['', '\uFEFFcafé\0猫🚃', Uint8Array.of(255, 65, 194)]) {
+      const result = await execute({
+        program,
+        language: 'c',
+        mode: 'wasm',
+        demoInput: { input },
+      });
+      assert.equal(result.error, undefined);
+      assert.equal(
+        result.output,
+        typeof input === 'string' ? input : '\uFFFDA\uFFFD'
+      );
+    }
   });
 
   it('uses verified helpers for independent byte operations in C-family targets', () => {

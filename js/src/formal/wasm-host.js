@@ -16,6 +16,42 @@ export function wasmArray(exports, items, encode) {
   return offset;
 }
 
+// Text-only consoles decode complete UTF-8 sequences across byte writes.
+// A binary sink can instead consume the exact octets, including invalid UTF-8.
+export function wasmOutput(sink, binarySink) {
+  const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
+  let pending = false;
+  function flush() {
+    if (pending) {
+      pending = false;
+      const tail = decoder.decode();
+      if (tail) {
+        sink(tail);
+      }
+    }
+  }
+  return {
+    flush,
+    write(text) {
+      flush();
+      sink(text);
+    },
+    writeByte(value) {
+      const bytes = Uint8Array.of(Number(value & 255n));
+      if (binarySink) {
+        binarySink(bytes);
+      } else {
+        pending = true;
+        const text = decoder.decode(bytes, { stream: true });
+        if (text) {
+          sink(text);
+        }
+      }
+      return 0n;
+    },
+  };
+}
+
 // Both execution hosts use opaque, interned i64 handles. Keep Unicode
 // scalar indexing and ordering independent of the host's UTF-16 encoding.
 export function wasmValueOperations(text, intern, array, limit) {

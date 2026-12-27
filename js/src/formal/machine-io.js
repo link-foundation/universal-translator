@@ -33,6 +33,8 @@ for (const [name, kind] of machineTextLengths) {
   operations.set(name, { kind, parameters: 1 });
 }
 const scalarOperations = new Map([
+  ['read_byte', 'ReadByte'],
+  ['write_byte', 'WriteByte'],
   ['text_scalar_characters', 'TextCharacters'],
   ['text_scalar_at', 'TextItem'],
   ['text_scalar_slice', 'TextSlice'],

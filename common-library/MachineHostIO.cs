@@ -11,7 +11,8 @@ public static class MachineHostIO
     private static readonly List<string> Texts = new();
     private static readonly Dictionary<string, long> Handles = new(StringComparer.Ordinal);
     private static readonly Encoding Utf8 = new UTF8Encoding(false);
-    private static readonly StreamReader Input = new(Console.OpenStandardInput(), Utf8, false);
+    private static readonly Stream Bytes = Console.OpenStandardInput();
+    private static readonly Stream Output = Console.OpenStandardOutput();
     private static string[] Arguments = Array.Empty<string>();
 
     public static void start(string[] args)
@@ -108,33 +109,46 @@ public static class MachineHostIO
         return b.MoveNext() ? -1 : 0;
     }
 
-    public static long read_character()
+    public static long read_byte()
     {
         Console.Out.Flush();
-        int next = Input.Read();
-        if (next == -1) return text_value("");
-        char lead = (char)next;
-        if (!char.IsHighSurrogate(lead)) return text_value(lead.ToString());
-        int low = Input.Read();
-        if (low == -1 || !char.IsLowSurrogate((char)low))
-            throw new InvalidDataException("Truncated surrogate pair");
-        return text_value(new string(new[] { lead, (char)low }));
+        return Bytes.ReadByte();
+    }
+
+    public static long write_byte(long value)
+    {
+        Console.Out.Flush();
+        Output.WriteByte((byte)(value & 255));
+        return 0;
+    }
+
+    // Keep one input cursor for scalar, line and binary reads.
+    public static long read_character()
+    {
+        int lead = (int)read_byte();
+        if (lead == -1) return text_value("");
+        int width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+        byte[] bytes = new byte[width];
+        bytes[0] = (byte)lead;
+        for (int i = 1; i < width; i++)
+        {
+            int next = Bytes.ReadByte();
+            if (next == -1) throw new InvalidDataException("Truncated UTF-8 character");
+            bytes[i] = (byte)next;
+        }
+        return text_value(Utf8.GetString(bytes));
     }
 
     public static long read_line()
     {
         Console.Out.Flush();
-        StringBuilder line = new();
-        for (int next; (next = Input.Read()) != -1;)
-        {
-            if (next == '\n')
-            {
-                if (line.Length > 0 && line[^1] == '\r') line.Length--;
-                break;
-            }
-            line.Append((char)next);
-        }
-        return text_value(line.ToString());
+        using MemoryStream line = new();
+        int next;
+        while ((next = Bytes.ReadByte()) != -1 && next != '\n') line.WriteByte((byte)next);
+        byte[] bytes = line.GetBuffer();
+        int length = checked((int)line.Length);
+        if (next == '\n' && length > 0 && bytes[length - 1] == '\r') length--;
+        return text_value(Utf8.GetString(bytes, 0, length));
     }
 
     public static long read_file(long path) => text_value(Utf8.GetString(File.ReadAllBytes(Text(path))));

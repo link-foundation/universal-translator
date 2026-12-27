@@ -94,19 +94,26 @@ export const queueSize = stackSize;
 function inputReader(fd) {
   let pending = Buffer.alloc(0);
   const buffer = Buffer.alloc(4096);
+  function byte() {
+    if (pending.length) {
+      const value = pending[0];
+      pending = pending.subarray(1);
+      return value;
+    }
+    return readSync(fd, buffer, 0, 1, null) ? buffer[0] : -1;
+  }
   function character() {
     const bytes = Buffer.alloc(4);
     let width = 1;
     for (let i = 0; i < width; i++) {
-      if (pending.length) {
-        bytes[i] = pending[0];
-        pending = pending.subarray(1);
-      } else if (!readSync(fd, bytes, i, 1, null)) {
+      const next = byte();
+      if (next < 0) {
         if (!i) {
           return '';
         }
         throw new Error('Truncated UTF-8 character');
       }
+      bytes[i] = next;
       if (!i) {
         width =
           bytes[0] < 128 ? 1 : bytes[0] < 224 ? 2 : bytes[0] < 240 ? 3 : 4;
@@ -137,10 +144,14 @@ function inputReader(fd) {
       pending = Buffer.from(buffer.subarray(0, size));
     }
   }
-  return { character, line };
+  return { byte, character, line };
 }
 
 const stdin = inputReader(0);
+
+export function readByte() {
+  return stdin.byte();
+}
 
 export function readCharacter() {
   return stdin.character();

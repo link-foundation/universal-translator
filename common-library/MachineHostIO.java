@@ -1,6 +1,5 @@
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,8 +15,6 @@ import java.util.function.IntUnaryOperator;
 public final class MachineHostIO {
     private static final ArrayList<String> texts = new ArrayList<>();
     private static final Map<String, Long> handles = new HashMap<>();
-    private static final BufferedReader input = new BufferedReader(
-        new InputStreamReader(System.in, StandardCharsets.UTF_8));
     private static String[] arguments = new String[0];
     private static IntUnaryOperator randomSource = limit ->
         ThreadLocalRandom.current().nextInt(limit);
@@ -120,33 +117,41 @@ public final class MachineHostIO {
         System.out.print(text(value));
     }
 
-    public static long read_character() throws IOException {
+    public static long read_byte() throws IOException {
         System.out.flush();
-        int next = input.read();
-        if (next == -1) return text_value("");
-        char lead = (char) next;
-        if (!Character.isHighSurrogate(lead)) return text_value(String.valueOf(lead));
-        int low = input.read();
-        if (low == -1 || !Character.isLowSurrogate((char) low)) {
-            throw new IOException("Truncated surrogate pair");
+        return System.in.read();
+    }
+
+    public static long write_byte(long value) {
+        System.out.write((int)value & 255);
+        return 0;
+    }
+
+    // Decode only the requested scalar or line. A buffered character
+    // reader could otherwise consume bytes needed by a later read_byte.
+    public static long read_character() throws IOException {
+        int lead = (int)read_byte();
+        if (lead == -1) return text_value("");
+        int width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+        byte[] bytes = new byte[width];
+        bytes[0] = (byte)lead;
+        for (int i = 1; i < width; i++) {
+            int next = System.in.read();
+            if (next == -1) throw new IOException("Truncated UTF-8 character");
+            bytes[i] = (byte)next;
         }
-        return text_value(new String(new char[] {lead, (char) low}));
+        return text_value(new String(bytes, StandardCharsets.UTF_8));
     }
 
     public static long read_line() throws IOException {
         System.out.flush();
-        StringBuilder line = new StringBuilder();
-        for (int next; (next = input.read()) != -1;) {
-            if (next == '\n') {
-                int length = line.length();
-                if (length > 0 && line.charAt(length - 1) == '\r') {
-                    line.setLength(length - 1);
-                }
-                break;
-            }
-            line.append((char) next);
-        }
-        return text_value(line.toString());
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        int next;
+        while ((next = System.in.read()) != -1 && next != '\n') line.write(next);
+        byte[] bytes = line.toByteArray();
+        int length = bytes.length;
+        if (next == '\n' && length > 0 && bytes[length - 1] == '\r') length--;
+        return text_value(new String(bytes, 0, length, StandardCharsets.UTF_8));
     }
 
     public static long read_file(long path) throws IOException {
