@@ -1,6 +1,7 @@
 // Translate the TypeScript validator and execute its JavaScript readback.
 // The separate Elixir probe executes the actual native sigil.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import {
   createTranslator,
@@ -31,6 +32,34 @@ const source = `function valid(value: string): boolean {
 }`;
 const inputs = ['abc_X-7', '', 'abc!', 'abc\n', 'é'];
 const expected = [true, false, false, false, false];
+
+// The SQL profile emits a parameterized query for each form. Run the query
+// itself, including embedded newlines, independently of the SQL reader.
+function checkSQLite(validator, standalone) {
+  const output = execFileSync(
+    'python3',
+    [
+      '-c',
+      `import json, sqlite3, sys
+queries, inputs = json.load(sys.stdin)
+db = sqlite3.connect(':memory:')
+print(json.dumps([[bool(db.execute(query, {key: value}).fetchone()[0])
+                   for value in inputs] for query, key in queries]))`,
+    ],
+    {
+      encoding: 'utf8',
+      input: JSON.stringify([
+        [
+          [validator, 'value'],
+          [standalone, 'subject'],
+        ],
+        inputs,
+      ]),
+    }
+  );
+  assert.deepEqual(JSON.parse(output), [expected, expected]);
+}
+
 const selected = process.argv.length > 2 ? process.argv.slice(2) : profiles;
 let passed = 0;
 for (const id of selected) {
@@ -47,6 +76,10 @@ for (const id of selected) {
     );
     stage = 'emit standalone literal';
     const standalone = translate(declaration, 'typescript', id);
+    if (id.split('@')[0] === 'sql') {
+      stage = 'execute SQLite predicates';
+      checkSQLite(target, standalone);
+    }
     stage = 'read standalone literal';
     const readback = translate(standalone, id, 'javascript');
     stage = 'execute standalone literal';
