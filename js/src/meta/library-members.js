@@ -1,8 +1,9 @@
 import { splitVersion } from './language-id.js';
-import { declaredNames, neutralName } from './names.js';
 import { librarySpellings } from './ontology.js';
 import { runtimeOperation } from './runtime-operations.js';
-import { name, node, text, walk } from './tree.js';
+import { name, node, text } from './tree.js';
+
+export { librarySource } from './names.js';
 
 const absMember = 'library-absolute-value';
 const scalarLength = 'library-scalar-length';
@@ -90,56 +91,6 @@ const textLengthOperation = (kind, text, spelling) =>
   withSpelling(runtimeOperation(kind, [{ ...text, type: 'text' }]), spelling);
 const utf8Encoding = (encoding) =>
   encoding?.kind === 'Text' && /^utf-?8$/iu.test(encoding.value);
-
-function ecmaSourceBindings(program, language) {
-  if (
-    !language ||
-    !['javascript', 'typescript'].includes(splitVersion(language).id)
-  ) {
-    return new Set();
-  }
-  const bindings = declaredNames(program);
-  for (const line of program.imports ?? []) {
-    const clause = /^import (.+?) from ['"]/u.exec(line)?.[1];
-    for (const part of clause?.split(/[{},]/u) ?? []) {
-      const local = part
-        .trim()
-        .split(/\s+as\s+/u)
-        .at(-1);
-      if (local) {
-        bindings.add(neutralName(local));
-      }
-    }
-  }
-  return bindings;
-}
-
-function luaSourceBindings(program, language) {
-  if (!language || splitVersion(language).id !== 'lua') {
-    return new Set();
-  }
-  const bindings = declaredNames(program);
-  walk(program, (current) => {
-    if (
-      current.kind === 'PropertyAssignment' &&
-      current.object.kind === 'Name'
-    ) {
-      bindings.add(current.object.name);
-    }
-    if (current.kind === 'IndexAssignment') {
-      bindings.add(current.name);
-    }
-  });
-  return bindings;
-}
-
-export function librarySource(program, language) {
-  return {
-    ecmaBindings: ecmaSourceBindings(program, language),
-    luaBindings: luaSourceBindings(program, language),
-    imports: new Set(program.imports ?? []),
-  };
-}
 
 const surrogatePairs = String.raw`[\uD800-\uDBFF][\uDC00-\uDFFF]`;
 const utf8ReplacementWidths = [

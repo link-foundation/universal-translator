@@ -6,7 +6,6 @@ import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
 // literal text, "$name" or $((arithmetic)).
 
 import { block, node, number, text, rewrite, walk } from '../../meta/tree.js';
-import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
 import { bashLibrary } from '../io.js';
@@ -17,6 +16,7 @@ import {
   commandWord,
   numericArray,
   readOutput,
+  readCommandSubstitution,
   variableWord,
 } from './bash-output.js';
 import { keywordParser } from './shared.js';
@@ -67,10 +67,6 @@ const valueFields = [
   'start',
   'end',
 ];
-const lengthForLocale = new Map([
-  ['C', 'TextUtf8Length'],
-  ['C.UTF-8', 'TextLength'],
-]);
 const shellUpdates = new Set([
   'Declaration',
   'Assignment',
@@ -118,58 +114,6 @@ function hasLazyDraw(term, isDraw) {
     found ||= isDraw(operand);
   });
   return found;
-}
-
-// The locale change and output are contained in the command substitution.
-function readScopedLength(parser) {
-  const locale = parser.peek(2);
-  const format = parser.peek(6);
-  const expansion = parser.peek(7);
-  const measure = locale.type === 'text' && lengthForLocale.get(locale.value);
-  if (
-    !measure ||
-    !parser.is('LC_ALL') ||
-    !parser.is('=', 1) ||
-    !parser.is(';', 3) ||
-    !parser.is('builtin', 4) ||
-    !parser.is('printf', 5) ||
-    format.type !== 'text' ||
-    format.value !== '%s' ||
-    expansion.quote !== '"' ||
-    !parser.is(')', 8)
-  ) {
-    return undefined;
-  }
-  const match = /^\$\{#([A-Za-z_][A-Za-z0-9_]*)\}$/u.exec(expansion.value);
-  if (!match || !parser.scalarParameters?.has(match[1])) {
-    return undefined;
-  }
-  parser.position += 9;
-  return runtimeOperation(measure, [node('Name', { name: match[1] })]);
-}
-
-function readCommandSubstitution(parser) {
-  const measure = readScopedLength(parser);
-  if (measure) {
-    return measure;
-  }
-  const call = parser.command();
-  let output;
-  if (parser.accept(';')) {
-    parser.expect('echo');
-    output = parser.word();
-  }
-  if (
-    parser.randomDrawBindings?.has(call.callee) &&
-    (output?.kind !== 'Name' || output.name !== reply)
-  ) {
-    throw new SyntaxError(
-      'Bash bounded draws must return REPLY from command substitution',
-      parser.peek().line
-    );
-  }
-  parser.expect(')');
-  return call;
 }
 
 function validateLengthBindings(body, line) {
@@ -404,7 +348,7 @@ const words = (Base) =>
         return value;
       }
       if (this.accept('(')) {
-        return readCommandSubstitution(this);
+        return readCommandSubstitution(this, reply);
       }
       if (this.accept('{')) {
         return bracedValue(this);

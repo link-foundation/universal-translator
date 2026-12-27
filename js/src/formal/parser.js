@@ -13,12 +13,11 @@ import {
   resultValue,
   resultType,
 } from './function-results.js';
-import { checkRestBody, restArguments, restParameter } from './variadic.js';
+import { checkRestBody, restParameter } from './variadic.js';
 import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
-import { inheritOrigin } from '../translation/source-origins.js';
 import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
 import {
@@ -57,7 +56,6 @@ import { prefixType, sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
   cppListInitializer,
-  cppStringPointerArgument,
   cppStringInitializer,
   cppTemplateArguments,
   declarationTypeFields,
@@ -80,6 +78,8 @@ import {
   arrowLanguages,
   modifiers,
   FunctionParser,
+  calleeName,
+  postfixCall,
 } from './function-parser.js';
 
 // Recursive-descent parser driven by the language descriptions in
@@ -1310,37 +1310,6 @@ class BaseParser extends FunctionParser {
   textLiteral(token) {
     return parseTextLiteral(token, this);
   }
-}
-
-// Constructing the node outside the parser leaves the entire postfix
-// expression, including its callee, as the observed concrete production.
-function postfixCall(parser, expression, typeArguments) {
-  const pointerArgument = typeArguments
-    ? undefined
-    : cppStringPointerArgument(parser, expression);
-  const values = restArguments(parser, expression) ?? parser.callArguments();
-  if (pointerArgument?.kind === 'Text') {
-    return pointerArgument;
-  }
-  if (pointerArgument) {
-    values[0] = inheritOrigin(pointerArgument, values[0]);
-  }
-  const member = expression.kind === 'Method';
-  if (!member && expression.kind !== 'Name') {
-    return node('Invoke', { target: expression, arguments: values });
-  }
-  return node(typeArguments ? 'CppTemplateCall' : 'Call', {
-    callee: member ? `.${expression.name}` : calleeName(expression),
-    arguments: member ? [expression.receiver, ...values] : values,
-    ...(typeArguments ? { typeArguments } : {}),
-  });
-}
-
-function calleeName(expression) {
-  if (expression.kind !== 'Name') {
-    throw new SyntaxError('Only named functions can be called', 0);
-  }
-  return expression.name;
 }
 
 // Language dialects inherit the shared statement and expression rules.

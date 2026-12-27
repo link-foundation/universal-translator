@@ -115,6 +115,8 @@ import {
 import {
   precedence,
   binaryPrecedence,
+  joinJavaText,
+  embeddings,
   operatorSpelling,
   comparisonParent,
   symbols,
@@ -1237,34 +1239,6 @@ class BaseEmitter {
       : lines;
   }
 }
-
-function joinJavaText(emitter, parts) {
-  const values = parts.map((part) =>
-    part.kind === 'Text'
-      ? emitter.quote(part.value)
-      : emitter.expression(part, 6)
-  );
-  if (parts[0]?.kind !== 'Text') {
-    values.unshift('""');
-  }
-  return values.join(' + ');
-}
-
-// Languages that embed expressions in a double-quoted literal between two
-// delimiters, with the prefix that marks such a literal.
-const dollarBraces = { open: '${', close: '}' };
-const embeddings = {
-  python: { prefix: 'f', open: '{', close: '}', format: 'braces' },
-  csharp: { prefix: '$', open: '{', close: '}', format: 'braces' },
-  ruby: { open: '#{', close: '}' },
-  kotlin: dollarBraces,
-  dart: dollarBraces,
-  groovy: dollarBraces,
-  scala: { ...dollarBraces, prefix: 's', format: 'dollar' },
-  julia: { open: '$(', close: ')' },
-  swift: { open: '\\(', close: ')' },
-  nim: { prefix: 'fmt', open: '{', close: '}', format: 'braces' },
-};
 
 const isLiteralRange = (start, end) =>
   start.kind === 'Number' &&

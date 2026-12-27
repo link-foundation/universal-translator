@@ -1,12 +1,6 @@
 // Java class files, JVMS §4, with a subset of §6 instructions.
 import { readTypedClass, typedPrefix } from './machine-reader-jvm-typed.js';
-import {
-  i32AddProcedure,
-  i32SubtractProcedure,
-  program,
-  signedRemainderProcedure,
-} from './machine-reader-shared.js';
-import { i32MultiplyProcedure, i32Procedure } from './machine-reader-i32.js';
+import { program } from './machine-reader-shared.js';
 import {
   jvmArrayIndexProcedure,
   jvmArrayLengthProcedure,
@@ -29,6 +23,15 @@ import {
   requireEmptyJvmStack,
 } from './machine-reader-jvm-flow.js';
 import {
+  addHelper,
+  subtractHelper,
+  multiplyHelper,
+  divideHelper,
+  remainderHelper,
+  binaryOperations,
+  doubleOperators,
+  wrappingI32Opcodes,
+  jvmArithmeticProcedures,
   pushJvmLongBounds,
   readJvmIntegerConversion,
   readJvmLongAddition,
@@ -88,12 +91,6 @@ const machineType = (type) =>
     : type === 'text' || type === 'text-handle'
       ? 'text'
       : undefined;
-const addHelper = 'jvm_i32_add';
-const subtractHelper = 'jvm_i32_subtract';
-const multiplyHelper = 'jvm_i32_multiply';
-const divideHelper = 'jvm_i32_divide';
-const remainderHelper = 'jvm_i32_remainder';
-
 function staticSignature(descriptor) {
   const [signature, parameters, result] =
     /^\(((?:\[[IZD]|[IJD]|Ljava\/lang\/String;)*)\)([IJD]|Ljava\/lang\/String;|V)$/u.exec(
@@ -126,53 +123,6 @@ function methodLocals(method) {
             ? `class:${type}`
             : verificationKind({ type })
         );
-}
-
-const binaryOperations = new Map([
-  [0x60, ['add', (a, b) => a + b]],
-  [0x64, ['subtract', (a, b) => a - b]],
-  [0x68, ['multiply', (a, b) => a * b]],
-  [0x6c, ['divide', (a, b) => a / b]],
-  [0x70, ['remainder', (a, b) => a % b]],
-]);
-const wrappingI32Opcodes = new Set([0x60, 0x64, 0x68]);
-const doubleOperators = new Map([
-  [0x63, 'add'],
-  [0x67, 'subtract'],
-  [0x6b, 'multiply'],
-]);
-
-function jvmIntegerDivision() {
-  return i32Procedure(
-    divideHelper,
-    ['dividend', 'divisor'],
-    [
-      ['load', 1],
-      ['push', 0],
-      ['compare-jump', 'notEqual', 'nonzero'],
-      ['trap'],
-      ['jump', 'checked'],
-      ['label', 'nonzero'],
-      ['label', 'checked'],
-      // The JVM wraps this quotient to the signed minimum.
-      ['load', 1],
-      ['push', -1],
-      ['compare-jump', 'notEqual', 'ordinary'],
-      ['push', 0],
-      ['load', 0],
-      ['call', subtractHelper, 2],
-      ['return'],
-      ['jump', 'finished'],
-      ['label', 'ordinary'],
-      ['label', 'finished'],
-      ['load', 0],
-      ['load', 1],
-      ['arithmetic', 'divide'],
-      ['push', 0],
-      ['arithmetic', 'add'],
-      ['return'],
-    ]
-  );
 }
 
 const integerBranches = [
@@ -869,22 +819,7 @@ class MethodBody extends JvmArrayOperations {
         ...this.code,
       ],
     };
-    const procedures = [procedure];
-    if (this.usesI32Add) {
-      procedures.push(i32AddProcedure(addHelper));
-    }
-    if (this.usesI32Subtract) {
-      procedures.push(i32SubtractProcedure(subtractHelper, addHelper));
-    }
-    if (this.usesI32Multiply) {
-      procedures.push(i32MultiplyProcedure(multiplyHelper, addHelper));
-    }
-    if (this.usesI32Divide) {
-      procedures.push(jvmIntegerDivision());
-    }
-    if (this.usesI32Remainder) {
-      procedures.push(signedRemainderProcedure(remainderHelper));
-    }
+    const procedures = [procedure, ...jvmArithmeticProcedures(this)];
     if (this.usesArrayLength) {
       procedures.push(jvmArrayLengthProcedure());
     }
