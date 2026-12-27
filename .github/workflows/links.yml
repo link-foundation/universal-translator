@@ -139,6 +139,7 @@ jobs:
         env:
           LYCHEE_OUTPUT: lychee/out.md
           RECOVERED_OUTPUT: lychee/recovered.txt
+          CHALLENGED_OUTPUT: lychee/challenged.txt
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check broken links against Web Archive
@@ -153,6 +154,7 @@ jobs:
         env:
           LYCHEE_OUTPUT: lychee/out.md
           RECOVERED_URLS: lychee/recovered.txt
+          CHALLENGED_URLS: lychee/challenged.txt
 
       - name: Fail if broken links were found
         if: >-
@@ -161,6 +163,10 @@ jobs:
           steps.recheck.outputs.all_recovered != 'true' &&
           (github.event_name != 'pull_request' || steps.recheck.outputs.challenge_only != 'true')
         run: |
+          if [[ "${{ steps.recheck.outputs.challenge_only }}" == "true" ]]; then
+            echo "::error::Live verification is incomplete. Ask a Rosetta Code administrator to allow read-only MediaWiki requests from GitHub Actions and rerun this check."
+            exit 1
+          fi
           echo "::error::Broken live links were detected."
           echo ""
           echo "What happened:"

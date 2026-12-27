@@ -37,9 +37,8 @@ operations. This distinction matters here when a valid source tree still
 contains an unsupported target operation. Both are design references. Neither
 is a runtime dependency.
 
-[Simon Williams, The associative model of data](https://doi.org/10.1057/palgrave.jdm.3240049)
-is the July 2001 publication identified through
-[Crossref](https://api.crossref.org/works/10.1057/palgrave.jdm.3240049).
+Crossref identifies [Simon Williams, The associative model of data](https://api.crossref.org/works/10.1057/palgrave.jdm.3240049)
+as a July 2001 publication.
 I could verify the bibliographic entry only. I use “omni-competent” in the
 sense proposed in the PR discussion. The
 [Links project’s association model](https://github.com/link-foundation/meta-theory/blob/main/drafts/0.0.3/article/09-conclusion.md)

@@ -118,6 +118,42 @@ describe('extractBrokenLinks', () => {
 
 describe('check-web-archive.mjs end to end', () => {
   itUnless(sandboxed)(
+    'leaves challenges unverified without recommending replacement',
+    () => {
+      const workDir = mkdtempSync(join(tmpdir(), 'web-archive-'));
+      const reportPath = join(workDir, 'out.md');
+      const challengedPath = join(workDir, 'challenged.txt');
+      const url = 'https://rosettacode.org/wiki/Special:PermanentLink/420285';
+      try {
+        writeFileSync(reportPath, `## Errors per input\n- [403] <${url}>\n`);
+        writeFileSync(challengedPath, url);
+        const result = spawnSync(
+          process.execPath,
+          [join(here, '../../scripts/check-web-archive.mjs')],
+          {
+            encoding: 'utf-8',
+            env: {
+              ...process.env,
+              LYCHEE_OUTPUT: reportPath,
+              CHALLENGED_URLS: challengedPath,
+              GITHUB_OUTPUT: '',
+            },
+          }
+        );
+        assert.equal(result.status, 1, result.stdout + result.stderr);
+        assert.match(
+          result.stdout,
+          /verification remains blocked for 1 pinned/
+        );
+        assert.match(result.stdout, /all_archived=false/);
+        assert.doesNotMatch(result.stdout, /Checking:|Fix or remove/);
+      } finally {
+        rmSync(workDir, { recursive: true, force: true });
+      }
+    }
+  );
+
+  itUnless(sandboxed)(
     'fails when the only lychee errors have no http URL to archive',
     async () => {
       const scriptPath = join(

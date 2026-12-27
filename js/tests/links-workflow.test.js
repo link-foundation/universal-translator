@@ -42,6 +42,7 @@ describe('broken link workflow', () => {
     expect(recheckStep).toContain('if: steps.lychee.outputs.exit_code != 0');
     expect(recheckStep).toContain('LYCHEE_OUTPUT: lychee/out.md');
     expect(recheckStep).toContain('RECOVERED_OUTPUT: lychee/recovered.txt');
+    expect(recheckStep).toContain('CHALLENGED_OUTPUT: lychee/challenged.txt');
     expect(recheckStep).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
   });
 
@@ -69,6 +70,7 @@ describe('broken link workflow', () => {
     );
 
     expect(webarchiveStep).toContain('RECOVERED_URLS: lychee/recovered.txt');
+    expect(webarchiveStep).toContain('CHALLENGED_URLS: lychee/challenged.txt');
   });
 
   // The checker, the archive fallback, and the re-check run from files the

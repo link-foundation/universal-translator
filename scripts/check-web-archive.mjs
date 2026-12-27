@@ -18,6 +18,8 @@
  *     (scripts/recheck-broken-links.mjs) found healthy after lychee got no
  *     answer (default: lychee/recovered.txt). Listed URLs are skipped; a
  *     missing file skips nothing.
+ *   - CHALLENGED_URLS: Pinned URLs whose verification is still blocked
+ *     (default: lychee/challenged.txt). These have no archive verdict.
  *
  * GitHub Actions outputs:
  *   - all_archived: 'true' if all broken links have a web archive version
@@ -301,6 +303,39 @@ function reportUnarchivedUrls(withoutArchive) {
   }
 }
 
+function classifyRecheckedLinks(extractedUrls) {
+  const recoveredFile = process.env.RECOVERED_URLS || 'lychee/recovered.txt';
+  const recoveredText = existsSync(recoveredFile)
+    ? readFileSync(recoveredFile, 'utf-8')
+    : '';
+  const { remaining, recovered: recheckedHealthy } = splitRecoveredUrls(
+    extractedUrls,
+    recoveredText
+  );
+
+  const challengedFile = process.env.CHALLENGED_URLS || 'lychee/challenged.txt';
+  const challengedText = existsSync(challengedFile)
+    ? readFileSync(challengedFile, 'utf-8')
+    : '';
+  const { remaining: brokenUrls, recovered: challenged } = splitRecoveredUrls(
+    remaining,
+    challengedText
+  );
+  if (challenged.length) {
+    console.log(
+      `Live verification remains blocked for ${challenged.length} pinned URL(s). Skipping archive suggestions for those URLs.`
+    );
+  }
+
+  for (const url of recheckedHealthy) {
+    console.log(
+      `✓ ${url} never answered lychee but answers the re-check -- not broken`
+    );
+  }
+
+  return { brokenUrls, challenged };
+}
+
 /**
  * Main function
  */
@@ -320,24 +355,12 @@ async function main() {
   const { urls: extractedUrls, others: unarchivableLinks } =
     extractBrokenLinks(content);
 
-  const recoveredFile = process.env.RECOVERED_URLS || 'lychee/recovered.txt';
-  const recoveredText = existsSync(recoveredFile)
-    ? readFileSync(recoveredFile, 'utf-8')
-    : '';
-  const { remaining: brokenUrls, recovered: recheckedHealthy } =
-    splitRecoveredUrls(extractedUrls, recoveredText);
-
-  for (const url of recheckedHealthy) {
-    console.log(
-      `✓ ${url} never answered lychee but answers the re-check -- not broken`
-    );
-  }
-
+  const { brokenUrls, challenged } = classifyRecheckedLinks(extractedUrls);
   reportUnarchivableLinks(unarchivableLinks);
 
   if (brokenUrls.length === 0) {
-    console.log('No broken URLs found in lychee output.');
-    const clean = unarchivableLinks.length === 0;
+    console.log('No URLs remain for archive lookup.');
+    const clean = unarchivableLinks.length === 0 && challenged.length === 0;
     setOutput('all_archived', clean ? 'true' : 'false');
     process.exit(clean ? 0 : 1);
   }
@@ -371,17 +394,18 @@ async function main() {
   reportArchivedLinks(withArchive);
   reportUnarchivedUrls(withoutArchive);
 
-  const allArchived =
-    withoutArchive.length === 0 && unarchivableLinks.length === 0;
-  setOutput('all_archived', allArchived ? 'true' : 'false');
+  const missing = withoutArchive.length + unarchivableLinks.length;
+  setOutput('all_archived', missing || challenged.length ? 'false' : 'true');
 
-  if (!allArchived) {
+  if (missing) {
     console.log(
       '\nAction required: Fix or remove the broken links listed above.'
     );
     console.log(
       'For links with Web Archive versions, you can replace them with the suggested archive.org URLs.'
     );
+    process.exit(1);
+  } else if (challenged.length) {
     process.exit(1);
   } else {
     console.log(
