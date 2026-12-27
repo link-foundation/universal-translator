@@ -15,9 +15,9 @@ enum Status {
 }
 
 fn status(target: &str) -> Option<Status> {
-    // Only C-ABI machine entries accept a value return directly.
+    // Managed machine targets convert main's integer return into a process exit.
     Some(match target {
-        "fortran" | "objc" | "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
+        "fortran" | "objc" | "jvm" | "cil" | "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
         "zig" | "lean" => Status::Typed,
         "ada" => Status::Exit("Ada.Command_Line.Set_Exit_Status"),
         "elixir" => Status::Exit("System.halt"),

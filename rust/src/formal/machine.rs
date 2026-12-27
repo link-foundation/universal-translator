@@ -504,6 +504,14 @@ fn cil_name(name: &str) -> String {
     }
 }
 
+pub(super) const CIL_EXIT: [&str; 3] = [
+    "conv.i4",
+    "call void [System.Runtime]System.Environment::Exit(int32)",
+    "ret",
+];
+
+pub(super) const JVM_EXIT: [&str; 3] = ["l2i", "invokestatic java/lang/System/exit(I)V", "return"];
+
 fn cil_method(
     item: &Procedure,
     signatures: &HashMap<String, String>,
@@ -600,6 +608,9 @@ fn cil_method(
                 "call {}",
                 signatures.get(callee).map_or("undefined", String::as_str)
             )),
+            Instruction::Return if is_main && !item.returns => {
+                body.extend(CIL_EXIT.map(String::from))
+            }
             Instruction::Return | Instruction::ReturnNothing => body.push("ret".into()),
             Instruction::PrintInteger => {
                 body.push("call void [System.Console]System.Console::Write(int64)".into());
@@ -941,6 +952,7 @@ fn jvm_method(
             Instruction::Call(callee, _) => {
                 body.push(format!("invokestatic Program/{}", descriptor(callee)));
             }
+            Instruction::Return if is_main => body.extend(JVM_EXIT.map(String::from)),
             Instruction::Return => body.push(
                 if jvm_type(&item.return_type).starts_with('[') {
                     "areturn"

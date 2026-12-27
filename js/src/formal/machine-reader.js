@@ -10,7 +10,12 @@
 
 import { linesOrigin } from './machine-source.js';
 
-import { jasminVariable, jvmParameterLayout } from './machine.js';
+import {
+  cilExit,
+  jvmExit,
+  jasminVariable,
+  jvmParameterLayout,
+} from './machine.js';
 import { utf8 } from './machine-shared.js';
 import { readArm64, readGas } from './machine-reader-assembly.js';
 import { readLlvm } from './machine-reader-llvm.js';
@@ -507,7 +512,16 @@ function cilString(literal) {
     .replace(/\\(["\\nrt])/g, (_, escaped) => managedEscape(escaped));
 }
 
-function cilRules(parameterCount) {
+function isCilEntry(returns, name, parameters, body) {
+  return (
+    !returns &&
+    name === 'Main' &&
+    parameters.length === 0 &&
+    body.includes('.entrypoint')
+  );
+}
+
+function cilRules(parameterCount, entry) {
   const access = (kind, index) =>
     kind.endsWith('arg') ? Number(index) : parameterCount + Number(index);
   const console = 'call void \\[System\\.Console\\]System\\.Console::';
@@ -515,6 +529,7 @@ function cilRules(parameterCount) {
     /^ldstr ("(?:[^"\\]|\\["\\nrt])*"|bytearray \((?:[\da-f]{2} [\da-f]{2} )*[\da-f]{2} [\da-f]{2}\))$/;
   return [
     ...managedHostRules('cil', cilString),
+    ...(entry ? [[cilExit.map(exact), () => [['return']]]] : []),
     ...['Write', 'WriteLine'].map((method) => [
       [exact(cilErrorStream), loadText, exact(cilWriteError(method))],
       (_stream, [, literal]) => [
@@ -641,10 +656,9 @@ export function readCil(source) {
         ? parameterList.split(',').map((item) => item.trim().split(' '))
         : [];
     const end = rest.indexOf('}', index);
+    const methodBody = rest.slice(index + 2, end);
     const { lines: body, types } = readMachineTypes(
-      rest
-        .slice(index + 2, end)
-        .filter((item) => !/^\.(entrypoint|maxstack)/.test(item))
+      methodBody.filter((item) => !/^\.(entrypoint|maxstack)/.test(item))
     );
     const locals = [];
     if (body[0]?.startsWith('.locals')) {
@@ -658,8 +672,9 @@ export function readCil(source) {
       body.splice(0, 2);
     }
     const returns = returnType !== 'void';
+    const entry = isCilEntry(returns, methodName, parameters, methodBody);
     const code = mapOrigins(
-      readInstructions(body, cilRules(parameters.length), 'cil'),
+      readInstructions(body, cilRules(parameters.length, entry), 'cil'),
       (instruction) =>
         instruction[0] === 'ret'
           ? [returns ? 'return' : 'return-nothing']
@@ -697,7 +712,7 @@ function jvmString(literal) {
     );
 }
 
-function jvmRules(slotOf) {
+function jvmRules(slotOf, entry) {
   const out = /^getstatic java\/lang\/System\/out Ljava\/io\/PrintStream;$/;
   const stream =
     /^getstatic java\/lang\/System\/(out|err) Ljava\/io\/PrintStream;$/;
@@ -707,6 +722,7 @@ function jvmRules(slotOf) {
     newline ? [['print-integer'], ['print-newline']] : [['print-integer']];
   return [
     ...managedHostRules('jvm', jvmString),
+    ...(entry ? [[jvmExit.map(exact), () => [['return']]]] : []),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^lconst_([01])$/], ([, value]) => [['push', Number(value)]]],
     [[/^ldc2_w (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
@@ -950,7 +966,14 @@ export function readJvm(source) {
       types.slotTypes,
       line
     );
-    const code = readInstructions(body, jvmRules(slotOf), 'jvm');
+    const code = readInstructions(
+      body,
+      jvmRules(
+        slotOf,
+        isMain && descriptor === '[Ljava/lang/String;' && result === 'V'
+      ),
+      'jvm'
+    );
     requireJvmStores(code, parameters.length, line);
     items.push({
       name: methodName,

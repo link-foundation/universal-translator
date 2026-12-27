@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine::{jasmin_variable, jvm_parameter_layout};
+use super::machine::{CIL_EXIT, JVM_EXIT, jasmin_variable, jvm_parameter_layout};
 use super::machine_managed_io::{CIL_ERROR_STREAM, ManagedAbi, cil_write_error};
 use super::machine_native_io::{ErrorTextReader, NativeAbi, ReadOnlyData, c_strings};
 use super::machine_reader_assembly::{read_arm64, read_gas};
@@ -572,7 +572,7 @@ fn cil_string(literal: &str) -> String {
     managed_string(literal, false)
 }
 
-fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
+fn cil_rules<'a>(parameter_count: usize, returns: bool, entry: bool) -> Vec<ReadRule<'a>> {
     let access = move |kind: &str, index: &str| {
         let index = index.parse::<usize>().unwrap_or(0);
         if kind.ends_with("arg") {
@@ -589,6 +589,9 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     let write_text_line = format!(r"^{console}WriteLine\(string\)$");
     let load_text = r#"^ldstr ("(?:[^"\\]|\\["\\nrt])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$"#;
     let mut rules = ManagedAbi::Cil.rules(cil_string);
+    if entry {
+        rules.push(fixed(&CIL_EXIT.map(exact), vec![Instruction::Return]));
+    }
     rules.extend(["Write", "WriteLine"].map(|method| {
         rule(
             &[
@@ -792,9 +795,8 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
             .iter()
             .position(|line| line == "}")
             .map_or(rest.len(), |offset| index + offset);
-        let mut body: Vec<String> = rest
-            .get(index + 2..end)
-            .unwrap_or_default()
+        let method_body = rest.get(index + 2..end).unwrap_or_default();
+        let mut body: Vec<String> = method_body
             .iter()
             .filter(|item| !directive.is_match(item))
             .map(|line| clone_source_line(line))
@@ -818,7 +820,11 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
         if host_entry && body.starts_with(&ManagedAbi::Cil.entry()) {
             body.drain(..2);
         }
-        let code = read_instructions(&body, &cil_rules(parameters.len(), returns), "cil")?;
+        let entry = !returns
+            && method_name == "Main"
+            && parameters.is_empty()
+            && method_body.iter().any(|line| line == ".entrypoint");
+        let code = read_instructions(&body, &cil_rules(parameters.len(), returns, entry), "cil")?;
         items.push(typed_procedure(
             procedure(
                 if method_name == "Main" {
@@ -892,7 +898,10 @@ fn managed_string(literal: &str, unicode_escapes: bool) -> String {
     String::from_utf16_lossy(&units)
 }
 
-fn jvm_rules<'a>(slot_of: impl Fn(&str) -> Result<usize> + Copy + 'a) -> Vec<ReadRule<'a>> {
+fn jvm_rules<'a>(
+    slot_of: impl Fn(&str) -> Result<usize> + Copy + 'a,
+    entry: bool,
+) -> Vec<ReadRule<'a>> {
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
     let stream = r"^getstatic java/lang/System/(out|err) Ljava/io/PrintStream;$";
     let print_long = r"^invokevirtual java/io/PrintStream/print(ln)?\(J\)V$";
@@ -903,6 +912,9 @@ fn jvm_rules<'a>(slot_of: impl Fn(&str) -> Result<usize> + Copy + 'a) -> Vec<Rea
             .map(Some)
     };
     let mut rules = ManagedAbi::Jvm.rules(jvm_string);
+    if entry {
+        rules.push(fixed(&JVM_EXIT.map(exact), vec![Instruction::Return]));
+    }
     rules.extend(vec![
         rule(&[r"(?i)^ldc2_w (-?\d+\.\d+(?:e[+-]?\d+)?)$"], |m| {
             Ok(Some(vec![Some(Instruction::PushReal(float(group(
@@ -1214,7 +1226,14 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             named[slot] = name;
             types[slot] = kind;
         }
-        let code = without_results(read_instructions(&body, &jvm_rules(slot_of), "jvm")?);
+        let code = without_results(read_instructions(
+            &body,
+            &jvm_rules(
+                slot_of,
+                is_main && group(&found, 2) == "[Ljava/lang/String;" && group(&found, 3) == "V",
+            ),
+            "jvm",
+        )?);
         require_jvm_stores(&code, parameters.len(), line)?;
         items.push(typed_procedure(
             procedure(

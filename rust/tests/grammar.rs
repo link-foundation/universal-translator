@@ -106,6 +106,8 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         "bash",
         "lean",
         "zig",
+        "jvm",
+        "cil",
         "llvm",
         "arm64",
         "gas",
@@ -152,6 +154,34 @@ fn c_entry_point_retains_argument_bindings_and_types() {
     )
     .unwrap();
     assert!(!check.equivalent);
+}
+
+#[test]
+fn managed_process_exits_only_in_entry_points() {
+    let translator = Translator::new();
+    for (to, entry, exit) in [
+        ("jvm", "main(", "invokestatic java/lang/System/exit(I)V"),
+        (
+            "cil",
+            "Main(",
+            "call void [System.Runtime]System.Environment::Exit(int32)",
+        ),
+    ] {
+        let output = translator
+            .translate("int main(){return 7;}", "c", to, Mode::default())
+            .unwrap();
+        assert!(output.contains(exit), "{output}");
+        assert!(
+            translator
+                .to_meta(&output.replace(entry, "other("), to)
+                .is_err()
+        );
+        assert!(
+            translator
+                .to_meta(&output.replace(exit, &format!("{exit}Other")), to)
+                .is_err()
+        );
+    }
 }
 
 #[test]

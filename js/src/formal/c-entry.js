@@ -2,9 +2,10 @@ import { isNaturalTarget } from '../meta/ontology.js';
 import { node, number, rewrite, text } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
-// Only C-ABI machine entries can return an integer directly. JVM, CIL and
-// WebAssembly main functions are void and must not receive a value return.
+// Managed machine targets convert main's integer return into a process exit.
 const nativeStatus = new Set([
+  'jvm',
+  'cil',
   'llvm',
   'arm64',
   'gas',

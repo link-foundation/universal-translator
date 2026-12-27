@@ -62,6 +62,24 @@ function assertNativeStatuses(main) {
   );
 }
 
+it('recognizes managed process exits only in entry points', () => {
+  for (const [to, entry, exit] of [
+    ['jvm', 'main(', 'invokestatic java/lang/System/exit(I)V'],
+    [
+      'cil',
+      'Main(',
+      'call void [System.Runtime]System.Environment::Exit(int32)',
+    ],
+  ]) {
+    const output = translator.translate('int main(){return 7;}', 'c', to);
+    assert.ok(output.includes(exit), output);
+    assert.throws(() => translator.toMeta(output.replace(entry, 'other('), to));
+    assert.throws(() =>
+      translator.toMeta(output.replace(exit, `${exit}Other`), to)
+    );
+  }
+});
+
 describe('C-family entry point', () => {
   it('returns the converted LLVM main status', () => {
     const ir = translator.translate('int main(){return 7;}', 'c', 'llvm');
@@ -138,6 +156,8 @@ describe('C-family entry point', () => {
       'bash',
       'lean',
       'zig',
+      'jvm',
+      'cil',
       'llvm',
       'arm64',
       'gas',

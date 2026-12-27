@@ -453,6 +453,18 @@ const needs = (program, op, operand) =>
     item.code.some(([name, value]) => name === op && value === operand)
   );
 
+export const cilExit = [
+  'conv.i4',
+  'call void [System.Runtime]System.Environment::Exit(int32)',
+  'ret',
+];
+
+export const jvmExit = [
+  'l2i',
+  'invokestatic java/lang/System/exit(I)V',
+  'return',
+];
+
 function cilMethod(item, signatures, initializeArguments) {
   const isMain = item.name === 'main';
   const name = isMain ? 'Main' : cilName(item.name);
@@ -488,7 +500,7 @@ function cilMethod(item, signatures, initializeArguments) {
     jump: (label) => [`br ${label}`],
     'compare-jump': (relation, label) => [`${cilJumps[relation]} ${label}`],
     call: (callee) => [`call ${signatures.get(callee)}`],
-    return: () => ['ret'],
+    return: () => (isMain && !item.returns ? cilExit : ['ret']),
     trap: () => ['ldnull', 'throw'],
     'return-nothing': () => ['ret'],
     'print-integer': () => [
@@ -684,13 +696,16 @@ function jvmMethod(item, descriptors, initializeArguments) {
       `${jvmJumps[relation]} ${label}`,
     ],
     call: (callee) => [`invokestatic Program/${descriptors.get(callee)}`],
-    return: () => [
-      jvmType(item.returnType).startsWith('[')
-        ? 'areturn'
-        : item.returnType === 'real'
-          ? 'dreturn'
-          : 'lreturn',
-    ],
+    return: () =>
+      isMain
+        ? jvmExit
+        : [
+            jvmType(item.returnType).startsWith('[')
+              ? 'areturn'
+              : item.returnType === 'real'
+                ? 'dreturn'
+                : 'lreturn',
+          ],
     trap: () => ['aconst_null', 'athrow'],
     'return-nothing': () => ['return'],
     'print-integer': () => [
