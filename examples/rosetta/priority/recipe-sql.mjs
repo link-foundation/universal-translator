@@ -132,6 +132,8 @@ class Flow {
   columns = [];
   active = new Set();
   strings = new Set();
+  words = new Map();
+  packedWords = new Map();
   domains = new Map();
   flags = new Map();
   integers = new Set();
@@ -455,7 +457,9 @@ class Flow {
       const [kind, value] = item.value;
       if (
         kind === 'array' &&
-        value.elements[1].every(([type]) => type === 'number') &&
+        value.elements[1].every(([type]) =>
+          ['number', 'text'].includes(type)
+        ) &&
         !modifiesTable(
           items.filter((row) => row !== item),
           item.name[1]
@@ -673,11 +677,35 @@ class Flow {
     }
     return this.block(depth === 0 ? base.body : fn.body.slice(1), local);
   }
+  wordOperation(a, input, sub) {
+    const table = sub(input[1].array);
+    const key = table.array ?? table;
+    const entries = this.words.get(key) ?? unsupported('scalar table');
+    if (!this.packedWords.has(key)) {
+      this.packedWords.set(key, this.packedInput(entries, true));
+    }
+    const index = sub(input[1].index);
+    const word = this.packedWords
+      .get(key)
+      .read((column) => this.bind(this.element(column, index)), index);
+    if (a.callee[1] === 'scalar-length') {
+      return word.length;
+    }
+    return this.element(word, sub(a.arguments[1][1]));
+  }
   scalarOperation(a, sub) {
-    if (this.tables && a.callee?.[1] === 'scalar-length') {
+    const op = a.callee?.[1];
+    const input = a.arguments?.[1]?.[0];
+    if (
+      ['scalar-length', 'scalar-at'].includes(op) &&
+      input?.[0] === 'element'
+    ) {
+      return this.wordOperation(a, input, sub);
+    }
+    if (this.tables && op === 'scalar-length') {
       return this.vector('length', { array: a.arguments[1][0] }, sub);
     }
-    if (this.tables && a.callee?.[1] === 'scalar-at') {
+    if (this.tables && op === 'scalar-at') {
       const [array, index] = a.arguments[1];
       if (array[0] === 'text') {
         const key = this.tables.get(array[1]) ?? unsupported('scalar literal');
@@ -749,6 +777,11 @@ class Flow {
       }
       if (values.every((v) => /^-?\d+$/u.test(v))) {
         return `json_array(${values.join(', ')})`;
+      }
+      if (a.elements[1].every(([type]) => type === 'text')) {
+        const key = this.column(values);
+        this.words.set(key, a.elements[1]);
+        return { array: key };
       }
       if (values.some((v) => v.startsWith("'"))) {
         unsupported('text array');
@@ -878,7 +911,7 @@ class Flow {
               ? this.textBinding(initial)
               : this.bind(initial)))
     );
-    trackBinding(this, name[1], scope.get(name[1]), value);
+    trackBinding(this, name[1], scope, value);
     if (this.scalars && value[1]?.callee?.[1] === 'scalar-at') {
       this.scalars.set(scope.get(name[1]), this.alphabet(value, term));
     }
@@ -906,7 +939,10 @@ class Flow {
     if (left[0] !== 'name' || term(left) !== key) {
       return false;
     }
-    if (right[0] === 'name' && this.strings.has(term(right))) {
+    if (
+      right[0] === 'element' ||
+      (right[0] === 'name' && this.strings.has(term(right)))
+    ) {
       this.emit({ key, value: this.join(value[1], term) });
       return true;
     }
@@ -966,7 +1002,7 @@ class Flow {
         unsupported('text assignment');
       }
       if (this.flags.has(key)) {
-        if (!nonemptyJoin(value, scope, this.integers)) {
+        if (!nonemptyJoin(value, scope, this)) {
           unsupported('string assignment');
         }
         this.emit({ key: this.flags.get(key), value: '1' });
@@ -1024,6 +1060,7 @@ class Flow {
     const returns =
       kind === 'if' && item.body.some((s) => s.kind === 'return-value');
     const result = returns ? this.bind('0') : undefined;
+    const initializer = this.steps.at(-1);
     const branch = this.emit({ test });
     const yes = this.block(item.body, local, breaks);
     if (loop) {
@@ -1043,6 +1080,7 @@ class Flow {
       const trailing = alternative && i + 2 !== items.length;
       return this.alternative({
         result,
+        initializer,
         yes,
         branch,
         tail,
@@ -1057,9 +1095,26 @@ class Flow {
   }
   // When a branch returns early, the remainder of the function forms
   // its false arm. Both arms must initialize the same result column.
-  alternative({ result, yes, branch, tail, scope, breaks, trailing }) {
+  alternative({
+    result,
+    initializer,
+    yes,
+    branch,
+    tail,
+    scope,
+    breaks,
+    trailing,
+  }) {
     if (result) {
-      this.emit({ key: result, value: yes });
+      if (
+        this.strings.has(yes) ||
+        yes?.startsWith?.("'") ||
+        yes?.startsWith?.('printf(')
+      ) {
+        initializer.value = "''";
+        this.strings.add(result);
+      }
+      this.emit({ key: result, value: this.returnTerm(yes) });
     }
     const jump = this.emit({});
     branch.next = this.steps.length;
@@ -1069,7 +1124,7 @@ class Flow {
       if (no === undefined || trailing) {
         unsupported('conditional return');
       }
-      this.emit({ key: result, value: no });
+      this.emit({ key: result, value: this.returnTerm(no) });
       jump.next = this.steps.length;
       return result;
     }
@@ -1078,6 +1133,10 @@ class Flow {
     }
     jump.next = this.steps.length;
     return;
+  }
+  returnTerm(value) {
+    // Preserve text storage on both return paths, including a bare name.
+    return this.strings.has(value) ? `printf('%s', ${value})` : value;
   }
   output(value, term) {
     if (value[0] === 'number' && value[1].includes('.')) {

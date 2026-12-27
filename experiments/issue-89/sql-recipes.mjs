@@ -96,6 +96,19 @@ for await (const record of createInterface({ input })) {
   if (pageid === 1090) {
     assert.match(sql, /printf\('%s%s', v_cell\d+, v_cell\d+\)/u);
   }
+  if (pageid === 6636) {
+    // The empty-string guard can use a presence flag only when all
+    // elements of the action table contribute at least one character.
+    const changed = JSON.parse(before);
+    const actions = changed.find(
+      ([, kind, item]) =>
+        kind === 'declare' &&
+        item.value[0] === 'array' &&
+        item.value[1].elements[1][0][1] === 'Check power'
+    );
+    actions[2].value[1].elements[1][0][1] = '';
+    assert.throws(() => sqlSource(changed), /string assignment/u);
+  }
   if (pageid === 6587) {
     // The supplementary scalar occupies one cell in the input array.
     assert.match(sql, /\b127807\b/u);

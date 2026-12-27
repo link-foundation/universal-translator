@@ -127,17 +127,37 @@ export function testedStrings(rows) {
   return names;
 }
 
+function textElements(flow, scope, array) {
+  if (array[0] === 'name') {
+    const source = scope.get(array[1]);
+    return flow.words.get(source?.array ?? source);
+  }
+  if (
+    array[0] === 'array' &&
+    array[1].elements[1].every(([kind]) => kind === 'text')
+  ) {
+    return array[1].elements[1];
+  }
+}
+
 // An integer contributes at least one digit, including for zero.
 // Refuse a join of unknown strings, which could both be empty.
-export function nonemptyJoin([kind, a], scope, integers) {
-  if (kind !== 'join' && !(kind === 'add' && a.right[0] === 'text')) {
+export function nonemptyJoin([kind, a], scope, flow) {
+  if (
+    kind !== 'join' &&
+    !(kind === 'add' && ['text', 'element'].includes(a.right[0]))
+  ) {
     return false;
   }
   return [a.left, a.right].some(
     ([type, value]) =>
       (type === 'text' && value.length > 0) ||
-      (type === 'name' && integers.has(scope.get(value))) ||
-      (type === 'join' && nonemptyJoin([type, value], scope, integers))
+      (type === 'name' && flow.integers.has(scope.get(value))) ||
+      (type === 'element' &&
+        textElements(flow, scope, value.array)?.every(
+          ([, word]) => word.length
+        )) ||
+      (type === 'join' && nonemptyJoin([type, value], scope, flow))
   );
 }
 
@@ -164,7 +184,12 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
   }
 }
 
-export function trackBinding(flow, name, key, value) {
+export function trackBinding(flow, name, scope, value) {
+  const key = scope.get(name);
+  if (value[0] === 'element' && textElements(flow, scope, value[1].array)) {
+    flow.strings.add(key);
+    return;
+  }
   if (['number', 'element'].includes(value[0])) {
     flow.integers.add(key);
   }
