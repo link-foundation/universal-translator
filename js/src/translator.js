@@ -692,7 +692,7 @@ function adaptProgram(program, settings) {
   const native = ['c', 'objc', 'ada', 'pascal', 'zig'].includes(settings.to)
     ? lowerCClosures(original, settings.to === 'objc' ? 'c' : settings.to)
     : original;
-  if (['ada', 'pascal', 'zig'].includes(settings.to)) {
+  if (['ada', 'bash', 'pascal', 'zig'].includes(settings.to)) {
     return localGrowth(native, settings.to);
   }
   return usesFixedAppendStorage(settings.to)
