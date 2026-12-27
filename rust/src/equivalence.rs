@@ -58,8 +58,8 @@ fn value_effect(value: &Value) -> Value {
     }
 }
 
-// Machine branches encode literal Boolean loop guards as a test against zero.
-fn loop_guard(node: &Node) -> Option<Node> {
+// Machine branches encode literal Boolean guards as a test against zero.
+fn boolean_guard(node: &Node) -> Option<Node> {
     let operator = node.str("operator")?;
     let left = node.node("left")?;
     if node.is("Binary")
@@ -126,9 +126,9 @@ pub fn effect_of(node: &Node) -> Node {
             .filter(|(field, _)| !WITHOUT_EFFECT.contains(&field.as_str()))
             .map(|(field, value)| {
                 if field == "condition"
-                    && node.is("While")
+                    && (node.is("While") || node.is("If"))
                     && let Value::Node(condition) = value
-                    && let Some(literal) = loop_guard(condition)
+                    && let Some(literal) = boolean_guard(condition)
                 {
                     return (field.clone(), Value::Node(literal));
                 }

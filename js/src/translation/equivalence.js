@@ -52,8 +52,8 @@ const LAYOUT = new Set(['Blank', 'Comment']);
 const isLayout = (value) =>
   Boolean(value) && typeof value === 'object' && LAYOUT.has(value.kind);
 
-// Machine branches encode literal Boolean loop guards as a test against zero.
-function loopGuard(condition) {
+// Machine branches encode literal Boolean guards as a test against zero.
+function booleanGuard(condition) {
   if (
     condition.kind === 'Binary' &&
     ['equal', 'notEqual'].includes(condition.operator) &&
@@ -113,8 +113,8 @@ export function effectOf(value) {
       .map(([field, child]) => [
         field,
         effectOf(
-          value.kind === 'While' && field === 'condition'
-            ? loopGuard(child)
+          ['While', 'If'].includes(value.kind) && field === 'condition'
+            ? booleanGuard(child)
             : child
         ),
       ])

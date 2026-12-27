@@ -329,6 +329,10 @@ name = "integer_arithmetic"
 path = "rust/tests/integer_arithmetic.rs"
 
 [[test]]
+name = "cpp_scoped"
+path = "rust/tests/cpp_scoped.rs"
+
+[[test]]
 name = "evaluation_order"
 path = "rust/tests/evaluation_order.rs"
 
