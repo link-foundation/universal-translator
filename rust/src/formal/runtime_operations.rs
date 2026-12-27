@@ -706,7 +706,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "ada" && used.contains("RandomBelow") {
         emitter.uses.insert("ada-discrete-random");
     }
-    if runtime_target(&emitter.syntax) == "swift@1" && used.contains("RandomBelow") {
+    if runtime_target(&emitter.syntax) == "swift@1"
+        && (used.contains("RandomBelow") || used.contains("RealRemainder"))
+    {
         emitter.uses.insert("Darwin");
     }
     if emitter.id() == "go"
@@ -729,6 +731,20 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             if emitter.id() == id {
                 emitter.uses.insert(import);
             }
+        }
+    }
+    if used.contains("RealRemainder") {
+        match emitter.id() {
+            "go" => {
+                emitter.uses.insert("math");
+            }
+            "c" | "objc" => {
+                emitter.uses.insert("math.h");
+            }
+            "cpp" => {
+                emitter.uses.insert("cmath");
+            }
+            _ => {}
         }
     }
     if emitter.id() == "go" && used.contains("RandomBelow") {

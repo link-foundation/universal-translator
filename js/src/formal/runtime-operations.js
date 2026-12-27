@@ -618,6 +618,10 @@ const operationImports = [
   ['go', 'ReadByte', 'os'],
   ['go', 'WriteByte', 'os'],
   ['go', 'RandomBelow', 'math/rand'],
+  ['go', 'RealRemainder', 'math'],
+  ['c', 'RealRemainder', 'math.h'],
+  ['objc', 'RealRemainder', 'math.h'],
+  ['cpp', 'RealRemainder', 'cmath'],
 ];
 
 function operationBindings(language, used, taken) {
@@ -750,9 +754,12 @@ export function prepareRuntimeOperations(emitter, program) {
   });
   if (used.has('RandomBelow')) {
     assertCompleteRandomDraws(program, emitter.id);
-    if (runtimeTarget(emitter.syntax) === 'swift@1') {
-      emitter.uses.add('Darwin');
-    }
+  }
+  if (
+    runtimeTarget(emitter.syntax) === 'swift@1' &&
+    (used.has('RandomBelow') || used.has('RealRemainder'))
+  ) {
+    emitter.uses.add('Darwin');
   }
   emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
   if (used.has(wrapper)) {

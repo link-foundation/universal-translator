@@ -685,6 +685,8 @@ impl Emitter {
 
     pub(crate) fn base_binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
         if super::runtime_operations::needs_real_remainder(self, expression) {
+            let converted = with_real_operands(expression, &self.syntax);
+            let expression = converted.as_ref().unwrap_or(expression);
             let call = Node::new("RealRemainder").with("type", "real").with(
                 "arguments",
                 vec![
@@ -1205,6 +1207,7 @@ impl Emitter {
         if let Some(compound) = compound
             && (compound != "%=" || self.syntax.operator("remainder").unwrap_or("%") == "%")
             && plain_division
+            && !super::runtime_operations::needs_real_remainder(self, value)
             && !needs_binary64_operands(value, &self.syntax)
             && !round_go_product(value, &self.syntax)
             && self.syntax.compound_assignment

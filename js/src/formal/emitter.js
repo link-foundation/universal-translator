@@ -1284,6 +1284,7 @@ function compoundOperator(syntax, value) {
   if (
     syntax.compoundAssignment === false ||
     value.kind !== 'Binary' ||
+    needsRealRemainder(syntax, value) ||
     needsBinary64Operands(value, syntax) ||
     roundGoProduct(value, syntax)
   ) {

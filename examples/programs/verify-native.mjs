@@ -421,6 +421,7 @@ export const runners = {
         `${file}.out`,
         file,
         ...cRandomReplayArgs(execution),
+        '-lm',
       ]),
       executeNativeReplay(file, `${file}.out`, [], execution)
     ),
@@ -570,6 +571,7 @@ export const runners = {
             '-O0',
             file,
             ...replay,
+            '-lm',
             '-o',
             `${file}.out`,
           ],
@@ -590,6 +592,7 @@ export const runners = {
         `${file}.out`,
         file,
         ...cRandomReplayArgs(execution),
+        '-lm',
       ]);
       return executeNativeReplay(file, `${file}.out`, [], execution);
     },

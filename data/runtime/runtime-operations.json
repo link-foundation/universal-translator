@@ -115,6 +115,7 @@
     "TextCharacters": "function @NAME@(text) result(items)\n    character(len=*), intent(in) :: text\n    type(ut_key), allocatable :: items(:)\n    integer(8) :: n, i, count, octet, start\n    n = len(text, kind=8)\n    count = 0\n    do i = 1, n\n        octet = iachar(text(i:i), kind=8)\n        if (octet < 128 .or. octet >= 192) count = count + 1\n    end do\n    allocate(items(count))\n    count = 0\n    start = 1\n    do i = 1, n\n        octet = iachar(text(i:i), kind=8)\n        if (octet >= 128 .and. octet < 192) cycle\n        if (count > 0) items(count)%text = text(start:i-1)\n        start = i\n        count = count + 1\n    end do\n    if (count > 0) items(count)%text = text(start:n)\nend function @NAME@"
   },
   "go": {
+    "RealRemainder": "func @NAME@(first, second float64) float64 {\n    return math.Mod(first, second)\n}",
     "ReadByte": "func @NAME@() int {\n    var data [1]byte\n    if n, _ := os.Stdin.Read(data[:]); n == 1 {\n        return int(data[0])\n    }\n    return -1\n}",
     "WriteByte": "func @NAME@(value int) {\n    os.Stdout.Write([]byte{byte(value)})\n}",
     "IntegerAbs": "func @NAME@(value int) int {\n    if value < 0 {\n        return -value\n    }\n    return value\n}",
@@ -130,6 +131,7 @@
     "FormatIntegerRadix": "func @NAME@(value, radix int) string {\n    if radix < 2 || radix > 36 || int64(value) < -9007199254740991 || int64(value) > 9007199254740991 { return \"\" }\n    return strconv.FormatInt(int64(value), radix)\n}"
   },
   "c": {
+    "RealRemainder": "static double @NAME@(double first, double second) {\n    return fmod(first, second);\n}",
     "ReadByte": "static int @NAME@(void) {\n    int octet = getchar();\n    return octet == EOF ? -1 : octet;\n}",
     "WriteByte": "static void @NAME@(long long value) {\n    putchar((unsigned char)value);\n}",
     "RandomBelow": "#include <stdint.h>\n#include <stdlib.h>\n#include <time.h>\n#ifdef UT_REPLAY_RANDOM\n#ifdef __cplusplus\nextern \"C\"\n#endif\nuint64_t ut_host_random_below(uint64_t);\n#endif\nstatic int @NAME@(int limit) {\n#ifdef UT_REPLAY_RANDOM\n    return (int)ut_host_random_below((uint64_t)limit);\n#else\n    if (limit <= 0) abort();\n    static int seeded;\n    if (!seeded) {\n        srand((unsigned)time(NULL));\n        seeded = 1;\n    }\n    const uint64_t radix = (uint64_t)RAND_MAX + 1;\n    const uint64_t bound = (uint64_t)limit;\n    uint64_t space = radix;\n    while (space < bound) space *= radix;\n    const uint64_t accepted = space - space % bound;\n    uint64_t sample;\n    do {\n        sample = 0;\n        for (uint64_t weight = space; weight > 1; weight /= radix) {\n            sample = sample * radix + (unsigned)rand();\n        }\n    } while (sample >= accepted);\n    return (int)(sample % bound);\n#endif\n}",
@@ -145,6 +147,7 @@
     "TextCharacters": "static ut_file_lines @NAME@(const char *text) {\n    size_t bytes = strlen(text);\n    if (bytes > INT_MAX || bytes > (SIZE_MAX - 1) / (sizeof(const char *) + 2)) exit(EXIT_FAILURE);\n    struct ut_file_storage *file = ut_file_allocate(0);\n    /* Store the UTF-8 strings after the pointer table, with a single owner. */\n    file->lines = malloc(bytes * (sizeof(const char *) + 2) + 1);\n    if (!file->lines) exit(EXIT_FAILURE);\n    char *destination = (char *)(file->lines + bytes);\n    const unsigned char *p = (const unsigned char *)text;\n    while (*p) {\n        file->lines[file->length++] = destination;\n        do {\n            *destination++ = (char)*p++;\n        } while ((*p & 0xC0) == 0x80);\n        *destination++ = 0;\n    }\n    return file->lines;\n}"
   },
   "cpp": {
+    "RealRemainder": "static double @NAME@(double first, double second) {\n    return std::fmod(first, second);\n}",
     "TextUtf8Length": "static int @NAME@(const std::string& text) {\n    return static_cast<int>(text.size());\n}",
     "TextUtf16Length": "static int @NAME@(const std::string& text) {\n    int count = 0;\n    for (unsigned char byte : text) {\n        if ((byte & 0xC0) != 0x80) count += (byte >= 0xF0) ? 2 : 1;\n    }\n    return count;\n}",
     "TextLength": "static int @NAME@(const std::string& text) {\n    int length = 0;\n    for (unsigned char byte : text) {\n        if ((byte & 0xC0) != 0x80) ++length;\n    }\n    return length;\n}",
@@ -184,6 +187,7 @@
     "FormatIntegerRadix": "static String @NAME@(long value, long radix) {\n    if (radix < 2 || radix > 36 || value < -9007199254740991L || value > 9007199254740991L) return \"\";\n    return Long.toString(value, (int)radix);\n}"
   },
   "swift@1": {
+    "RealRemainder": "func @NAME@(first: Double, second: Double) -> Double {\n    return fmod(first, second)\n}",
     "ReadByte": "func @NAME@() -> Int {\n    let value = getchar()\n    return value < 0 ? -1 : Int(value)\n}",
     "WriteByte": "func @NAME@(value: Int) {\n    putchar(Int32(value & 255))\n}",
     "RandomBelow": "func @NAME@(limit: Int) -> Int {\n    #if UT_RANDOM_REPLAY\n    return utHostRandomBelow(limit)\n    #else\n    return Int(Darwin.arc4random_uniform(UInt32(limit)))\n    #endif\n}",
@@ -198,6 +202,7 @@
     "FormatIntegerRadix": "func @NAME@(value: Int, radix: Int) -> String {\n    if radix < 2 || radix > 36 || value < -9007199254740991 || value > 9007199254740991 { return \"\" }\n    let alphabet = Array(\"0123456789abcdefghijklmnopqrstuvwxyz\".unicodeScalars)\n    var n = abs(value)\n    var result = \"\"\n    do {\n        result = String(alphabet[n % radix]) + result\n        n /= radix\n    } while n > 0\n    return value < 0 ? \"-\" + result : result\n}"
   },
   "swift": {
+    "RealRemainder": "func @NAME@(_ first: Double, _ second: Double) -> Double {\n    return first.truncatingRemainder(dividingBy: second)\n}",
     "ReadByte": "func @NAME@() -> Int {\n    let value = getchar()\n    return value < 0 ? -1 : Int(value)\n}",
     "WriteByte": "func @NAME@(_ value: Int) {\n    _ = putchar(Int32(value & 255))\n}",
     "RandomBelow": "func @NAME@(_ limit: Int) -> Int {\n    #if UT_RANDOM_REPLAY\n    return utHostRandomBelow(limit)\n    #else\n    return Swift.Int.random(in: 0..<limit)\n    #endif\n}",
@@ -212,6 +217,7 @@
     "FormatIntegerRadix": "func @NAME@(_ value: Int, _ radix: Int) -> String {\n    if radix < 2 || radix > 36 || value < -9007199254740991 || value > 9007199254740991 { return \"\" }\n    return String(value, radix: radix)\n}"
   },
   "php": {
+    "RealRemainder": "function @NAME@($first, $second) {\n    return \\fmod($first, $second);\n}",
     "ReadByte": "function @NAME@() {\n    $data = fgetc(STDIN);\n    return $data === false ? -1 : ord($data);\n}",
     "WriteByte": "function @NAME@($value) {\n    fwrite(STDOUT, chr($value & 255));\n}",
     "RandomBelow": "function @NAME@($limit) {\n    if ($limit < 1) {\n        throw new \\InvalidArgumentException(\"Invalid bounded random draw\");\n    }\n    if (\\defined('UT_RANDOM_REPLAY') && UT_RANDOM_REPLAY) {\n        return \\ut_host_random_below($limit);\n    }\n    $space = \\mt_getrandmax() + 1.0;\n    $accepted = $space - \\fmod($space, $limit);\n    do {\n        $draw = \\mt_rand();\n    } while ($draw >= $accepted);\n    return $draw % $limit;\n}",

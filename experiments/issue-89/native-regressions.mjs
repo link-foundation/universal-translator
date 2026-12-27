@@ -79,6 +79,36 @@ function compiled(source, to, input = '') {
   return execFileSync('./main', { cwd, encoding: 'utf8', input });
 }
 
+function signedRealRemainder() {
+  const source = `const n = -3;
+const a = 7.5;
+console.log(-7.5 % 3);
+console.log(a % n);
+console.log(n % 2.5);
+console.log(-9 % 4);
+let y = -5.75;
+y = y % n;
+console.log(y);`;
+  const expected = '-1.5\n1.5\n-0.5\n-1\n-2.75\n';
+  for (const to of ['c', 'objc']) {
+    assert.equal(compiled(source, to), expected, to);
+  }
+  for (const [to, command, args] of [
+    ['php', 'php', []],
+    ['swift', 'swift', ['-j', '1']],
+    ['go', 'go', ['run', '-p', '1']],
+    ['cpp', 'clang++', ['-std=c++17', '-o', 'main']],
+  ]) {
+    const file = `main.${to}`;
+    writeFileSync(
+      join(cwd, file),
+      translator.translate(source, 'javascript', to)
+    );
+    const output = run(command, ...args, file);
+    assert.equal(to === 'cpp' ? run('./main') : output, expected, to);
+  }
+}
+
 function objcStreams() {
   const source = `import { readCharacter, appendFile, writeFile, fileSize, readFile } from './common-library.mjs';
 writeFile("data", "A");
@@ -353,6 +383,7 @@ console.log(queueDequeue(q));`;
 try {
   for (const check of [
     keys,
+    signedRealRemainder,
     objcStreams,
     cppExtraction,
     javaGrowth,

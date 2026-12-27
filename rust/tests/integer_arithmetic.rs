@@ -749,3 +749,6 @@ fn integer_power_recognition_respects_the_exponent_domain() {
 
 #[path = "integer_arithmetic/operator_inventory.rs"]
 mod operator_inventory;
+
+#[path = "integer_arithmetic/signed_real_remainder.rs"]
+mod signed_real_remainder;
