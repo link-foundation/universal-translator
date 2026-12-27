@@ -60,7 +60,17 @@ function inspect(fn) {
   const inputs = new Set();
   const constants = new Set();
   const plain = new Set();
+  const compared = new Set();
   const parameters = new Set(names);
+  function inspectComparison(v) {
+    if (v.kind === 'TextCompare') {
+      for (const arg of v.arguments) {
+        if (arg.kind === 'Name' && parameters.has(arg.name)) {
+          compared.add(arg.name);
+        }
+      }
+    }
+  }
   let count = 0;
   walk(fn.body, (v) => {
     check(++count <= 256 && !['Call', 'LoopControl'].includes(v.kind));
@@ -76,6 +86,7 @@ function inspect(fn) {
     if (v.kind === 'Assignment') {
       check(!parameters.has(v.name) && !letters.has(v.name));
     }
+    inspectComparison(v);
     if (['TextItem', 'TextLength', 'TextSlice'].includes(v.kind)) {
       const [source] = v.arguments;
       if (source.kind === 'Text') {
@@ -97,7 +108,7 @@ function inspect(fn) {
   for (const key of inputs) {
     plain.delete(key);
   }
-  return { letters, inputs, constants, plain };
+  return { letters, inputs, constants, plain, compared };
 }
 
 // Each invocation gets an independent vector. An out-of-range index cannot
@@ -110,7 +121,7 @@ function tables(fn, rows, info) {
   const characters = new Set();
   const columns = fn.parameters.map((p, i) => {
     const values = rows.map((row) => row[i]);
-    if (info.inputs.has(p.name)) {
+    if (info.inputs.has(p.name) || info.compared.has(p.name)) {
       for (const value of values) {
         for (const ch of value) {
           characters.add(ch);
@@ -135,8 +146,19 @@ function tables(fn, rows, info) {
     const values = columns[i];
     if (!info.inputs.has(p.name)) {
       check(info.plain.has(p.name));
-      outer.push(vector(key, values.map(text), 'array<text>'));
-      refs.set(p.name, at(key, name(cursor)));
+      const ref = at(key, name(cursor));
+      if (info.compared.has(p.name)) {
+        const ranks = values.map((s) => {
+          const rank = chars.indexOf(s);
+          check(rank >= 0);
+          return number(rank);
+        });
+        outer.push(vector(key, ranks));
+        refs.set(p.name, node('ScalarRank', { value: ref }));
+      } else {
+        outer.push(vector(key, values.map(text), 'array<text>'));
+        refs.set(p.name, ref);
+      }
       continue;
     }
     const data = values.flatMap(codes);
@@ -145,7 +167,7 @@ function tables(fn, rows, info) {
       starts.push(starts.at(-1) + [...value].length);
     }
     // Keep each json_array call within the vector arity limit.
-    check(data.length <= 128);
+    check(data.length <= 256);
     const pos = `${key}pos`;
     const off = `${key}off`;
     const size = `${key}size`;
@@ -156,13 +178,13 @@ function tables(fn, rows, info) {
     const copy = (value) =>
       node('IndexAssignment', { name: slot, index: name(j), value });
     let read = copy(at(key, index));
-    if (data.length > 64) {
-      const tail = `${key}tail`;
-      outer.push(vector(tail, data.slice(64)));
+    for (let start = 64; start < data.length; start += 64) {
+      const tail = `${key}tail${start}`;
+      outer.push(vector(tail, data.slice(start, start + 64)));
       read = branch(
-        bin('less', index, number(64)),
+        bin('less', index, number(start)),
         [read],
-        [copy(at(tail, bin('subtract', index, number(64))))]
+        [copy(at(tail, bin('subtract', index, number(start))))]
       );
     }
     inner.push(

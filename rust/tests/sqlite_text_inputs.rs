@@ -8,6 +8,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/6990.json"),
         include_str!("../../examples/rosetta/7241.json"),
         include_str!("../../examples/rosetta/7293.json"),
+        include_str!("../../examples/rosetta/9670.json"),
         include_str!("../../examples/rosetta/9740.json"),
         include_str!("../../examples/rosetta/11937.json"),
         include_str!("../../examples/rosetta/13641.json"),
@@ -44,4 +45,19 @@ fn sqlite_rejects_rank_collisions_and_cross_input_reads() {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn sqlite_does_not_narrow_multi_character_arguments_to_scalar_ranks() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/9670.json")).unwrap();
+    let source = task["source"]
+        .as_str()
+        .unwrap()
+        .replacen(r#""a", "z""#, r#""aa", "z""#, 1);
+    assert!(
+        Translator::new()
+            .translate(&source, "javascript", "sql", Mode::default())
+            .is_err()
+    );
 }

@@ -89,6 +89,7 @@ struct Info {
     inputs: BTreeSet<String>,
     constants: Vec<String>,
     plain: BTreeSet<String>,
+    compared: BTreeSet<String>,
 }
 
 impl Info {
@@ -123,6 +124,13 @@ impl Info {
                         let key = v.str("name")?;
                         if params.contains(&key) || info.letters.contains(key) {
                             return None;
+                        }
+                    }
+                    "TextCompare" => {
+                        for arg in v.nodes("arguments") {
+                            if arg.is("Name") && params.contains(&arg.str("name")?) {
+                                info.compared.insert(arg.str("name")?.to_owned());
+                            }
                         }
                     }
                     "TextItem" | "TextLength" | "TextSlice" => {
@@ -181,7 +189,7 @@ impl Tables {
         let mut tables = Self::default();
         let mut characters = BTreeSet::new();
         for (i, &key) in params.iter().enumerate() {
-            if info.inputs.contains(key) {
+            if info.inputs.contains(key) || info.compared.contains(key) {
                 for row in rows {
                     characters.extend(row[i].chars());
                 }
@@ -205,11 +213,20 @@ impl Tables {
                 if !info.plain.contains(param) {
                     return None;
                 }
-                let elements = rows.iter().map(|row| text(row[i])).collect();
-                tables.outer.push(vector(&key, "array<text>", elements));
-                tables
-                    .plain
-                    .insert(param.to_owned(), at(&key, name(CURSOR)));
+                let item = at(&key, name(CURSOR));
+                let value = if info.compared.contains(param) {
+                    let ranks = rows
+                        .iter()
+                        .map(|row| tables.rank(row[i]))
+                        .collect::<Option<Vec<_>>>()?;
+                    tables.outer.push(vector(&key, "array", ranks));
+                    Node::new("ScalarRank").with("value", item)
+                } else {
+                    let elements = rows.iter().map(|row| text(row[i])).collect();
+                    tables.outer.push(vector(&key, "array<text>", elements));
+                    item
+                };
+                tables.plain.insert(param.to_owned(), value);
             }
         }
         for (i, s) in info.constants.iter().enumerate() {
@@ -241,7 +258,7 @@ impl Tables {
         let mut data = Vec::new();
         for row in rows {
             data.extend(self.codes(row[i])?);
-            if data.len() > 128 {
+            if data.len() > 256 {
                 return None;
             }
             starts.push(number(data.len() as f64));
@@ -252,12 +269,12 @@ impl Tables {
         let j = format!("{key}j");
         let slot = format!("{key}slot");
         // Keep each json_array call within the vector arity limit.
-        let tail = if data.len() > 64 {
-            data.split_off(64)
-        } else {
-            Vec::new()
-        };
-        self.outer.push(vector(key, "array", data));
+        let mut chunks = data.chunks(64);
+        self.outer.push(vector(
+            key,
+            "array",
+            chunks.next().unwrap_or_default().to_vec(),
+        ));
         self.outer.push(vector(&pos, "array", starts));
         self.inner
             .push(declare(&off, "integer", at(&pos, name(CURSOR))));
@@ -280,15 +297,16 @@ impl Tables {
                 .with("value", value)
         };
         let mut read = copy(at(key, index.clone()));
-        if !tail.is_empty() {
-            let second = format!("{key}tail");
-            self.outer.push(vector(&second, "array", tail));
+        for (part, chunk) in chunks.enumerate() {
+            let start = (part + 1) * 64;
+            let tail = format!("{key}tail{start}");
+            self.outer.push(vector(&tail, "array", chunk.to_vec()));
             read = branch(
-                binary("less", index.clone(), number(64.0)),
+                binary("less", index.clone(), number(start as f64)),
                 vec![read],
                 Some(vec![copy(at(
-                    &second,
-                    binary("subtract", index, number(64.0)),
+                    &tail,
+                    binary("subtract", index.clone(), number(start as f64)),
                 ))]),
             );
         }

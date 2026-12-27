@@ -14,7 +14,7 @@ function sourceFor(id) {
   ).source;
 }
 
-for (const id of [6120, 6990, 7241, 7293, 9740, 11937, 13641, 14323]) {
+for (const id of [6120, 6990, 7241, 7293, 9670, 9740, 11937, 13641, 14323]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
     const rust = translator.translate(source, 'javascript', 'rust');
@@ -63,5 +63,13 @@ it('detects a changed input in an emitted SQL argument vector', () => {
       translation,
     }).equivalent,
     false
+  );
+});
+
+it('does not narrow multi-character arguments to single scalar ranks', () => {
+  const source = sourceFor(9670).replace('"a", "z"', '"aa", "z"');
+  assert.throws(
+    () => translator.translate(source, 'javascript', 'sql'),
+    /non-query-program/u
   );
 });
