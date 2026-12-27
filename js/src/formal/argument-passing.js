@@ -122,6 +122,30 @@ export function argumentPassing(program, { from } = {}) {
   };
 }
 
+// A local binding can own an array if every call creates a fresh value.
+// Indirect calls and externally supplied parameters cannot prove ownership.
+export function freshArrayArguments(program) {
+  const calls = new Map();
+  const indirect = new Set();
+  walk(program, (item) => {
+    if (item.kind === 'FunctionReference') {
+      indirect.add(item.name);
+    }
+    if (item.kind === 'Call') {
+      const args = calls.get(item.callee) ?? [];
+      args.push(item.arguments);
+      calls.set(item.callee, args);
+    }
+  });
+  return (name, index) =>
+    !indirect.has(name) &&
+    calls
+      .get(name)
+      ?.every((args) =>
+        ['ArrayLiteral', 'NewArray'].includes(args[index]?.kind)
+      );
+}
+
 export function borrowArguments(program, to) {
   if (!['rust', 'cpp', 'swift', 'nim'].includes(to)) {
     return program;

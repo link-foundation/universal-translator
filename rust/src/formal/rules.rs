@@ -86,8 +86,8 @@ pub fn understanding_rules() -> Vec<Rule> {
             let syntax = language_syntax(&settings.from).ok();
             expand_compound_assignment(program, syntax.as_ref())
         }),
-        rule("dropParameterCopies", |program, _| {
-            drop_parameter_copies(program)
+        rule("dropParameterCopies", |program, settings| {
+            drop_parameter_copies_for(program, settings.from == "elixir")
         }),
         rule("declareOnFirstAssignment", |program, settings| {
             declare_bindings(program, &settings.from)
@@ -1285,7 +1285,11 @@ fn copy_name(name: &str) -> String {
 /// `var first: Long = initialFirst`. Both are details of the source language
 /// (see copyReassignedParameters), not part of the meaning: the parameter
 /// takes the name of its copy.
-pub fn drop_parameter_copies(mut program: Node) -> Node {
+pub fn drop_parameter_copies(program: Node) -> Node {
+    drop_parameter_copies_for(program, false)
+}
+
+fn drop_parameter_copies_for(mut program: Node, elixir: bool) -> Node {
     let functions: Vec<Node> = program
         .node_list("functions")
         .into_iter()
@@ -1295,8 +1299,19 @@ pub fn drop_parameter_copies(mut program: Node) -> Node {
             let mut statements = body.node_list("statements");
             while let Some(index) = statements
                 .first()
-                .and_then(|statement| copied_parameter(statement, &parameters))
+                .and_then(|statement| copied_parameter(statement, &parameters, elixir))
             {
+                if elixir {
+                    // An independent Elixir binding can still read its source.
+                    let source = parameters[index].str("name");
+                    let mut used = false;
+                    for statement in statements.iter().skip(1) {
+                        walk(statement, |node| used |= node.str("name") == source);
+                    }
+                    if used {
+                        break;
+                    }
+                }
                 let copy = statements.remove(0);
                 parameters[index].set("name", copy.str("name").unwrap_or_default());
             }
@@ -1311,8 +1326,14 @@ pub fn drop_parameter_copies(mut program: Node) -> Node {
 }
 
 /// The index of the parameter that a declaration copies, if it is a copy.
-fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
-    if !statement.is("Declaration") {
+fn copied_parameter(statement: &Node, parameters: &[Node], elixir: bool) -> Option<usize> {
+    // Elixir declares a local with its first assignment.
+    let binding = elixir
+        && statement.is("Assignment")
+        && !parameters
+            .iter()
+            .any(|p| p.str("name") == statement.str("name"));
+    if !statement.is("Declaration") && !binding {
         return None;
     }
     let value = statement.node("value").filter(|value| value.is("Name"))?;
@@ -1723,9 +1744,12 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
     };
     program = argument_passing::borrow(program, syntax.id);
     let immutable = syntax.immutable_parameters;
-    if immutable == ImmutableParameters::No {
+    let scalar = matches!(syntax.id, "blood" | "elixir" | "kova" | "rattle");
+    if immutable == ImmutableParameters::No && !scalar {
         return program;
     }
+    let fresh = scalar.then(|| argument_passing::fresh_array_arguments(&program));
+    let occupied = scalar.then(|| super::names::declared_names(&program));
     let renamed = immutable == ImmutableParameters::Renamed;
     let functions: Vec<Node> = program
         .node_list("functions")
@@ -1733,6 +1757,30 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
         .map(|mut item| {
             let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
             let (mut assigned, stored) = mutations(&body);
+            let mut owned = HashSet::new();
+            if immutable == ImmutableParameters::No {
+                assigned.clear();
+            }
+            if let (Some(fresh), Some(occupied)) = (&fresh, &occupied) {
+                let indices = fresh.get(item.str("name").unwrap_or_default());
+                for (index, p) in item.nodes("parameters").into_iter().enumerate() {
+                    let name = p.str("name").unwrap_or_default();
+                    if stored.contains(name)
+                        && matches!(p.str("type"), Some("array" | "array<real>"))
+                    {
+                        if p.str("passing").is_none()
+                            && !occupied.contains(&copy_name(name))
+                            && indices.is_some_and(|set| set.contains(&index))
+                        {
+                            assigned.insert(name.to_owned());
+                            owned.insert(name.to_owned());
+                        } else {
+                            // Keep the original parameter visible to the capability check.
+                            assigned.remove(name);
+                        }
+                    }
+                }
+            }
             // Lean array updates rebind the array, even for indexed writes.
             if syntax.id == "lean" {
                 assigned.extend(stored);
@@ -1745,7 +1793,7 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
                 }));
             }
             let source = |name: &str| {
-                if renamed && assigned.contains(name) {
+                if owned.contains(name) || (renamed && assigned.contains(name)) {
                     copy_name(name)
                 } else {
                     name.to_owned()

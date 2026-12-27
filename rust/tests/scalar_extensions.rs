@@ -359,6 +359,63 @@ fn array_growth_and_numeric_parameters_in_scalar_profiles() {
 }
 
 #[test]
+fn uses_mutable_locals_for_fresh_array_arguments_only() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "function change(a) { a[0] = a[1]; return a[0]; } console.log(change([1, 2])); console.log(change(new Array(2).fill(3)));";
+    let shared = format!(
+        "{source} const values = [4, 5]; console.log(change(values)); console.log(values[0]);"
+    );
+    let collision = "function change(a, initialA) { a[0] = initialA; return a[0]; } console.log(change([1], 2));";
+    for to in ["blood", "elixir", "kova", "rattle"] {
+        let check = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.translation.contains(" = initial_a"), "{to}");
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+        for input in [shared.as_str(), collision] {
+            let error = translator
+                .translate(input, "javascript", to, Mode::default())
+                .unwrap_err();
+            assert!(
+                error.to_string().contains("mutated-array-parameter"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
+fn retains_the_elixir_input_when_a_separate_local_is_updated() {
+    let source = "defmodule Main do
+  def change(initial_a) do
+    a = initial_a
+    a = List.replace_at(a, 0, 2)
+    Enum.fetch!(initial_a, 0) + Enum.fetch!(a, 0)
+  end
+  def main() do
+    IO.puts(change([1]))
+  end
+end
+Main.main()
+";
+    let meta = Translator::new().to_meta(source, "elixir").unwrap();
+    let function = meta.nodes("functions")[0];
+    assert_eq!(
+        function.nodes("parameters")[0].str("name"),
+        Some("initial-a")
+    );
+    assert_eq!(
+        function.node("body").unwrap().nodes("statements")[0].str("name"),
+        Some("a")
+    );
+}
+
+#[test]
 fn typed_empty_arrays_and_read_only_parameters() {
     use universal_translator::{Options, check_equivalence};
     let translator = Translator::new();

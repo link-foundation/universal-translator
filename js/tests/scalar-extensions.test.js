@@ -384,7 +384,47 @@ it('round trips array growth and numeric array parameters in scalar profiles', (
   }
 });
 
-it('uses typed empty arrays and rejects writes through array parameters', () => {
+it('uses mutable locals for fresh array arguments only', () => {
+  const change = 'function change(a) { a[0] = a[1]; return a[0]; }';
+  const source = `${change} console.log(change([1, 2])); console.log(change(new Array(2).fill(3)));`;
+  const shared = `${source} const values = [4, 5]; console.log(change(values)); console.log(values[0]);`;
+  const collision =
+    'function change(a, initialA) { a[0] = initialA; return a[0]; } console.log(change([1], 2));';
+  for (const to of ['blood', 'elixir', 'kova', 'rattle']) {
+    const check = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(check.translation).toContain(' = initial_a');
+    expect(check.equivalent).toBe(true);
+    for (const input of [shared, collision]) {
+      expect(() => translator.translate(input, 'javascript', to)).toThrow(
+        /mutated-array-parameter/u
+      );
+    }
+  }
+});
+
+it('retains the Elixir input when a separate local is updated', () => {
+  const source = `defmodule Main do
+  def change(initial_a) do
+    a = initial_a
+    a = List.replace_at(a, 0, 2)
+    Enum.fetch!(initial_a, 0) + Enum.fetch!(a, 0)
+  end
+  def main() do
+    IO.puts(change([1]))
+  end
+end
+Main.main()
+`;
+  const fn = translator.toMeta(source, 'elixir').functions[0];
+  expect(fn.parameters[0].name).toBe('initial-a');
+  expect(fn.body.statements[0].name).toBe('a');
+});
+
+it('uses typed empty arrays and rejects writes through shared array parameters', () => {
   const source = readFileSync(
     new URL(
       '../../examples/programs/collections/empty-array-growth.rs',

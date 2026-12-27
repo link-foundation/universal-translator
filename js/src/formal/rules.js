@@ -1,4 +1,8 @@
-import { argumentPassing, borrowArguments } from './argument-passing.js';
+import {
+  argumentPassing,
+  borrowArguments,
+  freshArrayArguments,
+} from './argument-passing.js';
 import { readCallbacks } from './callbacks.js';
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
 import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
@@ -677,14 +681,17 @@ export function concatenationOperator(program, { from } = {}) {
 // `let mut first = first;` at the start of a Rust, Kotlin or Swift function
 // only exists because parameters are immutable there. It is a detail of the
 // source language (see copyReassignedParameters), not part of the meaning.
-export function dropParameterCopies(program) {
+export function dropParameterCopies(program, { from } = {}) {
   return {
     ...program,
     functions: mapOrigins(program.functions, (item) => {
       const statements = [...item.body.statements];
       let parameters = item.parameters;
       const copiedParameter = (statement) =>
-        statement?.kind === 'Declaration' &&
+        (statement?.kind === 'Declaration' ||
+          (from === 'elixir' &&
+            statement?.kind === 'Assignment' &&
+            !parameters.some((p) => p.name === statement.name))) &&
         statement.value?.kind === 'Name' &&
         parameters.find(
           ({ name }) =>
@@ -697,6 +704,16 @@ export function dropParameterCopies(program) {
         parameter;
         parameter = copiedParameter(statements[0])
       ) {
+        if (from === 'elixir') {
+          // An independent Elixir binding can still read its source.
+          let used = false;
+          walk(statements.slice(1), (item) => {
+            used ||= item.name === parameter.name;
+          });
+          if (used) {
+            break;
+          }
+        }
         const copy = statements.shift().name;
         parameters = parameters.map((current) =>
           current === parameter ? { ...current, name: copy } : current
@@ -1224,13 +1241,38 @@ export function commentGlossary(phrases) {
 export function copyReassignedParameters(program, { to }) {
   const { id, immutableParameters: immutable } = languageSyntax(to);
   program = borrowArguments(program, id);
-  if (!immutable) {
+  const scalar = ['blood', 'elixir', 'kova', 'rattle'].includes(id);
+  if (!immutable && !scalar) {
     return program;
   }
+  const fresh = scalar && freshArrayArguments(program);
+  const occupied = scalar && declaredNames(program);
   return {
     ...program,
     functions: mapOrigins(program.functions, (item) => {
       const { assigned, stored } = mutations(item.body);
+      const owned = new Set();
+      if (!immutable) {
+        assigned.clear();
+      }
+      if (scalar) {
+        item.parameters.forEach(({ name, type, passing }, index) => {
+          if (!stored.has(name) || !['array', 'array<real>'].includes(type)) {
+            return;
+          }
+          if (
+            !passing &&
+            !occupied.has(copyName(name)) &&
+            fresh(item.name, index)
+          ) {
+            assigned.add(name);
+            owned.add(name);
+          } else {
+            // Keep the original parameter visible to the capability check.
+            assigned.delete(name);
+          }
+        });
+      }
       // Lean array updates rebind the array, even for indexed writes.
       if (id === 'lean') {
         for (const identifier of stored) {
@@ -1248,7 +1290,8 @@ export function copyReassignedParameters(program, { to }) {
         }
       }
       const source = (parameter) =>
-        assigned.has(parameter.name) && immutable === 'renamed'
+        owned.has(parameter.name) ||
+        (assigned.has(parameter.name) && immutable === 'renamed')
           ? copyName(parameter.name)
           : parameter.name;
       const copies = item.parameters

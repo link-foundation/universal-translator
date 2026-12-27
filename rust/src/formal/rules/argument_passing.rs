@@ -128,6 +128,34 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
     program
 }
 
+// A local binding can own an array if every call creates a fresh value.
+// Indirect calls and externally supplied parameters cannot prove ownership.
+pub(super) fn fresh_array_arguments(program: &Node) -> Signatures {
+    let mut fresh = Signatures::new();
+    let mut indirect = HashSet::new();
+    walk(program, |item| {
+        if item.is("FunctionReference")
+            && let Some(name) = item.str("name")
+        {
+            indirect.insert(name.to_owned());
+        }
+        if item.is("Call")
+            && let Some(name) = item.str("callee")
+        {
+            let args = item.nodes("arguments");
+            fresh
+                .entry(name.to_owned())
+                .or_insert_with(|| (0..args.len()).collect())
+                .retain(|i| {
+                    args.get(*i)
+                        .is_some_and(|a| a.is("ArrayLiteral") || a.is("NewArray"))
+                });
+        }
+    });
+    fresh.retain(|name, indices| !indirect.contains(name) && !indices.is_empty());
+    fresh
+}
+
 pub(super) fn borrow(mut program: Node, to: &str) -> Node {
     if !matches!(to, "rust" | "cpp" | "swift" | "nim") {
         return program;
