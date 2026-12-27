@@ -540,7 +540,7 @@ it('Agda preserves a negative literal passed to a pure function', () => {
   }
 });
 
-for (const id of [10032, 132, 977, 13560]) {
+for (const id of [10032, 132, 977, 13560, 13856]) {
   it(`preserves sequential Agda loop actions for Rosetta ${id}`, () => {
     const { source } = JSON.parse(
       readFileSync(
