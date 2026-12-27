@@ -666,3 +666,33 @@ the escaped field changes. The focused JavaScript tests also passed for
 ordered SQLite output from Sierpinski carpet and Calkin-Wilf. Ten Bash
 inputs using bounded draws passed native and JavaScript observations.
 They bring the Bash count to 999, with the same 736 populated contracts.
+
+### Closed text calls and Cargo integration tests
+
+[Run 52186094934](https://github.com/link-foundation/universal-translator/actions/runs/52186094934)
+checked ce933a3c9. The program check passed all 84 programs across 139
+profiles at line 313. Line 2291 still reports nine open groups. The two
+inventory shards report the same 1,057 incomplete contracts at lines 421
+and 325. The 12 directions among JavaScript, Python, Go and Rust passed
+on the 1,208 available pages.
+
+The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52186094934/job/161377499445)
+reported 12 missing fixtures at lines 14501–14514. Including the new tests,
+20 of 315 fixtures were missing from the package. Cargo also ignored four
+integration tests because this workspace registers tests explicitly.
+The package check now compares the top-level Rust test files with Cargo
+metadata. Both checks pass with all 315 fixtures and 97 test targets.
+
+SQLite now represents each text argument as a separate bounded vector
+of Unicode scalar ranks. This keeps out-of-range reads from observing
+the next call. Run `bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs`
+to check native SQLite and JavaScript readback from both JavaScript and
+Rust inputs. Pages 6990, 7241, 9740, 11937 and 13641 passed all ten
+combinations. The focused text input and call tests passed 13 cases,
+including changed arguments, reserved names and invalid indices.
+
+The independent Bash emitter now checks signed 64-bit literal bounds in
+ordinary functions as well as callbacks. Another 34 pages passed native
+execution and readback, bringing the Bash total to 1,033. The count of
+populated contracts stays at 736. The paired inventory covers 5,240
+declarations. Its eight tests passed.
