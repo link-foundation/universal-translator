@@ -868,16 +868,20 @@ impl Parser {
                         || rust_borrow
                         || (annotated && self.syntax.id == "swift" && self.accept("inout"))
                         || (annotated && self.syntax.id == "nim" && self.accept("var"));
-                    let kind = if annotated {
-                        self.type_expression()?
+                    let mut argument = if annotated && self.syntax.id == "python" {
+                        self.python_parameter(parameter_name)?
                     } else {
-                        None
+                        let kind = if annotated {
+                            self.type_expression()?
+                        } else {
+                            None
+                        };
+                        let kind = match (self.syntax.id, kind.as_deref()) {
+                            ("crystal", Some("source:Int64")) => Some("integer".to_owned()),
+                            _ => kind,
+                        };
+                        parameter(parameter_name, kind)
                     };
-                    let kind = match (self.syntax.id, kind.as_deref()) {
-                        ("crystal", Some("source:Int64")) => Some("integer".to_owned()),
-                        _ => kind,
-                    };
-                    let mut argument = self.annotated_hint(parameter(parameter_name, kind))?;
                     if by_reference {
                         argument.set("passing", "mutable-reference");
                     }

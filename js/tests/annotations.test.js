@@ -63,6 +63,17 @@ describe('declaration annotations and named types', () => {
     ).toEqual([]);
   });
 
+  it('keeps string arguments in inline Python Annotated metadata', () => {
+    const source =
+      'def lookup(users: Annotated[Map[String, List[User]], Tag("a-b"), Valid], count: int):\n    return users\n';
+    const java = translator.translate(source, 'python', 'java');
+    expect(java).toContain(
+      '@Tag("a-b") @Valid Map<String,List<User>> users, int count'
+    );
+    const python = translator.translate(java, 'java', 'python');
+    expect(translator.translate(python, 'python', 'java')).toBe(java);
+  });
+
   it('preserves annotation arguments as expressions', () => {
     const python = translator.translate(
       '@PostMapping("/users")\nUserDto create(@Valid UserDto user) { return user; }',

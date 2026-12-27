@@ -551,6 +551,9 @@ class BaseParser extends FunctionParser {
     const phpReference = this.syntax.id === 'php' && this.accept('&');
     const parameterName = this.expectName();
     const annotated = this.accept(':');
+    if (annotated && this.syntax.id === 'python') {
+      return this.finishParameter(this.pythonParameter(parameterName));
+    }
     const byReference =
       legacyInout || phpReference || (annotated && this.referenceAnnotation());
     const annotation = annotated ? this.typeExpression() : undefined;
