@@ -2,6 +2,7 @@
 // JavaScript readback. The supplemental manifest binds their source bytes.
 import { arm64Source } from './arm64.mjs';
 import { bashSource } from './bash.mjs';
+import { sqlSource } from './recipe-sql.mjs';
 import { llvmSource } from './llvm.mjs';
 import { jvmSource, cilSource } from './managed.mjs';
 import { gasSource, nasmSource } from './x86.mjs';
@@ -50,6 +51,14 @@ export const profiles = {
   arm64: { render: arm64Source, reviewed: machinePages },
   gas: { render: gasSource, reviewed: machinePages },
   nasm: { render: nasmSource, reviewed: machinePages },
+  sql: {
+    render: sqlSource,
+    controlled: true,
+    reviewed: [
+      245, 272, 403, 451, 552, 1216, 1667, 2301, 2312, 2330, 3171, 5351, 6131,
+      6667, 7032, 7194, 7361, 7414, 7434, 7921, 10848, 14299, 22236,
+    ],
+  },
   bash: {
     render: bashSource,
     reviewed: [

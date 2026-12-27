@@ -133,6 +133,7 @@ it('includes every native priority profile and its assembler in the paired check
   expect(script).toContain('for (const id of Object.keys(profiles))');
   expect(script).toContain('for (const id of Object.keys(readbackProfiles))');
   for (const tools of [
+    'sqlite3 libsqlite3-dev',
     'jasmin-sable',
     'nasm',
     'llvm-18',

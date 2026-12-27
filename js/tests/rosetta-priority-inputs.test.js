@@ -45,6 +45,12 @@ for (const [profile, { render, excluded }] of Object.entries(
   });
 }
 
+it('checks independent SQLite scripts with loops, text, files and arguments', () => {
+  for (const pageid of [1216, 5351, 7194, 14299, 22236]) {
+    checkInput('sql', pageid);
+  }
+});
+
 it('checks recursive calls, Unicode operations and dense vectors in Bash', () => {
   for (const pageid of [250, 423, 889, 11503]) {
     checkInput('bash', pageid);

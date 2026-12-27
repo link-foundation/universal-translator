@@ -35,6 +35,14 @@ text-list example on page 377 in addition to the focused readbacks. With Elixir 
 control flow examples and `bun experiments/issue-89/elixir-runtime.mjs`
 for Unicode input, filesystem operations and numeric conversions.
 
+## SQLite scripts
+
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 23 reviewed
+SQLite programs. They include argument handling and recursive queries.
+Each source comes from the controlled recipe. The check runs the SQLite
+script and its JavaScript readback against the pinned observations.
+It requires the SQLite CLI, its development headers and a C compiler.
+
 ## Additional typed inputs
 
 The [reviewed pages](priority/verified-recipes.mjs) use the Python recipe

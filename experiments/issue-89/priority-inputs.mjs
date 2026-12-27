@@ -29,11 +29,13 @@ const readbackOnly = Object.hasOwn(readbackProfiles, profile);
 if (readbackOnly === Object.hasOwn(profiles, profile)) {
   throw new Error('Expected a fixture profile');
 }
-const { render, excluded, reviewed } = readbackOnly
+const { render, excluded, reviewed, controlled } = readbackOnly
   ? readbackProfiles[profile]
   : profiles[profile];
 const pages = new Set(
-  (readbackOnly ? candidates : entries(typedFile)).map(({ pageid }) => pageid)
+  (readbackOnly || controlled ? candidates : entries(typedFile)).map(
+    ({ pageid }) => pageid
+  )
 );
 const selected = ids.length
   ? ids.map(Number)

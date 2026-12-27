@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createReadStream, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
 import {
   assertBehavior,
@@ -22,10 +23,7 @@ assert.equal(sqlSource(line(['text', "isn't"])), "SELECT 'isn''t';\n");
 
 // Keep the acceptance boundary explicit. A newly supported recipe must
 // pass both executions before joining the reviewed inputs.
-const pages = new Set([
-  245, 272, 403, 451, 552, 1216, 1667, 2301, 2312, 2330, 3171, 5351, 6131, 6667,
-  7032, 7194, 7361, 7414, 7434, 7921, 10848, 14299, 22236,
-]);
+const pages = new Set(profiles.sql.reviewed);
 const engine = javascriptEngine();
 const base = new URL('../../examples/rosetta/', import.meta.url);
 const input = createReadStream(new URL('priority/controlled.jsonl', base));

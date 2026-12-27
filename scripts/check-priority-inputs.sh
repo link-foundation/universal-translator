@@ -5,6 +5,9 @@ set -euo pipefail
 bun experiments/issue-89/regex-profiles.mjs
 export LLI=${LLI:-lli-18}
 packages=()
+if ! command -v sqlite3 >/dev/null || [[ ! -f /usr/include/sqlite3ext.h ]]; then
+  packages+=(sqlite3 libsqlite3-dev)
+fi
 if [[ -z ${JASMIN_CLASSPATH:-} ]] && ! command -v jasmin >/dev/null; then
   packages+=(jasmin-sable)
 fi
