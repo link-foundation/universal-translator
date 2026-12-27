@@ -4,6 +4,7 @@
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
 
+const isSwift = (language) => language === 'swift' || language === 'swift@1';
 const system = {
   'read-line': ['String', 'StandardInput'],
   'read-character': ['String', 'StandardInput'],
@@ -29,7 +30,7 @@ const system = {
 function linked(key, a, language, value) {
   const method = key.replace(/(^|-)([a-z])/gu, (_, sep, l) => l.toUpperCase());
   const prefix =
-    language === 'kotlin'
+    language === 'kotlin' || isSwift(language)
       ? `ut${method}`
       : language === 'csharp'
         ? `global::UniversalTranslator.CommonLibrary.${system[key][1]}.${method}`
@@ -197,6 +198,12 @@ function typeName(type, language) {
   if (!type) {
     throw new Error('unknown type');
   }
+  if (isSwift(language)) {
+    if (type.endsWith('[]')) {
+      return `[${typeName(type.slice(0, -2), language)}]`;
+    }
+    return type === 'boolean' ? 'Bool' : type[0].toUpperCase() + type.slice(1);
+  }
   if (language === 'kotlin') {
     return kotlinType(type);
   }
@@ -211,20 +218,75 @@ function typeName(type, language) {
     : type;
 }
 
+function arrayExpressions(language, spelling, value) {
+  const swift = isSwift(language),
+    kotlin = language === 'kotlin',
+    cpp = language === 'cpp',
+    cs = language === 'csharp';
+  function allocation(a) {
+    if (swift) {
+      const args =
+        language === 'swift@1'
+          ? `count: ${value(a.length)}, repeatedValue: ${value(a.fill)}`
+          : `repeating: ${value(a.fill)}, count: ${value(a.length)}`;
+      return `${spelling(['new-array', a])}(${args})`;
+    }
+    if (kotlin) {
+      const type = spelling(['new-array', a]);
+      return `${type}(${value(a.length)}) { ${value(a.fill)} }`;
+    }
+    if (cpp) {
+      throw new Error('expected a vector declaration');
+    }
+    if (a.fill[0] !== 'number' || Number(a.fill[1]) !== 0) {
+      throw new Error('nonzero fill');
+    }
+    return `new ${spelling(a.fill)}[${value(a.length)}]`;
+  }
+  function array(term, elements) {
+    const contents = elements.map(value).join(', ');
+    if (swift) {
+      return `[${contents}]`;
+    }
+    if (cpp) {
+      return `{${contents}}`;
+    }
+    const type = spelling(term);
+    if (kotlin) {
+      const constructor =
+        type === 'Array<String>'
+          ? 'array'
+          : type[0].toLowerCase() + type.slice(1);
+      return `${constructor}Of(${contents})`;
+    }
+    return `new ${type} { ${contents} }`;
+  }
+  function length(a) {
+    const items = value(a.array);
+    if (cpp) {
+      return `(int) ${items}.size()`;
+    }
+    return (
+      items + (swift ? '.count' : kotlin ? '.size' : cs ? '.Length' : '.length')
+    );
+  }
+  return { allocation, array, length };
+}
 function expressions(rows, language) {
   const cs = language === 'csharp';
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
+  const swift = isSwift(language);
   const types = infer(rows);
   const helpers = new Map();
   const spelling = (term) => typeName(types(term), language);
+  function stringAddition(key, a) {
+    return key === 'join' || (key === 'add' && types(a.left) === 'String');
+  }
   function binary(key, a) {
     const left = value(a.left),
       right = value(a.right);
-    if (
-      cpp &&
-      (key === 'join' || (key === 'add' && types(a.left) === 'String'))
-    ) {
+    if ((cpp || swift) && stringAddition(key, a)) {
       return `(${text(a.left)} + ${text(a.right)})`;
     }
     if (key === 'join') {
@@ -267,6 +329,9 @@ function expressions(rows, language) {
     if (types(term) === 'String') {
       return value(term);
     }
+    if (swift) {
+      return `"\\(${value(term)})"`;
+    }
     return `("" + ${value(term)})`;
   }
   function value(term) {
@@ -299,34 +364,11 @@ function expressions(rows, language) {
         return complex(term);
     }
   }
-  function allocation(a) {
-    if (kotlin) {
-      const type = spelling(['new-array', a]);
-      return `${type}(${value(a.length)}) { ${value(a.fill)} }`;
-    }
-    if (cpp) {
-      throw new Error('expected a vector declaration');
-    }
-    if (a.fill[0] !== 'number' || Number(a.fill[1]) !== 0) {
-      throw new Error('nonzero fill');
-    }
-    return `new ${spelling(a.fill)}[${value(a.length)}]`;
-  }
-  function array(term, elements) {
-    const contents = elements.map(value).join(', ');
-    if (cpp) {
-      return `{${contents}}`;
-    }
-    const type = spelling(term);
-    if (kotlin) {
-      const constructor =
-        type === 'Array<String>'
-          ? 'array'
-          : type[0].toLowerCase() + type.slice(1);
-      return `${constructor}Of(${contents})`;
-    }
-    return `new ${type} { ${contents} }`;
-  }
+  const { allocation, array, length } = arrayExpressions(
+    language,
+    spelling,
+    value
+  );
   function complex(term) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
@@ -341,10 +383,7 @@ function expressions(rows, language) {
       case 'new-array':
         return allocation(a);
       case 'length':
-        if (cpp) {
-          return `(int) ${value(a.array)}.size()`;
-        }
-        return value(a.array) + (kotlin ? '.size' : cs ? '.Length' : '.length');
+        return length(a);
       case 'element':
         return `${value(a.array)}[${value(a.index)}]`;
       case 'call':
@@ -364,7 +403,9 @@ function expressions(rows, language) {
 export function typedSource(rows, language) {
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
+  const swift = isSwift(language);
   if (
+    !swift &&
     !kotlin &&
     !['cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)
   ) {
@@ -374,31 +415,45 @@ export function typedSource(rows, language) {
     rows,
     language === 'csharp@5' ? 'csharp' : language
   );
-  if (kotlin) {
-    rows = kotlinLoops(rows);
+  if (kotlin || swift) {
+    rows = expandSteps(rows, swift);
   }
   const mutable = new Set(
-    rows.filter(([, key]) => key === 'assign').map(([, , a]) => id(a.name))
+    rows
+      .filter(([, key]) => key === 'assign' || (swift && key === 'set-element'))
+      .map(([, , a]) => id(a.name))
   );
-  // Kotlin arguments are read-only. Copy only those that are reassigned.
+  // Kotlin and Swift arguments are read-only. Copy only those that are reassigned.
   const parameter = (p) => (mutable.has(id(p)) ? `initial${id(p)}` : id(p));
   function prologue(key, a) {
-    if (kotlin && key === 'function') {
+    if ((kotlin || swift) && key === 'function') {
       return a.parameters[1]
         .filter((p) => mutable.has(id(p)))
         .map((p) => `var ${id(p)} = ${parameter(p)}`)
         .join('\n  ');
     }
   }
+  function signature(a) {
+    const params = (a.parameters?.[1] ?? []).map((p) => {
+      if (swift) {
+        return `${language === 'swift' ? '_ ' : ''}${parameter(p)}: ${spelling(p)}`;
+      }
+      return kotlin
+        ? `${parameter(p)}: ${spelling(p)}`
+        : `${spelling(p)} ${id(p)}`;
+    });
+    const name = `${id(a.name)}(${params.join(', ')})`;
+    if (swift) {
+      return `func ${name} -> ${spelling(a.name)}`;
+    }
+    if (kotlin) {
+      return `fun ${name}: ${spelling(a.name)}`;
+    }
+    return `${cpp ? '' : 'static '}${spelling(a.name)} ${name}`;
+  }
   function heading(key, a) {
     if (functions.has(key)) {
-      const params = (a.parameters?.[1] ?? []).map((p) =>
-        kotlin ? `${parameter(p)}: ${spelling(p)}` : `${spelling(p)} ${id(p)}`
-      );
-      if (kotlin) {
-        return `fun ${id(a.name)}(${params.join(', ')}): ${spelling(a.name)}`;
-      }
-      return `${cpp ? '' : 'static '}${spelling(a.name)} ${id(a.name)}(${params.join(', ')})`;
+      return signature(a);
     }
     if (key === 'if' || key === 'while') {
       return `${key} (${value(a.condition)})`;
@@ -407,6 +462,9 @@ export function typedSource(rows, language) {
       return key;
     }
     if (key === 'for' || key === 'for-stepped') {
+      if (swift) {
+        return `for ${id(a.variable)} in ${value(a.start)}..<${value(a.end ?? a.last[1].left)}`;
+      }
       if (kotlin) {
         return kotlinRange(a, value);
       }
@@ -414,8 +472,8 @@ export function typedSource(rows, language) {
     }
   }
   function declaration(a) {
-    if (kotlin) {
-      return `${mutable.has(id(a.name)) ? 'var' : 'val'} ${id(a.name)} = ${value(a.value)}`;
+    if (kotlin || swift) {
+      return `${mutable.has(id(a.name)) ? 'var' : swift ? 'let' : 'val'} ${id(a.name)} = ${value(a.value)}`;
     }
     if (cpp && a.value[0] === 'new-array') {
       const { length, fill } = a.value[1];
@@ -426,7 +484,10 @@ export function typedSource(rows, language) {
     return `${!cs && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
   }
   function print(expression, newline) {
-    if (kotlin) {
+    if (language === 'swift') {
+      return `print(${expression}${newline ? '' : ', terminator: ""'})`;
+    }
+    if (kotlin || language === 'swift@1') {
       return `${newline ? 'println' : 'print'}(${expression})`;
     }
     if (cpp) {
@@ -470,6 +531,14 @@ export function typedSource(rows, language) {
     braceLines(part, value, heading, statement, prologue);
   const methods = render(rows.slice(0, main)),
     body = render(rows.slice(main));
+  if (swift) {
+    return [...helpers.values(), ...methods, ...body, '']
+      .map((line) => line.replace(/;$/u, ''))
+      .join('\n');
+  }
+  return wrapped({ kotlin, cpp, cs, helpers, methods, body });
+}
+function wrapped({ kotlin, cpp, cs, helpers, methods, body }) {
   if (kotlin) {
     return kotlinProgram(helpers, methods, body);
   }
@@ -512,7 +581,7 @@ export function typedSource(rows, language) {
 // Python evaluates each range argument once. Retain that behavior for
 // non-literal strides using a loop with private bounds. These typed recipes
 // have no continue statements that could skip the final update.
-function kotlinLoops(rows) {
+function expandSteps(rows, swift) {
   const output = [];
   const pending = [];
   const close = (depth) => {
@@ -522,9 +591,38 @@ function kotlinLoops(rows) {
   };
   for (const [depth, key, a] of rows) {
     close(depth);
+    // A reversed Swift half-open range traps even when its body should
+    // never execute. Preserve Python's empty range and single evaluation.
+    if (swift && key === 'for') {
+      const end = a.end ?? a.last[1].left;
+      if (
+        a.start[0] !== 'number' ||
+        end[0] !== 'number' ||
+        Number(a.start[1]) > Number(end[1])
+      ) {
+        const position = ['name', `pos${2 * output.length + 1}`];
+        const bound = ['name', `pos${2 * output.length}`];
+        const condition = ['less', { left: position, right: bound }];
+        output.push(
+          [depth, 'declare', { name: position, value: a.start }],
+          [depth, 'declare', { name: bound, value: end }],
+          [depth, 'while', { condition }],
+          [depth + 1, 'declare', { name: a.variable, value: position }]
+        );
+        pending.push([
+          depth + 1,
+          'assign',
+          {
+            name: position,
+            value: ['add', { left: position, right: ['number', '1'] }],
+          },
+        ]);
+        continue;
+      }
+    }
     if (
       key !== 'for-stepped' ||
-      [a.start, a.end, a.step].every(([k]) => k === 'number')
+      (!swift && [a.start, a.end, a.step].every(([k]) => k === 'number'))
     ) {
       output.push([depth, key, a]);
       continue;

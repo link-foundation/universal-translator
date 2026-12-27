@@ -25,3 +25,13 @@ Omit the ID to audit the entire typed manifest. Set UT_RUST to a built Rust tran
 All 401 reviewed Java and C# pages also supply independent Kotlin programs. This leaves 166 of the 567 priority drafts without a Kotlin fixture. Page 5187 exposed a native compilation error during the audit. Kotlin parameters are read-only, so reassigned arguments now have a local mutable copy. Literal descending progressions use an inclusive endpoint. The fixture generator expands variable steps into loops with saved bounds and a signed stride. Pages 4426 and 13786 exercise these paths.
 
 I checked the meaning and JavaScript output of all 401 Kotlin inputs, then compiled the programs in batches of at most 50 with kotlinc. Each source had a separate package. Each execution had its own JVM and temporary working directory. The native observations matched the pinned contracts, including standard input, command-line and filesystem cases. Recheck the regression subset with `node experiments/issue-89/kotlin-inputs.mjs 5187 4426 13786`. Omit the IDs to run every Kotlin case.
+
+## Swift inputs and empty ranges
+
+The first native run exposed eight traps on pages 1952, 2337, 9753, 10589, 12615, 12617, 13385 and 14165. For example, the heapsort case starts at index one even when the input is empty. Python skips this loop. Swift traps while constructing `1..<0`. Reading the original Swift code back into JavaScript missed every trap because JavaScript skips that loop too.
+
+The two engines now bind dynamic endpoints once and clamp the upper bound to the lower bound when necessary. Their readers match the entire closure before treating it as an ordinary range. Replacing the maximum with a minimum fails the regression. The independent fixture compiler instead emits a while loop with a private counter. Page 10006 reuses a loop variable, so each iteration binds its own local variable inside the loop.
+
+All 401 selected programs passed the JavaScript engine's equivalence and behavior checks from Swift and Swift 1. The current Swift compiler built the modern inputs in batches of at most 25. Every fixture ran separately with its own process and directory. The historical Swift 1 compiler was unavailable. These inputs bring each Swift edition to 1,041 of the 1,793 pinned pages.
+
+Run `node experiments/issue-89/native-regressions.mjs swiftRanges` for the emitted program and `node experiments/issue-89/swift-inputs.mjs 1952 2337 10006` for the independent programs. Omit the page numbers to check all 401 cases.

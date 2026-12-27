@@ -10,6 +10,8 @@ export const typedProfiles = [
   'csharp',
   'csharp@5',
   'kotlin',
+  'swift',
+  'swift@1',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 

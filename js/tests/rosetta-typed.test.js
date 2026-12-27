@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
   attachTyped,
@@ -8,6 +9,7 @@ import {
   typedProfiles,
 } from '../../examples/rosetta/priority/typed-inputs.mjs';
 import {
+  assertBehavior,
   checkedTranslation,
   javascriptEngine,
 } from '../../scripts/check-rosetta.mjs';
@@ -33,16 +35,19 @@ function contract(id = page) {
   return { revision, sources: { python }, runs };
 }
 
-it('reads the independent array function in five typed profiles and javac bytecode', () => {
+it('reads the independent array function in seven typed profiles and javac bytecode', () => {
   const test = contract();
   attachTyped(new Map([[page, test]]), [recipe], entry);
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
+    const signatures = {
+      kotlin: /fun var0\(var1: IntArray\): Int/u,
+      swift: /func var0\(_ var1: \[Int\]\) -> Int/u,
+      'swift@1': /func var0\(var1: \[Int\]\) -> Int/u,
+    };
     assert.match(
       test.sources[profile],
-      profile === 'kotlin'
-        ? /fun var0\(var1: IntArray\): Int/u
-        : /static int var0\(int\[\] var1\)/u
+      signatures[profile] ?? /static int var0\(int\[\] var1\)/u
     );
     assert.ok(
       checkedTranslation(engine, test.sources[profile], profile, 'javascript')
@@ -89,7 +94,7 @@ it('reads typed fixtures for command-line loops and file appends', () => {
     for (const profile of typedProfiles) {
       assert.match(
         test.sources[profile],
-        profile === 'kotlin'
+        profile === 'kotlin' || profile.startsWith('swift')
           ? /ut(?:ProcessArguments|AppendFile)\(/u
           : /CommonLibrary/u
       );
@@ -141,5 +146,23 @@ it('copies mutable Kotlin parameters and evaluates range arguments once', () => 
     assert.ok(
       checkedTranslation(engine, test.sources.kotlin, 'kotlin', 'javascript')
     );
+  }
+});
+
+it('saves dynamic Swift bounds and scopes each reused counter to its loop', () => {
+  const engine = javascriptEngine();
+  for (const id of [1952, 2337, 10006]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    for (const profile of ['swift', 'swift@1']) {
+      const source = test.sources[profile];
+      assert.match(source, /while \(\(pos\d+ < pos\d+\)\)/u);
+      const js = checkedTranslation(engine, source, profile, 'javascript');
+      assertBehavior(observeProgram, js, 'javascript', test.runs);
+    }
   }
 });

@@ -1,99 +1,13 @@
 // Batch the compiler, but run each program and fixture in a fresh JVM and
 // working directory. Only reviewed typed recipes are candidates.
-import {
-  openSync,
-  closeSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
-import {
-  typedFile,
-  typedInputs,
-} from '../../examples/rosetta/priority/typed-inputs.mjs';
-import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { run } from '../../examples/programs/native-process.mjs';
-import {
-  prepareExecution,
-  observeFiles,
-} from '../../examples/programs/io-fixtures.mjs';
-import {
-  assertBehavior,
-  checkedTranslation,
-  javascriptEngine,
-} from '../../scripts/check-rosetta.mjs';
+import { assertBehavior } from '../../scripts/check-rosetta.mjs';
+import { native, checkBatches } from './typed-batches.mjs';
 
-const records = (file) =>
-  readFileSync(file, 'utf8')
-    .trimEnd()
-    .split('\n')
-    .map((line) => JSON.parse(line));
-const entries = records(typedFile);
-const recipes = new Map(records(controlledFile).map((r) => [r.pageid, r]));
-const engine = javascriptEngine();
-const selected = new Set(process.argv.slice(2).map(Number));
 let verified = 0;
-
-function candidate({ pageid, jvm, cpp, sha256 }) {
-  const test = JSON.parse(
-    readFileSync(
-      new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
-      'utf8'
-    )
-  );
-  const recipe = recipes.get(pageid);
-  const { sources, entry } = typedInputs(recipe, test, jvm, cpp);
-  if (entry.sha256 !== sha256) {
-    throw new Error(`Changed fixture ${pageid}`);
-  }
-  const source = sources.kotlin;
-  const js = checkedTranslation(engine, source, 'kotlin', 'javascript');
-  assertBehavior(observeProgram, js, 'javascript', test.runs);
-  return { source, entry, runs: test.runs };
-}
-
-function native(jar, pageid, fixture) {
-  const directory = mkdtempSync(join(tmpdir(), 'ut-kt-run-'));
-  let fd;
-  try {
-    const { args, input, stdinFile } = prepareExecution(directory, fixture);
-    if (fixture.randomDraws) {
-      throw new Error('Requires a specialized runner');
-    }
-    if (stdinFile) {
-      fd = openSync(stdinFile, 'r');
-    }
-    let stderr;
-    const stdout = run(
-      'java',
-      [
-        '-Xmx64m',
-        '-XX:ActiveProcessorCount=1',
-        '-cp',
-        jar,
-        `p${pageid}.Page${pageid}Kt`,
-        ...args,
-      ],
-      {
-        cwd: directory,
-        ...(fd === undefined ? { input } : { stdio: [fd, 'pipe', 'pipe'] }),
-        observeStderr: (v) => {
-          stderr = v;
-        },
-      }
-    );
-    return { stdout, stderr, files: observeFiles(directory, fixture) };
-  } finally {
-    if (fd !== undefined) {
-      closeSync(fd);
-    }
-    rmSync(directory, { recursive: true, force: true });
-  }
-}
 function checkBatch(batch) {
   const cwd = mkdtempSync(join(tmpdir(), 'ut-kt-compile-'));
   try {
@@ -127,7 +41,13 @@ function checkBatch(batch) {
     );
     for (const { source, runs, entry } of batch) {
       const observe = (code, target, fixture) =>
-        native(jar, entry.pageid, fixture);
+        native(fixture, 'java', [
+          '-Xmx64m',
+          '-XX:ActiveProcessorCount=1',
+          '-cp',
+          jar,
+          `p${entry.pageid}.Page${entry.pageid}Kt`,
+        ]);
       try {
         assertBehavior(observe, source, 'kotlin', runs);
       } catch (cause) {
@@ -140,12 +60,4 @@ function checkBatch(batch) {
     rmSync(cwd, { recursive: true, force: true });
   }
 }
-const cases = selected.size
-  ? entries.filter((e) => selected.has(e.pageid))
-  : entries;
-if (selected.size && cases.length !== selected.size) {
-  throw new Error('Unknown typed fixture');
-}
-for (let i = 0; i < cases.length; i += 50) {
-  checkBatch(cases.slice(i, i + 50).map(candidate));
-}
+checkBatches(['kotlin'], 50, checkBatch);
