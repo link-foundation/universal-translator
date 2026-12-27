@@ -18,7 +18,11 @@ import {
   network,
   random,
 } from './agda-equations.js';
-import { inheritOrigin, sourceLocator } from '../translation/source-origins.js';
+import {
+  inheritOrigin,
+  sourceLocator,
+  withOrigin,
+} from '../translation/source-origins.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const byName = (table) =>
@@ -454,20 +458,56 @@ export function readAgda(source, target) {
     normalized.slice(0, normalized.length - rest.trimStart().length).split('\n')
       .length - 1;
   const bodyText = source.split('\n').slice(first).join('\n');
+  const items = readEquations(
+    bodyText,
+    source.length - bodyText.length,
+    locate,
+    flags.cli
+  );
+  const needed = runtimeFeatures(items);
+  expect(Object.keys(flags).every((key) => flags[key] === needed[key]));
+  return { ...sourceTree(source, target, { items }), items };
+}
+
+function readEquations(bodyText, offset, locate, cli) {
   const lines = bodyText.trimEnd().split(/\n(?! {4})/u);
-  let offset = source.length - bodyText.length;
   const take = () => {
     const line = lines.shift();
     offset += line.length + 1;
     return line.replace(/\r$/u, '');
   };
-  const functions = [];
+  const declarations = [];
+  while (lines[0]?.startsWith('-- ')) {
+    const position = offset;
+    const line = take();
+    declarations.push(
+      withOrigin(
+        node('Comment', { text: line.slice(3) }),
+        locate(position, position + line.length)
+      )
+    );
+  }
+  if (declarations.length) {
+    expect(take() === '');
+    declarations.push(node('Blank'));
+  }
   if (lines[0].trimEnd() === '{-# NON_TERMINATING #-}') {
     expect(take() && take() === 'mutual');
     while (lines[0]?.trimEnd()) {
+      const position = offset;
       const signature = take();
+      if (signature.startsWith('  -- ')) {
+        declarations.push(
+          withOrigin(
+            node('Comment', { text: signature.slice(5) }),
+            locate(position + 2, position + signature.length)
+          )
+        );
+        expect(lines[0]?.trimEnd());
+        continue;
+      }
       const start = offset;
-      functions.push(equation(signature, take(), locate, start));
+      declarations.push(equation(signature, take(), locate, start));
     }
     expect(take() === '');
   }
@@ -479,11 +519,8 @@ export function readAgda(source, target) {
   take();
   const main = application(lines[0].slice(7), locate, offset + 7);
   arity(main, 1);
-  expect(main[0] === (flags.cli ? 'executeStatus' : 'execute'));
-  const items = [...functions, ...body(main[1]).statements];
-  const needed = runtimeFeatures(items);
-  expect(Object.keys(flags).every((key) => flags[key] === needed[key]));
-  return { ...sourceTree(source, target, { items }), items };
+  expect(main[0] === (cli ? 'executeStatus' : 'execute'));
+  return [...declarations, ...body(main[1]).statements];
 }
 
 function memberName(token) {

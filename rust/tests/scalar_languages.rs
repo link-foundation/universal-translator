@@ -906,3 +906,41 @@ console.log(plus(2));
         );
     }
 }
+
+#[test]
+fn agda_comments_belong_to_the_following_signature() {
+    let t = Translator::new();
+    let source = r#"// file = (
+
+// α = ("
+  // β 😀
+function first(n) {
+  const value = n + 1;
+  return value;
+}
+// 第二
+function second(n) {
+  const value = n + 2;
+  return value;
+}
+console.log(second(first(2)));"#;
+    let written = t
+        .translate(source, "javascript", "agda", Mode::default())
+        .unwrap();
+    for input in [&written, &written.replace('\n', "\r\n")] {
+        let program = t.to_meta(input, "agda").unwrap();
+        let functions = program.nodes("functions");
+        assert_eq!(program.texts("comments"), ["file = ("]);
+        assert_eq!(functions[0].texts("comments"), ["α = (\"", "β 😀"]);
+        assert_eq!(functions[1].texts("comments"), ["第二"]);
+        assert_eq!(
+            reconstruct_concrete(program.concrete().unwrap()).unwrap(),
+            *input
+        );
+        assert_eq!(
+            t.from_meta(&program, "agda", None, Mode::default())
+                .unwrap(),
+            written
+        );
+    }
+}

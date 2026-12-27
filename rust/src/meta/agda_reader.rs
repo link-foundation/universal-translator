@@ -419,6 +419,7 @@ fn equations(body: &str) -> impl Iterator<Item = (usize, &str)> {
 }
 pub(super) fn within_limits(body: &str) -> bool {
     equations(body)
+        .filter(|(_, line)| !line.trim_start().starts_with("-- "))
         .filter_map(|(_, line)| line.split_once(" = "))
         .all(|(_, rhs)| application(rhs).is_some())
 }
@@ -522,15 +523,35 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         .map(|(i, line)| (locator.line_start(first + i), line))
         .peekable();
     let mut items = Vec::new();
+    while let Some((offset, line)) = lines.next_if(|(_, line)| line.starts_with("-- ")) {
+        let mut comment = Node::new("Comment").with("text", &line[3..]);
+        comment.origin = Some(locator.range(offset, offset + line.chars().count()));
+        items.push(comment);
+    }
+    if !items.is_empty() {
+        if !lines.next()?.1.is_empty() {
+            return None;
+        }
+        items.push(Node::new("Blank"));
+    }
     if lines.peek().map(|(_, line)| *line) == Some("{-# NON_TERMINATING #-}") {
         lines.next();
         if lines.next()?.1 != "mutual" {
             return None;
         }
         loop {
-            let (_, line) = lines.next()?;
+            let (offset, line) = lines.next()?;
             if line.is_empty() {
                 break;
+            }
+            if let Some(text) = line.strip_prefix("  -- ") {
+                if lines.peek()?.1.is_empty() {
+                    return None;
+                }
+                let mut comment = Node::new("Comment").with("text", text);
+                comment.origin = Some(locator.range(offset + 2, offset + line.chars().count()));
+                items.push(comment);
+                continue;
             }
             let (start, definition) = lines.next()?;
             items.push(equation(line, definition, &locator, start)?);

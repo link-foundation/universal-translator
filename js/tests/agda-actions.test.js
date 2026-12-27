@@ -441,3 +441,31 @@ console.log(plus(2));
     expect(translator.fromMeta(program, 'agda')).toBe(written);
   }
 });
+
+it('attaches Unicode comments to the corresponding Agda signature', () => {
+  const source = `// file = (
+
+// α = ("
+  // β 😀
+function first(n) {
+  const value = n + 1;
+  return value;
+}
+// 第二
+function second(n) {
+  const value = n + 2;
+  return value;
+}
+console.log(second(first(2)));`;
+  const written = translator.translate(source, 'javascript', 'agda');
+  for (const input of [written, written.replaceAll('\n', '\r\n')]) {
+    const program = translator.toMeta(input, 'agda');
+    expect(program.comments).toEqual(['file = (']);
+    expect(program.functions.map((fn) => fn.comments)).toEqual([
+      ['α = ("', 'β 😀'],
+      ['第二'],
+    ]);
+    expect(reconstructConcrete(program.layout.syntax)).toBe(input);
+    expect(translator.fromMeta(program, 'agda')).toBe(written);
+  }
+});

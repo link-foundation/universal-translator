@@ -285,6 +285,11 @@ function block(b) {
     return app('next', statement(s), tail);
   }, 'done');
 }
+function comments(owner, indent) {
+  return (owner.comments ?? []).map(
+    (text) => `${indent}-- ${text.replaceAll(/[\r\n]/gu, ' ')}`
+  );
+}
 function equation(f) {
   const name = id('f', f.name);
   const signature = [
@@ -299,6 +304,7 @@ function equation(f) {
     block(f.body)
   );
   return [
+    ...comments(f, '  '),
     `  ${name} : ${signature}`,
     `  ${[name, ...params].join(' ')} = ${app(
       f.returnType === 'nothing' ? 'execute' : 'valueOf',
@@ -381,15 +387,20 @@ function needsIO(program) {
   return needed;
 }
 function definitions(program) {
-  return program.functions.length || program.definitions?.length
-    ? [
-        '{-# NON_TERMINATING #-}',
-        'mutual',
-        ...(program.definitions ?? []).flatMap(classDefinition),
-        ...program.functions.flatMap(equation),
-        '',
-      ]
-    : [];
+  const lines = comments(program, '');
+  if (lines.length) {
+    lines.push('');
+  }
+  if (program.functions.length || program.definitions?.length) {
+    lines.push(
+      '{-# NON_TERMINATING #-}',
+      'mutual',
+      ...(program.definitions ?? []).flatMap(classDefinition),
+      ...program.functions.flatMap(equation),
+      ''
+    );
+  }
+  return lines;
 }
 
 // Consume one token at the cursor. An unfinished string ends the parse.
@@ -507,7 +518,7 @@ function actionPlan(program) {
       // The generated equations must fit the same bounds as handwritten input.
       for (const line of lines) {
         const sep = line.indexOf(' = ');
-        if (sep >= 0) {
+        if (sep >= 0 && !line.trimStart().startsWith('-- ')) {
           application(line.slice(sep + 3));
         }
       }
@@ -553,6 +564,7 @@ function classDefinition(c) {
   const key = id('c', c.name);
   const lhs = [key, ...c.parameters.map((p) => id('a', p))].join(' ');
   return [
+    ...comments(c, '  '),
     `  ${key} : ${'IO Int → '.repeat(c.parameters.length)}IO Object`,
     `  ${lhs} = ${app('build', fields, members(c.methods))}`,
   ];

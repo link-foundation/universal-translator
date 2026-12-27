@@ -352,6 +352,14 @@ fn block(b: &Node) -> Option<String> {
     }
     Some(tail)
 }
+fn comments(body: &mut String, owner: &Node, indent: &str) {
+    for comment in owner.texts("comments") {
+        body.push_str(indent);
+        body.push_str("-- ");
+        body.push_str(&comment.replace(['\r', '\n'], " "));
+        body.push('\n');
+    }
+}
 fn equation(f: &Node) -> Option<String> {
     let name = id("f", f.str("name")?)?;
     let mut lhs = vec![name.clone()];
@@ -461,14 +469,20 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         return None;
     }
     let mut body = String::new();
+    comments(&mut body, program, "");
+    if !body.is_empty() {
+        body.push('\n');
+    }
     let functions = program.nodes("functions");
     let classes = program.nodes("definitions");
     if !functions.is_empty() || !classes.is_empty() {
         body.push_str("{-# NON_TERMINATING #-}\nmutual\n");
         for c in classes {
+            comments(&mut body, c, "  ");
             body.push_str(&class_definition(c)?);
         }
         for f in functions {
+            comments(&mut body, f, "  ");
             body.push_str(&equation(f)?);
         }
         body.push('\n');
