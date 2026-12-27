@@ -546,13 +546,19 @@ export function arrayAllocator(
 ) {
   const body = bodies.at(-1);
   const fn = named.at(-1);
-  const hostArrays = imports.some((i) => i.result === 'text array');
+  const hostArrays = imports.some(
+    (i) => i.result === 'text array' || i.result === 'integer array'
+  );
   const matched =
     body &&
     body.end - body.offset === allocatorBody.length &&
     allocatorBody.every((byte, i) => byte === body.source[body.offset + i]);
   if (!matched) {
-    if (memory.arrayHeap || hostArrays) {
+    if (
+      memory.arrayHeap ||
+      hostArrays ||
+      imports.some((i) => i.expects?.[1] === 'integer array')
+    ) {
       throw reader.error('expected the WebAssembly array allocator');
     }
     return undefined;

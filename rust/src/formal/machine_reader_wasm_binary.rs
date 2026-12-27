@@ -206,6 +206,7 @@ enum HostImport {
     PrintErrorText,
     TextValue,
     PrintTextValue,
+    ArrayIo(HostIo),
     Io(HostIo),
 }
 
@@ -224,6 +225,12 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "print_error_text", [Integer32, Integer32], None) => Ok(HostImport::PrintErrorText),
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
+        ("env", "read_file_bytes_into_array", [Integer], Some(Integer)) => {
+            Ok(HostImport::ArrayIo(HostIo::ReadFileBytes))
+        }
+        ("env", "write_file_bytes_from_array", [Integer, Integer], Some(Integer)) => {
+            Ok(HostImport::ArrayIo(HostIo::WriteFileBytes))
+        }
         ("env", _, params, Some(Integer))
             if let Some(operation) = HostIo::from_binary_name(field)
                 && operation.parameters() == params.len()
@@ -548,7 +555,7 @@ impl Operation {
         }
     }
 
-    fn host_io(operation: HostIo) -> Self {
+    fn host_io(operation: HostIo, byte_storage: ValueKind) -> Self {
         let (expects, result) = match operation {
             HostIo::ProcessArguments
             | HostIo::Collection {
@@ -580,8 +587,8 @@ impl Operation {
             | HostIo::AbsoluteInteger
             | HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
             HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
-            HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
-            HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
+            HostIo::ReadFileBytes => (Operands::Uniform(Text), byte_storage),
+            HostIo::WriteFileBytes => (Operands::Pair(Text, byte_storage), Integer),
             HostIo::WriteFile => (Operands::Uniform(Text), Integer),
             HostIo::TextScalarAt => (Operands::Pair(Text, Integer), Text),
             HostIo::TextScalarSlice => (Operands::Triple(Text, Integer, Integer), Text),
@@ -682,7 +689,10 @@ impl Calls<'_> {
                     result: None,
                     expects: Some(Operands::Uniform(Text)),
                 }),
-                HostImport::Io(operation) => Ok(Operation::host_io(*operation)),
+                HostImport::Io(operation) => Ok(Operation::host_io(*operation, FileBytes)),
+                HostImport::ArrayIo(operation) => {
+                    Ok(Operation::host_io(*operation, ValueKind::IntegerArray))
+                }
             };
         }
         let index = index - self.imports.len();

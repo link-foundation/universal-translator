@@ -606,12 +606,19 @@ pub(super) fn array_allocator(
     let memory = calls.memory;
     let host_arrays = calls.imports.iter().any(|import| {
         matches!(import, HostImport::Io(op) if op.returns_array() && *op != HostIo::ReadFileBytes)
+            || matches!(import, HostImport::ArrayIo(HostIo::ReadFileBytes))
     });
     if !bodies
         .last()
         .is_some_and(|body| &body.source[body.offset..body.end] == ALLOCATOR_BODY)
     {
-        if memory.array_heap || host_arrays {
+        if memory.array_heap
+            || host_arrays
+            || calls
+                .imports
+                .iter()
+                .any(|i| matches!(i, HostImport::ArrayIo(HostIo::WriteFileBytes)))
+        {
             return Err(reader.error("expected the WebAssembly array allocator"));
         }
         return Ok(None);

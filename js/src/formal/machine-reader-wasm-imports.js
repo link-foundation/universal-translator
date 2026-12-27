@@ -69,6 +69,25 @@ const hostImports = new Map([
     },
   ],
   [
+    'read_file_bytes_into_array',
+    {
+      instruction: ['host-io', 'read_file_bytes'],
+      params: [integerValue],
+      expects: textValue,
+      result: 'integer array',
+    },
+  ],
+  [
+    'write_file_bytes_from_array',
+    {
+      instruction: ['host-io', 'write_file_bytes'],
+      params: [integerValue, integerValue],
+      expects: [textValue, 'integer array'],
+      result: integerValue,
+    },
+  ],
+  // The unsuffixed imports use opaque handles, never linear-memory addresses.
+  [
     'read_file_bytes',
     {
       instruction: ['host-io', 'read_file_bytes'],
