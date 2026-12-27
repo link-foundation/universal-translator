@@ -100,6 +100,8 @@ mod record_instances;
 pub(crate) mod record_scalars;
 pub(crate) mod records;
 mod rectangular_arrays;
+mod regex_operations;
+mod regex_pattern;
 pub mod rocq_runtime;
 pub mod rules;
 pub(crate) mod runtime_operations;

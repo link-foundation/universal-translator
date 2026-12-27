@@ -105,7 +105,8 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                 .clone()
         }
         "Text" | "Interpolation" | "CppCharacterConcat" => Some("text".into()),
-        "Boolean" => Some("boolean".into()),
+        "Boolean" | "RegexTest" => Some("boolean".into()),
+        "RegexLiteral" => Some("object".into()),
         "Null" | "SqlBinary" | "SqlUnary" | "SqlBetween" | "SqlIn" => Some("object".into()),
         "SqlTruth" => Some("boolean".into()),
         "Question" if matches!(expression.str("aspect"), Some("documentation" | "source")) => {
@@ -938,7 +939,7 @@ fn child_order(kind: &str) -> &'static [&'static str] {
         "Unary" | "SqlUnary" | "SqlTruth" => &["operand"],
         "SqlBetween" => &["value", "lower", "upper"],
         "SqlIn" => &["value", "choices"],
-        "Call" | "CollectionCall" => &["arguments"],
+        "Call" | "CollectionCall" | "RegexTest" => &["arguments"],
         "IndexAssignment" => &["index", "value"],
         "ArrayLiteral" => &["elements"],
         "NewArray" => &["length", "fill"],

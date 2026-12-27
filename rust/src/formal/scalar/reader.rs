@@ -274,6 +274,11 @@ fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
             i += 2;
             continue;
         }
+        if at(ts, i, &["Regex", ".", "match", "?", "("]) {
+            out.push(word(t, "Regex.match?"));
+            i += 4;
+            continue;
+        }
         if at(ts, i, &["IO", ".", "write", "(", ":", "stderr", ","]) {
             out.extend([word(t, "IO.write"), ts[i + 3].clone(), word(t, ":stderr")]);
             i += 6;

@@ -1,0 +1,138 @@
+//! Recognize regex calls only for known literal receivers. A module constant
+//! lives in main/0 on Elixir output, so functions need their own literal.
+use super::emitter::{Emitter, Result};
+use super::regex_pattern::parse_regex_pattern;
+use crate::meta::{GrammarError, Node, Value, name};
+use std::collections::HashMap;
+
+#[derive(Clone)]
+struct Binding {
+    literal: Node,
+    local: bool,
+    constant: bool,
+}
+
+type Bindings = HashMap<String, Binding>;
+
+pub(super) fn resolve(program: &mut Node, id: &str) {
+    if let Some(Value::List(items)) = program.fields.get_mut("items") {
+        statements(items, Bindings::new(), id);
+    }
+}
+
+fn statements(items: &mut [Value], mut scope: Bindings, language: &str) {
+    for item in items {
+        let Value::Node(item) = item else { continue };
+        visit(item, &scope, language);
+        if matches!(item.kind.as_str(), "Declaration" | "Assignment")
+            && let Some(id) = item.str("name")
+        {
+            if let Some(literal) = item.node("value").filter(|v| v.is("RegexLiteral")) {
+                scope.insert(
+                    id.to_owned(),
+                    Binding {
+                        literal: literal.clone(),
+                        local: true,
+                        constant: item.flag("mutable") == Some(false),
+                    },
+                );
+            } else {
+                scope.remove(id);
+            }
+        }
+    }
+}
+
+fn visit(node: &mut Node, scope: &Bindings, language: &str) {
+    if node.is("Block")
+        && let Some(Value::List(items)) = node.fields.get_mut("statements")
+    {
+        statements(items, scope.clone(), language);
+        return;
+    }
+    if matches!(node.kind.as_str(), "Function" | "Lambda" | "BlockLambda") {
+        let mut outer = scope.clone();
+        outer.retain(|_, binding| {
+            binding.local = false;
+            binding.constant
+        });
+        for parameter in node.nodes("parameters") {
+            if let Some(id) = parameter.str("name") {
+                outer.remove(id);
+            }
+        }
+        for id in node.texts("parameters") {
+            outer.remove(&id);
+        }
+        if let Some(Value::Node(body)) = node.fields.get_mut("body") {
+            visit(body, &outer, language);
+        }
+        return;
+    }
+    for value in node.fields.values_mut() {
+        match value {
+            Value::Node(child) => visit(child, scope, language),
+            Value::List(values) => {
+                for value in values {
+                    if let Value::Node(child) = value {
+                        visit(child, scope, language);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if node.is("Call") {
+        let args = node.nodes("arguments");
+        let callee = node.str("callee").unwrap_or_default();
+        match (language, callee, args.as_slice()) {
+            ("elixir", "Regex.match?", [_, _]) => {}
+            ("elixir", _, _) => return,
+            (_, ".test", [literal, _]) if literal.is("RegexLiteral") => {}
+            (_, method, [value]) => {
+                let Some(id) = method.strip_suffix(".test") else {
+                    return;
+                };
+                let Some(receiver) = scope.get(id) else {
+                    return;
+                };
+                let pattern = if receiver.local {
+                    name(id)
+                } else {
+                    receiver.literal.clone()
+                };
+                node.set("arguments", vec![pattern, (*value).clone()]);
+            }
+            _ => return,
+        }
+        node.remove("callee");
+        node.kind = "RegexTest".into();
+    }
+}
+
+pub(super) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
+    let id = e.id();
+    if !matches!(id, "javascript" | "typescript" | "elixir") {
+        return Err(GrammarError::new(format!("Unsupported regex in {id}")));
+    }
+    if expression.is("RegexLiteral") {
+        let pattern = parse_regex_pattern(expression.str("value").unwrap_or_default())
+            .map_err(GrammarError::new)?;
+        return Ok(if id == "elixir" {
+            pattern.elixir
+        } else {
+            pattern.javascript
+        });
+    }
+    let arguments = expression.nodes("arguments");
+    let [pattern, value] = arguments.as_slice() else {
+        return Err(GrammarError::new("RegexTest expects a pattern and a value"));
+    };
+    let pattern = e.expression_in(pattern, 100.0)?;
+    let value = e.expression(value)?;
+    Ok(if id == "elixir" {
+        format!("Regex.match?({pattern}, {value})")
+    } else {
+        format!("{pattern}.test({value})")
+    })
+}

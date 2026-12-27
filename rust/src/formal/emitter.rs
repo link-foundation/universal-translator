@@ -464,6 +464,7 @@ impl Emitter {
             "ObjectConstruction" | "ObjectFieldRead" | "MethodCall" => {
                 super::objects::write_expression(self, expression)
             }
+            "RegexLiteral" | "RegexTest" => super::regex_operations::write(self, expression),
             "CollectionCall" => super::collection_writer::write(self, expression),
             kind if crate::meta::io::OPERATIONS.contains_key(kind) => {
                 super::io::write(self, expression)
