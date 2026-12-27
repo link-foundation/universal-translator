@@ -150,6 +150,7 @@ it('preserves indexed writes across shared arrays and explicit reference paramet
     'c',
     'objc',
     'pascal',
+    'fortran',
   ]) {
     const text = translator.translate(script, 'javascript', target);
     const meta = translator.toMeta(text, target);

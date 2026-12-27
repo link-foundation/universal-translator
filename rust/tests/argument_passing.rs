@@ -118,6 +118,7 @@ fn shared_and_explicit_reference_arrays_survive_round_trips() {
         "c",
         "objc",
         "pascal",
+        "fortran",
     ] {
         let text = t
             .translate(script, "javascript", target, Mode::default())

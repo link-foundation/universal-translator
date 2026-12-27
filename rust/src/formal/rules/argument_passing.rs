@@ -55,6 +55,7 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
             | "c"
             | "objc"
             | "pascal"
+            | "fortran"
             | "d"
             | "vb"
             | "gml"

@@ -22,6 +22,7 @@ const shared = new Set([
   'c',
   'objc',
   'pascal',
+  'fortran',
   'd',
   'vb',
   'gml',
