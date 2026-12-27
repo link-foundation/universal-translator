@@ -1212,7 +1212,14 @@ function mixedOperands(current, { language, typeOf, shadowed }) {
           ? cast.arguments
           : [];
     if (operands.length === 1 && typeOf(operands[0]) === 'integer') {
-      return { ...current, [side]: operands[0] };
+      // A named Blood receiver reconstructed from the qualified callee
+      // has no annotation of its own. Keep the resolved integer type.
+      const operand = operands[0];
+      return {
+        ...current,
+        [side]:
+          language === 'blood' ? { ...operand, type: 'integer' } : operand,
+      };
     }
   }
   return current;

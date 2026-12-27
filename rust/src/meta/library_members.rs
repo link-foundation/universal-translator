@@ -1005,6 +1005,13 @@ pub(super) fn resolve_expression(
                 && type_of(&operand).as_deref() == Some("integer")
                 && type_of(current.node(other)?).as_deref() == Some("real")
             {
+                // A named Blood receiver reconstructed from the qualified callee
+                // has no annotation of its own. Keep the resolved integer type.
+                let operand = if language == "blood" {
+                    operand.with("type", "integer")
+                } else {
+                    operand
+                };
                 return Some(current.clone().with(side, operand));
             }
         }
