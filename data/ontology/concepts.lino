@@ -2287,6 +2287,13 @@ ontology:
     type integer
     yields integer
     gloss 'lexicographic scalar order, yielding -1, 0 or 1'
+  ScalarRank:
+    is expression
+    carries value
+    value expression
+    yields integer
+    surface sql
+    gloss 'index in the ordered alphabet of a closed text input, with zero for the empty text'
   Question:
     is expression
     carries aspect subject sourceMember
