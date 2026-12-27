@@ -16,7 +16,7 @@ function getStepBlock(stepName) {
   }
 
   const end = lines.findIndex(
-    (line, index) => index > start && line.startsWith('      - ')
+    (line, index) => index > start && /^(?: {6}- | {2}\S)/u.test(line)
   );
 
   return lines.slice(start, end === -1 ? lines.length : end).join('\n');
@@ -27,6 +27,10 @@ describe('broken link workflow', () => {
     const failureStep = getStepBlock('Fail if broken links were found');
 
     expect(failureStep).toContain('!cancelled()');
+    expect(failureStep).toContain(
+      'CHALLENGE_ONLY: ${{ steps.recheck.outputs.challenge_only }}'
+    );
+    expect(failureStep.split('run: |')[1]).not.toContain('${{');
     expect(failureStep).toContain('steps.lychee.outputs.exit_code != 0');
     expect(failureStep).not.toContain('steps.webarchive.outputs.all_archived');
     expect(failureStep).toContain(

@@ -163,8 +163,10 @@ jobs:
           steps.lychee.outputs.exit_code != 0 &&
           steps.recheck.outputs.all_recovered != 'true' &&
           (github.event_name != 'pull_request' || steps.recheck.outputs.challenge_only != 'true')
+        env:
+          CHALLENGE_ONLY: ${{ steps.recheck.outputs.challenge_only }}
         run: |
-          if [[ "${{ steps.recheck.outputs.challenge_only }}" == "true" ]]; then
+          if [[ "$CHALLENGE_ONLY" == "true" ]]; then
             echo "::error::Live verification is incomplete. Ask a Rosetta Code administrator to allow read-only MediaWiki requests from GitHub Actions and rerun this check."
             exit 1
           fi
