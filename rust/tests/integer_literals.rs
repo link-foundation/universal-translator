@@ -94,6 +94,7 @@ fn nested_radix_operations_require_exact_adapters() {
     let translator = Translator::new();
     let meta = translator.to_meta(&source, "javascript").unwrap();
     for target in [
+        "elixir",
         "crystal",
         "matlab",
         "gml",

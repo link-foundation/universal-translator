@@ -503,7 +503,7 @@ fn signed_real_remainders_are_distinct_from_floor_modulo() {
     verify(
         source,
         &[
-            "python", "python@2", "lua", "lua@5.1", "ruby", "crystal", "perl", "r",
+            "python", "python@2", "lua", "lua@5.1", "ruby", "crystal", "elixir", "perl", "r",
         ],
     );
     let t = Translator::new();
@@ -518,7 +518,7 @@ fn signed_real_remainders_are_distinct_from_floor_modulo() {
 }
 
 #[test]
-fn crystal_filesystem_and_character_helpers_require_exact_bodies() {
+fn crystal_and_elixir_filesystem_and_character_helpers_require_exact_bodies() {
     let source = r#"import { readCharacter, appendFile, isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
 makeDirectory("docs");
 appendFile("a", readCharacter());
@@ -534,13 +534,19 @@ removeDirectory("docs");
 "#;
     let t = Translator::new();
     let meta = t.to_meta(source, "javascript").unwrap();
-    let code = t
-        .from_meta(&meta, "crystal", Some("javascript"), Mode::default())
-        .unwrap();
-    let back = t.to_meta(&code, "crystal").unwrap();
-    assert!(same_meaning(&meta, &back));
-    let changed = code.replace("STDIN.read_char.to_s", r#""constant""#);
-    if let Ok(back) = t.to_meta(&changed, "crystal") {
-        assert!(!same_meaning(&meta, &back));
+    for (target, read) in [
+        ("crystal", "STDIN.read_char.to_s"),
+        ("elixir", "IO.read(:stdio, 1)"),
+    ] {
+        let code = t
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap();
+        let back = t.to_meta(&code, target).unwrap();
+        assert!(same_meaning(&meta, &back), "{target}");
+        let changed = code.replace(read, r#""constant""#);
+        assert_ne!(code, changed);
+        if let Ok(back) = t.to_meta(&changed, target) {
+            assert!(!same_meaning(&meta, &back));
+        }
     }
 }

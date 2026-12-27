@@ -516,6 +516,7 @@ it('round trips signed real remainders separately from floor modulo', () => {
     'lua@5.1',
     'ruby',
     'crystal',
+    'elixir',
     'perl',
     'r',
   ]) {
@@ -531,7 +532,7 @@ it('round trips signed real remainders separately from floor modulo', () => {
   ).not.toBe(undefined);
 });
 
-it('round trips Crystal filesystem and character helpers with exact bodies', () => {
+it('round trips Crystal and Elixir filesystem and character helpers with exact bodies', () => {
   const source = `import { readCharacter, appendFile, isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
 makeDirectory("docs");
 appendFile("a", readCharacter());
@@ -546,12 +547,22 @@ if (isDirectory("docs") && isFile("a") && !isSymlink("a")) {
 removeDirectory("docs");
 `;
   const meta = translator.toMeta(source, 'javascript');
-  const code = translator.fromMeta(meta, 'crystal', { from: 'javascript' });
-  expect(meaningDifference(meta, translator.toMeta(code, 'crystal'))).toBe(
-    undefined
-  );
-  const changed = code.replace('STDIN.read_char.to_s', '"constant"');
-  expect(
-    meaningDifference(meta, translator.toMeta(changed, 'crystal'))
-  ).not.toBe(undefined);
+  for (const [target, read] of [
+    ['crystal', 'STDIN.read_char.to_s'],
+    ['elixir', 'IO.read(:stdio, 1)'],
+  ]) {
+    const code = translator.fromMeta(meta, target, { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(code, target))).toBe(
+      undefined
+    );
+    const changed = code.replace(read, '"constant"');
+    expect(changed).not.toBe(code);
+    let recovered;
+    try {
+      recovered = translator.toMeta(changed, target);
+    } catch {
+      continue;
+    }
+    expect(meaningDifference(meta, recovered)).not.toBe(undefined);
+  }
 });

@@ -258,6 +258,7 @@ export function supportsFilesystem(target) {
   return (
     supportsStreams(id) ||
     [
+      'elixir',
       'crystal',
       'matlab',
       'gml',
