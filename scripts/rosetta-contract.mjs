@@ -1,0 +1,172 @@
+import {
+  observeProgram,
+  observePrograms,
+} from '../examples/programs/verify-native.mjs';
+import {
+  compareExecution,
+  fixtureFileBytes,
+  isFixtureFileValue,
+  isFixturePath,
+  isRandomDrawFixture,
+  validFilesystem,
+  validStdin,
+} from '../examples/programs/io-fixtures.mjs';
+
+const isString = (value) => typeof value === 'string';
+
+// Some tasks specify numeric results without a text representation. Compare
+// decimal values exactly, including values that round to the same float.
+function decimalLines(stdout) {
+  if (!stdout.endsWith('\n')) {
+    return null;
+  }
+  const decimal = /^[ \t]*([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?[ \t]*$/u;
+  const values = [];
+  for (const line of stdout.split(/\r?\n/u).slice(0, -1)) {
+    const [, sign, whole, fraction = '', exponent = '0'] =
+      decimal.exec(line) ?? [];
+    if ((!whole && !fraction) || !Number.isSafeInteger(Number(exponent))) {
+      return null;
+    }
+    const digits = (whole + fraction).replace(/^0+/u, '');
+    const coefficient = digits.replace(/0+$/u, '');
+    const shift = BigInt(digits.length - coefficient.length - fraction.length);
+    values.push(
+      coefficient
+        ? `${sign === '-' ? '-' : ''}${coefficient}e${BigInt(exponent) + shift}`
+        : '0'
+    );
+  }
+  return values.join('\n');
+}
+
+const sourceFor = (test, target) =>
+  target === 'javascript' ? test.source : test.sources?.[target];
+const fileValues = (value) =>
+  value &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  Object.entries(value).every(
+    ([name, contents]) => isFixturePath(name) && isFixtureFileValue(contents)
+  );
+
+function malformedOutput(run) {
+  if (
+    !run ||
+    !isString(run.stdout) ||
+    (run.stderr !== undefined && !isString(run.stderr))
+  ) {
+    return true;
+  }
+  return (
+    run.stdoutFormat !== undefined &&
+    (run.stdoutFormat !== 'decimal-lines' || decimalLines(run.stdout) === null)
+  );
+}
+
+function malformedRun(run) {
+  return (
+    malformedOutput(run) ||
+    !validStdin(run) ||
+    !validFilesystem(run) ||
+    (run.args !== undefined &&
+      (!Array.isArray(run.args) || !run.args.every(isString))) ||
+    (run.files !== undefined && !fileValues(run.files)) ||
+    (run.written !== undefined && !fileValues(run.written))
+  );
+}
+
+function validBinary(test, format) {
+  const bytes = test.binaries?.[format];
+  return (
+    Array.isArray(bytes) &&
+    bytes.length > 0 &&
+    test.runs?.length === bytes.length &&
+    bytes.every(
+      (value) =>
+        isString(value) &&
+        value &&
+        Buffer.from(value, 'base64').toString('base64') === value
+    )
+  );
+}
+
+function inputProblems(test, task, targets, formats) {
+  if (!test || test.revision !== task.revision) {
+    return ['missing contract for the pinned revision'];
+  }
+  const problems = [];
+  if (!isString(test.source)) {
+    problems.push('missing reference program');
+  }
+  const missingSources = targets.filter(
+    (target) => target !== 'javascript' && !isString(sourceFor(test, target))
+  );
+  if (missingSources.length) {
+    problems.push(
+      `missing independent source coverage (${missingSources.length}/${targets.length - 1} non-reference language identifiers)`
+    );
+  }
+  if (
+    !Array.isArray(test.runs) ||
+    !test.runs.length ||
+    test.runs.some(
+      (run) =>
+        malformedRun(run) ||
+        (run.randomDraws !== undefined && !isRandomDrawFixture(run.randomDraws))
+    )
+  ) {
+    problems.push('missing or malformed behavioral expectations');
+  }
+  for (const format of formats) {
+    if (!validBinary(test, format)) {
+      problems.push(`missing ${format} source fixtures`);
+    }
+  }
+  return problems;
+}
+
+export function assertBehavior(observe, code, target, runs) {
+  const fixtures = runs.map((run) => ({
+    ...run,
+    written: Object.keys(run.written ?? {}),
+  }));
+  const observations =
+    observe === observeProgram
+      ? observePrograms(code, target, fixtures)
+      : undefined;
+  for (const [index, run] of runs.entries()) {
+    const written = Object.entries(run.written ?? {});
+    const expected = {
+      stdout: run.stdout,
+      files: written.map(([name, contents]) => [
+        name,
+        fixtureFileBytes(contents),
+      ]),
+    };
+    const actual = observations
+      ? observations[index]
+      : observe(code, target, fixtures[index]);
+    if (actual.files.length !== expected.files.length) {
+      throw new Error('observed file count differs');
+    }
+    let stdout = actual.stdout;
+    if (run.stdoutFormat === 'decimal-lines') {
+      const expectedDecimals = decimalLines(run.stdout);
+      if (expectedDecimals === null) {
+        throw new Error('expected stdout must contain decimal lines');
+      }
+      if (decimalLines(stdout) === expectedDecimals) {
+        stdout = run.stdout;
+      }
+    }
+    compareExecution(expected, stdout, actual.files);
+    if (run.stderr !== undefined && actual.stderr !== run.stderr) {
+      throw new Error(
+        `stderr differs: expected ${JSON.stringify(run.stderr)}, observed ${JSON.stringify(actual.stderr)}`
+      );
+    }
+  }
+}
+
+export { inputProblems, validBinary, sourceFor, isString };
