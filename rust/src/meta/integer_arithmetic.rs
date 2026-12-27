@@ -112,8 +112,9 @@ pub(crate) fn normalize_source_integer_zero(program: Node, from: &str, to: &str)
     }
 }
 
-fn native(operator: &str, id: &str) -> bool {
+fn native(operator: &str, id: &str, kind: Option<&str>) -> bool {
     match operator {
+        "power" => kind != Some("integer") || !profile("integerPower", id),
         "divide" => !floor_division(id),
         "floorDivide" => floor_division(id),
         "remainder" => !floor_modulo(id),
@@ -159,20 +160,12 @@ impl Lower<'_> {
             if normalize_zero && current.is("Binary") && C_ZERO_OPERATORS.contains(&operator) {
                 return normalize_integer_zero(current);
             }
-            if !current.is("Binary") || native(operator, self.language) {
+            if !current.is("Binary") || native(operator, self.language, current.str("type")) {
                 return current;
             }
             if current.str("type") == Some("real") {
                 if operator == "remainder" {
-                    return Node::new("RealRemainder")
-                        .with(
-                            "arguments",
-                            vec![
-                                current.node("left").expect("left").clone(),
-                                current.node("right").expect("right").clone(),
-                            ],
-                        )
-                        .with("type", "real");
+                    return current;
                 }
                 self.error = Some(GrammarError::new(format!(
                     "Real {operator} has no verified lowering for {}",
@@ -290,8 +283,20 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
                     candidates.remove(&parameter);
                 }
             }
-            if current.is("Call") && current.node_list("arguments").len() != 2 {
-                candidates.remove(current.str("callee").unwrap_or_default());
+            if current.is("Call") {
+                let callee = current.str("callee").unwrap_or_default();
+                let args = current.nodes("arguments");
+                // This helper agrees with power only for nonnegative integers.
+                if args.len() != 2
+                    || (candidates.get(callee).is_some_and(|op| op == "power")
+                        && !(args[1].is("Number")
+                            && args[1].str("type") != Some("real")
+                            && args[1].number("value").is_some_and(|n| {
+                                (0.0..=9_007_199_254_740_991.0).contains(&n) && n.fract() == 0.0
+                            })))
+                {
+                    candidates.remove(callee);
+                }
             }
         });
         if candidates.is_empty() {

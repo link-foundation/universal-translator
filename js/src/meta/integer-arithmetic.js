@@ -71,8 +71,10 @@ export function normalizeSourceIntegerZero(program, from, to) {
     : program;
 }
 
-const native = (operator, id) => {
+const native = (operator, id, type) => {
   switch (operator) {
+    case 'power':
+      return type !== 'integer' || !data.integerPower.includes(id);
     case 'divide':
       return !floorDivision(id);
     case 'floorDivide':
@@ -138,15 +140,15 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
       ) {
         return normalizeIntegerZero(current);
       }
-      if (current.kind !== 'Binary' || native(current.operator, id)) {
+      if (
+        current.kind !== 'Binary' ||
+        native(current.operator, id, current.type)
+      ) {
         return current;
       }
       if (current.type === 'real') {
         if (current.operator === 'remainder') {
-          return node('RealRemainder', {
-            arguments: [current.left, current.right],
-            type: 'real',
-          });
+          return current;
         }
         throw new Error(
           `Real ${current.operator} has no verified lowering for ${target}`
@@ -216,8 +218,20 @@ export function raiseIntegerArithmetic(program) {
       if (['Lambda', 'BlockLambda'].includes(item.kind)) {
         item.parameters.forEach((p) => candidates.delete(p));
       }
-      if (item.kind === 'Call' && item.arguments.length !== 2) {
-        candidates.delete(item.callee);
+      if (item.kind === 'Call') {
+        const exponent = item.arguments[1];
+        // The integer helper returns 1 for negative exponents. A source
+        // function outside the literal domain must retain that behavior.
+        if (
+          item.arguments.length !== 2 ||
+          (candidates.get(item.callee) === 'power' &&
+            (exponent.kind !== 'Number' ||
+              exponent.type === 'real' ||
+              !Number.isSafeInteger(exponent.value) ||
+              exponent.value < 0))
+        ) {
+          candidates.delete(item.callee);
+        }
       }
     });
     if (!candidates.size) {

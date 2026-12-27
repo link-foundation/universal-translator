@@ -724,3 +724,25 @@ fn rust_scoped_module_receivers() {
     assert!(result.contains("    from lib import Blob"));
     assert!(result.contains("Blob.new().insert(1)"));
 }
+
+#[test]
+fn integer_power_recognition_respects_the_exponent_domain() {
+    let translator = Translator::new();
+    let written = translator
+        .translate("console.log(7 ** 2);", "javascript", "c", Mode::default())
+        .unwrap();
+    assert!(written.contains("ut_integer_power(7, 2)"));
+    let edited = written.replace("(7, 2)", "(7, -2)");
+    let program = translator.to_meta(&edited, "c").unwrap();
+    assert_eq!(program.nodes("functions").len(), 1);
+    assert!(!operators(&program).iter().any(|op| op == "power"));
+    let error = translator
+        .translate(
+            "console.log(2 ** 4294967296);",
+            "javascript",
+            "rust",
+            Mode::default(),
+        )
+        .unwrap_err();
+    assert!(error.to_string().contains("must fit u32"));
+}
