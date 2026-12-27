@@ -746,3 +746,6 @@ fn integer_power_recognition_respects_the_exponent_domain() {
         .unwrap_err();
     assert!(error.to_string().contains("must fit u32"));
 }
+
+#[path = "integer_arithmetic/operator_inventory.rs"]
+mod operator_inventory;

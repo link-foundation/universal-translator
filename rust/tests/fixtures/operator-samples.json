@@ -1,0 +1,6 @@
+{
+  "integer": ["Number", 7, 2],
+  "real": ["Number", 7.5, 2.5],
+  "text": ["Text", "alpha", "beta"],
+  "boolean": ["Boolean", true, false]
+}

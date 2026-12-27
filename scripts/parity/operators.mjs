@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { withRealOperands } from '../../js/src/formal/numbers.js';
 import { machineTargetIds } from '../../js/src/formal/machine-targets.js';
@@ -9,12 +10,12 @@ import { ontology, reaches, termsUnder } from '../../js/src/meta/ontology.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
 
-const samples = {
-  integer: ['Number', 7, 2],
-  real: ['Number', 7.5, 2.5],
-  text: ['Text', 'alpha', 'beta'],
-  boolean: ['Boolean', true, false],
-};
+const samples = JSON.parse(
+  readFileSync(
+    new URL('../../rust/tests/fixtures/operator-samples.json', import.meta.url),
+    'utf8'
+  )
+);
 
 function choices(sort) {
   if (sort === 'number') {
