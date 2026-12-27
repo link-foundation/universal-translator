@@ -25,18 +25,15 @@ pub(crate) fn write_power(
     let left = field(expression, "left")?;
     let right = field(expression, "right")?;
     if emitter.id() == "rust" {
+        // Rust casts bind more tightly than infix arithmetic.
+        let mut cast_operand =
+            |v: &Node| emitter.expression_in(v, if v.is("Binary") { 9.0 } else { 0.0 });
+        let lhs = cast_operand(left)?;
+        let rhs = cast_operand(right)?;
         return Ok(if expression.str("type") == Some("real") {
-            format!(
-                "({} as f64).powf({} as f64)",
-                emitter.expression(left)?,
-                emitter.expression(right)?
-            )
+            format!("({lhs} as f64).powf({rhs} as f64)")
         } else {
-            format!(
-                "({} as i64).pow({} as u32)",
-                emitter.expression(left)?,
-                emitter.expression(right)?
-            )
+            format!("({lhs} as i64).pow({rhs} as u32)")
         });
     }
     let symbol = power_symbol(emitter.id()).ok_or_else(|| {

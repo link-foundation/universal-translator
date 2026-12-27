@@ -30,10 +30,13 @@ export const leftPower = (id) => id === 'matlab' || id === 'vb';
 export function writePower(emitter, expression, parent) {
   const { left, right } = expression;
   if (emitter.id === 'rust') {
+    // Rust casts bind more tightly than infix arithmetic.
+    const castOperand = (value) =>
+      emitter.expression(value, value.kind === 'Binary' ? 9 : 0);
     if (expression.type === 'real') {
-      return `(${emitter.expression(left)} as f64).powf(${emitter.expression(right)} as f64)`;
+      return `(${castOperand(left)} as f64).powf(${castOperand(right)} as f64)`;
     }
-    return `(${emitter.expression(left)} as i64).pow(${emitter.expression(right)} as u32)`;
+    return `(${castOperand(left)} as i64).pow(${castOperand(right)} as u32)`;
   }
   const symbol = powerSymbol(emitter.id);
   if (!symbol) {
