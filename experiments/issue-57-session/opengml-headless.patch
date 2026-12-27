@@ -95,3 +95,17 @@
 @@ -165 +165 @@
 -                    *d = argv[i].castCoerce<real_t>();
 +                    *d = argv[i-1].castCoerce<real_t>();
+--- a/src/interpreter/library/ffi/shltype.cpp
++++ b/src/interpreter/library/ffi/shltype.cpp
+@@ -41 +41,2 @@
+-            if (shlheader[5] == 1)
++            // ELF EI_CLASS is byte 4. Byte 5 encodes endianness.
++            if (shlheader[4] == 1)
+@@ -45 +46 @@
+-            if (shlheader[5] == 2)
++            if (shlheader[4] == 2)
+--- a/include/ogm/sys/util_sys.hpp
++++ b/include/ogm/sys/util_sys.hpp
+@@ -270 +270 @@
+-    bool result = fread(io_buff,1,io_buflen,f);
++    size_t result = fread(io_buff, 1, size, f);

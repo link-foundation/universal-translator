@@ -54,5 +54,8 @@ var server = external_call(listen_job, "127.0.0.1", 0);
 external_call(close_job, server);
 GML
 runner=$(realpath "$install_dir/ogm")
-worker_output=$(cd "$work" && "$runner" worker.gml)
+if ! worker_output=$(cd "$work" && "$runner" worker.gml); then
+  printf '%s\n' "$worker_output" >&2
+  exit 1
+fi
 diff -u <(printf '42\n') <(printf '%s\n' "$worker_output")
