@@ -169,7 +169,7 @@ Go output using range-over-function requires Go 1.23 or later.
 
 When the inventory passes, `verify` updates one terminal line as each task finishes. The final bar counts only tasks that passed every check. Each shard lists its results in the Actions summary. A task with multiple failed checks counts once, and the log retains each error.
 
-Fixture coverage measures readiness for execution. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
+Fixture coverage measures readiness for execution. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker for complete contracts. Missing contracts fail verification even when every executable task passes. When a PR becomes ready for review, CI runs these shards after a successful native build even if the inventory has gaps. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
 
 Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64` to check the first of 64 verification shards. Indices start at 1. Each shard checks the full pinned inventory before running both engines and the native tools for the tasks assigned to it. CI runs all shards after the inventory is complete and native translation jobs pass. The shards share the Rust executable built from the same workflow revision.
 

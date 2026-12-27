@@ -834,7 +834,10 @@ describe('Rosetta Code workflow checks', () => {
     const conformance = getJobBlock(workflow, 'rosetta-conformance');
     const condition = getMultilineIfExpression(native);
     const context = createTestJobContext({ eventAction: 'synchronize' });
-    context.needs['rosetta-inventory'] = { result: 'success', outputs: {} };
+    context.needs['rosetta-inventory'] = {
+      result: 'success',
+      outputs: { shards: '["1/1"]' },
+    };
     context.needs['native-translation'] = { result: 'success' };
 
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
@@ -863,7 +866,7 @@ describe('Rosetta Code workflow checks', () => {
       'cargo build --locked --bin universal-translator',
       '- name: Verify native machine string length',
       '- name: Upload the Rosetta Code translator',
-      "if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'",
+      "if: matrix.target-group == 'other' && needs.rosetta-inventory.outputs.shards != ''",
       'name: rosetta-translator',
       'if-no-files-found: error',
     ]);
@@ -885,6 +888,7 @@ describe('Rosetta Code workflow checks', () => {
     context.needs.lint.result = 'success';
     context.needs['rosetta-inventory'].result = 'failure';
     expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    context.needs['native-translation'].result = 'skipped';
     expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
 
     context.needs['rosetta-inventory'].result = 'success';
@@ -893,8 +897,11 @@ describe('Rosetta Code workflow checks', () => {
 
     context.github.event.action = 'ready_for_review';
     context.needs['rosetta-inventory'].result = 'failure';
-    context.needs['detect-changes'].outputs['native-changed'] = 'true';
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    context.needs['native-translation'].result = 'success';
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+    context.needs['rosetta-inventory'].outputs.shards = '';
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
   });
 });
 

@@ -861,6 +861,11 @@ export function verificationReport(
   };
 }
 
+export function completeTasks(selected, gaps) {
+  const blocked = new Set(gaps.map(({ pageid }) => pageid));
+  return selected.filter(({ pageid }) => !blocked.has(pageid));
+}
+
 async function verifyTasks(
   tasks,
   contracts,
@@ -1283,12 +1288,19 @@ async function main(mode, ...args) {
   const gaps = inventoryProblems(tasks, contracts);
   if (mode === 'inventory') {
     await reportInventory(tasks, contracts, gaps);
-  } else if (gaps.length) {
-    reportGaps(mode, gaps, tasks.length);
   } else {
+    if (gaps.length) {
+      reportGaps(mode, gaps, tasks.length);
+    }
+    // Missing fixtures must fail verification without hiding behavioral
+    // regressions in the complete contracts assigned to this shard.
+    const available = completeTasks(selected, gaps);
+    if (!available.length) {
+      return;
+    }
     const scope = args[1] ? ` (shard ${args[1]})` : '';
     await verifyTasks(
-      selected,
+      available,
       contracts,
       args[0],
       `Rosetta Code conformance${scope}`

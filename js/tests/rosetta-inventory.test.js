@@ -6,6 +6,7 @@ import {
   taskCategories,
 } from '../../scripts/rosetta-catalog.mjs';
 import {
+  completeTasks,
   inventoryPlan,
   inventoryProblems,
   inventoryReport,
@@ -156,6 +157,13 @@ describe('Rosetta Code shard reporting', () => {
       }
     }
     assert.throws(() => plan(draft, '0/2'), /Invalid Rosetta Code shard/u);
+  });
+
+  it('still executes complete contracts in a shard with other gaps', () => {
+    const gaps = [{ ...pinned[0], problems: ['missing'] }];
+    assert.deepEqual(completeTasks(pinned, gaps), [pinned[1]]);
+    assert.deepEqual(completeTasks([pinned[0]], gaps), []);
+    assert.deepEqual(completeTasks(pinned, []), pinned);
   });
 
   it('shows only current absent leads and keeps them outside coverage counts', () => {

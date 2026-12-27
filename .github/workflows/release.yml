@@ -350,6 +350,7 @@ jobs:
           ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
       - name: Plan verification shards
+        if: ${{ !cancelled() }}
         id: plan
         env: { ROSETTA_SHARD_COUNT: '64' }
         run: |
@@ -501,8 +502,9 @@ jobs:
           needs.detect-changes.result == 'success' &&
           (
             needs.rosetta-inventory.result == 'success' ||
+            github.event.action == 'ready_for_review' ||
             (
-              (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
+              github.event_name != 'pull_request' &&
               (
                 needs.detect-changes.outputs.native-changed == 'true' ||
                 needs.detect-changes.outputs.should-release == 'true'
@@ -519,7 +521,7 @@ jobs:
       - *read-preview
       - name: Simulate fresh merge with base branch (PR only)
         # Full Rosetta shards use the same event SHA as the compiler artifact.
-        if: github.event_name == 'pull_request' && needs.rosetta-inventory.result != 'success'
+        if: github.event_name == 'pull_request' && needs.rosetta-inventory.outputs.shards == ''
         env:
           BASE_REF: ${{ github.base_ref }}
         run: bash scripts/simulate-fresh-merge.sh
@@ -624,7 +626,7 @@ jobs:
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length-machine.mjs target/debug/universal-translator
       - name: Upload the Rosetta Code translator
-        if: matrix.target-group == 'other' && needs.rosetta-inventory.result == 'success'
+        if: matrix.target-group == 'other' && needs.rosetta-inventory.outputs.shards != ''
         uses: actions/upload-artifact@v7
         with:
           name: rosetta-translator
@@ -636,7 +638,8 @@ jobs:
     name: Rosetta Code conformance (shard ${{ matrix.shard }})
     needs: [rosetta-inventory, native-translation]
     if: |
-      needs.rosetta-inventory.result == 'success' &&
+      !cancelled() &&
+      needs.rosetta-inventory.outputs.shards != '' &&
       needs.native-translation.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
