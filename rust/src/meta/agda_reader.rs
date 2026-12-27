@@ -2,7 +2,7 @@
 //! variables. Only the typed IO library has a special treatment here.
 use super::{
     Node,
-    agda_equations::{COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREFIX, RANDOM},
+    agda_equations::{COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREDICATES, PREFIX, RANDOM},
     block, number, text,
 };
 use regex::Regex;
@@ -160,6 +160,9 @@ impl<'a> Term<'a> {
                 number(sign * token.parse::<f64>().ok()?).with("type", "real")
             }
             ("string", [s]) => text(serde_json::from_str::<String>(s.atom()?).ok()?),
+            ("notB", [x]) => Node::new("Unary")
+                .with("operator", "not")
+                .with("operand", x.expression()?),
             ("boolean", [s]) => Node::new("Boolean").with("value", s.atom()?.parse::<bool>().ok()?),
             ("getField", [s, key]) if s.atom()? == "self" => Node::new("ObjectFieldRead")
                 .with("object", Node::new("ObjectSelf"))
@@ -376,6 +379,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     };
     let append = rest.strip_prefix(GROWTH.as_str());
     let rest = append.unwrap_or(rest);
+    let predicates = rest.strip_prefix(PREDICATES.as_str());
+    let rest = predicates.unwrap_or(rest);
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
     let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
@@ -409,6 +414,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let flags = super::agda_equations::runtime_features(&tree);
     if flags.cli != cli.is_some()
         || flags.append != append.is_some()
+        || flags.predicates != predicates.is_some()
         || flags.random != random.is_some()
     {
         return None;

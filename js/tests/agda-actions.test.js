@@ -170,3 +170,25 @@ for (const [file, from] of [
     expect(() => translator.toMeta(missing, 'agda')).toThrow();
   });
 }
+
+it('preserves negated Agda map membership and the lookup key', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/empty-collections.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const options = { source, from: 'javascript', to: 'agda' };
+  const { equivalent, translation } = checkEquivalence(translator, options);
+  expect(equivalent).toBe(true);
+  expect(translation).toContain(
+    '(notB (mapHas (fetch v-colors) (string "blue")))'
+  );
+  expect(
+    checkEquivalence(translator, {
+      ...options,
+      translation: translation.replace('"blue"', '"red"'),
+    }).equivalent
+  ).toBe(false);
+});

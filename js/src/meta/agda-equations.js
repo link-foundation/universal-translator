@@ -5,6 +5,7 @@ import { walk } from './tree.js';
 const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
 const random = `${data.random.join('\n')}\n`;
+export const predicates = `${data.predicates.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
 const network = `${data.network.join('\n')}\n`;
@@ -90,6 +91,9 @@ function expr(x) {
       return app('boolean', String(x.value));
     case 'Name':
       return app('fetch', variable(x.name));
+    case 'Unary':
+      requireValue(x.operator === 'not' && x.operand.type === 'boolean');
+      return app('notB', expr(x.operand));
     case 'Binary':
       return binary(x);
     case 'ArrayLiteral':
@@ -245,10 +249,11 @@ function equation(f) {
   ];
 }
 export function runtimeFeatures(program) {
-  const flags = { cli: false, append: false, random: false };
+  const flags = { cli: false, append: false, predicates: false, random: false };
   walk(program, (x) => {
     flags.cli ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
     flags.append ||= x.kind === 'ArrayAppend';
+    flags.predicates ||= x.kind === 'Unary' || x.operation === 'map-has';
     flags.random ||= x.kind === 'RandomBelow';
   });
   return flags;
@@ -258,6 +263,7 @@ function runtime(flags) {
     prefix +
     (flags.cli ? commandLine : '') +
     (flags.append ? growth : '') +
+    (flags.predicates ? predicates : '') +
     (flags.random ? random : '')
   );
 }

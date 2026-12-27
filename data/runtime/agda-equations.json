@@ -536,6 +536,7 @@
     "map-create": ["newMap", 0],
     "map-set": ["mapSet", 3],
     "map-get": ["mapGet", 2],
+    "map-has": ["mapHas", 2],
     "map-size": ["mapSize", 1],
     "map-keys": ["mapKeys", 1],
     "stack-create": ["newStack", 0],
@@ -590,6 +591,15 @@
     "object-methods",
     "file-bytes",
     "random-below"
+  ],
+  "predicates": [
+    "invert : Bool → IO Bool",
+    "invert true = return false",
+    "invert false = return true",
+    "notB : IO Bool → IO Bool",
+    "notB value = value >>= invert",
+    "postulate mapHas : IO Dict → IO String → IO Bool",
+    "{-# COMPILE GHC mapHas = \\table key -> table >>= \\m -> key >>= \\k -> fmap (M.member k) (R.readIORef m) #-}"
   ],
   "growth": [
     "snocInt : Ints → Int → Ints",

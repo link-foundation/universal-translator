@@ -18,6 +18,7 @@ fn lines(key: &str) -> String {
         .collect()
 }
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
+pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
 pub(super) static RANDOM: LazyLock<String> = LazyLock::new(|| lines("random"));
@@ -148,6 +149,12 @@ fn expr(x: &Node) -> Option<String> {
         }
         "Boolean" => format!("(boolean {})", x.flag("value")?),
         "Name" => format!("(fetch {})", id("v", x.str("name")?)?),
+        "Unary"
+            if x.str("operator") == Some("not")
+                && x.node("operand")?.str("type") == Some("boolean") =>
+        {
+            format!("(notB {})", get("operand")?)
+        }
         "Binary" => return binary(x),
         "ArrayLiteral" => return list(x.nodes("elements"), expr),
         "Length" => format!("(lengthOf {})", get("array")?),
@@ -329,6 +336,7 @@ fn equation(f: &Node) -> Option<String> {
 pub(super) struct RuntimeFeatures {
     pub cli: bool,
     pub append: bool,
+    pub predicates: bool,
     pub random: bool,
 }
 pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
@@ -336,6 +344,7 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
     walk(program, |x| {
         flags.cli |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true);
         flags.append |= x.is("ArrayAppend");
+        flags.predicates |= x.is("Unary") || x.str("operation") == Some("map-has");
         flags.random |= x.is("RandomBelow");
     });
     flags
@@ -411,9 +420,14 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         ""
     };
     let growth = if flags.append { GROWTH.as_str() } else { "" };
+    let predicates = if flags.predicates {
+        PREDICATES.as_str()
+    } else {
+        ""
+    };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{random}{net}\n{body}",
+        "{}{cli}{growth}{predicates}{random}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

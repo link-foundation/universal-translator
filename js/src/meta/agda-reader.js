@@ -5,6 +5,7 @@ import {
   commandLine,
   runtimeFeatures,
   growth,
+  predicates,
   prefix,
   network,
   random,
@@ -132,6 +133,9 @@ function expression(term) {
       arity(term, 1);
       expect(a.startsWith('"'));
       return node('Text', { value: JSON.parse(a) });
+    case 'notB':
+      arity(term, 1);
+      return node('Unary', { operator: 'not', operand: expression(a) });
     case 'boolean':
       arity(term, 1);
       expect(['true', 'false'].includes(a));
@@ -361,10 +365,7 @@ function equation(signature, line) {
     comments: [],
   });
 }
-export function readAgda(source, target) {
-  if (target !== 'agda' || !source.startsWith(prefix)) {
-    return;
-  }
+function readRuntime(source) {
   let rest = source.slice(prefix.length);
   const cli = rest.startsWith(commandLine);
   if (cli) {
@@ -374,6 +375,10 @@ export function readAgda(source, target) {
   if (append) {
     rest = rest.slice(growth.length);
   }
+  const withPredicates = rest.startsWith(predicates);
+  if (withPredicates) {
+    rest = rest.slice(predicates.length);
+  }
   const withRandom = rest.startsWith(random);
   if (withRandom) {
     rest = rest.slice(random.length);
@@ -381,6 +386,13 @@ export function readAgda(source, target) {
   if (rest.startsWith(network)) {
     rest = rest.slice(network.length);
   }
+  return { rest, cli, append, withPredicates, withRandom };
+}
+export function readAgda(source, target) {
+  if (target !== 'agda' || !source.startsWith(prefix)) {
+    return;
+  }
+  const { rest, cli, append, withPredicates, withRandom } = readRuntime(source);
   expect(rest.length <= 64001);
   const lines = rest.trim().split('\n');
   const functions = [];
@@ -402,7 +414,10 @@ export function readAgda(source, target) {
   const items = [...functions, ...body(main[1]).statements];
   const flags = runtimeFeatures(items);
   expect(
-    flags.cli === cli && flags.append === append && flags.random === withRandom
+    flags.cli === cli &&
+      flags.append === append &&
+      flags.predicates === withPredicates &&
+      flags.random === withRandom
   );
   return { ...sourceTree(source, target, { items }), items };
 }

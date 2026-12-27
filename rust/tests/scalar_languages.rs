@@ -395,3 +395,22 @@ fn agda_integer_array_growth_requires_its_helper() {
         assert!(t.to_meta(&missing, "agda").is_err());
     }
 }
+
+#[test]
+fn agda_negated_map_membership_preserves_the_lookup_key() {
+    let t = Translator::new();
+    let source = include_str!("../../examples/programs/collections/empty-collections.js");
+    let checked = universal_translator::check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "agda"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    assert!(
+        checked
+            .translation
+            .contains(r#"(notB (mapHas (fetch v-colors) (string "blue")))"#)
+    );
+}
