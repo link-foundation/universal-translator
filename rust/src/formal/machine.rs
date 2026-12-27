@@ -1097,5 +1097,8 @@ pub fn write_machine(program: &LoweredProgram, target: &str) -> Result<String> {
 
 /// Lower an adapted meta program and write it for a machine target.
 pub fn emit_machine(program: &Node, target: &str) -> Result<String> {
+    if let Some(selection) = crate::meta::scalar_selections::plan(program, target) {
+        return Ok(selection);
+    }
     write_machine(&lower_for_target(program, target)?, target)
 }

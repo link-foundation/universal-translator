@@ -99,14 +99,17 @@ impl Translator {
             return Ok(wrap(read));
         }
         let syntax = languages::language_syntax(from)?;
-        if syntax.machine {
+        let mut parsed = if !syntax.machine {
+            (self.stages.parse)(source, &syntax)?
+        } else if let Some(selection) = crate::meta::scalar_selections::read(source, from, None) {
+            selection
+        } else {
             // Instruction reading and lifting retain the concrete source record.
             let machine = (self.stages.read_machine)(source, from)?;
             return self
                 .lift_machine(&machine, Some(source), &reading_settings(from))
                 .map(wrap);
-        }
-        let mut parsed = (self.stages.parse)(source, &syntax)?;
+        };
         self.report("parsed", &parsed);
         if let Some(Value::Node(syntax)) = parsed.remove("syntax")
             && source == text

@@ -1,3 +1,4 @@
+import { readScalarSelection } from './meta/scalar-selections.js';
 import { lowerLocalRecords } from './formal/record-scalars.js';
 import { dictionaryMeta, retainLayout } from './meta/source-layout.js';
 import {
@@ -953,7 +954,10 @@ function sourceReader({
       };
     }
     const syntax = languageSyntax(from);
-    if (syntax.machine) {
+    const selection = syntax.machine
+      ? readScalarSelection(source, from)
+      : undefined;
+    if (syntax.machine && !selection) {
       const reading = typeMachine(
         stages.readMachine(source, from),
         from,
@@ -966,7 +970,7 @@ function sourceReader({
         program: custom.parsed(reading, from),
       };
     }
-    const tree = parse(source, syntax);
+    const tree = selection ?? parse(source, syntax);
     trace('parsed', tree);
     const { syntax: concrete, ...parsed } = tree;
     return {

@@ -1,3 +1,7 @@
+import {
+  managedProjection,
+  readManagedProjection,
+} from './managed-selection.js';
 import { adaZigSelection, readAdaZigSelection } from './ada-zig-selections.js';
 import {
   indexedProjection,
@@ -29,6 +33,10 @@ import { name, node, text } from './tree.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const profiles = new Map([
+  ...['jvm', 'cil'].map((id) => [
+    id,
+    [managedProjection, readManagedProjection],
+  ]),
   ...['ada', 'zig'].map((id) => [id, [adaZigSelection, readAdaZigSelection]]),
   ...['bash', 'matlab'].map((id) => [
     id,

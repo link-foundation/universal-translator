@@ -5,6 +5,7 @@
 // by the context rules (comment adaptation, naming) like any language
 // description.
 
+import { scalarSelection } from '../meta/scalar-selections.js';
 import cilWords from '../../../data/runtime/cil-words.json' with { type: 'json' };
 import managedRealPrinting from '../../../data/runtime/managed-real-printing.json' with { type: 'json' };
 import {
@@ -834,5 +835,8 @@ const writers = {
 
 // Lower an adapted meta program and write it for a machine target.
 export function emitMachine(program, target) {
-  return writers[target](lowerProgram(program, { target }));
+  return (
+    scalarSelection(program, target) ??
+    writers[target](lowerProgram(program, { target }))
+  );
 }

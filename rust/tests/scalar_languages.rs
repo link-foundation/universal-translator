@@ -673,3 +673,39 @@ fn nullable_projections_keep_lean_and_fortran_modes_and_lookup_keys() {
         }
     }
 }
+
+#[test]
+fn managed_projections_look_up_rows_at_construction_or_on_access() {
+    let t = Translator::new();
+    for target in ["jvm", "cil"] {
+        let (call, getter) = if target == "jvm" {
+            ("invokestatic Selection/lookup_", "public get(I)")
+        } else {
+            ("call object Selection::lookup_", "instance object 'get'")
+        };
+        for (source, from, key) in [
+            ("SELECT title FROM books;", "sql", "title"),
+            ("from entry in books select entry.Title;", "csharp", "Title"),
+        ] {
+            let check = |translation: Option<&str>| {
+                universal_translator::check_equivalence(
+                    &t,
+                    (source, from),
+                    (translation, target),
+                    universal_translator::Options::default(),
+                )
+                .unwrap()
+            };
+            let checked = check(None);
+            assert!(checked.equivalent);
+            let code = checked.translation;
+            assert_eq!(
+                code.find(call).unwrap() > code.find(getter).unwrap(),
+                from == "csharp"
+            );
+            let changed = code.replace(key, "author");
+            assert!(!check(Some(&changed)).equivalent);
+            assert!(t.to_meta(&code.replacen(call, "nop", 1), target).is_err());
+        }
+    }
+}

@@ -1,0 +1,34 @@
+{
+  "rows": [
+    "[Ljava/util/Map;",
+    "class [mscorlib]System.Collections.IDictionary[]"
+  ],
+  "values": ["[Ljava/lang/Object;", "object[]"],
+  "init": [
+    "invokespecial java/util/AbstractList/<init>()V",
+    "call instance void [mscorlib]System.Object::.ctor()"
+  ],
+  "this": ["aload_0", "ldarg.0"],
+  "rowsArg": ["aload_1", "ldarg.1"],
+  "indexArg": ["iload_1", "ldarg.1"],
+  "rowArg": ["aload_0", "ldarg.0"],
+  "field": [
+    "invokeinterface java/util/Map/get(Ljava/lang/Object;)Ljava/lang/Object; 2",
+    "callvirt instance object [mscorlib]System.Collections.IDictionary::get_Item(object)"
+  ],
+  "length": ["arraylength", "ldlen\nconv.i4"],
+  "allocate": ["anewarray java/lang/Object", "newarr [mscorlib]System.Object"],
+  "zero": ["iconst_0", "ldc.i4.0"],
+  "saveIndex": ["istore_2", "stloc.0"],
+  "index": ["iload_2", "ldloc.0"],
+  "loop": ["Loop:", "Loop:"],
+  "endIfGe": ["if_icmpge Done", "bge Done"],
+  "read": ["aaload", "ldelem.ref"],
+  "write": ["aastore", "stelem.ref"],
+  "increment": ["iinc 2 1", "ldloc.0\nldc.i4.1\nadd\nstloc.0"],
+  "repeat": ["goto Loop", "br Loop"],
+  "done": ["Done:", "Done:"],
+  "return": ["return", "ret"],
+  "returnSize": ["ireturn", "ret"],
+  "returnValue": ["areturn", "ret"]
+}
