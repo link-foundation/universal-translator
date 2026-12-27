@@ -200,3 +200,41 @@ describe('record definitions', () => {
     }
   });
 });
+
+describe('TypeScript record constructors', () => {
+  const translator = createTranslator();
+  for (const [file, language, field] of [
+    ['record-write.js', 'javascript', 'declare x: number;'],
+    ['record-sorts.rs', 'rust', 'declare enabled: boolean;'],
+  ]) {
+    it(`preserves constructor sorts and updates from ${language}`, () => {
+      const source = readFileSync(
+        new URL(`../../examples/programs/collections/${file}`, import.meta.url),
+        'utf8'
+      );
+      const expected = translator.toMeta(source, language);
+      const output = translator.fromMeta(expected, 'typescript');
+      expect(output).toContain(field);
+      expect(
+        sameMeaning(expected, translator.toMeta(output, 'typescript'))
+      ).toBe(true);
+      expect(() =>
+        translator.toMeta(
+          output.replace(field, field.replace(/number|boolean/u, 'string')),
+          'typescript'
+        )
+      ).toThrow('Record field and parameter types must agree');
+    });
+  }
+  it('keeps open and empty constructors distinct from classes with methods', () => {
+    const expected = translator.toMeta(
+      `class Empty { // init\nconstructor() {} }\n${point}`,
+      'javascript'
+    );
+    const output = translator.fromMeta(expected, 'typescript');
+    expect(output).toContain('declare x: unknown;');
+    expect(sameMeaning(expected, translator.toMeta(output, 'typescript'))).toBe(
+      true
+    );
+  });
+});

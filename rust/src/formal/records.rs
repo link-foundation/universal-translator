@@ -4,7 +4,8 @@ use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
 use crate::meta::{GrammarError, Node, Value};
 
 pub(crate) fn supports_records(syntax: &Syntax) -> bool {
-    syntax.id == "rust" || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
+    matches!(syntax.id, "rust" | "typescript")
+        || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
 }
 
 pub(super) const RECORD_SORTS: &[(&str, &str)] = &[
@@ -102,6 +103,26 @@ pub(super) fn field_line(emitter: &mut Emitter, field: &Node, line: &str) {
     emitter.line(line);
 }
 
+fn typescript_parameters(emitter: &mut Emitter, parameters: &[String], fields: &[&Node]) -> String {
+    let mut types = HashMap::new();
+    for field in fields {
+        let kind = match field.str("type") {
+            Some("integer" | "real") => "number",
+            Some("text") => "string",
+            Some("boolean") => "boolean",
+            _ => "unknown",
+        };
+        types.insert(field.str("parameter").unwrap_or_default(), kind);
+        let name = field.str("name").unwrap_or_default();
+        field_line(emitter, field, &format!("declare {name}: {kind};"));
+    }
+    parameters
+        .iter()
+        .map(|name| format!("{name}: {}", types[name.as_str()]))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(), GrammarError> {
     if !valid_record(definition) {
         return Err(GrammarError::new(
@@ -113,10 +134,16 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
     let parameters = definition.texts("parameters");
     let fields = definition.nodes("fields");
     emitter.comments(definition, "comments");
-    if emitter.id() == "javascript" {
+    if matches!(emitter.id(), "javascript" | "typescript") {
         emitter.open_block(&format!("class {name}"));
+        let header = if emitter.id() == "typescript" {
+            let args = typescript_parameters(emitter, &parameters, &fields);
+            format!("public constructor({args})")
+        } else {
+            format!("constructor({})", parameters.join(", "))
+        };
         emitter.comments(definition, "constructorComments");
-        emitter.open_block(&format!("constructor({})", parameters.join(", ")));
+        emitter.open_block(&header);
         for field in fields {
             let name = field.str("name").unwrap_or_default();
             let parameter = field.str("parameter").unwrap_or_default();

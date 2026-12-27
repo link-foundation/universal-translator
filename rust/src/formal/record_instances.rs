@@ -232,7 +232,9 @@ impl<'a> RecordScope<'a> {
             .map(|field| {
                 let property = field.str("name")?.to_owned();
                 let kind = (*types.get(field.str("parameter")?)?)?;
-                if field.str("type").is_some_and(|declared| declared != kind) {
+                // TypeScript number covers integer and real literals. Rust f64 does not.
+                let numeric = !self.rust && field.str("type") == Some("real") && kind == "integer";
+                if !numeric && field.str("type").is_some_and(|declared| declared != kind) {
                     return None;
                 }
                 Some((property, kind))
@@ -311,11 +313,10 @@ impl<'a> RecordScope<'a> {
             .node_list("fields")
             .into_iter()
             .map(|field| {
-                let kind = field.str("type").or_else(|| {
-                    field
-                        .str("name")
-                        .and_then(|name| observed.get(name).copied())
-                });
+                let kind = field
+                    .str("name")
+                    .and_then(|name| observed.get(name).copied())
+                    .or_else(|| field.str("type"));
                 let kind = kind.map(str::to_owned);
                 field.with_opt("type", kind)
             })

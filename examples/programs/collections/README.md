@@ -37,7 +37,10 @@ A different destination or multiple appended values do not match this
 one-element operation. The ontology reports the `array-growth` capability
 for other targets.
 
-JavaScript and Rust record writers support scalar fields. A record program
+JavaScript, TypeScript and Rust record writers support scalar fields.
+TypeScript uses `declare` fields and explicit constructor parameter types.
+Integer and real fields both use `number`, with literal constructor arguments
+distinguishing their sorts on read-back. Unresolved fields use `unknown`. A record program
 can construct instances, read their fields and assign values with the same
 field sort in the main program scope. Records with a uniform, observed
 field sort carry that sort in the shared representation. Open or

@@ -122,6 +122,15 @@ function preservesRustCasts(tokens) {
   );
 }
 
+// TypeScript number covers integer and real literals. Rust f64 does not.
+function matchesField(type, actual, rust) {
+  return (
+    type === undefined ||
+    type === actual ||
+    (!rust && type === 'real' && actual === 'integer')
+  );
+}
+
 // Track scalar fields and their assignments within the same linear scope.
 class RecordScope {
   constructor(definitions, rust) {
@@ -202,7 +211,7 @@ class RecordScope {
     const fields = new Map();
     for (const { name, parameter, type } of definition.fields) {
       const actual = types[definition.parameters.indexOf(parameter)];
-      if (type !== undefined && type !== actual) {
+      if (!matchesField(type, actual, this.rust)) {
         return undefined;
       }
       fields.set(name, actual);
@@ -291,7 +300,7 @@ class RecordScope {
       return definition;
     }
     const fields = definition.fields.map((field) => {
-      const type = field.type ?? observed.get(field.name);
+      const type = observed.get(field.name) ?? field.type;
       return type ? inheritOrigin({ ...field, type }, field) : field;
     });
     return inheritOrigin({ ...definition, fields }, definition);

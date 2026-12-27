@@ -221,3 +221,46 @@ fn rejects_rust_narrowing_casts_boolean_casts_and_custom_formatting() {
         assert!(result.is_err(), "{source} unexpectedly produced {result:?}");
     }
 }
+
+#[test]
+fn typescript_record_constructors_preserve_sorts_and_field_updates() {
+    let translator = Translator::new();
+    for (source, language, field, wrong) in [
+        (
+            include_str!("../../examples/programs/collections/record-write.js"),
+            "javascript",
+            "declare x: number;",
+            "declare x: string;",
+        ),
+        (
+            include_str!("../../examples/programs/collections/record-sorts.rs"),
+            "rust",
+            "declare enabled: boolean;",
+            "declare enabled: string;",
+        ),
+    ] {
+        let expected = translator.to_meta(source, language).unwrap();
+        let output = translator
+            .translate(source, language, "typescript", Mode::default())
+            .unwrap();
+        assert!(output.contains(field));
+        assert!(same_meaning(
+            &expected,
+            &translator.to_meta(&output, "typescript").unwrap()
+        ));
+        assert!(
+            translator
+                .to_meta(&output.replace(field, wrong), "typescript")
+                .is_err()
+        );
+    }
+    let source = format!("class Empty {{ // init\nconstructor() {{}} }}\n{POINT}");
+    let output = translator
+        .translate(&source, "javascript", "typescript", Mode::default())
+        .unwrap();
+    assert!(output.contains("declare x: unknown;"));
+    assert!(same_meaning(
+        &translator.to_meta(&source, "javascript").unwrap(),
+        &translator.to_meta(&output, "typescript").unwrap()
+    ));
+}

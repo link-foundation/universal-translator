@@ -1257,7 +1257,10 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     )
                 }),
             ),
-            ("writer-record-definition", vec!["javascript", "rust"]),
+            (
+                "writer-record-definition",
+                vec!["javascript", "rust", "typescript"],
+            ),
             ("writer-record", without_records),
             (
                 "writer-array-growth",

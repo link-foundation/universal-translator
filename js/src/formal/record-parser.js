@@ -168,20 +168,59 @@ function jsInstanceStarts(parser) {
   return parser.peek(offset).type === 'name' && parser.is('(', offset + 1);
 }
 
-function readJsInstance(parser, name) {
+function readType(parser) {
+  parser.expect(':');
+  const type = parser.expectName();
+  if (!['string', 'number', 'boolean', 'unknown'].includes(type)) {
+    throw recordError(parser, 'Expected a scalar record type');
+  }
+  return type;
+}
+
+function readTypedRecord(parser, name) {
+  const declared = new Map();
+  while (parser.accept('declare')) {
+    const field = parser.expectName();
+    if (declared.has(field)) {
+      throw recordError(parser, 'Duplicate record field');
+    }
+    declared.set(field, readType(parser));
+    parser.expect(';');
+    parser.skipSeparators();
+  }
+  return readJsInstance(parser, name, declared);
+}
+
+function readJsInstance(parser, name, declared) {
   parser.skipSeparators();
   const comments = [];
   while (parser.peek().type === 'comment') {
     comments.push(parser.item());
     parser.skipSeparators();
   }
+  if (declared) {
+    parser.accept('public');
+  }
+  if (declared && !parser.is('constructor')) {
+    throw recordError(parser, 'Expected a record constructor');
+  }
   if (!parser.accept('constructor')) {
     const methods = readInstanceMethods(parser, comments);
     return classDefinition(parser, name, methods, 'javascript');
   }
-  const parameters = commaList(parser, '(', ')', () => parser.expectName());
+  const types = new Map();
+  const parameters = commaList(parser, '(', ')', () => {
+    const parameter = parser.expectName();
+    if (declared) {
+      types.set(parameter, readType(parser));
+    }
+    return parameter;
+  });
   const body = parser.block();
   parser.skipSeparators();
+  if (declared && !parser.is('}')) {
+    throw recordError(parser, 'Unexpected member in a typed record');
+  }
   if (!parser.is('}')) {
     const constructor = attachComments(
       node('Function', {
@@ -214,8 +253,12 @@ function readJsInstance(parser, name) {
           'Expected an assignment from a parameter to an instance field'
         );
       }
+      const type = { number: 'real', string: 'text', boolean: 'boolean' }[
+        declared?.get(statement.property)
+      ];
       return inheritOrigin(
         node('RecordField', {
+          ...(type && { type }),
           name: statement.property,
           parameter: statement.value.name,
         }),
@@ -224,6 +267,15 @@ function readJsInstance(parser, name) {
     });
   parser.skipSeparators();
   parser.expect('}');
+  if (
+    declared &&
+    (declared.size !== fields.length ||
+      fields.some(
+        (field) => declared.get(field.name) !== types.get(field.parameter)
+      ))
+  ) {
+    throw recordError(parser, 'Record field and parameter types must agree');
+  }
   return record(parser, name, parameters, fields, comments);
 }
 
@@ -353,7 +405,25 @@ export function readRustRecord(parser) {
   );
 }
 
+function typedRecordStarts(parser) {
+  if (parser.syntax.id !== 'typescript' || parser.classDepth) {
+    return false;
+  }
+  parser.skipSeparators();
+  let i = 0;
+  while (['newline', 'comment'].includes(parser.peek(i).type)) {
+    i += 1;
+  }
+  return (
+    parser.is('declare') ||
+    (parser.is('public', i) && parser.is('constructor', i + 1))
+  );
+}
+
 function readInstance(parser, name, kind, modified) {
+  if (kind === 'class' && !modified && typedRecordStarts(parser)) {
+    return readTypedRecord(parser, name);
+  }
   if (
     kind === 'class' &&
     !modified &&

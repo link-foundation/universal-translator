@@ -5,6 +5,19 @@ import {
 } from './record-model.js';
 import { recordLiteralType } from './record-instances.js';
 
+function typescriptParameters(emitter, parameters, fields) {
+  const types = new Map();
+  for (const field of fields) {
+    const type =
+      { integer: 'number', real: 'number', text: 'string', boolean: 'boolean' }[
+        field.type
+      ] ?? 'unknown';
+    types.set(field.parameter, type);
+    emitter.recordField(field, `declare ${field.name}: ${type};`);
+  }
+  return parameters.map((name) => `${name}: ${types.get(name)}`);
+}
+
 export function writeRecord(emitter, definition) {
   if (!validRecord(definition)) {
     throw new Error(
@@ -13,10 +26,15 @@ export function writeRecord(emitter, definition) {
   }
   const { name, parameters, fields } = definition;
   emitter.comments(definition);
-  if (emitter.id === 'javascript') {
+  if (['javascript', 'typescript'].includes(emitter.id)) {
     emitter.openBlock(`class ${name}`);
+    const args =
+      emitter.id === 'typescript'
+        ? typescriptParameters(emitter, parameters, fields)
+        : parameters;
     emitter.comments(definition, 'constructorComments');
-    emitter.openBlock(`constructor(${parameters.join(', ')})`);
+    const prefix = emitter.id === 'typescript' ? 'public ' : '';
+    emitter.openBlock(`${prefix}constructor(${args.join(', ')})`);
     for (const field of fields) {
       emitter.recordField(field, `this.${field.name} = ${field.parameter};`);
     }
