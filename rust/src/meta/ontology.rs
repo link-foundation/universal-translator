@@ -624,7 +624,10 @@ fn has_numeric_array_parameter_length(function: &Node) -> bool {
     found
 }
 
-fn beyond_scalar(node: &Node) -> bool {
+fn beyond_scalar(node: &Node, arrays: bool) -> bool {
+    if arrays && node.is("ArrayAppend") {
+        return false;
+    }
     let terms = ontology();
     if !terms.member("scalar-nodes", &node.kind) {
         return true;
@@ -638,6 +641,9 @@ fn beyond_scalar(node: &Node) -> bool {
             node.str("returnType").unwrap_or_default(),
         ) || node.nodes("parameters").iter().any(|p| {
             let ty = p.str("type").unwrap_or_default();
+            if arrays && matches!(ty, "array" | "array<real>") {
+                return false;
+            }
             if ty == "array" {
                 let mut written = false;
                 walk(node, |item| {
@@ -711,7 +717,8 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
-        "beyond-scalar-functions" => contains_node(node, beyond_scalar),
+        "beyond-array-functions" => contains_node(node, |item| beyond_scalar(item, true)),
+        "beyond-scalar-functions" => contains_node(node, |item| beyond_scalar(item, false)),
         "nonlocal-branch-effect" => node
             .node("main")
             .is_some_and(|main| contains_node(main, |item| item.is("Return"))),

@@ -363,6 +363,20 @@ impl Parser {
             }
             return self.array_literal("]");
         }
+        if self.syntax.id == "crystal" && self.is("]") && self.is_at("of", 1) {
+            self.position += 2;
+            let ty = if self.accept("Float64") {
+                "array<real>"
+            } else if self.accept("String") {
+                "array<text>"
+            } else {
+                self.expect("Int64")?;
+                "array"
+            };
+            return Ok(Node::new("ArrayLiteral")
+                .with("elements", Vec::<Node>::new())
+                .with("type", ty));
+        }
         if self.is("]") && self.kind(1) == TokenType::Name {
             self.position += 1;
             let kind = source_type(&format!("[]{}", self.next_value()?));

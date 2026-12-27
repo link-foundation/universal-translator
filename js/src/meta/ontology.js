@@ -510,7 +510,10 @@ function scalarInput(parameter, body) {
     ].includes(parameter.type)
   );
 }
-function beyondScalar(node) {
+function beyondScalar(node, arrays = false) {
+  if (arrays && node.kind === 'ArrayAppend') {
+    return false;
+  }
   if (!member('scalar-nodes', node.kind)) {
     return true;
   }
@@ -520,7 +523,11 @@ function beyondScalar(node) {
   if (node.kind === 'Function') {
     return (
       !member('scalar-result-types', node.returnType) ||
-      node.parameters.some((p) => !scalarInput(p, node.body))
+      node.parameters.some(
+        (p) =>
+          !(arrays && ['array', 'array<real>'].includes(p.type)) &&
+          !scalarInput(p, node.body)
+      )
     );
   }
   return false;
@@ -582,6 +589,8 @@ function containsNode(program, test) {
 
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
+  'beyond-array-functions': (program) =>
+    containsNode(program, (node) => beyondScalar(node, true)),
   'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
   'nonlocal-branch-effect': ({ main }) =>
     main && containsNode(main, (item) => item.kind === 'Return'),

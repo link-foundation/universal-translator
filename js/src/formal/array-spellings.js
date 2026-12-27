@@ -36,7 +36,7 @@ export function arrayValue(emitter, value, type) {
   );
 }
 
-// Each language's spellings. `literal(elements)` and `create(length, fill)`
+// Each language's spellings. `literal(elements, type)` and `create(length, fill)`
 // receive written code; `length(array)` receives the written array name and
 // returns code that binds like a unary operation or tighter, unless
 // `loose` says it needs parentheses as an operand.
@@ -74,7 +74,15 @@ const spellings = {
     length: (array) => `length(${array})`,
   },
   crystal: {
-    literal: (elements) => `[${elements}]`,
+    literal(elements, type) {
+      if (elements) {
+        return `[${elements}]`;
+      }
+      if (type === realArray) {
+        return '[] of Float64';
+      }
+      return type === 'array<text>' ? '[] of String' : '[] of Int64';
+    },
     create: (length, fill) => `Array.new(${length}, ${fill})`,
     length: (array) => `${array}.size`,
   },
@@ -599,9 +607,8 @@ export const withArrays = (Base) =>
         (type === 'array<text>' && textLiterals[this.id]) ||
         (type === realArray && realLiterals[this.id]) ||
         this.spelling().literal;
-      return literal(
-        elements.map((element) => arrayValue(this, element, type)).join(', ')
-      );
+      const write = (element) => arrayValue(this, element, type);
+      return literal(elements.map(write).join(', '), type);
     }
 
     // The written index of an element: counted from 1 where arrays start

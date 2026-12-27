@@ -494,7 +494,7 @@ ontology:
     binding
       form bind-method
       literal push
-      languages javascript typescript ruby rust rattle
+      languages javascript typescript ruby rust rattle crystal
     binding
       form bind-method
       literal append
@@ -556,7 +556,7 @@ ontology:
     binding
       form bind-call
       literal Array.new
-      languages ruby
+      languages ruby crystal
     binding
       form bind-call
       literal Vec.filled
@@ -1126,6 +1126,9 @@ ontology:
   member-of-declared:
     is dotted
     gloss 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
+  beyond-array-functions:
+    is shape
+    gloss 'a program outside the scalar subset extended with growable arrays and numeric array parameters'
   beyond-scalar-functions:
     is shape
     gloss 'a program requiring more than scalar values, calls, bindings, control flow and output'
@@ -2608,6 +2611,10 @@ ontology:
   array-operations:
     is capability
     means ArrayLiteral NewArray Index Length IndexAssignment ForEach
+  non-scalar-or-array-program:
+    is capability
+    means Program
+    with beyond-array-functions
   non-scalar-program:
     is capability
     means Program

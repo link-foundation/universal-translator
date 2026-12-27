@@ -674,6 +674,23 @@ function swiftArray(parser) {
   return undefined;
 }
 
+function crystalArray(parser) {
+  if (!parser.is(']') || parser.peek(1).value !== 'of') {
+    return parser.literal(']');
+  }
+  parser.next();
+  parser.next();
+  let type = 'array';
+  if (parser.accept('Float64')) {
+    type = 'array<real>';
+  } else if (parser.accept('String')) {
+    type = 'array<text>';
+  } else {
+    parser.expect('Int64');
+  }
+  return node('ArrayLiteral', { elements: [], type });
+}
+
 // Array expressions: literals, indexing and the length operator.
 const withArrayExpressions = (Base) =>
   class ArrayExpressionParser extends Base {
@@ -794,6 +811,9 @@ const withArrayExpressions = (Base) =>
       }
       if (this.syntax.id === 'perl') {
         return perlBracket(this);
+      }
+      if (this.syntax.id === 'crystal') {
+        return crystalArray(this);
       }
       if (this.is(']') && this.peek(1).type === 'name') {
         this.next();

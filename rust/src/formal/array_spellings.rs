@@ -329,6 +329,16 @@ impl Emitter {
             .map(|element| self.array_element_value(expression, element))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
+        if self.array_id() == "crystal" && written.is_empty() {
+            let element = if text {
+                "String"
+            } else if real {
+                "Float64"
+            } else {
+                "Int64"
+            };
+            return Ok(format!("[] of {element}"));
+        }
         if text && self.id() == "kotlin" {
             return Ok(format!("arrayOf({written})"));
         }

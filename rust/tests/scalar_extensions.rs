@@ -239,3 +239,43 @@ fn reject_ungrouped_or_effectful_kova_workers() {
         );
     }
 }
+
+#[test]
+fn crystal_array_growth_and_numeric_parameters() {
+    use universal_translator::{Options, check_equivalence};
+    for source in [
+        include_str!("../../examples/programs/collections/array-growth.js"),
+        include_str!("../../examples/programs/collections/numeric-array-arguments.js"),
+        include_str!("../../examples/programs/collections/numeric-array-assumed-shape.js"),
+        include_str!("../../examples/programs/collections/numeric-array-counts.js"),
+        include_str!("../../examples/programs/collections/numeric-array-lengths.js"),
+    ] {
+        verify(source, &["crystal"]);
+    }
+    let translator = Translator::new();
+    for (source, from) in [
+        (
+            include_str!("../../examples/programs/collections/empty-array-growth.rs"),
+            "rust",
+        ),
+        (
+            include_str!("../../examples/programs/library/cpp-stream-extraction.cpp"),
+            "cpp",
+        ),
+    ] {
+        let meta = translator.to_meta(source, from).unwrap();
+        let code = translator
+            .from_meta(&meta, "crystal", Some(from), Mode::default())
+            .unwrap();
+        assert!(code.contains("[] of Int64"));
+        assert!(code.contains(".push("));
+        let check = check_equivalence(
+            &translator,
+            (source, from),
+            (Some(&code), "crystal"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{from}: {:?}", check.differences);
+    }
+}

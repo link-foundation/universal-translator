@@ -81,10 +81,11 @@ support:
     elixir 'An early return must be inside a function'
   array-operations
     agda 'This dialect has no array operations'
+  non-scalar-or-array-program
+    crystal 'The Crystal writer supports scalar functions with numeric array parameters and array growth'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
     blood 'This dialect writes scalar functions, bindings, expressions and standard output'
-    crystal 'This dialect writes scalar functions, bindings, expressions and standard output'
     elixir 'This dialect writes scalar functions, bindings, expressions and standard output'
     kova 'This dialect writes scalar functions, bindings, expressions and standard output'
     rattle 'This dialect writes scalar functions, bindings, expressions and standard output'

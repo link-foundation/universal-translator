@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
-import { createTranslator } from '../src/index.js';
+import { createTranslator, checkEquivalence } from '../src/index.js';
 import { writeRuntimeOperation } from '../src/formal/runtime-operations.js';
 import { meaningDifference } from '../src/meta/tree.js';
 const translator = createTranslator();
@@ -272,5 +272,37 @@ it('limits runtime worker names to identifiers in direct and quoted calls', () =
     ]) {
       expect(() => launch(name)).toThrow(/named worker/u);
     }
+  }
+});
+
+it('round trips Crystal array growth and numeric array parameters', () => {
+  for (const task of [
+    'array-growth',
+    'numeric-array-arguments',
+    'numeric-array-assumed-shape',
+    'numeric-array-counts',
+    'numeric-array-lengths',
+  ]) {
+    verify(`collections/${task}`, ['crystal']);
+  }
+  for (const [task, from] of [
+    ['collections/empty-array-growth.rs', 'rust'],
+    ['library/cpp-stream-extraction.cpp', 'cpp'],
+  ]) {
+    const source = readFileSync(
+      new URL(`../../examples/programs/${task}`, import.meta.url),
+      'utf8'
+    );
+    const meta = translator.toMeta(source, from);
+    const code = translator.fromMeta(meta, 'crystal', { from });
+    expect(code).toContain('[] of Int64');
+    expect(code).toContain('.push(');
+    const check = checkEquivalence(translator, {
+      source,
+      from,
+      to: 'crystal',
+      translation: code,
+    });
+    expect(check.equivalent).toBe(true);
   }
 });
