@@ -6,6 +6,7 @@ import {
 } from '../examples/rosetta/priority/wasm-inputs.mjs';
 import {
   attachTyped,
+  fortranFile,
   typedFile,
 } from '../examples/rosetta/priority/typed-inputs.mjs';
 import {
@@ -163,7 +164,8 @@ async function loadContracts(tasks) {
   attachTyped(
     tests,
     recipes.trimEnd().split('\n'),
-    await readFile(typedFile, 'utf8')
+    await readFile(typedFile, 'utf8'),
+    await readFile(fortranFile, 'utf8')
   );
   attachWasm(
     tests,

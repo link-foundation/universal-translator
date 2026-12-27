@@ -5,6 +5,7 @@ import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
   attachTyped,
+  fortranFile,
   typedFile,
   typedProfiles,
 } from '../../examples/rosetta/priority/typed-inputs.mjs';
@@ -365,4 +366,38 @@ it('reads Dart integer division, interpolation, filled lists and partial lines',
     );
     assertBehavior(observeProgram, js, 'javascript', test.runs);
   }
+});
+
+it('checks independent Fortran arrays, guarded subscripts, paths and output from calls', () => {
+  const engine = javascriptEngine();
+  for (const id of [11503, 889, 2337, 8307, 13823]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id),
+      line(fortranFile, id)
+    );
+    const source = test.sources.fortran;
+    assert.match(source, /^program main\nuse common_library/u);
+    const js = checkedTranslation(engine, source, 'fortran', 'javascript');
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+});
+
+it('rejects stale, conflicting and duplicate Fortran evidence', () => {
+  const record = line(fortranFile);
+  const attach = (rows, test = contract()) =>
+    attachTyped(new Map([[page, test]]), [recipe], entry, rows);
+  assert.throws(
+    () => attach(JSON.stringify({ pageid: page, sha256: 'stale' })),
+    /Changed Fortran/u
+  );
+  assert.throws(
+    () => attach([record, record].join('\n')),
+    /Duplicate Fortran/u
+  );
+  const test = contract();
+  test.sources.fortran = 'other';
+  assert.throws(() => attach(record, test), /Unexpected Fortran/u);
 });

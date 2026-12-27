@@ -4,6 +4,7 @@
 import { cProgram, cArguments } from './typed-c.mjs';
 import { nameTemporaries, scanBindings } from './typed-cpp.mjs';
 import { pascalExpression, pascalProgram, pascalIo } from './typed-pascal.mjs';
+import { fortranExpression, fortranProgram } from './typed-fortran.mjs';
 import { vbProgram } from './typed-vb.mjs';
 import { nimProgram, nimExpression } from './typed-nim.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
@@ -34,6 +35,11 @@ const system = {
   'try-truncate-file': ['boolean', 'FileSystem'],
 };
 function linked(key, a, language, value, helpers) {
+  if (language === 'fortran') {
+    return `${key.replaceAll('-', '_')}(${Object.values(a)
+      .map(value)
+      .join(', ')})`;
+  }
   if (language === 'dart') {
     helpers.set('header', "import 'common_library.dart';");
   }
@@ -353,7 +359,8 @@ function expressions(rows, language, custom) {
   const types = infer(rows);
   const joinText = cpp || swift || ['scala', 'd', 'dart'].includes(language);
   const helpers = new Map();
-  const comment = language === 'nim' ? '#' : '//';
+  const comment =
+    language === 'nim' ? '#' : language === 'fortran' ? '!' : '//';
   const spelling = (term) => typeName(types(term), language);
   function stringAddition(key, a) {
     return key === 'join' || (key === 'add' && types(a.left) === 'String');
@@ -525,6 +532,20 @@ function initializeD(rows) {
 }
 
 export function typedSource(rows, language) {
+  if (language === 'fortran') {
+    const expanded = expandSteps(rows, 'fortran');
+    // A procedure can write to an array argument. A literal constructor
+    // is not a definable actual argument in Fortran.
+    const { statements } = nameTemporaries(
+      expanded,
+      functions,
+      (kind) => kind === 'array'
+    );
+    return fortranProgram(
+      statements,
+      expressions(statements, language, fortranExpression)
+    );
+  }
   if (language === 'c' || language === 'objc') {
     const bindings = nameTemporaries(
       rows,
@@ -844,7 +865,9 @@ function wrapped({ language, kotlin, cpp, cs, helpers, methods, body }) {
 // have no continue statements that could skip the final update.
 function expandSteps(rows, language) {
   const expandAll = language !== 'kotlin';
-  const privateCounter = ['groovy', 'nim', 'vb', 'pascal'].includes(language);
+  const privateCounter = ['groovy', 'nim', 'vb', 'pascal', 'fortran'].includes(
+    language
+  );
   const output = [];
   const pending = [];
   const close = (depth) => {
@@ -860,6 +883,7 @@ function expandSteps(rows, language) {
       const end = a.end ?? a.last[1].left;
       if (
         language === 'pascal' ||
+        language === 'fortran' ||
         a.start[0] !== 'number' ||
         end[0] !== 'number' ||
         Number(a.start[1]) > Number(end[1])

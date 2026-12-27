@@ -110,7 +110,11 @@ for the scope of native execution checks.
 
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
 covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
-Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D, Nim and Pascal.
+Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D, Nim, Pascal, C, Objective-C,
+Dart and Fortran. Run
+`node experiments/issue-89/fortran-inputs.mjs 889 2337 7796 8307 13823`
+to check writable arrays, guarded subscripts, file I/O and nested output.
+Omit page numbers to compile all 401 Fortran programs with bounds checks.
 Seventeen also have compiled JVM fixtures. To recheck one
 page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
 `node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute
