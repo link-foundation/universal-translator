@@ -66,6 +66,7 @@ pub mod tree;
 pub mod truth;
 pub mod types;
 pub(crate) mod vb_pascal_selections;
+pub(crate) mod wasm_selection;
 
 use std::fmt;
 use std::sync::Arc;

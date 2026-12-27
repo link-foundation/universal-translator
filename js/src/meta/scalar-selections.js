@@ -1,3 +1,4 @@
+import { wasmProjection, readWasmProjection } from './wasm-selection.js';
 import {
   assemblyProjection,
   readAssemblyProjection,
@@ -37,6 +38,7 @@ import { name, node, text } from './tree.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const profiles = new Map([
+  ['wat', [wasmProjection, readWasmProjection]],
   ...['nasm', 'gas', 'arm64', 'llvm'].map((id) => [
     id,
     [assemblyProjection, readAssemblyProjection],
@@ -196,18 +198,22 @@ function readProjection(source, id, version) {
   }
 }
 
+export function selectionStatement(slots) {
+  const { input, row, key, eager } = slots;
+  const expression = node('Query', {
+    source: name(input),
+    variable: row,
+    projection: node('Index', { array: name(row), index: text(key) }),
+    condition: node('Boolean', { value: true }),
+    eager,
+  });
+  return node('Evaluate', { expression });
+}
+
 export function readScalarSelection(source, id, version) {
   const slots = readProjection(source, id, version);
   if (slots) {
-    const { input, row, key, eager } = slots;
-    const expression = node('Query', {
-      source: name(input),
-      variable: row,
-      projection: node('Index', { array: name(row), index: text(key) }),
-      condition: node('Boolean', { value: true }),
-      eager,
-    });
-    const items = [node('Evaluate', { expression })];
+    const items = [selectionStatement(slots)];
     return { ...sourceTree(source, id, { items }), items };
   }
 }

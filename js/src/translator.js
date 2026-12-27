@@ -1,3 +1,4 @@
+import { readSelectionBinary } from './formal/machine-reader-wasm-selection.js';
 import { readScalarSelection } from './meta/scalar-selections.js';
 import { lowerLocalRecords } from './formal/record-scalars.js';
 import { dictionaryMeta, retainLayout } from './meta/source-layout.js';
@@ -719,7 +720,7 @@ const listNaturalLanguages = () =>
   });
 
 function createMachineTyper({ lift, infer }, meaning, trace, custom) {
-  return (machine, from, source, stopAfterLift = false) => {
+  const typeMachine = (machine, from, source, stopAfterLift = false) => {
     // Lifted instructions have no declaration annotations before inference.
     const raw = boundedGrowth(
       raiseForEach(
@@ -731,6 +732,9 @@ function createMachineTyper({ lift, infer }, meaning, trace, custom) {
       }
     );
     const lifted = inferMutability(readMachineGrowth(raw));
+    return typeLifted(lifted, from, source, stopAfterLift);
+  };
+  function typeLifted(lifted, from, source, stopAfterLift) {
     if (source !== undefined) {
       trace.source(source, from, lifted);
     }
@@ -743,7 +747,8 @@ function createMachineTyper({ lift, infer }, meaning, trace, custom) {
     });
     trace('typed', typed);
     return custom.generalized(typed, from);
-  };
+  }
+  return { typeMachine, typeLifted };
 }
 
 function createBinaryTranslator(toMeta, from, writeMeta) {
@@ -757,9 +762,15 @@ function createBinaryTranslator(toMeta, from, writeMeta) {
   return (bytes, to, options) => styled(bytes, from, to, options);
 }
 
-function binaryMethods(typeMachine, writeMeta) {
-  const toMetaWasm = (bytes) =>
-    markImprecision(typeMachine(readWasmBinary(bytes), 'wat'));
+function binaryMethods(typeMachine, typeLifted, writeMeta) {
+  const toMetaWasm = (bytes) => {
+    const selection = readSelectionBinary(bytes);
+    return markImprecision(
+      selection
+        ? typeLifted(selection, 'wat')
+        : typeMachine(readWasmBinary(bytes), 'wat')
+    );
+  };
   const toMetaJvmClass = (bytes) =>
     markImprecision(typeMachine(readJvmClass(bytes), 'jvm'));
   return {
@@ -1061,7 +1072,12 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const { parse, infer, emit } = stages;
   // Rules given as data (see translation/custom-rules.js).
   const custom = compileCustomRules(rules);
-  const typeMachine = createMachineTyper(stages, meaning, trace, custom);
+  const { typeMachine, typeLifted } = createMachineTyper(
+    stages,
+    meaning,
+    trace,
+    custom
+  );
   const transform = metaTransform([...layers, ...custom.layers]);
 
   // The typed meta program of a text, with what its reading lost marked.
@@ -1182,7 +1198,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     languages: listLanguages,
     naturalLanguages: listNaturalLanguages,
     ...metaForms({ toMeta, parseMeta, understand, adapt, write, complete }),
-    ...binaryMethods(typeMachine, writeMeta),
+    ...binaryMethods(typeMachine, typeLifted, writeMeta),
     fromMeta,
     translate: styledText(translate),
     ...capabilityMethods(toMeta, transform, adapt),

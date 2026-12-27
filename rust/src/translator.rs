@@ -28,8 +28,9 @@ use crate::custom_rules::CustomRules;
 pub use crate::detect::Detection;
 use crate::formal::versions::{PYTHON_UTF8_DECLARATION, Version, split_version, versions_of};
 use crate::formal::{
-    lowering::LoweredProgram, machine_reader_jvm_class::read_jvm_class,
-    machine_reader_wasm_binary::read_wasm_binary,
+    lowering::LoweredProgram,
+    machine_reader_jvm_class::read_jvm_class,
+    machine_reader_wasm_binary::{read_selection_binary, read_wasm_binary},
 };
 use crate::fragments;
 pub use crate::fragments::{Fragment, FragmentKind};
@@ -458,22 +459,34 @@ impl Translator {
 
     /// Read the supported WebAssembly version 1 binary instructions.
     pub fn to_meta_wasm(&self, bytes: &[u8]) -> Result<Node, GrammarError> {
-        self.type_binary(&read_wasm_binary(bytes)?, "wat")
+        self.type_binary("wat", |settings| {
+            if let Some(program) = read_selection_binary(bytes)? {
+                self.report("lifted", &program);
+                return Ok(program);
+            }
+            self.lift_machine(&read_wasm_binary(bytes)?, None, settings)
+        })
     }
 
     /// Read the supported straight-line JVM class file instructions.
     pub fn to_meta_jvm_class(&self, bytes: &[u8]) -> Result<Node, GrammarError> {
-        self.type_binary(&read_jvm_class(bytes)?, "jvm")
+        self.type_binary("jvm", |settings| {
+            self.lift_machine(&read_jvm_class(bytes)?, None, settings)
+        })
     }
 
-    fn type_binary(&self, machine: &LoweredProgram, from: &str) -> Result<Node, GrammarError> {
+    fn type_binary(
+        &self,
+        from: &str,
+        lift: impl FnOnce(&Settings) -> Result<Node, GrammarError>,
+    ) -> Result<Node, GrammarError> {
         let settings = Settings {
             from: from.to_owned(),
             to: from.to_owned(),
             target: from.to_owned(),
             mode: Mode::default(),
         };
-        let lifted = self.lift_machine(machine, None, &settings)?;
+        let lifted = lift(&settings)?;
         let parsed = self.rules.change("parsed", lifted, from);
         let typed = self.type_reading(parsed, &settings);
         Ok(crate::meta::imprecision::mark_imprecision(

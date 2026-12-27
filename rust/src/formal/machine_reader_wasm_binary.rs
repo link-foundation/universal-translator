@@ -42,6 +42,10 @@ const MAX_CONTROL_DEPTH: usize = 64;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_MEMORY_PAGES: u64 = 65_536;
 
+#[path = "machine_reader_wasm_selection.rs"]
+mod selection;
+pub(crate) use selection::read_selection_binary;
+
 #[path = "machine_reader_wasm_sections.rs"]
 mod binary_sections;
 use binary_sections::{Reader, read_vector, sections};

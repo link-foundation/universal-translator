@@ -107,3 +107,61 @@ it('keeps a live text handle across integer negation and formatting', async () =
   assert.ok(globalThis.WebAssembly.validate(invalid));
   assert.throws(() => readWasmBinary(invalid), /unsupported opcode 0x85/);
 });
+
+for (const [source, from, field, row] of [
+  ['SELECT age FROM people;', 'sql', 'age', 'row'],
+  ['from person in people select person.Name;', 'csharp', 'Name', 'person'],
+]) {
+  it(`executes and lifts the ${from} projection with null and exhaustion distinct`, async () => {
+    const wat = translator.translate(source, from, 'wat');
+    const bytes = await compile(wat);
+    assert.deepEqual(
+      bytes,
+      readFileSync(
+        new URL(
+          `../../rust/tests/fixtures/selection-${from}.wasm`,
+          import.meta.url
+        )
+      )
+    );
+    const rows = [0, 42];
+    const reads = [],
+      out = [];
+    const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
+      table_people: {
+        [field]: (index) => {
+          reads.push(index);
+          return rows[index];
+        },
+      },
+      ut: { emit: (cell) => out.push(cell) },
+    });
+    const project = instance.exports[`project_${row}`];
+    assert.equal(project(0, 0), 0);
+    assert.deepEqual(reads, []);
+    if (from === 'sql') {
+      assert.equal(project(2), 2);
+      rows[1] = 17;
+      assert.deepEqual(out, [0, 42]);
+    } else {
+      assert.equal(project(2, 0), 1);
+      assert.deepEqual(reads, [0]);
+      rows[1] = 17;
+      assert.equal(project(2, 1), 1);
+      assert.equal(project(2, 2), 0);
+      assert.equal(project(2, -1), 0);
+      assert.deepEqual(out, [0, 17]);
+    }
+    assert.deepEqual(reads, [0, 1]);
+    const meta = translator.toMeta(source, from);
+    assert.deepEqual(translator.toMeta(wat.replaceAll('\n', ' '), 'wat'), meta);
+    assert.deepEqual(translator.toMetaWasm(bytes), meta);
+    const changed = wat.replace('i32.ge_u', 'i32.gt_u');
+    assert.throws(() => translator.toMeta(changed, 'wat'));
+    const altered = await compile(changed);
+    assert.throws(
+      () => translator.toMetaWasm(altered),
+      /Invalid WebAssembly selection/u
+    );
+  });
+}

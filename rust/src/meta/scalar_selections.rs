@@ -34,6 +34,7 @@ pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
             | "fortran"
             | "jvm"
             | "cil"
+            | "wat"
             | "nasm"
             | "gas"
             | "arm64"
@@ -98,6 +99,7 @@ pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
             return None;
         }
         return Some(match id {
+            "wat" => super::wasm_selection::render(&input, &row, key, eager)?,
             "c" | "cpp" | "objc" => super::c_selection::render(&input, &row, key, eager)?,
             "ada" | "zig" => super::ada_zig_selections::render(&input, &row, key, eager, id),
             "lean" | "fortran" => super::nullable_selection::render(&input, &row, key, eager, id)?,
@@ -153,6 +155,8 @@ pub(crate) fn read(source: &str, id: &str, version: Option<&str>) -> Option<Node
     let (input, variable, key, eager) = if matches!(id, "ada" | "zig") {
         decoded = super::ada_zig_selections::read(source, id)?;
         (decoded.0.as_str(), decoded.1.as_str(), decoded.2, decoded.3)
+    } else if id == "wat" {
+        super::wasm_selection::read(source)?
     } else if matches!(id, "nasm" | "gas" | "arm64" | "llvm") {
         super::assembly_selection::read(source, id)?
     } else if matches!(id, "jvm" | "cil") {
@@ -177,6 +181,16 @@ pub(crate) fn read(source: &str, id: &str, version: Option<&str>) -> Option<Node
             valid(id, input, row, key).then_some((input, row, key, mode == "eager"))
         })?
     };
+    let tree = Node::new("SourceProgram").with(
+        "items",
+        vec![selection_statement(input, variable, key, eager)],
+    );
+    Some(
+        crate::source_syntax::source_tree(source, id, &tree).with("items", tree.node_list("items")),
+    )
+}
+
+pub(crate) fn selection_statement(input: &str, variable: &str, key: &str, eager: bool) -> Node {
     let projection = Node::new("Index")
         .with("array", name(variable))
         .with("index", text(key));
@@ -186,11 +200,5 @@ pub(crate) fn read(source: &str, id: &str, version: Option<&str>) -> Option<Node
         .with("projection", projection)
         .with("condition", Node::new("Boolean").with("value", true))
         .with("eager", eager);
-    let tree = Node::new("SourceProgram").with(
-        "items",
-        vec![Node::new("Evaluate").with("expression", query)],
-    );
-    Some(
-        crate::source_syntax::source_tree(source, id, &tree).with("items", tree.node_list("items")),
-    )
+    Node::new("Evaluate").with("expression", query)
 }

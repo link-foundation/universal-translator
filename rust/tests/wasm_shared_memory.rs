@@ -388,3 +388,37 @@ fn private_array_parameters_require_valid_slots_and_matching_element_kinds() {
         );
     }
 }
+
+#[test]
+fn wasm_selection_validates_the_bounds_and_lifts_both_evaluation_strategies() {
+    use universal_translator::{Mode, Translator, meta::same_meaning};
+    let t = Translator::new();
+    for (source, from, bytes) in [
+        (
+            "SELECT age FROM people;",
+            "sql",
+            include_bytes!("fixtures/selection-sql.wasm").as_slice(),
+        ),
+        (
+            "from person in people select person.Name;",
+            "csharp",
+            include_bytes!("fixtures/selection-csharp.wasm").as_slice(),
+        ),
+    ] {
+        let meta = t.to_meta(source, from).unwrap();
+        let wat = t.from_meta(&meta, "wat", None, Mode::default()).unwrap();
+        assert!(same_meaning(
+            &meta,
+            &t.to_meta(&wat.replace('\n', " "), "wat").unwrap()
+        ));
+        assert!(same_meaning(&meta, &t.to_meta_wasm(bytes).unwrap()));
+        assert!(
+            t.to_meta(&wat.replace("i32.ge_u", "i32.gt_u"), "wat")
+                .is_err()
+        );
+        let mut altered = bytes.to_vec();
+        let bounds = altered.iter_mut().find(|b| **b == 0x4f).unwrap();
+        *bounds = 0x4b;
+        assert!(t.to_meta_wasm(&altered).is_err());
+    }
+}
