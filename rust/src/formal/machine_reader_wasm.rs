@@ -12,9 +12,9 @@ use regex::Captures;
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_io::HostIo;
 use super::machine_reader_shared::{
-    MAX_WASM_STATIC_TEXT_BYTES, ReadRule, Result, WASM_PAGE_BYTES, fixed, group, integer,
-    leading_comments, pattern_regex, procedure, program, read_error, read_instructions, rule,
-    trimmed_lines, wasm_memory_text, without_results,
+    MAX_WASM_STATIC_TEXT_BYTES, ReadRule, Result, WASM_PAGE_BYTES, finish_instructions, fixed,
+    group, integer, leading_comments, pattern_regex, procedure, program, read_error,
+    read_instructions, rule, trimmed_lines, wasm_memory_text,
 };
 use super::machine_reader_shared::{exact, float, machine_types, real_arithmetic, typed_procedure};
 use super::machine_wasm_handles::{
@@ -861,11 +861,9 @@ fn read_wat_function(
         returns,
         module,
     };
-    let mut code = without_results(read_instructions(&instructions, &wat_rules(&frame), "wat")?);
+    let raw = read_instructions(&instructions, &wat_rules(&frame), "wat")?;
     // A result-valued body can leave its result on the stack at its closing end.
-    if returns && !written_frame && !code.contains(&Instruction::Return) {
-        code.push(Instruction::Return);
-    }
+    let code = finish_instructions(raw, returns && !written_frame);
     Ok(typed_procedure(
         procedure(
             name.unwrap_or("main").to_owned(),
@@ -980,4 +978,30 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
         return Err(read_error("wat", "", "no main function"));
     }
     program(comments, items)
+}
+
+#[test]
+fn implicit_return_preserves_the_origins_of_equal_loads() {
+    use crate::emission_map::{capture, instruction_origins};
+    let source = "(module
+(func $main (result i64)
+(local $alpha i64)
+local.get $alpha
+local.get $alpha
+i64.sub
+call $identity
+)
+(func $identity (param $x i64) (result i64)
+local.get $x
+)
+)";
+    capture(|| {
+        let code = read_wat(source).unwrap().main.code;
+        assert_eq!(code.last(), Some(&Instruction::Return));
+        for (index, instruction) in code[..2].iter().enumerate() {
+            let origins = instruction_origins(instruction);
+            assert_eq!(origins.len(), 1);
+            assert_eq!(origins[0].lines, [index + 3]);
+        }
+    });
 }

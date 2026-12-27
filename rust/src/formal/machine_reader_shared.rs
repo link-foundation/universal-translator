@@ -113,6 +113,10 @@ pub(super) fn read_instructions(
 }
 
 pub(super) fn without_results(code: Vec<Raw>) -> Vec<Instruction> {
+    finish_instructions(code, false)
+}
+
+pub(super) fn finish_instructions(code: Vec<Raw>, implicit_return: bool) -> Vec<Instruction> {
     let owners: Vec<_> = code.iter().map(instruction_origins).collect();
     let mut result = Vec::new();
     let mut origins = Vec::new();
@@ -121,6 +125,10 @@ pub(super) fn without_results(code: Vec<Raw>) -> Vec<Instruction> {
             origins.push((result.len(), origin));
             result.push(instruction);
         }
+    }
+    // Finish growing the buffer before registering instruction addresses.
+    if implicit_return && !result.contains(&Instruction::Return) {
+        result.push(Instruction::Return);
     }
     register_instructions(&result, origins);
     result
