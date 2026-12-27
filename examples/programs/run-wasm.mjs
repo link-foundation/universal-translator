@@ -162,6 +162,7 @@ export async function runWasm(
   {
     args,
     sink,
+    onStatus,
     errorSink = (text) => process.stderr.write(text),
     randomDraws,
   } = {}
@@ -193,7 +194,11 @@ export async function runWasm(
     },
   });
   exports.current = instance.exports;
-  exports.current.main();
+  const result = exports.current.main();
+  // Integer-valued entry points expose a C process status to the host.
+  if (typeof result === 'bigint') {
+    onStatus?.(Number(BigInt.asIntN(32, result)));
+  }
   random.assertConsumed();
   return output;
 }
@@ -201,7 +206,13 @@ export async function runWasm(
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const [file] = args;
-  const options = { args, sink: (text) => process.stdout.write(text) };
+  const options = {
+    args,
+    sink: (text) => process.stdout.write(text),
+    onStatus(status) {
+      process.exitCode = status;
+    },
+  };
   if (file?.endsWith('.wasm')) {
     await runWasm(readFileSync(file), options);
   } else {
