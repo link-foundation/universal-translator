@@ -1,3 +1,8 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runOpenGml } from '../../examples/programs/gml-source.mjs';
+import { itUnless, sandboxed } from './helpers/skip.js';
 import { describe, expect, it } from 'test-anywhere';
 import { extensions, shardOf } from '../../examples/programs/verify-native.mjs';
 import { usesContractLibrary } from '../../examples/programs/contract-libraries.mjs';
@@ -13,6 +18,38 @@ it('links imports introduced by text operations and closure conversion', () => {
     expect(usesContractLibrary(target, '')).toBe(false);
   }
 });
+
+itUnless(sandboxed)(
+  'links OpenGML output without a collection constructor',
+  () => {
+    const directory = mkdtempSync(join(tmpdir(), 'gml-output-'));
+    try {
+      const file = join(directory, 'program.gml');
+      for (const call of [
+        'print_line("hello")',
+        'write_text("a")',
+        'write_integer(2)',
+        'end_line()',
+        'ut_queue_create()',
+      ]) {
+        const program = `${call};\n`;
+        writeFileSync(file, program);
+        const script = runOpenGml(file, undefined, (_, path) =>
+          readFileSync(path, 'utf8')
+        );
+        expect(script).toContain(`function ${call.split('(')[0]}(`);
+        expect(script.endsWith(program)).toBe(true);
+      }
+      writeFileSync(
+        file,
+        'function print_line(t) { show_debug_message(t); }\nprint_line("write_integer(2)");'
+      );
+      expect(runOpenGml(file, undefined, (_, path) => path)).toBe(file);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+);
 
 // The native check deals the (task, target) pairs to worker processes. The
 // example programs are checked against 40 targets on 4-CPU runners, and

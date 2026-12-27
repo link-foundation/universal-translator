@@ -1,9 +1,40 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { languageSyntax } from '../../js/src/formal/languages.js';
+import { tokenize } from '../../js/src/formal/lexer.js';
 import { run } from './native-process.mjs';
 
 export const ogm = process.env.OGM || 'ogm';
+
+// OpenGML has no import statement. Link calls to the library's actual
+// exports, including output operations in programs without collections.
+const syntax = languageSyntax('gml');
+const library = readFileSync(
+  new URL('../../common-library/common_library.gml', import.meta.url),
+  'utf8'
+);
+function declarations(tokens) {
+  return new Set(
+    tokens
+      .filter(
+        (t, i) => t.type === 'name' && tokens[i - 1]?.value === 'function'
+      )
+      .map((t) => t.value)
+  );
+}
+const members = declarations(tokenize(library, syntax));
+function usesLibrary(source) {
+  const tokens = tokenize(source, syntax);
+  const local = declarations(tokens);
+  return tokens.some(
+    (t, i) =>
+      t.type === 'name' &&
+      members.has(t.value) &&
+      !local.has(t.value) &&
+      tokens[i + 1]?.value === '('
+  );
+}
 
 export function runOpenGml(file, execution, runScriptWithRandomProgress) {
   // The headless runner loads one script, while projects can add the
@@ -28,11 +59,7 @@ export function runOpenGml(file, execution, runScriptWithRandomProgress) {
     );
     writeFileSync(file, source);
   }
-  if (/\but_(map|stack|queue)_create\s*\(/u.test(source)) {
-    const library = readFileSync(
-      new URL('../../common-library/common_library.gml', import.meta.url),
-      'utf8'
-    );
+  if (usesLibrary(source)) {
     file = join(dirname(file), 'linked.gml');
     writeFileSync(file, `${library}\n${source}`);
   }
