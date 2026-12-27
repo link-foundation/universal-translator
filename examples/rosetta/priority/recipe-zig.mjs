@@ -1,5 +1,6 @@
 // Independent Zig spelling of the controlled fixture rows. Array storage
 // belongs to the input arena so slices can cross function boundaries.
+import closures from '../../../data/runtime/subprogram-closures.json' with { type: 'json' };
 import textBuilding from '../../../data/runtime/text-building.json' with { type: 'json' };
 import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
@@ -40,6 +41,9 @@ function quote(s) {
 }
 
 function spelling(type, writable = false) {
+  if (type === 'ut_fn' || type?.startsWith('*const fn ')) {
+    return type;
+  }
   if (Object.hasOwn(scalars, type)) {
     return scalars[type];
   }
@@ -86,6 +90,14 @@ function scopedRows(rows, spellings) {
         return (
           scopes.findLast((scope) => scope.has(term[1]))?.get(term[1]) ?? term
         );
+      }
+      if (term[0] === 'lambda') {
+        const local = new Map();
+        scopes.push(local);
+        const params = term[1].parameters[1].map((p) => bind(local, p));
+        const body = resolve(term[1].body);
+        scopes.pop();
+        return ['lambda', { parameters: ['params', params], body }];
       }
       return term.map(resolve);
     }
@@ -189,17 +201,93 @@ function bindings(rows) {
   return { mutable, appended, written, used };
 }
 
+// Resolve callback arguments from the named functions passed at call sites.
+// These constraints are only for inference. Calls in the source still go
+// through the supplied function pointer, including nested invocations.
+function callbackInputs(rows) {
+  const procedures = new Map();
+  const inputs = new Map();
+  for (const [, kind, a] of rows) {
+    if (isFunction({ kind })) {
+      procedures.set(id(a.name), a);
+    }
+  }
+  function visit(term) {
+    if (!term || typeof term !== 'object') {
+      return;
+    }
+    if (term[0] === 'call') {
+      const { callee, arguments: args } = term[1];
+      args[1].forEach(([key, arg], i) => {
+        if (key === 'function-reference') {
+          const slot = id(procedures.get(id(callee)).parameters[1][i]);
+          const targets = inputs.get(slot) ?? new Set();
+          targets.add(procedures.get(id(arg.name)));
+          inputs.set(slot, targets);
+        }
+      });
+    }
+    Object.values(term).forEach(visit);
+  }
+  visit(rows);
+  return inputs;
+}
+
+function closureHandles(rows) {
+  const handles = new Set();
+  let current;
+  for (const [, kind, a] of rows) {
+    if (isFunction({ kind })) {
+      current = id(a.name);
+    }
+    if (kind === 'return-value' && a.value[0] === 'lambda') {
+      handles.add(current);
+    }
+    if (
+      kind === 'declare' &&
+      a.value[0] === 'call' &&
+      handles.has(id(a.value[1].callee))
+    ) {
+      handles.add(id(a.name));
+    }
+  }
+  return handles;
+}
+
 // The shared fixture inference assumes 32-bit integers. Infer from the
 // literal category alone after checking Zig's signed 64-bit range. The
 // writer always emits the original digits, without a Number round trip.
 function zigTypes(rows) {
   const terms = new WeakMap();
+  const inputs = callbackInputs(rows);
+  const constraints = [];
+  const handles = closureHandles(rows);
+  const lifted = handles.size > 0;
+  const integer = ['number', '0'];
+  function constrain(fn, args) {
+    const call = ['call', { callee: fn.name, arguments: ['items', args] }];
+    constraints.push([0, 'evaluate', { expression: call }]);
+    return call;
+  }
+  function invocation(a) {
+    const args = (a.arguments?.[1] ?? []).map(shape);
+    if (lifted && args.length === 1) {
+      return integer;
+    }
+    const targets = inputs.get(id(a.target));
+    if (!targets) {
+      throw new Error('Unknown Zig callback');
+    }
+    return [...targets].map((fn) => constrain(fn, args))[0];
+  }
   function shape(item) {
     if (Array.isArray(item)) {
       if (item[0] === 'number') {
         return numberShape(item[1]);
       }
-      const result = item.map(shape);
+      const result = ['invoke', 'invoke-without-arguments'].includes(item[0])
+        ? invocation(item[1])
+        : item.map(shape);
       terms.set(item, result);
       return result;
     }
@@ -210,11 +298,38 @@ function zigTypes(rows) {
     }
     return item;
   }
-  const type = infer(shape(rows));
-  return (term) =>
+  const shaped = shape(rows);
+  const signatures = new Map();
+  if (lifted) {
+    for (const targets of inputs.values()) {
+      for (const fn of targets) {
+        constrain(fn, [integer]);
+      }
+    }
+  }
+  const type = infer([...shaped, ...constraints]);
+  for (const [param, targets] of inputs) {
+    const types = new Set(
+      [...targets].map((fn) => {
+        const args = (fn.parameters?.[1] ?? []).map((p) => spelling(type(p)));
+        const result = type(fn.name);
+        return `*const fn (${args.join(', ')}) ${result ? spelling(result) : 'void'}`;
+      })
+    );
+    if (types.size !== 1 || (lifted && !types.has('*const fn (i64) i64'))) {
+      throw new Error('Incompatible Zig callbacks');
+    }
+    signatures.set(param, lifted ? 'ut_fn' : [...types][0]);
+  }
+  for (const handle of handles) {
+    signatures.set(handle, 'ut_fn');
+  }
+  const lookup = (term) =>
+    (term[0] === 'name' && signatures.get(id(term))) ||
     type(
       term[0] === 'number' ? numberShape(term[1]) : (terms.get(term) ?? term)
     );
+  return { type: lookup, lifted };
 }
 
 function numberShape(text) {
@@ -234,11 +349,70 @@ function numberShape(text) {
   return ['number', '0'];
 }
 
-function expressions(type, nameOf) {
+const callableTerms = new Set([
+  'name',
+  'lambda',
+  'function-reference',
+  'invoke',
+  'invoke-without-arguments',
+]);
+
+function callableWriter(type, nameOf, lifted, runtime, value) {
+  let environment;
+  function lambda({ parameters, body }) {
+    if (parameters[1].length !== 1 || environment) {
+      throw new Error('Expected a unary Zig closure');
+    }
+    const arg = id(parameters[1][0]);
+    const captures = new Map();
+    environment = (term) => {
+      const key = id(term);
+      if (key === arg) {
+        return arg;
+      }
+      if (type(term) !== 'ut_fn') {
+        throw new Error('Expected a Zig callback capture');
+      }
+      if (!captures.has(key)) {
+        captures.set(key, captures.size);
+      }
+      return `ut_fn_at(ut_fn_env, ${captures.get(key)})`;
+    };
+    const result = value(body);
+    environment = undefined;
+    const fn = `ut_fn_eval${runtime.evaluators.length}`;
+    runtime.evaluators.push(`fn ${fn}(ut_fn_env: ut_fn, ${arg}: i64) i64 {
+    return ${result};
+}`);
+    const slots = [...captures.keys()].reduceRight(
+      (tail, slot) => `ut_fn_cons(${slot}, ${tail})`,
+      'ut_fn_nil'
+    );
+    return `ut_fn_bind(&${fn}, ${slots})`;
+  }
+  function callable(key, a) {
+    if (key === 'function-reference') {
+      const fn = id(a.name);
+      return lifted ? `ut_fn_named(&${fn})` : fn;
+    }
+    if (key === 'lambda') {
+      return lambda(a);
+    }
+    const target = value(a.target);
+    const args = (a.arguments?.[1] ?? []).map(value).join(', ');
+    return lifted ? `ut_fn_apply(${target}, ${args})` : `${target}(${args})`;
+  }
+
+  return (term) =>
+    term[0] === 'name' ? (environment ?? nameOf)(term) : callable(...term);
+}
+
+function expressions(type, nameOf, lifted) {
   const helpers = new Map();
   const runtime = {
     helpers,
-    library: false,
+    library: lifted,
+    evaluators: [],
     args: false,
     text: false,
     output: false,
@@ -323,8 +497,12 @@ function expressions(type, nameOf) {
       value(a.fill),
     ]);
   }
+  const writeCallable = callableWriter(type, nameOf, lifted, runtime, value);
   function value(term) {
     const [key, a] = term;
+    if (callableTerms.has(key)) {
+      return writeCallable(term);
+    }
     if (
       Object.hasOwn(operators, key) ||
       key === 'join' ||
@@ -346,8 +524,6 @@ function expressions(type, nameOf) {
   function simple(term) {
     const [key, a] = term;
     switch (key) {
-      case 'name':
-        return nameOf(term);
       case 'number':
         return String(a);
       case 'bool':
@@ -384,6 +560,9 @@ function programLines(runtime, functions, main) {
   }
   if (library) {
     lines.push('const common_library = @import("common_library.zig");');
+  }
+  if (runtime.evaluators.length) {
+    lines.push('', ...closures.zig, '', ...runtime.evaluators);
   }
   if (text) {
     lines.push('', textBuilding.zig.replaceAll('$TEXT$', 'utText').trimEnd());
@@ -422,9 +601,9 @@ export function zigSource(rows) {
   const nameOf = (term) => spellings.get(id(term)) ?? id(term);
   const expanded = scopedRows(expandSteps(rows, 'machine'), spellings);
   specializeEmptyArrays(expanded);
-  const type = zigTypes(expanded);
+  const { type, lifted } = zigTypes(expanded);
   const { mutable, appended, written, used } = bindings(expanded);
-  const { value, output, runtime, library } = expressions(type, nameOf);
+  const { value, output, runtime, library } = expressions(type, nameOf, lifted);
   const tree = recipeTree(expanded);
   // A borrowed input slice may share storage. Give a growing list its own
   // backing allocation before the first append, copying the input once.
