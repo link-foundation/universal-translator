@@ -47,6 +47,12 @@ for (const [profile, { render, excluded }] of Object.entries(
   });
 }
 
+it('keeps Ada loop bounds and accepts built-in operation names during use analysis', () => {
+  for (const pageid of [117, 1090, 11965, 13299, 13569]) {
+    checkInput('ada', pageid);
+  }
+});
+
 for (const profile of ['agda', 'blood', 'kova']) {
   it(`checks typed callback arguments, effects and composition in ${profile}`, () => {
     for (const pageid of [245, 796, 1917, 7434, 10163, 22236]) {

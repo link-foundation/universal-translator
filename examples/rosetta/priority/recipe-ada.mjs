@@ -458,7 +458,7 @@ function localValues(rows) {
   const used = new Set();
   function visit(term) {
     if (Array.isArray(term) && term[0] === 'name') {
-      used.add(id(term));
+      used.add(term[1]);
     } else if (term && typeof term === 'object') {
       Object.values(term).forEach(visit);
     }
@@ -468,7 +468,7 @@ function localValues(rows) {
   }
   return result.filter(
     ([, key, a]) =>
-      key !== 'declare' || a.value[0] !== 'name' || used.has(id(a.name))
+      key !== 'declare' || a.value[0] !== 'name' || used.has(a.name[1])
   );
 }
 
