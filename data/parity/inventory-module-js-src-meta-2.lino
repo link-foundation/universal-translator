@@ -1116,11 +1116,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-vector.js
-          sha256 9637e7a60876467848cd814995789c88082d56e336f15648f7bcb0c9616e2ecb
+          sha256 8dd347dcf49ff8b53c9346ebd752d407e24564f31e74c2defbfad2c6191a56a7
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 42ff4e23437cd7a5a4131701b69c56ca11bb5727120b7337d9013dbfb7f852fa
+          sha256 8dc9a3718f679774f125ae33030bafe7cf06d95139137d5e902166b37b595ebd
           reexports
     api
       arrayliteral
@@ -1130,7 +1130,7 @@ modules:
       creates
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function creates 210
+            rust/src/meta/sqlite_vector.rs function creates 215
       init
         implementations
           rust
@@ -1138,19 +1138,19 @@ modules:
       lifteach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function liftEach 280
+            js/src/meta/sqlite-vector.js function liftEach 284
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 374
+            rust/src/meta/sqlite_vector.rs function lift_each 379
       lowereach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function lowerEach 256
+            js/src/meta/sqlite-vector.js function lowerEach 260
           rust
-            rust/src/meta/sqlite_vector.rs function lower_each 312
+            rust/src/meta/sqlite_vector.rs function lower_each 317
       new
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function new 217
+            rust/src/meta/sqlite_vector.rs function new 222
       newvector
         implementations
           javascript
@@ -1158,7 +1158,7 @@ modules:
       resolve
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function resolve 258
+            rust/src/meta/sqlite_vector.rs function resolve 263
       term
         implementations
           rust
@@ -1166,11 +1166,11 @@ modules:
       update
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function update 174
+            rust/src/meta/sqlite_vector.rs function update 179
       vectormemory
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function vectorMemory 168
+            js/src/meta/sqlite-vector.js function vectorMemory 172
       vectorterm
         implementations
           javascript
@@ -1178,11 +1178,11 @@ modules:
       vectorupdate
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function vectorUpdate 139
+            js/src/meta/sqlite-vector.js function vectorUpdate 143
       write
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function write 286
+            rust/src/meta/sqlite_vector.rs function write 291
   'module:js/src/meta/text-repetition.js'
     kind module
     files
