@@ -566,6 +566,10 @@ impl EmitterDialect for Pascal {
     /// `(A and B) or C` reads the same everywhere.
     fn binary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         let operator = expression.str("operator").unwrap_or_default();
+        // Exponentiation is a Math call, outside Pascal's infix grammar.
+        if operator == "power" {
+            return e.base_binary(expression, parent);
+        }
         let level = level(operator);
         let inner = if operator == "or" {
             self::level("and") + 1.0

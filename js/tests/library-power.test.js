@@ -31,6 +31,14 @@ for (const to of [
   });
 }
 
+it('writes nested Pascal real powers as Math calls', () => {
+  const source = 'console.log(2.5 ** (3.25 ** 0.5));';
+  const result = checkEquivalence(translator, { source, from, to: 'pascal' });
+  assert.ok(result.equivalent, result.translation);
+  assert.ok(result.translation.includes('uses Math;'));
+  assert.ok(result.translation.includes('power(2.5, power(3.25, 0.5))'));
+});
+
 it('leaves an unrelated or shadowed power call alone', () => {
   const arity = translator.toMeta('console.log(Math.pow(2));', from);
   assert.equal(arity.main.statements[0].value.kind, 'Call');
