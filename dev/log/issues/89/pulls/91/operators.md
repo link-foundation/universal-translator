@@ -32,3 +32,15 @@ The [hosted inventory for 01417dcea](https://github.com/link-foundation/universa
 - Floor modulo can have the opposite sign from the required remainder. A real remainder helper now keeps the dividend sign and avoids cancellation for small negative values. Integer helper inference excludes real remainders.
 - Run `bun test js/tests/{library-power,native-power,machine-power,real-numbers,operator-inventory}.test.js` and `cargo test --locked --test integer_arithmetic typed_operators_across_registered_profiles`. The two inventory tests use the same scalar samples and derive the signatures from the shared ontology. The Rust command runs within the hosted test suite.
 - C, C++, Java, Go and Swift translations of `(-2) ** 3`, `9 ** 0.5`, `2.5 ** 3` and `2 ** 0` printed −8, 3, 15.625 and 1 respectively. The Java and Swift real printers retained the fractional part in `3.0`. Native checks also covered Lean, Rocq and seven machine backends. These finite checks leave overflow and domain boundaries open.
+
+## Source and target editions
+
+The [program check on db226d4b7](https://github.com/link-foundation/universal-translator/actions/runs/52123126094/job/161172383582) reached zero failures for 83 whole programs and 7,925 typed round trips at lines 292 and 305. Each generated probe was read in its own language. That left source-dependent rewrites unchecked.
+
+Run `node scripts/parity/operators.mjs --directions --from=python@2 --summary` for 7,923 text translations from Python 2. This row passed locally. Omit `--from` to run the full matrix. For CI, `UT_OPERATOR_SHARD=1/4` selects every fourth source starting with the first. Every selected reader first checks its generated source. The public translator then processes that text for each applicable destination. An identical output under the same edition and signature can share a parse. Every translation still runs and its operand types are checked. The 57 unrestricted signatures across 139 profiles and two C++ shifts give 1,101,299 directed comparisons.
+
+Rust rotates its target permutation per signature during ordinary tests. The full cross-language workflow reuses the compiled test executable across eight source shards. To reproduce one, run `UT_OPERATOR_SHARD=1/8 cargo test --locked --test integer_arithmetic typed_operators_across_registered_profiles -- --nocapture`. Rust passes the source reader's typed tree and exact source edition to the writer. It reuses a verified direct read only for byte-identical target text. The separate JavaScript and Rust matrices check the same ontology signatures, not native runtime behavior.
+
+### Real remainder
+
+On PHP, `-7.5 % 3` truncated the operands and produced -1. The corresponding C, Go and Swift infix operators rejected real operands. The writers now select the native signed floating-point operation and preserve it in compound assignments. Run `bun test js/tests/signed-real-remainder.test.js` and `cargo test --locked --test integer_arithmetic signed_real_remainder`. The native comparisons covered PHP, C, C++, Objective-C, Go and Swift. PHP 5 and Swift 1 received structural checks only.

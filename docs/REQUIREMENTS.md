@@ -25,7 +25,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.7 Preserve operators and runtime contracts
 
-- [ ] Inventory operators by source grammar, target grammar, operand type and edition.
+- [ ] Inventory operators by source grammar, target grammar, operand type and edition. The [directed matrix](../dev/log/issues/89/pulls/91/operators.md) enumerates typed scalar signatures. Other operator families and native behavior need separate verification.
 - [ ] Preserve integer widths, overflow, zero divisors, signed zero, evaluation order and real arithmetic, with native comparisons at contract boundaries.
 - [ ] Verify every operator and supported lowering with cross-language round trips and observable-effect tests.
 - [ ] Audit mutable container bindings, element mutation and aliases across languages.
@@ -56,7 +56,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.18 Expand inherited program coverage
 
-- [ ] Increase verified Rosetta Code coverage by more than 100 distinct task types against the existing baseline. The paired native comparisons cover 45 distinct tasks, including [Standard error](../dev/log/issues/89/pulls/91/rosetta-originals.md), stream input, vector insertion, Boost matrix construction, Qt URL encoding, case-sensitive identifiers and newline omission. [Task list and output evidence](case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
+- [ ] Increase verified Rosetta Code coverage by more than 100 distinct task types against the existing baseline. The paired native comparisons cover 52 distinct tasks, including [Standard error](../dev/log/issues/89/pulls/91/rosetta-originals.md), stream input, vector insertion, Boost matrix construction, Qt URL encoding, case-sensitive identifiers, newline omission and loop variants. [Task list and output evidence](case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
 - [ ] Extend original-source round trips and behavioral equivalence through all 1,758 historical Rosetta Code tasks, including strings, data structures, I/O, objects and concurrency.
 - [ ] Finish native Portable Object Compiler collection translations through the remaining target families.
 - [x] Deliver the verified portable Meta Language commands in the default JavaScript package. The npm artifact includes the pinned 1.0.0 engine, and the JavaScript, Rust, Lean and Rocq fixtures pass direct and CST-mediated interoperability checks.
