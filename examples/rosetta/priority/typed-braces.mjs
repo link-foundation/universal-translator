@@ -140,7 +140,7 @@ function numericType(key, left, right) {
       : 'int';
   }
 }
-function infer(rows) {
+export function infer(rows) {
   const names = new Map(Object.entries(primitives));
   const parameters = new Map();
   for (const [, k, a] of rows) {

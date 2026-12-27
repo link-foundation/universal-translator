@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { it } from 'test-anywhere';
+import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
+import { priorityInputs } from '../../examples/rosetta/priority/supplemental.mjs';
+import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
+import {
+  javascriptEngine,
+  verifySource,
+} from '../../scripts/check-rosetta.mjs';
+
+function recipe(pageid) {
+  const line = readFileSync(controlledFile, 'utf8')
+    .split('\n')
+    .find((row) => row.startsWith(`{"pageid":${pageid},`));
+  return JSON.parse(line).rows;
+}
+
+function checkInput(id, pageid) {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+      'utf8'
+    )
+  );
+  const inputs = priorityInputs(recipe(pageid), pageid);
+  assert.ok(Object.hasOwn(inputs, id));
+  verifySource({ ...fixture, sources: inputs }, id, javascriptEngine());
+}
+
+it('checks recursive calls, Unicode operations and dense vectors in Bash', () => {
+  for (const pageid of [250, 423, 889, 11503]) {
+    checkInput('bash', pageid);
+  }
+});
+
+it('rejects array results that cannot travel through a scalar Bash return', () => {
+  const rows = recipe(7921);
+  assert.throws(
+    () => profiles.bash.render(rows),
+    /Unsupported Bash array result/u
+  );
+  assert.equal(Object.hasOwn(priorityInputs(rows, 7921), 'bash'), false);
+});
+
+it('keeps Bash arithmetic separate from untrusted text', () => {
+  const text = '$(echo hello) `pwd` $var0 "quoted"';
+  const rows = [[0, 'print-line', { value: ['text', text] }]];
+  const source = profiles.bash.render(rows);
+  assert.ok(source.includes('\\$(echo hello) \\`pwd\\` \\$var0 \\"quoted\\"'));
+  assert.throws(
+    () =>
+      profiles.bash.render([
+        [0, 'print-line', { value: ['number', '1;echo hello'] }],
+      ]),
+    /Expected Bash integer|number outside int range/u
+  );
+});

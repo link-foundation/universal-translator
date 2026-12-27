@@ -11,6 +11,24 @@ run in job order, keeping the timestamps, and pipe the result through
 [`priority-timings.mjs`](../../experiments/issue-56/priority-timings.mjs)
 with Node. The unsharded command still visits every page.
 
+## Additional typed inputs
+
+The [reviewed pages](priority/verified-recipes.mjs) use the Python recipe
+trees and shared type inference. Run the commands below to verify every
+reviewed Bash source or just the given pages. Set `UT_RUST` to the Rust
+translator executable to check both readers. The default checks the
+JavaScript reader and runs both the translated and native programs.
+
+```sh
+node experiments/issue-89/priority-inputs.mjs bash
+node experiments/issue-89/priority-inputs.mjs bash 250 423 889 11503
+```
+
+Explicit page numbers can also screen new candidates from the typed manifest.
+Review the generated code and execution before adding page numbers. Regenerate
+the shared digests with `node experiments/issue-89/rosetta-inputs.mjs --write`
+and omit `--write` to verify them.
+
 ## Controlled inputs
 
 After adding or editing any priority page, rebuild the [sentence recipes](priority/controlled.jsonl)

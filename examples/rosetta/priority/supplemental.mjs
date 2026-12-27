@@ -14,6 +14,7 @@ import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 import { elixirInteger } from './elixir.mjs';
 import { classicIntegers } from './classic-integers.mjs';
 import { agdaInteger } from './agda-integers.mjs';
+import { profiles } from './verified-recipes.mjs';
 import { gmlSource } from './gml.mjs';
 import { renderer } from './controlled.mjs';
 
@@ -149,6 +150,11 @@ export function priorityInputs(rows, pageid) {
   );
   if (pageid !== undefined) {
     inputs.gml = gmlSource(rows, pageid);
+    for (const [id, { reviewed, render }] of Object.entries(profiles)) {
+      if (reviewed.includes(pageid)) {
+        inputs[id] = render(rows);
+      }
+    }
   }
   return inputs;
 }
