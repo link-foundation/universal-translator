@@ -365,7 +365,11 @@ jobs:
       - *restore-grammar
       - name: Install inventory dependencies
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
+      - name: Check compile-time folding and exact Code Golf bytes
+        if: ${{ matrix.shard == '1/2' }}
+        run: bun --smol experiments/issue-89/compile-and-golf.mjs
       - name: Check behavioral contract coverage for every Rosetta Code task
+        if: ${{ !cancelled() }}
         env:
           ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
