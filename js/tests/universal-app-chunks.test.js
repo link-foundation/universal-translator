@@ -70,3 +70,21 @@ it('keeps translator production chunks free of dependency cycles', () => {
     visit(group, []);
   }
 });
+
+it('keeps runtime operation graphs separate from the ontology source data', () => {
+  for (const separator of ['/', '\\']) {
+    const group = (file) => chunkFor(resolve(file).replaceAll('/', separator));
+    assert.equal(
+      group('data/runtime/sqlite-native.json'),
+      'translator-runtime-data'
+    );
+    assert.equal(
+      group('data/runtime/runtime-operations.json'),
+      'translator-runtime-data'
+    );
+    assert.equal(
+      group('js/src/meta/ontology-sources.js'),
+      'translator-formal-data'
+    );
+  }
+});

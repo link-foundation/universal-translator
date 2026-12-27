@@ -5,7 +5,7 @@
 // machine backends import the formal and ontology chunks. Their language
 // descriptions, I/O operation definitions and signed range analysis are shared
 // with the grammar rules and the lifting stage.
-// Runtime templates and ontology sources contain only data and form a chunk.
+// Runtime graphs and ontology sources are independent, data-only chunks.
 // Natural imports meta and source records too, so it has a chunk of its own,
 // and its generated vocabulary data one more. Source records depend only on
 // each other, allowing parsers and writers to share their positions. Prose
@@ -36,9 +36,10 @@ const chunkGroups = [
     'translator-machine',
     /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io|stepped-range)\.)[^\\/]+)?|lowering)\.js$/,
   ],
+  ['translator-runtime-data', /[\\/]data[\\/]runtime[\\/].*\.json$/],
   [
     'translator-formal-data',
-    /[\\/]data[\\/]runtime[\\/].*\.json$|[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
+    /[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
   ['translator-ontology', /[\\/]js[\\/]src[\\/]meta[\\/]/],
   // SQLite readers and writers can share the dialect registry chunk.
