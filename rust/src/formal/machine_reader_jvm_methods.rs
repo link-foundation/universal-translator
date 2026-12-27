@@ -232,6 +232,7 @@ fn read_code<'source, 'pool>(
         locals,
         arrays,
         pending_builder: None,
+        temporary_builders: BTreeSet::new(),
         slot_names: (0..slot_count)
             .map(|slot| format!("jvm_local{slot}"))
             .collect(),

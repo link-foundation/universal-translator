@@ -101,3 +101,21 @@ fn rejects_invalid_builder_construction_and_invocation() {
         assert!(error.contains(expected), "{error}");
     }
 }
+
+#[test]
+fn resets_temporary_string_builders_and_formats_signed_ints() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("../../examples/programs/binary/AppendNumbers.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    let list = machine
+        .functions
+        .iter()
+        .find(|f| f.name == "jvm_method1")
+        .unwrap();
+    assert!(
+        list.code
+            .iter()
+            .any(|op| matches!(op, Instruction::HostIo(io) if io.name() == "show_integer"))
+    );
+    lift_program(&machine).unwrap();
+}

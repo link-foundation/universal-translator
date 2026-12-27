@@ -456,6 +456,7 @@ struct MainBody<'source, 'pool, 'methods> {
     locals: Vec<Local>,
     arrays: Vec<PrimitiveArray>,
     pending_builder: Option<(usize, usize)>,
+    temporary_builders: BTreeSet<usize>,
     slot_names: Vec<String>,
     slot_types: Vec<String>,
     slots: Vec<usize>,

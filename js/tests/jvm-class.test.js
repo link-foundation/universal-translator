@@ -1197,3 +1197,18 @@ it('checks dynamic primitive array lengths before allocating', () => {
   assert.equal(failure.stdout, '0\n');
   assert.equal(failure.status, 1);
 });
+
+it('resets temporary StringBuilders per iteration and formats signed ints', () => {
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/AppendNumbers.class',
+      import.meta.url
+    )
+  );
+  const result = spawnSync(process.execPath, ['-'], {
+    input: createTranslator().translateJvmClass(bytes, 'javascript'),
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '-1, 0, 1, 2\nmin=-1, max=2147483647\n');
+});

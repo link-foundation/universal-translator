@@ -71,10 +71,15 @@ impl MainBody<'_, '_, '_> {
         let index = self.reader.u2()?;
         let owner = self.pool.class_name(&self.reader, index)?;
         self.reader.expect(
-            owner == STRING_BUILDER && self.branch_depth == 0,
+            owner == STRING_BUILDER,
             &format!("unsupported object allocation {owner}"),
         )?;
         let slot = self.text_slot("jvm_builder");
+        // Reusing the same slot on each iteration is safe only when the
+        // builder reference cannot escape the expression through a local.
+        if self.branch_depth > 0 {
+            self.temporary_builders.insert(slot);
+        }
         self.pending_builder = Some((slot, offset));
         self.push(Value::Builder(slot))
     }
@@ -102,7 +107,12 @@ impl MainBody<'_, '_, '_> {
         write: bool,
     ) -> Result<()> {
         if write {
-            self.locals[slot] = Local::Builder(self.pop_builder()?);
+            let builder = self.pop_builder()?;
+            self.reader.expect(
+                !self.temporary_builders.contains(&builder),
+                "a branch-local StringBuilder must stay on the operand stack",
+            )?;
+            self.locals[slot] = Local::Builder(builder);
             Ok(())
         } else if let Local::Builder(storage) = previous {
             self.push(Value::Builder(storage))
@@ -113,8 +123,16 @@ impl MainBody<'_, '_, '_> {
 
     pub(super) fn builder_call(&mut self, name: &str, descriptor: &str) -> Result<()> {
         match (name, descriptor) {
-            ("append", "(Ljava/lang/String;)Ljava/lang/StringBuilder;") => {
-                self.pop(Kind::Text)?;
+            (
+                "append",
+                "(Ljava/lang/String;)Ljava/lang/StringBuilder;" | "(I)Ljava/lang/StringBuilder;",
+            ) => {
+                if descriptor.starts_with("(I)") {
+                    self.pop(Kind::Int)?;
+                    self.code.push(Instruction::HostIo(HostIo::ShowInteger));
+                } else {
+                    self.pop(Kind::Text)?;
+                }
                 let slot = self.pop_builder()?;
                 // The argument has already been evaluated. The builder may have changed.
                 let argument = self.text_slot("jvm_append_argument");

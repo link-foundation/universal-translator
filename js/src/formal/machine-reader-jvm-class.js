@@ -398,7 +398,13 @@ class MethodBody extends JvmArrayOperations {
     }
     if (type === 'builder') {
       if (write) {
-        this.locals[slot] = this.pop(type);
+        const builder = this.pop(type);
+        if (builder.temporary) {
+          throw this.reader.error(
+            'a branch-local StringBuilder must stay on the operand stack'
+          );
+        }
+        this.locals[slot] = builder;
       } else {
         this.push(previous);
       }
@@ -688,11 +694,17 @@ class MethodBody extends JvmArrayOperations {
   newBuilder() {
     const offset = this.reader.offset - 1;
     const owner = className(this.reader, this.pool, this.reader.u2());
-    if (owner !== stringBuilder || this.branchDepth) {
+    if (owner !== stringBuilder) {
       throw this.reader.error(`unsupported object allocation ${owner}`);
     }
     const slot = this.textSlot('jvm_builder');
-    const builder = { type: 'builder', width: 1, slot, offset };
+    const builder = {
+      type: 'builder',
+      width: 1,
+      slot,
+      offset,
+      temporary: this.branchDepth > 0,
+    };
     this.pendingBuilder = builder;
     this.push(builder);
   }
@@ -721,11 +733,15 @@ class MethodBody extends JvmArrayOperations {
   }
 
   builderCall(name, descriptor) {
+    const integer = descriptor === `(I)L${stringBuilder};`;
     if (
       name === 'append' &&
-      descriptor === `(Ljava/lang/String;)L${stringBuilder};`
+      (integer || descriptor === `(Ljava/lang/String;)L${stringBuilder};`)
     ) {
-      this.pop('text');
+      this.pop(integer ? 'int' : 'text');
+      if (integer) {
+        this.code.push(['host-io', 'show_integer']);
+      }
       const builder = this.pop('builder');
       // The argument has already been evaluated. The builder may have changed.
       const argument = this.textSlot('jvm_append_argument');
