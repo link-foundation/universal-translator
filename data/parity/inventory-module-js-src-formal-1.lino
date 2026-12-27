@@ -122,11 +122,11 @@ modules:
     files
       javascript
         js/src/formal/array-growth.js
-          sha256 9dd1cb917346e8672bb4c2f9ba0a63b0c7356eddb03d8912de03bde3e0cd5aff
+          sha256 09485b71b59353235273427e906e47567c355f3eb7b35ff370c0aa48807d7c5d
           reexports
       rust
         rust/src/formal/array_growth.rs
-          sha256 07aabb3b954a36ba9f00f97d204cae2584cf7825431741a36ea84773a63e353c
+          sha256 9e205be86ba2b7c38e614f6f9d847594077c2787220fa404bcff5db873c2654e
           reexports
     api
       recognize
@@ -312,12 +312,12 @@ modules:
     files
       javascript
         js/src/formal/arrays.js
-          sha256 a820123637d169dec66d64673ff4d6c8eeeb7885894f57e0d51a57db4f387c5d
+          sha256 49a2f82cb55d7e161e8535069ddd7f3fa183baec3898328ef0cea6a6913a727a
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 c302a8bffc97410124e4f0b922908fa808393dd9a27dc50ec994e41c1045cca2
+          sha256 8329ad4c314dca490ca8b18cfa5d614f2b47b7004f40f7d82516c4abe8781f19
           reexports
     api
       arraybase
@@ -381,33 +381,33 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 4c17af5faa06b1347564a35618c0654ed226e3623c738cd2c33591e50d3e3a42
+          sha256 4b6a6834bc429cb3539aa366995b2b08f82b8f17bca40f5b51199f4cf74c8f6d
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 140abc40dd0bf888361c33b79f7be6dce63abeb73a03a9d074e4f4c402780c31
+          sha256 f9dd8edfc30dc0bc052cc86c55dc16af6c232c331b39b4f46f516a4ed393a9a6
           reexports
     api
       boundedgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function boundedGrowth 297
+            js/src/formal/c-array-growth.js function boundedGrowth 308
           rust
-            rust/src/formal/c_array_growth.rs function bounded_growth 303
+            rust/src/formal/c_array_growth.rs function bounded_growth 313
       linkedappend
         implementations
           javascript
-            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 465
+            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 476
       localgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function localGrowth 582
+            js/src/formal/c-array-growth.js function localGrowth 593
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 646
+            rust/src/formal/c_array_growth.rs function local_growth 656
       raiseinferred
         implementations
           rust
-            rust/src/formal/c_array_growth.rs function raise_inferred 308
+            rust/src/formal/c_array_growth.rs function raise_inferred 318
       usesfixedappendstorage
         implementations
           javascript
@@ -417,9 +417,9 @@ modules:
       validatedappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function validateDAppends 440
+            js/src/formal/c-array-growth.js function validateDAppends 451
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 479
+            rust/src/formal/c_array_growth.rs function validate_d_appends 489
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files
