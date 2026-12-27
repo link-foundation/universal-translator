@@ -296,6 +296,18 @@ impl ParserDialect for Ada {
             return Ok(Node::new("ArrayLiteral").with("elements", elements));
         }
         if value.is("Name")
+            && value
+                .str("name")
+                .is_some_and(|name| name.eq_ignore_ascii_case("long_long_integer"))
+            && p.is("'")
+            && p.is_at("(", 1)
+        {
+            p.position += 2;
+            let operand = p.expression()?;
+            p.expect(")")?;
+            return Ok(operand);
+        }
+        if value.is("Name")
             && value.str("name").is_some_and(|name| {
                 name.eq_ignore_ascii_case("long_long_integer")
                     || name.eq_ignore_ascii_case("boolean")
@@ -787,6 +799,9 @@ fn as_string(value: &str) -> String {
     format!("Ada.Strings.Unbounded.To_String ({value})")
 }
 
+#[derive(Default)]
+struct LoopIndices(Vec<String>);
+
 impl EmitterDialect for Ada {
     fn quote(&self, _: &Emitter, value: &str) -> String {
         let mut literal = String::from("\"");
@@ -845,6 +860,28 @@ impl EmitterDialect for Ada {
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        // A loop index has a constrained subtype. Qualify it with the full
+        // integer type so GNAT accepts comparisons outside that range.
+        if expression.is("Binary") && expression.str("type") == Some("boolean") {
+            let mut qualified = None;
+            for side in ["left", "right"] {
+                let part = field(expression, side)?;
+                if part.is("Name")
+                    && let Some(name) = part.str("name")
+                    && e.state::<LoopIndices>().0.iter().any(|index| index == name)
+                {
+                    let operand = part
+                        .clone()
+                        .with("name", format!("Long_Long_Integer'({name})"));
+                    qualified
+                        .get_or_insert_with(|| expression.clone())
+                        .set(side, operand);
+                }
+            }
+            if let Some(binary) = qualified {
+                return e.base_expression_in(&binary, parent);
+            }
+        }
         if expression.is("ProcessArguments") {
             return crate::formal::runtime_operations::write(e, expression);
         }
@@ -1101,7 +1138,9 @@ impl EmitterDialect for Ada {
         e.line(&format!(
             "for {variable} in {kind} range {start} .. {last} loop"
         ));
+        e.state::<LoopIndices>().0.push(variable.to_owned());
         indented(e, field(statement, "body")?)?;
+        e.state::<LoopIndices>().0.pop();
         e.line("end loop;");
         Ok(())
     }

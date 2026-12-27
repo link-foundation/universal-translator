@@ -348,6 +348,12 @@ const expressions = (Base) =>
       }
       const value = super.primary();
       const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
+      if (name === 'long_long_integer' && this.is("'") && this.is('(', 1)) {
+        this.position += 2;
+        const operand = this.expression();
+        this.expect(')');
+        return operand;
+      }
       if (name && this.is("'") && this.is('access', 1)) {
         this.position += 2;
         return node('FunctionReference', { name: value.name });
@@ -917,6 +923,19 @@ const textEmitter = (Base) =>
     // Ada writes a space between a subprogram and its arguments, and calls
     // a subprogram without parameters by its name alone.
     expression(expression, parent = 0) {
+      // A loop index has a constrained subtype. Qualify it with the full
+      // integer type so GNAT accepts comparisons outside that range.
+      if (expression.kind === 'Binary' && expression.type === 'boolean') {
+        for (const side of ['left', 'right']) {
+          const part = expression[side];
+          if (part.kind === 'Name' && this.indices.includes(part.name)) {
+            expression = {
+              ...expression,
+              [side]: { ...part, name: `Long_Long_Integer'(${part.name})` },
+            };
+          }
+        }
+      }
       if (expression.kind === 'ProcessArguments') {
         return writeRuntimeOperation(this, expression);
       }
@@ -1058,13 +1077,17 @@ const statementEmitter = (Base) =>
       this.line('end loop;');
     }
 
+    indices = [];
+
     // The loop declares its own variable, of the type its range names
     // (literal bounds alone would make it an Integer).
     countingLoop({ variable, start, end, body }) {
       const last = this.expression(add(end, number(-1)));
       const range = `${this.type('integer')} range ${this.expression(start)} .. ${last}`;
       this.line(`for ${variable} in ${range} loop`);
+      this.indices.push(variable);
       this.indented(body);
+      this.indices.pop();
       this.line('end loop;');
     }
 
