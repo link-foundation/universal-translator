@@ -2,8 +2,8 @@
 
 The [Issue 16 native evidence](../../../../../../docs/case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
 supports 39 distinct tasks beyond the historical baseline. The native comparisons
-below add 16 pages for a total of **55 distinct tasks**.
-More than 100 requires at least 101, leaving 46 more to document.
+below add 16 pages and a further 46 JavaScript originals for a total of
+**101 distinct tasks**. Each page counts once across languages and routes.
 
 The [focused test](../../../../../../js/tests/rosetta-originals.test.js)
 compares the JavaScript and Rust summaries in five archived logs, including
@@ -162,23 +162,59 @@ status zero and wrote nothing to stderr. The older Rust CLI at
 verified the same source digest, exit status and streams for the current
 Rust translation under CPython.
 
-Run `bun experiments/issue-89/original-mirror.mjs --current --python "$RUST_CLI"`
-to check the three Python originals and both current translations.
-For all thirteen comparisons including the historical errors, run
-`node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" "$RUST_CLI"`
-with the baseline above and a current CLI. Append a directory containing
-the selected files by basename for offline replay. Otherwise curl
-retrieves each from the pinned mirror. Output formatting can depend on
-the Node version, especially for arrays.
+Replay the two groups with the Rust builds that match their translated
+program digests. Use `RUST_OLD` for `fdaa5c598` and `RUST_CLI` for
+`29fead5e0`. Use `--current` in place of the baseline path to skip the
+historical rejection checks.
+
+```sh
+node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" --javascript "$RUST_OLD"
+node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" --python "$RUST_CLI"
+```
+
+Append a directory containing the selected files by basename for offline
+replay. Otherwise curl retrieves each from the pinned mirror. Output
+formatting can depend on the Node version, especially for arrays.
 
 Four Ruby blocks checked across Even or odd, String comparison and
-Loops/Nested still failed to parse. Three further mirror candidates need a newer Rust binary for paired
-verification. They are excluded from the total. In the same mirror, check
-`count-occurrences-of-a-substring-1.js` on a missing substring,
-`count-the-coins-1.js` on 100 cents with denominations 1, 5, 10 and 25,
-and `sum-multiples-of-3-and-5-5.js` below 1,000. The respective expected
-results are 0, 242 and 233168. These exercise truth tests for absent values
-and calls to a nested function before its declaration.
+Loops/Nested still failed to parse. They remain outside this count.
+
+## Another 46 JavaScript originals
+
+The [extended observations](../../../../../../experiments/issue-89/original-extended.json)
+credit the Rosetta Code contributors for each page and identify the wiki
+revision, mirror path and solution digest. The same published directions
+archive verifies the identity of every original. The replay downloads
+only files from the pinned mirror and runs only programs matching the
+reviewed digests. This repository records the observations and test calls.
+
+The JavaScript baseline at `16f5217` rejected each original. The replay
+compares the original with the JavaScript output of both translators under
+Node 26.15.1, using JavaScript at `c24970e4b` and the
+[hosted Rust build at `29fead5e0`](https://github.com/link-foundation/universal-translator/actions/runs/52153438469).
+The CLI SHA-256 was
+`872eff4126f9ac7d9bbb6e8a0fc627d75d51a7be4a25f672702f4b1515c78af6`.
+All three executions per page matched byte for byte, including the seven
+stderr messages for Middle three digits. The replay compares large
+outputs directly and saves their digests. Count occurrences of a substring,
+Count the coins and Sum multiples of 3 and 5 now include the missing
+substring, 100 cents and 1,000 cases. Their results were 0, 242 and 233168.
+
+The harness attaches calls after translation for solutions that only
+define functions. It supplies console and document output, Node's JSON
+implementation and the power set helper expected by Non-continuous
+subsequences. Integer sequence is infinite, so the harness observes its
+first 20 writes. The quicksort comparison uses a numeric predicate.
+These are observations on the recorded inputs. They leave the full
+historical task set and all-language verification open.
+
+```sh
+node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" --extended "$RUST_CLI"
+node --test js/tests/rosetta-originals.test.js
+```
+
+Append a directory of mirrored files by basename for offline replay.
+The offline test checks distinct page IDs across all the evidence above.
 
 ## Checking published source
 

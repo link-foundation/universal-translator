@@ -112,6 +112,11 @@ a less-than/greater-than expression beside both kinds of construction.
 
 ## Verified Rosetta tasks beyond the baseline
 
+The [Issue 89 replay](../../../dev/log/issues/89/pulls/91/rosetta-originals.md)
+adds 62 distinct task pages to the 39 recorded here. The combined total
+of 101 uses the pinned page ID to avoid counting the same exercise twice
+when multiple languages or solutions pass.
+
 Both engines retained `unsigned` inside the template call but stripped it from
 the declared `queue<unsigned>` and `vector<unsigned>`. The C++ writer also
 added `= 0` to these objects even though their default constructors establish

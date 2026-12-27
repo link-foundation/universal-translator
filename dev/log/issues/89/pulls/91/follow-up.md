@@ -696,3 +696,39 @@ ordinary functions as well as callbacks. Another 34 pages passed native
 execution and readback, bringing the Bash total to 1,033. The count of
 populated contracts stays at 736. The paired inventory covers 5,240
 declarations. Its eight tests passed.
+
+### Regression checks after ce933a3c9
+
+The [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52186094934/job/161377499420)
+failed at lines 18566–18585. The SQLite text rewrite consumed the leap-year
+function before the ordered CASE planner could handle its return. Both
+engines preserve the planner's priority. The expanded local suite also
+caught an extra print accepted in the body of a palindrome function.
+Scalar substitution now rejects nested output, with the original
+JavaScript regression and an additional Rust check.
+
+Run the following checks at the repository root.
+
+```sh
+bun --smol test js/tests/{parity-inventory,sqlite-*,regex-*}.test.js
+bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs
+CARGO_BUILD_JOBS=1 bun --smol experiments/issue-57-session/check-cargo-fixtures.mjs
+node --test js/tests/rosetta-originals.test.js
+```
+
+All 199 JavaScript tests passed. They include changes to input rows,
+array mutation, scalar comparisons, diagnostics for regex properties
+and the argument stack used by nested recursion. The native SQLite probe
+and JavaScript readback passed for ten programs from both JavaScript and
+Rust source. Both paths used the JavaScript implementation. Cargo includes
+323 statically referenced fixtures. The paired declaration inventory
+contains 5,242 entries. Rust compilation and execution require hosted CI.
+
+The independent Bash suite gained thirteen more input pages after
+separating conflicting procedure-local types, bringing it to 1,046.
+The [original-source comparison](rosetta-originals.md) verifies 101
+distinct pages beyond the historical baseline. This completes the
+numeric target in UT-16.18. The three remaining items in that group
+include original-source comparisons across the full historical catalog.
+The pinned inventory still has 736 populated, 472 partial and 585
+absent contracts, with no stale revisions.
