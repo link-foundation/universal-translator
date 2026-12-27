@@ -34,6 +34,7 @@
     "MachineHostIO/read_file_bytes(J)[J": ["J", "A"],
     "MachineHostIO/read_file_lines(J)[J": ["J", "A"],
     "MachineHostIO/read_line()J": ["", "J"],
+    "MachineHostIO/show_boolean(J)J": ["J", "J"],
     "MachineHostIO/show_integer(J)J": ["J", "J"],
     "MachineHostIO/start([Ljava/lang/String;)V": ["P", ""],
     "MachineHostIO/text_scalar_at(JJ)J": ["JJ", "J"],

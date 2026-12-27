@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds } from '../src/formal/machine.js';
@@ -53,4 +54,24 @@ describe('Boolean operands in machine branches', () => {
     ]);
     expect(read.main.statements[2].value.kind).toBe('Name');
   });
+});
+
+// This assembled Jasmin program prints false then true on the JVM.
+it('reads typed JVM Boolean value joins and rejects a changed false arm', () => {
+  const bytes = readFileSync(
+    new URL('../../rust/tests/fixtures/jvm/boolean.class', import.meta.url)
+  );
+  const source =
+    'const flag = true; console.log(flag === false); console.log(flag || false);';
+  expect(translator.translateJvmClass(bytes, 'javascript')).toBe(
+    translator.translate(source, 'javascript', 'javascript')
+  );
+  const branch = bytes.indexOf(
+    globalThis.Buffer.from([0xa7, 0, 6, 0x14, 0, 4])
+  );
+  expect(branch).toBeGreaterThan(0);
+  bytes[branch + 5] = 2;
+  expect(() => translator.toMetaJvmClass(bytes)).toThrow(
+    /invalid typed Boolean join/u
+  );
 });

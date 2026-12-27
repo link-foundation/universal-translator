@@ -165,7 +165,7 @@ class TypedBody {
     this.pool = pool;
     this.methods = methods;
     this.stack = '';
-    this.targets = new Set();
+    this.targets = new Map();
   }
 
   effect(mnemonic, take, give) {
@@ -233,12 +233,23 @@ class TypedBody {
     }
     if (abi.branches[op]) {
       const target = pc + r.view.getInt16(r.take(2));
-      this.targets.add(target);
+      // A Boolean value joins two paths carrying one long (1 or 0).
+      // Every branch into that join must agree with the fallthrough stack.
+      const joined =
+        op === 167 && target === pc + 6 && this.stack === 'J' ? 'J' : '';
       r.expect(
         this.stack,
-        op === 167 ? '' : 'I',
+        op === 167 ? joined : 'I',
         'typed operand stack mismatch at jump'
       );
+      if (this.targets.has(target)) {
+        r.expect(
+          this.targets.get(target),
+          joined,
+          'incompatible typed branch stacks'
+        );
+      }
+      this.targets.set(target, joined);
       this.stack = '';
       return `${abi.branches[op]} L${target}`;
     }
@@ -316,6 +327,21 @@ class TypedBody {
     }
   }
 
+  validateBooleanJoins(lines) {
+    // ldc2_w 1; goto done; otherwise: ldc2_w 0; done:
+    // All three instructions occupy three bytes each.
+    for (const [target, expected] of this.targets) {
+      if (
+        expected === 'J' &&
+        (lines.get(target - 9)?.line !== 'ldc2_w 1' ||
+          this.targets.get(target - 3) !== '' ||
+          lines.get(target - 3)?.line !== 'ldc2_w 0')
+      ) {
+        throw this.code.error('invalid typed Boolean join');
+      }
+    }
+  }
+
   disassemble(localOperation, charge) {
     const r = this.code;
     const lines = new Map();
@@ -325,7 +351,7 @@ class TypedBody {
         throw r.error('too many typed instructions');
       }
       const pc = r.offset;
-      const empty = !this.stack;
+      const incoming = this.stack;
       const op = r.u1();
       terminal = [167, 173, 176, 177].includes(op);
       const line = this.instruction(pc, op, localOperation);
@@ -333,17 +359,23 @@ class TypedBody {
         throw r.error('typed stack limit exceeded');
       }
       charge(line);
-      lines.set(pc, { line, empty });
+      lines.set(pc, { line, incoming });
     }
     if (!terminal) {
       throw r.error('typed code falls off end');
     }
+    this.validateBooleanJoins(lines);
     const source = [];
-    for (const [pc, { line, empty }] of lines) {
+    for (const [pc, { line, incoming }] of lines) {
+      const expected = this.targets.get(pc);
       if (this.targets.delete(pc)) {
-        if (!empty) {
-          throw r.error('nonempty operand stack at typed branch target');
-        }
+        r.expect(
+          incoming,
+          expected,
+          expected
+            ? 'missing long at typed branch target'
+            : 'nonempty operand stack at typed branch target'
+        );
         source.push(charge(`L${pc}:`));
       }
       if (line !== 'nop') {

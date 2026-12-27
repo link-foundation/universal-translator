@@ -376,11 +376,16 @@ fn disassemble(
     let mut r = body.code;
     let mut stack = String::new();
     let mut lines = BTreeMap::new();
-    let mut targets = BTreeSet::new();
+    let mut targets = BTreeMap::new();
     let mut terminal = false;
     while r.offset < r.end {
         r.expect(lines.len() < 16384, "too many typed instructions")?;
         let pc = r.offset;
+        let incoming = match stack.as_str() {
+            "" => Some(""),
+            "J" => Some("J"),
+            _ => None,
+        };
         let op = r.u1()?;
         terminal = matches!(op, 167 | 173 | 176 | 177);
         let line =
@@ -388,12 +393,25 @@ fn disassemble(
                 if op != 167 {
                     effect(&r, &mut stack, "I", "")?;
                 }
-                r.expect(stack.is_empty(), "nonempty stack after jump")?;
                 let delta = i16::from_be_bytes(r.bytes()?);
                 let target = pc
                     .checked_add_signed(isize::from(delta))
                     .ok_or_else(|| r.error("invalid typed jump"))?;
-                targets.insert(target);
+                // A Boolean joins paths carrying one long (1 or 0).
+                // All incoming stacks must agree with the fallthrough.
+                let joined = if op == 167 && target == pc + 6 && stack == "J" {
+                    stack.clear();
+                    "J"
+                } else {
+                    r.expect(stack.is_empty(), "nonempty stack after jump")?;
+                    ""
+                };
+                r.expect(
+                    targets
+                        .insert(target, joined)
+                        .is_none_or(|other| other == joined),
+                    "incompatible typed branch stacks",
+                )?;
                 format!("{mnemonic} L{target}")
             } else {
                 instruction(&mut r, pool, methods, body, &mut stack, op)?
@@ -405,20 +423,42 @@ fn disassemble(
         *budget = budget
             .checked_sub(line.len() + 1)
             .ok_or_else(|| r.error("typed source limit exceeded"))?;
-        lines.insert(pc, (line, stack.is_empty()));
+        lines.insert(pc, (line, incoming));
     }
     r.expect(terminal, "typed code falls off end")?;
-    let mut empty = true;
+    // ldc2_w 1; goto done; otherwise: ldc2_w 0; done:
+    // All three instructions occupy three bytes each.
+    for (&target, &expected) in &targets {
+        if expected == "J" {
+            r.expect(
+                target >= 9
+                    && lines
+                        .get(&(target - 9))
+                        .is_some_and(|(line, _)| line == "ldc2_w 1")
+                    && targets.get(&(target - 3)) == Some(&"")
+                    && lines
+                        .get(&(target - 3))
+                        .is_some_and(|(line, _)| line == "ldc2_w 0"),
+                "invalid typed Boolean join",
+            )?;
+        }
+    }
     let mut code = Vec::new();
-    for (pc, (line, after)) in lines {
-        if targets.remove(&pc) {
-            r.expect(empty, "nonempty operand stack at typed branch target")?;
+    for (pc, (line, incoming)) in lines {
+        if let Some(expected) = targets.remove(&pc) {
+            r.expect(
+                incoming == Some(expected),
+                if expected == "J" {
+                    "missing long at typed branch target"
+                } else {
+                    "nonempty operand stack at typed branch target"
+                },
+            )?;
             code.push(format!("L{pc}:"));
         }
         if line != "nop" {
             code.push(line);
         }
-        empty = after;
     }
     r.expect(targets.is_empty(), "jump outside instruction boundaries")?;
     Ok(code)

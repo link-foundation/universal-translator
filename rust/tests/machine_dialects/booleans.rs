@@ -1,3 +1,4 @@
+use super::read_jvm_class;
 use super::{Mode, Options, Translator, check_equivalence, machine_target_ids};
 
 const LITERALS: &str = "const flag = true;
@@ -54,4 +55,28 @@ fn keeps_reassigned_boolean_slots_even_with_the_private_spelling() {
     assert!(statements[1].is("Assignment"));
     assert!(statements[2].is("Print"));
     assert!(statements[2].node("value").unwrap().is("Name"));
+}
+
+// This assembled Jasmin program prints false then true on the JVM.
+#[test]
+fn reads_boolean_value_joins_and_rejects_a_changed_false_arm() {
+    let translator = Translator::new();
+    let bytes = include_bytes!("../fixtures/jvm/boolean.class");
+    let source = "const flag = true; console.log(flag === false); console.log(flag || false);";
+    assert_eq!(
+        translator
+            .translate_jvm_class(bytes, "javascript", Options::default())
+            .unwrap(),
+        translator
+            .translate(source, "javascript", "javascript", Mode::default())
+            .unwrap()
+    );
+    let mut altered = bytes.to_vec();
+    let branch = altered
+        .windows(6)
+        .position(|b| b == [0xa7, 0, 6, 0x14, 0, 4])
+        .unwrap();
+    altered[branch + 5] = 2;
+    let error = read_jvm_class(&altered).unwrap_err().to_string();
+    assert!(error.contains("invalid typed Boolean join"), "{error}");
 }
