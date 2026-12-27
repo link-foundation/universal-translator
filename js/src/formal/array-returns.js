@@ -9,6 +9,7 @@ const targets = new Set([
   'pascal',
   'vb',
   'cpp',
+  'd',
   'lua',
   'c',
   'javascript@es5',

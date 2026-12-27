@@ -800,6 +800,24 @@ fn grows_owned_ada_arrays() {
 }
 
 #[test]
+fn d_initializes_returned_arrays_before_the_caller_reads_them() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for fill in ["0.0", "1.5", "7"] {
+        let source = format!(
+            "function fresh(n) {{ return new Array(n).fill({fill}); }}\nconst values = fresh(4);\nconsole.log(values[0]);"
+        );
+        let written = translator
+            .translate(&source, "javascript", "d", Mode::default())
+            .unwrap();
+        assert!(written.contains(&format!("] = {fill};")), "{written}");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let read = translator.to_meta(&written, "d").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+    }
+}
+
+#[test]
 fn d_initializes_text_and_real_arrays() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

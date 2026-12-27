@@ -714,6 +714,22 @@ it('grows owned Ada arrays and preserves indexed reads, writes and function resu
   ).toThrow('array-growth');
 });
 
+it('initializes returned D arrays before the caller reads them', () => {
+  for (const fill of ['0.0', '1.5', '7']) {
+    const source = `function fresh(n) { return new Array(n).fill(${fill}); }
+const values = fresh(4);
+console.log(values[0]);`;
+    const written = translator.translate(source, 'javascript', 'd');
+    expect(written).toContain(`] = ${fill};`);
+    expect(
+      meaningDifference(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(written, 'd')
+      )
+    ).toBe(undefined);
+  }
+});
+
 it('allocates D text and real arrays with the requested initial values', () => {
   for (const fill of ['""', '"ab"', '0.0', '1.5']) {
     const source = `const data = new Array(3).fill(${fill});\nconsole.log(data[0]);`;

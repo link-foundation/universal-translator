@@ -226,23 +226,23 @@ modules:
     files
       javascript
         js/src/formal/array-returns.js
-          sha256 9e45b6884ffb644c4b38e6065a038c6947a6ed772d986ae6fdebf66abc7159f3
+          sha256 26b98749f74d0985d557bc534cfa5d4d980b62abe138011ba508e1bd7d1d7288
           reexports
       rust
         rust/src/formal/array_returns.rs
-          sha256 c3a1a3d02eb3caf41c2e5e0bce6ebfcecf0d7b4f7da230dcbf628d42b67e1f6c
+          sha256 26909ace3f9ea248981ec1eb5d3fdab41e3191fcf3b0c4464d695287c7c4f4d6
           reexports
     api
       lowerarrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function lowerArrayReturns 18
+            js/src/formal/array-returns.js function lowerArrayReturns 19
           rust
             rust/src/formal/array_returns.rs function lower_array_returns 23
       raisearrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function raiseArrayReturns 64
+            js/src/formal/array-returns.js function raiseArrayReturns 65
           rust
             rust/src/formal/array_returns.rs function raise_array_returns 66
   'module:js/src/formal/array-spellings.js'

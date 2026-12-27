@@ -20,6 +20,18 @@ function compiled(source, to) {
     to,
   });
   assert.deepEqual(result.differences, []);
+  if (to === 'd') {
+    writeFileSync(join(cwd, 'program.d'), result.translation);
+    run(
+      process.env.GDC ?? 'gdc',
+      '-Wall',
+      '-Werror',
+      'program.d',
+      '-o',
+      'main'
+    );
+    return run('./main');
+  }
   if (to === 'java') {
     writeFileSync(join(cwd, 'Main.java'), result.translation);
     run(
@@ -44,6 +56,19 @@ function compiled(source, to) {
   writeFileSync(join(cwd, file), result.translation);
   run('clang', '-I', libraries, file, '-o', 'main', '-lm');
   return run('./main');
+}
+
+function dArrayReturns() {
+  for (const [fill, expected] of [
+    ['0.0', '0'],
+    ['1.5', '1.5'],
+    ['7', '7'],
+  ]) {
+    const source = `function fresh(n) { return new Array(n).fill(${fill}); }
+const values = fresh(4);
+console.log(values[0]);`;
+    assert.equal(compiled(source, 'd'), `${expected}\n`);
+  }
 }
 
 function rangeProgram(to) {
@@ -169,6 +194,7 @@ try {
     javascript,
     absolute,
     collections,
+    dArrayReturns,
     swiftRanges,
     groovyRanges,
   ]) {
