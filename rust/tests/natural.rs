@@ -527,3 +527,20 @@ fn every_controlled_traversal_and_arithmetic_update_keeps_the_profile_rules() {
         }
     }
 }
+
+#[test]
+fn nested_powers_and_unary_minus_in_every_natural_profile() {
+    let translator = Translator::new();
+    let source = "const base = 2; console.log((base ** 3) ** 4); console.log(base ** (3 ** 4)); console.log(-(base ** 3)); console.log((-base) ** 3);";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for id in natural_language_ids() {
+        let output = translator
+            .from_meta(&meta, id, None, Mode::default())
+            .unwrap();
+        let actual = translator.to_meta(&output, id).unwrap();
+        assert!(
+            meaning_difference(&meta, &actual).is_none(),
+            "{id}: {output}"
+        );
+    }
+}

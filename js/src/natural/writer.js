@@ -110,11 +110,15 @@ function levelOf(expression) {
 }
 
 function binarySlots(expression, language, level) {
+  if (!levels[level]) {
+    throw new Error(`No words for the operator ${expression.operator}`);
+  }
   const { associativity } = levels[level];
+  const rightLevel = associativity === 'right' ? level : level + 1;
   const leftLevel = associativity === 'left' ? level : level + 1;
   return {
     left: writeExpression(expression.left, language, leftLevel),
-    right: writeExpression(expression.right, language, level + 1),
+    right: writeExpression(expression.right, language, rightLevel),
   };
 }
 

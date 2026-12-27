@@ -826,6 +826,11 @@ fn compile(description: Description) -> Result<Language, String> {
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
     derive_evaluation_templates(&mut language);
+    if language.templates.get("power").is_none() {
+        language
+            .templates
+            .insert("power", vec![super::schema::derive("power", &[])]);
+    }
     if language.templates.get("for-stepped").is_none() {
         // Keep the profile's loop wording and use the shared quoted operation
         // for the counting range, including its exclusive bound and stride.

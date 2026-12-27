@@ -138,6 +138,11 @@ fn binary_slots<'a>(
     language: &Language,
     level: usize,
 ) -> Result<Slots<'a>, String> {
+    let right_level = if LEVELS[level].associativity == Associativity::Right {
+        level
+    } else {
+        level + 1
+    };
     let left_level = if LEVELS[level].associativity == Associativity::Left {
         level
     } else {
@@ -150,7 +155,7 @@ fn binary_slots<'a>(
         ),
         (
             "right",
-            write_expression(child(expression, "right")?, language, level + 1)?,
+            write_expression(child(expression, "right")?, language, right_level)?,
         ),
     ]))
 }

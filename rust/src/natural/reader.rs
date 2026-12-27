@@ -334,6 +334,7 @@ impl<'a> SentenceReader<'a> {
         let slot_level = |slot: &str| match associativity {
             Associativity::Prefix => level,
             Associativity::Left if slot == "left" => level,
+            Associativity::Right if slot == "right" => level,
             _ => level + 1,
         };
         let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {

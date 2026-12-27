@@ -431,3 +431,15 @@ it('reads independent Hebrew greetings and preserves quoted text', () => {
     );
   }
 });
+
+it('preserves nested powers and unary minus in every natural profile', () => {
+  const source =
+    'const base = 2; console.log((base ** 3) ** 4); console.log(base ** (3 ** 4)); console.log(-(base ** 3)); console.log((-base) ** 3);';
+  const meta = translator.toMeta(source, 'javascript');
+  for (const id of naturalLanguageIds()) {
+    const output = translator.fromMeta(meta, id);
+    expect(
+      meaningDifference(meta, translator.toMeta(output, id))
+    ).toBeUndefined();
+  }
+});

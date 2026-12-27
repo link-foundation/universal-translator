@@ -5,6 +5,7 @@
 //!
 //! ```text
 //!   left      left-associative binary: {left} at this level, {right} above
+//!   right     right-associative binary: {right} at this level, {left} above
 //!   none      non-associative binary: both operands one level above
 //!   prefix    unary: {operand} at this same level
 //! ```
@@ -12,6 +13,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Associativity {
     Left,
+    Right,
     None,
     Prefix,
 }
@@ -22,7 +24,7 @@ pub struct Level {
     pub associativity: Associativity,
 }
 
-pub const LEVELS: [Level; 9] = [
+pub const LEVELS: [Level; 10] = [
     Level {
         name: "join",
         templates: &["join"],
@@ -71,6 +73,11 @@ pub const LEVELS: [Level; 9] = [
         associativity: Associativity::Prefix,
     },
     Level {
+        name: "power",
+        templates: &["power"],
+        associativity: Associativity::Right,
+    },
+    Level {
         name: "primary",
         templates: &[],
         associativity: Associativity::None,
@@ -92,7 +99,7 @@ pub fn level_of_template(key: &str) -> Option<usize> {
         .position(|level| level.templates.contains(&key))
 }
 
-const BINARY: [(&str, &str); 14] = [
+const BINARY: [(&str, &str); 15] = [
     ("or", "or"),
     ("and", "and"),
     ("equal", "equal"),
@@ -104,6 +111,7 @@ const BINARY: [(&str, &str); 14] = [
     ("add", "add"),
     ("subtract", "subtract"),
     ("multiply", "multiply"),
+    ("power", "power"),
     ("divide", "divide"),
     // Prose has one division; it reads back as the meta "divide".
     ("realDivide", "divide"),

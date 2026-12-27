@@ -178,7 +178,7 @@ export class SentenceReader {
       if (associativity === 'prefix') {
         return level;
       }
-      return slot === 'left' && associativity === 'left' ? level : level + 1;
+      return slot === associativity ? level : level + 1;
     };
     const slots = this.match(
       template,

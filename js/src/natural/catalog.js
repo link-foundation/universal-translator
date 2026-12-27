@@ -18,7 +18,11 @@ import {
   recursiveDefinitions,
   definitionTokens,
 } from './definitions.js';
-import { technicalSyntax, productionSchema } from '../meta/natural-syntax.js';
+import {
+  deriveSyntax,
+  technicalSyntax,
+  productionSchema,
+} from '../meta/natural-syntax.js';
 
 // Every statement and expression form a language must describe.
 export const templateKeys = [...productionSchema]
@@ -280,6 +284,7 @@ function compile(description) {
   };
   delete language.grammarBindings;
   language.templates = {
+    power: [deriveSyntax('power', {})],
     ...collectionTemplates(language),
     ...derivedQueryTemplates(language),
     ...evaluationTemplates(language),

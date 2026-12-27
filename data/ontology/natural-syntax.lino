@@ -6,6 +6,11 @@ natural-syntax:
     sequence syntax-sequence
     choice syntax-choice
   derivations
+    power:
+      sequence
+        capture left
+        literal ' ^ '
+        capture right
     operation:
       sequence
         reference quote-open
@@ -747,6 +752,12 @@ natural-syntax:
     divide:
       means divide
       required yes
+      captures
+        left expression
+        right expression
+    power:
+      means power
+      required no
       captures
         left expression
         right expression
