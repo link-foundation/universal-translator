@@ -73,6 +73,14 @@ impl Lexer<'_> {
             }
             end += 1;
         }
+        // Preserve a trailing unmatched comment terminator for comment-only readers.
+        if !sigil
+            && self.index > 0
+            && self.source[self.index - 1] == '*'
+            && self.slice(self.index + 1, end).trim().is_empty()
+        {
+            return Ok(false);
+        }
         Err(GrammarError::syntax(
             format!("Unterminated regex literal {}", self.slice(self.index, end)),
             self.line,

@@ -10,7 +10,8 @@ const rs = 'fn main() {\n    println!("{}", 3);\n}\n';
 
 describe('whole file self-translation audit', () => {
   it('locates the reported reader line in the original UTF-8 bytes only', () => {
-    const source = '// café 🐚\r\nconst test = /^x/;\r\n';
+    // A valid JavaScript XOR still fails at the caret in the formal reader.
+    const source = '// café 🐚\r\nconst test = 1 ^ 2;\r\n';
     const report = auditSource('module.js', source, translator);
     assert.equal(report.stage, 'read-source');
     const encoder = new globalThis.TextEncoder();

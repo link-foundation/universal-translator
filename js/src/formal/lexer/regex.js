@@ -71,6 +71,15 @@ function readRegex(lexer, sigil) {
       return true;
     }
   }
+  // In a non-nesting comment grammar, a second closing delimiter
+  // can remain in the text. Keep it available to comment-only readers.
+  if (
+    !sigil &&
+    source[index - 1] === '*' &&
+    !source.slice(index + 1, end).trim()
+  ) {
+    return false;
+  }
   throw withOrigin(
     new SyntaxError(
       `Unterminated regex literal ${source.slice(index, end)}`,
