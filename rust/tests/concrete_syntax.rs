@@ -33,6 +33,9 @@ fn concrete_tokens_partition_every_source_byte() {
         let mut end = 0;
         for child in syntax.nodes("children") {
             assert_eq!(child.number("start"), Some(end as f64));
+            if child.str("type") == Some("comment") {
+                assert!(!child.str("text").unwrap().ends_with('\r'));
+            }
             end += child.str("text").unwrap().len();
             assert_eq!(child.number("end"), Some(end as f64));
         }

@@ -872,6 +872,10 @@ impl<'a> Lexer<'a> {
             return false;
         }
         let mut stop = self.until_line_end();
+        // Leave both bytes of CRLF outside the comment's concrete range.
+        if stop > self.index && self.source[stop - 1] == '\r' {
+            stop -= 1;
+        }
         if self.syntax.id == "php"
             && let Some(closing) = (self.index..stop).find(|at| self.starts_with("?>", *at))
         {

@@ -30,6 +30,9 @@ describe('concrete syntax as the default source record', () => {
       let end = 0;
       for (const child of syntax.children) {
         expect(child.start).toBe(end);
+        if (child.type === 'comment') {
+          expect(child.text.endsWith('\r')).toBe(false);
+        }
         end += new globalThis.TextEncoder().encode(child.text).length;
         expect(child.end).toBe(end);
       }

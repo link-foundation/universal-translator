@@ -584,6 +584,10 @@ class Lexer {
       return false;
     }
     let stop = this.untilLineEnd();
+    // Leave both bytes of CRLF outside the comment's concrete range.
+    if (this.source[stop - 1] === '\r') {
+      stop--;
+    }
     if (this.syntax.id === 'php') {
       const closing = this.source.indexOf('?>', this.index);
       if (closing >= 0 && closing < stop) {
