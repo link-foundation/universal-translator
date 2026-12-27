@@ -22,6 +22,17 @@ const vector = (key, elements, type = 'array') =>
 const format = (parts) => node('Interpolation', { parts, type: 'text' });
 const cursor = 'utinputrow';
 const alphabet = 'utinputchars';
+const done = 'utinputdone';
+const assign = (key, value) =>
+  node('Assignment', { name: key, operator: '=', value });
+const branch = (condition, yes, no) =>
+  node('If', {
+    condition,
+    then: block(yes),
+    ...(no && { otherwise: block(no) }),
+  });
+const jump = (depth) =>
+  node('LoopControl', { action: depth ? 'break' : 'continue' });
 
 function argumentsOf(item, fn) {
   const call = item.value;
@@ -133,13 +144,27 @@ function tables(fn, rows, info) {
     for (const value of values) {
       starts.push(starts.at(-1) + [...value].length);
     }
-    check(data.length <= 64);
+    // Keep each json_array call within the vector arity limit.
+    check(data.length <= 128);
     const pos = `${key}pos`;
     const off = `${key}off`;
     const size = `${key}size`;
     const j = `${key}j`;
     const slot = `${key}slot`;
-    outer.push(vector(key, data), vector(pos, starts.map(number)));
+    outer.push(vector(key, data.slice(0, 64)), vector(pos, starts.map(number)));
+    const index = bin('add', name(off), name(j));
+    const copy = (value) =>
+      node('IndexAssignment', { name: slot, index: name(j), value });
+    let read = copy(at(key, index));
+    if (data.length > 64) {
+      const tail = `${key}tail`;
+      outer.push(vector(tail, data.slice(64)));
+      read = branch(
+        bin('less', index, number(64)),
+        [read],
+        [copy(at(tail, bin('subtract', index, number(64))))]
+      );
+    }
     inner.push(
       declare(off, 'integer', at(pos, name(cursor))),
       declare(
@@ -158,13 +183,7 @@ function tables(fn, rows, info) {
         ),
         elementsAssigned: true,
       },
-      loop(j, number(0), name(size), [
-        node('IndexAssignment', {
-          name: slot,
-          index: name(j),
-          value: at(key, bin('add', name(off), name(j))),
-        }),
-      ])
+      loop(j, number(0), name(size), [read])
     );
     refs.set(p.name, { slot, size: name(size) });
   }
@@ -191,8 +210,58 @@ function compare(v, letter) {
         'greaterOrEqual',
       ].includes(v.operator)
   );
+  if (v.left.arguments[0].kind === 'TextSlice') {
+    check(['equal', 'notEqual'].includes(v.operator));
+    return v;
+  }
   const [left, right] = v.left.arguments.map(letter);
   return bin(v.operator, left, right);
+}
+
+function sliceCondition(info, source) {
+  let comparisons = 0;
+  return function condition(test, statements) {
+    if (test.kind !== 'Binary' || test.left.kind !== 'TextCompare') {
+      return test;
+    }
+    const [slice, word] = test.left.arguments;
+    check(
+      slice.kind === 'TextSlice' &&
+        word.kind === 'Name' &&
+        info.inputs.has(word.name)
+    );
+    const [input, start, end] = slice.arguments;
+    const data = source(input);
+    const other = source(word);
+    const prefix = `utinputcmp${comparisons++}`;
+    const lo = `${prefix}lo`,
+      hi = `${prefix}hi`,
+      i = `${prefix}i`;
+    // Clamp the slice bounds before testing width. Compare only equal-sized
+    // ranges, so neither operand can read outside its own input row.
+    statements.push(
+      { ...declare(lo, 'integer', start), mutable: true },
+      branch(bin('less', name(lo), number(0)), [assign(lo, number(0))]),
+      { ...declare(hi, 'integer', end), mutable: true },
+      branch(bin('greater', name(hi), data.size), [assign(hi, data.size)]),
+      branch(bin('less', name(hi), name(lo)), [assign(hi, name(lo))]),
+      { ...declare(prefix, 'integer', number(1)), mutable: true },
+      branch(bin('equal', bin('subtract', name(hi), name(lo)), other.size), [
+        assign(prefix, number(0)),
+        loop(i, number(0), other.size, [
+          branch(
+            bin(
+              'notEqual',
+              at(data.slot, bin('add', name(lo), name(i))),
+              at(other.slot, name(i))
+            ),
+            [assign(prefix, number(1)), jump(1)]
+          ),
+        ]),
+      ])
+    );
+    return bin(test.operator, name(prefix), number(0));
+  };
 }
 
 function specialize(fn, rows) {
@@ -252,26 +321,81 @@ function specialize(fn, rows) {
   });
   const last = items.pop();
   check(last?.kind === 'Return' && last.value);
-  inner.push(...items);
-  let value = project(last.value);
-  if (value.kind === 'TextSlice') {
-    const [v, start, end] = value.arguments;
-    const key = 'utinputout',
-      i = 'utinputi';
-    lookup = true;
-    inner.push(
-      { ...declare(key, 'text', text('')), mutable: true },
-      loop(i, start, end, [
-        node('Assignment', {
-          name: key,
-          operator: '=',
-          value: format([name(key), at(alphabet, at(source(v).slot, name(i)))]),
-        }),
-      ])
-    );
-    value = name(key);
+  let slices = 0;
+  function output(expr) {
+    const statements = [];
+    let value = project(expr);
+    if (
+      value.kind === 'TextSlice' ||
+      (value.kind === 'Name' && info.inputs.has(value.name))
+    ) {
+      const [v, start, end] =
+        value.kind === 'TextSlice'
+          ? value.arguments
+          : [value, number(0), source(value).size];
+      const suffix = slices++ || '';
+      const key = `utinputout${suffix}`,
+        i = `utinputi${suffix}`;
+      lookup = true;
+      statements.push(
+        { ...declare(key, 'text', text('')), mutable: true },
+        loop(i, start, end, [
+          assign(
+            key,
+            format([name(key), at(alphabet, at(source(v).slot, name(i)))])
+          ),
+        ])
+      );
+      value = name(key);
+    }
+    statements.push(node('Print', { value, newline: true }));
+    return statements;
   }
-  inner.push(node('Print', { value, newline: true }));
+  // A return ends exactly one invocation. Unwind loops one at a time
+  // before continuing the outer input loop, without evaluating the suffix.
+  let exits = 0;
+  const condition = sliceCondition(info, source);
+  function lower(body, depth) {
+    const statements = [];
+    for (const item of body) {
+      if (item.kind === 'Return') {
+        statements.push(...output(item.value));
+        if (depth) {
+          exits++;
+          statements.push(assign(done, number(1)));
+        }
+        statements.push(jump(depth));
+      } else if (item.kind === 'If') {
+        const arm = item.otherwise;
+        statements.push(
+          branch(
+            condition(item.condition, statements),
+            lower(item.then.statements, depth),
+            arm && lower(arm.kind === 'If' ? [arm] : arm.statements, depth)
+          )
+        );
+      } else if (['While', 'CountingLoop'].includes(item.kind)) {
+        const before = exits;
+        statements.push({
+          ...item,
+          body: block(lower(item.body.statements, depth + 1)),
+        });
+        if (before !== exits) {
+          statements.push(
+            branch(bin('equal', name(done), number(1)), [jump(depth)])
+          );
+        }
+      } else {
+        statements.push(item);
+      }
+    }
+    return statements;
+  }
+  const lowered = lower(items, 0);
+  if (exits) {
+    inner.push({ ...declare(done, 'integer', number(0)), mutable: true });
+  }
+  inner.push(...lowered, ...output(last.value));
   walk(inner, (v) =>
     check(
       !['ScalarRank', 'TextCompare', 'TextSlice', 'Return'].includes(v.kind) &&

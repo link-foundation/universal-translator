@@ -4,11 +4,14 @@ use universal_translator::{Mode, Options, Translator, check_equivalence};
 fn sqlite_preserves_closed_unicode_inputs() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/6120.json"),
         include_str!("../../examples/rosetta/6990.json"),
         include_str!("../../examples/rosetta/7241.json"),
+        include_str!("../../examples/rosetta/7293.json"),
         include_str!("../../examples/rosetta/9740.json"),
         include_str!("../../examples/rosetta/11937.json"),
         include_str!("../../examples/rosetta/13641.json"),
+        include_str!("../../examples/rosetta/14323.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();
