@@ -1,4 +1,99 @@
 modules:
+  'module:js/src/formal/names.js'
+    kind module
+    files
+      javascript
+        js/src/formal/names.js
+          sha256 26d8c82ef38f579897a482fba1734337fa7b0159b9e95e1947ff5b8f981a2c6f
+          reexports
+            declaredNames
+            nameWords
+            neutralName
+      rust
+        rust/src/formal/names.rs
+          sha256 e67a4bf1d5c433f440c6e3623ea8ce53c485ddb49dd442d509a92219b3089a3e
+          reexports
+    api
+      asciiname
+        implementations
+          javascript
+            js/src/formal/names.js function asciiName 320
+          rust
+            rust/src/formal/names.rs function ascii_name 393
+      asciinames
+        implementations
+          javascript
+            js/src/formal/names.js function asciiNames 283
+          rust
+            rust/src/formal/names.rs function ascii_names 340
+      avoidreserved
+        implementations
+          javascript
+            js/src/formal/names.js function avoidReserved 224
+          rust
+            rust/src/formal/names.rs function avoid_reserved 264
+      conventions
+        implementations
+          javascript
+            js/src/formal/names.js VariableDeclarator conventions 23
+      encodedsymbol
+        implementations
+          javascript
+            js/src/formal/names.js function encodedSymbol 54
+          rust
+            rust/src/formal/names.rs function encoded_symbol 418
+      foreachnamepart
+        implementations
+          javascript
+            js/src/formal/names.js function forEachNamePart 330
+          rust
+            rust/src/formal/names.rs function for_each_name_part 454
+      isreserved
+        implementations
+          rust
+            rust/src/formal/names.rs function is_reserved 310
+      machinesymbol
+        implementations
+          javascript
+            js/src/formal/names.js function machineSymbol 43
+          rust
+            rust/src/formal/names.rs function machine_symbol 411
+      readmachinesymbol
+        implementations
+          javascript
+            js/src/formal/names.js function readMachineSymbol 58
+          rust
+            rust/src/formal/names.rs function read_machine_symbol 427
+      renamedeclared
+        implementations
+          javascript
+            js/src/formal/names.js function renameDeclared 78
+          rust
+            rust/src/formal/names.rs function rename_declared 54
+      renamedeclaredwithmemberspelling
+        implementations
+          rust
+            rust/src/formal/names.rs function rename_declared_with_member_spelling 58
+      reservedwords
+        implementations
+          javascript
+            js/src/formal/names.js VariableDeclarator reservedWords 213
+      restorereserved
+        implementations
+          javascript
+            js/src/formal/names.js function restoreReserved 252
+          rust
+            rust/src/formal/names.rs function restore_reserved 292
+      spellname
+        implementations
+          javascript
+            js/src/formal/names.js function spellName 33
+          rust
+            rust/src/formal/names.rs function spell_name 47
+      spellwords
+        implementations
+          rust
+            rust/src/formal/names.rs function spell_words 23
   'module:js/src/formal/numbers.js'
     kind module
     files
@@ -693,33 +788,33 @@ modules:
     files
       javascript
         js/src/formal/query-parser.js
-          sha256 50015e61ee523b2e2b999e944b88d29d8c08df39bd584db5270a4dea7ed86f0e
+          sha256 4c8014e06099219cd80bb901a6ed49007374eda49befa661c5f3627044ce2e7b
           reexports
       rust
         rust/src/formal/parser/queries.rs
-          sha256 1e3d00e25c49d5dd86d443d470d744b02f1ce23dc2cfbf56e8021921cd37f7e3
+          sha256 2cff21063ef79affdce464362ed3d34d7582386c68a3ede32818ba821a7cb82e
           reexports
     api
       mergepurequeries
         implementations
           javascript
-            js/src/formal/query-parser.js function mergePureQueries 72
+            js/src/formal/query-parser.js function mergePureQueries 92
       query
         implementations
           javascript
-            js/src/formal/query-parser.js function query 7
+            js/src/formal/query-parser.js function query 8
       querycall
         implementations
           rust
-            rust/src/formal/parser/queries.rs function query_call 29
+            rust/src/formal/parser/queries.rs function query_call 30
       queryprimary
         implementations
           rust
-            rust/src/formal/parser/queries.rs function query_primary 699
+            rust/src/formal/parser/queries.rs function query_primary 718
       withqueryparser
         implementations
           javascript
-            js/src/formal/query-parser.js function withQueryParser 794
+            js/src/formal/query-parser.js function withQueryParser 827
   'module:js/src/formal/query-writer.js'
     kind module
     files
@@ -729,13 +824,13 @@ modules:
           reexports
       rust
         rust/src/formal/query_writer.rs
-          sha256 d0e49ba5aedb40a8dad97b3c688ae650ad87b6328a0d31b323c219ebac8e4388
+          sha256 b583de7115a6e4bc33a75593c863ed4df60d2784bbe4e349829b7f3888b0c707
           reexports
     api
       csharpquerynames
         implementations
           rust
-            rust/src/formal/query_writer.rs function csharp_query_names 81
+            rust/src/formal/query_writer.rs function csharp_query_names 84
       mergepurequeries
         implementations
           rust
@@ -743,7 +838,7 @@ modules:
       typename
         implementations
           rust
-            rust/src/formal/query_writer.rs function type_name 173
+            rust/src/formal/query_writer.rs function type_name 176
       withquerywriter
         implementations
           javascript
@@ -751,13 +846,13 @@ modules:
       writelambda
         implementations
           rust
-            rust/src/formal/query_writer.rs function write_lambda 486
+            rust/src/formal/query_writer.rs function write_lambda 489
       writequery
         implementations
           javascript
             js/src/formal/query-writer.js function writeQuery 276
           rust
-            rust/src/formal/query_writer.rs function write_query 332
+            rust/src/formal/query_writer.rs function write_query 335
   'module:js/src/formal/question-parser.js'
     kind module
     files
@@ -787,29 +882,33 @@ modules:
     files
       javascript
         js/src/formal/questions.js
-          sha256 b885c3820e8c6735edc64505385fe177fdf6e7a1950c98b16b2f78f832c4941c
+          sha256 7d080322f7309dfaa242695b9ee7229b54b604efbb8548c5622768645b4064f4
           reexports
       rust
         rust/src/formal/questions.rs
-          sha256 cebe98007ab3855a624a0ca4174baba3525616194d47224d00fede6cc6e50876
+          sha256 90b89450ca65944bab05214ac7678efe2e69c05868c7229429d5cb994c9194f8
           reexports
     api
+      documentationproperty
+        implementations
+          javascript
+            js/src/formal/questions.js VariableDeclarator documentationProperty 5
       recognizequestions
         implementations
           javascript
-            js/src/formal/questions.js function recognizeQuestions 171
+            js/src/formal/questions.js function recognizeQuestions 193
           rust
-            rust/src/formal/questions.rs function recognize_questions 161
+            rust/src/formal/questions.rs function recognize_questions 206
       writepropertyaccess
         implementations
           javascript
-            js/src/formal/questions.js function writePropertyAccess 252
+            js/src/formal/questions.js function writePropertyAccess 285
       writequestion
         implementations
           javascript
-            js/src/formal/questions.js function writeQuestion 220
+            js/src/formal/questions.js function writeQuestion 253
           rust
-            rust/src/formal/questions.rs function write_question 218
+            rust/src/formal/questions.rs function write_question 278
   'module:js/src/formal/random-integers.js'
     kind module
     files
@@ -1376,104 +1475,3 @@ modules:
         implementations
           javascript
             js/src/formal/rust-print.js function rustPrintParts 17
-  'module:js/src/formal/rust-texts.js'
-    kind module
-    files
-      javascript
-        js/src/formal/rust-texts.js
-          sha256 24bc965f1e8905a6daa1d2a8c5911b4d7265e32ad5e770bf3e77a16ab5852e20
-          reexports
-      rust
-        rust/src/formal/dialects/rust.rs
-          sha256 3344edc43664b4ed2567900154ec5e2849439a9439020d6cf18bea581e60a17c
-          reexports
-        rust/src/formal/rust_texts.rs
-          sha256 140d04a343bd5849e58bc6a3a73dadeeadce7796af927d055dbdb5d1ae1e8c83
-          reexports
-    api
-      arraytext
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs function array_text 70
-      assignment
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 211
-      borrowed
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs function borrowed 75
-      builttexts
-        implementations
-          javascript
-            js/src/formal/rust-texts.js function builtTexts 35
-          rust
-            rust/src/formal/rust_texts.rs function built_texts 77
-      declaration
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 193
-      expressionin
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method expression_in 129
-      functiondefinition
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method function_definition 122
-      isbuilt
-        implementations
-          rust
-            rust/src/formal/rust_texts.rs function is_built 40
-      isvariable
-        implementations
-          rust
-            rust/src/formal/rust_texts.rs function is_variable 28
-      lowervectorclones
-        implementations
-          javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 437
-          rust
-            rust/src/formal/rust_texts.rs function lower_vector_clones 373
-      mainscope
-        implementations
-          javascript
-            js/src/formal/rust-texts.js VariableDeclarator mainScope 15
-      primary
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method primary 104
-      program
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method program 114
-      recognizeownedtexts
-        implementations
-          javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 363
-          rust
-            rust/src/formal/rust_texts.rs function recognize_owned_texts 270
-      returns
-        implementations
-          rust
-            rust/src/formal/rust_texts.rs function returns 35
-      returnstatement
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 230
-      signature
-        implementations
-          rust
-            rust/src/formal/dialects/rust.rs trait-method signature 182
-      textparameters
-        implementations
-          rust
-            rust/src/formal/rust_texts.rs function text_parameters 58
-      withborrows
-        implementations
-          javascript
-            js/src/formal/rust-texts.js function withBorrows 290
-      withownedtexts
-        implementations
-          javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 133

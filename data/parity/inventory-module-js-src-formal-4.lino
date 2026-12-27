@@ -1,4 +1,194 @@
 modules:
+  'module:js/src/formal/io.js'
+    kind module
+    files
+      javascript
+        js/src/formal/io.js
+          sha256 a8137845a10511967bd7349049dc04aafb52f0da79da2954fcd41a74f3b128ee
+          reexports
+      rust
+        rust/src/formal/io.rs
+          sha256 078b3e250818ee7b9b8f7a2a9d563ba1988a66a1fdbe16794b2e6461cbdaeb4b
+          reexports
+    api
+      bashlibrary
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator bashLibrary 368
+      csharpfilebytesprefix
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator csharpFileBytesPrefix 81
+      csharpinputprefix
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator csharpInputPrefix 82
+      csharpioprefix
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator csharpIoPrefix 80
+      golinkedio
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator goLinkedIo 161
+      haslinkedio
+        implementations
+          javascript
+            js/src/formal/io.js function hasLinkedIo 118
+          rust
+            rust/src/formal/io.rs function has_linked_io 78
+      isiofunction
+        implementations
+          javascript
+            js/src/formal/io.js function isIoFunction 742
+          rust
+            rust/src/formal/io.rs function is_io_function 545
+      libraryarguments
+        implementations
+          javascript
+            js/src/formal/io.js function libraryArguments 334
+          rust
+            rust/src/formal/io.rs function library_arguments 288
+      linkedioname
+        implementations
+          javascript
+            js/src/formal/io.js function linkedIoName 132
+          rust
+            rust/src/formal/io.rs function linked_io_name 38
+      linkedionames
+        implementations
+          javascript
+            js/src/formal/io.js function linkedIoNames 155
+      lowersocketparameters
+        implementations
+          javascript
+            js/src/formal/io.js function lowerSocketParameters 1028
+          rust
+            rust/src/formal/io.rs function lower_socket_parameters 1137
+      matlablibrary
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator matlabLibrary 369
+      pathfunctions
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator pathFunctions 73
+      pathoperation
+        implementations
+          rust
+            rust/src/formal/io.rs function path_operation 509
+      pathoperations
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator pathOperations 70
+      raiseargumentcalls
+        implementations
+          javascript
+            js/src/formal/io.js function raiseArgumentCalls 663
+          rust
+            rust/src/formal/io.rs function raise_argument_calls 370
+      recognize
+        implementations
+          rust
+            rust/src/formal/io.rs function recognize 812
+      recognizeio
+        implementations
+          javascript
+            js/src/formal/io.js function recognizeIo 824
+      supports
+        implementations
+          rust
+            rust/src/formal/io.rs function supports 15
+      supportsarguments
+        implementations
+          rust
+            rust/src/formal/io.rs function supports_arguments 257
+      supportscharacterinput
+        implementations
+          javascript
+            js/src/formal/io.js function supportsCharacterInput 163
+          rust
+            rust/src/formal/io.rs function supports_character_input 87
+      supportsfileappend
+        implementations
+          javascript
+            js/src/formal/io.js function supportsFileAppend 250
+          rust
+            rust/src/formal/io.rs function supports_file_append 174
+      supportsfilebytes
+        implementations
+          javascript
+            js/src/formal/io.js function supportsFileBytes 286
+          rust
+            rust/src/formal/io.rs function supports_file_bytes 209
+      supportsfilesystem
+        implementations
+          javascript
+            js/src/formal/io.js function supportsFilesystem 255
+          rust
+            rust/src/formal/io.rs function supports_filesystem 179
+      supportsio
+        implementations
+          javascript
+            js/src/formal/io.js function supportsIo 75
+      supportsprocessarguments
+        implementations
+          javascript
+            js/src/formal/io.js function supportsProcessArguments 323
+      supportsstandardinput
+        implementations
+          javascript
+            js/src/formal/io.js function supportsStandardInput 195
+          rust
+            rust/src/formal/io.rs function supports_standard_input 118
+      supportssystemlibrary
+        implementations
+          javascript
+            js/src/formal/io.js function supportsSystemLibrary 330
+          rust
+            rust/src/formal/io.rs function supports_system_library 284
+      supportstextfiles
+        implementations
+          javascript
+            js/src/formal/io.js function supportsTextFiles 224
+          rust
+            rust/src/formal/io.rs function supports_text_files 146
+      write
+        implementations
+          rust
+            rust/src/formal/io.rs function write 957
+      writeio
+        implementations
+          javascript
+            js/src/formal/io.js function writeIo 915
+  'module:js/src/formal/java-nio.js'
+    kind module
+    files
+      javascript
+        js/src/formal/java-nio.js
+          sha256 3a9196c3b8eae01c9ed884922a40facf6416ff448b351659eaa808613168336e
+          reexports
+      rust
+        rust/src/formal/java_nio.rs
+          sha256 a6fc823d1cc87f00fc42cae4269a1cddfc9a2ae7d9741e229aee8e21d36bd0d4
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/java_nio.rs function lower 162
+      lowerjavanio
+        implementations
+          javascript
+            js/src/formal/java-nio.js function lowerJavaNio 221
+      portablejavapath
+        implementations
+          javascript
+            js/src/formal/java-nio.js function portableJavaPath 16
+      portablepath
+        implementations
+          rust
+            rust/src/formal/java_nio.rs function portable_path 12
   'module:js/src/formal/java-string-builders.js'
     kind module
     files
@@ -282,11 +472,11 @@ modules:
           sha256 cd3bb32600e3f6554ee2ebc885251805aefb38ecab7c0e64a3965f6f2ad91606
           reexports
         js/src/meta/library-members.js
-          sha256 94dd5be7a289e0f941b5fdd37f31fbede2b01b9927611c888b75e8cf3eaad76c
+          sha256 ee6cd9d95edfba986398d643218152220bb48d926745aa9b4553072ad7fa481c
           reexports
       rust
         rust/src/meta/library_members.rs
-          sha256 aa32a9ff11dedd9f393e8963b4c8385aefb193a24cdcddfa60bc6608fce9f796
+          sha256 7ee4f28c83d6cea9ff00c6ad1acdc6658fd1da1555098fb01a5e5015a4bad52c
           reexports
     api
       absolutevalue
@@ -324,11 +514,11 @@ modules:
       resolveexpression
         implementations
           rust
-            rust/src/meta/library_members.rs function resolve_expression 1036
+            rust/src/meta/library_members.rs function resolve_expression 1049
       resolvelibraryexpression
         implementations
           javascript
-            js/src/meta/library-members.js function resolveLibraryExpression 1298
+            js/src/meta/library-members.js function resolveLibraryExpression 1318
       writeabsolutevalue
         implementations
           javascript
@@ -1265,195 +1455,3 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.u4 43
-  'module:js/src/formal/machine-reader-jvm-arrays.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-jvm-arrays.js
-          sha256 38dda359c318577a6c71453f4ee3946a2e8b9b6a8b787c64552590f86fbb3679
-          reexports
-      rust
-        rust/src/formal/machine_reader_jvm_arrays.rs
-          sha256 2f896197b9c959c5e22b5d0233d23462cafb9fe48f9e3a026a2e098cb18971f1
-          reexports
-    api
-      append
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function append 200
-      arrayelement
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function array_element 93
-      arraylocal
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function array_local 39
-      jvmarrayindex
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arrays.js VariableDeclarator jvmArrayIndex 1
-      jvmarrayindexprocedure
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayIndexProcedure 3
-      jvmarraylength
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arrays.js VariableDeclarator jvmArrayLength 31
-      jvmarraylengthprocedure
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayLengthProcedure 33
-      new
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function new 11
-      newarray
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function new_array 53
-      poparray
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function pop_array 32
-      pusharray
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function push_array 23
-  'module:js/src/formal/machine-reader-jvm-files.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-jvm-files.js
-          sha256 d8c99495bb9776ee7a3bf35e267ca53097ed444579eed47d5a16872bf8c94f30
-          reexports
-      rust
-        rust/src/formal/machine_reader_jvm_files.rs
-          sha256 7c6c8b247807bdde3d3810653f8567b36c304d0a6864a0e6a18e49ec85340381
-          reexports
-    api
-      descriptor
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_files.rs function descriptor 18
-      filelocal
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_files.rs function file_local 56
-      invokefilemethod
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_files.rs function invoke_file_method 99
-      invokejvmfilemethod
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-files.js function invokeJvmFileMethod 73
-      jvmfilelocal
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-files.js function jvmFileLocal 39
-      newfilearguments
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_files.rs function new_file_arguments 73
-      newjvmfilearguments
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-files.js function newJvmFileArguments 54
-  'module:js/src/formal/machine-reader-jvm-flow.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-jvm-flow.js
-          sha256 50de295f19a624732447b3fbf3b5b99c738a11e77f3c51d0c961aeef686a46df
-          reexports
-      rust
-        rust/src/formal/machine_reader_jvm_flow.rs
-          sha256 c71463d75766658852f11c2d16f3f04cecca64c3013464e63ce7ef29bee6c79b
-          reexports
-    api
-      constantbranch
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_flow.rs function constant_branch 500
-      isjvmintegerbranch
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function isJvmIntegerBranch 2
-      jvmbranchcondition
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function jvmBranchCondition 16
-      jvmflow
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function jvmFlow 83
-      jvmforwardtarget
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function jvmForwardTarget 241
-      jvmthenexit
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function jvmThenExit 236
-      liftjvmbranch
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function liftJvmBranch 322
-      liftjvmloop
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function liftJvmLoop 526
-      liftjvmloopat
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function liftJvmLoopAt 515
-      liftlegacybreak
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_flow.rs function lift_legacy_break 325
-      liftloop
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_flow.rs function lift_loop 554
-      lifttail
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_flow.rs function lift_tail 542
-      read
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_flow.rs function read 108
-      readjvmlongcomparison
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function readJvmLongComparison 4
-      readjvmreturn
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function readJvmReturn 283
-      requireemptyjvmstack
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-flow.js function requireEmptyJvmStack 270
-  'module:js/src/formal/machine-reader-jvm-host.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-jvm-host.js
-          sha256 87d046c50abdbb3073d81d97c11fd579be64a4562fac28c94b3383478c54256b
-          reexports
-      rust
-        rust/src/formal/machine_reader_jvm_host.rs
-          sha256 65f7b31a1fee1e188ea292a400c2ca23a0ceefd518344a460d9a9abb9636091c
-          reexports
-    api
-      invokehostmethod
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_host.rs function invoke_host_method 4
-      invokejvmhostmethod
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-host.js function invokeJvmHostMethod 18

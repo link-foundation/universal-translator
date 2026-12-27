@@ -4,19 +4,19 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 d75c54bde787c1f8847749b8b3a041ddf66bbe06870c536238b257300684bb76
+          sha256 e58771dd0b466714addd35e8454afe2b616f7fdd7607adb0a8d17c87b5bc1abc
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 da6656dcc39417a6554a92b39f382b46a53f3e6f237409750591b2a8331551b1
+          sha256 fd325d6ffdff46f70d8ee15b4e7b38e1fcd033cddc7c8298e3266f3dace991c5
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 373
+            js/src/meta/real-reductions.js function bashArithmetic 431
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 321
+            rust/src/meta/real_reductions.rs function bash_arithmetic 389
       bashoperators
         implementations
           javascript
@@ -592,11 +592,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-actions.js
-          sha256 2dd8ca588b21f4392aca8b860616a999de53681804262c455eb89400bbd44a0a
+          sha256 b7e99980f1f8d8068de896912c0ea7baf9d08a9dd18b5190047d6c104b0970b7
           reexports
       rust
         rust/src/meta/sqlite_actions.rs
-          sha256 5c91f76e46ca629e55a41638dd3034f1d66de195be2b771617929c42508debd4
+          sha256 b06d2b6e58dbc4578fe1ec69763d6a0a24ca2766f6cfe58a027efe7eb60131e5
           reexports
     api
       actions

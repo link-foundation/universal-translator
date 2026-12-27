@@ -324,11 +324,11 @@ modules:
     files
       javascript
         js/src/translation/emission-map.js
-          sha256 17d188cd3cf40b7817eb9139b0b3e3ecbb236cf0018c921bd9a87fc8b840eb0a
+          sha256 8ab194cc63af6ded0922ba41b7fe773f8912e81867aef3ecb6812a2973bee62e
           reexports
       rust
         rust/src/emission_map.rs
-          sha256 611c5b0d9a28b771590cb525c5de8daca3cae81f2c2d2efe9d5d3d544e6c58ef
+          sha256 6f8f87bc7e0a5286eb1170ca8700c1e2b745edc4a008cba21e59ca9c2d51f1a9
           reexports
     api
       active
@@ -686,11 +686,11 @@ modules:
     files
       javascript
         js/src/translation/partial.js
-          sha256 e9c956b256cdcd85d08ee8ef5f665a9ac331b39c5d316c804be60e3a5478ca83
+          sha256 1254144e44cbcec1425c9534257471f177d07907859f8299ff3fecfd14eb861f
           reexports
       rust
         rust/src/partial.rs
-          sha256 73f1957823e12f2056b49a840c52cca95f6a3a2f33925396146e1c636225ba3d
+          sha256 086b1e720d4249c07fa82bf5841b27bf53d5e1d6bc12aaa1ad248666c0939e88
           reexports
     api
       asstr
@@ -704,7 +704,7 @@ modules:
       createpartialtranslator
         implementations
           javascript
-            js/src/translation/partial.js function createPartialTranslator 423
+            js/src/translation/partial.js function createPartialTranslator 437
       parsepartial
         implementations
           rust
@@ -712,13 +712,13 @@ modules:
       recoveredreading
         implementations
           javascript
-            js/src/translation/partial.js function recoveredReading 284
+            js/src/translation/partial.js function recoveredReading 289
           rust
             rust/src/partial.rs function recovered_reading 482
       translatepartial
         implementations
           rust
-            rust/src/partial.rs function translate_partial 625
+            rust/src/partial.rs function translate_partial 635
   'module:js/src/translation/program.js'
     kind module
     files

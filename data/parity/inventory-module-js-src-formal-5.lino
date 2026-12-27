@@ -1,4 +1,196 @@
 modules:
+  'module:js/src/formal/machine-reader-jvm-arrays.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-jvm-arrays.js
+          sha256 38dda359c318577a6c71453f4ee3946a2e8b9b6a8b787c64552590f86fbb3679
+          reexports
+      rust
+        rust/src/formal/machine_reader_jvm_arrays.rs
+          sha256 2f896197b9c959c5e22b5d0233d23462cafb9fe48f9e3a026a2e098cb18971f1
+          reexports
+    api
+      append
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function append 200
+      arrayelement
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function array_element 93
+      arraylocal
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function array_local 39
+      jvmarrayindex
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arrays.js VariableDeclarator jvmArrayIndex 1
+      jvmarrayindexprocedure
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayIndexProcedure 3
+      jvmarraylength
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arrays.js VariableDeclarator jvmArrayLength 31
+      jvmarraylengthprocedure
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayLengthProcedure 33
+      new
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function new 11
+      newarray
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function new_array 53
+      poparray
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function pop_array 32
+      pusharray
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function push_array 23
+  'module:js/src/formal/machine-reader-jvm-files.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-jvm-files.js
+          sha256 d8c99495bb9776ee7a3bf35e267ca53097ed444579eed47d5a16872bf8c94f30
+          reexports
+      rust
+        rust/src/formal/machine_reader_jvm_files.rs
+          sha256 7c6c8b247807bdde3d3810653f8567b36c304d0a6864a0e6a18e49ec85340381
+          reexports
+    api
+      descriptor
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_files.rs function descriptor 18
+      filelocal
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_files.rs function file_local 56
+      invokefilemethod
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_files.rs function invoke_file_method 99
+      invokejvmfilemethod
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-files.js function invokeJvmFileMethod 73
+      jvmfilelocal
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-files.js function jvmFileLocal 39
+      newfilearguments
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_files.rs function new_file_arguments 73
+      newjvmfilearguments
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-files.js function newJvmFileArguments 54
+  'module:js/src/formal/machine-reader-jvm-flow.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-jvm-flow.js
+          sha256 50de295f19a624732447b3fbf3b5b99c738a11e77f3c51d0c961aeef686a46df
+          reexports
+      rust
+        rust/src/formal/machine_reader_jvm_flow.rs
+          sha256 c71463d75766658852f11c2d16f3f04cecca64c3013464e63ce7ef29bee6c79b
+          reexports
+    api
+      constantbranch
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_flow.rs function constant_branch 500
+      isjvmintegerbranch
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function isJvmIntegerBranch 2
+      jvmbranchcondition
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function jvmBranchCondition 16
+      jvmflow
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function jvmFlow 83
+      jvmforwardtarget
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function jvmForwardTarget 241
+      jvmthenexit
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function jvmThenExit 236
+      liftjvmbranch
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function liftJvmBranch 322
+      liftjvmloop
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function liftJvmLoop 526
+      liftjvmloopat
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function liftJvmLoopAt 515
+      liftlegacybreak
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_flow.rs function lift_legacy_break 325
+      liftloop
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_flow.rs function lift_loop 554
+      lifttail
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_flow.rs function lift_tail 542
+      read
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_flow.rs function read 108
+      readjvmlongcomparison
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function readJvmLongComparison 4
+      readjvmreturn
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function readJvmReturn 283
+      requireemptyjvmstack
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-flow.js function requireEmptyJvmStack 270
+  'module:js/src/formal/machine-reader-jvm-host.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-jvm-host.js
+          sha256 87d046c50abdbb3073d81d97c11fd579be64a4562fac28c94b3383478c54256b
+          reexports
+      rust
+        rust/src/formal/machine_reader_jvm_host.rs
+          sha256 65f7b31a1fee1e188ea292a400c2ca23a0ceefd518344a460d9a9abb9636091c
+          reexports
+    api
+      invokehostmethod
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_host.rs function invoke_host_method 4
+      invokejvmhostmethod
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-host.js function invokeJvmHostMethod 18
   'module:js/src/formal/machine-reader-jvm-text.js'
     kind module
     files
@@ -1287,98 +1479,3 @@ modules:
         implementations
           javascript
             js/src/formal/named-parameters.js function lowerNamedParameters 227
-  'module:js/src/formal/names.js'
-    kind module
-    files
-      javascript
-        js/src/formal/names.js
-          sha256 26d8c82ef38f579897a482fba1734337fa7b0159b9e95e1947ff5b8f981a2c6f
-          reexports
-            declaredNames
-            nameWords
-            neutralName
-      rust
-        rust/src/formal/names.rs
-          sha256 e67a4bf1d5c433f440c6e3623ea8ce53c485ddb49dd442d509a92219b3089a3e
-          reexports
-    api
-      asciiname
-        implementations
-          javascript
-            js/src/formal/names.js function asciiName 320
-          rust
-            rust/src/formal/names.rs function ascii_name 393
-      asciinames
-        implementations
-          javascript
-            js/src/formal/names.js function asciiNames 283
-          rust
-            rust/src/formal/names.rs function ascii_names 340
-      avoidreserved
-        implementations
-          javascript
-            js/src/formal/names.js function avoidReserved 224
-          rust
-            rust/src/formal/names.rs function avoid_reserved 264
-      conventions
-        implementations
-          javascript
-            js/src/formal/names.js VariableDeclarator conventions 23
-      encodedsymbol
-        implementations
-          javascript
-            js/src/formal/names.js function encodedSymbol 54
-          rust
-            rust/src/formal/names.rs function encoded_symbol 418
-      foreachnamepart
-        implementations
-          javascript
-            js/src/formal/names.js function forEachNamePart 330
-          rust
-            rust/src/formal/names.rs function for_each_name_part 454
-      isreserved
-        implementations
-          rust
-            rust/src/formal/names.rs function is_reserved 310
-      machinesymbol
-        implementations
-          javascript
-            js/src/formal/names.js function machineSymbol 43
-          rust
-            rust/src/formal/names.rs function machine_symbol 411
-      readmachinesymbol
-        implementations
-          javascript
-            js/src/formal/names.js function readMachineSymbol 58
-          rust
-            rust/src/formal/names.rs function read_machine_symbol 427
-      renamedeclared
-        implementations
-          javascript
-            js/src/formal/names.js function renameDeclared 78
-          rust
-            rust/src/formal/names.rs function rename_declared 54
-      renamedeclaredwithmemberspelling
-        implementations
-          rust
-            rust/src/formal/names.rs function rename_declared_with_member_spelling 58
-      reservedwords
-        implementations
-          javascript
-            js/src/formal/names.js VariableDeclarator reservedWords 213
-      restorereserved
-        implementations
-          javascript
-            js/src/formal/names.js function restoreReserved 252
-          rust
-            rust/src/formal/names.rs function restore_reserved 292
-      spellname
-        implementations
-          javascript
-            js/src/formal/names.js function spellName 33
-          rust
-            rust/src/formal/names.rs function spell_name 47
-      spellwords
-        implementations
-          rust
-            rust/src/formal/names.rs function spell_words 23

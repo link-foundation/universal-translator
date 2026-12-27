@@ -1,4 +1,85 @@
 modules:
+  'module:js/src/formal/dialects/ada.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/ada.js
+          sha256 f417ab3cffeab30539e70f246264442ab2c39f05dd8b0dffffe9e3f28955d4a5
+          reexports
+      rust
+        rust/src/formal/dialects/ada.rs
+          sha256 add725187319e90f0a20a9f90eeb85c7446b56c739bfea0fcc841a1c110bc39e
+          reexports
+    api
+      ada
+        implementations
+          javascript
+            js/src/formal/dialects/ada.js VariableDeclarator ada 1306
+      body
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method body 1008
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method counting_loop 1095
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method declaration 1037
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method expression_in 847
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method function_definition 1109
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method if_statement 1066
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method interpolation 814
+      postfix
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method postfix 316
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method primary 239
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method print 956
+      printerror
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method print_error 1046
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method program 89
+            rust/src/formal/dialects/ada.rs trait-method program 1125
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method quote 791
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method statement 171
+      tokens
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method tokens 71
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/ada.rs trait-method while_statement 1085
   'module:js/src/formal/dialects/bash-output.js'
     kind module
     files
@@ -1410,81 +1491,3 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/sql.rs trait-method unary 737
-  'module:js/src/formal/dialects/vb.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dialects/vb.js
-          sha256 5d363b015f8f788f1dd2d046e789c531379694a32f9149a2fd6b6f5cf1626218
-          reexports
-      rust
-        rust/src/formal/dialects/vb.rs
-          sha256 bc4844fbb575e14e232dbf629e282e80a4b7ea732f26652b329904734a351c2a
-          reexports
-    api
-      binary
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method binary 523
-      countingloop
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method counting_loop 620
-      declaration
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method declaration 578
-      expressionin
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method expression_in 544
-      functiondefinition
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method function_definition 647
-      ifstatement
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method if_statement 593
-      interpolation
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method interpolation 504
-      primary
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method primary 101
-      print
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method print 554
-      program
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method program 160
-            rust/src/formal/dialects/vb.rs trait-method program 676
-      quote
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method quote 496
-      returnstatement
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method return_statement 571
-      statement
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method statement 205
-            rust/src/formal/dialects/vb.rs trait-method statement 632
-      terminator
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method terminator 491
-      vb
-        implementations
-          javascript
-            js/src/formal/dialects/vb.js VariableDeclarator vb 593
-      whilestatement
-        implementations
-          rust
-            rust/src/formal/dialects/vb.rs trait-method while_statement 612

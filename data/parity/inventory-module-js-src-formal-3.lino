@@ -1,4 +1,82 @@
 modules:
+  'module:js/src/formal/dialects/vb.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/vb.js
+          sha256 5d363b015f8f788f1dd2d046e789c531379694a32f9149a2fd6b6f5cf1626218
+          reexports
+      rust
+        rust/src/formal/dialects/vb.rs
+          sha256 bc4844fbb575e14e232dbf629e282e80a4b7ea732f26652b329904734a351c2a
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method binary 523
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method counting_loop 620
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method declaration 578
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method expression_in 544
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method function_definition 647
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method if_statement 593
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method interpolation 504
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method primary 101
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method print 554
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method program 160
+            rust/src/formal/dialects/vb.rs trait-method program 676
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method quote 496
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method return_statement 571
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method statement 205
+            rust/src/formal/dialects/vb.rs trait-method statement 632
+      terminator
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method terminator 491
+      vb
+        implementations
+          javascript
+            js/src/formal/dialects/vb.js VariableDeclarator vb 593
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method while_statement 612
   'module:js/src/formal/dialects/zig.js'
     kind module
     files
@@ -1301,193 +1379,3 @@ modules:
         implementations
           javascript
             js/src/formal/gml-output.js function raiseBufferedGmlLines 160
-  'module:js/src/formal/io.js'
-    kind module
-    files
-      javascript
-        js/src/formal/io.js
-          sha256 a8137845a10511967bd7349049dc04aafb52f0da79da2954fcd41a74f3b128ee
-          reexports
-      rust
-        rust/src/formal/io.rs
-          sha256 078b3e250818ee7b9b8f7a2a9d563ba1988a66a1fdbe16794b2e6461cbdaeb4b
-          reexports
-    api
-      bashlibrary
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator bashLibrary 368
-      csharpfilebytesprefix
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator csharpFileBytesPrefix 81
-      csharpinputprefix
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator csharpInputPrefix 82
-      csharpioprefix
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator csharpIoPrefix 80
-      golinkedio
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator goLinkedIo 161
-      haslinkedio
-        implementations
-          javascript
-            js/src/formal/io.js function hasLinkedIo 118
-          rust
-            rust/src/formal/io.rs function has_linked_io 78
-      isiofunction
-        implementations
-          javascript
-            js/src/formal/io.js function isIoFunction 742
-          rust
-            rust/src/formal/io.rs function is_io_function 545
-      libraryarguments
-        implementations
-          javascript
-            js/src/formal/io.js function libraryArguments 334
-          rust
-            rust/src/formal/io.rs function library_arguments 288
-      linkedioname
-        implementations
-          javascript
-            js/src/formal/io.js function linkedIoName 132
-          rust
-            rust/src/formal/io.rs function linked_io_name 38
-      linkedionames
-        implementations
-          javascript
-            js/src/formal/io.js function linkedIoNames 155
-      lowersocketparameters
-        implementations
-          javascript
-            js/src/formal/io.js function lowerSocketParameters 1028
-          rust
-            rust/src/formal/io.rs function lower_socket_parameters 1137
-      matlablibrary
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator matlabLibrary 369
-      pathfunctions
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator pathFunctions 73
-      pathoperation
-        implementations
-          rust
-            rust/src/formal/io.rs function path_operation 509
-      pathoperations
-        implementations
-          javascript
-            js/src/formal/io.js VariableDeclarator pathOperations 70
-      raiseargumentcalls
-        implementations
-          javascript
-            js/src/formal/io.js function raiseArgumentCalls 663
-          rust
-            rust/src/formal/io.rs function raise_argument_calls 370
-      recognize
-        implementations
-          rust
-            rust/src/formal/io.rs function recognize 812
-      recognizeio
-        implementations
-          javascript
-            js/src/formal/io.js function recognizeIo 824
-      supports
-        implementations
-          rust
-            rust/src/formal/io.rs function supports 15
-      supportsarguments
-        implementations
-          rust
-            rust/src/formal/io.rs function supports_arguments 257
-      supportscharacterinput
-        implementations
-          javascript
-            js/src/formal/io.js function supportsCharacterInput 163
-          rust
-            rust/src/formal/io.rs function supports_character_input 87
-      supportsfileappend
-        implementations
-          javascript
-            js/src/formal/io.js function supportsFileAppend 250
-          rust
-            rust/src/formal/io.rs function supports_file_append 174
-      supportsfilebytes
-        implementations
-          javascript
-            js/src/formal/io.js function supportsFileBytes 286
-          rust
-            rust/src/formal/io.rs function supports_file_bytes 209
-      supportsfilesystem
-        implementations
-          javascript
-            js/src/formal/io.js function supportsFilesystem 255
-          rust
-            rust/src/formal/io.rs function supports_filesystem 179
-      supportsio
-        implementations
-          javascript
-            js/src/formal/io.js function supportsIo 75
-      supportsprocessarguments
-        implementations
-          javascript
-            js/src/formal/io.js function supportsProcessArguments 323
-      supportsstandardinput
-        implementations
-          javascript
-            js/src/formal/io.js function supportsStandardInput 195
-          rust
-            rust/src/formal/io.rs function supports_standard_input 118
-      supportssystemlibrary
-        implementations
-          javascript
-            js/src/formal/io.js function supportsSystemLibrary 330
-          rust
-            rust/src/formal/io.rs function supports_system_library 284
-      supportstextfiles
-        implementations
-          javascript
-            js/src/formal/io.js function supportsTextFiles 224
-          rust
-            rust/src/formal/io.rs function supports_text_files 146
-      write
-        implementations
-          rust
-            rust/src/formal/io.rs function write 957
-      writeio
-        implementations
-          javascript
-            js/src/formal/io.js function writeIo 915
-  'module:js/src/formal/java-nio.js'
-    kind module
-    files
-      javascript
-        js/src/formal/java-nio.js
-          sha256 3a9196c3b8eae01c9ed884922a40facf6416ff448b351659eaa808613168336e
-          reexports
-      rust
-        rust/src/formal/java_nio.rs
-          sha256 a6fc823d1cc87f00fc42cae4269a1cddfc9a2ae7d9741e229aee8e21d36bd0d4
-          reexports
-    api
-      lower
-        implementations
-          rust
-            rust/src/formal/java_nio.rs function lower 162
-      lowerjavanio
-        implementations
-          javascript
-            js/src/formal/java-nio.js function lowerJavaNio 221
-      portablejavapath
-        implementations
-          javascript
-            js/src/formal/java-nio.js function portableJavaPath 16
-      portablepath
-        implementations
-          rust
-            rust/src/formal/java_nio.rs function portable_path 12

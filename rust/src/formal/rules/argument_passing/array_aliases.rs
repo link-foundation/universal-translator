@@ -151,7 +151,7 @@ fn separate_bindings(main: &Node) -> Node {
     })
 }
 
-pub(super) fn resolve(program: Node, language: &str) -> Node {
+pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
     if !matches!(
         language,
         "php"

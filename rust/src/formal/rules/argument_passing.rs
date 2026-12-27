@@ -36,7 +36,7 @@ fn writes(body: &Node, signatures: &Signatures, shared_resize: bool) -> HashSet<
 
 pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
-    program = array_aliases::resolve(program, language);
+    program = array_aliases::resolve_array_aliases(program, language);
     if !matches!(
         language,
         "javascript"

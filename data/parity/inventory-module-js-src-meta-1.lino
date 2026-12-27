@@ -1330,12 +1330,16 @@ modules:
           reexports
       rust
         rust/src/meta/queries.rs
-          sha256 46c1c929d5d3fb68210fabc0eaaf8d19dec87822ea52aeed09b0b4e263e88fd2
+          sha256 7c4a0c6dfcfc68593717cb4acc7f50f6eb6672e24138bef9edf2769d9bcb1ba9
           reexports
         rust/src/natural/query_templates.rs
           sha256 14303f51a280eb0c7397e058dd0ba08d595e59a7fb1ee70a74e5a27d0a048642
           reexports
     api
+      capturesrange
+        implementations
+          rust
+            rust/src/meta/queries.rs function captures_range 94
       derive
         implementations
           rust

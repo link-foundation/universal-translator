@@ -94,29 +94,47 @@ modules:
     files
       javascript
         js/src/formal/argument-passing.js
-          sha256 20069c83c064d4bbb16ba1908b773367ee6842a7f0726bc100c7af1861809336
+          sha256 eee1934bf92104c72030a043c3f1b573a30ec6af9bd7c2dd15de1c401ae00458
           reexports
       rust
         rust/src/formal/rules/argument_passing.rs
-          sha256 5fe056219fba8e5a373a41f53b63ec74fd762e475896baf71265e8a1ec311cd4
+          sha256 9042bf79f6059673d08a15cf2f4cf334b418b92d3f6675074c178a556260beb5
           reexports
     api
       argumentpassing
         implementations
           javascript
-            js/src/formal/argument-passing.js function argumentPassing 59
+            js/src/formal/argument-passing.js function argumentPassing 60
       borrow
         implementations
           rust
-            rust/src/formal/rules/argument_passing.rs function borrow 127
+            rust/src/formal/rules/argument_passing.rs function borrow 129
       borrowarguments
         implementations
           javascript
-            js/src/formal/argument-passing.js function borrowArguments 122
+            js/src/formal/argument-passing.js function borrowArguments 124
       infer
         implementations
           rust
-            rust/src/formal/rules/argument_passing.rs function infer 36
+            rust/src/formal/rules/argument_passing.rs function infer 37
+  'module:js/src/formal/array-aliases.js'
+    kind module
+    files
+      javascript
+        js/src/formal/array-aliases.js
+          sha256 ca8c11ca4618ccd68a88fb6cd4b8ef0b61cc329659833d41bca6816cf62d5ec7
+          reexports
+      rust
+        rust/src/formal/rules/argument_passing/array_aliases.rs
+          sha256 66c33d884e63109a8d579b8632b219956344b1423f566bddcf142b0da35abfaf
+          reexports
+    api
+      resolvearrayaliases
+        implementations
+          javascript
+            js/src/formal/array-aliases.js function resolveArrayAliases 150
+          rust
+            rust/src/formal/rules/argument_passing/array_aliases.rs function resolve_array_aliases 154
   'module:js/src/formal/array-growth.js'
     kind module
     files
@@ -1417,84 +1435,3 @@ modules:
         implementations
           javascript
             js/src/formal/dart-async.js function writeDartAsync 81
-  'module:js/src/formal/dialects/ada.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dialects/ada.js
-          sha256 f417ab3cffeab30539e70f246264442ab2c39f05dd8b0dffffe9e3f28955d4a5
-          reexports
-      rust
-        rust/src/formal/dialects/ada.rs
-          sha256 add725187319e90f0a20a9f90eeb85c7446b56c739bfea0fcc841a1c110bc39e
-          reexports
-    api
-      ada
-        implementations
-          javascript
-            js/src/formal/dialects/ada.js VariableDeclarator ada 1306
-      body
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method body 1008
-      countingloop
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method counting_loop 1095
-      declaration
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method declaration 1037
-      expressionin
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method expression_in 847
-      functiondefinition
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method function_definition 1109
-      ifstatement
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method if_statement 1066
-      interpolation
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method interpolation 814
-      postfix
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method postfix 316
-      primary
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method primary 239
-      print
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method print 956
-      printerror
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method print_error 1046
-      program
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method program 89
-            rust/src/formal/dialects/ada.rs trait-method program 1125
-      quote
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method quote 791
-      statement
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method statement 171
-      tokens
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method tokens 71
-      whilestatement
-        implementations
-          rust
-            rust/src/formal/dialects/ada.rs trait-method while_statement 1085

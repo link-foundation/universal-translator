@@ -19,6 +19,10 @@ const portPaths = new Map([
   ['questions/discovery.js', ['live.rs']],
   ['questions/search.js', ['live.rs']],
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
+  [
+    'formal/array-aliases.js',
+    ['formal/rules/argument_passing/array_aliases.rs'],
+  ],
   ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
   ['formal/dialects/scalar-borrows.js', ['formal/dialects/scalar/borrows.rs']],
   ['formal/dialects/scalar-handles.js', ['formal/dialects/scalar/handles.rs']],

@@ -10,7 +10,7 @@ modules:
           sha256 932ce98dd7c54b64db3c68600e304f4edf5524eca2d445c9d432c13bfddbf6db
           reexports
         js/src/translator.js
-          sha256 e58c54ea21240f4441da5142bf803c27f268b5e3ce39a98ba31646cb553c0ebc
+          sha256 85095e0d1af76133db525484dec0011e196f2d490b9442618731d4be78856ca3
           reexports
       rust
         rust/src/formal/mod.rs
@@ -20,7 +20,7 @@ modules:
           sha256 cec2c0e7dfc63e5d426aa0dfea386967475f3e5e5498fefa73c56a697a085319
           reexports
         rust/src/translator.rs
-          sha256 232cbc1dc7d21ecbeaf7fe3f53262b6c63c70b7994dadc320e0edd9d33ce75b2
+          sha256 e5ba9bd20b9e543fe3667208c61bd808361eb1f7daf578d0dd74b1fb2a6d28ed
           reexports
     api
       adapt
