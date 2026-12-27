@@ -1172,7 +1172,7 @@ modules:
           reexports
       rust
         rust/src/formal/io.rs
-          sha256 72b37b7ae06837f16b3f00708750bae08c8492c46c54bbbd8c8e6209374ff0b6
+          sha256 078b3e250818ee7b9b8f7a2a9d563ba1988a66a1fdbe16794b2e6461cbdaeb4b
           reexports
     api
       bashlibrary
