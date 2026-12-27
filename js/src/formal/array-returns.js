@@ -12,6 +12,7 @@ const targets = new Set([
   'd',
   'lua',
   'c',
+  'objc',
   'javascript@es5',
 ]);
 const prefix = 'utarrayresult';

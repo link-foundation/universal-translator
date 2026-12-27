@@ -686,11 +686,7 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
         return Ok(None);
     }
     let borrowed = Borrowed::new(
-        if syntax.id == "c" {
-            program.nodes("functions")
-        } else {
-            Vec::new()
-        },
+        program.nodes("functions"),
         false,
         syntax.number_suffix == Some("LL"),
     );

@@ -37,6 +37,7 @@ fn returns_filled_arrays_with_the_declared_element_type() {
         "lua@5.1",
         "javascript@es5",
         "c",
+        "objc",
     ] {
         for fill in ["0.0", "3"] {
             let source = format!(
@@ -646,11 +647,11 @@ fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
     console.log(numbers[1]);"#;
     let translator = Translator::new();
     let meta = translator.to_meta(source, "javascript").unwrap();
-    for target in ["c", "java"] {
+    for target in ["c", "objc", "java"] {
         let output = translator
             .translate(source, "javascript", target, Mode::default())
             .unwrap();
-        let marker = if target == "c" {
+        let marker = if target != "java" {
             "ut_heap_strings(labels,"
         } else {
             "copyOf(labels,"
@@ -661,7 +662,7 @@ fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
             universal_translator::translator::meaning_difference(&meta, &read),
             None
         );
-        if target == "c" {
+        if target != "java" {
             let edit = output.replace("sizeof(*(a))", "sizeof(int)");
             assert!(translator.to_meta(&edit, target).is_err());
         }

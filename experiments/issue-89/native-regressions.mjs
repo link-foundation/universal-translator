@@ -232,6 +232,8 @@ function cppExtraction() {
     ['python', 'python3', 'extract.py'],
     ['bash', 'bash', 'extract.sh'],
     ['rust', './from-rust', 'extract.rs'],
+    ['c', './from-c', 'extract.c'],
+    ['objc', './from-objc', 'extract.m'],
   ];
   const examples = [
     '',
@@ -256,12 +258,18 @@ function cppExtraction() {
     writeFileSync(join(cwd, file), report.translation);
     if (to === 'rust') {
       run('rustc', '--edition', '2021', file, '-o', 'from-rust');
+    } else if (to === 'c' || to === 'objc') {
+      run('clang', '-I', libraries, file, '-o', command);
     }
     for (const { input, expected } of examples) {
-      const actual = execFileSync(command, to === 'rust' ? [] : [file], {
-        cwd,
-        input,
-      });
+      const actual = execFileSync(
+        command,
+        command.startsWith('./') ? [] : [file],
+        {
+          cwd,
+          input,
+        }
+      );
       assert.deepEqual(
         actual,
         expected,

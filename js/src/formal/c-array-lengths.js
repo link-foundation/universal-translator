@@ -401,15 +401,9 @@ export function carryCArrayLengths(program, syntax) {
     return { program, prelude: '' };
   }
   const counted = syntax.id === 'c' ? storedArray : numeric;
-  const borrowed = borrowedResults(
-    syntax.id === 'c' ? program.functions : [],
-    false
-  );
+  const borrowed = borrowedResults(program.functions, false);
   const pointerType = `source:${syntax.types?.integer ?? 'int'} *`;
-  const producers = ownedResults(
-    syntax.id === 'c' ? program.functions : [],
-    borrowed
-  );
+  const producers = ownedResults(program.functions, borrowed);
   let needsCounts =
     borrowed.size > 0 || needsLengths(program, counted, producers);
   let needsEmpty = false;

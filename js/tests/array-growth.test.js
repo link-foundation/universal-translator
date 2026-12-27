@@ -15,6 +15,7 @@ for (const target of [
   'lua@5.1',
   'javascript@es5',
   'c',
+  'objc',
 ]) {
   for (const fill of ['0.0', '3']) {
     it(`round trips a returned ${target} array initialized with ${fill}`, () => {
@@ -550,15 +551,15 @@ it('resizes text, real and integer arrays together without changing element type
     console.log(weights[1]);
     console.log(numbers[1]);`;
   const meta = translator.toMeta(source, 'javascript');
-  for (const to of ['c', 'java']) {
+  for (const to of ['c', 'objc', 'java']) {
     const output = translator.fromMeta(meta, to);
     expect(output).toContain(
-      to === 'c' ? 'ut_heap_strings(labels,' : 'copyOf(labels,'
+      to !== 'java' ? 'ut_heap_strings(labels,' : 'copyOf(labels,'
     );
     expect(
       meaningDifference(meta, translator.toMeta(output, to))
     ).toBeUndefined();
-    if (to === 'c') {
+    if (to !== 'java') {
       expect(() =>
         translator.toMeta(output.replace('sizeof(*(a))', 'sizeof(int)'), to)
       ).toThrow();
@@ -973,6 +974,17 @@ for (const target of ['objc', 'fortran', 'matlab', 'gml']) {
     }
     const observed =
       'const vals=[2]; vals.push(3); console.log(vals.length); vals.push(4);';
+    if (target === 'objc') {
+      const written = translator.translate(observed, 'javascript', target);
+      expect(written).toContain('ut_heap_length(vals)');
+      expect(
+        meaningDifference(
+          translator.toMeta(observed, 'javascript'),
+          translator.toMeta(written, target)
+        )
+      ).toBeUndefined();
+      return;
+    }
     expect(() => translator.translate(observed, 'javascript', target)).toThrow(
       'array-growth'
     );

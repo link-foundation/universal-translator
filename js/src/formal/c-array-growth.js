@@ -597,7 +597,7 @@ export function localGrowth(program, target, reading = false) {
   if (
     !helper &&
     target !== 'java' &&
-    (reading || !['c', 'ada', 'd', 'bash'].includes(target))
+    (reading || !['c', 'objc', 'ada', 'd', 'bash'].includes(target))
   ) {
     return program;
   }

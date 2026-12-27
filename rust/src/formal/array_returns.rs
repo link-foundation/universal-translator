@@ -12,7 +12,7 @@ fn needs_binding(profile: &str) -> bool {
     profile == "javascript@es5"
         || matches!(
             profile.split('@').next(),
-            Some("ada" | "pascal" | "vb" | "cpp" | "d" | "lua" | "c")
+            Some("ada" | "pascal" | "vb" | "cpp" | "d" | "lua" | "c" | "objc")
         )
 }
 

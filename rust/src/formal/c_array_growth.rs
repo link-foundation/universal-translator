@@ -657,7 +657,7 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
     let mut helper = linked_append(target);
     if helper.is_none()
         && target != "java"
-        && (reading || !matches!(target, "c" | "ada" | "d" | "bash"))
+        && (reading || !matches!(target, "c" | "objc" | "ada" | "d" | "bash"))
     {
         return program;
     }

@@ -393,9 +393,7 @@ pub(super) fn store(
         .nodes("functions")
         .into_iter()
         .filter(|f| {
-            syntax.id == "c"
-                && f.node("body").is_some()
-                && matches!(f.str("returnType"), Some("array" | "array<real>"))
+            f.node("body").is_some() && matches!(f.str("returnType"), Some("array" | "array<real>"))
         })
         .filter_map(|f| f.str("name"))
         .collect();

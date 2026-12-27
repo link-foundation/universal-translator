@@ -194,10 +194,7 @@ export function storeCArrays(program, syntax, files) {
   const producers = new Set(
     program.functions
       .filter(
-        (fn) =>
-          syntax.id === 'c' &&
-          fn.body &&
-          ['array', 'array<real>'].includes(fn.returnType)
+        (fn) => fn.body && ['array', 'array<real>'].includes(fn.returnType)
       )
       .map((fn) => fn.name)
   );
