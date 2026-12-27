@@ -1016,11 +1016,11 @@ modules:
     files
       javascript
         js/src/formal/query-writer.js
-          sha256 f84993ccd241dab6db908cc5c2ded7b2490aade3de52e4a1f70e30e964864dec
+          sha256 2313c92ad1724e09b94183f97f585a5bde91e3ec3ecc0ab132919c4d59097d07
           reexports
       rust
         rust/src/formal/query_writer.rs
-          sha256 1b6d26220f64af08662448d1ab0ba2e0f846ec9b8a9a1cdddcd2ec328900e913
+          sha256 1619bbf32e16f82348d075b6f985328c4b095989f07dc6437a8eb3bf22ef0c87
           reexports
     api
       csharpquerynames
@@ -1038,15 +1038,15 @@ modules:
       withquerywriter
         implementations
           javascript
-            js/src/formal/query-writer.js function withQueryWriter 357
+            js/src/formal/query-writer.js function withQueryWriter 354
       writelambda
         implementations
           rust
-            rust/src/formal/query_writer.rs function write_lambda 531
+            rust/src/formal/query_writer.rs function write_lambda 527
       writequery
         implementations
           javascript
-            js/src/formal/query-writer.js function writeQuery 315
+            js/src/formal/query-writer.js function writeQuery 312
           rust
             rust/src/formal/query_writer.rs function write_query 395
   'module:js/src/formal/question-parser.js'
@@ -1429,17 +1429,17 @@ modules:
     files
       javascript
         js/src/formal/regex-lowering.js
-          sha256 f7e15d33b02559e3eca2c647d95d0d74f88e801b18180a75345b895c247a3016
+          sha256 e8da7b5f9bd1a0a00d0cc3351b004255951d4191c33f2d727580eefcec518a13
           reexports
       rust
         rust/src/formal/regex_lowering.rs
-          sha256 f51603b120f7060940bb7da1e45d8449fafc40266c55e25b8932d99fef2a780a
+          sha256 9f1567da885c4c9c4c5bedd1da8322ae1721a5bb1245245919e31a6abff55c6f
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/regex_lowering.rs function lower 384
+            rust/src/formal/regex_lowering.rs function lower 386
       lowerregex
         implementations
           javascript
@@ -1449,19 +1449,19 @@ modules:
     files
       javascript
         js/src/formal/regex-operations.js
-          sha256 4878a1612e017a725ed24b841580b44ba87674e090bfcf36389aadf1714ac79d
+          sha256 162eb62162989d0b6bc63c6a140d65d18d3f877790243ddff055d001e758793e
           reexports
       rust
         rust/src/formal/regex_operations.rs
-          sha256 74a87e856ced081ac3afd2db5833027ac3ecbd7cc661fdaef3f2e62b020f079d
+          sha256 d42857756aa6467ed437f6894c1903b20075993a52fa9e212d3c2c5fffcdef0c
           reexports
     api
       checkregexcalls
         implementations
           javascript
-            js/src/formal/regex-operations.js function checkRegexCalls 220
+            js/src/formal/regex-operations.js function checkRegexCalls 242
           rust
-            rust/src/formal/regex_operations.rs function check_regex_calls 174
+            rust/src/formal/regex_operations.rs function check_regex_calls 177
       emitregex
         implementations
           javascript
