@@ -575,3 +575,22 @@ while (cursor < 3) {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });
+
+it('renders zero-length filled arrays without a trailing element', () => {
+  const source = 'const xs = new Array(0).fill(7); console.log(xs.length);';
+  const { translation, equivalent } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(equivalent);
+  assert.match(translation, /json_array\(\)/);
+  assert.equal(execute(translation), '0\n');
+  for (const changed of [
+    source.replace('xs.length', 'xs[0]'),
+    source.replace('(0)', '(-1)'),
+    source.replace('(0)', '(1025)'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});

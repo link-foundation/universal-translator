@@ -134,6 +134,10 @@ export function newVector(expr, scope, fail, sql) {
   ) {
     fail('invalid filled array');
   }
+  // The SQL printf form always appends a final element, even for length zero.
+  if (!sql && length.kind === 'Number' && length.value === 0) {
+    return node('ArrayLiteral', { elements: [] });
+  }
   return node('NewArray', { length, fill });
 }
 export function vectorUpdate(expr, key, scope, fail, sql) {

@@ -146,9 +146,14 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
         if !fill.is("Number") || fill != checked(initial)? {
             return None;
         }
+        let length = checked(size)?;
+        // The SQL printf form always appends a final element, even for length zero.
+        if !sql && length.is_number(0.0) {
+            return Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+        }
         return Some(
             Node::new("NewArray")
-                .with("length", checked(size)?)
+                .with("length", length)
                 .with("fill", fill),
         );
     }

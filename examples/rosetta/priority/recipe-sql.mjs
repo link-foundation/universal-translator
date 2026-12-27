@@ -107,6 +107,10 @@ function numericElements([kind, a]) {
 }
 
 function filledArray(length, fill) {
+  // printf always emits a final element, even when zeroblob is empty.
+  if (length === '0' || length === 0) {
+    return 'json_array()';
+  }
   return `printf('[%s%d]', replace(hex(zeroblob(${length} - 1)), '00', printf('%d,', ${fill})), ${fill})`;
 }
 

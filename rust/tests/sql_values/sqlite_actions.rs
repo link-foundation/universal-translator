@@ -292,3 +292,29 @@ while (cursor < 3) {
         );
     }
 }
+
+#[test]
+fn zero_length_filled_arrays_have_no_trailing_element() {
+    let translator = Translator::new();
+    let source = "const xs = new Array(0).fill(7); console.log(xs.length);";
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    assert!(checked.translation.contains("json_array()"));
+    for changed in [
+        source.replace("xs.length", "xs[0]"),
+        source.replace("(0)", "(-1)"),
+        source.replace("(0)", "(1025)"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
