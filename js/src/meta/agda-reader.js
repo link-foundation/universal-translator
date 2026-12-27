@@ -15,6 +15,7 @@ import {
   network,
   random,
 } from './agda-equations.js';
+import { inheritOrigin, sourceLocator } from '../translation/source-origins.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const byName = (table) =>
@@ -94,7 +95,7 @@ function operand(term, real) {
       !['Boolean', 'Text'].includes(value.kind) &&
         (!value.type || value.type === 'integer')
     );
-    return { ...value, type: 'integer' };
+    return inheritOrigin({ ...value, type: 'integer' }, value);
   }
   return expression(term);
 }
@@ -194,7 +195,7 @@ function applicationValue(term) {
       });
     case 'fetch':
       arity(term, 1);
-      return node('Name', { name: name(a) });
+      return inheritOrigin(node('Name', { name: name(a) }), term);
     case 'interpolate':
       arity(term, 1);
       return node('Interpolation', { parts: list(a, shown) });
@@ -358,7 +359,7 @@ function body(term) {
   }
   return block(statements);
 }
-function equation(signature, line) {
+function equation(signature, line, locate, offset) {
   const [fn, sig] = signature.trim().split(' : ');
   const parts = sig.split(' → ').map((t) => {
     expect(t.startsWith('IO '));
@@ -368,7 +369,12 @@ function equation(signature, line) {
   const [lhs, ...rhs] = line.trim().split(' = ');
   const [f, ...args] = lhs.split(' ');
   expect(f === fn && args.length === parts.length);
-  const code = application(rhs.join(' = '));
+  const expressionText = rhs.join(' = ');
+  const code = application(
+    expressionText,
+    locate,
+    offset + line.trimEnd().length - expressionText.length
+  );
   if (fn.startsWith('c-')) {
     return classDefinition(fn, args, parts, returnType, code);
   }
@@ -430,21 +436,32 @@ export function readAgda(source, target) {
   }
   const { rest, flags } = readRuntime(source);
   expect(rest.length <= 64001);
-  const lines = rest.trim().split('\n');
+  const locate = sourceLocator(source);
+  const bodyText = rest.trimStart();
+  const lines = bodyText.trimEnd().split('\n');
+  let offset = source.length - bodyText.length;
+  const take = () => {
+    const line = lines.shift();
+    offset += line.length + 1;
+    return line;
+  };
   const functions = [];
   if (lines[0] === '{-# NON_TERMINATING #-}') {
-    expect(lines.shift() && lines.shift() === 'mutual');
+    expect(take() && take() === 'mutual');
     while (lines[0]) {
-      functions.push(equation(lines.shift(), lines.shift()));
+      const signature = take();
+      const start = offset;
+      functions.push(equation(signature, take(), locate, start));
     }
-    expect(lines.shift() === '');
+    expect(take() === '');
   }
   expect(
     lines.length === 2 &&
       lines[0] === 'main : IO ⊤' &&
       lines[1].startsWith('main = ')
   );
-  const main = application(lines[1].slice(7));
+  take();
+  const main = application(lines[0].slice(7), locate, offset + 7);
   arity(main, 1);
   expect(main[0] === (flags.cli ? 'executeStatus' : 'execute'));
   const items = [...functions, ...body(main[1]).statements];

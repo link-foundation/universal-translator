@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createTranslator, checkEquivalence } from '../src/index.js';
@@ -310,4 +311,51 @@ it('checks Agda promotion operands and comparison semantics', () => {
     checkEquivalence(translator, { ...request, translation: changed })
       .equivalent
   ).toBe(false);
+});
+
+it('maps each fetch on shared Agda lines to its own argument in both directions', () => {
+  const source =
+    'function delta(x, y) {\n    return x - y;\n}\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\nconsole.log(alpha - alpha);\n';
+  const options = { layout: 'target' };
+  const forward = translator.translatePartial(
+    source,
+    'javascript',
+    'agda',
+    options
+  );
+  const back = translator.translatePartial(
+    forward.text,
+    'agda',
+    'javascript',
+    options
+  );
+  const references = (text) =>
+    [...text.matchAll(/\b(?:x|y|alpha)\b/gu)]
+      .filter(
+        (m) =>
+          !/^(?:function|const)/u.test(
+            text.slice(0, m.index).split('\n').at(-1)
+          )
+      )
+      .map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  const inputs = references(source);
+  const outputs = references(back.text);
+  const fetches = [
+    ...forward.text.matchAll(/(?<=\(fetch )v-(?:x|y|alpha)\b/gu),
+  ];
+  expect(fetches.length).toBe(6);
+  for (const [i, m] of fetches.entries()) {
+    const start = Buffer.byteLength(forward.text.slice(0, m.index));
+    const range = { start, end: start + m[0].length };
+    expect(
+      forward.regionMap.some((pair) =>
+        isDeepStrictEqual(pair, { source: inputs[i], target: range })
+      )
+    ).toBe(true);
+    expect(
+      back.regionMap.some((pair) =>
+        isDeepStrictEqual(pair, { source: range, target: outputs[i] })
+      )
+    ).toBe(true);
+  }
 });

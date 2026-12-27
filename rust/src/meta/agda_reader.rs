@@ -8,21 +8,27 @@ use super::{
     },
     block, number, text,
 };
+use crate::source_origins::{SourceLocator, SourceOrigin};
 use regex::Regex;
+use std::sync::Arc;
 use std::sync::LazyLock;
 static TOKENS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"^(?:"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+)"#).unwrap());
 struct Term<'a> {
     head: &'a str,
     args: Vec<Term<'a>>,
+    origin: Option<Arc<SourceOrigin>>,
 }
 impl<'a> Term<'a> {
     // The body reader walks local and next tails in a loop. Parse those
     // chains without allocating a call frame per statement.
-    fn parse(mut tokens: impl Iterator<Item = &'a str>) -> Option<Self> {
+    fn parse(
+        mut tokens: impl Iterator<Item = (&'a str, usize)>,
+        locator: Option<&SourceLocator>,
+    ) -> Option<Self> {
         let mut stack: Vec<(Self, usize)> = Vec::new();
         let mut result = None;
-        while let Some(token) = tokens.next() {
+        while let Some((token, start)) = tokens.next() {
             let term = match token {
                 "(" => {
                     let depth = stack.last().map_or(1, |(parent, depth)| {
@@ -30,7 +36,7 @@ impl<'a> Term<'a> {
                             matches!((parent.head, parent.args.len()), ("next", 1) | ("local", 2));
                         depth + usize::from(!tail)
                     });
-                    let head = tokens.next()?;
+                    let (head, _) = tokens.next()?;
                     if depth >= 100 || stack.len() >= 160 || matches!(head, "(" | ")") {
                         return None;
                     }
@@ -38,6 +44,7 @@ impl<'a> Term<'a> {
                         Self {
                             head,
                             args: Vec::new(),
+                            origin: None,
                         },
                         depth,
                     ));
@@ -47,6 +54,13 @@ impl<'a> Term<'a> {
                 head => Self {
                     head,
                     args: Vec::new(),
+                    origin: locator
+                        .filter(|_| {
+                            stack
+                                .last()
+                                .is_some_and(|(parent, _)| parent.head == "fetch")
+                        })
+                        .map(|l| l.range(start, start + head.chars().count())),
                 },
             };
             if let Some((parent, _)) = stack.last_mut() {
@@ -203,7 +217,11 @@ impl<'a> Term<'a> {
                 .with("object", x.expression()?)
                 .with("property", member_name(key)?)
                 .with("arguments", args.list(false)?),
-            ("fetch", [s]) => Node::new("Name").with("name", name(s.atom()?, "v")?),
+            ("fetch", [s]) => {
+                let mut value = Node::new("Name").with("name", name(s.atom()?, "v")?);
+                value.origin = s.origin.clone();
+                value
+            }
             ("interpolate", [xs]) => Node::new("Interpolation").with("parts", xs.list(true)?),
             ("lengthOf", [x]) => Node::new("Length").with("array", x.expression()?),
             ("fill", [n, x]) => Node::new("NewArray")
@@ -350,21 +368,31 @@ pub(super) fn needs_numeric(body: &str) -> Option<bool> {
     Some(false)
 }
 fn application(source: &str) -> Option<Term<'_>> {
+    located_application(source, None, 0)
+}
+fn located_application<'a>(
+    source: &'a str,
+    locator: Option<&SourceLocator>,
+    mut offset: usize,
+) -> Option<Term<'a>> {
     let mut rest = source.trim_start();
+    offset += source[..source.len() - rest.len()].chars().count();
     let mut tokens = Vec::new();
     while !rest.is_empty() {
         let token = TOKENS.find(rest)?;
-        tokens.push(token.as_str());
-        rest = rest[token.end()..].trim_start();
+        tokens.push((token.as_str(), offset));
+        let next = rest[token.end()..].trim_start();
+        offset += rest[..rest.len() - next.len()].chars().count();
+        rest = next;
     }
-    Term::parse(tokens.into_iter())
+    Term::parse(tokens.into_iter(), locator)
 }
 pub(super) fn within_limits(body: &str) -> bool {
     body.lines()
         .filter_map(|line| line.split_once(" = "))
         .all(|(_, rhs)| application(rhs).is_some())
 }
-fn equation(signature: &str, line: &str) -> Option<Node> {
+fn equation(signature: &str, line: &str, locator: &SourceLocator, offset: usize) -> Option<Node> {
     let (key, sig) = signature.trim().split_once(" : ")?;
     let mut types = sig
         .split(" → ")
@@ -376,7 +404,8 @@ fn equation(signature: &str, line: &str) -> Option<Node> {
     if args.next()? != key || args.clone().count() != types.len() {
         return None;
     }
-    let code = application(rhs)?;
+    let start = offset + line.trim_end().chars().count() - rhs.chars().count();
+    let code = located_application(rhs, Some(locator), start)?;
     if key.starts_with("c-") && result == "class-instance" && types.iter().all(|t| *t == "integer")
     {
         return class_definition(key, args, &code);
@@ -444,25 +473,38 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     if rest.encode_utf16().count() > 64001 || needs_numeric(rest)? != numeric.is_some() {
         return None;
     }
-    let mut lines = rest.trim().lines().peekable();
+    let locator = SourceLocator::new(source);
+    let body = rest.trim_start();
+    let first = source[..source.len() - body.len()]
+        .bytes()
+        .filter(|b| *b == b'\n')
+        .count();
+    let mut lines = body
+        .trim_end()
+        .lines()
+        .enumerate()
+        .map(|(i, line)| (locator.line_start(first + i), line))
+        .peekable();
     let mut items = Vec::new();
-    if lines.peek() == Some(&"{-# NON_TERMINATING #-}") {
+    if lines.peek().map(|(_, line)| *line) == Some("{-# NON_TERMINATING #-}") {
         lines.next();
-        if lines.next()? != "mutual" {
+        if lines.next()?.1 != "mutual" {
             return None;
         }
         loop {
-            let line = lines.next()?;
+            let (_, line) = lines.next()?;
             if line.is_empty() {
                 break;
             }
-            items.push(equation(line, lines.next()?)?);
+            let (start, definition) = lines.next()?;
+            items.push(equation(line, definition, &locator, start)?);
         }
     }
-    if lines.next()? != "main : IO ⊤" {
+    if lines.next()?.1 != "main : IO ⊤" {
         return None;
     }
-    let code = application(lines.next()?.strip_prefix("main = ")?)?;
+    let (start, main) = lines.next()?;
+    let code = located_application(main.strip_prefix("main = ")?, Some(&locator), start + 7)?;
     if lines.next().is_some() || code.head != execute || code.args.len() != 1 {
         return None;
     }

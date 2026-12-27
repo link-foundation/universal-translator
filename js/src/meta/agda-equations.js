@@ -2,6 +2,7 @@
 // an Outcome so loops can distinguish break, continue and a function result.
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { selectionPlan } from './agda-selection.js';
+import { withOrigin } from '../translation/source-origins.js';
 import { walk } from './tree.js';
 const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
@@ -80,7 +81,7 @@ const numericHelpers = new Set(
     .map((line) => line.split(' ')[0])
 );
 export function needsNumeric(body) {
-  for (const token of applicationTokens(body)) {
+  for (const { token } of applicationTokens(body)) {
     if (numericHelpers.has(token)) {
       return true;
     }
@@ -385,7 +386,7 @@ function* applicationTokens(source) {
       const token = requireValue(unquoted.exec(source))[0];
       cursor = unquoted.lastIndex;
       if (!/\s/u.test(token[0])) {
-        yield token;
+        yield { token, start: unquoted.lastIndex - token.length };
       }
       continue;
     }
@@ -396,16 +397,16 @@ function* applicationTokens(source) {
       }
     }
     requireValue(cursor < source.length);
-    yield source.slice(start, ++cursor);
+    yield { token: source.slice(start, ++cursor), start };
   }
 }
 
-export function application(source) {
+export function application(source, locate, offset = 0) {
   // Local bindings and "next" form a linked list, consumed iteratively by
   // body(). Give their tails a separate budget from nested expressions.
   const root = [];
   const stack = [{ parts: root, depth: 0 }];
-  for (const token of applicationTokens(source)) {
+  for (const { token, start } of applicationTokens(source)) {
     const { parts, depth } = stack.at(-1);
     if (token === '(') {
       const tail =
@@ -420,6 +421,12 @@ export function application(source) {
       requireValue(stack.length > 1 && typeof parts[0] === 'string');
       stack.pop();
     } else {
+      if (locate && parts.length === 1 && parts[0] === 'fetch') {
+        withOrigin(
+          parts,
+          locate(offset + start, offset + start + token.length)
+        );
+      }
       parts.push(token);
     }
   }

@@ -748,3 +748,54 @@ fn rocq_extracts_real_powers_with_integer_conversions() {
     let missing = code.replace("Load common_library_io.", "");
     assert!(t.to_meta(&missing, "rocq").is_err());
 }
+
+#[test]
+fn agda_fetches_on_shared_lines_keep_argument_byte_ranges_in_both_directions() {
+    use universal_translator::{ByteRange, Options, TextLayout, TranslationRegion};
+    let source = "function delta(x, y) {\n    return x - y;\n}\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\nconsole.log(alpha - alpha);\n";
+    let translator = Translator::new();
+    let options = || Options {
+        layout: TextLayout::Target,
+        ..Options::default()
+    };
+    let forward = translator
+        .translate_partial(source, "javascript", "agda", options(), false)
+        .unwrap();
+    let back = translator
+        .translate_partial(&forward.text, "agda", "javascript", options(), false)
+        .unwrap();
+    let identifiers = regex::Regex::new(r"\b(x|y|alpha)\b").unwrap();
+    let references = |text: &str| {
+        identifiers
+            .find_iter(text)
+            .filter(|m| {
+                let line = text[..m.start()].rsplit('\n').next().unwrap();
+                !line.starts_with("function") && !line.starts_with("const")
+            })
+            .map(|m| ByteRange {
+                start: m.start(),
+                end: m.end(),
+            })
+            .collect::<Vec<_>>()
+    };
+    let inputs = references(source);
+    let outputs = references(&back.text);
+    let fetch = regex::Regex::new(r"\(fetch (v-(?:x|y|alpha))\b").unwrap();
+    let fetches = fetch.captures_iter(&forward.text).collect::<Vec<_>>();
+    assert_eq!(fetches.len(), 6);
+    for (i, capture) in fetches.iter().enumerate() {
+        let token = capture.get(1).unwrap();
+        let range = ByteRange {
+            start: token.start(),
+            end: token.end(),
+        };
+        assert!(forward.region_map.contains(&TranslationRegion {
+            source: inputs[i],
+            target: range
+        }));
+        assert!(back.region_map.contains(&TranslationRegion {
+            source: range,
+            target: outputs[i]
+        }));
+    }
+}
