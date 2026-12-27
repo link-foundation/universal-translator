@@ -478,14 +478,14 @@ modules:
           sha256 97c66ff8dfca086992f376c502e7fb28cc213d53a4f9811f6d9bbad411f90f79
           reexports
         js/src/formal/parse-text-literal.js
-          sha256 37ad2e83b8586ac4ed84690b1ade9412d507d0f214fc91f6f04422865e95e4ac
+          sha256 314dda0779844a3b59f2b6172e10523f7800a72754913504187a209b814a4351
           reexports
       rust
         rust/src/formal/interpolation.rs
           sha256 645559457e62f463461e1a7f370f2652ea07465e7060f8debbc0afd6955e322c
           reexports
         rust/src/formal/parser/text_literals.rs
-          sha256 e218aa6be648f450fb50619ac5bb71b750366beb444ba569783fc4a9713ae8d7
+          sha256 1e35ebfb88a743ca18425b4e8aefa1b1537b09d74d0471079d2173eb65c14cf2
           reexports
     api
       braceddelimiterend
@@ -497,7 +497,11 @@ modules:
       builtintemplate
         implementations
           javascript
-            js/src/formal/parse-text-literal.js function builtinTemplate 304
+            js/src/formal/parse-text-literal.js function builtinTemplate 338
+      fieldorigin
+        implementations
+          rust
+            rust/src/formal/parser/text_literals.rs function field_origin 29
       fieldtokens
         implementations
           rust
@@ -508,14 +512,22 @@ modules:
             js/src/formal/lexer/interpolation.js function hasNestedQuotes 17
           rust
             rust/src/formal/interpolation.rs function has_nested_quotes 250
+      literalstart
+        implementations
+          rust
+            rust/src/formal/parser/text_literals.rs function literal_start 10
+      nestedparser
+        implementations
+          rust
+            rust/src/formal/parser/text_literals.rs function nested_parser 39
       nimtemplate
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function nim_template 10
+            rust/src/formal/parser/text_literals.rs function nim_template 55
       parsetextliteral
         implementations
           javascript
-            js/src/formal/parse-text-literal.js function parseTextLiteral 6
+            js/src/formal/parse-text-literal.js function parseTextLiteral 7
       positionedpieces
         implementations
           rust
@@ -523,7 +535,7 @@ modules:
       rawtemplate
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function raw_template 47
+            rust/src/formal/parser/text_literals.rs function raw_template 92
       splitinterpolation
         implementations
           rust
@@ -531,7 +543,7 @@ modules:
       textliteral
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function text_literal 76
+            rust/src/formal/parser/text_literals.rs function text_literal 121
   'module:js/src/formal/lexer/python.js'
     kind module
     files

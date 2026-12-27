@@ -4,29 +4,29 @@ modules:
     files
       javascript
         js/src/formal/dialects/ada.js
-          sha256 be741d37ffbfc3eb2743eaeba75a4cae2d66063888c8f8ab2f166793bdc09a1a
+          sha256 cb146debd185f4f4fe47a5f4f1b7da1932fc9b85758b8c1c091d152c971d3f34
           reexports
       rust
         rust/src/formal/dialects/ada.rs
-          sha256 d6680ff7fc5e5f20a71d2a1e396e046e6cb9aae0cb7664ebcb94c0682b44759b
+          sha256 aea4c4cde39a570cbb73268c584d8dff5d0901a88ca45b7c09da0563e012b68d
           reexports
     api
       ada
         implementations
           javascript
-            js/src/formal/dialects/ada.js VariableDeclarator ada 1339
+            js/src/formal/dialects/ada.js VariableDeclarator ada 1346
       body
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method body 1045
+            rust/src/formal/dialects/ada.rs trait-method body 1055
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method counting_loop 1132
+            rust/src/formal/dialects/ada.rs trait-method counting_loop 1142
       declaration
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method declaration 1074
+            rust/src/formal/dialects/ada.rs trait-method declaration 1084
       expressionin
         implementations
           rust
@@ -34,11 +34,11 @@ modules:
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method function_definition 1148
+            rust/src/formal/dialects/ada.rs trait-method function_definition 1158
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method if_statement 1103
+            rust/src/formal/dialects/ada.rs trait-method if_statement 1113
       interpolation
         implementations
           rust
@@ -54,16 +54,16 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method print 993
+            rust/src/formal/dialects/ada.rs trait-method print 1003
       printerror
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method print_error 1083
+            rust/src/formal/dialects/ada.rs trait-method print_error 1093
       program
         implementations
           rust
             rust/src/formal/dialects/ada.rs trait-method program 89
-            rust/src/formal/dialects/ada.rs trait-method program 1164
+            rust/src/formal/dialects/ada.rs trait-method program 1174
       quote
         implementations
           rust
@@ -79,7 +79,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method while_statement 1122
+            rust/src/formal/dialects/ada.rs trait-method while_statement 1132
   'module:js/src/formal/dialects/bash-conditions.js'
     kind module
     files
@@ -120,14 +120,14 @@ modules:
           sha256 03ce3dfb1c657fa71eff9093f9b2545dfd78016eae84b9c76654bab585455314
           reexports
         js/src/formal/dialects/bash.js
-          sha256 f08cd4ecc6e91234ff2ea06301e6a0ec0aeb97d71c457319e8741fc09f79776e
+          sha256 c92c1c0d94f8ca0dcf93f2c4aa02194f8f76c51a5f96835ac8c2bc0df3af984f
           reexports
       rust
         rust/src/formal/dialects/bash.rs
           sha256 a6f4da148e4951b81e13bdfe44177b06deac037c893f031f53b7d236451ebb6d
           reexports
         rust/src/formal/dialects/bash/words.rs
-          sha256 8ea5644c5eae3b23b22714295e48fbacef12fbb8e6ea6a6424b7222d01db539b
+          sha256 c517d5dea54ecac2f05ec0dbf283a0b870abeda5c4f3a21447ceb04c026b6a57
           reexports
     api
       adjacent
@@ -135,11 +135,11 @@ modules:
           javascript
             js/src/formal/dialects/bash-output.js function adjacent 11
           rust
-            rust/src/formal/dialects/bash/words.rs function adjacent 289
+            rust/src/formal/dialects/bash/words.rs function adjacent 299
       append
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function append 233
+            rust/src/formal/dialects/bash/words.rs function append 243
       assignment
         implementations
           rust
@@ -151,7 +151,7 @@ modules:
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1339
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1344
       bashnumber
         implementations
           javascript
@@ -188,7 +188,7 @@ modules:
       joinreplies
         implementations
           javascript
-            js/src/formal/dialects/bash.js function joinReplies 193
+            js/src/formal/dialects/bash.js function joinReplies 194
       numericarray
         implementations
           javascript
@@ -254,11 +254,11 @@ modules:
       validateappends
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function validate_appends 296
+            rust/src/formal/dialects/bash/words.rs function validate_appends 306
       validatelengthbindings
         implementations
           rust
-            rust/src/formal/dialects/bash/words.rs function validate_length_bindings 255
+            rust/src/formal/dialects/bash/words.rs function validate_length_bindings 265
       variable
         implementations
           rust
@@ -781,17 +781,17 @@ modules:
     files
       javascript
         js/src/formal/dialects/lean.js
-          sha256 f9748fd6bb842fc104e45c4a66d1cb976f9356bf29bc968d70aca1f2a139ef47
+          sha256 a73d0842a3028ec83825db845b41ca106fdd163d4e64f60553cc903cc7e310fe
           reexports
       rust
         rust/src/formal/dialects/lean.rs
-          sha256 5368aeb2cfeb647fd1bdb97a1538299a6fa844ee65a818e8dc61f47763f611cd
+          sha256 35457d91516a6baab6d94f7e708b7cf9abe3b5156411feeeff5f90976e05f9aa
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method binary 857
+            rust/src/formal/dialects/lean.rs trait-method binary 872
       call
         implementations
           rust
@@ -799,15 +799,15 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method expression_in 783
+            rust/src/formal/dialects/lean.rs trait-method expression_in 798
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method function_definition 1035
+            rust/src/formal/dialects/lean.rs trait-method function_definition 1050
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method interpolation 908
+            rust/src/formal/dialects/lean.rs trait-method interpolation 923
       item
         implementations
           rust
@@ -815,11 +815,11 @@ modules:
       lean
         implementations
           javascript
-            js/src/formal/dialects/lean.js VariableDeclarator lean 982
+            js/src/formal/dialects/lean.js VariableDeclarator lean 989
       main
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method main 1068
+            rust/src/formal/dialects/lean.rs trait-method main 1077
       primary
         implementations
           rust
@@ -827,16 +827,16 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method program 1057
+            rust/src/formal/dialects/lean.rs trait-method program 1066
       signature
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method signature 1003
+            rust/src/formal/dialects/lean.rs trait-method signature 1018
       statement
         implementations
           rust
             rust/src/formal/dialects/lean.rs trait-method statement 580
-            rust/src/formal/dialects/lean.rs trait-method statement 921
+            rust/src/formal/dialects/lean.rs trait-method statement 936
   'module:js/src/formal/dialects/matlab.js'
     kind module
     files

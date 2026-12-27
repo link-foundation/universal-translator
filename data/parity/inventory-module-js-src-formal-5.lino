@@ -1250,33 +1250,33 @@ modules:
     files
       javascript
         js/src/formal/machine-reader.js
-          sha256 4cdfe46c00b70ee602ce75ff9ca260848039e0bf1c3c073ba4d4a7dedce8d630
+          sha256 35997e2a19c6bf50b8184d8bc9f9378a48756f979c78784e5f4b9ce37ecee218
           reexports
       rust
         rust/src/formal/machine_reader.rs
-          sha256 196c601d29882c39f98de280b8404e96909e3b5242e9157996399546499b41e1
+          sha256 4071888aec7c1c868b81c5ec1f8081579172064a44045a8c9cf85610886b8ee0
           reexports
     api
       machinereaders
         implementations
           javascript
-            js/src/formal/machine-reader.js VariableDeclarator machineReaders 994
+            js/src/formal/machine-reader.js VariableDeclarator machineReaders 1008
       readcil
         implementations
           javascript
-            js/src/formal/machine-reader.js function readCil 628
+            js/src/formal/machine-reader.js function readCil 640
           rust
-            rust/src/formal/machine_reader.rs function read_cil 760
+            rust/src/formal/machine_reader.rs function read_cil 772
       readjvm
         implementations
           javascript
-            js/src/formal/machine-reader.js function readJvm 934
+            js/src/formal/machine-reader.js function readJvm 947
           rust
-            rust/src/formal/machine_reader.rs function read_jvm 1142
+            rust/src/formal/machine_reader.rs function read_jvm 1155
       readmachine
         implementations
           rust
-            rust/src/formal/machine_reader.rs function read_machine 1260
+            rust/src/formal/machine_reader.rs function read_machine 1274
       readnasm
         implementations
           javascript
