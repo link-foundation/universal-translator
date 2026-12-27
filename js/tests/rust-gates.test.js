@@ -147,3 +147,29 @@ it('includes every native priority profile and its assembler in the paired check
     expect(script).toContain(`packages+=(${tools})`);
   }
 });
+
+itUnless(sandboxed, noPosixShell)(
+  'checks each priority profile exactly once across both jobs',
+  () => {
+    function list(group) {
+      const result = spawnSync(
+        'bash',
+        ['scripts/check-priority-inputs.sh', '--list'],
+        {
+          env: { ...process.env, UT_PRIORITY_GROUP: group },
+          encoding: 'utf8',
+          timeout: 10000,
+        }
+      );
+      expect(result.status).toBe(0);
+      return result.stdout.trim().split('\n');
+    }
+    const native = list('native');
+    const readback = list('readback');
+    const all = list('all');
+    expect(native).toContain('jvm');
+    expect(readback).toContain('elixir');
+    expect([...native, ...readback]).toEqual(all);
+    expect(new Set(all).size).toBe(all.length);
+  }
+);

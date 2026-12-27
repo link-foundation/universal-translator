@@ -392,7 +392,7 @@ jobs:
   translation:
     name: Rust translation and parity
     runs-on: ubuntu-24.04
-    # The paired inputs alone took 19 minutes before adding GAS and NASM.
+    # Native execution and remaining readbacks reuse the tested binary below.
     timeout-minutes: 45
     needs: *test-checks
     if: |
@@ -476,11 +476,6 @@ jobs:
       - run: printf '%s\n' {1..4}/4 | WASM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-wasm.test.js
       - run: printf '%s\n' {1..4}/4 | JVM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-jvm.test.js
       - run: echo --shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired
-      - name: Install the pinned IL assembler for priority inputs
-        run: bash scripts/install-ilasm.sh
-      - name: Check native priority inputs with both engines
-        env: { UT_RUST: target/debug/universal-translator }
-        run: bash scripts/check-priority-inputs.sh
       - name: Identify the translator for the CLI checks
         id: cross-binary
         run: |
@@ -508,6 +503,50 @@ jobs:
           path: target/debug/universal-translator
           if-no-files-found: error
           retention-days: 7
+
+  priority-inputs:
+    name: Paired priority inputs (${{ matrix.group }})
+    needs: [translation]
+    if: "!cancelled() && needs.translation.result == 'success'"
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [native, readback]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      UT_JS_RUNTIME: bun
+    steps:
+      - *read-preview
+      - *fresh-merge
+      - name: Verify the translator and checkout use the same source tree
+        env:
+          EXPECTED_TREE: ${{ needs.translation.outputs.source-tree }}
+        run: |
+          if [[ $(git rev-parse 'HEAD^{tree}') != "$EXPECTED_TREE" ]]; then
+            echo '::error::The base changed after building the translator. Rerun the complete workflow.'
+            exit 1
+          fi
+      - uses: actions/download-artifact@v8
+        env:
+          NODE_OPTIONS: --disable-warning=DEP0005
+        with:
+          name: ${{ needs.translation.outputs.artifact-name }}
+          path: target/debug
+      - run: chmod +x target/debug/universal-translator
+      - uses: actions/setup-node@v7
+        with: { node-version: '24.x', cache: npm }
+      - *install-bun
+      - *restore-grammar
+      - run: npm ci --no-audit --no-fund
+      - name: Install the pinned IL assembler for priority inputs
+        if: matrix.group == 'native'
+        run: bash scripts/install-ilasm.sh
+      - name: Check native priority inputs with both engines
+        env:
+          UT_RUST: target/debug/universal-translator
+          UT_PRIORITY_GROUP: ${{ matrix.group }}
+        run: bash scripts/check-priority-inputs.sh
 
   cross-language:
     needs: [translation]
@@ -830,6 +869,7 @@ jobs:
         language-parity,
         rosetta-inventory,
         translation,
+        priority-inputs,
         cross-language,
         native-translation,
         rosetta-conformance,
@@ -855,6 +895,7 @@ jobs:
       needs.language-parity.result == 'success' &&
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.priority-inputs.result == 'success' &&
       needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
       needs.rosetta-conformance.result == 'success' &&
@@ -952,6 +993,7 @@ jobs:
       needs.language-parity.result == 'success' &&
       needs.rosetta-inventory.result == 'success' &&
       needs.translation.result == 'success' &&
+      needs.priority-inputs.result == 'success' &&
       needs.cross-language.result == 'success' &&
       needs.native-translation.result == 'success' &&
       needs.rosetta-conformance.result == 'success' &&
@@ -1283,6 +1325,7 @@ jobs:
       - language-parity
       - rosetta-inventory
       - translation
+      - priority-inputs
       - cross-language
       - native-translation
       - rosetta-conformance
@@ -1318,12 +1361,13 @@ jobs:
 
       - name: Reject missing parity verification
         if: >-
+          (needs.translation.result == 'success' && needs.priority-inputs.result != 'success') ||
           needs.language-parity.result != 'success' ||
           needs.rosetta-inventory.result != 'success' ||
           ((github.event_name != 'workflow_dispatch' || inputs.release_mode == 'checks' || inputs.release_mode == 'instant') &&
           needs.rosetta-conformance.result != 'success')
         run: |
-          echo "::error::Language parity, Rosetta inventory and required conformance must succeed."
+          echo "::error::Language parity, paired priority inputs, Rosetta inventory and required conformance must succeed."
           exit 1
 
       - name: Require verified Pages delivery after publication

@@ -587,6 +587,25 @@ describe('translation checks', () => {
   });
 });
 
+it('checks the tested build in independent native and readback groups', () => {
+  const workflow = readWorkflow('.github/workflows/release.yml');
+  expectOrdered(getJobBlock(workflow, 'priority-inputs'), [
+    'needs: [translation]',
+    'fail-fast: false',
+    'group: [native, readback]',
+    'EXPECTED_TREE: ${{ needs.translation.outputs.source-tree }}',
+    'uses: actions/download-artifact@v8',
+    'name: ${{ needs.translation.outputs.artifact-name }}',
+    'chmod +x target/debug/universal-translator',
+    'UT_RUST: target/debug/universal-translator',
+    'UT_PRIORITY_GROUP: ${{ matrix.group }}',
+    'bash scripts/check-priority-inputs.sh',
+  ]);
+  expect(getJobBlock(workflow, 'pipeline-status')).toContain(
+    "needs.priority-inputs.result != 'success'"
+  );
+});
+
 describe('translation suites', () => {
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
@@ -598,8 +617,6 @@ describe('translation suites', () => {
       'bun scripts/check-requirements.mjs',
       'cargo build --locked --bin universal-translator',
       '"Rust test suite" cargo test --locked',
-      'UT_RUST: target/debug/universal-translator',
-      'bash scripts/check-priority-inputs.sh',
       'uses: actions/upload-artifact@v7',
     ]);
     expectOrdered(getJobBlock(workflow, 'cross-language'), [
@@ -924,6 +941,7 @@ function getManualReleaseContext({
   context.needs.test = { result: testResult };
   context.needs['language-parity'] = { result: 'success' };
   context.needs.translation = { result: translationResult };
+  context.needs['priority-inputs'] = { result: 'success' };
   context.needs['cross-language'] = { result: crossLanguageResult };
   context.needs['native-translation'] = { result: nativeTranslationResult };
   context.needs['rosetta-inventory'] = {
@@ -955,6 +973,7 @@ it('requires positive conformance evidence in both release paths', () => {
       'rosetta-inventory',
       'rosetta-conformance',
       'native-translation',
+      'priority-inputs',
       'cross-language',
     ]) {
       const previous = context.needs[gate].result;
