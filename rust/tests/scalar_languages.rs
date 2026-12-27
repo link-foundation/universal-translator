@@ -641,3 +641,35 @@ fn c_family_projections_preserve_field_keys_and_cursor_semantics() {
         }
     }
 }
+
+#[test]
+fn nullable_projections_keep_lean_and_fortran_modes_and_lookup_keys() {
+    let t = Translator::new();
+    for target in ["fortran", "lean"] {
+        for (source, from) in [
+            ("SELECT title FROM record_books;", "sql"),
+            ("from entry in books select entry.title;", "csharp"),
+        ] {
+            let check = |translation: Option<&str>| {
+                universal_translator::check_equivalence(
+                    &t,
+                    (source, from),
+                    (translation, target),
+                    universal_translator::Options::default(),
+                )
+                .unwrap()
+            };
+            let checked = check(None);
+            assert!(checked.equivalent);
+            let code = checked.translation;
+            let deferred = if target == "lean" {
+                "Nat → Option (Option α)"
+            } else {
+                "logical function next("
+            };
+            assert_eq!(code.contains(deferred), from == "csharp");
+            let changed = code.replace("title", "author");
+            assert!(!check(Some(&changed)).equivalent);
+        }
+    }
+}

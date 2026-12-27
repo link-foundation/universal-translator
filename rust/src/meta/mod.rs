@@ -4,6 +4,7 @@
 //! Notation reading ([`links`]), and the
 //! rule and error types that every stage uses.
 
+pub(crate) mod ada_zig_selections;
 pub(crate) mod agda_equations;
 pub(crate) mod agda_reader;
 pub(crate) mod agda_selection;
@@ -17,6 +18,7 @@ pub(crate) mod definitions;
 pub(crate) mod evaluation_order;
 pub mod for_each;
 pub mod imprecision;
+pub(crate) mod indexed_selection;
 pub(crate) mod integer_arithmetic;
 pub(crate) mod io;
 pub(crate) mod java_selection;
@@ -28,6 +30,7 @@ pub(crate) mod loop_control;
 pub(crate) mod map_selections;
 pub(crate) mod names;
 pub mod notation;
+pub(crate) mod nullable_selection;
 pub mod ontology;
 pub(crate) mod queries;
 pub(crate) mod question_keys;

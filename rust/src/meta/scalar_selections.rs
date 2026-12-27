@@ -24,9 +24,14 @@ fn valid(id: &str, input: &str, row: &str, key: &str) -> bool {
 }
 
 pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
-    let native = matches!(id, "rocq" | "vb" | "pascal" | "c" | "cpp" | "objc")
-        || super::java_selection::supports(id);
-    if !native && !super::range_selection::supports(id) && !PATTERNS.contains_key(id) {
+    let mixed = matches!(id, "ada" | "zig" | "vb" | "pascal" | "lean" | "fortran");
+    let native =
+        mixed || matches!(id, "rocq" | "c" | "cpp" | "objc") || super::java_selection::supports(id);
+    if !native
+        && !super::indexed_selection::supports(id)
+        && !super::range_selection::supports(id)
+        && !PATTERNS.contains_key(id)
+    {
         return None;
     }
     if !program.is("Program")
@@ -67,20 +72,21 @@ pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
     let input = source.str("name")?.replace('-', "_");
     let row = variable.replace('-', "_");
     let eager = query.flag("eager") != Some(false);
+    if super::indexed_selection::supports(id) {
+        return super::indexed_selection::render(&input, &row, key, eager, id);
+    }
     if super::range_selection::supports(id) {
         return super::range_selection::render(&input, &row, key, eager, id);
     }
     if native {
-        let identifier = if matches!(id, "vb" | "pascal") {
-            &MIXED_IDENT
-        } else {
-            &IDENT
-        };
+        let identifier = if mixed { &MIXED_IDENT } else { &IDENT };
         if !identifier.is_match(&input) || !identifier.is_match(&row) || !FIELD.is_match(key) {
             return None;
         }
         return Some(match id {
             "c" | "cpp" | "objc" => super::c_selection::render(&input, &row, key, eager)?,
+            "ada" | "zig" => super::ada_zig_selections::render(&input, &row, key, eager, id),
+            "lean" | "fortran" => super::nullable_selection::render(&input, &row, key, eager, id)?,
             "rocq" => super::rocq_selection::render(&input, &row, key, eager),
             "vb" | "pascal" => super::vb_pascal_selections::render(&input, &row, key, eager, id),
             _ => super::java_selection::render(&input, &row, key, eager, id == "java@1.4"),
@@ -125,7 +131,15 @@ fn parse<'a>(code: &'a str, pattern: &str) -> Option<(&'a str, &'a str, &'a str)
 }
 
 pub(crate) fn read(source: &str, id: &str, version: Option<&str>) -> Option<Node> {
-    let (input, variable, key, eager) = if id == "rocq" {
+    let decoded;
+    let (input, variable, key, eager) = if matches!(id, "ada" | "zig") {
+        decoded = super::ada_zig_selections::read(source, id)?;
+        (decoded.0.as_str(), decoded.1.as_str(), decoded.2, decoded.3)
+    } else if matches!(id, "lean" | "fortran") {
+        super::nullable_selection::read(source, id)?
+    } else if super::indexed_selection::supports(id) {
+        super::indexed_selection::read(source, id)?
+    } else if id == "rocq" {
         super::rocq_selection::read(source)?
     } else if id == "java" {
         super::java_selection::read(source, version)?

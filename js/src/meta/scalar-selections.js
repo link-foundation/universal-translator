@@ -1,3 +1,12 @@
+import { adaZigSelection, readAdaZigSelection } from './ada-zig-selections.js';
+import {
+  indexedProjection,
+  readIndexedProjection,
+} from './indexed-selection.js';
+import {
+  nullableProjection,
+  readNullableProjection,
+} from './nullable-selection.js';
 import {
   vbPascalSelection,
   readVbPascalSelection,
@@ -20,6 +29,15 @@ import { name, node, text } from './tree.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const profiles = new Map([
+  ...['ada', 'zig'].map((id) => [id, [adaZigSelection, readAdaZigSelection]]),
+  ...['bash', 'matlab'].map((id) => [
+    id,
+    [indexedProjection, readIndexedProjection],
+  ]),
+  ...['lean', 'fortran'].map((id) => [
+    id,
+    [nullableProjection, readNullableProjection],
+  ]),
   ...['vb', 'pascal'].map((id) => [
     id,
     [vbPascalSelection, readVbPascalSelection],
