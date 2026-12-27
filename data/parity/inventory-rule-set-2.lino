@@ -95,6 +95,12 @@ modules:
       shared
         data/runtime/runtime-operations.json
           sha256 174145d564c456df5372b15dbf298effc0a487e170a0a6b13b6dea9a03292da5
+  'rule-set:data/runtime/scalar-selections.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/scalar-selections.json
+          sha256 672431a97434b747cef2bf6831c86e8c4736385f1dd69d37621d40a5d89dddde
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files

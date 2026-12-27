@@ -500,11 +500,11 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 ab789ff064ed54b132b3c585c336e2ab656377504825d72ba8e458bb128f1e29
+          sha256 5c64835a827466dc4f6f81c5364a6dccd162784e9a3ffb3bffb72ecc4ed08f59
           reexports
       rust
         rust/src/formal/parser/types.rs
-          sha256 b08f806122f6580e88fb7cb566e42b58e229efa69954dbc08dde28b550454ab7
+          sha256 aced8eee7d0e6facd842da2dcfa27b7c3a5580b892c405ee31a424f62f76c91e
           reexports
         rust/src/formal/type_metadata.rs
           sha256 4418dc1d1185543cee2da8c9a3219743809e52ba6ea704d7c1ee8ae3822cf78e
@@ -713,7 +713,7 @@ modules:
           sha256 d17eb2ffc23771f10ffb0c6e885ea8e454d13794749deeccf9bc045771070be1
           reexports
         rust/src/meta/mod.rs
-          sha256 f66046ea5268e5f6808d468ee95e2ba1418a58733f29fccca5a36487bdfabf0e
+          sha256 b7775581f20ecc5b6d0e1ba9c0b0a307c6d3e0811d2f8c9296c43e1cad78a500
           reexports
         rust/src/translator.rs
           sha256 6dba093167205579c54591818a2936d619f38270fddccb56babe93e92ae16435
@@ -730,7 +730,7 @@ modules:
       applyrules
         implementations
           rust
-            rust/src/meta/mod.rs function apply_rules 133
+            rust/src/meta/mod.rs function apply_rules 135
       braces
         implementations
           javascript
@@ -882,8 +882,8 @@ modules:
       fmt
         implementations
           rust
-            rust/src/meta/mod.rs trait-method fmt 88
-            rust/src/meta/mod.rs trait-method fmt 120
+            rust/src/meta/mod.rs trait-method fmt 90
+            rust/src/meta/mod.rs trait-method fmt 122
       fragment
         implementations
           javascript
@@ -1023,7 +1023,7 @@ modules:
       new
         implementations
           rust
-            rust/src/meta/mod.rs function new 71
+            rust/src/meta/mod.rs function new 73
             rust/src/translator.rs function new 265
       output
         implementations
@@ -1166,7 +1166,7 @@ modules:
           javascript
             js/src/translator.d.ts TSPropertySignature PartialReading.syntax 140
           rust
-            rust/src/meta/mod.rs function syntax 79
+            rust/src/meta/mod.rs function syntax 81
       target
         implementations
           javascript

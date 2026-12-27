@@ -112,13 +112,13 @@ modules:
     files
       shared
         data/grammars/catalog-mappings.lino
-          sha256 c0ac0a62158885221c5b4232e535b1ffdbbd52185ea723e15aadb00b84de1fb8
+          sha256 ddb70ed51efb5e253a2174d2a4a213f9df9332bf7f6ed30fc95712b162b27bd2
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 932063f8abc6938969f29712568b63c651cbcf9c64d871b244cd73e19e2f4093
+          sha256 818fe0c03c91162ac63f6cd89f6b6595005db7093f6e73912e08fca001497e4f
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files
@@ -1456,7 +1456,7 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 025b196af9298589ac138ed29cad7c3126ca15915aafc2f4348255bd7faecdf7
+          sha256 0f71c3e60a8707448703cc39411d563a17919305b1dc23f0473d9f754135434c
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
@@ -1486,7 +1486,7 @@ modules:
     files
       shared
         data/runtime/agda-equations.json
-          sha256 6ce5820bb0c5cc9d6606531f3d37645ec07896de2705a20c03f3a8a99df6a9e6
+          sha256 73eeeea9a3113f71acce37a4601df478dcc5f518474a6d8afbc45a7a6269fe3b
   'rule-set:data/runtime/c-array-append.json'
     kind rule-set
     files

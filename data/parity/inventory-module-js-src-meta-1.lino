@@ -4,90 +4,130 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 d554b28a3e0554d11fa8d473cf965abc89a8075a8c3bbfdb115931cef50ded52
+          sha256 7b5d704632c3dc671ef419a1e2c4b52f0eba153fc0d340ee0a9fe7cdd28f8b9d
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 a592fd02a340ecbebdb5db7e9f271ebe93fd51494d3cc7eff76cbb176134427d
+          sha256 fce4fb58aa029882fb2de40b132c1c17d6b72657a981de219f4845b7fddb51a7
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 412
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 447
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 367
+            js/src/meta/agda-equations.js function agdaPlan 396
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 335
+            js/src/meta/agda-equations.js function application 362
+      booleancomparison
+        implementations
+          javascript
+            js/src/meta/agda-equations.js VariableDeclarator booleanComparison 9
+      bytestream
+        implementations
+          javascript
+            js/src/meta/agda-equations.js VariableDeclarator byteStream 10
       commandline
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator commandLine 10
+            js/src/meta/agda-equations.js VariableDeclarator commandLine 13
       growth
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator growth 9
+            js/src/meta/agda-equations.js VariableDeclarator growth 12
+      lines
+        implementations
+          rust
+            rust/src/meta/agda_equations.rs function lines 12
       network
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator network 11
+            js/src/meta/agda-equations.js VariableDeclarator network 14
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 380
+            rust/src/meta/agda_equations.rs function plan 401
       predicates
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator predicates 8
+            js/src/meta/agda-equations.js VariableDeclarator predicates 11
       prefix
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator prefix 6
+            js/src/meta/agda-equations.js VariableDeclarator prefix 7
       random
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator random 7
+            js/src/meta/agda-equations.js VariableDeclarator random 8
       runtimefeatures
         implementations
           javascript
-            js/src/meta/agda-equations.js function runtimeFeatures 251
+            js/src/meta/agda-equations.js function runtimeFeatures 267
           rust
-            rust/src/meta/agda_equations.rs function runtime_features 342
+            rust/src/meta/agda_equations.rs function runtime_features 361
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 434
+            rust/src/meta/agda_equations.rs function supports 475
   'module:js/src/meta/agda-reader.js'
     kind module
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 b3dacc1175b42249274709e592bd54c0467ae93bed0606c849dc6d5661caf7df
+          sha256 5fe9069b3122191455f5f96760e819047a3b6a74ad3f745d283806e5ac6b2e32
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 d86874d446f87826b06f1e43c764d70e952b3acca23845db6d6b19e984ecbde3
+          sha256 1ca9af996a8a062ba25048ea62ed605adc762608063a971770dd1be3f50fffad
           reexports
     api
       read
         implementations
           rust
-            rust/src/meta/agda_reader.rs function read 371
+            rust/src/meta/agda_reader.rs function read 383
       readagda
         implementations
           javascript
-            js/src/meta/agda-reader.js function readAgda 391
+            js/src/meta/agda-reader.js function readAgda 400
       withinlimits
         implementations
           rust
-            rust/src/meta/agda_reader.rs function within_limits 313
+            rust/src/meta/agda_reader.rs function within_limits 325
+  'module:js/src/meta/agda-selection.js'
+    kind module
+    files
+      javascript
+        js/src/meta/agda-selection.js
+          sha256 c1e4d519469871f11933bf29c1ed3766c7e938e6723e247e820d13712a69bf9a
+          reexports
+      rust
+        rust/src/meta/agda_selection.rs
+          sha256 b7f8ba3c7cc69fc7327a0ace2f96490854b646f170d19ad1f78c154297d10273
+          reexports
+    api
+      plan
+        implementations
+          rust
+            rust/src/meta/agda_selection.rs function plan 29
+      read
+        implementations
+          rust
+            rust/src/meta/agda_selection.rs function read 73
+      readselection
+        implementations
+          javascript
+            js/src/meta/agda-selection.js function readSelection 59
+      selectionplan
+        implementations
+          javascript
+            js/src/meta/agda-selection.js function selectionPlan 16
   'module:js/src/meta/bound-operations.js'
     kind module
     files
@@ -375,17 +415,17 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 c03c040cd76b4c56bc10556695b5ea3e196230ab68f87e471e5355bf87ebf5b6
+          sha256 abb3339667769b39b0121bf9e1c0621083ad3f03aa5faf7a41551f15b322fc0b
           reexports
         js/src/meta/ontology.js
-          sha256 038000d0001fdca1980eb9a645fdb4c826e45f84e41251d675ae375ef40542b9
+          sha256 61e27e1dac0a814f7a16178b48319ae39fbd8dafd92761bdc1143596e0470aae
           reexports
       rust
         rust/src/meta/definitions.rs
           sha256 5eb83da6f617fcadd64c22c4a6bb0f2feafb2f12a24542647d39fa17fecf16fd
           reexports
         rust/src/meta/ontology.rs
-          sha256 43e10c396d22f65084f3488b2a9a461fb087f65934cae8d5b88ac8b290713186
+          sha256 3bd788bd12e334c267156656d3f6ca4c17ff8ab360c300d2b7e92036b541ec87
           reexports
         rust/src/natural/schema.rs
           sha256 c9144ce05893f9261c889ce9fd69c03baf65db20cf4592c35a1544e06baf2b95
@@ -406,13 +446,13 @@ modules:
       commonlibrarymember
         implementations
           javascript
-            js/src/meta/ontology.js function commonLibraryMember 376
+            js/src/meta/ontology.js function commonLibraryMember 377
           rust
             rust/src/meta/ontology.rs function common_library_member 384
       definesupportgroup
         implementations
           javascript
-            js/src/meta/ontology.js function defineSupportGroup 933
+            js/src/meta/ontology.js function defineSupportGroup 953
       definitionalgebra
         implementations
           javascript
@@ -436,13 +476,13 @@ modules:
       fieldsof
         implementations
           javascript
-            js/src/meta/ontology.js function fieldsOf 157
+            js/src/meta/ontology.js function fieldsOf 158
           rust
             rust/src/meta/ontology.rs function fields_of 172
       fieldsort
         implementations
           javascript
-            js/src/meta/ontology.js function fieldSort 139
+            js/src/meta/ontology.js function fieldSort 140
           rust
             rust/src/meta/ontology.rs function field_sort 188
       first
@@ -464,15 +504,15 @@ modules:
       isnaturaltarget
         implementations
           javascript
-            js/src/meta/ontology.js function isNaturalTarget 930
+            js/src/meta/ontology.js function isNaturalTarget 950
       issupportgroup
         implementations
           rust
-            rust/src/meta/ontology.rs function is_support_group 1077
+            rust/src/meta/ontology.rs function is_support_group 1102
       libraryspellings
         implementations
           javascript
-            js/src/meta/ontology.js function librarySpellings 364
+            js/src/meta/ontology.js function librarySpellings 365
           rust
             rust/src/meta/ontology.rs function library_spellings 359
       objecttemplates
@@ -482,7 +522,7 @@ modules:
       ontology
         implementations
           javascript
-            js/src/meta/ontology.js function ontology 81
+            js/src/meta/ontology.js function ontology 82
           rust
             rust/src/meta/ontology.rs function ontology 114
       ontologysources
@@ -492,7 +532,7 @@ modules:
       parentof
         implementations
           javascript
-            js/src/meta/ontology.js function parentOf 115
+            js/src/meta/ontology.js function parentOf 116
           rust
             rust/src/meta/ontology.rs function parent_of 144
       productionschema
@@ -502,15 +542,15 @@ modules:
       reaches
         implementations
           javascript
-            js/src/meta/ontology.js function reaches 118
+            js/src/meta/ontology.js function reaches 119
           rust
             rust/src/meta/ontology.rs function reaches 149
       requireconceptsupport
         implementations
           javascript
-            js/src/meta/ontology.js function requireConceptSupport 1121
+            js/src/meta/ontology.js function requireConceptSupport 1142
           rust
-            rust/src/meta/ontology.rs function require_concept_support 1272
+            rust/src/meta/ontology.rs function require_concept_support 1307
       resolve
         implementations
           rust
@@ -522,13 +562,13 @@ modules:
       supportdeclarations
         implementations
           javascript
-            js/src/meta/ontology.js function supportDeclarations 911
+            js/src/meta/ontology.js function supportDeclarations 931
           rust
-            rust/src/meta/ontology.rs function support_declarations 1053
+            rust/src/meta/ontology.rs function support_declarations 1078
       supportways
         implementations
           javascript
-            js/src/meta/ontology.js VariableDeclarator supportWays 942
+            js/src/meta/ontology.js VariableDeclarator supportWays 962
       technical
         implementations
           rust
@@ -544,27 +584,27 @@ modules:
       termsof
         implementations
           javascript
-            js/src/meta/ontology.js function termsOf 758
+            js/src/meta/ontology.js function termsOf 778
           rust
-            rust/src/meta/ontology.rs function terms_of 975
+            rust/src/meta/ontology.rs function terms_of 1000
       termsunder
         implementations
           javascript
-            js/src/meta/ontology.js function termsUnder 133
+            js/src/meta/ontology.js function termsUnder 134
           rust
             rust/src/meta/ontology.rs function terms_under 165
       unsupportedconcepts
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedConcepts 1081
+            js/src/meta/ontology.js function unsupportedConcepts 1101
           rust
-            rust/src/meta/ontology.rs function unsupported_concepts 1135
+            rust/src/meta/ontology.rs function unsupported_concepts 1160
       unsupportedreason
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedReason 954
+            js/src/meta/ontology.js function unsupportedReason 974
           rust
-            rust/src/meta/ontology.rs function unsupported_reason 1112
+            rust/src/meta/ontology.rs function unsupported_reason 1137
       validate
         implementations
           rust
@@ -572,7 +612,7 @@ modules:
       validateontology
         implementations
           javascript
-            js/src/meta/ontology.js function validateOntology 175
+            js/src/meta/ontology.js function validateOntology 176
       validateproduction
         implementations
           javascript
@@ -582,9 +622,9 @@ modules:
       validatesupport
         implementations
           javascript
-            js/src/meta/ontology.js function validateSupport 1132
+            js/src/meta/ontology.js function validateSupport 1153
           rust
-            rust/src/meta/ontology.rs function validate_support 1286
+            rust/src/meta/ontology.rs function validate_support 1321
       values
         implementations
           rust
@@ -972,11 +1012,11 @@ modules:
     files
       javascript
         js/src/meta/map-selections.js
-          sha256 38c3df4813c41e5411b72314b6c6b79750a2c7b6fa10a32c25299020412baf4b
+          sha256 49dc406b8c90543358dd1dbb08f9638809c4816cc90c3b54efd8e29268a53bf8
           reexports
       rust
         rust/src/meta/map_selections.rs
-          sha256 f1e2f04b89df065c8f4c64253303c23d43416dd211154945bf0a4aa905cdcb40
+          sha256 f1bf152bb32110ca2705eb2470ad81668c9d6072123f95bede16c52477eb0588
           reexports
     api
       mapprojection
@@ -1154,19 +1194,19 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 310f7fc3e0545d34e4cfbe74db7b7ddb6c8aca10b1760172870e0f236d42806f
+          sha256 dcd74cd6f39a18038ef7da0c84437f2bb976702d8522ac8f2d0e547ee19da6ed
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 1296570d5a36f7ac75cc3504e852b90cbd789ac04b5717c708c77e2c99ecbca6
+          sha256 6e12f86ecfaabba458b0d474cdf1596a3db9c61bbc3d3291e41d1f90c7290118
           reexports
     api
       basharithmetic
         implementations
           javascript
-            js/src/meta/real-reductions.js function bashArithmetic 248
+            js/src/meta/real-reductions.js function bashArithmetic 324
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 225
+            rust/src/meta/real_reductions.rs function bash_arithmetic 283
       bashoperators
         implementations
           javascript
@@ -1249,6 +1289,38 @@ modules:
             js/src/meta/runtime-operations.js function usesNativeByteText 135
           rust
             rust/src/meta/runtime_operations.rs function uses_native_byte_text 147
+  'module:js/src/meta/scalar-selections.js'
+    kind module
+    files
+      javascript
+        js/src/meta/scalar-selections.js
+          sha256 78664fbbc1374800cc62572e9d4f3185982ed9c4fc8e07e6869f9ad4b99e5b85
+          reexports
+      rust
+        rust/src/meta/scalar_selections.rs
+          sha256 6d988a4154cfbc441cf751e837cce3421d736c9ad40b13ce0838d62b1cd1b825
+          reexports
+    api
+      plan
+        implementations
+          rust
+            rust/src/meta/scalar_selections.rs function plan 24
+      read
+        implementations
+          rust
+            rust/src/meta/scalar_selections.rs function read 104
+      readscalarselection
+        implementations
+          javascript
+            js/src/meta/scalar-selections.js function readScalarSelection 108
+      scalarselection
+        implementations
+          javascript
+            js/src/meta/scalar-selections.js function scalarSelection 30
+      scalarselectioncapabilities
+        implementations
+          javascript
+            js/src/meta/scalar-selections.js function scalarSelectionCapabilities 19
   'module:js/src/meta/source-layout.js'
     kind module
     files
