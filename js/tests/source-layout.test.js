@@ -172,3 +172,31 @@ it('retains whitespace between adjacent machine instructions and comments', () =
     expect(formatMeta(meta)).toBe(formatMeta(t.toMeta(written, id)));
   }
 });
+
+it('links nested comments to their exact byte ranges on line readers', () => {
+  const fn =
+    'function plus(a) {\n  // π 😀\n  const value = 5;\n  // 漢字 β\n  return a + value;\n}\nconsole.log(plus(2));\n';
+  for (const id of ['english', ...machineTargetIds]) {
+    const input = t
+      .translate(fn, 'javascript', id)
+      .replaceAll(/\r?\n/gu, '\r\n');
+    const program = t.toMeta(input, id);
+    const block = program.functions[0].body;
+    const { syntax } = program.layout;
+    expect(reconstructConcrete(syntax)).toBe(input);
+    for (const [i, label] of ['π 😀', '漢字 β'].entries()) {
+      const token = syntax.children.find(
+        (child) => child.type === 'comment' && child.text.includes(label)
+      );
+      const index = 2 * i;
+      const statement = block.statements[index];
+      expect(statement.kind).toBe('Comment');
+      const ref = block.layout.references.find(
+        (item) => item.field === 'statements' && item.index === index
+      );
+      for (const { start, end } of [statement.layout, ref]) {
+        expect([start, end]).toEqual([token.start, token.end]);
+      }
+    }
+  }
+});

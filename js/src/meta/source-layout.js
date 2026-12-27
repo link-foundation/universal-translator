@@ -10,12 +10,31 @@ import {
 } from '../translation/source-origins.js';
 import { reconstructConcrete } from '../translation/concrete-syntax.js';
 import { sourceSyntax } from '../translation/source-syntax.js';
+import { byteOffsets } from '../translation/source-spans.js';
+
+// Keep display ranges separate from translation spans. Line readers can
+// lift one statement from several instructions that do not form one span.
+const lineBounds = new WeakMap();
+
+// Match SourceLocator::line in Rust. Count indentation and trailing space
+// in the next line's offset, but exclude them from this statement's range.
+function statementLines(source) {
+  const offsets = byteOffsets(source);
+  let at = 0;
+  return source.split('\n').map((line) => {
+    const text = line.trimEnd();
+    const start = offsets[at + text.length - text.trimStart().length];
+    const end = offsets[at + text.length];
+    at += line.length + 1;
+    return { start, end };
+  });
+}
 
 function bounds(origin) {
   const spans = origin?.covered ?? origin?.spans;
   return spans?.length
     ? { start: spans[0][0], end: spans.at(-1)[1] }
-    : undefined;
+    : lineBounds.get(origin);
 }
 
 function boundsOfBlock(block) {
@@ -89,12 +108,12 @@ function nodeLayout() {
     : {};
   return { kind: 'Layout', ...(origin ?? inherited), references: refs };
 }
-function attach(item) {
+function attach(item, record) {
   if (!item || typeof item !== 'object') {
     return;
   }
   if (Array.isArray(item)) {
-    item.forEach(attach);
+    item.forEach((child) => attach(child, record));
     return;
   }
   if (
@@ -107,11 +126,35 @@ function attach(item) {
       configurable: true,
     });
   }
-  Object.values(item).forEach(attach);
+  record(sourceOrigin(item));
+  for (const key of ['comments', 'mainComments']) {
+    commentOrigins(item[key]).forEach(record);
+  }
+  Object.values(item).forEach((child) => attach(child, record));
 }
 
 export function retainLayout(program, source, language, syntax) {
-  attach(program);
+  let lines;
+  attach(program, (origin) => {
+    if (
+      !origin?.lines?.length ||
+      source === undefined ||
+      origin.source !== source ||
+      origin.spans !== undefined ||
+      origin.covered?.length
+    ) {
+      return;
+    }
+    lines ??= statementLines(source);
+    const first = lines[origin.lines[0]];
+    const last = lines[origin.lines.at(-1)];
+    if (first && last) {
+      lineBounds.set(origin, {
+        start: first.start,
+        end: last.end,
+      });
+    }
+  });
   // The parser knows the base grammar. Retain the requested edition too.
   let concrete =
     syntax && language.startsWith(`${syntax.language}@`)

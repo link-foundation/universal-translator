@@ -25,6 +25,27 @@ const groups = {
 const marker = 'π 😀';
 const secondMarker = '漢字 β';
 const sample = `// ${marker}\nconst value = 5;\nconsole.log(value + 2);\n`;
+function nestedSample(id) {
+  // The Agda flow writer drops comments inside pure functions. Exercise
+  // the scalar reader's supported main do block directly.
+  const written =
+    id === 'agda'
+      ? `main = do\n  -- ${marker}\n  let x = 5\n  -- ${secondMarker}\n  putStrLn (show x)\n`
+      : translator.translate(
+          `function plus(a) {
+  // ${marker}
+  const value = 5;
+  // ${secondMarker}
+  return a + value;
+}
+console.log(plus(2));
+`,
+          'javascript',
+          id
+        );
+  return written.replaceAll(/\r?\n/gu, '\r\n');
+}
+
 function samples(group, id) {
   const written =
     group === 'query'
@@ -43,6 +64,7 @@ function samples(group, id) {
     [line, '\t ', line.replace(marker, secondMarker)].join('\r\n')
   );
   return {
+    ...(group === 'query' ? {} : { nested: nestedSample(id) }),
     adjacent,
     paired: paired.trimEnd().replaceAll('\r\n', '\n').replace('\n', '\r\n'),
     lf: `${body}\n`,
@@ -73,10 +95,9 @@ function check(id, source, layout) {
   }
   assert.equal(position, bytes.length);
   assert.equal(syntax.end, position);
-  const markers =
-    layout === 'paired' || layout === 'adjacent'
-      ? [marker, secondMarker]
-      : [marker];
+  const markers = ['nested', 'paired', 'adjacent'].includes(layout)
+    ? [marker, secondMarker]
+    : [marker];
   const comments = markers.map((label) => {
     const matches = syntax.children.filter(
       (c) => c.type === 'comment' && c.text.includes(label)
@@ -93,6 +114,23 @@ function check(id, source, layout) {
   });
   if (comments.length === 2) {
     assert.ok(comments[0].end < comments[1].start, 'expected separate tokens');
+  }
+  if (layout === 'nested') {
+    const block = id === 'agda' ? meta.main : meta.functions[0].body;
+    const { statements } = block;
+    assert.equal(statements[1].kind, 'Declaration');
+    for (const [i, token] of comments.entries()) {
+      const index = i * 2;
+      const statement = statements[index];
+      assert.equal(statement.kind, 'Comment');
+      const reference = block.layout.references.find(
+        (ref) => ref.field === 'statements' && ref.index === index
+      );
+      for (const range of [statement.layout, reference]) {
+        assert.equal(range.start, token.start);
+        assert.equal(range.end, token.end);
+      }
+    }
   }
   const rules = new Set();
   const concepts = new Set();

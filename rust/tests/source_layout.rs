@@ -192,3 +192,49 @@ fn blank_lines_between_machine_instructions_preserve_meaning_and_bytes() {
         );
     }
 }
+
+#[test]
+fn nested_comments_reference_exact_byte_ranges_on_line_readers() {
+    let t = Translator::new();
+    let source = "function plus(a) {\n  // π 😀\n  const value = 5;\n  // 漢字 β\n  return a + value;\n}\nconsole.log(plus(2));\n";
+    for id in ["english"]
+        .into_iter()
+        .chain(universal_translator::translator::machine_target_ids())
+    {
+        let input = t
+            .translate(source, "javascript", id, Mode::default())
+            .unwrap()
+            .replace("\r\n", "\n")
+            .replace('\n', "\r\n");
+        let program = t.to_meta(&input, id).unwrap();
+        let block = program.nodes("functions")[0].node("body").unwrap();
+        let syntax = program.concrete().unwrap();
+        assert_eq!(reconstruct_concrete(syntax).unwrap(), input, "{id}");
+        let layout = block.layout();
+        for (i, label) in ["π 😀", "漢字 β"].into_iter().enumerate() {
+            let token = syntax
+                .nodes("children")
+                .into_iter()
+                .find(|child| {
+                    child.str("type") == Some("comment")
+                        && child.str("text").is_some_and(|text| text.contains(label))
+                })
+                .unwrap();
+            let index = 2 * i;
+            let statement = block.nodes("statements")[index];
+            assert!(statement.is("Comment"), "{id}");
+            let reference = layout
+                .nodes("references")
+                .into_iter()
+                .find(|item| {
+                    item.str("field") == Some("statements")
+                        && item.number("index") == Some(index as f64)
+                })
+                .unwrap();
+            for range in [&statement.layout(), reference] {
+                assert_eq!(range.number("start"), token.number("start"), "{id}");
+                assert_eq!(range.number("end"), token.number("end"), "{id}");
+            }
+        }
+    }
+}
