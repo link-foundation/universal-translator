@@ -200,3 +200,31 @@ it('links nested comments to their exact byte ranges on line readers', () => {
     }
   }
 });
+
+it('keeps the Python 2 encoding header out of declaration comments', () => {
+  const header = '# -*- coding: utf-8 -*-';
+  const body = '# π 😀\ndef inc(a):\n    return a + 1\n';
+  for (const prefix of ['', '#!/usr/bin/python\n']) {
+    const input = `${prefix}${header}\n${body}`.replaceAll('\n', '\r\n');
+    const meta = t.toMeta(input, 'python@2');
+    expect(reconstructConcrete(meta.layout.syntax)).toBe(input);
+    const fn = meta.functions[0];
+    expect(fn.comments).toEqual(
+      prefix ? ['!/usr/bin/python', 'π 😀'] : ['π 😀']
+    );
+    const ref = fn.layout.references.find(
+      (item) =>
+        item.field === 'comments' && item.index === fn.comments.length - 1
+    );
+    expect(ref.start).toBe(input.indexOf('# π'));
+    expect(t.fromMeta(meta, 'python@2').split(header).length).toBe(2);
+    expect(t.fromMeta(meta, 'javascript')).not.toContain('coding: utf-8');
+  }
+  for (const [prefix, id] of [
+    ['', 'python@3'],
+    ['# note\n', 'python@2'],
+  ]) {
+    const meta = t.toMeta(`${prefix}${header}\n${body}`, id);
+    expect(meta.functions[0].comments).toContain(header.slice(2));
+  }
+});

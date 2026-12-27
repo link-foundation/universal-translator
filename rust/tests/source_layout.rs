@@ -238,3 +238,53 @@ fn nested_comments_reference_exact_byte_ranges_on_line_readers() {
         }
     }
 }
+
+#[test]
+fn keeps_python2_encoding_header_out_of_declaration_comments() {
+    let t = Translator::new();
+    let header = "# -*- coding: utf-8 -*-";
+    let body = "# π 😀\ndef inc(a):\n    return a + 1\n";
+    for prefix in ["", "#!/usr/bin/python\n"] {
+        let input = format!("{prefix}{header}\n{body}").replace('\n', "\r\n");
+        let meta = t.to_meta(&input, "python@2").unwrap();
+        assert_eq!(
+            reconstruct_concrete(meta.concrete().unwrap()).unwrap(),
+            input
+        );
+        let function = meta.nodes("functions")[0];
+        let expected = if prefix.is_empty() {
+            vec!["π 😀"]
+        } else {
+            vec!["!/usr/bin/python", "π 😀"]
+        };
+        assert_eq!(function.texts("comments"), expected);
+        let layout = function.layout();
+        let reference = layout
+            .nodes("references")
+            .into_iter()
+            .find(|item| {
+                item.str("field") == Some("comments")
+                    && item.number("index") == Some((expected.len() - 1) as f64)
+            })
+            .unwrap();
+        assert_eq!(
+            reference.number("start"),
+            Some(input.find("# π").unwrap() as f64)
+        );
+        let emit = |to| {
+            t.from_meta(&meta, to, Some("python@2"), Mode::default())
+                .unwrap()
+        };
+        assert_eq!(emit("python@2").matches(header).count(), 1);
+        assert!(!emit("javascript").contains("coding: utf-8"));
+    }
+    for (prefix, id) in [("", "python@3"), ("# note\n", "python@2")] {
+        let meta = t.to_meta(&format!("{prefix}{header}\n{body}"), id).unwrap();
+        assert!(
+            meta.nodes("functions")[0]
+                .texts("comments")
+                .iter()
+                .any(|s| s == &header[2..])
+        );
+    }
+}

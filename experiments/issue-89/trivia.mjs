@@ -25,6 +25,20 @@ const groups = {
 const marker = 'π 😀';
 const secondMarker = '漢字 β';
 const sample = `// ${marker}\nconst value = 5;\nconsole.log(value + 2);\n`;
+function declarationSample(id) {
+  const source = `// ${marker}
+// ${secondMarker}
+function plus(a) {
+  const value = 5;
+  return a + value;
+}
+console.log(plus(2));
+`;
+  return translator
+    .translate(source, 'javascript', id)
+    .replaceAll(/\r?\n/gu, '\r\n');
+}
+
 function nestedSample(id) {
   const written = translator.translate(
     `function plus(a) {
@@ -59,7 +73,9 @@ function samples(group, id) {
     [line, '\t ', line.replace(marker, secondMarker)].join('\r\n')
   );
   return {
-    ...(group === 'query' ? {} : { nested: nestedSample(id) }),
+    ...(group === 'query'
+      ? {}
+      : { declaration: declarationSample(id), nested: nestedSample(id) }),
     adjacent,
     paired: paired.trimEnd().replaceAll('\r\n', '\n').replace('\n', '\r\n'),
     lf: `${body}\n`,
@@ -90,7 +106,9 @@ function check(id, source, layout) {
   }
   assert.equal(position, bytes.length);
   assert.equal(syntax.end, position);
-  const markers = ['nested', 'paired', 'adjacent'].includes(layout)
+  const markers = ['declaration', 'nested', 'paired', 'adjacent'].includes(
+    layout
+  )
     ? [marker, secondMarker]
     : [marker];
   const comments = markers.map((label) => {
@@ -109,6 +127,17 @@ function check(id, source, layout) {
   });
   if (comments.length === 2) {
     assert.ok(comments[0].end < comments[1].start, 'expected separate tokens');
+  }
+  if (layout === 'declaration') {
+    const fn = meta.functions[0];
+    assert.deepEqual(fn.comments, markers);
+    for (const [index, token] of comments.entries()) {
+      const reference = fn.layout.references.find(
+        (ref) => ref.field === 'comments' && ref.index === index
+      );
+      assert.equal(reference.start, token.start);
+      assert.equal(reference.end, token.end);
+    }
   }
   if (layout === 'nested') {
     const block = meta.functions[0].body;

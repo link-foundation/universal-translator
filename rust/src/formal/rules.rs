@@ -25,7 +25,7 @@ use super::names::{
 };
 use super::numbers::{arithmetic_operator, slash_operator};
 use super::questions::recognize_questions;
-use super::versions::split_version;
+use super::versions::{PYTHON_UTF8_DECLARATION, split_version};
 pub use crate::meta::counting_loops::raise_counting_loops;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Mode, Rule, Settings};
@@ -65,7 +65,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             super::java_nio::lower(program, &settings.from)
         }),
         rule("findEntryPoint", |program, settings| {
-            entry_point(program, Some(split_version(&settings.from).0))
+            entry_point(program, Some(&settings.from))
         }),
         rule("recognizeQuestions", recognize_questions),
         rule("concatenationOperator", concatenation_operator),
@@ -431,8 +431,26 @@ fn hoist_local_functions(mut current: Node) -> Node {
     current
 }
 
-fn entry_point(source: Node, language: Option<&str>) -> Node {
-    let language = language
+// Keep the Python 2 encoding directive in the CST, outside documentation.
+fn python_body(items: &mut Vec<Node>) {
+    let Some(origin) = items.first().and_then(|item| item.origin.as_ref()) else {
+        return;
+    };
+    let source = &origin.source;
+    let index = usize::from(source.starts_with("#!"));
+    if !source.is_ascii()
+        && source.lines().nth(index) == Some(PYTHON_UTF8_DECLARATION)
+        && items.get(index).is_some_and(|item| {
+            item.is("Comment") && item.str("text") == PYTHON_UTF8_DECLARATION.strip_prefix("# ")
+        })
+    {
+        items.remove(index);
+    }
+}
+
+fn entry_point(source: Node, from: Option<&str>) -> Node {
+    let language = from
+        .map(|id| split_version(id).0)
         .or_else(|| source.str("language"))
         .map(str::to_owned);
     let language = language.as_deref();
@@ -444,6 +462,9 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         _ => source,
     };
     let mut items = source.node_list("items");
+    if from == Some("python@2") {
+        python_body(&mut items);
+    }
     if language == Some("cpp") {
         super::cpp_library::mark_cpp_file_items(&mut items);
     }

@@ -35,7 +35,7 @@ import {
   namingConvention,
   scalarLanguageIds,
 } from './languages.js';
-import { splitVersion } from './versions.js';
+import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { arithmeticOperator, slashOperator } from './numbers.js';
 import { recognizeQuestions } from './questions.js';
 import { recognizeDocumentation } from './documentation.js';
@@ -320,6 +320,30 @@ function hoistLocalFunctions(current) {
   return current;
 }
 
+// The Python 2 writer adds this directive for Unicode source. Retain its
+// concrete token but do not carry it into documentation in other languages.
+function semanticItems(items, id, from) {
+  if (id === 'cpp') {
+    return markCppFileItems(items);
+  }
+  if (from !== 'python@2') {
+    return items;
+  }
+  const source = sourceOrigin(items[0])?.source;
+  if (!source || !/\P{ASCII}/u.test(source)) {
+    return items;
+  }
+  const index = Number(source.startsWith('#!'));
+  if (
+    source.split(/\r?\n/u, 2)[index] === pythonUtf8Declaration &&
+    items[index]?.kind === 'Comment' &&
+    items[index].text === pythonUtf8Declaration.slice(2)
+  ) {
+    return items.filter((_, position) => position !== index);
+  }
+  return items;
+}
+
 // Collect functions, the entry point and file comments into a Program. The
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
@@ -330,7 +354,7 @@ export function findEntryPoint(source, { from } = {}) {
   if (id === 'javascript' || id === 'typescript') {
     source = rewrite(source, hoistLocalFunctions);
   }
-  const items = id === 'cpp' ? markCppFileItems(source.items) : source.items;
+  const items = semanticItems(source.items, id, from);
   const program = readCallbacks(
     unqualifyClassCalls(collectItems(flattenClasses(items)), items),
     id
