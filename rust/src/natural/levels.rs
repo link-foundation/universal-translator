@@ -64,7 +64,7 @@ pub const LEVELS: [Level; 10] = [
     },
     Level {
         name: "multiplicative",
-        templates: &["multiply", "divide", "remainder"],
+        templates: &["multiply", "divide", "real-divide", "remainder"],
         associativity: Associativity::Left,
     },
     Level {
@@ -113,8 +113,7 @@ const BINARY: [(&str, &str); 15] = [
     ("multiply", "multiply"),
     ("power", "power"),
     ("divide", "divide"),
-    // Prose has one division; it reads back as the meta "divide".
-    ("realDivide", "divide"),
+    ("realDivide", "real-divide"),
     ("remainder", "remainder"),
 ];
 

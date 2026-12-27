@@ -116,6 +116,20 @@ fn operator(expression: &Node) -> &str {
     expression.str("operator").unwrap_or_default()
 }
 
+// When an operand is already real, the localized division wording is
+// unambiguous. Two integers need a separate true division production.
+fn binary_key(expression: &Node) -> Option<&'static str> {
+    let op = operator(expression);
+    if op == "realDivide"
+        && ["left", "right"]
+            .iter()
+            .any(|key| child(expression, key).is_ok_and(|side| side.str("type") == Some("real")))
+    {
+        return Some("divide");
+    }
+    binary_template(op)
+}
+
 fn level_of(expression: &Node) -> usize {
     let template = match expression.kind.as_str() {
         "Interpolation" => return level_index("join"),
@@ -477,7 +491,7 @@ pub fn write_expression(
             tokens
         }
         "Binary" => {
-            let key = binary_template(operator(expression))
+            let key = binary_key(expression)
                 .ok_or_else(|| format!("No words for the operator {}", operator(expression)))?;
             fill(language, key, &binary_slots(expression, language, level)?)?
         }

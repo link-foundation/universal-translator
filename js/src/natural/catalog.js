@@ -284,6 +284,7 @@ function compile(description) {
   };
   delete language.grammarBindings;
   language.templates = {
+    'real-divide': [deriveSyntax('real-divide', {})],
     power: [deriveSyntax('power', {})],
     ...collectionTemplates(language),
     ...derivedQueryTemplates(language),

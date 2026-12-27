@@ -544,3 +544,20 @@ fn nested_powers_and_unary_minus_in_every_natural_profile() {
         );
     }
 }
+
+#[test]
+fn true_division_of_integers_remains_distinct_from_truncation() {
+    let translator = Translator::new();
+    let source = "const base = 7; console.log(base / 2); console.log(Math.trunc(base / 2));";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for id in natural_language_ids() {
+        let output = translator
+            .from_meta(&meta, id, None, Mode::default())
+            .unwrap();
+        let actual = translator.to_meta(&output, id).unwrap();
+        assert!(
+            meaning_difference(&meta, &actual).is_none(),
+            "{id}: {output}"
+        );
+    }
+}

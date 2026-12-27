@@ -6,6 +6,11 @@ natural-syntax:
     sequence syntax-sequence
     choice syntax-choice
   derivations
+    real-divide:
+      sequence
+        capture left
+        literal ' ÷ '
+        capture right
     power:
       sequence
         capture left
@@ -752,6 +757,12 @@ natural-syntax:
     divide:
       means divide
       required yes
+      captures
+        left expression
+        right expression
+    real-divide:
+      means realDivide
+      required no
       captures
         left expression
         right expression

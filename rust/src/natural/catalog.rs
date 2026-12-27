@@ -378,7 +378,9 @@ pub const TEMPLATE_KEYS: [&str; 38] = [
 /// as the counting loop it lowers to, and increase and decrease (everyday
 /// wordings of an assignment that adds to or subtracts from the variable)
 /// are written as the assignment.
-pub const OPTIONAL_TEMPLATE_KEYS: [&str; 21] = [
+pub const OPTIONAL_TEMPLATE_KEYS: [&str; 23] = [
+    "power",
+    "real-divide",
     "note",
     "answer-query",
     "question-query",
@@ -826,10 +828,12 @@ fn compile(description: Description) -> Result<Language, String> {
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
     derive_evaluation_templates(&mut language);
-    if language.templates.get("power").is_none() {
-        language
-            .templates
-            .insert("power", vec![super::schema::derive("power", &[])]);
+    for key in ["power", "real-divide"] {
+        if language.templates.get(key).is_none() {
+            language
+                .templates
+                .insert(key, vec![super::schema::derive(key, &[])]);
+        }
     }
     if language.templates.get("for-stepped").is_none() {
         // Keep the profile's loop wording and use the shared quoted operation

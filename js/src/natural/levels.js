@@ -27,7 +27,7 @@ export const levels = [
   { name: 'additive', templates: ['add', 'subtract'], associativity: 'left' },
   {
     name: 'multiplicative',
-    templates: ['multiply', 'divide', 'remainder'],
+    templates: ['multiply', 'divide', 'real-divide', 'remainder'],
     associativity: 'left',
   },
   { name: 'negate', templates: ['negate'], associativity: 'prefix' },
@@ -53,8 +53,7 @@ export const binaryTemplates = {
   subtract: 'subtract',
   multiply: 'multiply',
   power: 'power',
-  // Prose has one division; it reads back as the meta "divide".
-  realDivide: 'divide',
+  realDivide: 'real-divide',
   divide: 'divide',
   remainder: 'remainder',
 };

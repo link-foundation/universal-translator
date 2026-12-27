@@ -109,6 +109,15 @@ function levelOf(expression) {
   }
 }
 
+// Keep the natural wording where a real operand already identifies true
+// division. Two integers need a distinct spelling to preserve the quotient.
+function binaryKey({ operator, left, right }) {
+  return operator === 'realDivide' &&
+    (left.type === 'real' || right.type === 'real')
+    ? 'divide'
+    : binaryTemplates[operator];
+}
+
 function binarySlots(expression, language, level) {
   if (!levels[level]) {
     throw new Error(`No words for the operator ${expression.operator}`);
@@ -391,7 +400,7 @@ export function writeExpression(expression, language, minimum = 0) {
   } else if (expression.kind === 'Binary') {
     tokens = fill(
       language,
-      binaryTemplates[expression.operator],
+      binaryKey(expression),
       binarySlots(expression, language, level)
     );
   } else if (expression.kind === 'Unary') {
