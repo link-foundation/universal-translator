@@ -272,20 +272,37 @@ function definitions(program) {
     : [];
 }
 
+// Consume one token at the cursor. An unfinished string ends the parse.
+function* applicationTokens(source) {
+  const unquoted = /\s+|[()]|[^\s()"]+/uy;
+  let cursor = 0;
+  while (cursor < source.length) {
+    if (source[cursor] !== '"') {
+      unquoted.lastIndex = cursor;
+      const token = requireValue(unquoted.exec(source))[0];
+      cursor = unquoted.lastIndex;
+      if (!/\s/u.test(token[0])) {
+        yield token;
+      }
+      continue;
+    }
+    const start = cursor++;
+    while (cursor < source.length && source[cursor] !== '"') {
+      if (source[cursor++] === '\\') {
+        requireValue('"\\nrt'.includes(source[cursor++]));
+      }
+    }
+    requireValue(cursor < source.length);
+    yield source.slice(start, ++cursor);
+  }
+}
+
 export function application(source) {
-  const tokens =
-    source.match(/"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+/gu) ?? [];
-  requireValue(
-    tokens.join('') ===
-      source.replace(/"(?:[^"\\]|\\["\\nrt])*"|\s+/gu, (t) =>
-        t.startsWith('"') ? t : ''
-      )
-  );
   // Local bindings and "next" form a linked list, consumed iteratively by
   // body(). Give their tails a separate budget from nested expressions.
   const root = [];
   const stack = [{ parts: root, depth: 0 }];
-  for (const token of tokens) {
+  for (const token of applicationTokens(source)) {
     const { parts, depth } = stack.at(-1);
     if (token === '(') {
       const tail =

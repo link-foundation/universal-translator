@@ -8,7 +8,7 @@ use super::{
 use regex::Regex;
 use std::sync::LazyLock;
 static TOKENS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#""(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+"#).unwrap());
+    LazyLock::new(|| Regex::new(r#"^(?:"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+)"#).unwrap());
 struct Term<'a> {
     head: &'a str,
     args: Vec<Term<'a>>,
@@ -289,17 +289,12 @@ fn reverse(table: &str, token: &str) -> Option<&'static str> {
         .find_map(|(k, v)| (v == token).then_some(k.as_str()))
 }
 fn application(source: &str) -> Option<Term<'_>> {
-    let mut end = 0;
+    let mut rest = source.trim_start();
     let mut tokens = Vec::new();
-    for token in TOKENS.find_iter(source) {
-        if !source[end..token.start()].trim().is_empty() {
-            return None;
-        }
-        end = token.end();
+    while !rest.is_empty() {
+        let token = TOKENS.find(rest)?;
         tokens.push(token.as_str());
-    }
-    if !source[end..].trim().is_empty() {
-        return None;
+        rest = rest[token.end()..].trim_start();
     }
     Term::parse(tokens.into_iter())
 }
@@ -502,4 +497,18 @@ fn class_definition(
             .with("comments", Vec::<String>::new())
             .with("constructorComments", Vec::<String>::new()),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::application;
+
+    #[test]
+    fn quoted_agda_arguments_consume_escapes_once() {
+        let term = application(r#"(asText "a \"(b)\" \\ \n\r\t λ")"#).unwrap();
+        assert_eq!(term.args[0].atom(), Some(r#""a \"(b)\" \\ \n\r\t λ""#));
+        for source in [r#"(asText "oops\q")"#, r#""open\""#, r#""open\"#] {
+            assert!(application(source).is_none());
+        }
+    }
 }

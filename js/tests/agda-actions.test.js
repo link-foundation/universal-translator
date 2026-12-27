@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createTranslator, checkEquivalence } from '../src/index.js';
+import { application } from '../src/meta/agda-equations.js';
 import samples from '../../rust/tests/fixtures/agda-actions.json' with { type: 'json' };
 const translator = createTranslator();
 for (const [file, body] of Object.entries(samples)) {
@@ -109,4 +110,16 @@ it('distinguishes Unicode scalars from encoded bytes in Agda', () => {
   expect(checked.translation.includes('(scalarCount (fetch v-text))')).toBe(
     true
   );
+});
+
+it('consumes quoted Agda arguments once and rejects malformed escapes', () => {
+  const token = String.raw`"a \"(b)\" \\ \n\r\t λ"`;
+  expect(application(`  (asText ${token}) `)).toEqual(['asText', token]);
+  for (const source of [
+    String.raw`(asText "oops\q")`,
+    '"open' + '\\',
+    `"${'\\"'.repeat(64)}`,
+  ]) {
+    expect(() => application(source)).toThrow();
+  }
 });
