@@ -1086,3 +1086,33 @@ console.log(increment([-3, 2]));"#;
         .is_err()
     );
 }
+
+#[test]
+fn round_trips_conditional_local_appends_and_refuses_aliases() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for target in ["fortran", "gml", "lean", "matlab"] {
+        for source in [
+            "const a = [7]; let i = 2; while (i < 6) { if (i > 3) a.push(i); i+=1; } console.log(a.length);",
+            "let a=[]; if (true) a.push(2); console.log(a.length);",
+        ] {
+            let expected = translator.to_meta(source, "javascript").unwrap();
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert_eq!(
+                meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+                None,
+                "{target}"
+            );
+        }
+        let alias = "let a=[]; const other = a; if (true) a.push(2); console.log(a.length);";
+        let error = translator
+            .translate(alias, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("array-growth"),
+            "{target}: {error}"
+        );
+    }
+}

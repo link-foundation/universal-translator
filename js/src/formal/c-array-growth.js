@@ -410,6 +410,16 @@ const ownsArray = (n, producers, reading, target) =>
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
 
+function writableAppend(n, target) {
+  if (['fortran', 'matlab'].includes(target) && n.array.type !== 'array') {
+    return false;
+  }
+  if (target === 'fortran' && !['Name', 'Number'].includes(n.value.kind)) {
+    return false;
+  }
+  return elementType(n.array.type) === n.value.type;
+}
+
 function growableLocals(body, parameters, producers, reading, target) {
   const declared = new Set(parameters.map((p) => p.name));
   const excluded = new Set();
@@ -433,7 +443,7 @@ function growableLocals(body, parameters, producers, reading, target) {
       const id = n.array.name;
       appended.add(id);
       if (
-        (!reading && elementType(n.array.type) !== n.value.type) ||
+        (!reading && !writableAppend(n, target)) ||
         (!['ada', 'pascal', 'd', 'zig'].includes(target) &&
           namesOf(n.value, (s) => s).has(id))
       ) {
@@ -474,6 +484,10 @@ export function validateDAppends(tree, language, tokens) {
 // Only the statement a = appendValue(a, item) may change the logical
 // length. Other uses return an independent array and must stay as calls.
 export const linkedAppend = new Map([
+  ['lean', 'Array.push'],
+  ['gml', 'array_length'],
+  ['matlab', 'numel'],
+  ['fortran', '$integerAppend'],
   ['pascal', 'System.Insert'],
   ['zig', 'common_library.appendValue'],
   ['csharp', 'global::UniversalTranslator.CommonLibrary.Arrays.AppendValue'],
@@ -505,7 +519,32 @@ function readPascalInsert(n) {
     : n;
 }
 
+// IndexAssignment uses a zero-based offset, also after lifting Octave's
+// one-based subscripts. Only a store exactly at the current end can grow.
+const indexedAppend = (helper) =>
+  helper === 'array_length' || helper === 'numel';
+function endStore(n, helper) {
+  if (n.kind !== 'IndexAssignment') {
+    return;
+  }
+  const index = n.index;
+  const receiver =
+    index.kind === 'Length'
+      ? index.array
+      : index.kind === 'Call' &&
+        index.callee === helper &&
+        index.arguments.length === 1 &&
+        index.arguments[0];
+  return named(receiver, n.name) ? receiver : undefined;
+}
+
 function readGrowth(body, helper) {
+  if (indexedAppend(helper)) {
+    return rewrite(body, (n) => {
+      const array = endStore(n, helper);
+      return array ? node('ArrayAppend', { array, value: n.value }) : n;
+    });
+  }
   if (helper === 'System.Insert') {
     return rewrite(body, readPascalInsert);
   }
@@ -535,6 +574,13 @@ function writeLinkedGrowth(body, locals, helper) {
       return { ...n, mutable: true };
     }
     if (n.kind === 'ArrayAppend' && locals.has(n.array.name)) {
+      if (indexedAppend(helper)) {
+        return node('IndexAssignment', {
+          name: n.array.name,
+          index: node('Length', { array: n.array, type: 'integer' }),
+          value: n.value,
+        });
+      }
       if (helper === '~=' || helper === '+=') {
         return node('Assignment', {
           name: n.array.name,
@@ -562,6 +608,7 @@ function writeLinkedGrowth(body, locals, helper) {
         operator: '=',
         value: node('Call', {
           callee: helper,
+          ...(helper === 'Array.push' ? { library: 'standard' } : {}),
           arguments: [n.array, n.value],
           type: n.array.type,
         }),
@@ -613,7 +660,9 @@ export function localGrowth(program, target, reading = false) {
       helper = n.callee;
     }
     needed ||= reading
-      ? n.callee === (helper ?? javaCopy)
+      ? indexedAppend(helper)
+        ? endStore(n, helper)
+        : n.callee === (helper ?? javaCopy)
       : n.kind === 'ArrayAppend';
   });
   if (!needed || (helper && shadowsAppend(program, target, helper))) {

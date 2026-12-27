@@ -322,7 +322,9 @@ pub(crate) fn raise_inferred(program: Node) -> Node {
 fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
     let mut needed = false;
     walk(&program, |n| {
-        needed |= if reading {
+        needed |= if reading && indexed_append(helper) {
+            end_store(n, helper).is_some()
+        } else if reading {
             n.is("Declaration") && n.str("name").is_some_and(|s| s.starts_with("ut_used_"))
         } else {
             n.is("ArrayAppend")
@@ -472,6 +474,10 @@ fn growable_locals(
             && let Some(value) = n.node("value")
         {
             if (!reading && value.str("type") != element_type(array))
+                || (!reading
+                    && matches!(target, "fortran" | "matlab")
+                    && array.str("type") != Some("array"))
+                || (!reading && target == "fortran" && !value.is("Name") && !value.is("Number"))
                 || (!matches!(target, "ada" | "pascal" | "d" | "zig")
                     && names_of(value, str::to_owned).contains(&id))
             {
@@ -530,6 +536,10 @@ pub(crate) fn validate_d_appends(tree: &Node) -> Result<(), crate::meta::Grammar
 
 fn linked_append(target: &str) -> Option<&'static str> {
     match target {
+        "lean" => Some("Array.push"),
+        "gml" => Some("array_length"),
+        "matlab" => Some("numel"),
+        "fortran" => Some("$integerAppend"),
         "pascal" => Some("System.Insert"),
         "zig" => Some("common_library.appendValue"),
         "csharp" => Some("global::UniversalTranslator.CommonLibrary.Arrays.AppendValue"),
@@ -540,9 +550,45 @@ fn linked_append(target: &str) -> Option<&'static str> {
     }
 }
 
+// IndexAssignment uses a zero-based offset even for lifted Octave subscripts.
+fn indexed_append(helper: Option<&str>) -> bool {
+    matches!(helper, Some("array_length" | "numel"))
+}
+
+fn end_store<'a>(n: &'a Node, helper: Option<&str>) -> Option<&'a Node> {
+    if !n.is("IndexAssignment") {
+        return None;
+    }
+    let index = n.node("index")?;
+    let array = if index.is("Length") {
+        index.node("array")?
+    } else if index.is("Call") && index.str("callee") == helper {
+        let args = index.nodes("arguments");
+        let [array] = args.as_slice() else {
+            return None;
+        };
+        *array
+    } else {
+        return None;
+    };
+    array.is_name(n.str("name")?).then_some(array)
+}
+
 // Only the statement a = appendValue(a, item) may change the logical
 // length. Other uses return an independent array and must stay as calls.
 fn read_growth(body: &Node, helper: Option<&str>) -> Node {
+    if indexed_append(helper) {
+        return rewrite(body.clone(), |n| {
+            if let Some(array) = end_store(&n, helper)
+                && let Some(value) = n.node("value")
+            {
+                return Node::new("ArrayAppend")
+                    .with("array", array.clone())
+                    .with("value", value.clone());
+            }
+            n
+        });
+    }
     if helper == Some("System.Insert") {
         return rewrite(body.clone(), |n| {
             if n.is("Evaluate")
@@ -594,6 +640,17 @@ fn write_linked_growth(body: &Node, locals: &HashSet<String>, helper: &str) -> N
             && let Some(id) = array.str("name").filter(|id| locals.contains(*id))
             && let Some(value) = n.node("value")
         {
+            if indexed_append(Some(helper)) {
+                return Node::new("IndexAssignment")
+                    .with("name", id)
+                    .with(
+                        "index",
+                        Node::new("Length")
+                            .with("array", array.clone())
+                            .with("type", "integer"),
+                    )
+                    .with("value", value.clone());
+            }
             if matches!(helper, "~=" | "+=") {
                 return Node::new("Assignment")
                     .with("name", id)
@@ -612,10 +669,13 @@ fn write_linked_growth(body: &Node, locals: &HashSet<String>, helper: &str) -> N
                     .with("arguments", vec![value.clone(), array.clone(), end]);
                 return Node::new("Evaluate").with("expression", insert);
             }
-            let append = Node::new("Call")
+            let mut append = Node::new("Call")
                 .with("callee", helper)
                 .with("arguments", vec![array.clone(), value.clone()])
                 .with("type", array.str("type").unwrap_or("array"));
+            if helper == "Array.push" {
+                append.set("library", "standard");
+            }
             return Node::new("Assignment")
                 .with("name", id)
                 .with("operator", "=")
@@ -668,7 +728,9 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
         if reading && target == "java" && n.str("callee") == linked_append("java@5") {
             helper = linked_append("java@5");
         }
-        needed |= if reading {
+        needed |= if reading && indexed_append(helper) {
+            end_store(n, helper).is_some()
+        } else if reading {
             n.str("callee") == Some(helper.unwrap_or(JAVA_COPY))
         } else {
             n.is("ArrayAppend")

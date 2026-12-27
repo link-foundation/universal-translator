@@ -175,7 +175,7 @@ function recognizePush(current, call, method, nonArrays, language) {
 
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  if (['pascal', 'zig'].includes(language)) {
+  if (['lean', 'pascal', 'zig'].includes(language)) {
     return localGrowth(program, language, true);
   }
   if (usesFixedAppendStorage(language)) {

@@ -157,6 +157,9 @@ fn declaration(
         scope.error_aliases.remove(&binding);
         if let Some(kind) = kind {
             types.insert(binding.clone(), kind);
+            if kind == "array" {
+                scope.integer_arrays.insert(binding.clone());
+            }
             if kind.starts_with("array") {
                 scope.arrays.insert(binding.clone());
             }

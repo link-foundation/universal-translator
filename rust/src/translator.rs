@@ -725,7 +725,10 @@ impl Translator {
                 },
                 false,
             )
-        } else if matches!(settings.to.as_str(), "ada" | "bash" | "pascal" | "zig") {
+        } else if matches!(
+            settings.to.as_str(),
+            "ada" | "bash" | "lean" | "pascal" | "zig"
+        ) {
             crate::formal::c_array_growth::local_growth(adapted, &settings.to, false)
         } else if settings.to == "sql" {
             crate::meta::sql_values::lower_output(adapted)

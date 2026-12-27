@@ -36,6 +36,49 @@ import {
 
 const format = "'(*(g0))'";
 
+// A typed constructor admits an empty integer vector and widens integer
+// literals when concatenating a vector with a single scalar.
+function integerConstructor(parser) {
+  if (
+    !['[', 'integer', '(', '8', ')', '::'].every((token, i) =>
+      i === 3
+        ? parser.peek(i).type === 'number' && parser.peek(i).value === '8'
+        : parser.is(token, i)
+    )
+  ) {
+    return;
+  }
+  parser.position += 6;
+  const elements = parser.elementList(']');
+  if (!elements.length) {
+    return node('ArrayLiteral', { elements });
+  }
+  const [array, value] = elements;
+  const typeOf = (item) =>
+    item?.kind === 'Name' &&
+    parser.fortranTextScope?.types[item.name.toLowerCase()];
+  if (
+    elements.length !== 2 ||
+    typeOf(array) !== 'array' ||
+    !(
+      typeOf(value) === 'integer' ||
+      (value.kind === 'Number' &&
+        value.type !== 'real' &&
+        Number.isInteger(value.value))
+    )
+  ) {
+    throw new SyntaxError(
+      'Expected an integer array and scalar',
+      parser.peek().line
+    );
+  }
+  return node('Call', {
+    callee: '$integerAppend',
+    arguments: elements,
+    type: 'array',
+  });
+}
+
 function readArrayIndex(parser) {
   if (
     parser.commonLibrary &&
@@ -558,7 +601,10 @@ const statements = (Base) =>
 
     // mod(a, b) is the remainder, and logical constants are dotted words.
     primary() {
-      const expression = readTextIntrinsic(this) ?? readArrayIndex(this);
+      const expression =
+        integerConstructor(this) ??
+        readTextIntrinsic(this) ??
+        readArrayIndex(this);
       if (expression) {
         return expression;
       }
@@ -1032,6 +1078,21 @@ const expressionEmitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (
+        expression.kind === 'ArrayLiteral' &&
+        expression.type === 'array' &&
+        !expression.elements.length
+      ) {
+        return '[integer(8) ::]';
+      }
+      if (
+        expression.kind === 'Call' &&
+        expression.callee === '$integerAppend'
+      ) {
+        return `[integer(8) :: ${expression.arguments
+          .map((item) => this.expression(item))
+          .join(', ')}]`;
+      }
       if (
         this.boxTextArrays &&
         expression.kind === 'ArrayLiteral' &&

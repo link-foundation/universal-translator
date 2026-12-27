@@ -3322,22 +3322,15 @@ fn recovers_bounded_array_growth_only_for_an_exact_capacity() {
             assert!(!terms_of(&ordinary).contains("array-growth"));
         }
         let observed = "const vals=[2]; vals.push(3); console.log(vals.length); vals.push(4);";
+        let written = translator
+            .translate(observed, "javascript", target, Mode::default())
+            .unwrap();
         if target == "objc" {
-            let written = translator
-                .translate(observed, "javascript", target, Mode::default())
-                .unwrap();
             assert!(written.contains("ut_heap_length(vals)"));
-            let meta = translator.to_meta(observed, "javascript").unwrap();
-            let read = translator.to_meta(&written, target).unwrap();
-            assert_eq!(meaning_difference(&meta, &read), None);
-            continue;
         }
-        assert!(
-            translator
-                .translate(observed, "javascript", target, Mode::default())
-                .unwrap_err()
-                .to_string()
-                .contains("array-growth")
-        );
+        assert!(!written.contains("ut_used_vals"));
+        let meta = translator.to_meta(observed, "javascript").unwrap();
+        let read = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None);
     }
 }

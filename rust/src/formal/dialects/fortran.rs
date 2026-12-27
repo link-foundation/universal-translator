@@ -44,6 +44,7 @@ struct Result_ {
 struct TextScope {
     integer: HashSet<String>,
     arrays: HashSet<String>,
+    integer_arrays: HashSet<String>,
     byte_text: HashSet<String>,
     default_integers: HashSet<String>,
     intrinsics: HashSet<String>,
@@ -135,6 +136,45 @@ impl ParserDialect for Fortran {
 
     /// mod(a, b) is the remainder, and logical constants are dotted words.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if ["[", "integer", "(", "8", ")", "::"]
+            .iter()
+            .enumerate()
+            .all(|(i, token)| {
+                if i == 3 {
+                    p.peek(i).kind == TokenType::Number && p.value(i) == "8"
+                } else {
+                    p.is_at(token, i)
+                }
+            })
+        {
+            p.position += 6;
+            let elements = p.element_list("]")?;
+            if elements.is_empty() {
+                return Ok(Node::new("ArrayLiteral").with("elements", elements));
+            }
+            let scope = &p.state::<Result_>().text_scope;
+            let declared = |v: &Node, names: &HashSet<String>| {
+                v.is("Name")
+                    && v.str("name")
+                        .is_some_and(|id| names.contains(&id.to_ascii_lowercase()))
+            };
+            if let [array, value] = elements.as_slice()
+                && declared(array, &scope.integer_arrays)
+                && (declared(value, &scope.integer)
+                    || (value.is("Number")
+                        && value.str("type") != Some("real")
+                        && value.number("value").is_some_and(|n| n.fract() == 0.0)))
+            {
+                return Ok(Node::new("Call")
+                    .with("callee", "$integerAppend")
+                    .with("arguments", elements)
+                    .with("type", "array"));
+            }
+            return Err(GrammarError::syntax(
+                "Expected an integer array and scalar",
+                p.current().line,
+            ));
+        }
         if let Some(measure) = read_text_intrinsic(p) {
             return Ok(measure);
         }
@@ -935,6 +975,20 @@ impl EmitterDialect for Fortran {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("ArrayLiteral")
+            && expression.str("type") == Some("array")
+            && expression.nodes("elements").is_empty()
+        {
+            return Ok("[integer(8) ::]".into());
+        }
+        if expression.is("Call") && expression.str("callee") == Some("$integerAppend") {
+            let items = expression
+                .nodes("arguments")
+                .into_iter()
+                .map(|item| e.expression(item))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(format!("[integer(8) :: {}]", items.join(", ")));
+        }
         if expression.is("ArrayLiteral")
             && expression.str("type") == Some("array<text>")
             && e.state::<Result_>().box_text_arrays

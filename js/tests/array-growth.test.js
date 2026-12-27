@@ -974,18 +974,35 @@ for (const target of ['objc', 'fortran', 'matlab', 'gml']) {
     }
     const observed =
       'const vals=[2]; vals.push(3); console.log(vals.length); vals.push(4);';
+    const written = translator.translate(observed, 'javascript', target);
     if (target === 'objc') {
-      const written = translator.translate(observed, 'javascript', target);
       expect(written).toContain('ut_heap_length(vals)');
-      expect(
-        meaningDifference(
-          translator.toMeta(observed, 'javascript'),
-          translator.toMeta(written, target)
-        )
-      ).toBeUndefined();
-      return;
     }
-    expect(() => translator.translate(observed, 'javascript', target)).toThrow(
+    expect(written.includes('ut_used_vals')).toBe(false);
+    expect(
+      meaningDifference(
+        translator.toMeta(observed, 'javascript'),
+        translator.toMeta(written, target)
+      )
+    ).toBeUndefined();
+  });
+}
+
+for (const target of ['fortran', 'gml', 'lean', 'matlab']) {
+  it(`round trips conditional local appends in ${target} and refuses aliases`, () => {
+    for (const source of [
+      'const a = [7]; let i = 2; while (i < 6) { if (i > 3) a.push(i); i+=1; } console.log(a.length);',
+      'let a=[]; if (true) a.push(2); console.log(a.length);',
+    ]) {
+      const expected = translator.toMeta(source, 'javascript');
+      const output = translator.fromMeta(expected, target);
+      expect(
+        meaningDifference(expected, translator.toMeta(output, target))
+      ).toBeUndefined();
+    }
+    const alias =
+      'let a=[]; const other = a; if (true) a.push(2); console.log(a.length);';
+    expect(() => translator.translate(alias, 'javascript', target)).toThrow(
       'array-growth'
     );
   });
