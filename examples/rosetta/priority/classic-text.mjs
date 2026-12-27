@@ -5,6 +5,7 @@ import { render } from '../../../experiments/issue-57-session/controlled-phrases
 import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 
 const operations = {
+  RandomBelow: ['random-below', 'randomBelow', 'bounded random'],
   ReadFileBytes: ['read-file-bytes', 'readBytes', 'I/O'],
   WriteFileBytes: ['write-file-bytes', 'writeBytes', 'I/O'],
   ReadLine: ['read-line', 'readLine', 'I/O'],
