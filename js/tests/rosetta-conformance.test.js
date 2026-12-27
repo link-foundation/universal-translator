@@ -489,7 +489,7 @@ chmod +x "$2"
 });
 
 describe('Rosetta Code Scala argument handling', () => {
-  it('passes Scala 3 arguments literally to the compiled entry point', () => {
+  it('runs the compiled Scala entry point with and without fixture arguments', () => {
     const home = mkdtempSync(join(tmpdir(), 'rosetta-scala-'));
     const bin = join(home, 'bin');
     const path = process.env.PATH;
@@ -507,9 +507,13 @@ shift 2
 [ "$1" = -cp ] && [ "$3" = Main ] || exit 1
 [ -f "\${2%%:*}/Main.class" ] || exit 1
 shift 3
+[ "$#" -gt 0 ] || { echo compiled; exit 0; }
 printf '%s\\n' "$@"`
       );
       process.env.PATH = `${bin}${delimiter}${path}`;
+      expect(observeProgram('', 'scala', { stdout: 'compiled\n' }).stdout).toBe(
+        'compiled\n'
+      );
       const args = ['one two', '', '🦊', '--', '-flag', "a'b"];
       expect(observeProgram('', 'scala', { args }).stdout).toBe(
         `${args.join('\n')}\n`

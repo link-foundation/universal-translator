@@ -97,14 +97,13 @@ function scalaClassPath(directory, run) {
 
 export function runScala(compiler, file, library, execution, { run, execute }) {
   const legacy = compiler === 'scalac-2.9';
-  const tool = legacy ? 'scala-2.9' : 'scala';
-  if (!legacy && !library.length && !execution) {
-    return run(tool, [file]);
-  }
+  // Plain stdout fixtures also have a Main entry point. Use the installed
+  // compiler and JVM so the Scala script launcher cannot start a build server.
   const directory = dirname(file);
   run(compiler, ['-d', directory, file, ...library]);
   const launch = legacy
-    ? (target) => execute(tool, ['-classpath', directory, ...target], execution)
+    ? (target) =>
+        execute('scala-2.9', ['-classpath', directory, ...target], execution)
     : (target) =>
         execute(
           'java',

@@ -499,9 +499,8 @@ export const runners = {
     run: (file, _library, execution) =>
       runDartSource(file, execution, { execute, executeWithRandomFixture }),
   },
-  // Both the Scala 2 runner and Scala 3's command line run a single file.
   scala: {
-    tool: 'scala',
+    tool: 'scalac',
     run: (file, library, execution) =>
       runScala('scalac', file, library, execution, { run, execute }),
   },
