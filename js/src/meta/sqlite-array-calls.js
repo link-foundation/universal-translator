@@ -2,6 +2,7 @@
 // SQLite retains the array reads, loops, conditional returns and arithmetic.
 // Real inputs lie on the quarter grid. The product of two such elements
 // therefore fits the sixteenth grid used by the existing fixed-point writer.
+import { executable } from './sql-recurrence.js';
 import { block, name, node, number, text } from './tree.js';
 function check(ok) {
   if (!ok) {
@@ -223,13 +224,36 @@ class Compiler {
     }
   }
 }
+// A standalone real accumulator belongs to the ordered reduction writer.
+// Inlining it would discard call boundaries and bypass that writer's checks
+// on the update expression, exact input grid and aggregate vector size.
+function orderedReduction(functions) {
+  if (functions.length !== 1) {
+    return false;
+  }
+  const [fn] = functions;
+  const body = executable(fn.body?.statements) ?? [];
+  const [init, loop, result] = body;
+  return (
+    fn.returnType === 'real' &&
+    fn.parameters.length === 1 &&
+    fn.parameters[0].type === 'array<real>' &&
+    body.length === 3 &&
+    init.kind === 'Declaration' &&
+    loop.kind === 'ForEach' &&
+    result.kind === 'Return' &&
+    result.value?.kind === 'Name' &&
+    result.value.name === init.name
+  );
+}
 function eligible(program) {
   if (
     !program.main?.statements ||
     program.main.parameters?.length ||
     program.mainParameters?.length ||
     program.definitions?.length ||
-    program.imports?.length
+    program.imports?.length ||
+    orderedReduction(program.functions)
   ) {
     return;
   }

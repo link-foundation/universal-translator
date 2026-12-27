@@ -5,6 +5,7 @@ use super::{
     Node, binary, block, name, number,
     sqlite_fixed::scaled,
     sqlite_helper::{declare, set},
+    sqlite_recurrence::executable_statements,
     text,
     tree::MAX_SAFE_INTEGER,
 };
@@ -295,12 +296,37 @@ impl Compiler<'_> {
         Some(None)
     }
 }
+// Preserve the ordered reduction writer's call boundaries and its checks
+// on the update expression, exact input grid and aggregate vector size.
+fn ordered_reduction(program: &Node) -> bool {
+    let functions = program.nodes("functions");
+    let [function] = functions.as_slice() else {
+        return false;
+    };
+    let Some(body) = function.node("body") else {
+        return false;
+    };
+    let parameters = function.nodes("parameters");
+    let statements = executable_statements(body);
+    let ([param], [init, loop_, result]) = (parameters.as_slice(), statements.as_slice()) else {
+        return false;
+    };
+    param.str("type") == Some("array<real>")
+        && function.str("returnType") == Some("real")
+        && init.is("Declaration")
+        && loop_.is("ForEach")
+        && result.is("Return")
+        && result
+            .node("value")
+            .is_some_and(|value| value.is("Name") && value.str("name") == init.str("name"))
+}
 pub(super) fn specialize(program: &Node) -> Option<Node> {
     let main = program.node("main")?;
     if !main.nodes("parameters").is_empty()
         || !program.nodes("mainParameters").is_empty()
         || !program.nodes("definitions").is_empty()
         || !program.texts("imports").is_empty()
+        || ordered_reduction(program)
     {
         return None;
     }
