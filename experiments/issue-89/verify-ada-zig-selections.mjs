@@ -45,12 +45,13 @@ function zig(eager) {
     }
 };
 const Query = @import("selection.zig").Selection(Row, i64);
-pub fn main() void {
+export fn main() c_int {
     var rows = [_]Row{ .{ .age = 19 }, .{ .age = null } };
     ${eager ? 'var output: [2]?i64 = undefined;' : ''}
     const result = Query.project(&rows${eager ? ', &output' : ''});
     rows[0].age = 41;
-    if (${eager ? 'result.len != 2 or result[0] != 19 or result[1] != null' : 'result.rows.len != 2 or result.valueAt(0) != 41 or result.valueAt(1) != null'}) @panic("unexpected projection");
+    if (${eager ? 'result.len != 2 or result[0] != 19 or result[1] != null' : 'result.rows.len != 2 or result.valueAt(0) != 41 or result.valueAt(1) != null'}) return 1;
+    return 0;
 }
 `;
 }
@@ -79,13 +80,20 @@ for (const id of ['ada', 'zig']) {
         writeFileSync(join(cwd, 'selection.zig'), code);
         writeFileSync(join(cwd, 'main.zig'), zig(eager));
         run(process.env.ZIG ?? 'zig', [
-          'build-exe',
+          'build-obj',
           'main.zig',
           '-j1',
-          '-fno-llvm',
+          '-O',
+          'ReleaseSmall',
+          '-fstrip',
+          '-fsingle-threaded',
+          '-fno-compiler-rt',
+          '-fPIC',
+          '-fllvm',
           '--global-cache-dir',
           join(tmpdir(), 'ut-zig-selection-cache'),
         ]);
+        run('cc', ['main.o', '-o', 'main']);
       }
       run(join(cwd, 'main'), []);
       console.log(`${from} to ${id} passed`);
