@@ -328,187 +328,193 @@ modules:
     files
       javascript
         js/src/translation/emission-map.js
-          sha256 8ab194cc63af6ded0922ba41b7fe773f8912e81867aef3ecb6812a2973bee62e
+          sha256 ebc9d808e753c9f6fe0a35f1461f70c18b6206aae33b762587265def1a76c141
           reexports
       rust
         rust/src/emission_map.rs
-          sha256 6f8f87bc7e0a5286eb1170ca8700c1e2b745edc4a008cba21e59ca9c2d51f1a9
+          sha256 bb74143976cdede0ca27b3b140a74beeffa63df4666c4aaaab3ea033cf3e49ef
           reexports
     api
       active
         implementations
           rust
-            rust/src/emission_map.rs function active 91
+            rust/src/emission_map.rs function active 92
       activeinstruction
         implementations
           rust
-            rust/src/emission_map.rs function active_instruction 249
+            rust/src/emission_map.rs function active_instruction 250
       activeorigins
         implementations
           rust
-            rust/src/emission_map.rs function active_origins 108
+            rust/src/emission_map.rs function active_origins 109
       appendorigin
         implementations
           rust
-            rust/src/emission_map.rs function append_origin 369
+            rust/src/emission_map.rs function append_origin 370
       capture
         implementations
           rust
-            rust/src/emission_map.rs function capture 41
+            rust/src/emission_map.rs function capture 42
       captureemission
         implementations
           javascript
-            js/src/translation/emission-map.js function captureEmission 12
+            js/src/translation/emission-map.js function captureEmission 14
       capturesemission
         implementations
           javascript
-            js/src/translation/emission-map.js function capturesEmission 8
+            js/src/translation/emission-map.js function capturesEmission 10
       clonedsourcelines
         implementations
           rust
-            rust/src/emission_map.rs function cloned_source_lines 191
+            rust/src/emission_map.rs function cloned_source_lines 192
       clonesourceline
         implementations
           rust
-            rust/src/emission_map.rs function clone_source_line 145
+            rust/src/emission_map.rs function clone_source_line 146
       commenttexts
         implementations
           rust
-            rust/src/emission_map.rs function comment_texts 169
+            rust/src/emission_map.rs function comment_texts 170
       current
         implementations
           rust
-            rust/src/emission_map.rs function current 99
+            rust/src/emission_map.rs function current 100
       deref
         implementations
           rust
-            rust/src/emission_map.rs trait-method deref 290
+            rust/src/emission_map.rs trait-method deref 291
       derefmut
         implementations
           rust
-            rust/src/emission_map.rs trait-method deref_mut 296
+            rust/src/emission_map.rs trait-method deref_mut 297
       drop
         implementations
           rust
-            rust/src/emission_map.rs trait-method drop 32
-            rust/src/emission_map.rs trait-method drop 80
+            rust/src/emission_map.rs trait-method drop 33
+            rust/src/emission_map.rs trait-method drop 81
       emittedmap
         implementations
           javascript
-            js/src/translation/emission-map.js function emittedMap 121
+            js/src/translation/emission-map.js function emittedMap 123
           rust
-            rust/src/emission_map.rs function emitted_map 404
+            rust/src/emission_map.rs function emitted_map 405
       extend
         implementations
           rust
-            rust/src/emission_map.rs function extend 357
+            rust/src/emission_map.rs function extend 358
       flatmaptext
         implementations
           rust
-            rust/src/emission_map.rs function flat_map_text 316
+            rust/src/emission_map.rs function flat_map_text 317
       foreachcomment
         implementations
           rust
-            rust/src/emission_map.rs function for_each_comment 183
+            rust/src/emission_map.rs function for_each_comment 184
       from
         implementations
           rust
-            rust/src/emission_map.rs trait-method from 256
-            rust/src/emission_map.rs trait-method from 273
+            rust/src/emission_map.rs trait-method from 257
+            rust/src/emission_map.rs trait-method from 274
       fromiter
         implementations
           rust
-            rust/src/emission_map.rs trait-method from_iter 281
+            rust/src/emission_map.rs trait-method from_iter 282
       includesourceline
         implementations
           rust
-            rust/src/emission_map.rs function include_source_line 195
+            rust/src/emission_map.rs function include_source_line 196
       insert
         implementations
           rust
-            rust/src/emission_map.rs function insert 340
+            rust/src/emission_map.rs function insert 341
       instructionorigins
         implementations
           rust
-            rust/src/emission_map.rs function instruction_origins 211
+            rust/src/emission_map.rs function instruction_origins 212
       intoiter
         implementations
           rust
-            rust/src/emission_map.rs trait-method into_iter 304
+            rust/src/emission_map.rs trait-method into_iter 305
       lineorigins
         implementations
           rust
-            rust/src/emission_map.rs function line_origins 132
+            rust/src/emission_map.rs function line_origins 133
       mappedcomments
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedComments 58
+            js/src/translation/emission-map.js function mappedComments 60
       mappedemitter
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedEmitter 22
+            js/src/translation/emission-map.js function mappedEmitter 24
       mappedline
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedLine 53
+            js/src/translation/emission-map.js function mappedLine 55
       mappedtext
         implementations
           javascript
-            js/src/translation/emission-map.js function mappedText 72
+            js/src/translation/emission-map.js function mappedText 74
       mapsourceline
         implementations
           rust
-            rust/src/emission_map.rs function map_source_line 149
+            rust/src/emission_map.rs function map_source_line 150
       maptext
         implementations
           rust
-            rust/src/emission_map.rs function map_text 327
+            rust/src/emission_map.rs function map_text 328
       merge
         implementations
           rust
-            rust/src/emission_map.rs function merge 453
+            rust/src/emission_map.rs function merge 494
       mergelinemaps
         implementations
           javascript
-            js/src/translation/emission-map.js function mergeLineMaps 153
+            js/src/translation/emission-map.js function mergeLineMaps 193
       pop
         implementations
           rust
-            rust/src/emission_map.rs function pop 352
+            rust/src/emission_map.rs function pop 353
       push
         implementations
           rust
-            rust/src/emission_map.rs function push 331
+            rust/src/emission_map.rs function push 332
       recordmapping
         implementations
           javascript
-            js/src/translation/emission-map.js function recordMapping 104
+            js/src/translation/emission-map.js function recordMapping 106
           rust
-            rust/src/emission_map.rs function record_mapping 61
+            rust/src/emission_map.rs function record_mapping 62
       registerinstructions
         implementations
           rust
-            rust/src/emission_map.rs function register_instructions 228
+            rust/src/emission_map.rs function register_instructions 229
       registersourcelines
         implementations
           rust
-            rust/src/emission_map.rs function register_source_lines 115
+            rust/src/emission_map.rs function register_source_lines 116
       render
         implementations
           rust
-            rust/src/emission_map.rs function render 375
+            rust/src/emission_map.rs function render 376
       renderending
         implementations
           rust
-            rust/src/emission_map.rs function render_ending 379
+            rust/src/emission_map.rs function render_ending 380
       renderlines
         implementations
           javascript
-            js/src/translation/emission-map.js function renderLines 82
+            js/src/translation/emission-map.js function renderLines 84
+      runtimerows
+        implementations
+          javascript
+            js/src/translation/emission-map.js function runtimeRows 157
+          rust
+            rust/src/emission_map.rs function runtime_rows 456
       sourcerecords
         implementations
           rust
-            rust/src/emission_map.rs function source_records 53
+            rust/src/emission_map.rs function source_records 54
   'module:js/src/translation/equivalence.js'
     kind module
     files
@@ -784,21 +790,21 @@ modules:
     files
       javascript
         js/src/translation/region-map.js
-          sha256 5b007e1abd08d5b49255f72de9b2c87333d8165ef647aadd91a9d57aa7f05e55
+          sha256 1c18023dc4c3b7051d463b944d400cc2f438e3bf68e51cc63569407deb6c7961
           reexports
       rust
         rust/src/region_map.rs
-          sha256 b68204737e83763df3000a7106d8bb841ed4e5b9b39d2e196f55f7f163250563
+          sha256 94e26b5e94c696251da5cea59c81b642d050fa463a7fc61add496a8b593fbdb3
           reexports
     api
       createregionmapper
         implementations
           javascript
-            js/src/translation/region-map.js function createRegionMapper 224
+            js/src/translation/region-map.js function createRegionMapper 335
       regionmap
         implementations
           rust
-            rust/src/region_map.rs function region_map 260
+            rust/src/region_map.rs function region_map 355
   'module:js/src/translation/source-document.js'
     kind module
     files

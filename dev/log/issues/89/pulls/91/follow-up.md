@@ -557,3 +557,19 @@ count of 725 populated contracts, 483 partial and 585 absent. The
 checks split and merged rows and excludes spurious helper ownership.
 The [query tests](questions.md) distinguish deferred LINQ continuations
 from a materialized intermediate result.
+
+## Repeated operands and conditional output
+
+Seven additional [SQLite inputs](typed-recipes.md) passed both executions.
+Six completed their task's set of source inputs. Page 8804 still lacks
+other languages. The pinned inventory now has 731 populated contracts,
+477 partial and 585 absent, leaving 1,062 incomplete. No output check
+uses these counts as evidence for untested translation directions.
+
+The [region audit](regions.md) passed 419 cases, including repeated
+arguments in a reordered expression. The [query tests](questions.md)
+now check a qualified wildcard. All 84 JavaScript Agda tests passed
+with multiline comments on files, declarations and actions. Each
+logical comment has one layout range and a concrete token per line.
+LF and CRLF round-trip. A lone carriage return becomes LF. The paired
+Rust tests await hosted execution.

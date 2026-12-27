@@ -67,3 +67,13 @@ skipped a row whose SQL predicate was unknown and returned
 These checks do not extend nested deferred execution to JavaScript,
 TypeScript or SQL. The paired Rust cases are in
 [continuations.rs](../../../../../../rust/tests/queries/continuations.rs).
+
+## Qualified whole rows
+
+For a single relation, `SELECT p.*` projects the row bound to the visible
+alias `p`. Both readers reject a hidden relation name. A quoted `p."*"`
+still selects the column named `*`. The regression composes a nullable
+SQL predicate with a LINQ continuation that reuses the range name. Native
+SQLite returned `[(21, 'Lin')]` for the original and emitted queries.
+The focused Bun suite passed 51 tests. Mixed wildcard lists and joins
+remain outside this check.

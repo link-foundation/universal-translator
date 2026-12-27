@@ -284,3 +284,18 @@ previously blocked the result even when one branch returned a literal.
 on 101 programs in native SQLite and translated JavaScript, including
 pages 5331, 6636, 7385, 9746, 9835, 10666, 10805 and 10834. It also checked
 that the remaining 466 controlled programs still fail explicitly.
+
+### Nested returns and boolean observations
+
+The survey previously rejected calls on pages 117, 3160, 9861, 11585 and
+20575. Page 8892 exceeded the transition limit and 8804 stopped at a
+conditional return. The lowering now preserves which nested branches
+returned a scalar or a flag. It can also reuse a predicate when a
+sequence of branches prints its value as zero or one.
+
+Run `UT_SQL_TRACE=1 bun --smol experiments/issue-89/sql-survey.mjs` to
+separate rendering failures from translation and execution failures.
+The seven programs matched their pinned results, bringing the SQLite
+suite to 114 runs across 108 programs. The other 459 controlled inputs
+still fail explicitly. All five independent SQLite batches passed in
+`js/tests/rosetta-priority-inputs.test.js`.

@@ -32,28 +32,28 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 267cf26a4edb9f49f17214f0d226dc7d74a2d97c3200021badce3bd8ecbfa8bd
+          sha256 640c5ed56c074f945caf257499b797191530526cfb141335e8707b5ccc6196dd
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 6a67a973d4427740bcd068c1ae6be27c2bdf60fd7c8c0d6fdae0bbf60c4ee155
+          sha256 b227d0379fc3ff09ae49808c2dfdacce60f9871f4f57dbfb46ffc4db513ee673
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 507
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 541
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 455
+            js/src/meta/agda-equations.js function agdaPlan 489
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 415
+            js/src/meta/agda-equations.js function application 448
       booleancomparison
         implementations
           javascript
@@ -101,7 +101,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 445
+            rust/src/meta/agda_equations.rs function plan 473
       predicates
         implementations
           javascript
@@ -117,41 +117,41 @@ modules:
       runtimefeatures
         implementations
           javascript
-            js/src/meta/agda-equations.js function runtimeFeatures 304
+            js/src/meta/agda-equations.js function runtimeFeatures 321
           rust
-            rust/src/meta/agda_equations.rs function runtime_features 387
+            rust/src/meta/agda_equations.rs function runtime_features 415
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 534
+            rust/src/meta/agda_equations.rs function supports 568
   'module:js/src/meta/agda-reader.js'
     kind module
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 baf18b1c912039acfb04986b465943415a0bd40806a5c16ca6cccaa58ec7b250
+          sha256 96a3106c4cfdb7c718ea20711e8015d6dff02ad6bd3502cc4071adf9b898928a
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 417c3300df198900e44e63d25f452554e905693e0e7244134243fee04d1c8eea
+          sha256 1b0a6aa67126aa10b661ef901416ac8540e2c4837da6370b0222efed874b700b
           reexports
     api
       needsnumeric
         implementations
           rust
-            rust/src/meta/agda_reader.rs function needs_numeric 353
+            rust/src/meta/agda_reader.rs function needs_numeric 377
       read
         implementations
           rust
-            rust/src/meta/agda_reader.rs function read 449
+            rust/src/meta/agda_reader.rs function read 494
       readagda
         implementations
           javascript
-            js/src/meta/agda-reader.js function readAgda 434
+            js/src/meta/agda-reader.js function readAgda 448
       withinlimits
         implementations
           rust
-            rust/src/meta/agda_reader.rs function within_limits 390
+            rust/src/meta/agda_reader.rs function within_limits 434
   'module:js/src/meta/agda-selection.js'
     kind module
     files

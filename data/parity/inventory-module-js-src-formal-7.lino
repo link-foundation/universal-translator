@@ -522,21 +522,21 @@ modules:
     files
       javascript
         js/src/formal/sqlite-flow.js
-          sha256 1193e7fb6b9f02e2f558b9b0ef394005b6bede7350b0cf3a8fa5f250e7f0518a
+          sha256 0993c9b06b6002906bcaab32996e93e1dfa897cb481dd95ad96e09aeda874cce
           reexports
       rust
         rust/src/formal/sqlite_flow.rs
-          sha256 54007a0b9103aeee12981de3fb72a58e156a95e2bfe46a55bde49b3deb790939
+          sha256 f5f4dd0a88f0399929dd5f75a6695ee5d239b8c44ca71f78eb36c79fb1b18759
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_flow.rs function read 165
+            rust/src/formal/sqlite_flow.rs function read 172
       readintegerflow
         implementations
           javascript
-            js/src/formal/sqlite-flow.js function readIntegerFlow 142
+            js/src/formal/sqlite-flow.js function readIntegerFlow 146
       write
         implementations
           rust
