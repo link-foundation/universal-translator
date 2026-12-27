@@ -4,6 +4,9 @@ set -euo pipefail
 : "${UT_RUST:?Expected the tested Rust executable}"
 export LLI=${LLI:-lli-18}
 packages=()
+if ! command -v nasm >/dev/null; then
+  packages+=(nasm)
+fi
 if ! command -v "$LLI" >/dev/null; then
   packages+=(llvm-18)
 fi

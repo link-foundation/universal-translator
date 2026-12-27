@@ -109,3 +109,18 @@ describe('Rust warning gates', () => {
     }
   );
 });
+
+it('includes every native priority profile and its assembler in the paired checks', () => {
+  const script = readFileSync('scripts/check-priority-inputs.sh', 'utf8');
+  const native = step('Check native priority inputs with both engines');
+  expect(native).toContain('UT_RUST: target/debug/universal-translator');
+  expect(native).toContain('bash scripts/check-priority-inputs.sh');
+  expect(script).toContain('for (const id of Object.keys(profiles))');
+  for (const tools of [
+    'nasm',
+    'llvm-18',
+    'gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user',
+  ]) {
+    expect(script).toContain(`packages+=(${tools})`);
+  }
+});
