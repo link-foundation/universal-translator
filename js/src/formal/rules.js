@@ -282,12 +282,53 @@ function isScriptFunction(entry, from, id, program) {
   );
 }
 
+// Nested JS function declarations are bound on block entry. Before they
+// become lexical closures, place the group before its first forward use.
+// Keep earlier initializers in scope and never move an arrow initializer.
+function hoistLocalFunctions(current) {
+  if (current.kind !== 'Block') {
+    return current;
+  }
+  const local = (item) => item.kind === 'Function' && !item.arrow;
+  const names = new Set(
+    current.statements.filter(local).map((item) => item.name)
+  );
+  const last = current.statements.findLastIndex(local);
+  for (const [index, statement] of current.statements.entries()) {
+    if (index >= last) {
+      break;
+    }
+    if (local(statement)) {
+      continue;
+    }
+    let used = false;
+    walk(statement, (item) => {
+      used ||= names.has(item.kind === 'Name' ? item.name : item.callee);
+    });
+    if (used) {
+      const tail = current.statements.slice(index);
+      return {
+        ...current,
+        statements: [
+          ...current.statements.slice(0, index),
+          ...tail.filter(local),
+          ...tail.filter((item) => !local(item)),
+        ],
+      };
+    }
+  }
+  return current;
+}
+
 // Collect functions, the entry point and file comments into a Program. The
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
   const id = from ? splitVersion(from).id : source.language;
   if (['c', 'cpp', 'scala', 'kotlin', 'groovy', 'dart', 'zig'].includes(id)) {
     source = raiseArgumentCalls(source, id);
+  }
+  if (id === 'javascript' || id === 'typescript') {
+    source = rewrite(source, hoistLocalFunctions);
   }
   const items = id === 'cpp' ? markCppFileItems(source.items) : source.items;
   const program = readCallbacks(

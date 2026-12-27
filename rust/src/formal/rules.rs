@@ -393,12 +393,51 @@ pub fn find_entry_point(source: Node) -> Node {
     entry_point(source, None)
 }
 
+// A local function declaration is bound on JS block entry. Move the
+// remaining group before its first forward use, retaining the order of
+// earlier initializers and leaving arrow initializers in place.
+fn hoist_local_functions(mut current: Node) -> Node {
+    fn local(item: &Node) -> bool {
+        item.is("Function") && item.str("arrow").is_none()
+    }
+    if !current.is("Block") {
+        return current;
+    }
+    let statements = current.nodes("statements");
+    let Some(last) = statements.iter().rposition(|item| local(item)) else {
+        return current;
+    };
+    let names: HashSet<_> = statements
+        .iter()
+        .filter(|item| local(item))
+        .filter_map(|item| item.str("name"))
+        .collect();
+    for (index, statement) in statements[..last].iter().enumerate() {
+        if local(statement) {
+            continue;
+        }
+        let mut used = false;
+        walk(statement, |item| {
+            let name = item.str(if item.is("Name") { "name" } else { "callee" });
+            used |= name.is_some_and(|name| names.contains(name));
+        });
+        if used {
+            let mut reordered = current.node_list("statements");
+            reordered[index..].sort_by_key(|item| !local(item));
+            current.set("statements", reordered);
+            break;
+        }
+    }
+    current
+}
+
 fn entry_point(source: Node, language: Option<&str>) -> Node {
     let language = language
         .or_else(|| source.str("language"))
         .map(str::to_owned);
     let language = language.as_deref();
     let source = match language {
+        Some("javascript" | "typescript") => rewrite(source, hoist_local_functions),
         Some(id @ ("c" | "cpp" | "kotlin" | "scala" | "groovy" | "dart" | "zig")) => {
             super::io::raise_argument_calls(source, id)
         }

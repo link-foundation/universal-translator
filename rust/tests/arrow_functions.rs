@@ -1176,3 +1176,38 @@ fn checks_callable_equivalents_in_matlab_r_lean_and_rocq() {
         }
     }
 }
+
+// Mirrors js/tests/local-function-hoisting.test.js.
+#[test]
+fn binds_nested_declarations_before_forward_calls() {
+    let source = "function sum(n) {
+        const k = 3;
+        return term(n) + term(n + 1);
+        function term(x) { return k * x; }
+    }";
+    let t = Translator::new();
+    for from in ["javascript", "typescript"] {
+        let output = translate(source, from, "javascript");
+        let declaration = output.find("const term").unwrap();
+        assert!(output.find("const k").unwrap() < declaration);
+        assert!(declaration < output.find("return term(n)").unwrap());
+        assert_eq!(
+            meaning_difference(
+                &t.to_meta(source, from).unwrap(),
+                &t.to_meta(&output, "javascript").unwrap()
+            ),
+            None,
+            "{output}"
+        );
+    }
+}
+
+#[test]
+fn initializes_dependencies_but_preserves_arrow_initialization_order() {
+    let indirect = "function f(n){function first(x){return second(x);} return first(n);function second(x){return x*2;}}";
+    let output = translate(indirect, "javascript", "javascript");
+    assert!(output.find("const second").unwrap() < output.find("return first(n)").unwrap());
+    let lexical = "function f(n){return twice(n); const twice = x => x*2;}";
+    let output = translate(lexical, "javascript", "javascript");
+    assert!(output.find("return twice(n)").unwrap() < output.find("const twice").unwrap());
+}
