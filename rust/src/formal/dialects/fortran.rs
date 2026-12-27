@@ -1,7 +1,9 @@
 //! Fortran (free form, Fortran 2018): a main program whose variables are
 //! declared before its statements, and procedures after `contains`.
 
+mod arguments;
 mod declarations;
+mod guards;
 use declarations::{CONTROL_CHARACTERS, specification, type_word};
 
 use std::collections::{HashMap, HashSet};
@@ -102,6 +104,13 @@ impl ParserDialect for Fortran {
     /// Statements: if, do while, counted do, print, write, call and
     /// assignments.
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("block") && p.kind(1) == TokenType::Newline {
+            return if p.is_at("logical", 2) {
+                guards::read(p)
+            } else {
+                arguments::read(p)
+            };
+        }
         if p.accept("if") {
             return fortran_if(p, false);
         }
@@ -1013,6 +1022,9 @@ impl EmitterDialect for Fortran {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if guards::emit(e, statement)? || arguments::emit(e, statement)? {
+            return Ok(());
+        }
         if statement.is("Evaluate") {
             let call = e.expression(field(statement, "expression")?)?;
             e.line(&format!("call {call}"));

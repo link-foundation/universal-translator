@@ -899,3 +899,32 @@ it('evaluates integer-returning Fortran calls before opening the output record',
     meaningDifference(meta, translator.toMeta(written, 'fortran'))
   ).toBeUndefined();
 });
+
+it('uses writable integer arrays and checks bounds before accessing subscripts in Fortran', () => {
+  const source = `function increment(items) {
+  let i = 0;
+  while (i < items.length && (i === 0 || items[i] > 0)) {
+    items[i] = items[i] + 1;
+    i = i + 1;
+  }
+  if (i === items.length || items[i] < 0) { return i; }
+  return 0;
+}
+console.log(increment([]));
+console.log(increment([-3, 2]));`;
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'fortran');
+  expect(written).toContain('integer(8) :: ut_actual1(0)');
+  expect(written).toContain('ut_actual1 = [-3_8, 2_8]');
+  expect(written).toContain('if (.not. ut_guard) exit');
+  expect(written).toContain('if (ut_guard .eqv. .false.) then');
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+  expect(() =>
+    translator.toMeta(
+      written.replace('ut_actual1(2)', 'ut_actual1(3)'),
+      'fortran'
+    )
+  ).toThrow();
+});

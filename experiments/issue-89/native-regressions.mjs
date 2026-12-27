@@ -103,6 +103,21 @@ console.log(values[5]);`;
   }
 }
 
+function fortranGuardedArrays() {
+  const source = `function increment(items) {
+  let i = 0;
+  while (i < items.length && (i === 0 || items[i] > 0)) {
+    items[i] = items[i] + 1;
+    i = i + 1;
+  }
+  if (i === items.length || items[i] < 0) { return i; }
+  return 0;
+}
+console.log(increment([]));
+console.log(increment([-3, 2]));`;
+  assert.equal(compiled(source, 'fortran'), '0\n2\n');
+}
+
 function fortranTextArrays() {
   const source = `function row() { return ["a", "é"]; }
 const xs = row();
@@ -253,6 +268,7 @@ try {
     collections,
     dArrayReturns,
     fortranArrayReturns,
+    fortranGuardedArrays,
     fortranTextArrays,
     pascalArrayWrites,
     swiftRanges,

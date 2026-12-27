@@ -15,6 +15,8 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { offset } from '../arrays.js';
+import { guardedAccess, readGuard } from './fortran/guards.js';
+import { arrayArguments, readArrayBlock } from './fortran/arguments.js';
 import { nameTextBuilder, textRuntimeLines } from '../text-building.js';
 import {
   prepareRuntimeOperations,
@@ -407,17 +409,24 @@ function readControlStatement(parser) {
   return undefined;
 }
 
-// Statements: if, do while, counted do, print, write, call and assignments.
+function readStatement(parser) {
+  if (parser.is('block') && parser.peek(1).type === 'newline') {
+    return parser.is('logical', 2) ? readGuard(parser) : readArrayBlock(parser);
+  }
+  if (parser.accept('if')) {
+    return parser.fortranIf();
+  }
+  if (parser.accept('do')) {
+    return parser.fortranDo();
+  }
+  return parser.actionStatement();
+}
+
+// Free-form statements and procedures.
 const statements = (Base) =>
   class FortranStatements extends output(Base) {
     statement() {
-      if (this.accept('if')) {
-        return this.fortranIf();
-      }
-      if (this.accept('do')) {
-        return this.fortranDo();
-      }
-      return this.actionStatement();
+      return readStatement(this);
     }
 
     actionStatement(conditional = false) {
@@ -847,6 +856,9 @@ const statementEmitter = (Base) =>
     }
 
     statement(statement) {
+      if (guardedAccess(this, statement) || arrayArguments(this, statement)) {
+        return;
+      }
       if (statement.kind === 'Evaluate') {
         return this.line(`call ${this.expression(statement.expression)}`);
       }

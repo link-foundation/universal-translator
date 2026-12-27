@@ -1045,3 +1045,41 @@ fn evaluates_fortran_integer_calls_before_starting_output() {
     let actual = t.to_meta(&written, "fortran").unwrap();
     assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
 }
+
+#[test]
+fn uses_writable_fortran_arrays_and_checks_bounds_before_subscripts() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = r#"function increment(items) {
+  let i = 0;
+  while (i < items.length && (i === 0 || items[i] > 0)) {
+    items[i] = items[i] + 1;
+    i = i + 1;
+  }
+  if (i === items.length || items[i] < 0) { return i; }
+  return 0;
+}
+console.log(increment([]));
+console.log(increment([-3, 2]));"#;
+    let written = t
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    for fragment in [
+        "integer(8) :: ut_actual1(0)",
+        "ut_actual1 = [-3_8, 2_8]",
+        "if (.not. ut_guard) exit",
+        "if (ut_guard .eqv. .false.) then",
+    ] {
+        assert!(written.contains(fragment), "{written}");
+    }
+    let expected = t.to_meta(source, "javascript").unwrap();
+    let actual = t.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+    assert!(
+        t.to_meta(
+            &written.replace("ut_actual1(2)", "ut_actual1(3)"),
+            "fortran"
+        )
+        .is_err()
+    );
+}
