@@ -112,6 +112,7 @@ class FunctionLowering {
     this.hostIo = machineTargetIds.includes(target);
     this.target = target;
     this.collectionTypes = new Map();
+    this.branchLiterals = new Map();
     this.body = body;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
@@ -680,13 +681,30 @@ class FunctionLowering {
     }
   }
 
+  // A plain zero in a comparison is the implicit truth test for a flag.
+  // Give explicit Boolean operands a typed, immutable local so flag == false
+  // stays distinct from !flag even on machines with only integer comparisons.
+  branchOperand(node, type) {
+    if (node.kind !== 'Boolean') {
+      this.valueAs(node, type);
+      return;
+    }
+    if (!this.branchLiterals.has(node.value)) {
+      this.branchLiterals.set(
+        node.value,
+        this.privateSlot('utid_bool', 'boolean')
+      );
+    }
+    this.emit('load', this.branchLiterals.get(node.value));
+  }
+
   branchComparison(node, target, jumpWhen) {
     this.checkTextComparison(node);
     const type = [node.left.type, node.right.type].includes('real')
       ? 'real'
       : 'integer';
-    this.valueAs(node.left, type);
-    this.valueAs(node.right, type);
+    this.branchOperand(node.left, type);
+    this.branchOperand(node.right, type);
     if (type === 'real') {
       this.emit('compare-real-jump', node.operator, target, jumpWhen);
     } else {
@@ -720,7 +738,7 @@ class FunctionLowering {
         this.emit('label', skip);
       }
     } else {
-      this.value(node);
+      this.branchOperand(node, node.type);
       if (node.type === 'text' && this.hostIo) {
         this.emit('text-value', '');
       } else {
@@ -743,6 +761,10 @@ class FunctionLowering {
     if (!this.returns && last !== 'return-nothing') {
       this.emit('return-nothing');
     }
+    const prologue = [];
+    for (const [value, slot] of this.branchLiterals) {
+      prologue.push(['push', value ? 1 : 0], ['store', slot]);
+    }
     return {
       name: this.name,
       parameterCount: this.parameterCount,
@@ -755,7 +777,7 @@ class FunctionLowering {
       returns: this.returns,
       maxDepth: this.maxDepth,
       comments,
-      code: this.code,
+      code: prologue.concat(this.code),
     };
   }
 }

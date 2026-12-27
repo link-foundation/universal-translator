@@ -533,6 +533,35 @@ impl BlockLifting {
     }
 }
 
+// Only inline private Boolean constants written once at entry. Numeric
+// comparisons and slots with subsequent assignments retain their operands.
+fn branch_literals(item: &Procedure, spans: &HashMap<usize, SlotSpan>) -> HashMap<usize, bool> {
+    let mut literals = HashMap::new();
+    for pair in item.code.chunks_exact(2) {
+        let [Instruction::Push(value), Instruction::Store(slot)] = pair else {
+            break;
+        };
+        if ![0.0, 1.0].contains(value)
+            || *slot < item.parameter_count
+            || item.slot_types.get(*slot).map(String::as_str) != Some("boolean")
+            || !item
+                .slot_names
+                .get(*slot)
+                .and_then(|name| name.strip_prefix("utid_bool"))
+                .is_some_and(|suffix| {
+                    !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit())
+                })
+            || !spans
+                .get(slot)
+                .is_some_and(|span| span.writes == 1 && span.count >= 2)
+        {
+            break;
+        }
+        literals.insert(*slot, *value == 1.0);
+    }
+    literals
+}
+
 struct FunctionLifting<'a> {
     item: &'a Procedure,
     functions: &'a HashMap<String, bool>,
@@ -540,6 +569,7 @@ struct FunctionLifting<'a> {
     names: Vec<String>,
     labels: HashMap<String, usize>,
     slot_spans: HashMap<usize, SlotSpan>,
+    branch_literals: HashMap<usize, bool>,
     booleans: RefCell<HashSet<String>>,
     slot_types: RefCell<Vec<String>>,
     saved_stack_count: Cell<usize>,
@@ -560,6 +590,7 @@ impl<'a> FunctionLifting<'a> {
                 _ => None,
             })
             .collect();
+        let spans = slot_spans(&item.code);
         Self {
             item,
             functions,
@@ -570,7 +601,8 @@ impl<'a> FunctionLifting<'a> {
                 .map(|slot| read_machine_symbol(slot))
                 .collect(),
             labels,
-            slot_spans: slot_spans(&item.code),
+            branch_literals: branch_literals(item, &spans),
+            slot_spans: spans,
             booleans: RefCell::new(HashSet::new()),
             slot_types: RefCell::new({
                 let mut types = item.slot_types.clone();
@@ -801,6 +833,9 @@ impl<'a> FunctionLifting<'a> {
             Instruction::ToReal => {
                 let operand = pop(stack)?;
                 stack.push(operand.with("type", "real"));
+            }
+            Instruction::Load(slot) if self.branch_literals.contains_key(slot) => {
+                stack.push(Node::new("Boolean").with("value", self.branch_literals[slot]));
             }
             Instruction::Load(slot) => {
                 let kind = &self.slot_types.borrow()[*slot];
@@ -1123,7 +1158,7 @@ impl<'a> FunctionLifting<'a> {
             .cloned()
             .collect();
         let mut body = self.block(
-            0,
+            self.branch_literals.len() * 2,
             self.item.code.len(),
             &parameters.iter().cloned().collect(),
             None,

@@ -2371,3 +2371,6 @@ fn lifts_only_checked_binary_worker_dispatchers() {
 
 #[path = "machine_dialects/power.rs"]
 mod power;
+
+#[path = "machine_dialects/booleans.rs"]
+mod booleans;

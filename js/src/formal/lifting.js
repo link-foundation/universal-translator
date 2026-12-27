@@ -412,6 +412,31 @@ class BlockLifting {
   }
 }
 
+// Only inline private Boolean constants written once at entry. Numeric
+// comparisons and slots with subsequent assignments retain their operands.
+function branchLiterals({ code, slotSpans, slotTypes, item }) {
+  const literals = new Map();
+  for (let i = 0; i + 1 < code.length; i += 2) {
+    const [op, value] = code[i];
+    const [store, slot] = code[i + 1];
+    const span = slotSpans.get(slot);
+    if (
+      op !== 'push' ||
+      ![0, 1].includes(value) ||
+      store !== 'store' ||
+      slot < item.parameterCount ||
+      slotTypes[slot] !== 'boolean' ||
+      !/^utid_bool\d+$/u.test(item.slotNames[slot]) ||
+      span?.writes !== 1 ||
+      span.count < 2
+    ) {
+      break;
+    }
+    literals.set(slot, value === 1);
+  }
+  return literals;
+}
+
 class FunctionLifting {
   constructor(item, functions, booleanFunctions = new Set()) {
     this.item = foldPowers(item);
@@ -428,6 +453,7 @@ class FunctionLifting {
     });
     this.booleans = new Set();
     this.slotTypes = [...(item.slotTypes ?? [])];
+    this.branchLiterals = branchLiterals(this);
     this.savedStackCount = 0;
   }
 
@@ -658,6 +684,10 @@ class FunctionLifting {
       }
       case 'load': {
         const [slot] = operands;
+        if (this.branchLiterals.has(slot)) {
+          stack.push({ kind: 'Boolean', value: this.branchLiterals.get(slot) });
+          return;
+        }
         const type = this.slotTypes[slot];
         stack.push({
           kind: 'Name',
@@ -961,7 +991,11 @@ class FunctionLifting {
 
   lift() {
     const parameters = this.names.slice(0, this.item.parameterCount);
-    const body = this.block(0, this.code.length, parameters);
+    const body = this.block(
+      this.branchLiterals.size * 2,
+      this.code.length,
+      parameters
+    );
     const last = body.statements.at(-1);
     if (last?.kind === 'Return' && !last.value) {
       body.statements.pop();

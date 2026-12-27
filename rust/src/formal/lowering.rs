@@ -215,6 +215,7 @@ struct FunctionLowering<'a> {
     parameter_count: usize,
     types: HashMap<String, String>,
     collection_types: HashMap<String, String>,
+    branch_literals: Vec<(bool, usize)>,
     code: Vec<Instruction>,
     origins: Vec<(usize, crate::emission_map::Origins)>,
     loop_targets: Option<(String, Option<String>)>,
@@ -252,6 +253,7 @@ impl<'a> FunctionLowering<'a> {
             parameter_count: parameters.len(),
             slots,
             collection_types: HashMap::new(),
+            branch_literals: Vec::new(),
             types: parameters
                 .iter()
                 .map(|p| {
@@ -929,6 +931,26 @@ impl<'a> FunctionLowering<'a> {
         self.branch(node, target, false)
     }
 
+    // A plain zero in a comparison is the implicit truth test for a flag.
+    // An explicit Boolean operand gets an immutable local in the reserved
+    // machine namespace so flag == false remains distinct from !flag.
+    fn branch_operand(&mut self, node: &Node, real: bool) -> Result<()> {
+        if !node.is("Boolean") {
+            return self.value_as(node, real);
+        }
+        let value = node.flag("value").unwrap_or(false);
+        let slot =
+            if let Some((_, slot)) = self.branch_literals.iter().find(|(flag, _)| *flag == value) {
+                *slot
+            } else {
+                let slot = self.private_slot("utid_bool", "boolean");
+                self.branch_literals.push((value, slot));
+                slot
+            };
+        self.emit(Instruction::Load(slot));
+        Ok(())
+    }
+
     fn branch(&mut self, node: &Node, target: &str, jump_when: bool) -> Result<()> {
         let operator = node.str("operator").unwrap_or_default();
         if node.is("Binary") && is_relation(operator) {
@@ -945,8 +967,8 @@ impl<'a> FunctionLowering<'a> {
             let real = [left, right]
                 .iter()
                 .any(|side| side.str("type") == Some("real"));
-            self.value_as(left, real)?;
-            self.value_as(right, real)?;
+            self.branch_operand(left, real)?;
+            self.branch_operand(right, real)?;
             if real {
                 self.emit(Instruction::CompareRealJump(
                     relation(operator),
@@ -977,7 +999,7 @@ impl<'a> FunctionLowering<'a> {
                 self.emit(Instruction::Label(skip));
             }
         } else {
-            self.value(node)?;
+            self.branch_operand(node, false)?;
             if self.host_io && node.str("type") == Some("text") {
                 self.emit(Instruction::TextValue(String::new()));
             } else {
@@ -999,6 +1021,18 @@ impl<'a> FunctionLowering<'a> {
         }
         if !self.returns && self.code.last() != Some(&Instruction::ReturnNothing) {
             self.emit(Instruction::ReturnNothing);
+        }
+        if !self.branch_literals.is_empty() {
+            for (index, _) in &mut self.origins {
+                *index += 2 * self.branch_literals.len();
+            }
+            let prologue = self.branch_literals.into_iter().flat_map(|(value, slot)| {
+                [
+                    Instruction::Push(if value { 1.0 } else { 0.0 }),
+                    Instruction::Store(slot),
+                ]
+            });
+            self.code.splice(..0, prologue);
         }
         let mut named: Vec<(usize, String)> = self
             .slots
