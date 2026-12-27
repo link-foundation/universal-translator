@@ -5,6 +5,7 @@ import { lowerCppGlobals } from './cpp-globals.js';
 import { lowerCppOptionals } from './cpp-optionals.js';
 import { lowerCppScoped } from './cpp-scoped.js';
 import { lowerCppSizes } from './cpp-sizes.js';
+import { lowerCppStreams } from './cpp-streams.js';
 import { lowerCppStringViews } from './cpp-string-views.js';
 import { lowerCppStrings } from './cpp-strings.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -769,5 +770,6 @@ export function lowerCppProgram(program, to) {
   const constants = lowerCppConstants(sizes, to);
   const arrays = lowerCppFixedArrays(constants, to);
   const optionals = lowerCppOptionals(arrays, to);
-  return lowerCppGlobals(lowerCppScoped(optionals, to), to);
+  const globals = lowerCppGlobals(lowerCppScoped(optionals, to), to);
+  return lowerCppStreams(globals, to);
 }

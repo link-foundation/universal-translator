@@ -1,11 +1,6 @@
 import { number, text } from '../meta/tree.js';
 import { partsToValue } from './print-rules.js';
-import {
-  inheritOrigin,
-  combineOrigins,
-  sourceOrigin,
-  withOrigin,
-} from '../translation/source-origins.js';
+import { inheritOrigin } from '../translation/source-origins.js';
 
 // The array type carries the extent at each level. Keep only explicitly
 // initialized elements, even for a very large value-initialized tail.
@@ -141,46 +136,6 @@ function output(expression, arrays, to) {
   return values;
 }
 
-// A stream reader can only recover the line boundary. Each field here
-// is a proven literal. No action or read can intervene between writes.
-function lines(statements) {
-  const result = [];
-  let fields = [];
-  let origins = [];
-  function flush(newline) {
-    if (!origins.length) {
-      return;
-    }
-    const value = partsToValue(fields);
-    value.type ??= 'text';
-    const origin = combineOrigins(origins);
-    result.push(
-      withOrigin(
-        { kind: 'Print', value: withOrigin(value, origin), newline },
-        origin
-      )
-    );
-    origins = [];
-    fields = [];
-  }
-  for (const item of statements) {
-    if (item.kind !== 'Print') {
-      flush(false);
-      result.push(item);
-    } else {
-      for (const part of item.parts) {
-        fields.push(part);
-      }
-      origins.push(sourceOrigin(item));
-      if (item.newline) {
-        flush(true);
-      }
-    }
-  }
-  flush(false);
-  return result;
-}
-
 export function lowerCppFixedArrays(program, to) {
   if (
     to === 'cpp' ||
@@ -209,13 +164,15 @@ function lowerReads(program, to) {
       }
       arrays.set(item.name, { ...type, elements });
     } else if (item.kind === 'Print') {
-      const value = output(item.value, arrays, to);
-      if (!value) {
+      const fields = output(item.value, arrays, to);
+      if (!fields) {
         return program;
       }
+      const value = partsToValue(fields);
+      value.type ??= 'text';
       statements.push(
         inheritOrigin(
-          { kind: item.kind, parts: value, newline: item.newline },
+          { ...item, value: inheritOrigin(value, item.value) },
           item
         )
       );
@@ -228,9 +185,6 @@ function lowerReads(program, to) {
   if (!arrays.size || [...arrays.values()].some((array) => !array.used)) {
     return program;
   }
-  const main = inheritOrigin(
-    { ...program.main, statements: lines(statements) },
-    program.main
-  );
+  const main = inheritOrigin({ ...program.main, statements }, program.main);
   return inheritOrigin({ ...program, main }, program);
 }

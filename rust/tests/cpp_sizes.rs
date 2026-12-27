@@ -27,7 +27,16 @@ fn keeps_native_widths_and_never_runs_an_unevaluated_state_change() {
         .unwrap();
     assert!(native.contains("s.length()"));
     assert!(native.contains("sizeof(next())"));
-    for to in ["javascript", "rust", "python", "c"] {
+    for to in [
+        "javascript",
+        "rust",
+        "python",
+        "c",
+        "gml",
+        "wat",
+        "bash",
+        "llvm",
+    ] {
         let check = check_equivalence(&translator, (SOURCE, "cpp"), (None, to), Options::default())
             .unwrap();
         assert!(check.equivalent, "{to}: {:?}", check.differences);
@@ -74,4 +83,26 @@ fn requires_exact_return_type_unambiguous_name_and_matching_arity() {
                 .contains("native-c-expression")
         );
     }
+}
+
+#[test]
+fn keeps_calls_between_stream_writes_and_respects_each_newline() {
+    let source = r#"#include <iostream>
+int read() { return 3; }
+int main() {
+    std::cout << "first";
+    std::cout << read();
+    std::cout << "last" << std::endl;
+    std::cout << "another";
+    std::cout << " line" << std::endl;
+}"#;
+    let python = Translator::new()
+        .translate(source, "cpp", "python", Mode::default())
+        .unwrap();
+    assert!(python.contains(
+        r#"print("first", end="")
+print(read(), end="")
+print("last")
+print("another line")"#
+    ));
 }

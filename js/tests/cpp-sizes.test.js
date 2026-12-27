@@ -33,7 +33,16 @@ describe('unevaluated C++ size comparisons', () => {
     const native = translator.translate(source, 'cpp', 'cpp');
     assert.ok(native.includes('s.length()'));
     assert.ok(native.includes('sizeof(next())'));
-    for (const to of ['javascript', 'rust', 'python', 'c']) {
+    for (const to of [
+      'javascript',
+      'rust',
+      'python',
+      'c',
+      'gml',
+      'wat',
+      'bash',
+      'llvm',
+    ]) {
       const check = checkEquivalence(translator, { source, from: 'cpp', to });
       assert.ok(check.equivalent, to);
       assert.ok(!check.translation.includes('string::size_type'));
@@ -74,4 +83,22 @@ describe('unevaluated C++ size comparisons', () => {
       );
     }
   });
+});
+
+it('keeps call evaluation between stream writes and respects each newline', () => {
+  const program = `#include <iostream>
+int read() { return 3; }
+int main() {
+    std::cout << "first";
+    std::cout << read();
+    std::cout << "last" << std::endl;
+    std::cout << "another";
+    std::cout << " line" << std::endl;
+}`;
+  const python = translator.translate(program, 'cpp', 'python');
+  assert.ok(
+    python.includes(
+      'print("first", end="")\nprint(read(), end="")\nprint("last")\nprint("another line")'
+    )
+  );
 });

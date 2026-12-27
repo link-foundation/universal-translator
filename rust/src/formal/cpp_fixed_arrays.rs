@@ -1,7 +1,7 @@
 //! Read-only projections of constant C++ std::array aggregates.
 use super::rules::parts_to_value;
 use crate::meta::{Node, number, text};
-use crate::source_origins::combine_origins;
+use crate::source_origins::inherit;
 use std::collections::HashMap;
 
 struct Array<'a> {
@@ -161,35 +161,11 @@ fn output(value: &Node, arrays: &mut Arrays<'_>, to: &str) -> Option<Vec<Node>> 
     Some(parts)
 }
 
-// Only side-effect-free literal fields can be combined here. Keep the
-// line boundary that stream readers and line-oriented targets observe.
-fn flush(pending: &mut Vec<Node>, statements: &mut Vec<Node>, newline: bool) {
-    if pending.is_empty() {
-        return;
-    }
-    let origins: Vec<_> = pending.iter().filter_map(|s| s.origin.clone()).collect();
-    let parts = pending
-        .drain(..)
-        .flat_map(|s| s.node_list("parts"))
-        .collect();
-    let mut value = parts_to_value(parts);
-    if value.str("type").is_none() {
-        value = value.with("type", "text");
-    }
-    value.origin = combine_origins(&origins);
-    let mut print = Node::new("Print")
-        .with("value", value)
-        .with("newline", newline);
-    print.origin = combine_origins(&origins);
-    statements.push(print);
-}
-
 // Require a closed sequence of projections. No references escape, and
 // printing size_t directly avoids signed conversion and arithmetic.
 fn lower_main(main: &Node, to: &str) -> Option<Node> {
     let mut arrays = Arrays::new();
     let mut statements = Vec::new();
-    let mut pending = Vec::new();
     for item in main.nodes("statements") {
         if item.is("Declaration")
             && item.flag("cppFixedArray") == Some(true)
@@ -202,13 +178,13 @@ fn lower_main(main: &Node, to: &str) -> Option<Node> {
                 return None;
             }
         } else if item.is("Print") {
-            let parts = output(item.node("value")?, &mut arrays, to)?;
-            pending.push(item.clone().with("parts", parts));
-            if item.flag("newline") == Some(true) {
-                flush(&mut pending, &mut statements, true);
+            let original = item.node("value")?;
+            let mut value = parts_to_value(output(original, &mut arrays, to)?);
+            if value.str("type").is_none() {
+                value = value.with("type", "text");
             }
+            statements.push(item.clone().with("value", inherit(value, original)));
         } else if item.is("Blank") || item.is("Comment") {
-            flush(&mut pending, &mut statements, false);
             statements.push(item.clone());
         } else {
             return None;
@@ -217,7 +193,6 @@ fn lower_main(main: &Node, to: &str) -> Option<Node> {
     if arrays.is_empty() || arrays.values().any(|v| !v.used) {
         return None;
     }
-    flush(&mut pending, &mut statements, false);
     Some(main.clone().with("statements", statements))
 }
 
