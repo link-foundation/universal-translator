@@ -717,6 +717,22 @@ class BaseEmitter {
     if (compound !== undefined) {
       return compound;
     }
+    const native = this.nativeDeclaration(statement);
+    if (native !== undefined) {
+      return native;
+    }
+    const { type, value } = statement;
+    const initial = this.expression(
+      realValue(value ?? number(0), type, this.syntax)
+    );
+    const declare = declarers[this.id] ?? declarers.typedPrefix;
+    return (
+      wide.declaration(this.id, statement, initial) ??
+      declare(this, { ...statement, initial })
+    );
+  }
+
+  nativeDeclaration(statement) {
     const { name, type, value, cppTemplateType, cppType } = statement;
     if (value?.kind === 'CppDirectInitializer') {
       if (this.id !== 'cpp') {
@@ -743,14 +759,7 @@ class BaseEmitter {
     if (!value && statement.uninitializedScalar) {
       return `${wide.typeName(this.id, statement) ?? this.type(type)} ${name}${this.terminator()}`;
     }
-    const initial = this.expression(
-      realValue(value ?? number(0), type, this.syntax)
-    );
-    const declare = declarers[this.id] ?? declarers.typedPrefix;
-    return (
-      wide.declaration(this.id, statement, initial) ??
-      declare(this, { ...statement, initial })
-    );
+    return undefined;
   }
 
   // Recover compound assignments such as `x += 1` from `x = x + 1`.

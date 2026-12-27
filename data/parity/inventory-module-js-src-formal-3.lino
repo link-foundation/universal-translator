@@ -16,7 +16,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 04a44b371a2e99b55ae45346d70fa74c34a6f5b5d8041ef7959a650532fd8acb
+          sha256 c22677db3ce7886bb506ea7aba1689b599d690ae1e881afc27b6be9be05af765
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -217,13 +217,13 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1285
+            js/src/formal/emitter.js function emitProgram 1294
           rust
             rust/src/formal/emitter.rs function emit_program 1888
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1308
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1317
       escape
         implementations
           rust
