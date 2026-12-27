@@ -1,5 +1,6 @@
-import { node, rewrite, text } from '../meta/tree.js';
-import { inheritOrigin } from '../translation/source-origins.js';
+import { node, rewrite, text, walk } from '../meta/tree.js';
+import { runtimeOperation } from '../meta/runtime-operations.js';
+import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 import { partsToValue } from './print-rules.js';
 
 const escapes = new Map(
@@ -128,7 +129,152 @@ function printed(item) {
 }
 
 export function lowerCppCharacters(program, to) {
-  return to !== 'cpp' && program.imports?.includes('#include <iostream>')
+  if (to === 'cpp') {
+    return program;
+  }
+  if (
+    program.functions?.length &&
+    program.imports?.includes('#include <string>')
+  ) {
+    const functions = program.functions.map((fn) =>
+      concatFunction(program, fn)
+    );
+    program = inheritOrigin({ ...program, functions }, program);
+  }
+  return program.imports?.includes('#include <iostream>')
     ? rewrite(program, printed)
     : program;
+}
+
+// std::string::operator[] selects a byte. A scalar index selects that same
+// byte only when the prefix through the selected character is ASCII.
+function plainLiteral(item, sourceBytes, last) {
+  if (
+    item.kind !== 'Text' ||
+    item.value.includes('\0') ||
+    item.value.length <= last
+  ) {
+    return false;
+  }
+  const origin = sourceOrigin(item);
+  if (!origin?.spans?.length) {
+    return false;
+  }
+  if (!sourceBytes.has(origin.source)) {
+    sourceBytes.set(
+      origin.source,
+      new globalThis.TextEncoder().encode(origin.source)
+    );
+  }
+  const literal = sourceBytes.get(origin.source).subarray(...origin.spans[0]);
+  // Escape spelling may carry byte-oriented semantics.
+  if (literal.includes(92)) {
+    return false;
+  }
+  for (let i = 0; i <= last; i++) {
+    if (item.value.charCodeAt(i) > 127) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function callersProve(program, fn, required) {
+  let ok = true;
+  let count = 0;
+  const bytes = new Map();
+  walk(program, (item) => {
+    if (item.kind === 'Call' && item.callee === fn.name) {
+      count++;
+      ok &&=
+        item.arguments.length === fn.parameters.length &&
+        item.arguments.every((arg, i) =>
+          plainLiteral(arg, bytes, required.get(fn.parameters[i].name) ?? -1)
+        );
+    } else if (item.kind !== 'Function' && item.name === fn.name) {
+      ok = false;
+    }
+  });
+  return ok && count > 0;
+}
+
+function collect(item, required, parts) {
+  if (item.kind === 'CppCharacterConcat' && item.operator === 'add') {
+    return (
+      collect(item.left, required, parts) &&
+      collect(item.right, required, parts)
+    );
+  }
+  if (item.kind === 'Name' && required.has(item.name)) {
+    parts.push(inheritOrigin({ ...item, type: 'text' }, item));
+    return true;
+  }
+  if (item.kind === 'CppCharacter') {
+    const code = characterCode(item.raw);
+    if (!code) {
+      return false;
+    }
+    parts.push(inheritOrigin(text(String.fromCharCode(code)), item));
+    return true;
+  }
+  if (
+    item.kind !== 'Index' ||
+    item.array.kind !== 'Name' ||
+    !required.has(item.array.name)
+  ) {
+    return false;
+  }
+  const n = item.index;
+  if (
+    n.kind !== 'Number' ||
+    n.type !== 'integer' ||
+    !Number.isSafeInteger(n.value) ||
+    n.value < 0
+  ) {
+    return false;
+  }
+  required.set(
+    item.array.name,
+    Math.max(required.get(item.array.name), n.value)
+  );
+  const receiver = inheritOrigin({ ...item.array, type: 'text' }, item.array);
+  parts.push(inheritOrigin(runtimeOperation('TextItem', [receiver, n]), item));
+  return true;
+}
+
+function concatFunction(program, fn) {
+  const statements = fn.body?.statements;
+  const first = statements?.[0];
+  if (
+    fn.returnType !== 'text' ||
+    statements?.length !== 1 ||
+    first.kind !== 'Return' ||
+    first.value?.kind !== 'CppCharacterConcat'
+  ) {
+    return fn;
+  }
+  if (
+    !fn.parameters.every(
+      (p) => p.type === 'text' || p.cppType === 'source:const std :: string &'
+    ) ||
+    program.functions.some((other) => other !== fn && other.name === fn.name)
+  ) {
+    return fn;
+  }
+  const required = new Map(fn.parameters.map((p) => [p.name, -1]));
+  const parts = [];
+  if (
+    !collect(first.value, required, parts) ||
+    !callersProve(program, fn, required)
+  ) {
+    return fn;
+  }
+  const value = inheritOrigin(
+    { ...partsToValue(parts), type: 'text' },
+    first.value
+  );
+  const result = inheritOrigin({ ...first, value }, first);
+  const body = inheritOrigin({ ...fn.body, statements: [result] }, fn.body);
+  const parameters = fn.parameters.map(({ name }) => ({ name, type: 'text' }));
+  return inheritOrigin({ ...fn, parameters, body }, fn);
 }

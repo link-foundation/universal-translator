@@ -1,7 +1,8 @@
 //! Preserve C++ character and integer stream overloads.
 use super::rules::parts_to_value;
-use crate::meta::{Node, number, rewrite, text};
+use crate::meta::{Node, number, rewrite, runtime_operations::operation, text, walk};
 use crate::source_origins::inherit;
+use std::collections::HashMap;
 
 // Do not assume signedness of plain char or treat a multicharacter
 // literal as a Unicode scalar.
@@ -124,12 +125,154 @@ fn printed(item: &Node) -> Option<Node> {
     )
 }
 
-pub(super) fn lower(program: Node, to: &str) -> Node {
-    if to == "cpp"
-        || !program
+// A byte offset and a Unicode scalar index agree when the prefix through
+// the indexed character is ASCII. Reject escapes and implicit C-string
+// truncation until the reader proves the bytes of the original literal.
+fn plain_literal(item: &Node, required: usize) -> Option<bool> {
+    let origin = item.origin.as_ref()?;
+    let &(start, end) = origin.spans.first()?;
+    let raw = origin.source.get(start..end)?;
+    let value = item.str("value")?;
+    Some(
+        item.is("Text")
+            && !raw.contains('\\')
+            && !value.contains('\0')
+            && value.get(..required)?.is_ascii(),
+    )
+}
+
+type Required = HashMap<String, usize>;
+
+fn callers_prove(program: &Node, function: &Node, required: &Required) -> bool {
+    let name = function.str("name");
+    let parameters = function.nodes("parameters");
+    let mut ok = true;
+    let mut calls = 0;
+    walk(program, |item| {
+        if item.is("Call") && item.str("callee") == name {
+            calls += 1;
+            let args = item.nodes("arguments");
+            ok &= args.len() == parameters.len()
+                && args.iter().zip(&parameters).all(|(arg, param)| {
+                    param
+                        .str("name")
+                        .and_then(|id| required.get(id))
+                        .is_some_and(|n| plain_literal(arg, *n) == Some(true))
+                });
+        } else if !item.is("Function") && item.str("name") == name {
+            ok = false;
+        }
+    });
+    ok && calls > 0
+}
+
+fn collect(item: &Node, required: &mut Required, parts: &mut Vec<Node>) -> Option<()> {
+    let field = match item.kind.as_str() {
+        "CppCharacterConcat" if item.str("operator") == Some("add") => {
+            collect(item.node("left")?, required, parts)?;
+            return collect(item.node("right")?, required, parts);
+        }
+        "Name" if required.contains_key(item.str("name")?) => item.clone().with("type", "text"),
+        "CppCharacter" => {
+            let code = character_code(item.str("raw")?)?;
+            if code == 0 {
+                return None;
+            }
+            text(char::from(code).to_string())
+        }
+        "Index" => {
+            let receiver = item.node("array")?;
+            let index = item.node("index")?;
+            if !receiver.is("Name") || !index.is("Number") || index.str("type") != Some("integer") {
+                return None;
+            }
+            let n = index.number("value")?;
+            if n.fract() != 0.0 || !(0.0..=9_007_199_254_740_991.0).contains(&n) {
+                return None;
+            }
+            let count = required.get_mut(receiver.str("name")?)?;
+            *count = (*count).max((n as usize).checked_add(1)?);
+            operation("TextItem")?
+                .expression(vec![receiver.clone().with("type", "text"), index.clone()])?
+        }
+        _ => return None,
+    };
+    parts.push(inherit(field, item));
+    Some(())
+}
+
+fn concat_function(program: &Node, function: &Node) -> Option<Node> {
+    let body = function.node("body")?;
+    let statements = body.nodes("statements");
+    let [first] = statements.as_slice() else {
+        return None;
+    };
+    let original = first.node("value")?;
+    if function.str("returnType") != Some("text")
+        || !first.is("Return")
+        || !original.is("CppCharacterConcat")
+    {
+        return None;
+    }
+    let name = function.str("name")?;
+    if program
+        .nodes("functions")
+        .iter()
+        .filter(|f| f.str("name") == Some(name))
+        .count()
+        != 1
+    {
+        return None;
+    }
+    let mut required = Required::new();
+    let mut parameters = Vec::new();
+    for param in function.nodes("parameters") {
+        if param.str("type") != Some("text")
+            && param.str("cppType") != Some("source:const std :: string &")
+        {
+            return None;
+        }
+        let id = param.str("name")?;
+        required.insert(id.to_owned(), 0);
+        parameters.push(Node::new("Parameter").with("name", id).with("type", "text"));
+    }
+    let mut parts = Vec::new();
+    collect(original, &mut required, &mut parts)?;
+    if !callers_prove(program, function, &required) {
+        return None;
+    }
+    let value = inherit(parts_to_value(parts).with("type", "text"), original);
+    let result = (*first).clone().with("value", value);
+    let updated = body.clone().with("statements", vec![result]);
+    Some(
+        function
+            .clone()
+            .with("parameters", parameters)
+            .with("body", updated),
+    )
+}
+
+pub(super) fn lower(mut program: Node, to: &str) -> Node {
+    if to == "cpp" {
+        return program;
+    }
+    if !program.nodes("functions").is_empty()
+        && program
             .texts("imports")
             .iter()
-            .any(|s| s == "#include <iostream>")
+            .any(|s| s == "#include <string>")
+    {
+        let functions: Vec<_> = program
+            .nodes("functions")
+            .into_iter()
+            .map(|f| concat_function(&program, f).unwrap_or_else(|| f.clone()))
+            .collect();
+        program.set("functions", functions);
+    }
+    if !program
+        .texts("imports")
+        .iter()
+        .any(|s| s == "#include <iostream>")
     {
         return program;
     }

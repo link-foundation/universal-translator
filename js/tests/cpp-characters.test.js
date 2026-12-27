@@ -34,3 +34,35 @@ it('leaves multicharacter constants, unknown escapes and wide values unresolved'
     expect(() => t.translate(source, 'cpp', 'python')).toThrow();
   }
 });
+
+const concat = `#include <iostream>
+#include <string>
+std::string mark(const std::string& tag, std::string word) {
+    return tag[1] + word + '!';
+}
+int main() {
+    std::cout << mark("xy", "red") << std::endl;
+    std::cout << mark("ab水", "β") << std::endl;
+}`;
+
+it('keeps byte-indexed text concatenation structural when every caller proves the index', () => {
+  for (const to of ['javascript', 'python', 'rust', 'wat']) {
+    const result = checkEquivalence(t, { source: concat, from: 'cpp', to });
+    expect(result.differences).toEqual([]);
+  }
+  expect(t.translate(concat, 'cpp', 'cpp')).toContain('tag[1]');
+});
+
+it('requires an in-bounds ASCII prefix at every call to a byte-indexed string function', () => {
+  for (const other of [
+    '"a"',
+    '"äb"',
+    '"a水"',
+    '"a\\0b"',
+    '"a\\x62"',
+    'unknown()',
+  ]) {
+    const changed = concat.replace('"ab水"', other);
+    expect(() => t.translate(changed, 'cpp', 'python')).toThrow();
+  }
+});
