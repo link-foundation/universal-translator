@@ -349,6 +349,10 @@ name = "cpp_sizes"
 path = "rust/tests/cpp_sizes.rs"
 
 [[test]]
+name = "cpp_string_views"
+path = "rust/tests/cpp_string_views.rs"
+
+[[test]]
 name = "cpp_strings"
 path = "rust/tests/cpp_strings.rs"
 

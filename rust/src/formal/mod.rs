@@ -28,6 +28,7 @@ pub(crate) mod cpp_library;
 pub(crate) mod cpp_optionals;
 pub(crate) mod cpp_scoped;
 pub(crate) mod cpp_sizes;
+pub(crate) mod cpp_string_views;
 pub(crate) mod cpp_strings;
 mod dart_async;
 pub mod dialects;

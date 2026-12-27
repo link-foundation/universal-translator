@@ -5,6 +5,7 @@ import { lowerCppGlobals } from './cpp-globals.js';
 import { lowerCppOptionals } from './cpp-optionals.js';
 import { lowerCppScoped } from './cpp-scoped.js';
 import { lowerCppSizes } from './cpp-sizes.js';
+import { lowerCppStringViews } from './cpp-string-views.js';
 import { lowerCppStrings } from './cpp-strings.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { node, text, rewrite } from '../meta/tree.js';
@@ -763,7 +764,8 @@ export function cppFileItems(program) {
 export function lowerCppProgram(program, to) {
   const characters = lowerCppCharacters(program, to);
   const strings = lowerCppStrings(characters, to);
-  const sizes = lowerCppSizes(strings, to);
+  const views = lowerCppStringViews(strings, to);
+  const sizes = lowerCppSizes(views, to);
   const constants = lowerCppConstants(sizes, to);
   const arrays = lowerCppFixedArrays(constants, to);
   const optionals = lowerCppOptionals(arrays, to);
