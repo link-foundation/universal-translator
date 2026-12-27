@@ -505,6 +505,10 @@ ontology:
       languages go r
     binding
       form bind-call
+      literal List.insert_at
+      languages elixir
+    binding
+      form bind-call
       literal array_push
       languages php
     binding

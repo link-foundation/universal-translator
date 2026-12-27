@@ -1866,7 +1866,7 @@
       "language": "elixir",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "5281487c068bb223ae7dc25f94e8d4f5ccd656e9df151359c4cab3edd1730745",
+      "revision": "b13fef127f407d4475b55339593ae99cf8723b8a17b6b81516402f5b9ddc9b99",
       "components": [
         {
           "id": "syntax",
@@ -1894,7 +1894,7 @@
         {
           "name": "elixir.ebnf",
           "bundled": true,
-          "sha256": "81c9cfc92a269d8bd82ebd5b8cce428798fa2eb2597c2f3193d2e84ca27a7a56"
+          "sha256": "c976e7f2393de0c064acb18d892c0bae759fe1091b1b466ecd76af625ba02b96"
         },
         {
           "name": "expressions.ebnf",

@@ -4,7 +4,7 @@ routine = "def" name "(" [ name { "," name } ] ")" ( "," "do:" expression | "do"
 binding = name "=" expression ;
 output = ("IO.puts" | "IO.write") expression ;
 invocation = name "." name "(" [ expression { "," expression } ] ")" ;
-statement = carry | collect | reduction | rebind | counting | each | store | conditional | binding | output | invocation | escape ;
+statement = carry | collect | reduction | rebind | counting | each | store | append | conditional | binding | output | invocation | escape ;
 conditional = "if" expression "do" statement+ [ "else" statement+ ] "end" ;
 counting = "for" name "<-" expression ".." "(" expression ")" "//1" "do" statement+ "end" ;
 state = "{" [ name { "," name } ] "}" ;
@@ -15,7 +15,8 @@ carry = state "=" "for" name "<-" expression ".." "(" expression ")" "//1" "," "
 collect = state "=" "for" name "<-" name "," "reduce:" state "do" state "->" statement+ state "end" ;
 escape = "throw" "(" "{:ut_return," expression "}" ")" ;
 each = "for" name "<-" name "do" statement+ "end" ;
-array = "[" expression { "," expression } "]" ;
+array = "[" [ expression { "," expression } ] "]" ;
 filled = "List.duplicate" "(" expression "," expression ")" ;
 item = "Enum.fetch!" "(" name "," expression ")" ;
 store = name "=" "List.replace_at" "(" name "," expression "," expression ")" ;
+append = name "=" "List.insert_at" "(" name "," "-1" "," expression ")" ;

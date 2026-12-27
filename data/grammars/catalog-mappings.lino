@@ -1289,6 +1289,8 @@ catalog-mappings:
     program
       means Program
   elixir
+    append
+      means ArrayAppend
     array
       means ArrayLiteral
     item

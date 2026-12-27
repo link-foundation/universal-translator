@@ -14,7 +14,7 @@ import { declaredNames } from '../meta/names.js';
 const methodOf = (language) =>
   librarySpellings(
     'library-array-append',
-    ['go', 'r', 'php', 'perl', 'lua', 'julia'].includes(language)
+    ['go', 'r', 'elixir', 'php', 'perl', 'lua', 'julia'].includes(language)
       ? 'call'
       : 'method',
     language
@@ -126,7 +126,7 @@ function bindReceiver(nonArrays, binding, nonArray) {
   }
 }
 
-// Go and R return the updated sequence. Only rebinding the original
+// Go, R and Elixir return the updated sequence. Only rebinding the original
 // receiver represents the same operation as an in-place append.
 function rebindsArray(current, method) {
   const call = current.value;
@@ -135,7 +135,12 @@ function rebindsArray(current, method) {
     current.operator === '=' &&
     call?.kind === 'Call' &&
     call.callee === method &&
-    call.arguments.length === 2 &&
+    (method === 'List.insert_at'
+      ? call.arguments.length === 3 &&
+        call.arguments[1].kind === 'Number' &&
+        call.arguments[1].type !== 'real' &&
+        call.arguments[1].value === -1
+      : call.arguments.length === 2) &&
     call.arguments[0].kind === 'Name' &&
     call.arguments[0].name === current.name
   );
@@ -150,7 +155,7 @@ function recognizeSlice(current, method, nonArrays) {
   ) {
     return node('ArrayAppend', {
       array: name(current.name),
-      value: call.arguments[1],
+      value: call.arguments.at(-1),
       sourceMember: method,
     });
   }
@@ -194,7 +199,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   }
   const rust = language === 'rust';
   const producers = arrayFunctions(program, language);
-  const slice = language === 'go' || language === 'r';
+  const slice = ['go', 'r', 'elixir'].includes(language);
   const procedural = ['php', 'perl', 'lua', 'julia'].includes(language);
   const binding = { lua: 'table', julia: method }[language];
   if (binding && declaredNames(program).has(binding)) {
@@ -324,6 +329,9 @@ export function writeArrayAppend(emitter, { array, value }) {
   const element = arrayValue(emitter, value, array.type);
   if (emitter.id === 'r') {
     return `${receiver} <- ${methodOf(emitter.id)}(${receiver}, ${element})`;
+  }
+  if (emitter.id === 'elixir') {
+    return `${receiver} = ${methodOf(emitter.id)}(${receiver}, -1, ${element})`;
   }
   if (emitter.id === 'go') {
     return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${element})`;

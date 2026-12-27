@@ -250,7 +250,7 @@ fn array_growth_and_numeric_parameters_in_scalar_profiles() {
         include_str!("../../examples/programs/collections/numeric-array-counts.js"),
         include_str!("../../examples/programs/collections/numeric-array-lengths.js"),
     ] {
-        verify(source, &["blood", "crystal", "kova", "rattle"]);
+        verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
     }
     let translator = Translator::new();
     for (source, from) in [
@@ -288,6 +288,11 @@ fn typed_empty_arrays_and_read_only_parameters() {
     let mutation = "function change(a) { a[0] = 1; return a[0]; } const values = [0]; console.log(change(values));";
     for (id, declaration, append) in [
         ("blood", "let values: Vec<i64> = []", "values.push(3)"),
+        (
+            "elixir",
+            "values = []",
+            "values = List.insert_at(values, -1, 3)",
+        ),
         ("kova", "var values = List<i64>.new()", "values->push(3)"),
         (
             "rattle",
@@ -325,5 +330,28 @@ fn typed_empty_arrays_and_read_only_parameters() {
             .translate(mutation, "javascript", id, Mode::default())
             .unwrap_err();
         assert!(error.to_string().contains("mutated-array-parameter"));
+    }
+}
+
+#[test]
+fn elixir_loop_carries_appended_list_and_distinguishes_insertions() {
+    let translator = Translator::new();
+    let source = "const nums = [1]; for(let i = 0; i < 3; i += 1) { nums.push(i); } console.log(nums.length);";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let code = translator
+        .from_meta(&meta, "elixir", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(code.contains("reduce: {nums}"));
+    assert!(code.contains("nums = List.insert_at(nums, -1, i)"));
+    assert!(same_meaning(
+        &meta,
+        &translator.to_meta(&code, "elixir").unwrap()
+    ));
+    for replacement in ["nums, 0, i", "nums, -1.0, i", "nums, i"] {
+        let changed = code.replace("nums, -1, i", replacement);
+        assert!(!same_meaning(
+            &meta,
+            &translator.to_meta(&changed, "elixir").unwrap()
+        ));
     }
 }

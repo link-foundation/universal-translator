@@ -18,10 +18,12 @@ export function stateTuple(node) {
     } else if (s.kind === 'Declaration') {
       locals.add(s.name);
     } else if (
-      ['Assignment', 'IndexAssignment'].includes(s.kind) &&
-      !locals.has(s.name)
+      ['Assignment', 'IndexAssignment', 'ArrayAppend'].includes(s.kind)
     ) {
-      names.add(s.name);
+      const name = s.kind === 'ArrayAppend' ? s.array.name : s.name;
+      if (!locals.has(name)) {
+        names.add(name);
+      }
     } else if (s.kind === 'If') {
       visit(s.then, locals);
       visit(s.otherwise, locals);

@@ -283,7 +283,13 @@ it('round trips array growth and numeric array parameters in scalar profiles', (
     'numeric-array-counts',
     'numeric-array-lengths',
   ]) {
-    verify(`collections/${task}`, ['blood', 'crystal', 'kova', 'rattle']);
+    verify(`collections/${task}`, [
+      'blood',
+      'crystal',
+      'elixir',
+      'kova',
+      'rattle',
+    ]);
   }
   for (const [task, from] of [
     ['collections/empty-array-growth.rs', 'rust'],
@@ -319,6 +325,7 @@ it('uses typed empty arrays and rejects writes through array parameters', () => 
     'function change(a) { a[0] = 1; return a[0]; } const values = [0]; console.log(change(values));';
   for (const [id, declaration, append] of [
     ['blood', 'let values: Vec<i64> = []', 'values.push(3)'],
+    ['elixir', 'values = []', 'values = List.insert_at(values, -1, 3)'],
     ['kova', 'var values = List<i64>.new()', 'values->push(3)'],
     ['rattle', 'let mut values: Vec<i64> = vec![]', 'values.push(3)'],
   ]) {
@@ -339,5 +346,23 @@ it('uses typed empty arrays and rejects writes through array parameters', () => 
     expect(() => translator.translate(mutation, 'javascript', id)).toThrow(
       /mutated-array-parameter/u
     );
+  }
+});
+
+it('carries Elixir list appends across loops and distinguishes insertion', () => {
+  const source =
+    'const nums = [1]; for(let i = 0; i < 3; i += 1) { nums.push(i); } console.log(nums.length);';
+  const meta = translator.toMeta(source, 'javascript');
+  const code = translator.fromMeta(meta, 'elixir', { from: 'javascript' });
+  expect(code).toContain('reduce: {nums}');
+  expect(code).toContain('nums = List.insert_at(nums, -1, i)');
+  expect(meaningDifference(meta, translator.toMeta(code, 'elixir'))).toBe(
+    undefined
+  );
+  for (const replacement of ['nums, 0, i', 'nums, -1.0, i', 'nums, i']) {
+    const changed = code.replace('nums, -1, i', replacement);
+    expect(
+      meaningDifference(meta, translator.toMeta(changed, 'elixir'))
+    ).not.toBe(undefined);
   }
 });

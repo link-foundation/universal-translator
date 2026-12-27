@@ -8,7 +8,10 @@ fn method(target: &str) -> Option<&'static str> {
     let language = split_version(target).0;
     crate::meta::ontology::library_spellings(
         "library-array-append",
-        if matches!(language, "go" | "r" | "php" | "perl" | "lua" | "julia") {
+        if matches!(
+            language,
+            "go" | "r" | "elixir" | "php" | "perl" | "lua" | "julia"
+        ) {
             "call"
         } else {
             "method"
@@ -50,11 +53,13 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     {
         return program;
     }
-    if matches!(language, "go" | "r" | "php" | "perl" | "lua" | "julia")
-        && program
-            .nodes("functions")
-            .iter()
-            .any(|f| f.str("name") == Some(method))
+    if matches!(
+        language,
+        "go" | "r" | "elixir" | "php" | "perl" | "lua" | "julia"
+    ) && program
+        .nodes("functions")
+        .iter()
+        .any(|f| f.str("name") == Some(method))
     {
         return program;
     }
@@ -119,11 +124,18 @@ fn rebinds_array<'a>(current: &'a Node, method: &str) -> Option<(&'a str, &'a No
         && let Some(call) = current.node("value")
         && call.is("Call")
         && call.str("callee") == Some(method)
-        && let [array, value] = call.nodes("arguments").as_slice()
-        && array.is("Name")
-        && array.str("name") == Some(receiver)
     {
-        return Some((receiver, *value));
+        let (array, value) = match (method, call.nodes("arguments").as_slice()) {
+            ("List.insert_at", [array, index, value])
+                if index.is_number(-1.0) && index.str("type") != Some("real") =>
+            {
+                (*array, *value)
+            }
+            ("List.insert_at", _) => return None,
+            (_, [array, value]) => (*array, *value),
+            _ => return None,
+        };
+        return array.is_name(receiver).then_some((receiver, value));
     }
     None
 }
@@ -318,7 +330,7 @@ impl Reader<'_> {
         current.remove("growable");
         // append returns an updated sequence. A different destination is not
         // the in-place operation represented by ArrayAppend.
-        if matches!(self.language, "go" | "r") {
+        if matches!(self.language, "go" | "r" | "elixir") {
             if let Some((receiver, value)) = rebinds_array(&current, self.method)
                 && !non_arrays.contains(receiver)
                 && !non_arrays.contains(self.method)
@@ -406,6 +418,9 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
     let value = emitter.array_element_value(array, super::emitter::field(statement, "value")?)?;
     if emitter.id() == "r" {
         return Ok(format!("{receiver} <- {method}({receiver}, {value})"));
+    }
+    if emitter.id() == "elixir" {
+        return Ok(format!("{receiver} = {method}({receiver}, -1, {value})"));
     }
     if emitter.id() == "go" {
         return Ok(format!("{receiver} = {method}({receiver}, {value})"));

@@ -243,8 +243,9 @@ fn state_tuple(node: &Node) -> String {
                 }
             }
             "Declaration" => locals.push(node.str("name").unwrap_or_default().into()),
-            "Assignment" | "IndexAssignment" => {
-                let name = node.str("name").unwrap_or_default().to_owned();
+            "Assignment" | "IndexAssignment" | "ArrayAppend" => {
+                let binding = node.node("array").unwrap_or(node);
+                let name = binding.str("name").unwrap_or_default().to_owned();
                 if !locals.contains(&name) && !names.contains(&name) {
                     names.push(name);
                 }
