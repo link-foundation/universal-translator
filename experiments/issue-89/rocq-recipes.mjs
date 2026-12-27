@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createReadStream, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { rocqSource } from '../../examples/rosetta/priority/recipe-rocq.mjs';
 import {
   assertBehavior,
@@ -41,6 +42,10 @@ for await (const line of createInterface({ input })) {
     assert.equal(test.revision, revision);
     const js = checkedTranslation(engine, source, 'rocq', 'javascript');
     assertBehavior(fixtureObserver(), js, 'javascript', test.runs);
+    if (pageid === 377 && process.argv.includes('--native')) {
+      assertBehavior(observeProgram, source, 'rocq', test.runs);
+      console.log('native rocq', pageid);
+    }
     console.log('ok', pageid);
   } catch (e) {
     console.error(pageid, e.stack.slice(0, 600));
