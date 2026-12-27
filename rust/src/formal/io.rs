@@ -105,6 +105,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
                 | "python"
                 | "rust"
                 | "ruby"
+                | "objc"
                 | "c"
                 | "cpp"
                 | "java"
@@ -194,6 +195,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
                 | "python"
                 | "rust"
                 | "ruby"
+                | "objc"
                 | "c"
                 | "cpp"
                 | "php"
@@ -525,7 +527,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "ada" => callee.starts_with("Common_Library."),
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
-        "javascript" | "java" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
+        "javascript" | "java" | "objc" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
         "c" | "cpp" | "perl" | "lua" | "r" | "julia" => {
             callee.contains('_') && !callee.contains('.')
         }
@@ -620,15 +622,20 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 && imports_file_buffer(imports, language);
         }
         "objc" => {
-            return matches!(
-                callee,
-                "readLine"
-                    | "readFileBytes"
-                    | "writeFileBytes"
-                    | "readFile"
-                    | "readFileLines"
-                    | "writeFile"
-            ) && imports_file_buffer(imports, language);
+            return (path_operation(language, callee).is_some()
+                || matches!(
+                    callee,
+                    "ut_set_process_arguments"
+                        | "readCharacter"
+                        | "appendFile"
+                        | "readLine"
+                        | "readFileBytes"
+                        | "writeFileBytes"
+                        | "readFile"
+                        | "readFileLines"
+                        | "writeFile"
+                ))
+                && imports_file_buffer(imports, language);
         }
         "perl" => {
             return (path_operation(language, callee).is_some()

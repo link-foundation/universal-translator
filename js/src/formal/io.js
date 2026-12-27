@@ -181,6 +181,7 @@ export function supportsCharacterInput(target) {
       'python',
       'rust',
       'ruby',
+      'objc',
       'c',
       'cpp',
       'java',
@@ -270,6 +271,7 @@ export function supportsFilesystem(target) {
       'python',
       'rust',
       'ruby',
+      'objc',
       'c',
       'cpp',
       'php',
@@ -426,6 +428,9 @@ const libraryBindings = {
   },
   objc: {
     names: [
+      ...paths.map(({ name }) => spellName(name, 'camel')),
+      'readCharacter',
+      'appendFile',
       'readLine',
       'readFileBytes',
       'writeFileBytes',

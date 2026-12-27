@@ -715,6 +715,9 @@ export function readCArrayLengths(parsed, { alias, storage, heap, closures }) {
     invalid('the length declaration has no counted arrays');
   }
   const bufferCalls = new Set([
+    'readFileBytes',
+    'readFileLines',
+    'listDirectory',
     'read_file_bytes',
     'read_file_lines',
     'list_directory',

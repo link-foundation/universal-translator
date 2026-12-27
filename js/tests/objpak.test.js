@@ -415,6 +415,26 @@ for (const utNativeCount of utNativeArgs) {
   }
 });
 
+it('recognizes the Objective-C library registration and rejects mixed argv access', () => {
+  const source = `#import "CommonLibrary.h"
+int main(int count, char **args) {
+  ut_set_process_arguments(count, args);
+  ut_file_lines words = process_arguments(false);
+  printLine(words[0]);
+  return 0;
+}`;
+  const tree = t.toMeta(source, 'objc');
+  assert.deepEqual(
+    kinds(tree, 'ProcessArguments').map((n) => n.includeProgram),
+    [false]
+  );
+  const mixed = source.replace('printLine(words[0])', 'printLine(*args)');
+  assert.throws(
+    () => t.toMeta(mixed, 'objc'),
+    /cannot reuse its native parameters/u
+  );
+});
+
 it('requires the real entry parameters when raising argument helpers', () => {
   const source = 'const words = process.argv.slice(2);';
   for (const language of [

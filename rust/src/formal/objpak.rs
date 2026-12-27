@@ -357,6 +357,7 @@ fn normalized_body(item: &Node, bindings: &[String]) -> Option<Node> {
     let (count, pointer) = entry_parameters(item)?;
     let mut normalized = false;
     let body = rewrite(item.node("body")?.clone(), |current| {
+        normalized |= current.is("ProcessArguments");
         let arguments = current.nodes("arguments");
         if current.is("Call")
             && bindings
@@ -378,6 +379,19 @@ fn normalized_body(item: &Node, bindings: &[String]) -> Option<Node> {
 }
 
 pub(crate) fn validate_entries(program: &Node) -> Result<(), GrammarError> {
+    // Validate the same body that will be used to interpret raw argv cursors.
+    let registered;
+    let program = if program.nodes("items").iter().any(|item| {
+        item.is("Import")
+            && item
+                .str("text")
+                .is_some_and(|s| s.contains("CommonLibrary.h"))
+    }) {
+        registered = super::io::raise_argument_calls(program.clone(), "objc");
+        &registered
+    } else {
+        program
+    };
     let bindings = program.texts("objpakBindings");
     for item in program.nodes("items") {
         if let Some((count, pointer)) = entry_parameters(item)
@@ -469,6 +483,7 @@ pub(crate) fn recognize_objpak(mut program: Node, settings: &Settings) -> Node {
         .collect::<Scope>();
     program.remove("objpakBindings");
     if language == "objc" {
+        program = super::io::raise_argument_calls(program, language);
         program.set(
             "items",
             program

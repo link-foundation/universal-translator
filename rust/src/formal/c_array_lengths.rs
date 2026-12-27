@@ -1042,7 +1042,10 @@ impl Reader<'_> {
                 && (self.scalar_helpers.contains(callee)
                     || matches!(
                         callee,
-                        "read_file_bytes"
+                        "readFileBytes"
+                            | "readFileLines"
+                            | "listDirectory"
+                            | "read_file_bytes"
                             | "read_file_lines"
                             | "list_directory"
                             | "process_arguments"

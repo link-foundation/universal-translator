@@ -1,4 +1,4 @@
-/* Standard output and binary files for Objective-C. */
+/* Standard streams and files for Objective-C. */
 #import "common_library.h"
 
 static inline ut_file_bytes readFileBytes(const char *path) {
@@ -24,6 +24,23 @@ static inline void writeText(const char *text) { write_text(text); }
 static inline void writeInteger(long long integer) { printf("%lld", integer); }
 
 static inline void endLine(void) { printf("\n"); }
+
+/* Text and path operations share the underlying C implementation. */
+static inline const char *readCharacter(void) { return read_character(); }
+static inline void appendFile(const char *path, const char *text) { append_file(path, text); }
+static inline int isFile(const char *path) { return is_file(path); }
+static inline int isDirectory(const char *path) { return is_directory(path); }
+static inline int isSymlink(const char *path) { return is_symlink(path); }
+static inline ut_file_lines listDirectory(const char *path) { return list_directory(path); }
+static inline const char *realPath(const char *path) { return real_path(path); }
+static inline long long fileSize(const char *path) { return file_size(path); }
+static inline void makeDirectory(const char *path) { make_directory(path); }
+static inline void removeFile(const char *path) { remove_file(path); }
+static inline void removeDirectory(const char *path) { remove_directory(path); }
+static inline void renamePath(const char *path, const char *dest) { rename_path(path, dest); }
+static inline int tryTruncateFile(const char *path, long long size) {
+    return try_truncate_file(path, size);
+}
 
 /* Objective-C uses the C collection storage with camel-case names. */
 #define mapCreate map_create

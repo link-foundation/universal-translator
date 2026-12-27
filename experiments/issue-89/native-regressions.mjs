@@ -15,7 +15,7 @@ const libraries = resolve('common-library');
 const run = (command, ...args) =>
   execFileSync(command, args, { cwd, encoding: 'utf8' });
 
-function compiled(source, to) {
+function compiled(source, to, input = '') {
   const result = checkEquivalence(translator, {
     source,
     from: 'javascript',
@@ -60,7 +60,16 @@ function compiled(source, to) {
   const file = to === 'c' ? 'main.c' : 'main.m';
   writeFileSync(join(cwd, file), result.translation);
   run('clang', '-I', libraries, file, '-o', 'main', '-lm');
-  return run('./main');
+  return execFileSync('./main', { cwd, encoding: 'utf8', input });
+}
+
+function objcStreams() {
+  const source = `import { readCharacter, appendFile, writeFile, fileSize, readFile } from './common-library.mjs';
+writeFile("data", "A");
+appendFile("data", readCharacter());
+console.log(fileSize("data"));
+console.log(readFile("data"));`;
+  assert.equal(compiled(source, 'objc', '🍏tail'), '5\nA🍏\n');
 }
 
 function pascalArrayWrites() {
@@ -201,6 +210,7 @@ console.log(queueDequeue(q));`;
 try {
   for (const check of [
     keys,
+    objcStreams,
     tcp,
     javascript,
     absolute,
