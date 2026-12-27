@@ -359,7 +359,7 @@ fn refuses_a_record_type_that_would_shadow_python_text_conversion() {
 }
 
 #[test]
-fn dart_and_groovy_preserve_record_mutations_and_reordered_constructor_arguments() {
+fn dynamic_records_preserve_record_mutations_and_reordered_constructor_arguments() {
     let translator = Translator::new();
     for (source, language, variable) in [
         (
@@ -379,7 +379,12 @@ fn dart_and_groovy_preserve_record_mutations_and_reordered_constructor_arguments
         ),
     ] {
         let original = translator.to_meta(source, language).unwrap();
-        for (target, declaration) in [("dart", "final"), ("groovy", "def")] {
+        for (target, declaration) in [
+            ("csharp", "var"),
+            ("csharp@5", "var"),
+            ("dart", "final"),
+            ("groovy", "def"),
+        ] {
             let output = translator
                 .translate(source, language, target, Mode::default())
                 .unwrap();
@@ -396,17 +401,28 @@ fn dart_and_groovy_preserve_record_mutations_and_reordered_constructor_arguments
 }
 
 #[test]
-fn dart_and_groovy_reject_broken_record_bindings_and_writes() {
+fn dynamic_records_reject_broken_record_bindings_and_writes() {
     let translator = Translator::new();
     let source = format!("{POINT}\nconst p = new Point(1, 2); p.x = 9; console.log(p.x);");
-    for target in ["dart", "groovy"] {
+    for target in ["csharp", "csharp@5", "dart", "groovy"] {
         let output = translator
             .translate(&source, "javascript", target, Mode::default())
             .unwrap();
+        if target.starts_with("csharp") {
+            assert!(output.contains("new Point(1L, 2L)"));
+            assert!(output.contains("p.x = 9L;"));
+        }
         for changed in [
             output.replace("this.y = vertical", "this.y = horizontal"),
             output.replace(" x;", " z;"),
-            output.replace("p.x = 9", "p.x = true"),
+            output.replace(
+                if target.starts_with("csharp") {
+                    "p.x = 9L"
+                } else {
+                    "p.x = 9"
+                },
+                "p.x = true",
+            ),
         ] {
             assert!(
                 translator
@@ -433,5 +449,37 @@ fn keeps_output_procedures_callable_when_a_record_uses_their_name() {
         .unwrap();
         assert!(result.equivalent, "{:?}", result.differences);
         assert!(result.translation.contains(&format!("{name}({name}_.x)")));
+    }
+}
+
+#[test]
+fn guards_csharp_record_output_conversions_and_class_names() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/record-sorts.rs");
+    let output = translator
+        .translate(source, "rust", "csharp", Mode::default())
+        .unwrap();
+    for changed in [
+        output.replace(".ToLowerInvariant()", ""),
+        output.replace("InvariantCulture", "CurrentCulture"),
+    ] {
+        assert_ne!(output, changed);
+        assert!(
+            translator
+                .translate(&changed, "csharp", "rust", Mode::default())
+                .is_err()
+        );
+    }
+    for name in ["System", "Program", "Main", "x"] {
+        assert!(
+            translator
+                .translate(
+                    &POINT.replace("Point", name),
+                    "javascript",
+                    "csharp",
+                    Mode::default()
+                )
+                .is_err()
+        );
     }
 }

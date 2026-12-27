@@ -4,7 +4,7 @@ use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
 use crate::meta::{GrammarError, Node, Value};
 
 pub(super) fn dynamic_records(id: &str) -> bool {
-    matches!(id, "dart" | "groovy")
+    matches!(id, "csharp" | "dart" | "groovy")
 }
 
 pub(crate) fn supports_records(syntax: &Syntax) -> bool {
@@ -133,6 +133,15 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
         return Err(GrammarError::new(
             "A record requires one field per distinct constructor parameter",
         ));
+    }
+    if emitter.id() == "csharp"
+        && (matches!(definition.str("name"), Some("Program" | "System" | "Main"))
+            || definition
+                .nodes("fields")
+                .iter()
+                .any(|field| field.str("name") == definition.str("name")))
+    {
+        return Err(GrammarError::new("Conflicting C# record member"));
     }
     if emitter.id() == "python" || dynamic_records(emitter.id()) {
         if emitter.id() == "python" && definition.str("name") == Some("str") {
@@ -279,7 +288,7 @@ pub(super) fn write_expression(
                 .ok_or_else(|| {
                     GrammarError::new("A record constructor requires scalar literal arguments")
                 })?;
-            let mut written = emitter.expression(value)?;
+            let mut written = record_value(emitter, value)?;
             if rust && super::record_instances::literal_type(value) == Some("integer") {
                 written.push_str(" as i64");
             }
@@ -296,26 +305,61 @@ pub(super) fn write_expression(
     Ok(format!("{name}({})", values.join(", ")))
 }
 
+// Keep dynamic integer fields wide across construction and later writes.
+pub(super) fn record_value(emitter: &mut Emitter, value: &Node) -> Result<String, GrammarError> {
+    let mut written = emitter.expression(value)?;
+    if emitter.id() == "csharp" && super::record_instances::literal_type(value) == Some("integer") {
+        written.push('L');
+    }
+    Ok(written)
+}
+
 // Convert only printed fields. Boolean assignments still store booleans.
-pub(super) fn python_output(value: &Node) -> Option<Node> {
+pub(super) fn record_output(value: &Node, id: &str) -> Option<Node> {
     if value.is("Interpolation") {
         let mut parts = None;
         for (index, part) in value.nodes("parts").into_iter().enumerate() {
-            if let Some(converted) = python_output(part) {
+            if let Some(converted) = record_output(part, id) {
                 parts.get_or_insert_with(|| value.node_list("parts"))[index] = converted;
             }
         }
         return parts.map(|parts| value.clone().with("parts", parts));
     }
+    if id == "csharp"
+        && value.is("RecordFieldRead")
+        && matches!(value.str("type"), Some("integer" | "real"))
+    {
+        let culture =
+            Node::new("Name").with("name", "System.Globalization.CultureInfo.InvariantCulture");
+        return Some(
+            Node::new("Call")
+                .with("callee", "System.Convert.ToString")
+                .with("arguments", vec![value.clone(), culture]),
+        );
+    }
     if !value.is("RecordFieldRead") || value.str("type") != Some("boolean") {
         return None;
     }
     let text = Node::new("Call")
-        .with("callee", "str")
+        .with(
+            "callee",
+            if id == "python" {
+                "str"
+            } else {
+                "System.Convert.ToString"
+            },
+        )
         .with("arguments", vec![value.clone()]);
     Some(
         Node::new("Call")
-            .with("callee", ".lower")
+            .with(
+                "callee",
+                if id == "python" {
+                    ".lower"
+                } else {
+                    ".ToLowerInvariant"
+                },
+            )
             .with("type", "text")
             .with("arguments", vec![text]),
     )

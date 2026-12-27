@@ -89,7 +89,8 @@ import { ioOperations } from '../meta/io.js';
 import { writeIo } from './io.js';
 import {
   writeRecord,
-  pythonRecordOutput,
+  recordOutput,
+  recordValue,
   writeRecordExpression,
   writeRecordField,
 } from './record-writer.js';
@@ -512,10 +513,7 @@ class BaseEmitter {
         newline,
         parts,
         lineParts: newline ? [...parts, { kind: 'Text', value: '\n' }] : parts,
-        single: () =>
-          this.expression(
-            this.id === 'python' ? pythonRecordOutput(value) : value
-          ),
+        single: () => this.expression(recordOutput(value, this.id)),
       })
     );
   }
@@ -692,7 +690,7 @@ class BaseEmitter {
         return this.line(writeArrayAppend(this, statement));
       case 'RecordFieldWrite':
         return this.line(
-          `${writeRecordField(this, statement)} = ${this.expression(statement.value)}${end}`
+          `${writeRecordField(this, statement)} = ${recordValue(this, statement.value)}${end}`
         );
       default:
         throw new Error(`Cannot emit ${statement.kind} as a statement`);
@@ -725,6 +723,12 @@ class BaseEmitter {
     const initial = this.expression(
       realValue(value ?? number(0), type, this.syntax)
     );
+    if (type === 'record-type' && this.id === 'csharp') {
+      if (statement.name === 'System') {
+        throw new Error('A C# record variable would hide System');
+      }
+      return `var ${statement.name} = ${initial};`;
+    }
     if (type === 'record-type' && this.id === 'groovy') {
       return `def ${statement.name} = ${initial}`;
     }

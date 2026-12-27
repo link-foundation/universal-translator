@@ -334,9 +334,14 @@ it('refuses a record type that would shadow the Python text conversion', () => {
   ).toThrow('A Python record named str would hide text conversion');
 });
 
-describe('Dart and Groovy record constructors', () => {
+describe('Dynamic record constructors', () => {
   const translator = createTranslator();
-  for (const to of ['dart', 'groovy']) {
+  for (const [to, declaration] of [
+    ['csharp', 'var'],
+    ['csharp@5', 'var'],
+    ['dart', 'final'],
+    ['groovy', 'def'],
+  ]) {
     it(`preserves typed mutations and reordered constructor arguments in ${to}`, () => {
       for (const [file, from] of [
         ['programs/collections/record-write.js', 'javascript'],
@@ -351,7 +356,6 @@ describe('Dart and Groovy record constructors', () => {
         const output = translator.translate(source, from, to, {
           allowPartial: false,
         });
-        const declaration = to === 'dart' ? 'final' : 'def';
         const name = original.definitions[0].name;
         expect(output).toContain(
           `${declaration} ${original.main.statements[0].name} = new ${name}(`
@@ -365,10 +369,14 @@ describe('Dart and Groovy record constructors', () => {
       const output = translator.translate(source, 'javascript', to, {
         allowPartial: false,
       });
+      if (to.startsWith('csharp')) {
+        expect(output).toContain('new Point(1L, 2L)');
+        expect(output).toContain('p.x = 9L;');
+      }
       for (const changed of [
         output.replace('this.y = vertical', 'this.y = horizontal'),
         output.replace(' x;', ' z;'),
-        output.replace('p.x = 9', 'p.x = true'),
+        output.replace(/p\.x = 9L?/u, 'p.x = true'),
       ]) {
         expect(() =>
           translator.translate(changed, to, 'rust', { allowPartial: false })
@@ -392,5 +400,38 @@ it('keeps output procedures callable when a record variable uses their name', ()
     });
     expect(equivalent).toBe(true);
     expect(translation).toContain(`${name}(${name}_.x)`);
+  }
+});
+
+it('guards C# record output conversions and class names', () => {
+  const translator = createTranslator();
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/record-sorts.rs',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const output = translator.translate(source, 'rust', 'csharp', {
+    allowPartial: false,
+  });
+  for (const changed of [
+    output.replace('.ToLowerInvariant()', ''),
+    output.replace('InvariantCulture', 'CurrentCulture'),
+  ]) {
+    expect(changed).not.toBe(output);
+    expect(() =>
+      translator.translate(changed, 'csharp', 'rust', { allowPartial: false })
+    ).toThrow();
+  }
+  for (const name of ['System', 'Program', 'Main', 'x']) {
+    expect(() =>
+      translator.translate(
+        point.replace('Point', name),
+        'javascript',
+        'csharp',
+        { allowPartial: false }
+      )
+    ).toThrow();
   }
 });

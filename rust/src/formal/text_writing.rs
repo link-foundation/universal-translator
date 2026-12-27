@@ -277,8 +277,8 @@ impl Emitter {
 
     pub(crate) fn base_print(&mut self, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
-        let converted = if self.id() == "python" {
-            super::records::python_output(value)
+        let converted = if matches!(self.id(), "python" | "csharp") {
+            super::records::record_output(value, self.id())
         } else {
             None
         };

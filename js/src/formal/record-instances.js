@@ -80,6 +80,16 @@ function checkSource(statements, language) {
 }
 
 function supportsPrint(tokens, language, mayFormat) {
+  if (language === 'csharp') {
+    return (
+      ['System.Console.WriteLine(', 'System.Console.Write('].includes(
+        tokens
+          .slice(0, 6)
+          .map((token) => token.value)
+          .join('')
+      ) && !hasMultipleArguments(tokens.slice(6))
+    );
+  }
   if (dynamicRecords.includes(language)) {
     return (
       tokens[0]?.value === (language === 'dart' ? 'print' : 'println') &&
@@ -160,7 +170,7 @@ class RecordScope {
     this.scalars = new Map();
     this.observed = new Map();
     this.rust = language === 'rust';
-    this.python = language === 'python';
+    this.language = language;
   }
 
   scalarType(value) {
@@ -246,16 +256,45 @@ class RecordScope {
     return fields;
   }
 
+  // Older Python and C# versions join explicitly converted parts with +.
+  // Preserve the tree until inference can group text and arithmetic.
+  printedText(value) {
+    if (value.kind === 'Text' || value.kind === 'Interpolation') {
+      return this.printed(value);
+    }
+    if (value.kind !== 'Binary' || value.operator !== 'add') {
+      return undefined;
+    }
+    const left = this.printedText(value.left);
+    const right = this.printedText(value.right);
+    return left && right && inheritOrigin({ ...value, left, right }, value);
+  }
+
   printed(value) {
+    if (value.kind === 'Binary') {
+      return this.printedText(value) ?? this.scalar(value);
+    }
     if (value.kind === 'Interpolation') {
       const parts = value.parts.map((part) => this.printed(part));
       return parts.every(Boolean)
         ? inheritOrigin({ ...value, parts }, value)
         : undefined;
     }
+    if (value.kind === 'Call') {
+      return this.convertedBoolean(value) ?? this.convertedNumber(value);
+    }
+    const scalar = this.scalar(value);
+    return scalar?.kind === 'RecordFieldRead' &&
+      (scalar.type === 'boolean' ||
+        (this.language === 'csharp' && scalar.type !== 'text'))
+      ? undefined
+      : scalar;
+  }
+
+  convertedBoolean(value) {
     if (
-      value.kind === 'Call' &&
-      value.callee === '.lower' &&
+      value.callee ===
+        (this.language === 'python' ? '.lower' : '.ToLowerInvariant') &&
       value.arguments.length === 1
     ) {
       const [text] = value.arguments;
@@ -266,10 +305,29 @@ class RecordScope {
         }
       }
     }
-    const scalar = this.scalar(value);
-    return scalar?.kind === 'RecordFieldRead' && scalar.type === 'boolean'
-      ? undefined
-      : scalar;
+    return undefined;
+  }
+
+  convertedNumber(value) {
+    if (
+      this.language === 'csharp' &&
+      value.callee === 'System.Convert.ToString'
+    ) {
+      const [input, culture] = value.arguments;
+      if (
+        value.arguments.length !== 2 ||
+        culture.kind !== 'Name' ||
+        culture.name !== 'System.Globalization.CultureInfo.InvariantCulture'
+      ) {
+        return undefined;
+      }
+      const field = this.scalar(input);
+      return field?.kind === 'RecordFieldRead' &&
+        ['integer', 'real'].includes(field.type)
+        ? field
+        : undefined;
+    }
+    return undefined;
   }
 
   statement(statement) {
@@ -280,7 +338,7 @@ class RecordScope {
       return undefined;
     }
     if (statement.kind === 'Print') {
-      const value = this.python
+      const value = ['python', 'csharp'].includes(this.language)
         ? this.printed(statement.value)
         : this.scalar(statement.value);
       return value && inheritOrigin({ ...statement, value }, statement);
@@ -368,7 +426,7 @@ export function recognizeRecordInstances(program, { from } = {}) {
     program.definitions.some(({ name }) => !rust && name === 'console') ||
     program.imports.length ||
     program.functions.length ||
-    (!rust && language !== 'dart' && program.mainComments)
+    (!rust && !['csharp', 'dart'].includes(language) && program.mainComments)
   ) {
     return program;
   }

@@ -969,7 +969,7 @@ impl Emitter {
             }
             "RecordFieldWrite" => {
                 let member = super::records::write_field(self, statement)?;
-                let value = self.expression(field(statement, "value")?)?;
+                let value = super::records::record_value(self, field(statement, "value")?)?;
                 self.line(&format!("{member} = {value}{end}"));
             }
             "ArrayAppend" => {
@@ -1107,6 +1107,12 @@ impl Emitter {
                     },
                 );
                 format!("{keyword} {name} = {initial};")
+            }
+            "csharp" if kind == "record-type" => {
+                if name == "System" {
+                    return Err(GrammarError::new("A C# record variable would hide System"));
+                }
+                format!("var {name} = {initial};")
             }
             "groovy" if kind == "record-type" => format!("def {name} = {initial}"),
             "python" | "ruby" => format!("{name} = {initial}"),

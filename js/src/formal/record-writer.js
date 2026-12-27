@@ -21,16 +21,26 @@ function typescriptParameters(emitter, parameters, fields) {
   return parameters.map((name) => `${name}: ${types.get(name)}`);
 }
 
+function checkClassName(emitter, definition) {
+  if (
+    emitter.id === 'csharp' &&
+    (['Program', 'System', 'Main'].includes(definition.name) ||
+      definition.fields.some((field) => field.name === definition.name))
+  ) {
+    throw new Error('Conflicting C# record member');
+  }
+  if (emitter.id === 'python' && definition.name === 'str') {
+    throw new Error('A Python record named str would hide text conversion');
+  }
+}
 export function writeRecord(emitter, definition) {
   if (!validRecord(definition)) {
     throw new Error(
       'A record requires one field per distinct constructor parameter'
     );
   }
+  checkClassName(emitter, definition);
   if (emitter.id === 'python' || dynamicRecords.includes(emitter.id)) {
-    if (emitter.id === 'python' && definition.name === 'str') {
-      throw new Error('A Python record named str would hide text conversion');
-    }
     if (
       !validRecord(
         definition,
@@ -111,6 +121,14 @@ export function writeRecordField(emitter, { object, property }) {
   return `${emitter.expression(object)}.${property}`;
 }
 
+// Keep dynamic integer fields wide across construction and later writes.
+export function recordValue(emitter, value) {
+  const written = emitter.expression(value);
+  return emitter.id === 'csharp' && recordLiteralType(value) === 'integer'
+    ? `${written}L`
+    : written;
+}
+
 export function writeRecordExpression(emitter, expression) {
   if (expression.kind === 'RecordFieldRead') {
     return writeRecordField(emitter, expression);
@@ -124,7 +142,7 @@ export function writeRecordExpression(emitter, expression) {
   }
   const rust = emitter.id === 'rust';
   const parameters = expression.arguments.map((value) => {
-    const written = emitter.expression(value);
+    const written = recordValue(emitter, value);
     return rust && recordLiteralType(value) === 'integer'
       ? `${written} as i64`
       : written;
@@ -136,19 +154,48 @@ export function writeRecordExpression(emitter, expression) {
   return `${name}(${parameters.join(', ')})`;
 }
 
-// Python spells boolean values with an initial capital. Limit the text
+// Python and C# spell boolean values with an initial capital. Limit the text
 // conversion to printed fields so assignments still store booleans.
-export function pythonRecordOutput(value) {
+export function recordOutput(value, id) {
+  if (!['python', 'csharp'].includes(id)) {
+    return value;
+  }
   if (value.kind === 'Interpolation') {
-    return { ...value, parts: value.parts.map(pythonRecordOutput) };
+    return {
+      ...value,
+      parts: value.parts.map((part) => recordOutput(part, id)),
+    };
+  }
+  if (
+    id === 'csharp' &&
+    value.kind === 'RecordFieldRead' &&
+    ['integer', 'real'].includes(value.type)
+  ) {
+    return {
+      kind: 'Call',
+      callee: 'System.Convert.ToString',
+      arguments: [
+        value,
+        {
+          kind: 'Name',
+          name: 'System.Globalization.CultureInfo.InvariantCulture',
+        },
+      ],
+    };
   }
   if (value.kind !== 'RecordFieldRead' || value.type !== 'boolean') {
     return value;
   }
   return {
     kind: 'Call',
-    callee: '.lower',
+    callee: id === 'python' ? '.lower' : '.ToLowerInvariant',
     type: 'text',
-    arguments: [{ kind: 'Call', callee: 'str', arguments: [value] }],
+    arguments: [
+      {
+        kind: 'Call',
+        callee: id === 'python' ? 'str' : 'System.Convert.ToString',
+        arguments: [value],
+      },
+    ],
   };
 }

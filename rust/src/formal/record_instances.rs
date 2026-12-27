@@ -79,6 +79,18 @@ fn preserves_source(statement: &Node, syntax: &Syntax, may_format: bool) -> bool
     if !statement.is("Print") || statement.flag("fromLibrary") == Some(true) {
         return true;
     }
+    if syntax.id == "csharp" {
+        let [system, dot, console, second, method, open, rest @ ..] = tokens.as_slice() else {
+            return false;
+        };
+        return system.value == "System"
+            && dot.value == "."
+            && console.value == "Console"
+            && second.value == "."
+            && matches!(method.value.as_str(), "Write" | "WriteLine")
+            && open.value == "("
+            && !has_multiple_arguments(rest);
+    }
     if super::records::dynamic_records(syntax.id) {
         let expected = if syntax.id == "dart" {
             "print"
@@ -143,6 +155,7 @@ struct RecordScope<'a> {
     scalars: HashMap<String, String>,
     observed: HashMap<String, HashMap<String, &'static str>>,
     rust: bool,
+    csharp: bool,
     python: bool,
 }
 
@@ -173,6 +186,7 @@ impl<'a> RecordScope<'a> {
             observed: HashMap::new(),
             rust,
             python,
+            csharp: language == "csharp",
         }
     }
 
@@ -270,26 +284,62 @@ impl<'a> RecordScope<'a> {
         ))
     }
 
-    fn python_printed(&self, value: &Node) -> Option<Node> {
+    // Older Python and C# versions join explicitly converted parts with +.
+    // Preserve the tree until inference can group text and arithmetic.
+    fn printed_text(&self, value: &Node) -> Option<Node> {
+        if value.is("Text") || value.is("Interpolation") {
+            return self.printed(value);
+        }
+        if !value.is("Binary") || value.str("operator") != Some("add") {
+            return None;
+        }
+        let left = self.printed_text(value.node("left")?)?;
+        let right = self.printed_text(value.node("right")?)?;
+        Some(value.clone().with("left", left).with("right", right))
+    }
+
+    fn printed(&self, value: &Node) -> Option<Node> {
+        if value.is("Binary") {
+            return self.printed_text(value).or_else(|| self.scalar(value));
+        }
         if value.is("Interpolation") {
             let parts = value
                 .nodes("parts")
                 .into_iter()
-                .map(|part| self.python_printed(part))
+                .map(|part| self.printed(part))
                 .collect::<Option<Vec<_>>>()?;
             return Some(value.clone().with("parts", parts));
         }
         let boolean_field =
             |node: &Node| node.is("RecordFieldRead") && node.str("type") == Some("boolean");
         if value.is("Call")
-            && value.str("callee") == Some(".lower")
+            && value.str("callee")
+                == Some(if self.csharp {
+                    ".ToLowerInvariant"
+                } else {
+                    ".lower"
+                })
             && let [text] = value.nodes("arguments").as_slice()
             && text.is("Interpolation")
             && let [part] = text.nodes("parts").as_slice()
         {
             return self.scalar(part).filter(boolean_field);
         }
-        self.scalar(value).filter(|node| !boolean_field(node))
+        if self.csharp
+            && value.is("Call")
+            && value.str("callee") == Some("System.Convert.ToString")
+            && let [input, culture] = value.nodes("arguments").as_slice()
+            && culture.is("Name")
+            && culture.str("name") == Some("System.Globalization.CultureInfo.InvariantCulture")
+        {
+            return self.scalar(input).filter(|node| {
+                node.is("RecordFieldRead") && matches!(node.str("type"), Some("integer" | "real"))
+            });
+        }
+        self.scalar(value).filter(|node| {
+            !boolean_field(node)
+                && !(self.csharp && node.is("RecordFieldRead") && node.str("type") != Some("text"))
+        })
     }
 
     fn statement(&mut self, statement: &Node) -> Option<Node> {
@@ -298,8 +348,8 @@ impl<'a> RecordScope<'a> {
         }
         let value = statement.node("value")?;
         if statement.is("Print") {
-            let printed = if self.python {
-                self.python_printed(value)?
+            let printed = if self.python || self.csharp {
+                self.printed(value)?
             } else {
                 self.scalar(value)?
             };
@@ -386,7 +436,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     };
     let rust = syntax.id == "rust";
     if !rust
-        && ((syntax.id != "dart" && program.get("mainComments").is_some())
+        && ((!matches!(syntax.id, "dart" | "csharp") && program.get("mainComments").is_some())
             || definitions
                 .iter()
                 .any(|definition| definition.str("name") == Some("console")))

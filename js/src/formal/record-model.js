@@ -17,7 +17,7 @@ export function portableRecordName(name) {
   );
 }
 
-export const dynamicRecords = ['dart', 'groovy'];
+export const dynamicRecords = ['csharp', 'dart', 'groovy'];
 
 export function supportsRecords(syntax) {
   return (
