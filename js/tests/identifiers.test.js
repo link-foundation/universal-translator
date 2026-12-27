@@ -456,3 +456,14 @@ describe('Scala type annotations', () => {
     });
   }
 });
+
+it('avoids shadowing the Fortran SIGN intrinsic', () => {
+  const report = checkEquivalence(createTranslator(), {
+    source: 'function sign(n) { return n; } console.log(sign(1));',
+    from: 'javascript',
+    to: 'fortran',
+  });
+  expect(report.equivalent).toBe(true);
+  expect(report.translation).toContain('function sign_(');
+  expect(report.translation).toContain('sign_(1_8)');
+});

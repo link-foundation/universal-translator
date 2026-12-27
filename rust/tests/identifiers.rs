@@ -552,3 +552,19 @@ fn separates_escaped_names_from_scala_type_annotations() {
         assert!(report.equivalent, "{:?}", report.differences);
     }
 }
+
+#[test]
+fn avoids_shadowing_the_fortran_sign_intrinsic() {
+    use universal_translator::check_equivalence;
+    let input = "function sign(n) { return n; } console.log(sign(1));";
+    let report = check_equivalence(
+        &Translator::new(),
+        (input, "javascript"),
+        (None, "fortran"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent);
+    assert!(report.translation.contains("function sign_("));
+    assert!(report.translation.contains("sign_(1_8)"));
+}
