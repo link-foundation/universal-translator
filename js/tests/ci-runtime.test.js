@@ -137,9 +137,11 @@ describe('Bun coverage verification', () => {
         (name) => timings.files[`js/tests/${name}`]
       );
       expect(measured.length).toBeGreaterThan(suites.length / 2);
-      expect(
-        timings.files['js/tests/rosetta-integer-search.test.js']
-      ).toBeGreaterThan(0);
+      for (const suite of ['integer-search', 'wasm', 'jvm']) {
+        expect(
+          timings.files[`js/tests/rosetta-${suite}.test.js`]
+        ).toBeGreaterThan(0);
+      }
       expect(
         timings.files['js/tests/rosetta-progress.test.js']
       ).toBeGreaterThan(timings.files['js/tests/grammar-catalog.test.js']);
