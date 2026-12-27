@@ -346,6 +346,14 @@ function changedNames(statements) {
   return blocks;
 }
 
+function rocqFrame(frame, narrow) {
+  const tuple = !narrow || frame.length > 1;
+  const state = tuple ? `(${frame.join(', ')})` : (frame[0] ?? 'tt');
+  const pattern = tuple ? `'${state}` : (frame[0] ?? '_');
+  const binder = frame.length ? `${pattern} <- ` : '';
+  return { state, pattern, binder };
+}
+
 function rocq({ statements, names }, narrow) {
   const changes = narrow && changedNames(statements);
   const rows = [
@@ -357,10 +365,7 @@ function rocq({ statements, names }, narrow) {
     const indent = '  '.repeat(depth + 1);
     const value = rocqValue(stmt);
     const frame = control && narrow ? [...changes.get(stmt.index)] : names;
-    const tuple = !narrow || frame.length > 1;
-    const state = tuple ? `(${frame.join(', ')})` : (frame[0] ?? 'tt');
-    const pattern = tuple ? `'${state}` : (frame[0] ?? '_');
-    const binder = frame.length ? `${pattern} <- ` : '';
+    const { state, pattern, binder } = rocqFrame(frame, narrow);
     if (end) {
       rows.push(`${indent}  pure ${state}`);
       rows.push(
