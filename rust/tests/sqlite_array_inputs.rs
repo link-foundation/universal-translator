@@ -27,3 +27,39 @@ fn sqlite_isolates_writable_arrays_and_preserves_empty_rows() {
         );
     }
 }
+
+#[test]
+fn sqlite_batches_mixed_arguments_and_preserves_helper_exits() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/8727.json"),
+        include_str!("../../examples/rosetta/10078.json"),
+        include_str!("../../examples/rosetta/11965.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = translator
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(
+                checked
+                    .translation
+                    .contains("json_extract(v_utarrayscalars,")
+            );
+        }
+        let changed = source
+            .replace("values[k]", "values[k + 1]")
+            .replace("shift[pivot] ===", "shift[pivot - 1] ===")
+            .replace("return items", "i++;\n  return items");
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
