@@ -161,23 +161,23 @@ function append(rows, row, value) {
 // Keep the spans of one occurrence together on each instruction row.
 function occurrencesByRow(groups, lines) {
   const rows = new Map();
-  for (const spans of groups) {
+  for (const [index, spans] of groups.entries()) {
     const current = new Map();
     for (const span of spans) {
       append(current, rowAt(lines, span[0]), span);
     }
     for (const [row, group] of current) {
-      append(rows, row, group);
+      append(rows, row, { index, spans: group });
     }
   }
   return rows;
 }
 
 function matchRow(sources, targets, add) {
-  sources.forEach((spans, i) => {
+  sources.forEach(({ spans }, i) => {
     const candidates =
       sources.length === targets.length ? [targets[i]] : targets;
-    for (const other of candidates) {
+    for (const { spans: other } of candidates) {
       for (const left of spans) {
         for (const right of other) {
           add(left, right);
@@ -185,6 +185,60 @@ function matchRow(sources, targets, add) {
       }
     }
   });
+}
+
+// A single row can split into several rows, or several can merge into one.
+// Pool only exclusive neighbors and preserve tree traversal order. A single
+// occurrence may own multiple instructions in that pool.
+function matchSplits(one, many, links, reverse, add) {
+  for (const [row, neighbors] of links) {
+    if (
+      neighbors.length < 2 ||
+      neighbors.some((n) => reverse.get(n).length !== 1)
+    ) {
+      continue;
+    }
+    const pooled = new Map();
+    for (const neighbor of neighbors) {
+      for (const { index, spans } of many.get(neighbor)) {
+        if (!pooled.has(index)) {
+          pooled.set(index, { index, spans: [] });
+        }
+        pooled.get(index).spans.push(...spans);
+      }
+    }
+    const groups = one.get(row);
+    if (pooled.size === groups.length) {
+      matchRow(
+        groups,
+        [...pooled.values()].sort((a, b) => a.index - b.index),
+        add
+      );
+      one.delete(row);
+    }
+  }
+}
+
+function matchUnequal(left, right, related, add) {
+  const forward = new Map();
+  const reverse = new Map();
+  for (const a of left.keys()) {
+    for (const b of related.get(a) ?? []) {
+      if (right.has(b)) {
+        append(forward, a, b);
+        append(reverse, b, a);
+      }
+    }
+  }
+  matchSplits(left, right, forward, reverse, add);
+  matchSplits(right, left, reverse, forward, (b, a) => add(a, b));
+  for (const [a, groups] of left) {
+    for (const b of forward.get(a) ?? []) {
+      if (right.has(b)) {
+        matchRow(groups, right.get(b), add);
+      }
+    }
+  }
 }
 
 function matchEntries(before, after, related, sourceLines, targetLines, add) {
@@ -208,16 +262,13 @@ function matchEntries(before, after, related, sourceLines, targetLines, add) {
       continue;
     }
     // Inlining can change global counts. Pair equal repetitions in semantic
-    // order within each linked row pair, retaining genuine expansions.
-    const right = occurrencesByRow(targets, targetLines);
-    for (const [a, left] of occurrencesByRow(sources, sourceLines)) {
-      for (const b of related.get(a) ?? []) {
-        const candidates = right.get(b);
-        if (candidates) {
-          matchRow(left, candidates, add);
-        }
-      }
-    }
+    // order across linked rows, retaining genuine expansions.
+    matchUnequal(
+      occurrencesByRow(sources, sourceLines),
+      occurrencesByRow(targets, targetLines),
+      related,
+      add
+    );
   }
 }
 

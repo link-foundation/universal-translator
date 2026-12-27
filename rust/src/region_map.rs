@@ -166,19 +166,50 @@ fn row_at(lines: &[Line], byte: usize) -> usize {
         .saturating_sub(1)
 }
 
+type Occurrences = BTreeMap<usize, Vec<Span>>;
+type Rows = BTreeMap<usize, Occurrences>;
+type Links = BTreeMap<usize, Vec<usize>>;
+
 // Keep the spans of one occurrence together on each instruction row.
-fn occurrences_by_row(groups: &[Vec<Span>], lines: &[Line]) -> BTreeMap<usize, Vec<Vec<Span>>> {
-    let mut rows = BTreeMap::<usize, Vec<Vec<Span>>>::new();
-    for spans in groups {
-        let mut current = BTreeMap::<usize, Vec<Span>>::new();
+fn occurrences_by_row(groups: &[Vec<Span>], lines: &[Line]) -> Rows {
+    let mut rows = Rows::new();
+    for (index, spans) in groups.iter().enumerate() {
         for &span in spans {
-            current.entry(row_at(lines, span.0)).or_default().push(span);
-        }
-        for (row, group) in current {
-            rows.entry(row).or_default().push(group);
+            rows.entry(row_at(lines, span.0))
+                .or_default()
+                .entry(index)
+                .or_default()
+                .push(span);
         }
     }
     rows
+}
+
+// A single row can split into several rows, or several can merge into one.
+// Pool only exclusive neighbors and preserve tree traversal order. A single
+// occurrence may own multiple instructions in that pool.
+fn match_splits(
+    one: &mut Rows,
+    many: &Rows,
+    links: &Links,
+    reverse: &Links,
+    mut record: impl FnMut(&Occurrences, &Occurrences),
+) {
+    for (row, neighbors) in links {
+        if neighbors.len() < 2 || neighbors.iter().any(|n| reverse[n].len() != 1) {
+            continue;
+        }
+        let mut pooled = Occurrences::new();
+        for neighbor in neighbors {
+            for (&index, spans) in &many[neighbor] {
+                pooled.entry(index).or_default().extend_from_slice(spans);
+            }
+        }
+        if pooled.len() == one[row].len() {
+            record(&one[row], &pooled);
+            one.remove(row);
+        }
+    }
 }
 
 struct Regions {
@@ -227,26 +258,44 @@ impl Regions {
                 continue;
             }
             // Inlining changes global counts. Preserve semantic order where
-            // the repetitions still balance within a linked row pair.
-            let right = occurrences_by_row(targets, &self.target);
-            for (a, left) in occurrences_by_row(&sources, &self.source) {
+            // the repetitions still balance across linked rows.
+            let mut left = occurrences_by_row(&sources, &self.source);
+            let mut right = occurrences_by_row(targets, &self.target);
+            let mut forward = Links::new();
+            let mut reverse = Links::new();
+            for &a in left.keys() {
                 for &(_, b) in related.range((a, 0)..=(a, usize::MAX)) {
-                    if let Some(candidates) = right.get(&b) {
-                        self.match_row(&left, candidates);
+                    if right.contains_key(&b) {
+                        forward.entry(a).or_default().push(b);
+                        reverse.entry(b).or_default().push(a);
+                    }
+                }
+            }
+            match_splits(&mut left, &right, &forward, &reverse, |a, b| {
+                self.match_row(a, b)
+            });
+            match_splits(&mut right, &left, &reverse, &forward, |b, a| {
+                self.match_row(a, b)
+            });
+            for (a, groups) in left {
+                for b in forward.get(&a).into_iter().flatten() {
+                    if let Some(candidates) = right.get(b) {
+                        self.match_row(&groups, candidates);
                     }
                 }
             }
         }
     }
 
-    fn match_row(&mut self, sources: &[Vec<Span>], targets: &[Vec<Span>]) {
-        for (index, spans) in sources.iter().enumerate() {
+    fn match_row(&mut self, sources: &Occurrences, targets: &Occurrences) {
+        let ordered: Vec<_> = targets.values().collect();
+        for (index, spans) in sources.values().enumerate() {
             let candidates = if sources.len() == targets.len() {
-                &targets[index..=index]
+                &ordered[index..=index]
             } else {
-                targets
+                ordered.as_slice()
             };
-            for other in candidates {
+            for &other in candidates {
                 for &left in spans {
                     for &right in other {
                         self.add(left, right);

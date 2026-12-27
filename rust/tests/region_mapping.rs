@@ -217,7 +217,7 @@ fn keeps_equal_operands_separate_when_sql_inlines_a_literal_elsewhere() {
     let source = "function delta(a, b) {\n    return a - b + 17;\n}\n\
                   const alpha = 17;\nconst beta = 23;\n\
                   console.log(delta(alpha, beta));\nconsole.log(delta(beta, alpha));\n\
-                  console.log(17 - 17);\n";
+                  console.log(17 - 17);\nconsole.log(17 - 17); console.log(17 - 17);\n";
     let result = Translator::new()
         .translate_partial(
             source,
@@ -233,7 +233,7 @@ fn keeps_equal_operands_separate_when_sql_inlines_a_literal_elsewhere() {
     assert!(result.complete);
     let inputs: Vec<_> = source.match_indices("17").map(|(i, _)| i).collect();
     let outputs: Vec<_> = result.text.match_indices("17").map(|(i, _)| i).collect();
-    assert_eq!(outputs.len(), 5);
+    assert_eq!(outputs.len(), 9);
     let links: Vec<_> = matching(&result.region_map, source, "17")
         .into_iter()
         .filter(|pair| spelling(&result.text, pair.target) == "17")
@@ -244,5 +244,18 @@ fn keeps_equal_operands_separate_when_sql_inlines_a_literal_elsewhere() {
             )
         })
         .collect();
-    assert_eq!(links, [(0, 1), (0, 2), (1, 0), (2, 3), (3, 4)]);
+    assert_eq!(
+        links,
+        [
+            (0, 1),
+            (0, 2),
+            (1, 0),
+            (2, 3),
+            (3, 4),
+            (4, 5),
+            (5, 6),
+            (6, 7),
+            (7, 8)
+        ]
+    );
 }

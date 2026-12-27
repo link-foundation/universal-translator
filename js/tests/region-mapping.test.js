@@ -217,6 +217,7 @@ it('keeps equal operands separate when SQL inlines a literal elsewhere', () => {
     'console.log(delta(alpha, beta));',
     'console.log(delta(beta, alpha));',
     'console.log(17 - 17);',
+    'console.log(17 - 17); console.log(17 - 17);',
     '',
   ].join('\n');
   const result = translator.translatePartial(source, 'javascript', 'sql', {
@@ -225,7 +226,7 @@ it('keeps equal operands separate when SQL inlines a literal elsewhere', () => {
   expect(result.complete).toBe(true);
   const inputs = [...source.matchAll(/\b17\b/gu)].map((m) => m.index);
   const outputs = [...result.text.matchAll(/\b17\b/gu)].map((m) => m.index);
-  expect(outputs.length).toBe(5);
+  expect(outputs.length).toBe(9);
   const links = result.regionMap
     .filter(
       (p) =>
@@ -242,5 +243,9 @@ it('keeps equal operands separate when SQL inlines a literal elsewhere', () => {
     [1, 0],
     [2, 3],
     [3, 4],
+    [4, 5],
+    [5, 6],
+    [6, 7],
+    [7, 8],
   ]);
 });

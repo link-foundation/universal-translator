@@ -7,6 +7,7 @@ import {
   naturalLanguageIds,
   queryLanguageIds,
 } from '../../js/src/index.js';
+import { createRegionMapper } from '../../js/src/translation/region-map.js';
 import { versionsOf } from '../../js/src/formal/versions.js';
 
 const translator = createTranslator();
@@ -162,8 +163,8 @@ function check(id, call) {
   };
 }
 
-// Inlining duplicates the helper literal. An independent subtraction must
-// still compose to two distinct operands, even though both spell "17".
+// Inlining duplicates the helper literal. Two subtractions sharing one
+// source line must still compose to four distinct operands.
 function inlinedLiterals(id) {
   const source = [
     'function delta(a, b) {',
@@ -174,6 +175,7 @@ function inlinedLiterals(id) {
     'console.log(delta(alpha, beta));',
     'console.log(delta(beta, alpha));',
     'console.log(17 - 17);',
+    'console.log(17 - 17); console.log(17 - 17);',
     '',
   ].join('\n');
   const forward = verify(source, translate(source, 'javascript', id));
@@ -182,6 +184,24 @@ function inlinedLiterals(id) {
     translate(forward.text, id, 'javascript')
   );
   assert.ok(forward.complete && inverse.complete);
+  // Reverse the same layout as well. The normal JavaScript writer splits
+  // the two prints, so its output alone cannot test merging into one row.
+  const merged = createRegionMapper(translator)(
+    forward.text,
+    source,
+    id,
+    'javascript',
+    forward.lineMap.map(([a, b]) => [b, a])
+  );
+  assert.deepEqual(
+    new Set(merged),
+    new Set(
+      forward.regionMap.map(({ source, target }) => ({
+        source: target,
+        target: source,
+      }))
+    )
+  );
   const literals = (text) =>
     [...text.matchAll(/\b17\b/gu)].map((m) => ({
       start: m.index,
@@ -189,7 +209,7 @@ function inlinedLiterals(id) {
     }));
   const intermediate = literals(forward.text);
   const outputs = literals(inverse.text);
-  assert.equal(outputs.length, 5);
+  assert.equal(outputs.length, 9);
   const links = literals(source).map((ref) =>
     forward.regionMap
       .filter(
@@ -204,8 +224,8 @@ function inlinedLiterals(id) {
           .filter((i) => i >= 0)
       )
   );
-  assert.deepEqual(links, [[1, 2], [0], [3], [4]]);
-  return { links };
+  assert.deepEqual(links, [[1, 2], [0], [3], [4], [5], [6], [7], [8]]);
+  return { links, reversed: merged.length };
 }
 
 function partial(id, group) {
