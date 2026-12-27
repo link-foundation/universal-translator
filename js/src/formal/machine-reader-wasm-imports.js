@@ -112,6 +112,7 @@ const hostImports = new Map([
     ['tcp_close', integerValue, integerValue],
     ['show_integer', integerValue, textValue],
     ['show_boolean', integerValue, textValue],
+    ['absolute_integer', integerValue, integerValue],
     ['random_below', integerValue, integerValue],
     ...[...machineTextLengths.keys()].map((name) => [
       name,

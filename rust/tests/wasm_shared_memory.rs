@@ -134,3 +134,40 @@ fn lifts_integer_collections_and_checks_map_keys() {
             .contains("expected integer and text and integer")
     );
 }
+
+#[test]
+fn lifts_a_guarded_early_return_and_checks_its_result_type() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("../../examples/programs/binary/wasm-early-return.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    assert_eq!(
+        machine.functions[0]
+            .code
+            .iter()
+            .filter(|op| **op == Instruction::Return)
+            .count(),
+        2
+    );
+    lift_program(&machine).unwrap();
+
+    let mut invalid = bytes.to_vec();
+    let offset = invalid
+        .windows(4)
+        .position(|code| code == [0x42, 1, 0x0f, 0x0c])
+        .unwrap();
+    invalid[offset] = 0x41; // Return i32 to a function expecting i64.
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("unexpected values")
+    );
+    invalid[offset] = 0x42;
+    invalid[offset + 3] = 0x01;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("instructions after return")
+    );
+}

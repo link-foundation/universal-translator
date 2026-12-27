@@ -14,7 +14,7 @@ The live runner now assembles WAT with WABT and instantiates the binary with Web
 
 ## Limits
 
-The host representation supports homogeneous scalar collection elements and text map keys. The demo supplies only its fixture data. General host filesystem and process access remain unavailable in live execution. The binary WebAssembly reader still declines the new collection, scalar-array and absolute-value imports. Their tested reverse translation path uses WAT. The focused native checks above did not execute x86, CIL or JVM outputs. Rust verification is tracked separately in the pull request.
+The host representation supports homogeneous scalar collection elements and text map keys. The demo supplies only its fixture data. General host filesystem and process access remain unavailable in live execution. The binary WebAssembly reader accepts scalar integer collection operations and integer absolute values. Array-returning imports and absolute values encoded as floating-point bits still require WAT for reverse translation. The focused native checks above did not execute x86, CIL or JVM outputs. Rust verification is tracked separately in the pull request.
 
 ## Worker and socket follow-up
 
@@ -39,3 +39,9 @@ The priority set has 149 independent WAT programs and 149 matching binaries, up 
 Run `node experiments/issue-89/wasm-candidates.mjs 250 401 402 424 889 11503` to screen six cases. The probe limits each trial module to 150,000 combined loop iterations and function entries. A larger budget exhausted the 180 MiB JavaScript heap during screening. Only deterministic cases with matching actual WebAssembly and translated output are selected by `node experiments/issue-89/build-wasm-inputs.mjs`. WABT assembles each input independently.
 
 The 151 tests in `js/tests/rosetta-wasm.test.js` check uniqueness, changed inputs and each page separately. For every selected page, they assemble and validate the WAT, check the binary bytes, execute the module and compare both translated programs with the expected output. The strict inventory lists 789 of 1,793 pinned pages per WebAssembly format. Additional inputs in a draft do not make it a complete contract.
+
+## Reading assembled references
+
+Run `node experiments/issue-89/wasm-readback.mjs` to translate the 48 reference programs to WAT, assemble those with WABT and check the JavaScript engine's translation from binary WebAssembly to JavaScript. This probe checks equivalence after reading the binary. The native tests above check execution. The probe exits with a failure if any reference fails. To run a subset, append task names such as `factorial ackermann-function towers-of-hanoi`.
+
+Initially 21 of 48 passed. The generated factorial has a conditional branch over an early return. The reader treated every return as the end of the function. Both readers now handle returns at the end of a guarded arm, checking the declared result type, the next instruction and the branch target. The fixture `wasm-early-return.wasm` also exercises integer absolute value. The reader originally rejected its import at byte 89, then rejected the return at byte 123. The native and translated programs now print 120. The reference probe reached 30 of 48.

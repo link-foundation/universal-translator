@@ -1093,3 +1093,25 @@ it('lifts integer collection imports and validates map key types', async () => {
     /expected integer and text and integer/
   );
 });
+
+it('lifts a guarded early return and checks its result type', async () => {
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/wasm-early-return.wasm',
+      import.meta.url
+    )
+  );
+  const stdout = await runWasm(bytes);
+  assert.equal(stdout, '120\n');
+  const js = createTranslator().translateWasm(bytes, 'javascript');
+  assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
+
+  const invalid = Buffer.from(bytes);
+  const start = invalid.indexOf(Uint8Array.of(0x42, 1, 0x0f, 0x0c));
+  assert.ok(start >= 0);
+  invalid[start] = 0x41; // Return i32 to a function expecting i64.
+  assert.throws(() => readWasmBinary(invalid), /unexpected values/);
+  invalid[start] = 0x42;
+  invalid[start + 3] = 0x01;
+  assert.throws(() => readWasmBinary(invalid), /instructions after return/);
+});

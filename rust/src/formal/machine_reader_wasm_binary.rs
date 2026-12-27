@@ -601,6 +601,7 @@ impl Operation {
             | HostIo::TcpLocalPort
             | HostIo::TcpAccept
             | HostIo::TcpClose
+            | HostIo::AbsoluteInteger
             | HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
             HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
             HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
@@ -955,6 +956,24 @@ impl BodyValues {
     }
 }
 
+fn emit_return(
+    reader: &Reader<'_>,
+    values: &mut BodyValues,
+    result: Option<ValueKind>,
+    code: &mut Vec<Instruction>,
+) -> Result<()> {
+    if values.stack.len() > 1 || values.stack.first().copied() != result {
+        return Err(reader.error("unexpected values on the function stack"));
+    }
+    values.stack.clear();
+    code.push(if result.is_some() {
+        Instruction::Return
+    } else {
+        Instruction::ReturnNothing
+    });
+    Ok(())
+}
+
 fn read_body(
     mut reader: Reader<'_>,
     index: usize,
@@ -1048,6 +1067,10 @@ fn read_body(
                 control.close(&reader, &values, &mut code)?;
                 continue;
             }
+            0x0f if dispatch.is_none() && control.guarded_return(&reader)? => {
+                emit_return(&reader, &mut values, *result, &mut code)?;
+                continue;
+            }
             0xac => {
                 values.widen_signed(&reader)?;
                 continue;
@@ -1070,14 +1093,7 @@ fn read_body(
                     }
                     reader.expect(0x0b, "unsupported instructions after return")?;
                 }
-                if values.stack.len() > 1 || values.stack.first().copied() != *result {
-                    return Err(reader.error("unexpected values on the function stack"));
-                }
-                code.push(if result.is_some() {
-                    Instruction::Return
-                } else {
-                    Instruction::ReturnNothing
-                });
+                emit_return(&reader, &mut values, *result, &mut code)?;
             }
             reader.finish()?;
             let mut initializers: Vec<_> = {

@@ -698,6 +698,20 @@ class StructuredControl {
     }
   }
 
+  guardedReturn() {
+    const frame = this.frames.at(-1);
+    if (!frame?.otherwise && !frame?.exits?.length) {
+      return false;
+    }
+    // A generated guard may branch past the enclosing block ends. The
+    // regular branch reader still checks that target on the next step.
+    const { offset, end, source } = this.reader;
+    if (offset >= end || ![0x05, 0x0b, 0x0c].includes(source[offset])) {
+      throw this.reader.error('unsupported instructions after return');
+    }
+    return true;
+  }
+
   open(opcode, step) {
     this.reader.expect(
       0x40,
@@ -879,7 +893,7 @@ class StructuredControl {
     this.depth += 1;
   }
 
-  read(opcode, step) {
+  read(opcode, step, result) {
     const frame = this.frames.at(-1);
     if (opcode >= 0x02 && opcode <= 0x04) {
       this.open(opcode, step);
@@ -891,6 +905,8 @@ class StructuredControl {
       this.branch(frame, step);
     } else if (opcode === 0x0b && frame) {
       this.close(frame);
+    } else if (opcode === 0x0f && this.guardedReturn()) {
+      emitReturn(this.reader, this.values, result, this.code);
     } else {
       return false;
     }
@@ -967,6 +983,14 @@ function discoverTextSignature(body, type) {
   };
 }
 
+function emitReturn(reader, values, result, code) {
+  if (values.stack.length > 1 || values.stack[0] !== result) {
+    throw reader.error('unexpected values on the function stack');
+  }
+  values.stack.length = 0;
+  code.push([result ? 'return' : 'return-nothing']);
+}
+
 function finishBody(reader, opcode, type, context, body) {
   const { name, params, result } = type;
   const { values, control, code, slotNames, memoryAccess, dispatch } = body;
@@ -979,10 +1003,7 @@ function finishBody(reader, opcode, type, context, body) {
       }
       reader.expect(0x0b, 'unsupported instructions after return');
     }
-    if (values.stack.length > 1 || values.stack[0] !== result) {
-      throw reader.error('unexpected values on the function stack');
-    }
-    code.push([result ? 'return' : 'return-nothing']);
+    emitReturn(reader, values, result, code);
   }
   reader.finish();
   context.memoryProcedures.push(...memoryAccess.helpers());
@@ -1133,7 +1154,7 @@ function readBody(reader, type, context) {
     const opcode = reader.byte();
     if (
       dispatch?.read(opcode, integerValue, result) ||
-      control.read(opcode, step)
+      control.read(opcode, step, result)
     ) {
       continue;
     }

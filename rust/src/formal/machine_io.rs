@@ -198,6 +198,7 @@ impl HostIo {
         match name {
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
+            "absolute_integer" => Some(Self::AbsoluteInteger),
             "random_below" => Some(Self::RandomBelow),
             "show_boolean" => Some(Self::ShowBoolean),
             // Key snapshots return an array pointer with a different ABI.
