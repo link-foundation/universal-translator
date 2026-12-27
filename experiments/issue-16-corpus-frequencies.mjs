@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
-
-const corpus = process.argv[2];
-assert(corpus, 'Pass the pinned Tatoeba English–Russian .txt.gz file');
+import { createGunzip } from 'node:zlib';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { meaningsOf } from '../js/src/natural/comments.js';
+import { vocabularyConcepts } from '../js/src/natural/vocabulary.js';
 
 const rosetta = {
   path: 'docs/case-studies/issue-8/data/rosetta-code/coverage.json',
@@ -22,83 +23,175 @@ function verified(file, sha256) {
   return bytes;
 }
 
-const report = JSON.parse(
-  verified(new URL(`../${rosetta.path}`, import.meta.url), rosetta.sha256)
-);
-const languageTasks = {};
-for (const { languages } of report.tasks) {
-  for (const language of Object.keys(languages)) {
-    languageTasks[language] = (languageTasks[language] ?? 0) + 1;
-  }
-}
-assert.deepEqual(
-  languageTasks,
-  Object.fromEntries(
-    Object.entries(report.summary.languages).map(([id, { tasks }]) => [
-      id,
-      tasks,
-    ])
-  )
-);
-
-const forms = ['мир', 'мира', 'миру', 'миром', 'мире'];
-const rows = gunzipSync(verified(corpus, tatoeba.sha256), {
-  maxOutputLength: 8 * 1024 * 1024,
-})
-  .toString('utf8')
-  .trimEnd()
-  .split('\n');
-const senseBySentence = new Map();
 const words = (text) =>
   text
     .normalize('NFC')
     .toLowerCase()
     .match(/[\p{L}\p{M}]+/gu) ?? [];
-for (const row of rows) {
-  const [from, to, english, russian, extra] = row.split('\t');
-  assert(from === 'eng' && to === 'rus' && russian && extra === undefined);
-  const tokens = words(russian);
-  if (!tokens.some((token) => forms.includes(token))) {
-    continue;
+
+// Pool inflections only when the entire set of possible readings agrees.
+function alignmentIndex(concepts, from, to) {
+  const { meanings } = meaningsOf(from);
+  const grammatical = new Set(['pronoun', 'preposition', 'conjunction']);
+  const forms = new Map();
+  for (const concept of concepts) {
+    for (const form of new Set(concept.forms[from])) {
+      if (!/^[\p{L}\p{M}]+$/u.test(form)) {
+        continue;
+      }
+      if (!forms.has(form)) {
+        forms.set(form, []);
+      }
+      forms.get(form).push(concept);
+    }
   }
-  const glosses = words(english);
-  const world = glosses.includes('world') || glosses.includes('worlds');
-  const peace = glosses.includes('peace');
-  if (world === peace) {
-    continue;
+  const groups = new Map();
+  const index = new Map();
+  for (const [form, candidates] of forms) {
+    // Other readings (including semantic primes) would make the sample
+    // incomplete. Function words can align to unrelated clauses too easily.
+    const available = meanings.get(form);
+    if (
+      candidates.length < 2 ||
+      candidates.length !== available?.length ||
+      candidates.some(
+        (c) =>
+          grammatical.has(c.part) ||
+          !c.forms[to]?.length ||
+          !available.includes(`concept:${c.id}`)
+      )
+    ) {
+      continue;
+    }
+    const key = JSON.stringify(candidates.map((c) => c.id));
+    if (!groups.has(key)) {
+      const glosses = candidates.map(({ id, forms: translations }) => ({
+        meaning: `concept:${id}`,
+        phrases: translations[to]
+          .map((text) => words(text).join(' '))
+          .filter(Boolean),
+      }));
+      groups.set(key, { forms: [], glosses, sentences: new Map() });
+    }
+    const group = groups.get(key);
+    group.forms.push(form);
+    index.set(form, group);
   }
-  const gloss = world ? 1 : 2;
-  const key = tokens.join(' ');
-  senseBySentence.set(key, (senseBySentence.get(key) ?? 0) | gloss);
+  return { index, groups };
 }
-const counts = { 'concept:world': 0, 'concept:peace': 0 };
-for (const senses of senseBySentence.values()) {
-  if (senses === 1) {
-    counts['concept:world'] += 1;
-  } else if (senses === 2) {
-    counts['concept:peace'] += 1;
+
+function observe({ index }, source, target) {
+  const groups = new Set(
+    source.map((token) => index.get(token)).filter(Boolean)
+  );
+  if (!groups.size) {
+    return;
+  }
+  const sentence = source.join(' ');
+  const aligned = ` ${target.join(' ')} `;
+  for (const { glosses, sentences } of groups) {
+    for (const { meaning, phrases } of glosses) {
+      if (!phrases.some((phrase) => aligned.includes(` ${phrase} `))) {
+        continue;
+      }
+      // A conflict is permanent, even if a later translation votes again.
+      const previous = sentences.get(sentence);
+      sentences.set(
+        sentence,
+        previous === undefined || previous === meaning ? meaning : null
+      );
+    }
   }
 }
-assert(Object.values(counts).every((count) => count > 0));
-const frequencies = {
-  code: {
-    source: { ...rosetta, tasks: report.tasks.length },
-    languageTasks: Object.fromEntries(Object.entries(languageTasks).sort()),
-  },
-  prose: {
-    source: { ...tatoeba, rows: rows.length },
-    readings: { russian: [{ forms, counts }] },
-  },
-};
-if (process.argv.includes('--check')) {
-  const checkedIn = new URL(
-    '../data/translation/corpus-frequencies.json',
-    import.meta.url
+
+function measured({ groups }) {
+  const readings = [];
+  for (const { forms, glosses, sentences } of groups.values()) {
+    const counts = Object.fromEntries(
+      glosses.map(({ meaning }) => [meaning, 0])
+    );
+    for (const meaning of sentences.values()) {
+      if (meaning) {
+        counts[meaning]++;
+      }
+    }
+    if (Object.values(counts).every((n) => n >= 2)) {
+      readings.push({ forms, counts });
+    }
+  }
+  return readings;
+}
+
+export async function alignedReadings(lines) {
+  const concepts = vocabularyConcepts();
+  const english = alignmentIndex(concepts, 'english', 'russian');
+  const russian = alignmentIndex(concepts, 'russian', 'english');
+  let rows = 0;
+  for await (const line of lines) {
+    const [from, to, en, ru, extra] = line.split('\t');
+    assert(from === 'eng' && to === 'rus' && en && ru && extra === undefined);
+    const left = words(en);
+    const right = words(ru);
+    observe(english, left, right);
+    observe(russian, right, left);
+    rows++;
+  }
+  return {
+    rows,
+    readings: { english: measured(english), russian: measured(russian) },
+  };
+}
+
+async function generate(corpus) {
+  assert(corpus, 'Pass the pinned Tatoeba English–Russian .txt.gz file');
+  const compressed = verified(corpus, tatoeba.sha256);
+  const input = createGunzip();
+  const lines = createInterface({ input, crlfDelay: Infinity });
+  input.end(compressed);
+  const { rows, readings } = await alignedReadings(lines);
+  const report = JSON.parse(
+    verified(new URL(`../${rosetta.path}`, import.meta.url), rosetta.sha256)
   );
-  assert.deepEqual(frequencies, JSON.parse(readFileSync(checkedIn, 'utf8')));
-  process.stdout.write(
-    `Verified ${report.tasks.length} task counts and ${senseBySentence.size} aligned Russian sentences\n`
+  const languageTasks = {};
+  for (const { languages } of report.tasks) {
+    for (const language of Object.keys(languages)) {
+      languageTasks[language] = (languageTasks[language] ?? 0) + 1;
+    }
+  }
+  assert.deepEqual(
+    languageTasks,
+    Object.fromEntries(
+      Object.entries(report.summary.languages).map(([id, { tasks }]) => [
+        id,
+        tasks,
+      ])
+    )
   );
-} else {
-  process.stdout.write(`${JSON.stringify(frequencies, null, 2)}\n`);
+
+  const frequencies = {
+    code: {
+      source: { ...rosetta, tasks: report.tasks.length },
+      languageTasks: Object.fromEntries(Object.entries(languageTasks).sort()),
+    },
+    prose: {
+      source: { ...tatoeba, rows },
+      readings,
+    },
+  };
+  if (process.argv.includes('--check')) {
+    const checkedIn = new URL(
+      '../data/translation/corpus-frequencies.json',
+      import.meta.url
+    );
+    assert.deepEqual(frequencies, JSON.parse(readFileSync(checkedIn, 'utf8')));
+    process.stdout.write(
+      `Verified ${report.tasks.length} task counts and ${rows} English–Russian pairs\n`
+    );
+  } else {
+    process.stdout.write(`${JSON.stringify(frequencies, null, 2)}\n`);
+  }
+}
+
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  await generate(process.argv[2]);
 }
