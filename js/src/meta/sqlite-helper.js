@@ -548,7 +548,7 @@ function textCalls(program, fn) {
     );
   });
   // Only the final return becomes a print. Keep guarded returns intact
-  // for the ordered CASE planner instead of leaving returns inside a loop.
+  // for the ordered CASE planner.
   const result = fn.body.statements.at(-1);
   walk(fn, (v) => {
     if (
