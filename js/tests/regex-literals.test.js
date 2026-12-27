@@ -98,3 +98,17 @@ it('types Kova numeric counters and printed literals and imports UTF-8 helpers',
   expect(js).toContain('console.log(-1)');
   expect(js).toContain('console.log(1)');
 });
+
+it('types Blood counters and numeric interpolations without losing the value', () => {
+  const program = translate(
+    `function valid(value: string): boolean { return ${literal}.test(value); }
+    if (valid("abc")) { console.log(1.25); } else { console.log(-1); }`,
+    'blood'
+  );
+  expect(program).toContain('let run: i64 = 0');
+  expect(program).toContain('${-1i64}');
+  expect(program).toContain('${1.25f64}');
+  const js = translate(program, 'javascript', 'blood');
+  expect(js).toContain('console.log(-1)');
+  expect(js).toContain('console.log(1.25)');
+});

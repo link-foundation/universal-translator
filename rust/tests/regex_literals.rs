@@ -220,3 +220,19 @@ if (valid("abc")) {{ console.log(1); }} else {{ console.log(-1); }}"#,
     assert!(js.contains("console.log(-1)"));
     assert!(js.contains("console.log(1)"));
 }
+
+#[test]
+fn types_blood_counters_and_numeric_interpolations() {
+    let source = format!(
+        r#"{}
+if (valid("abc")) {{ console.log(1.25); }} else {{ console.log(-1); }}"#,
+        validator()
+    );
+    let output = translate(&source, "typescript", "blood", Mode::default()).unwrap();
+    assert!(output.contains("let run: i64 = 0"));
+    assert!(output.contains("${-1i64}"));
+    assert!(output.contains("${1.25f64}"));
+    let js = translate(&output, "blood", "javascript", Mode::default()).unwrap();
+    assert!(js.contains("console.log(-1)"));
+    assert!(js.contains("console.log(1.25)"));
+}

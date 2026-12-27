@@ -1349,9 +1349,10 @@ impl<'a> Lexer<'a> {
         if fortran {
             value = value.replacen(['d', 'D'], "e", 1);
         }
-        if id == "rust" && !value.ends_with('.') {
+        if matches!(id, "rust" | "blood") && !value.ends_with('.') {
             let suffix = length + rest[length..].iter().take_while(|&&ch| ch == '_').count();
-            if rest[suffix..].starts_with(&['f', '6', '4'])
+            if (id == "rust" || length == suffix)
+                && rest[suffix..].starts_with(&['f', '6', '4'])
                 && !rest.get(suffix + 3).is_some_and(|c| is_word(*c))
             {
                 if !value.contains(['.', 'e', 'E']) {
@@ -1362,12 +1363,13 @@ impl<'a> Lexer<'a> {
         }
         self.push(TokenType::Number, &value);
         self.index += length;
-        if id == "crystal"
+        let wide_suffix = if id == "blood" { "i64" } else { "_i64" };
+        if matches!(id, "crystal" | "blood")
             && value.bytes().all(|b| b.is_ascii_digit())
-            && self.starts_with("_i64", self.index)
-            && !self.at(4).is_some_and(is_word)
+            && self.starts_with(wide_suffix, self.index)
+            && !self.at(wide_suffix.len()).is_some_and(is_word)
         {
-            self.index += 4;
+            self.index += wide_suffix.len();
             return true;
         }
         if matches!(self.syntax.id, "java" | "csharp" | "kotlin")

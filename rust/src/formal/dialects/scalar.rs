@@ -205,9 +205,14 @@ fn output_string(e: &mut Emitter, v: &Node, newline: bool) -> Result<String> {
             result.push_str(sigil);
             result.push('{');
             let expression = e.expression(part)?;
-            if e.id() == "kova" && part.is("Number") {
+            if matches!(e.id(), "kova" | "blood") && part.is("Number") {
                 let ty = scalar_type(e, part.str("type").unwrap_or_default())?;
-                result.push_str(&format!("{ty}({expression})"));
+                if e.id() == "kova" {
+                    result.push_str(&format!("{ty}({expression})"));
+                } else {
+                    result.push_str(&expression);
+                    result.push_str(ty);
+                }
             } else {
                 result.push_str(&expression);
             }
@@ -571,7 +576,7 @@ impl EmitterDialect for Scalar {
                 };
                 let item = field(s, "value")?;
                 let annotation = if s.is("Declaration")
-                    && ((e.id() == "kova" && item.is("Number"))
+                    && ((matches!(e.id(), "kova" | "blood") && item.is("Number"))
                         || (e.id() == "blood"
                             && item.is("ArrayLiteral")
                             && item.nodes("elements").is_empty()))

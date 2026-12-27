@@ -195,13 +195,20 @@ const withOutputAndControlFlow = (Base) =>
       const sigil = this.id === 'elixir' ? '#' : '$';
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       return `"${parts
-        .map((part) =>
-          part.kind === 'Text'
-            ? this.escape(part.value)
-            : this.id === 'kova' && part.kind === 'Number'
-              ? `\${${scalarType(this, part.type)}(${this.expression(part)})}`
-              : `${sigil}{${this.expression(part)}}`
-        )
+        .map((part) => {
+          if (part.kind === 'Text') {
+            return this.escape(part.value);
+          }
+          let expression = this.expression(part);
+          if (part.kind === 'Number' && ['kova', 'blood'].includes(this.id)) {
+            const type = scalarType(this, part.type);
+            expression =
+              this.id === 'kova'
+                ? `${type}(${expression})`
+                : `${expression}${type}`;
+          }
+          return `${sigil}{${expression}}`;
+        })
         .join('')}${newline ? '\\n' : ''}"`;
     }
     print({ value, newline }) {
@@ -322,7 +329,7 @@ function scalarBinding(writer, statement) {
   const { name, type, value } = statement;
   const annotation =
     prefix &&
-    ((writer.id === 'kova' && value.kind === 'Number') ||
+    ((['kova', 'blood'].includes(writer.id) && value.kind === 'Number') ||
       (writer.id === 'blood' &&
         value.kind === 'ArrayLiteral' &&
         !value.elements.length))

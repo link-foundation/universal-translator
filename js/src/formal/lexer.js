@@ -979,6 +979,9 @@ class Lexer {
     if (!/^\d+$/u.test(number)) {
       return;
     }
+    if (this.syntax.id === 'blood') {
+      return /^i64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
     if (this.syntax.id === 'crystal') {
       return /^_i64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
@@ -1010,12 +1013,12 @@ class Lexer {
   }
 
   // A type suffix alone makes an otherwise integral spelling real.
-  rustReal(number) {
-    if (this.syntax.id !== 'rust' || number.endsWith('.')) {
+  suffixedReal(number) {
+    if (!['rust', 'blood'].includes(this.syntax.id) || number.endsWith('.')) {
       return false;
     }
     const suffix = /^_*f64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
-    if (!suffix) {
+    if (!suffix || (this.syntax.id === 'blood' && suffix !== 'f64')) {
       return false;
     }
     this.index += suffix.length;
@@ -1042,7 +1045,7 @@ class Lexer {
       }
       number = String(value);
     }
-    if (this.rustReal(number)) {
+    if (this.suffixedReal(number)) {
       return true;
     }
     const rustSuffix =
