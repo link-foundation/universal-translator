@@ -831,7 +831,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/pascal.rs
-          sha256 aa295c85838705181c069b1161742ec21a87d487222c66ff8f70f187fbb876c7
+          sha256 cda5de6dd67516afebad25bb76457dee988e26ea3e97071baed8f7992390d89c
           reexports
     api
       binary
@@ -841,31 +841,31 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method counting_loop 720
+            rust/src/formal/dialects/pascal.rs trait-method counting_loop 724
       declaration
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method declaration 686
+            rust/src/formal/dialects/pascal.rs trait-method declaration 690
       forwarddeclaration
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method forward_declaration 737
+            rust/src/formal/dialects/pascal.rs trait-method forward_declaration 741
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method function_definition 729
+            rust/src/formal/dialects/pascal.rs trait-method function_definition 733
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method if_statement 695
+            rust/src/formal/dialects/pascal.rs trait-method if_statement 699
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method interpolation 585
+            rust/src/formal/dialects/pascal.rs trait-method interpolation 589
       main
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method main 741
+            rust/src/formal/dialects/pascal.rs trait-method main 745
       pascal
         implementations
           javascript
@@ -873,7 +873,7 @@ modules:
       prelude
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method prelude 610
+            rust/src/formal/dialects/pascal.rs trait-method prelude 614
       primary
         implementations
           rust
@@ -881,11 +881,11 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method print 641
+            rust/src/formal/dialects/pascal.rs trait-method print 645
       printerror
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method print_error 661
+            rust/src/formal/dialects/pascal.rs trait-method print_error 665
       program
         implementations
           rust
@@ -897,7 +897,7 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method return_statement 679
+            rust/src/formal/dialects/pascal.rs trait-method return_statement 683
       statement
         implementations
           rust
@@ -909,7 +909,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method while_statement 714
+            rust/src/formal/dialects/pascal.rs trait-method while_statement 718
   'module:js/src/formal/dialects/proof-callbacks.js'
     kind module
     files
