@@ -1,12 +1,41 @@
 // bun --smol experiments/issue-89/blood-recipes.mjs
 import assert from 'node:assert/strict';
-import { createReadStream } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  createReadStream,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
   bloodSource,
   kovaSource,
 } from '../../examples/rosetta/priority/recipe-blood.mjs';
 import { createTranslator } from '../../js/src/index.js';
+
+// Kova formats its input in place. Keep both compilers away from fixtures.
+function checkNative(id, source, pageid) {
+  const { runs } = JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+      'utf8'
+    )
+  );
+  const cwd = mkdtempSync(join(tmpdir(), 'ut-recipe-'));
+  try {
+    const file = `recipe.${id}`;
+    writeFileSync(join(cwd, file), source);
+    const actual = execFileSync(id, ['run', file], { cwd, encoding: 'utf8' });
+    assert.equal(actual, runs[0].stdout, `${id} page ${pageid}`);
+    console.log('ok', id, pageid);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
 
 const output = (term) => [[0, 'print-line', { value: term }]];
 for (const render of [bloodSource, kovaSource]) {
@@ -49,6 +78,9 @@ for await (const line of createInterface({ input })) {
     assert.match(source, cases.get(pageid), String(pageid));
     const js = reader.translate(source, id, 'javascript');
     assert.match(js, /console\.log\(|writeFileBytes\(/u);
+    if (pageid === 117 && process.argv.includes('--native')) {
+      checkNative(id, source, pageid);
+    }
   }
   cases.delete(pageid);
   if (!cases.size) {

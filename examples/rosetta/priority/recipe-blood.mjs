@@ -98,7 +98,7 @@ function analyze(rows) {
 const requiresIo = (needs) =>
   [...needs].some((e) => !['Env', 'decode'].includes(e));
 
-function expressions(language, name, type, effects, helpers) {
+function typeSpelling(language) {
   const blood = language === 'blood';
   const scalar = {
     int: 'i64',
@@ -115,6 +115,12 @@ function expressions(language, name, type, effects, helpers) {
     }
     return scalar[t];
   }
+  return spelling;
+}
+
+function expressions(language, name, type, effects, helpers) {
+  const blood = language === 'blood';
+  const spelling = typeSpelling(language);
   function invoke(fn, args, needs = new Set()) {
     if (blood) {
       return `${fn}(${args.join(', ')})${needs.size ? '?' : ''}`;
@@ -166,7 +172,13 @@ function expressions(language, name, type, effects, helpers) {
     if (key === 'join' || (key === 'add' && type(term) === 'String')) {
       return fragment(a.left) + fragment(a.right);
     }
-    return `\${${value(key === 'format-text' ? a.value : term)}}`;
+    const item = key === 'format-text' ? a.value : term;
+    const field = value(item);
+    if (item[0] === 'number') {
+      const t = spelling(type(item));
+      return blood ? `\${${field}${t}}` : `\${${t}(${field})}`;
+    }
+    return `\${${field}}`;
   }
   function index(array, offset) {
     const i = value(offset);
@@ -275,10 +287,14 @@ function source(input, language) {
     helpers
   );
   const binding = (n) => (!blood && mutable.has(id(n)) ? 'var' : 'let');
+  function annotation(item) {
+    const typed = item[0] === 'number' || (blood && item[0] === 'array');
+    return typed ? `: ${spelling(type(item))}` : '';
+  }
   function statement(a) {
     switch (a.kind) {
       case 'declare':
-        return `${binding(a.name)} ${name(a.name)} = ${value(a.value)}`;
+        return `${binding(a.name)} ${name(a.name)}${annotation(a.value)} = ${value(a.value)}`;
       case 'assign':
         return `${name(a.name)} = ${value(a.value)}`;
       case 'array-append':
@@ -304,16 +320,21 @@ function source(input, language) {
   }
   function block(items, depth) {
     const indent = '    '.repeat(depth);
-    return items.flatMap((a) => {
+    return items.flatMap((a, i) => {
       if (!['if', 'while', 'else'].includes(a.kind)) {
         return [indent + statement(a)];
       }
-      const keyword = a.kind === 'while' && !blood ? 'for' : a.kind;
+      const keyword =
+        a.kind === 'else'
+          ? '} else'
+          : a.kind === 'while' && !blood
+            ? 'for'
+            : a.kind;
       const condition = a.condition ? ` ${value(a.condition)}` : '';
       return [
         `${indent + keyword + condition} {`,
         ...block(a.body, depth + 1),
-        `${indent}}`,
+        ...(items[i + 1]?.kind === 'else' ? [] : [`${indent}}`]),
       ];
     });
   }
@@ -379,6 +400,9 @@ function program(tree, blood, needs, helpers, procedure, block) {
   const header = blood
     ? ['namespace recipe']
     : ['import std', 'import std::stdout'];
+  if (!blood && [...helpers.values()].some((line) => line.includes('utf8::'))) {
+    header.push('import std::utf8');
+  }
   if (!blood && needs.has('Random')) {
     header.push('import std::random');
   }

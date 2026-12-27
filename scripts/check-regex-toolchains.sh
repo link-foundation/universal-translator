@@ -32,3 +32,4 @@ if ! command -v blood >/dev/null; then
 fi
 env -u UT_RUST bun experiments/issue-89/regex-compiled.mjs kova blood
 bun experiments/issue-89/regex-compiled.mjs kova blood
+bun experiments/issue-89/blood-recipes.mjs --native
