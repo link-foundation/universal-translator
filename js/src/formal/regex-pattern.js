@@ -16,7 +16,20 @@ function characterRanges(chars) {
     }
     ranges.push([lo, hi]);
   }
-  return ranges;
+  if (ranges.length <= 32) {
+    return ranges;
+  }
+  // Bound the depth of the generated expression even for repeated ranges.
+  const merged = [];
+  for (const [lo, hi] of ranges.sort(([a], [b]) => a - b)) {
+    const last = merged.at(-1);
+    if (last && lo <= last[1] + 1) {
+      last[1] = Math.max(last[1], hi);
+    } else {
+      merged.push([lo, hi]);
+    }
+  }
+  return merged;
 }
 
 function repetitions(suffix) {

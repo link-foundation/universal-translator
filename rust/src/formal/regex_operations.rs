@@ -120,6 +120,9 @@ pub(super) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
             .map_err(GrammarError::new)?;
         return Ok(if id == "elixir" {
             pattern.elixir
+        } else if id == "javascript" && e.syntax.version == Some("es5") {
+            // The supported ASCII atoms are independent of the Unicode flag.
+            pattern.javascript.trim_end_matches('u').to_owned()
         } else {
             pattern.javascript
         });

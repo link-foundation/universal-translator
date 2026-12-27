@@ -30,6 +30,12 @@ it('translates local, module-level and inline regex tests', () => {
   }
 });
 
+it('emits ASCII atom tests without an unavailable Unicode flag in ES5', () => {
+  const es5 = translate(declaration, 'javascript@es5');
+  expect(es5).toContain(literal.slice(0, -1));
+  expect(es5).not.toContain(literal);
+});
+
 it('reports the unsupported regex and its source line', () => {
   expect(() => translate('const n = 1;\nconst pattern = /a/g;')).toThrow(
     /Unsupported regex literal \/a\/g.*line 2/u

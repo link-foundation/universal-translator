@@ -109,6 +109,11 @@ export function emitRegex(writer, expression) {
   }
   if (expression.kind === 'RegexLiteral') {
     const pattern = parseRegexPattern(expression.value);
+    // Every supported atom is ASCII, so omitting u on ES5 does not
+    // change a boolean test even for a non-BMP subject.
+    if (id === 'javascript' && writer.syntax.version === 'es5') {
+      return pattern.javascript.replace(/u$/u, '');
+    }
     return id === 'elixir' ? pattern.elixir : pattern.javascript;
   }
   const [pattern, subject] = expression.arguments.map((a) =>

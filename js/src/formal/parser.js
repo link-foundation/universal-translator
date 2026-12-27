@@ -1,3 +1,4 @@
+import { readRegexQuery } from './regex-sql.js';
 import { regexLiteral } from './regex.js';
 import { readDartAsync } from './dart-async.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
@@ -123,6 +124,7 @@ function negateOperand(operand) {
 export function parseProgram(source, syntax) {
   return (
     readReduction(source, syntax.id) ??
+    readRegexQuery(source, syntax.id) ??
     readLookup(source, syntax.id) ??
     readScalarSelection(source, syntax.id, syntax.version) ??
     readAgda(source, syntax.id) ??

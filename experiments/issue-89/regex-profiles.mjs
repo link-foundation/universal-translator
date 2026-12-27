@@ -1,0 +1,53 @@
+// Translate the TypeScript validator and execute its JavaScript readback.
+// The separate Elixir probe executes the actual native sigil.
+import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
+import {
+  createTranslator,
+  languages,
+  machineTargetIds,
+  naturalLanguageIds,
+} from '../../js/src/index.js';
+import { versionsOf } from '../../js/src/formal/versions.js';
+
+const translator = createTranslator();
+const profiles = [
+  ...Object.keys(languages),
+  ...Object.keys(languages).flatMap((id) =>
+    versionsOf(id).map(({ version }) => `${id}@${version}`)
+  ),
+  ...machineTargetIds,
+  ...naturalLanguageIds(),
+];
+const source = `function valid(value: string): boolean {
+    const pattern = /^[A-Za-z0-9_-]+$/u;
+    return pattern.test(value);
+}`;
+const inputs = ['abc_X-7', '', 'abc!', 'abc\n', 'é'];
+const expected = [true, false, false, false, false];
+const selected = process.argv.length > 2 ? process.argv.slice(2) : profiles;
+let passed = 0;
+for (const id of selected) {
+  let stage = 'emit';
+  try {
+    const target = translator.translate(source, 'typescript', id, {
+      allOrNothing: true,
+    });
+    stage = 'read';
+    const output = translator.translate(target, id, 'javascript', {
+      allOrNothing: true,
+    });
+    stage = 'execute';
+    const valid = runInNewContext(`${output}\nvalid`);
+    assert.deepEqual(
+      inputs.map((value) => valid(value)),
+      expected
+    );
+    console.log('ok', id);
+    passed++;
+  } catch (error) {
+    console.error(id, stage, error.message.split('\n')[0].slice(0, 160));
+    process.exitCode = 1;
+  }
+}
+console.log(`${passed}/${selected.length} passed`);

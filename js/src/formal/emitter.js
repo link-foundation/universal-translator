@@ -1,3 +1,4 @@
+import { regexQuery } from './regex-sql.js';
 import { emitRegex } from './regex.js';
 import { writeDartAsync } from './dart-async.js';
 import { scalarSelection } from '../meta/scalar-selections.js';
@@ -1299,6 +1300,7 @@ export function emitProgram(program, languageId) {
     writeReduction(program, languageId) ??
     scalarSelection(program, languageId) ??
     agdaPlan(program, languageId) ??
+    regexQuery(program, languageId) ??
     writeLookup(program, languageId);
   if (reduction) {
     return reduction;

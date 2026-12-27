@@ -1,5 +1,6 @@
 import { readSelectionBinary } from './formal/machine-reader-wasm-selection.js';
 import { readScalarSelection } from './meta/scalar-selections.js';
+import { lowerRegex } from './formal/regex-lowering.js';
 import { lowerLocalRecords } from './formal/record-scalars.js';
 import { dictionaryMeta, retainLayout } from './meta/source-layout.js';
 import {
@@ -1134,9 +1135,10 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     const natural = isNaturalLanguage(to);
     // The common library route is one more meta layer, run last; the
     // declarations naming the route refuse the program before it is taken.
+    const specialized = lowerRegex(transform(meta, settings), settings.to);
     const routed = commonLibrary
-      ? useCommonLibrary(requireRouteSupport(transform(meta, settings), to))
-      : transform(meta, settings);
+      ? useCommonLibrary(requireRouteSupport(specialized, to))
+      : specialized;
     const transformed = inIdentifierLanguage(
       lowerCEntry(lowerCppProgram(routed, settings.to), settings.to, {
         writing: true,

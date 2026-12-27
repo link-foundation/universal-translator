@@ -338,6 +338,15 @@ jobs:
       - name: Check source regions through every registered profile
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: bun experiments/issue-89/regions.mjs
+      - name: Check regex predicates in every profile and native Elixir
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: |
+          bun experiments/issue-89/regex-profiles.mjs
+          if ! command -v elixir >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y elixir
+          fi
+          bun experiments/issue-89/regex-elixir.mjs
       - name: Check active parity requirements and their archive
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: node scripts/check-active-requirements.mjs --parity
