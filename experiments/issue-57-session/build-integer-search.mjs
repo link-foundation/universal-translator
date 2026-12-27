@@ -24,6 +24,7 @@ for (const {
   revision,
   sqlTemporaries,
   expected,
+  stdoutFormat,
   js,
   python,
 } of tasks) {
@@ -41,7 +42,12 @@ for (const {
     revision,
     source: `${js}\n`,
     sources,
-    runs: [{ stdout: [...expected, ''].join('\n') }],
+    runs: [
+      {
+        stdout: [...expected, ''].join('\n'),
+        ...(stdoutFormat && { stdoutFormat }),
+      },
+    ],
     binaries: await binaries(sources),
   };
   if (process.argv.includes('--check')) {

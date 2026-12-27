@@ -91,6 +91,7 @@ describe('pinned integer searches', () => {
     js,
     python,
     expected,
+    stdoutFormat,
   } of tasks) {
     it(`reproduces the independent sources and rows of page ${pageid}`, () => {
       const fixture = JSON.parse(
@@ -104,7 +105,12 @@ describe('pinned integer searches', () => {
       expect(fixture.sources).toEqual(
         independentSources(python, sqlTemporaries)
       );
-      expect(fixture.runs).toEqual([{ stdout: [...expected, ''].join('\n') }]);
+      expect(fixture.runs).toEqual([
+        {
+          stdout: [...expected, ''].join('\n'),
+          ...(stdoutFormat && { stdoutFormat }),
+        },
+      ]);
       const observe = fixtureObserver();
       for (const target of [
         'javascript',

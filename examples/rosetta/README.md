@@ -82,13 +82,13 @@ Page 1185 guards the rest of the loop body instead of using an explicit
 continue statement. Binary file copying (16) checks the bytes written. Page
 1623 checks stderr separately from stdout. Pages 2206 and 22873 replay
 bounded random draws so the loop exits and products are reproducible.
-The Hello world lesson brings the total to 640 populated contracts. The integer
+Page 10023 brings the total to 641 populated contracts. The integer
 renderer passes Elixir bindings through both arms of each conditional and
 through each reduction. The Agda fixtures use immutable natural-number
-expressions on page 11948. For the other 594 integer cases they call the
+expressions on page 11948. For the other 595 integer cases they call the
 shared Agda I/O library using independently assembled local bindings, updates,
 loops and branches. Run `bun --smol experiments/issue-89/verify-agda-integers.mjs`
-to check the input inventory and execute all 595 Agda-to-JavaScript readbacks
+to check the input inventory and execute all 596 Agda-to-JavaScript readbacks
 against their pinned observations. This does not run the Agda compiler.
 The templates use neither translator output nor expected stdout as source material.
 Each digest in `priority/supplemental.sha256` binds the page ID, revision,
@@ -176,6 +176,20 @@ Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/6
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Pass comma-separated targets to check multiple sources and reuse the binary observations. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
 
 The verifier compares editions and their defaults using both engines' JSON language listings. Explicit Python editions use `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH. Lua 5.1 uses `lua5.1`, JavaScript ES5 uses Node 0.10 as `node-es5`, and PHP 5 uses `php5`. Each interpreter adapter checks its version before running the first program. C# 5 uses the .NET SDK with `LangVersion` set to `5`. Scala 2.9 uses `scalac-2.9` and `scala-2.9`. Its compiler wrapper reports `-version` on stdout. The _Hello world/Text_ contract exercises all four Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 in the Rust and JavaScript CLI check. The [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) extracts pinned Linux x86-64 tools and Python standard-library packages into a user-owned directory. The complete CI verifier uses the same installer.
+
+## Zero to the zero power
+
+[Page 10023](https://rosettacode.org/wiki/Zero_to_the_zero_power) asks for
+the value of zero raised to the zeroth power. With both operands bound to
+zero, JavaScript prints `1`. The independent implementation accumulates
+a product of as many factors as the exponent specifies. The empty product
+is one. Other runtimes can print that result as `1.0`. The decimal-lines
+check compares these numbers exactly. The controls also evaluate zero
+cubed and two cubed to distinguish exponentiation from a constant answer.
+
+Run `bun test js/tests/rosetta-zero-power.test.js` for strict readbacks.
+The `rosetta-algebra` CI group runs native comparisons and both binary
+fixtures. A readback alone does not establish native behavior.
 
 ## Controlled-language fixtures
 
