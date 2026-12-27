@@ -82,7 +82,7 @@ modules:
     files
       shared
         examples/programs/translated/palindrome-detection/palindrome-detection.f90
-          sha256 314caa3ee3357c45554de9ddcd78e9e46a255caceff0438b4dd29cd915b06034
+          sha256 66523279dd510b7105647faa0017fb82042aaf353bf0ae1b920645d955175776
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.gml'
     kind golden
     files

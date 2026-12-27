@@ -964,7 +964,7 @@ modules:
     files
       shared
         examples/programs/translated/factorial/factorial.f90
-          sha256 dcf3f7b6997da9b5400eb882e93e1928f00707968b9dd17ac473347b3b26f561
+          sha256 590da74f7a8182a571ea5b59ee6458842196bb38af7d0a43f7bdccc3aec4cdeb
   'golden:examples/programs/translated/factorial/factorial.gml'
     kind golden
     files

@@ -1514,6 +1514,13 @@ fn copies_reassigned_parameters_where_parameters_are_immutable() {
 }
 
 #[test]
+fn lean_field_writes_do_not_rebind_the_object_handle() {
+    let source = include_str!("../../examples/programs/objects-and-concurrency/classes.js");
+    let lean = translate(source, "javascript", "lean");
+    assert!(!lean.contains("let mut ut_obj_self"), "{lean}");
+}
+
+#[test]
 fn copies_only_lean_array_parameters_updated_by_indexed_writes() {
     let source =
         "function update(a, b) { a[0] = b[0]; return a[0]; } console.log(update([1], [2]));";

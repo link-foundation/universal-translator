@@ -27,6 +27,9 @@ for (const task of ['classes', 'polymorphism']) {
         to,
       });
       expect(result.equivalent).toBe(true);
+      if (to === 'lean') {
+        expect(result.translation).not.toContain('let mut ut_obj_self');
+      }
     });
   }
 

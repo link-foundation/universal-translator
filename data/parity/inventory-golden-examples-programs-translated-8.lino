@@ -400,7 +400,7 @@ modules:
     files
       shared
         examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90
-          sha256 181462cc0634bb34b26bb2d38728de281afb40f15f30306d68fc43d63baeb36d
+          sha256 c4c61c236fc1d150532b627f739f08a8936d9f85cf7bf2923e4402c2c15a795d
   'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml'
     kind golden
     files

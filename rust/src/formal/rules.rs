@@ -1781,12 +1781,9 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
                     }
                 }
             }
-            // Lean array updates rebind the array, even for indexed writes.
-            if syntax.id == "lean" {
-                assigned.extend(stored);
-            } else if syntax.id == "ada" {
-                // Map writes change the collection behind the handle. Only
-                // an indexed array update requires a local writable value.
+            // Indexed array writes in Ada and Lean need a writable local.
+            // Map writes change the collection behind an immutable handle.
+            if matches!(syntax.id, "lean" | "ada") {
                 for parameter in item.nodes("parameters") {
                     let name = parameter.str("name").unwrap_or_default();
                     if stored.contains(name)

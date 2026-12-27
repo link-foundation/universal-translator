@@ -1096,7 +1096,7 @@ modules:
     files
       shared
         examples/programs/translated/mutual-recursion/mutual-recursion.f90
-          sha256 54c62443e8d6113b26514905c977bb25e6d5ad960eb4fe72d56fc47b4a5b17f2
+          sha256 7c2fa55f77fd4dea5aee3047fe06f5671e179a62d3560a2aa0276e473daf758e
   'golden:examples/programs/translated/mutual-recursion/mutual-recursion.gml'
     kind golden
     files

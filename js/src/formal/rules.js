@@ -1273,14 +1273,9 @@ export function copyReassignedParameters(program, { to }) {
           }
         });
       }
-      // Lean array updates rebind the array, even for indexed writes.
-      if (id === 'lean') {
-        for (const identifier of stored) {
-          assigned.add(identifier);
-        }
-      } else if (id === 'ada') {
-        // Ada array writes need a local value. Map operations mutate the
-        // collection behind an integer handle, leaving the handle intact.
+      // Indexed array writes in Ada and Lean need a writable local.
+      // Map writes change the collection behind an immutable handle.
+      if (id === 'lean' || id === 'ada') {
         for (const { name, type, passing } of item.parameters) {
           if (
             stored.has(name) &&

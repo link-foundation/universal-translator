@@ -58,7 +58,7 @@ modules:
     files
       shared
         examples/programs/translated/ackermann-function/ackermann-function.f90
-          sha256 35f6e791ac53865057b4324f75e59d774194bf92ffce28bbde2031850fe15240
+          sha256 4b39a91407ce3e559fdb6397d724a3d57d7682de14207fd80cc53db2167b175b
   'golden:examples/programs/translated/ackermann-function/ackermann-function.gml'
     kind golden
     files
