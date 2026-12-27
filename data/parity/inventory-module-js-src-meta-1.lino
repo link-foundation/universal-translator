@@ -4,27 +4,27 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 02aa8bbe05ea2cceb22350513d476c3ae7084b5d955ce74e5994ce0b93f56bc3
+          sha256 f44311d2f977207f4bb6d9054c5b849493e00ade4e80f9aec7f509b661e8c8d0
           reexports
             prefix
             network
       rust
         rust/src/meta/agda_equations.rs
-          sha256 baa4022fe370eab38ec4366ee746ee40b0cfaa0ff0c31731b4aa3becbc1bdfb8
+          sha256 01c9320ef8fb5537920d392e788a10faa227a64a0d13599af796e6c2f0c1c64e
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 327
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 341
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 284
+            js/src/meta/agda-equations.js function agdaPlan 298
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 251
+            js/src/meta/agda-equations.js function application 264
       network
         implementations
           javascript
@@ -32,7 +32,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 321
+            rust/src/meta/agda_equations.rs function plan 332
       prefix
         implementations
           javascript
@@ -40,31 +40,31 @@ modules:
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 355
+            rust/src/meta/agda_equations.rs function supports 366
   'module:js/src/meta/agda-reader.js'
     kind module
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 531f2a5ef10a31edb13841a7814a653c263b19cc04526543e17bf234709262aa
+          sha256 b9f982ababde279269008035a696c3761901a7127f101bea02d270a722004438
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 d348e221818900813b0a8b81a9e667987db5e2e1f4f41d4a26d9e8b766794f4a
+          sha256 5d792b06662ca83bffd93b1a7fa195262a742068b2786662b24faa16c11b3d14
           reexports
     api
       read
         implementations
           rust
-            rust/src/meta/agda_reader.rs function read 339
+            rust/src/meta/agda_reader.rs function read 354
       readagda
         implementations
           javascript
-            js/src/meta/agda-reader.js function readAgda 314
+            js/src/meta/agda-reader.js function readAgda 331
       withinlimits
         implementations
           rust
-            rust/src/meta/agda_reader.rs function within_limits 281
+            rust/src/meta/agda_reader.rs function within_limits 296
   'module:js/src/meta/callables.js'
     kind module
     files
@@ -328,7 +328,7 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 0639a81f62bbbf65eadc7a48593034a308802fba48d4fd2f281182cfa81a4f5e
+          sha256 f84c8ff7de604daafedb8ba606ace9bf3770342bfc817a91530cdfb7860fc010
           reexports
         js/src/meta/ontology.js
           sha256 3d831aefc2754650c814085a243c9200073266fc2c638cee1e8171f95cb574a0
