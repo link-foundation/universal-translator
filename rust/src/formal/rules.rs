@@ -1733,7 +1733,10 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
         .map(|mut item| {
             let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
             let (mut assigned, stored) = mutations(&body);
-            if matches!(syntax.id, "rust" | "swift" | "nim") {
+            // Lean array updates rebind the array, even for indexed writes.
+            if syntax.id == "lean" {
+                assigned.extend(stored);
+            } else if matches!(syntax.id, "rust" | "swift" | "nim" | "ada") {
                 assigned.extend(stored.into_iter().filter(|name| {
                     !item.nodes("parameters").iter().any(|p| {
                         p.str("name") == Some(name.as_str())

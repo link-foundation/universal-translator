@@ -1231,7 +1231,12 @@ export function copyReassignedParameters(program, { to }) {
     ...program,
     functions: mapOrigins(program.functions, (item) => {
       const { assigned, stored } = mutations(item.body);
-      if (['rust', 'swift', 'nim'].includes(id)) {
+      // Lean array updates rebind the array, even for indexed writes.
+      if (id === 'lean') {
+        for (const identifier of stored) {
+          assigned.add(identifier);
+        }
+      } else if (['rust', 'swift', 'nim', 'ada'].includes(id)) {
         for (const identifier of stored) {
           if (
             !item.parameters.some(

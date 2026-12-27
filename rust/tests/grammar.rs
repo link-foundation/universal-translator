@@ -1514,6 +1514,15 @@ fn copies_reassigned_parameters_where_parameters_are_immutable() {
 }
 
 #[test]
+fn copies_only_lean_array_parameters_updated_by_indexed_writes() {
+    let source =
+        "function update(a, b) { a[0] = b[0]; return a[0]; } console.log(update([1], [2]));";
+    let lean = translate(source, "javascript", "lean");
+    assert!(lean.contains("let mut a : Array Int := a"), "{lean}");
+    assert!(!lean.contains("let mut b"), "{lean}");
+}
+
+#[test]
 fn writes_compound_assignment_only_where_the_language_has_it() {
     let squares = source("sum-of-squares");
     assert!(translate(&squares, "javascript", "lua").contains("total = total + number * number"));

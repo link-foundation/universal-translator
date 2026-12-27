@@ -362,6 +362,14 @@ describe('grammar translator: target conventions', () => {
     );
   });
 
+  it('copies only Lean array parameters updated by indexed writes', () => {
+    const source =
+      'function update(a, b) { a[0] = b[0]; return a[0]; } console.log(update([1], [2]));';
+    const lean = translator.translate(source, 'javascript', 'lean');
+    expect(lean).toContain('let mut a : Array Int := a');
+    expect(lean).not.toContain('let mut b');
+  });
+
   it('writes compound assignment only where the language has it', () => {
     const squares = read(source('sum-of-squares'));
     expect(translator.translate(squares, 'javascript', 'lua')).toContain(
