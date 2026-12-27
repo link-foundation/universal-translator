@@ -337,13 +337,16 @@ function specializeOutput(program) {
   ) {
     return program;
   }
-  const expanded =
+  return (
     specializeTextInputs(program, functionFields) ??
     specializeArrayInputs(program, functionFields) ??
-    inlineIntegerHelper(program, functionFields);
-  if (expanded) {
-    return expanded;
-  }
+    inlineIntegerHelper(program, functionFields) ??
+    inlineOutputCalls(program)
+  );
+}
+
+function inlineOutputCalls(program) {
+  const { functions, main } = program;
   const byName = outputFunctions(functions);
   if (!byName) {
     return program;
