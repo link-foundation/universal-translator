@@ -138,6 +138,14 @@ Both engines have regression tests for Unicode, CRLF, tagged JavaScript
 strings and triple-quoted Python strings. The JavaScript audit matched
 all four occurrences on the return trip through every profile.
 
-When decoding changes the spelling, the parser avoids projecting
-offsets from a rewritten string onto unrelated source bytes. Such
-fields still need a mapping through the escape decoder.
+The field reader now records character boundaries through escape decoding,
+quote doubling and CRLF normalization. It accepts a map only if the decoded
+text matches the parser's token. The new cases in
+`js/tests/scalar-interpolation-mapping.test.js` and its Rust counterpart
+also cover a nested call with an escaped closing brace. Each repeated name
+has one link to its counterpart. Rebuilding a single Nim `echo` argument
+used to drop the origin of the surrounding interpolation and link each
+name to the whole string as well. Both print rules now keep that origin.
+To inspect node kinds and byte ranges without printing source text, set
+`UT_TRACE_REGIONS=1` when running the JavaScript test. The trace is off
+by default.

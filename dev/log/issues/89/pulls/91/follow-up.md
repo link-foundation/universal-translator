@@ -648,3 +648,21 @@ Blood, Elixir, Kova and Rattle. Aliases still require a diagnostic where
 copying would hide a write. The [SQLite checks](typed-recipes.md) added
 one complete contract, bringing the totals to 736 populated, 472 partial
 and 585 absent. The 1,057 incomplete contracts remain failures.
+
+### Generated fixtures and declarations
+
+The [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52183577736/job/161369399744)
+reported 29 failures. The first stale integer search fixture appears on
+line 827 and the last on line 7430. Regeneration changed 14 Fortran and
+eight GML sources across 21 pages. All 21 regression cases passed.
+The two real printing failures on lines 8302 and 8337 needed refreshed
+Fortran samples. Both compiled and matched the expected output. The
+declaration checks on lines 16637 and 16661 now recognize the SQL alias
+and integer power concepts and verify their field types. The remaining
+four failures concerned the class and golden examples discussed above.
+
+The [source region checks](regions.md) still pass all 698 cases after
+the escaped field changes. The focused JavaScript tests also passed for
+ordered SQLite output from Sierpinski carpet and Calkin-Wilf. Ten Bash
+inputs using bounded draws passed native and JavaScript observations.
+They bring the Bash count to 999, with the same 736 populated contracts.
