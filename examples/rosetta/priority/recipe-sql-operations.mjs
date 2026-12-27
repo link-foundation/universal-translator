@@ -30,7 +30,7 @@ export function scalarTables(flow, body) {
     literals,
     prepare() {
       // Nested calls share storage but start with fresh literal contents.
-      flow.scalars = new Set();
+      flow.scalars = new Map();
       flow.helperArrays = new Map();
       for (const helper of helpers) {
         for (const item of helper.body) {

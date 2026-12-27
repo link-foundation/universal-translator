@@ -142,6 +142,7 @@ class Flow {
   }
   columns = [];
   active = new Set();
+  strings = new Set();
   emit(fields) {
     if (this.steps.length >= 128) {
       unsupported('transition count');
@@ -343,7 +344,7 @@ class Flow {
       return { numbers, read: (select) => select(key) };
     }
     // SQLite can evaluate both arms of a guard. Reserve space for an
-    // unused look-behind on strings and look-ahead on numeric vectors.
+    // look-behind on strings and look-ahead on either input type.
     const values = text ? [0] : [],
       lengths = [],
       offsets = [];
@@ -356,6 +357,9 @@ class Flow {
       offsets.push(values.length);
       values.push(...entries);
     }
+    if (text && values.length < 1024) {
+      values.push(0);
+    }
     if (!text) {
       values.push(
         ...Array(
@@ -363,12 +367,16 @@ class Flow {
         ).fill(0)
       );
     }
+    const alphabet = text
+      ? new Set(terms.flatMap(([, value]) => Array.from(value)))
+      : undefined;
     if (text && lengths.every((n) => n === lengths[0])) {
       const array = this.column(values);
       return {
         lengths,
         read: (_select, index) => ({
           array,
+          alphabet,
           offset: `(1 + (${index} * ${lengths[0]}))`,
           length: String(lengths[0]),
         }),
@@ -384,6 +392,7 @@ class Flow {
         offset: select(starts),
         length: select(sizes),
         mutable: !text,
+        alphabet,
       }),
     };
   }
@@ -849,9 +858,51 @@ class Flow {
               ? this.textBinding(initial)
               : this.bind(initial)))
     );
-    if (this.scalars && value[1]?.callee?.[1] === 'scalar-at') {
-      this.scalars.add(scope.get(name[1]));
+    if (value[0] === 'text') {
+      this.strings.add(scope.get(name[1]));
     }
+    if (this.scalars && value[1]?.callee?.[1] === 'scalar-at') {
+      this.scalars.set(scope.get(name[1]), this.alphabet(value, term));
+    }
+  }
+
+  alphabet([kind, arg], term) {
+    if (kind === 'name') {
+      return this.scalars?.get(term([kind, arg]));
+    }
+    if (kind === 'call' && arg.callee[1] === 'scalar-at') {
+      const source = arg.arguments[1][0];
+      return source[0] === 'text' ? new Set(source[1]) : term(source).alphabet;
+    }
+  }
+
+  // Packed strings contain code points. Decode an appended scalar with
+  // literal branches over the input alphabet, preserving Unicode output.
+  append(key, value, term) {
+    if (!this.strings.has(key) || value[0] !== 'add') {
+      return false;
+    }
+    const { left, right } = value[1];
+    if (left[0] !== 'name' || term(left) !== key) {
+      return false;
+    }
+    if (right[0] === 'name' && this.strings.has(term(right))) {
+      this.emit({ key, value: this.join(value[1], term) });
+      return true;
+    }
+    const alphabet = this.alphabet(right, term);
+    if (!alphabet) {
+      return false;
+    }
+    const scalar = term(right);
+    for (const ch of alphabet) {
+      this.emit({
+        test: `(${scalar} = ${ch.codePointAt(0)})`,
+        next: this.steps.length + 2,
+      });
+      this.emit({ key, value: `printf('%s%s', ${key}, ${quote(ch)})` });
+    }
+    return true;
   }
 
   write(item, scope, term) {
@@ -871,7 +922,9 @@ class Flow {
       if (!scalarTerm(key).startsWith('v_')) {
         unsupported('text assignment');
       }
-      this.emit({ key, value: term(value) });
+      if (!this.append(key, value, term)) {
+        this.emit({ key, value: term(value) });
+      }
     } else if (kind === 'set-element') {
       this.arrayWrite(term(name), term(item.index), term(value));
     }

@@ -68,6 +68,17 @@ for await (const record of createInterface({ input })) {
     assert.match(sql, /WITH RECURSIVE/u);
     assert.match(sql, /json_extract\(/u);
   }
+  if ([402, 423, 1203, 7241, 8314, 9292, 10143].includes(pageid)) {
+    assert.match(sql, /json_extract\(/u);
+    assert.match(sql, /printf\('%s%s', v_cell\d+, '/u);
+  }
+  if (pageid === 423) {
+    assert.match(sql, / = 127823\)/u);
+    assert.match(sql, /, '🍏'\)/u);
+  }
+  if (pageid === 1090) {
+    assert.match(sql, /printf\('%s%s', v_cell\d+, v_cell\d+\)/u);
+  }
   if (pageid === 6587) {
     // The supplementary scalar occupies one cell in the input array.
     assert.match(sql, /\b127807\b/u);
