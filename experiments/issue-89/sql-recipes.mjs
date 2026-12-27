@@ -37,6 +37,20 @@ for await (const record of createInterface({ input })) {
   const before = JSON.stringify(rows);
   const sql = sqlSource(rows);
   assert.equal(JSON.stringify(rows), before);
+  if ([657, 1390, 14340].includes(pageid)) {
+    assert.match(sql, /WITH RECURSIVE/u);
+    assert.match(sql, /CASE WHEN/u);
+  }
+  if ([9740, 9741].includes(pageid)) {
+    assert.match(sql, /\|\|/u);
+  }
+  if (pageid === 9920) {
+    assert.match(sql, /zeroblob\(171 - 1\)/u);
+    assert.match(sql, /json_set\(/u);
+  }
+  if (pageid === 11503) {
+    assert.equal(sql.match(/json_array\(/gu)?.length, 3);
+  }
   if (pageid === 1216) {
     assert.match(sql, /json_extract\(/u);
   }
