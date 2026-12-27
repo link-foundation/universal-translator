@@ -393,6 +393,10 @@ name = "queries"
 path = "rust/tests/queries.rs"
 
 [[test]]
+name = "indexed_selection"
+path = "rust/tests/indexed_selection.rs"
+
+[[test]]
 name = "range_selection"
 path = "rust/tests/range_selection.rs"
 
