@@ -879,10 +879,7 @@ class BaseEmitter {
       lua: `for ${identifier} = ${from}, ${this.expression(add(end, number(-1)))} do`,
       rust: `for ${identifier} in ${from}..${to}`,
       kotlin: `for (${identifier} in ${from} until ${to})`,
-      swift:
-        isLiteralRange(start, end) && !to.startsWith('-')
-          ? `for ${identifier} in ${from}..<${to}`
-          : `for ${identifier} in ${swiftDynamicRange}(${from}, ${to})`,
+      swift: `for ${identifier} in ${swiftRange(start, end, from, to)}`,
       perl: `for my ${target} (${from} .. ${last})`,
       dart: `for (var ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       // A Long start makes the range Long, so a Long end fits.
@@ -1306,6 +1303,12 @@ const isLiteralRange = (start, end) =>
   start.kind === 'Number' &&
   end.kind === 'Number' &&
   Number(start.value) < Number(end.value);
+
+// With a negative upper bound, Swift can read ..<- as one operator.
+const swiftRange = (start, end, from, to) =>
+  isLiteralRange(start, end) && !to.startsWith('-')
+    ? `${from}..<${to}`
+    : `${swiftDynamicRange}(${from}, ${to})`;
 
 // A word operator such as Mod has no corresponding %= assignment.
 function compoundOperator(syntax, value) {
