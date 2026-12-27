@@ -34,7 +34,7 @@ import { renderLines } from '../../translation/emission-map.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
-import { tableAlias } from './sql-aliases.js';
+import { checkAliasReferences, selectItem, tableAlias } from './sql-aliases.js';
 import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
@@ -338,16 +338,22 @@ function writeTextLength(emitter, length) {
     : `length(${literal})`;
 }
 
+function writeSelectItem(emitter, value) {
+  return value.kind === 'SqlAlias'
+    ? `${emitter.expression(value.value)} AS ${identifier(value.alias)}`
+    : emitter.expression(value);
+}
+
 function writeProjection(emitter, projection, variable) {
   if (projection.kind === 'Name' && projection.name === variable) {
     return '*';
   }
   if (projection.kind === 'ArrayLiteral') {
     return projection.elements
-      .map((value) => emitter.expression(value))
+      .map((value) => writeSelectItem(emitter, value))
       .join(', ');
   }
-  return emitter.expression(projection);
+  return writeSelectItem(emitter, projection);
 }
 
 function writeSelection(emitter, expression) {
@@ -735,6 +741,9 @@ const parser = (Base) =>
         ? inheritOrigin(node('SqlRelation', { parts }), relation)
         : relation;
       const condition = this.accept('where') ? this.expression() : undefined;
+      if (condition && projection) {
+        checkAliasReferences(projection, condition, line);
+      }
       return query(
         source,
         variable,
@@ -744,13 +753,13 @@ const parser = (Base) =>
     }
 
     projectionList() {
-      const first = this.expression();
+      const first = selectItem(this);
       if (!this.accept(',')) {
         return first;
       }
       const elements = [first];
       do {
-        elements.push(this.expression());
+        elements.push(selectItem(this));
       } while (this.accept(','));
       return node('ArrayLiteral', { elements });
     }

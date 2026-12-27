@@ -312,18 +312,29 @@ fn range_variable(alias: Option<&str>) -> &str {
 }
 
 fn projection_list(p: &mut Parser) -> Parsed {
-    let first = p.expression()?;
+    let first = aliases::select_item(p)?;
     if !p.accept(",") {
         return Ok(first);
     }
     let mut elements = vec![first];
     loop {
-        elements.push(p.expression()?);
+        elements.push(aliases::select_item(p)?);
         if !p.accept(",") {
             break;
         }
     }
     Ok(Node::new("ArrayLiteral").with("elements", elements))
+}
+
+fn write_select_item(e: &mut Emitter, projection: &Node) -> Result<String> {
+    if projection.is("SqlAlias") {
+        return Ok(format!(
+            "{} AS {}",
+            e.expression(field(projection, "value")?)?,
+            identifier(projection.str("alias").unwrap_or_default())
+        ));
+    }
+    e.expression(projection)
 }
 
 fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Result<String> {
@@ -334,11 +345,11 @@ fn write_projection(e: &mut Emitter, projection: &Node, variable: &str) -> Resul
         let elements = projection.nodes("elements");
         let values = elements
             .iter()
-            .map(|element| e.expression(element))
+            .map(|element| write_select_item(e, element))
             .collect::<Result<Vec<_>>>()?;
         return Ok(values.join(", "));
     }
-    e.expression(projection)
+    write_select_item(e, projection)
 }
 
 fn call_arguments<'a, const N: usize>(value: &'a Node, name: &str) -> Option<[&'a Node; N]> {
@@ -653,7 +664,11 @@ impl ParserDialect for Sql {
         }
         let bind = |node| bind_columns(node, variable, &qualifiers, line);
         let condition = if p.accept("where") {
-            Some(Node::new("SqlTruth").with("operand", bind(p.expression()?)?))
+            let condition = p.expression()?;
+            if let Some(selected) = &projection {
+                aliases::check_references(selected, &condition, line)?;
+            }
+            Some(Node::new("SqlTruth").with("operand", bind(condition)?))
         } else {
             None
         };

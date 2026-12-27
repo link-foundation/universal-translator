@@ -74,3 +74,49 @@ it('treats a bare relation alias like AS through SQL and host queries', () => {
     assert.ok(sameMeaning(meta, translator.toMeta(written, target)), written);
   }
 });
+
+it('preserves output labels and qualified inputs with the same name', () => {
+  const source =
+    'SELECT p.age + 1 Years, p."*" [from], p.age AS "name""tag" FROM people p WHERE p.years > 1;';
+  const meta = translator.toMeta(source, 'sql');
+  const explicit = source
+    .replace('1 Years', '1 AS Years')
+    .replace('"*" [from]', '"*" AS [from]');
+  assert.ok(sameMeaning(meta, translator.toMeta(explicit, 'sql')));
+  const written = translator.fromMeta(meta, 'sql');
+  assert.ok(sameMeaning(meta, translator.toMeta(written, 'sql')), written);
+  const result = execFileSync(
+    'python3',
+    [
+      '-c',
+      `import json, sqlite3, sys
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE people(age, years, [*]); INSERT INTO people VALUES (7,0,2),(4,2,9);")
+def run(sql):
+    cursor = db.execute(sql)
+    return [[col[0] for col in cursor.description], cursor.fetchall()]
+print(json.dumps([run(sql) for sql in json.load(sys.stdin)]))`,
+    ],
+    {
+      encoding: 'utf8',
+      input: JSON.stringify([source, written]),
+    }
+  );
+  const expected = [['Years', 'from', 'name"tag'], [[5, 9, 4]]];
+  assert.deepEqual(JSON.parse(result), [expected, expected]);
+  assert.throws(() => translator.fromMeta(meta, 'python'), /SqlAlias/u);
+});
+
+it('rejects schema-dependent output aliases and unsupported SQL modifiers', () => {
+  for (const source of [
+    'SELECT age + 1 years FROM people WHERE YEARS > 1;',
+    'SELECT age AS [a.b] FROM people WHERE [A.B] > 1;',
+    'SELECT DISTINCT age FROM people;',
+    'SELECT age ISNULL FROM people;',
+    'SELECT age AS FROM people;',
+    'SELECT age FROM people AS WHERE;',
+    'SELECT p.* fields FROM people p;',
+  ]) {
+    assert.throws(() => translator.toMeta(source, 'sql'), source);
+  }
+});
