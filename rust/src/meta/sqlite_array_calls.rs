@@ -43,12 +43,19 @@ impl Compiler<'_> {
         out.push(slot);
         name(key)
     }
-    fn array(&mut self, v: &Node, out: &mut Vec<Node>) -> Option<Node> {
+    fn array(
+        &mut self,
+        v: &Node,
+        scope: &Scope,
+        out: &mut Vec<Node>,
+        depth: usize,
+    ) -> Option<Node> {
         let real = match v.str("type")? {
             "array<real>" => true,
             "array" => false,
             _ => return None,
         };
+        let mut updates = Vec::new();
         let elements = if v.is("NewArray") {
             if !literal(v.node("length")?, false)?.is_number(0.0) {
                 return None;
@@ -62,10 +69,35 @@ impl Compiler<'_> {
             }
             values
                 .into_iter()
-                .map(|n| literal(n, real))
+                .enumerate()
+                .map(|(index, n)| {
+                    if n.is("Number") || real {
+                        return literal(n, real);
+                    }
+                    if n.str("type")? != "integer" {
+                        return None;
+                    }
+                    updates.push((index, n));
+                    Some(number(0.0))
+                })
                 .collect::<Option<Vec<_>>>()?
         };
-        Some(self.bind(out, Node::new("ArrayLiteral").with("elements", elements)))
+        // Array initializers are constant. Preserve computed elements as
+        // checked assignments in the recursive SQLite program.
+        let slot = self.bind(out, Node::new("ArrayLiteral").with("elements", elements));
+        if !updates.is_empty() {
+            out.last_mut()?.set("elementsAssigned", true);
+        }
+        for (index, n) in updates {
+            let value = self.expr(n, scope, out, depth + 1)?;
+            out.push(
+                Node::new("IndexAssignment")
+                    .with("name", slot.str("name")?)
+                    .with("index", number(index as f64))
+                    .with("value", value),
+            );
+        }
+        Some(slot)
     }
     fn expr(&mut self, v: &Node, scope: &Scope, out: &mut Vec<Node>, depth: usize) -> Option<Node> {
         self.budget = self.budget.checked_sub(1)?;
@@ -139,7 +171,7 @@ impl Compiler<'_> {
                 }
                 self.body(&f.node("body")?.nodes("statements"), local, out, depth + 1)?
             }
-            "ArrayLiteral" | "NewArray" => self.array(v, out),
+            "ArrayLiteral" | "NewArray" => self.array(v, scope, out, depth),
             _ => None,
         }
     }
@@ -194,10 +226,10 @@ impl Compiler<'_> {
                     let key = item.str("name")?;
                     let v = item.node("value")?;
                     let value = get(v)?;
-                    let slot = if matches!(
-                        v.kind.as_str(),
-                        "ArrayLiteral" | "NewArray" | "Boolean" | "Text"
-                    ) {
+                    let slot = if matches!(v.kind.as_str(), "Boolean" | "Text")
+                        || (value.is("Name")
+                            && matches!(v.str("type"), Some("array" | "array<real>")))
+                    {
                         value
                     } else {
                         self.bind(out, value)
@@ -336,10 +368,10 @@ pub(super) fn specialize(program: &Node) -> Option<Node> {
         if functions.insert(f.str("name")?, f).is_some() {
             return None;
         }
-        helpers |= f
-            .nodes("parameters")
-            .iter()
-            .any(|p| p.str("type").is_some_and(|ty| ty.starts_with("array")));
+        helpers |= matches!(f.str("returnType"), Some("array" | "array<real>"))
+            || f.nodes("parameters")
+                .iter()
+                .any(|p| p.str("type").is_some_and(|ty| ty.starts_with("array")));
     }
     let items = main.nodes("statements");
     let mixed = functions.is_empty()

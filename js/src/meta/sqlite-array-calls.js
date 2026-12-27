@@ -16,6 +16,9 @@ const scaled = (left) =>
   bin('realDivide', left, { ...number(16), type: 'real' });
 const set = (key, value) =>
   node('Assignment', { name: key, operator: '=', value });
+const reusable = (value, term) =>
+  ['Boolean', 'Text'].includes(value.kind) ||
+  (term.kind === 'Name' && ['array', 'array<real>'].includes(value.type));
 function literal(v, real) {
   check(
     v.kind === 'Number' &&
@@ -49,7 +52,7 @@ class Compiler {
     );
     return name(key);
   }
-  array(v, out) {
+  array(v, out, get) {
     const real = v.type === 'array<real>';
     check(real || v.type === 'array');
     if (v.kind === 'NewArray') {
@@ -58,13 +61,27 @@ class Compiler {
       return this.bind(out, node('ArrayLiteral', { elements: [] }), true);
     }
     check(v.kind === 'ArrayLiteral' && v.elements.length <= 64);
-    return this.bind(
-      out,
-      node('ArrayLiteral', {
-        elements: v.elements.map((n) => literal(n, real)),
-      }),
-      true
+    // The recursive writer requires a constant initializer. Fill computed
+    // positions in source order with ordinary checked SQLite updates.
+    const elements = v.elements.map((n) =>
+      n.kind === 'Number' || real ? literal(n, real) : number(0)
     );
+    const slot = this.bind(out, node('ArrayLiteral', { elements }), true);
+    const declaration = out.at(-1);
+    v.elements.forEach((n, i) => {
+      if (n.kind !== 'Number') {
+        check(n.type === 'integer');
+        declaration.elementsAssigned = true;
+        out.push(
+          node('IndexAssignment', {
+            name: slot.name,
+            index: number(i),
+            value: get(n),
+          })
+        );
+      }
+    });
+    return slot;
   }
   binary(v, get) {
     const left = get(v.left),
@@ -108,7 +125,7 @@ class Compiler {
         return this.binary(v, get);
       case 'ArrayLiteral':
       case 'NewArray':
-        return this.array(v, out);
+        return this.array(v, out, get);
       case 'Call': {
         const fn = check(this.functions.get(v.callee));
         check(
@@ -173,11 +190,7 @@ class Compiler {
       if (kind === 'Declaration') {
         check(!scope.has(key));
         const term = get(value);
-        const slot = ['ArrayLiteral', 'NewArray', 'Boolean', 'Text'].includes(
-          value.kind
-        )
-          ? term
-          : this.bind(out, term);
+        const slot = reusable(value, term) ? term : this.bind(out, term);
         if (value.kind === 'Index' && !item.mutable) {
           this.elements.add(slot.name);
         }
@@ -257,8 +270,10 @@ function eligible(program) {
   ) {
     return;
   }
-  const helpers = program.functions.some((fn) =>
-    fn.parameters.some((p) => p.type?.startsWith('array'))
+  const helpers = program.functions.some(
+    (fn) =>
+      ['array', 'array<real>'].includes(fn.returnType) ||
+      fn.parameters.some((p) => p.type?.startsWith('array'))
   );
   const mixed =
     !program.functions.length &&
