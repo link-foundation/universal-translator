@@ -4,11 +4,11 @@ modules:
     files
       javascript
         js/src/meta/real-reductions.js
-          sha256 e58771dd0b466714addd35e8454afe2b616f7fdd7607adb0a8d17c87b5bc1abc
+          sha256 b7bfbae67764b9aae9de69e4f2f9d531b7aa2f18c9d24b881797aaec70c0ebc0
           reexports
       rust
         rust/src/meta/real_reductions.rs
-          sha256 fd325d6ffdff46f70d8ee15b4e7b38e1fcd033cddc7c8298e3266f3dace991c5
+          sha256 c5c0889fdb20b479d28e30aa2cf68b6cb60b3c2625f5c301539dd9504d0e7fc1
           reexports
     api
       basharithmetic
@@ -16,7 +16,7 @@ modules:
           javascript
             js/src/meta/real-reductions.js function bashArithmetic 431
           rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 389
+            rust/src/meta/real_reductions.rs function bash_arithmetic 392
       bashoperators
         implementations
           javascript
@@ -636,21 +636,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-calls.js
-          sha256 5325a48c9cb4d625ce658bd2adfb79c4b87f516b9d5d1ef26b65e311bc735527
+          sha256 d6486aa29bf68162060022e37a3bc60a226bfc2162d914015417fe6666d473e8
           reexports
       rust
         rust/src/meta/sqlite_array_calls.rs
-          sha256 86cb8a5e7b5aafbfe342a7921db63a2091c683eba8cd197ca1c25d87d4ea7921
+          sha256 c0e0d36e80b05f5d5b734f29c345127ebc070fd7e9868311bb4452b712a8d534
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_calls.rs function specialize 323
+            rust/src/meta/sqlite_array_calls.rs function specialize 355
       specializevectors
         implementations
           javascript
-            js/src/meta/sqlite-array-calls.js function specializeVectors 270
+            js/src/meta/sqlite-array-calls.js function specializeVectors 285
   'module:js/src/meta/sqlite-draw-loop.js'
     kind module
     files
@@ -748,11 +748,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 212f901f6ae6d7be458983890fca453722578f2b71ee6e1866d3f65e61c1186a
+          sha256 ead6d75828ab21ae5e87b2f5c792779c2f3fb7b127adbee801cb359ffae42d56
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 c4e6c50e0fde22ad5babfc38b4945c0444e303913f98b649c7de6128c755bfdc
+          sha256 1eaa7940103c4199057fc9db00230cbdc6ae4165eaaa660e3ff212446d33aec5
           reexports
     api
       evaluateguard
@@ -784,11 +784,11 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 729
+            rust/src/meta/sqlite_flow.rs function lift 740
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 575
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 581
       output
         implementations
           rust
@@ -796,19 +796,19 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 558
+            rust/src/meta/sqlite_flow.rs function plan 569
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 460
+            js/src/meta/sqlite-flow.js function planIntegerFlow 466
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 571
+            rust/src/meta/sqlite_flow.rs function read_block 582
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 518
+            js/src/meta/sqlite-flow.js function readFlowBlock 524
   'module:js/src/meta/sqlite-helper.js'
     kind module
     files

@@ -525,37 +525,37 @@ modules:
     files
       javascript
         js/src/formal/c-array-storage.js
-          sha256 a8f04e0e1bf82cc5b3498eee0aaad4c6e5e40be98e11156373eaa62b9816e174
+          sha256 b6393f5a064b5a99e3d42f27cc86f41e6bab40374281f198769e606bcc68424e
           reexports
       rust
         rust/src/formal/c_array_storage.rs
-          sha256 eeb74e49693895a92faf4ebb516434734e3bb10cb6a4342549ab469df7a217cc
+          sha256 a57a132c9adc45b590f0c5d1b2e644d97146ad8305530109ac45d0c62a070c84
           reexports
     api
       heapsource
         implementations
           javascript
-            js/src/formal/c-array-storage.js function heapSource 319
+            js/src/formal/c-array-storage.js function heapSource 358
       prepare
         implementations
           rust
-            rust/src/formal/c_array_storage.rs function prepare 499
+            rust/src/formal/c_array_storage.rs function prepare 541
       read
         implementations
           rust
-            rust/src/formal/c_array_storage.rs function read 871
+            rust/src/formal/c_array_storage.rs function read 937
       readheaparrays
         implementations
           javascript
-            js/src/formal/c-array-storage.js function readHeapArrays 539
+            js/src/formal/c-array-storage.js function readHeapArrays 624
       store
         implementations
           rust
-            rust/src/formal/c_array_storage.rs function store 384
+            rust/src/formal/c_array_storage.rs function store 412
       storecarrays
         implementations
           javascript
-            js/src/formal/c-array-storage.js function storeCArrays 187
+            js/src/formal/c-array-storage.js function storeCArrays 198
   'module:js/src/formal/c-closures.js'
     kind module
     files
