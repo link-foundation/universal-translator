@@ -526,6 +526,28 @@ it('executes named powers and rechecks the exponent on SQLite readback', () => {
   }
 });
 
+it('captures indexed reads when a SQLite array is initialized', () => {
+  const source = `<?php
+$xs = [1, 2];
+if ($xs[0] === 1) { $xs[0] = 7; }
+$ys = $xs;
+$xs[0] = 5;
+$zs = $ys;
+$ys[1] = 3;
+echo $zs[1] . "\\n";
+echo $ys[0] . "\\n";`;
+  const { translation, equivalent } = checkEquivalence(translator, {
+    source,
+    from: 'php',
+    to: 'sql',
+  });
+  assert.ok(equivalent);
+  assert.equal(execute(translation), '2\n7\n');
+  const smaller = translation.replace('json_array(1, 2)', 'json_array(1)');
+  assert.notEqual(smaller, translation);
+  assert.throws(() => translator.toMeta(smaller, 'sql'));
+});
+
 it('checks reads against the current SQLite array after rebinding', () => {
   const source = `let xs = [1, 2];
 console.log(xs[1]);

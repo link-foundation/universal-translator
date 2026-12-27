@@ -169,12 +169,9 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
     }
     let elements = elements
         .into_iter()
-        .map(checked)
+        .map(|item| term(item, scope, fail, sql, integer_expression).ok())
         .collect::<Option<Vec<_>>>()?;
-    elements
-        .iter()
-        .all(|n| n.is("Number"))
-        .then(|| Node::new("ArrayLiteral").with("elements", elements))
+    Some(Node::new("ArrayLiteral").with("elements", elements))
 }
 pub(crate) fn update(
     expr: &Node,
@@ -302,7 +299,7 @@ impl<'a> Memory<'a> {
             "ArrayLiteral" => value
                 .nodes("elements")
                 .into_iter()
-                .map(|e| e.number("value"))
+                .map(|e| evaluate_integer(self.resolve(e, values)?.as_ref(), values))
                 .collect::<Option<Vec<_>>>()?,
             "NewArray" => {
                 let size = evaluate_integer(value.node("length")?, values)?;

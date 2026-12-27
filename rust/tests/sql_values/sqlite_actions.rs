@@ -236,6 +236,32 @@ fn named_powers_recheck_the_exponent_on_sqlite_readback() {
 }
 
 #[test]
+fn array_initializers_capture_indexed_reads() {
+    let translator = Translator::new();
+    let source = r#"<?php
+$xs = [1, 2];
+if ($xs[0] === 1) { $xs[0] = 7; }
+$ys = $xs;
+$xs[0] = 5;
+$zs = $ys;
+$ys[1] = 3;
+echo $zs[1] . "\n";
+echo $ys[0] . "\n";"#;
+    let checked = check_equivalence(
+        &translator,
+        (source, "php"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    let sql = checked.translation;
+    let smaller = sql.replace("json_array(1, 2)", "json_array(1)");
+    assert_ne!(sql, smaller);
+    assert!(translator.to_meta(&smaller, "sql").is_err());
+}
+
+#[test]
 fn array_rebinding_rechecks_bounds_on_the_new_allocation() {
     let translator = Translator::new();
     let source = "let xs = [1, 2];

@@ -83,12 +83,7 @@ export function arrayLiteral(elements, scope, fail, sql) {
   if (elements.length > 64) {
     fail('array arity');
   }
-  const values = elements.map((item) =>
-    integerExpression(item, scope, fail, sql)
-  );
-  if (!values.every((v) => v.kind === 'Number')) {
-    fail('expected constant integers');
-  }
+  const values = elements.map((item) => vectorTerm(item, scope, fail, sql));
   return node('ArrayLiteral', { elements: values });
 }
 
@@ -250,7 +245,7 @@ export function vectorMemory(steps, values, fail) {
     } else if (value.kind === 'ArrayLiteral') {
       store(
         key,
-        value.elements.map((v) => v.value)
+        value.elements.map((v) => evaluateInteger(resolve(v), values, fail))
       );
     } else {
       const position = offset(key, value.index);
