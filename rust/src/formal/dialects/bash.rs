@@ -887,6 +887,15 @@ fn command_line(e: &mut Emitter, call: &Node, nested: bool) -> Result<String> {
     Ok(pieces.join(" "))
 }
 
+fn boolean_word(e: &Emitter, value: &Node) -> &'static str {
+    let (yes, no) = e.syntax.words.unwrap_or(("1", "0"));
+    if value.flag("value") == Some(true) {
+        yes
+    } else {
+        no
+    }
+}
+
 /// A value as one word.
 fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
     let quoted = |inner: String| {
@@ -901,7 +910,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             crate::formal::numbers::real_text(value.number("value").unwrap_or_default())
         }
         "Number" => number_text(value),
-        "Boolean" => format!("$((!!{}))", u8::from(value.flag("value") == Some(true))),
+        "Boolean" => format!("$((!!{}))", boolean_word(e, value)),
         "Text" => e.quote(value.str("value").unwrap_or_default()),
         "Name" => {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
@@ -1171,10 +1180,7 @@ impl EmitterDialect for Bash {
             return Err(GrammarError::new(LAZY_DRAW_ERROR));
         }
         match expression.kind.as_str() {
-            "Boolean" => Ok(format!(
-                "(!!{})",
-                u8::from(expression.flag("value") == Some(true))
-            )),
+            "Boolean" => Ok(format!("(!!{})", boolean_word(e, expression))),
             "RandomBelow" => {
                 let call = runtime_call(e, expression)?;
                 self.expression_in(e, &call, parent)

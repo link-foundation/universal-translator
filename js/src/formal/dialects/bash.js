@@ -354,12 +354,11 @@ function booleanWord(parser) {
   // Double negation records the Boolean sort without retyping bare 0 and 1.
   if (
     ['$', '(', '(', '!', '!'].every((t, i) => parser.is(t, i)) &&
-    parser.peek(5).type === 'number' &&
-    ['0', '1'].includes(parser.peek(5).value) &&
+    Object.values(parser.syntax.words).includes(parser.peek(5).value) &&
     parser.is(')', 6) &&
     parser.is(')', 7)
   ) {
-    const value = parser.peek(5).value === '1';
+    const value = parser.peek(5).value === parser.syntax.words.true;
     for (let i = 0; i < 8; i++) {
       parser.next();
     }
@@ -965,7 +964,7 @@ const wordEmitter = (Base) =>
       }
       switch (expression.kind) {
         case 'Boolean':
-          return `(!!${Number(expression.value)})`;
+          return `(!!${this.syntax.words[String(expression.value)]})`;
         case 'RandomBelow':
           return this.expression(this.randomCall(expression), parent);
         case 'Call':
@@ -1004,7 +1003,7 @@ const wordEmitter = (Base) =>
         case 'Number':
           return bashNumber(value);
         case 'Boolean':
-          return `$((!!${Number(value.value)}))`;
+          return `$((!!${this.syntax.words[String(value.value)]}))`;
         case 'Text':
           return this.quote(value.value);
         case 'Name':
