@@ -6,8 +6,13 @@ import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { translate } from '../../js/src/index.js';
 
-const [baselineModule, rust, directory] = process.argv.slice(2);
-const baseline = await import(pathToFileURL(baselineModule).href);
+const [baselineModule, ...args] = process.argv.slice(2);
+const pythonOnly = args[0] === '--python';
+const [rust, directory] = pythonOnly ? args.slice(1) : args;
+const baseline =
+  baselineModule === '--current'
+    ? undefined
+    : await import(pathToFileURL(baselineModule).href);
 const cases = JSON.parse(
   readFileSync(new URL('./original-mirror.json', import.meta.url), 'utf8')
 );
@@ -84,13 +89,19 @@ function observe(program, expected, pageid, language) {
     { status: 0, stdout: expected.stdout, stderr: '' }
   );
 }
-for (const row of cases) {
+const rows = pythonOnly
+  ? cases.filter((row) => row.language === 'python')
+  : cases;
+assert.ok(rows.length, 'No matching mirror cases');
+for (const row of rows) {
   const language = row.language ?? 'javascript';
   const source = load(row.path);
   checkDigest(source, row.original);
-  assert.throws(() => baseline.translate(source, language, language), {
-    message: row.baselineError,
-  });
+  if (baseline) {
+    assert.throws(() => baseline.translate(source, language, language), {
+      message: row.baselineError,
+    });
+  }
   const programs = {
     original: source,
     javascript: translate(source, language, language),
@@ -101,13 +112,16 @@ for (const row of cases) {
     ),
   };
   for (const [engine, program] of Object.entries(programs)) {
-    observe(program, row[engine], row.pageid, language);
-    assert.equal(row[engine].stdout, row.original.stdout);
+    const expected =
+      engine === 'rust' ? (row.rust ?? row.rustExpected) : row[engine];
+    observe(program, expected, row.pageid, language);
+    assert.equal(expected.stdout, row.original.stdout);
   }
   console.log(
     JSON.stringify({
       pageid: row.pageid,
       revision: row.revision,
+      rustSha256: (row.rust ?? row.rustExpected).sha256,
       stdout: row.original.stdout,
     })
   );

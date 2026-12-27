@@ -21,6 +21,9 @@ if source not in (
     # 2331-loops-for-with-a-specified-step-2.py
     "dee024f93b350b8e4188242c7c1cde5b9576354064dcd0c128e9b39f4136aa66",
     "511d173c9b2040268ac51373bf705399a9cdd565a30ca4cc4cc337acdf9732e8",
+    # 781-averages-arithmetic-mean-3.py
+    "5172a535f058e2cfdd80d4e655b703849c7cf365eb0d98928d17734952a01335",
+    "bc291fa9826b9697be0acca7d585d0050aff76df8c9f9a38ecdf57d3a8266084",
 ):
     raise ValueError("Unexpected program")
 

@@ -245,6 +245,7 @@ function checkPublishedMirror(verified) {
     ],
     [1341, '[6, 28, 496, 8128]\n'],
     [2331, '2, 4, 6, 8, who do we appreciate?\n'],
+    [781, '2.3\n0.0\n'],
   ]);
   assert.deepEqual(
     rows.map((row) => row.pageid),
@@ -274,7 +275,14 @@ function checkPublishedMirror(verified) {
       title
     );
     assert.match(row.baselineError, /^(Expected|Unexpected) .+ \(line \d+\)$/);
-    for (const { sha256, ...streams } of [original, row.javascript, row.rust]) {
+    const pending = pageid === 781;
+    assert.equal(Boolean(row.rustExpected), pending);
+    assert.equal(Boolean(row.rust), !pending);
+    for (const { sha256, ...streams } of [
+      original,
+      row.javascript,
+      row.rust ?? row.rustExpected,
+    ]) {
       assert.match(sha256, /^[a-f0-9]{64}$/);
       assert.deepEqual(streams, {
         status: 0,
@@ -282,7 +290,11 @@ function checkPublishedMirror(verified) {
         stderr: '',
       });
     }
-    verified.add(pageid);
+    if (pending) {
+      assert.deepEqual(row.rustExpected, row.javascript);
+    } else {
+      verified.add(pageid);
+    }
   }
 }
 

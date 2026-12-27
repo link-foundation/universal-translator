@@ -101,7 +101,7 @@ recorded outputs. The focused test checks both page IDs for uniqueness.
 
 The [replay](../../../../../../experiments/issue-89/original-mirror.mjs)
 uses the [RosettaCodeData mirror](https://github.com/acmeism/RosettaCodeData/tree/1d475861d7141ef2fafff293d9339f56e4b0f5db)
-to retrieve ten JavaScript and two Python solutions credited to the Rosetta Code
+to retrieve ten JavaScript and three Python solutions credited to the Rosetta Code
 contributors on the pages below. No solution files are redistributed.
 The [recorded observations](../../../../../../experiments/issue-89/original-mirror.json)
 identify each mirrored file and the corresponding wiki revision. After
@@ -149,19 +149,29 @@ and hosted Rust `fdaa5c598` ran separately under CPython 3.12.3 with
 [the digest allowlist and seccomp filter](../../../../../../experiments/issue-89/original-streams.py).
 All six runs exited successfully with matching stdout and empty stderr.
 
-The third Python block in the mirror for Averages/Arithmetic mean is
-excluded. On the second input, the original printed `0.0` and both
-translations printed `2.3`. The translations turned integers in a mixed
-array into floating-point literals. Four Ruby blocks checked across Even
-or odd, String comparison and Loops/Nested still failed to parse.
+The third Python block for
+[Averages/Arithmetic mean](https://rosettacode.org/w/index.php?oldid=420372)
+(page 781) remains outside the paired total of 54. The baseline rejected
+the conditional on line 2. Both earlier translations converted integers
+in a mixed array to floating-point literals, changing the second result
+from `0.0` to `2.3`. Under CPython 3.12.3 the original and the JavaScript
+translation after `e015012fb` both printed `2.3` then `0.0`, exited with
+status zero and wrote nothing to stderr. The available Rust CLI at
+`fdaa5c598` predates the fix and fails the digest check. The
+`rustExpected` entry specifies the reviewed bytes and output required
+for a successful replay with a fresh Rust build.
 
-Run `node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" "$RUST_CLI"`
-with the baseline and CLI above. Supply a third argument naming a local
-directory of the twelve files by basename for offline replay. Otherwise curl
+Run `bun experiments/issue-89/original-mirror.mjs --current --python "$RUST_CLI"`
+to check the three Python originals and both current translations.
+For all thirteen comparisons including the historical errors, run
+`node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" "$RUST_CLI"`
+with the baseline above and a current CLI. Append a directory containing
+the selected files by basename for offline replay. Otherwise curl
 retrieves each from the pinned mirror. Output formatting can depend on
 the Node version, especially for arrays.
 
-Three further mirror candidates need a newer Rust binary for paired
+Four Ruby blocks checked across Even or odd, String comparison and
+Loops/Nested still failed to parse. Three further mirror candidates need a newer Rust binary for paired
 verification. They are excluded from the total. In the same mirror, check
 `count-occurrences-of-a-substring-1.js` on a missing substring,
 `count-the-coins-1.js` on 100 cents with denominations 1, 5, 10 and 25,

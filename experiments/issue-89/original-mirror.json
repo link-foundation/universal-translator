@@ -300,5 +300,31 @@
       "stdout": "2, 4, 6, 8, who do we appreciate?\n",
       "stderr": ""
     }
+  },
+  {
+    "language": "python",
+    "pageid": 781,
+    "title": "Averages/Arithmetic mean",
+    "revision": 420372,
+    "path": "Task/Averages-Arithmetic-mean/Python/averages-arithmetic-mean-3.py",
+    "baselineError": "Unexpected \"if\" after statement (line 2)",
+    "original": {
+      "sha256": "5172a535f058e2cfdd80d4e655b703849c7cf365eb0d98928d17734952a01335",
+      "status": 0,
+      "stdout": "2.3\n0.0\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "bc291fa9826b9697be0acca7d585d0050aff76df8c9f9a38ecdf57d3a8266084",
+      "status": 0,
+      "stdout": "2.3\n0.0\n",
+      "stderr": ""
+    },
+    "rustExpected": {
+      "sha256": "bc291fa9826b9697be0acca7d585d0050aff76df8c9f9a38ecdf57d3a8266084",
+      "status": 0,
+      "stdout": "2.3\n0.0\n",
+      "stderr": ""
+    }
   }
 ]
