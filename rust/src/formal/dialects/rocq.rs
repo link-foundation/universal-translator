@@ -904,6 +904,11 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
 
 /// A literal, a parenthesized expression, a list [a; b] or a dotted name.
 fn atom(p: &mut Parser) -> Parsed {
+    // Juxtaposed arguments bypass expression(), so locate each atom independently.
+    p.concrete_rule("atom", read_atom)
+}
+
+fn read_atom(p: &mut Parser) -> Parsed {
     if p.accept("fun") {
         return super::proof_callbacks::proof_lambda(p, type_until);
     }

@@ -37,7 +37,7 @@ impl Parser {
         self
     }
 
-    pub(super) fn concrete_rule(
+    pub(in crate::formal) fn concrete_rule(
         &mut self,
         rule: &str,
         parse: impl FnOnce(&mut Self) -> Parsed,
