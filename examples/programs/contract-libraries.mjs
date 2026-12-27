@@ -1,6 +1,7 @@
 import collectionTargets from '../../data/collection-targets.json' with { type: 'json' };
 import { linkedAppend } from '../../js/src/formal/c-array-growth.js';
 import {
+  bashLibrary,
   csharpIoPrefix,
   linkedIoNames,
   pathOperations,
@@ -74,6 +75,7 @@ function usesLinkedIo(base, source) {
 }
 
 const libraryImports = {
+  objc: /^\s*#(?:import|include)\s+"(?:CommonLibrary|common_library)\.h"/mu,
   ada: /^\s*with\s+Common_Library\b/imu,
   fortran: /^\s*use\s+common_library\b/imu,
   pascal: /^\s*uses\s+[^;]*\bCommonLibrary\b/imu,
@@ -89,6 +91,7 @@ export function usesContractLibrary(base, source) {
     (collectionTargets[base]?.linked === 'CommonLibrary.' &&
       /\bCommonLibrary\.(?:Map|Stack|Queue)Create\s*\(/iu.test(source)) ||
     libraryImports[base]?.test(source) ||
+    (base === 'bash' && source.includes(bashLibrary)) ||
     usesCsharpLibrary ||
     (base === 'java' &&
       javaCall.test(source) &&

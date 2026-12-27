@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'test-anywhere';
 import { extensions, shardOf } from '../../examples/programs/verify-native.mjs';
+import { usesContractLibrary } from '../../examples/programs/contract-libraries.mjs';
+
+it('links imports introduced by text operations and closure conversion', () => {
+  for (const [target, statement] of [
+    ['objc', '#import "common_library.h"'],
+    ['fortran', '    use common_library'],
+    ['bash', 'source "$(dirname "$0")/common_library.sh"'],
+  ]) {
+    expect(usesContractLibrary(target, statement)).toBe(true);
+    expect(usesContractLibrary(target, '')).toBe(false);
+  }
+});
 
 // The native check deals the (task, target) pairs to worker processes. The
 // example programs are checked against 40 targets on 4-CPU runners, and

@@ -1276,40 +1276,39 @@ if (
           { java: 'Main.java', swift: 'main.swift', ada: 'main.adb' }[target] ??
             `program${extensions[target]}`
         );
-        const library =
-          commonLibrary ||
-          // C and Zig share managed storage for scalar sequences.
-          target === 'c' ||
-          target === 'zig' ||
-          (objectTargets[target]?.handle &&
-            ['classes', 'polymorphism'].includes(task)) ||
-          collectionTasks.has(task) ||
-          runtimeTasks.has(task) ||
-          fixture
-            ? copyLibraries(directory, target)
-            : [];
         try {
           const started = Date.now();
-          writeFileSync(
-            output,
-            binary
-              ? run(
-                  resolve(binary),
-                  [
-                    'translate',
-                    language,
-                    target,
-                    '-',
-                    '--all-or-nothing',
-                    ...(commonLibrary ? ['--common-library'] : []),
-                  ],
-                  { input: source }
-                )
-              : translator.fromMeta(meta, target, {
-                  commonLibrary,
-                  from: language,
-                })
-          );
+          const generated = binary
+            ? run(
+                resolve(binary),
+                [
+                  'translate',
+                  language,
+                  target,
+                  '-',
+                  '--all-or-nothing',
+                  ...(commonLibrary ? ['--common-library'] : []),
+                ],
+                { input: source }
+              )
+            : translator.fromMeta(meta, target, {
+                commonLibrary,
+                from: language,
+              });
+          writeFileSync(output, generated);
+          const library =
+            commonLibrary ||
+            // C and Zig share managed storage for scalar sequences.
+            target === 'c' ||
+            target === 'zig' ||
+            (objectTargets[target]?.handle &&
+              ['classes', 'polymorphism'].includes(task)) ||
+            collectionTasks.has(task) ||
+            runtimeTasks.has(task) ||
+            fixture ||
+            usesContractLibrary(target, generated)
+              ? copyLibraries(directory, target)
+              : [];
           // Header and module libraries are found by the compiler itself.
           const sources = [
             'c',
