@@ -30,7 +30,7 @@
     "swift": "var factor: Int = 0\nvar degree: Int = 0\nvar total: Int = 0\nfactor = 0\ndegree = 0\ntotal = 1\nwhile degree > 0 {\n    total = total * factor\n    degree = degree - 1\n}\nprint(total)\n",
     "php": "<?php\n$factor = 0;\n$degree = 0;\n$total = 1;\nwhile ($degree > 0) {\n    $total = $total * $factor;\n    $degree = $degree - 1;\n}\necho $total, \"\\n\";\n",
     "perl": "use strict;\nuse warnings;\nmy $factor = 0;\nmy $degree = 0;\nmy $total = 0;\n$factor = 0;\n$degree = 0;\n$total = 1;\nwhile ($degree > 0) {\n    $total = $total * $factor;\n    $degree = $degree - 1;\n}\nprint \"$total\\n\";\n",
-    "r": "factor <- 0\ndegree <- 0\ntotal <- 1\nwhile (degree > 0) {\n    total <- total * factor\n    degree <- degree - 1\n}\ncat(total, \"\\n\", sep = \"\")\n",
+    "r": "# Universal Translator I/O operation: ut_integer_text\nut_integer_text <- function(value) {\n    if (value == 0) return(\"0\")\n    base::sprintf(\"%.0f\", value)\n}\nfactor <- 0\ndegree <- 0\ntotal <- 1\nwhile (degree > 0) {\n    total <- total * factor\n    degree <- degree - 1\n}\ncat(ut_integer_text(total), \"\\n\", sep = \"\")\n",
     "julia": "function report()\n    factor = 0\n    degree = 0\n    total = 1\n    while degree > 0\n        total = total * factor\n        degree = degree - 1\n    end\n    println(total)\nend\n\nreport()\n",
     "ruby": "factor = 0\ndegree = 0\ntotal = 1\nwhile degree > 0\n    total = total * factor\n    degree = degree - 1\nend\nputs total\n",
     "lua": "local factor = 0\nlocal degree = 0\nlocal total = 0\nfactor = 0\ndegree = 0\ntotal = 1\nwhile degree > 0 do\n    total = total * factor\n    degree = degree - 1\nend\nprint(total)\n",

@@ -525,12 +525,9 @@ export function structured(program, id, syntax) {
   return [...rows, ''].join('\n');
 }
 
-// R's cat can switch to scientific notation for integers ending in five
-// or more zeros. Keep compact fixtures when decimal output is already safe.
-function rSyntax(expected) {
-  if (!expected.some((n) => n !== 0 && n % 100000 === 0)) {
-    return languages.r;
-  }
+// R's cat can switch to scientific notation. Choose decimal output from
+// the integer program type alone, independently of the expected output.
+function rSyntax() {
   const helpers = new Map();
   const fn = operation('integer-text', 'r', helpers, '#');
   return {
@@ -541,7 +538,7 @@ function rSyntax(expected) {
   };
 }
 
-export function independentSources(python, sqlTemporaries, expected = []) {
+export function independentSources(python, sqlTemporaries) {
   const program = instructions(python);
   const sources = {
     python: `${python}\n`,
@@ -549,7 +546,7 @@ export function independentSources(python, sqlTemporaries, expected = []) {
     ...machineSources(program, sqlTemporaries),
   };
   for (const [id, syntax] of Object.entries(languages)) {
-    const profile = id === 'r' ? rSyntax(expected) : syntax;
+    const profile = id === 'r' ? rSyntax() : syntax;
     sources[id] = structured(program, id, profile);
   }
   sources['swift@1'] = structured(program, 'swift@1', {

@@ -83,6 +83,16 @@ it('schedules every integer contract exactly once in native CI', () => {
   expect(report.summary).toContain('2 textual profiles and 2 binary formats');
 });
 
+it('renders exact R integers without consulting the expected output', () => {
+  const sources = independentSources('value = 100000\nprint(value)');
+  expect(sources.r).toContain('cat(ut_integer_text(value)');
+  verifySource(
+    { sources, runs: [{ stdout: '100000\n' }] },
+    'r',
+    javascriptEngine()
+  );
+});
+
 describe('pinned integer searches', () => {
   for (const {
     pageid,
@@ -103,7 +113,7 @@ describe('pinned integer searches', () => {
       expect(fixture.revision).toBe(revision);
       expect(fixture.source).toBe(`${js}\n`);
       expect(fixture.sources).toEqual(
-        independentSources(python, sqlTemporaries, expected)
+        independentSources(python, sqlTemporaries)
       );
       expect(fixture.runs).toEqual([
         {
