@@ -23,6 +23,12 @@ const probes = [
     'xs = [8, 9]; console.log(ys[0]); console.log(xs[0]);',
   ],
   [
+    'branch',
+    'const xs = [1, 2]; const ys = xs; if (ys[0] === 1) { ys[0] = 7; if (xs[0] === 7) ys.push(ys[0]); } else { ys[0] = 5; }',
+    '7\n3',
+    'console.log(xs.length);',
+  ],
+  [
     'grow',
     'const xs = [1, 2]; const ys = xs; ys.push(7);',
     '3',
@@ -40,6 +46,13 @@ probes.push({
   from: 'php',
   source: '<?php $xs = [1, 2]; $ys = $xs; $ys[0] = 7; echo $xs[0] . "\\n";',
   stdout: '1\n',
+});
+probes.push({
+  name: 'snapshot',
+  from: 'php',
+  source:
+    '<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; $xs[0] = 5; $zs = $ys; $ys[1] = 3; echo $zs[1] . "\\n"; echo $ys[0] . "\\n";',
+  stdout: '2\n7\n',
 });
 const runtimes = new Map([
   ['javascript', ['node', '--permission', '--no-addons', '-']],

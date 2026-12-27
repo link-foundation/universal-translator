@@ -94,47 +94,47 @@ modules:
     files
       javascript
         js/src/formal/argument-passing.js
-          sha256 eee1934bf92104c72030a043c3f1b573a30ec6af9bd7c2dd15de1c401ae00458
+          sha256 14f6662e7fc529cfca86d0ab5c9ef2815968a8378386543e14f4cfe181b87441
           reexports
       rust
         rust/src/formal/rules/argument_passing.rs
-          sha256 9042bf79f6059673d08a15cf2f4cf334b418b92d3f6675074c178a556260beb5
+          sha256 0a87410840d6535ce41ef16f461db9cb1fc323829be8846b6efc972b354fca6d
           reexports
     api
       argumentpassing
         implementations
           javascript
-            js/src/formal/argument-passing.js function argumentPassing 60
+            js/src/formal/argument-passing.js function argumentPassing 61
       borrow
         implementations
           rust
-            rust/src/formal/rules/argument_passing.rs function borrow 129
+            rust/src/formal/rules/argument_passing.rs function borrow 131
       borrowarguments
         implementations
           javascript
-            js/src/formal/argument-passing.js function borrowArguments 124
+            js/src/formal/argument-passing.js function borrowArguments 125
       infer
         implementations
           rust
-            rust/src/formal/rules/argument_passing.rs function infer 37
+            rust/src/formal/rules/argument_passing.rs function infer 38
   'module:js/src/formal/array-aliases.js'
     kind module
     files
       javascript
         js/src/formal/array-aliases.js
-          sha256 136548ef623219954604ae19d71c44fe2036e5aa2eb2f0ec4934b39a258d8b42
+          sha256 7a5eeed0de4c51bae077084e9ba420aa59dc454365870fe8a91cbeac10e1624e
           reexports
       rust
         rust/src/formal/rules/argument_passing/array_aliases.rs
-          sha256 b4205e4ae9adcda8c9656849b135aa46906d542bdac9adab289815e070b5ab8f
+          sha256 e1b1a05a22c7b9c86ddcb60a0a980721a7671e1c90095624eda2ff98991f76c2
           reexports
     api
       resolvearrayaliases
         implementations
           javascript
-            js/src/formal/array-aliases.js function resolveArrayAliases 223
+            js/src/formal/array-aliases.js function resolveArrayAliases 259
           rust
-            rust/src/formal/rules/argument_passing/array_aliases.rs function resolve_array_aliases 222
+            rust/src/formal/rules/argument_passing/array_aliases.rs function resolve_array_aliases 276
   'module:js/src/formal/array-growth.js'
     kind module
     files
@@ -958,6 +958,26 @@ modules:
             js/src/formal/common-library.js function useCommonLibrary 150
           rust
             rust/src/formal/common_library.rs function use_common_library 170
+  'module:js/src/formal/conditional-growth.js'
+    kind module
+    files
+      javascript
+        js/src/formal/conditional-growth.js
+          sha256 dbd7b81eb000bf0d976f827f2a2b4129cd26714b4fd6d69530618e8ab813d0d5
+          reexports
+      rust
+        rust/src/formal/rules/argument_passing/conditional_growth.rs
+          sha256 9b10579d56a61556a67abcd21c680a42180bb1cedabd8cc7e2bd6f8f468db61a
+          reexports
+    api
+      conditionalgrowth
+        implementations
+          javascript
+            js/src/formal/conditional-growth.js function conditionalGrowth 148
+      lower
+        implementations
+          rust
+            rust/src/formal/rules/argument_passing/conditional_growth.rs function lower 116
   'module:js/src/formal/constant-writes.js'
     kind module
     files

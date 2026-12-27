@@ -20,6 +20,10 @@ const portPaths = new Map([
   ['questions/search.js', ['live.rs']],
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
   [
+    'formal/conditional-growth.js',
+    ['formal/rules/argument_passing/conditional_growth.rs'],
+  ],
+  [
     'formal/array-aliases.js',
     ['formal/rules/argument_passing/array_aliases.rs'],
   ],

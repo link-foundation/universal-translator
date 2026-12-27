@@ -3,8 +3,8 @@
 The [experiment](../../../../../../experiments/issue-89/container-mutations.mjs)
 uses the JavaScript translator and every registered formal target. It expands
 47 defaults and 19 explicit editions, keeping each distinct even when the
-writer produces identical bytes. Eight sources are JavaScript. The ninth
-uses PHP value assignment to test copying in the opposite direction.
+writer produces identical bytes. Nine sources are JavaScript. Two
+use PHP value assignment to test copying in the opposite direction.
 
 Run from the repository root with Node, /usr/bin/python3, PHP, Ruby, Perl and sqlite3.
 
@@ -37,7 +37,9 @@ only the grammar and equivalence checks.
 | Store before rebinding, then read both allocations | 7, 7, 8 | 66 | 66 | 6 |
 | Append through an alias and read the original length | 3 | 65 | 66 | 6 |
 | Store into a PHP copy | 1 | 66 | 66 | 6 |
-| **Total** | | **593** | **594** | **54** |
+| Conditional stores and growth through an alias | 7, 3 | 66 | 66 | 6 |
+| Copy a modified PHP array twice and mutate each source | 2, 7 | 66 | 66 | 6 |
+| **Total** | | **725** | **726** | **66** |
 
 ## Failures and scope
 
@@ -58,9 +60,23 @@ The first growth recognition pass runs before type inference. It left
 `ys.push(7)` unresolved when `ys` referred to another binding. The typed
 pass now recognizes standalone single-argument append methods declared by
 the ontology on proven local aliases. It keeps the append in statement order
-and resolves its receiver to the correct allocation. Conditional appends,
-unresolved calls, incompatible argument types and PHP copies of previously
-mutated arrays are outside this rule.
+and resolves its receiver to the correct allocation. When a loop-free branch
+mixes stores with growth and observes the length, both engines can reserve
+space for each append site and increment a counter only at executed sites.
+This needs a stable binding and reads and writes within the initial prefix.
+The test exercises the inner and outer branches, including skipping both
+appends. Unresolved calls, incompatible argument types, conditional
+rebinding and escaping references remain outside this rule.
+
+The PHP copy test writes 7 through a conditional, copies the result, then
+writes 5 to the original. JavaScript previously emitted a shared reference
+and printed 5. A second copy could also see a later write through the first
+copy. Fixed-length scalar arrays now read the current elements from each
+immediate source. SQLite evaluates those elements against the current row.
+Before these changes 27 formal targets rejected the conditional probe and
+SQLite rejected the copy probe. Both also passed the JavaScript
+`programGaps` comparison across all 139 profiles including controlled
+natural languages. Native coverage here is limited to the six interpreters.
 
 All 66 profiles now accept the growth probe. SQL lowers the array literal
 and append into a fixed three-element buffer, indexed stores and an explicit
