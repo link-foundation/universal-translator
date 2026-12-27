@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": 8105938048,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#issuecomment-8105938048",
+    "user": "konard",
+    "created_at": "2026-12-26T23:10:49Z",
+    "updated_at": "2026-12-26T23:10:49Z",
+    "body": "I think we need to speed up and use up to 12 parallel sub-agents with GPT 6.3 astra on low effort to bulk draft all requirements.\r\n\r\nWe also need to add full implementation of all Rosetta Code tasks in all supported languages https://github.com/link-foundation/universal-translator/issues/83\r\n\r\nIncluding all partially implemented tasks, so we can do even more than Rosetta Code could possibly do previously."
+  }
+]

@@ -78,14 +78,14 @@ The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
 and Minimal Hebrew. The integer-search Python references and page 1172
 supply both Hebrew variants plus Agda, Blood, Crystal, Elixir, Kova and Rattle. Twenty
-empty or literal-output programs and twenty further standalone exercises
+empty or literal-output programs and 24 further standalone exercises
 also supply all eight profiles. These include signed decimal input, Unicode
 scalar and byte counts, palindromes, array iteration and real squared norms.
 Page 1185 guards the rest of the loop body instead of using an explicit
-continue statement. The remaining four standalone pages supply both Hebrew
-variants. Binary file copying (16), stderr (1623) and bounded random draws
-(2206 and 22873) still lack independent inputs in the six scalar dialects.
-Across these 639 contracts, 635 have all required independent inputs. The integer
+continue statement. Binary file copying (16) checks the bytes written. Page
+1623 checks stderr separately from stdout. Pages 2206 and 22873 replay
+bounded random draws so the loop exits and products are reproducible.
+The Hello world lesson brings the total to 640 populated contracts. The integer
 renderer passes Elixir bindings through both arms of each conditional and
 through each reduction. The Agda fixtures use immutable natural-number
 expressions on page 11948. For the other 594 integer cases they call the
@@ -104,7 +104,9 @@ empty programs, all 24 standalone exercises and selected integer and priority ca
 stdout on pages 458, 781, 1172, 6845, 11948 and 12786. It also warned about
 unused bindings on page 781. Native Elixir also ran pages 780, 832, 1173
 and 1185, with numeric comparison for squared norms, and smoke-tested
-pages 469 and 1541 using local stdin. Other native scalar runtimes remain unverified.
+pages 469 and 1541 using local stdin. Page 22873 also ran in Elixir and
+Agda with ten pinned pairs. See the [case study](../../dev/log/issues/89/pulls/91/README.md)
+for the scope of native execution checks.
 
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one

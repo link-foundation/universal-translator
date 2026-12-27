@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": 6517497921,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#pullrequestreview-6517497921",
+    "user": "ever-guild-ops",
+    "submitted_at": "2026-12-26T22:33:43Z",
+    "commit_id": "520b83fd99ed2f5a10115020e76dcd0e304405ef",
+    "state": "COMMENTED",
+    "body": "I recommend holding the merge. The Rust parity job fails on the new grammar declaration, and issue #89 remains partially addressed. The contract still expects 419 refusals across 47 of 48 reference programs, including FizzBuzz for Agda. Both engines need to translate and check these cases before claiming full parity.\n\nThe two passes covered the 612-file inventory with selective manual inspection. Full changed-line coverage remains incomplete, so this is a comment. Project execution relied on hosted CI because local isolation was unavailable. Standalone C and Java checks reproduced the narrowing and collection type errors below.\n\n<!-- ever-guild-review:44577a2da3abb686d81a89cc0427780d3c3d76686c5b5a11e3c46e9e1a57f90e -->"
+  }
+]

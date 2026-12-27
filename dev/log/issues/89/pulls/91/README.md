@@ -37,3 +37,32 @@ At `8317155e4` the Workflows, Security and Example app runs (51994554623, 519945
 - Job 160769350469 lines 2226–2240 reported the wrong Scala output at `scala-loop-exits.mjs:33`. HotSpot failed to start a worker (EAGAIN) and wrote diagnostics ahead of the correct 7. Limit JVM processor-based parallelism. Keep the exact stdout check.
 - Job 160804411635 line 298 correctly flagged the unsuperseded cancellation. Keep this guard.
 - Two shards reported the same 1,793 incomplete Rosetta task contracts across 131 target identifiers. This is a real coverage gap. A separate HTTP 403 challenge prevented live membership verification. A pinned inventory cannot establish freshness. Keep explicit recovery instructions on the default branch and report the external restriction separately on PRs.
+
+## Coverage after the changes
+
+The [scalar matrix](profile-after.tsv) measures the same 48 reference programs and six extra probes as the baseline. The six profiles went from 12 to 324 successful comparisons out of 324. One example of a mismatch was Elixir FizzBuzz. Reading a single nested conditional inside an else arm introduced a block where the original had a chain. The Elixir readers in both engines now preserve the chain. The broader JavaScript scan measured 6,672 successes, comprising 48 reference programs times 139 registered profiles and editions. Reproduce the full scan with `node experiments/issue-89/references.mjs`. It prints failures as JSON on stdout and the counts on stderr.
+
+| Observation | Evidence and boundary |
+| --- | --- |
+| Grammar conversion and overrides | [Catalog, rule counts and replay](grammars.md) cover 53 inputs for 47 formal profiles. The inventory classifies productions. Reading every valid program still requires semantic support and tests for the individual constructs. |
+| Native and binary execution | [Agda](agda.md), [SQLite](sqlite.md), [collections and objects](collections-and-objects.md) and [WebAssembly and machine targets](wasm.md) list the exercised programs and execution environments. The Wasm socket tests exercise isolated loopback endpoints. |
+| UI, documentation and generated examples | [Browser reproduction and screenshots](demo.md) cover seed 7, the four generators, WebAssembly imports, 31 interface languages and 196 message keys. Generator checks run before replacing editor contents. This evidence covers the tested seeds and inputs. |
+| Regression enforcement | The shared contract requires every registered profile to read back each reference. The base comparison protects the source content and requires distinct cross-language examples for translator changes. The inventory checks JS and Rust module correspondence. A finite corpus can still miss defects in programs outside it. |
+| Release and CI | The minor changeset describes the expanded language coverage. Checkout depth two retains the merge parents for tests. Detection and release still use history. The grammar job also covers PRs opened ready and reopened PRs. |
+| All Rosetta Code tasks, including partial implementations | [The PR request](issues-91-comments.json) adds [issue 83](issue-83.json), which had no [comments](issues-83-comments.json) or [children](issues-83-sub_issues.json). Keep source fixtures independent of product translation, bind them to page revisions and verify both directions against executable observations. [Typed examples](typed-recipes.md) explain this for a subset. |
+
+### Review regressions
+
+The [review](pulls-91-reviews.json) and [inline comments](pulls-91-comments.json) cover seven defects. The review's 419 refusals were from an earlier revision of the shared contract. The current contract has none. The native check below exercises small and wide Java collection values, encoded NUL key ordering in C, and integer and floating absolute values in C and Objective-C. C# fields and methods sharing the class name are refused before writing invalid C#. Declaration import and export now preserve the third grammar mapping variant. Substituting a greeting for the recursion example fails the parity guard. The workflow tests check the grammar trigger.
+
+```sh
+node experiments/issue-89/native-regressions.mjs
+node --test --test-concurrency=1 js/tests/{language-parity,parity-guard,workflow-reliability}.test.js
+node scripts/build-parity-inventory.mjs --check
+```
+
+The [first affected run](https://github.com/link-foundation/universal-translator/actions/runs/52026997932) also found an emitter ownership error, stale loop locals, outdated scalar type assertions and a Fortran identifier change. The follow-up [packaging run](https://github.com/link-foundation/universal-translator/actions/runs/52028998913) found a missing Rust package fixture for page 832. The manifest now includes it. These fixes require hosted verification. Local single-job Rust compilation with debug information disabled exceeded the available memory while compiling meta-language. Local Zig compilation also exceeded the limit.
+
+### Open scope
+
+Run `node scripts/check-rosetta.mjs inventory` to distinguish complete contracts, drafts and missing pages. The pinned inventory currently has 640 populated contracts, 567 priority drafts, 586 missing pages and no stale contracts among 1,793 pages. The published examples and candidate matches are leads only. Even a complete fixture would still require successful translation and execution checks. The live inventory returned HTTP 403. A pinned scan cannot detect subsequent membership changes. The request for every task also includes cryptanalysis and credential attacks that are outside the implemented scope. Full catalog support and unrestricted language parity remain unverified.

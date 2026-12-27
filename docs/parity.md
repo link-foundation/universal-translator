@@ -17,6 +17,34 @@ reviewed baseline is unchanged. The text summary counts API gaps; JSON lists eac
 one. Hashes identify unreviewed changes; behavioral equivalence is checked by the
 shared tests.
 
+## Language and edition coverage
+
+When adding a target, include every registered edition in the
+[reference contract](../data/conformance/reference.json). The JavaScript
+and Rust ontology tests translate each reference program, read the result
+back and compare its meaning. Keep the original example when fixing a
+regression. The PR check compares the tracked source with the base branch
+so a simpler replacement cannot hide a regression.
+
+For a change under `js/src`, `rust/src`, `data` or `common-library`, add a
+small example to [portable programs](../data/conformance/portable.json)
+that exercises the change across all profiles. The check compares parsed
+programs and ignores comments. It also credits bringing a previously
+incomplete reference to full coverage or adding a fully covered reference.
+Run the following from the repository root, with the PR base fetched.
+
+```sh
+BASE_SHA=$(git rev-parse origin/main) node scripts/check-language-parity.mjs
+node --test js/tests/language-parity.test.js js/tests/parity-guard.test.js
+node experiments/issue-89/references.mjs
+```
+
+The last command writes a JSON object of translation failures to stdout.
+An empty object means every reference passed in JavaScript. Use the
+[native runner](../examples/programs/verify-native.mjs) to check execution
+separately. A round trip alone can miss a compiler error or a runtime
+difference that both readers interpret the same way.
+
 ## Universal Translator's inventory
 
 [parity.lino](../parity.lino) defines the engines, watched trees and checksummed
