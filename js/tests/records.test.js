@@ -140,7 +140,20 @@ describe('record definitions', () => {
       translateFragment(point, 'javascript', 'javascript@es5')
     ).toThrow();
     expect(() => translateFragment(point, 'javascript@es5', 'rust')).toThrow();
-    expect(() => translateFragment(point, 'javascript', 'python')).toThrow();
+    const python = translateFragment(point, 'javascript', 'python');
+    expect(
+      sameMeaning(
+        parseFragment(point, 'javascript').program,
+        parseFragment(python, 'python').program
+      )
+    ).toBe(true);
+    expect(() =>
+      translateFragment(
+        point.replace('this.x', 'this.__x'),
+        'javascript',
+        'python'
+      )
+    ).toThrow('Unsupported Python record member');
   });
 
   it('round trips a program constructing different instances and reading fields', () => {
@@ -237,4 +250,51 @@ describe('TypeScript record constructors', () => {
       true
     );
   });
+});
+
+describe('Python record constructors', () => {
+  const translator = createTranslator();
+  for (const [file, language] of [
+    ['record-write.js', 'javascript'],
+    ['record-sorts.rs', 'rust'],
+  ]) {
+    it(`preserves construction, writes and printed fields from ${language}`, () => {
+      const source = readFileSync(
+        new URL(`../../examples/programs/collections/${file}`, import.meta.url),
+        'utf8'
+      );
+      const expected = translator.toMeta(source, language);
+      for (const target of [
+        'python',
+        'python@3',
+        'python@3.13',
+        'python@3.12',
+        'python@3.5',
+        'python@2',
+      ]) {
+        const output = translator.translate(source, language, target, {
+          allowPartial: false,
+        });
+        expect(output).toContain('def __init__(self, ');
+        if (language === 'rust') {
+          expect(output).toContain('setting.enabled = False');
+          expect(output).toContain('str(setting.enabled).lower()');
+          if (target === 'python') {
+            const capitalized = output.replace(
+              'str(setting.enabled).lower()',
+              'setting.enabled'
+            );
+            expect(() =>
+              translator.translate(capitalized, target, 'rust', {
+                allowPartial: false,
+              })
+            ).toThrow();
+          }
+        }
+        expect(sameMeaning(expected, translator.toMeta(output, target))).toBe(
+          true
+        );
+      }
+    });
+  }
 });

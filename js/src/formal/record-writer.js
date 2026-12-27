@@ -1,3 +1,4 @@
+import { writeClass, portableMember } from './objects.js';
 import {
   portableRecordName,
   recordSorts,
@@ -23,6 +24,16 @@ export function writeRecord(emitter, definition) {
     throw new Error(
       'A record requires one field per distinct constructor parameter'
     );
+  }
+  if (emitter.id === 'python') {
+    if (!validRecord(definition, portableMember)) {
+      throw new Error('Unsupported Python record member');
+    }
+    return writeClass(emitter, {
+      ...definition,
+      hasConstructor: true,
+      methods: [],
+    });
   }
   const { name, parameters, fields } = definition;
   emitter.comments(definition);
@@ -107,6 +118,26 @@ export function writeRecordExpression(emitter, expression) {
       ? `${written} as i64`
       : written;
   });
+  if (emitter.id === 'python') {
+    return `${expression.record}(${parameters.join(', ')})`;
+  }
   const name = rust ? `${expression.record}::new` : `new ${expression.record}`;
   return `${name}(${parameters.join(', ')})`;
+}
+
+// Python spells boolean values with an initial capital. Limit the text
+// conversion to printed fields so assignments still store booleans.
+export function pythonRecordOutput(value) {
+  if (value.kind === 'Interpolation') {
+    return { ...value, parts: value.parts.map(pythonRecordOutput) };
+  }
+  if (value.kind !== 'RecordFieldRead' || value.type !== 'boolean') {
+    return value;
+  }
+  return {
+    kind: 'Call',
+    callee: '.lower',
+    type: 'text',
+    arguments: [{ kind: 'Call', callee: 'str', arguments: [value] }],
+  };
 }

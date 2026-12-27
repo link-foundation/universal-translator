@@ -56,7 +56,24 @@ export function readClass(parser, modifiers) {
   const kind = parser.next().value;
   const name = parser.expectName();
   if (parser.syntax.id === 'python' && kind === 'class') {
-    return classDefinition(parser, name, parser.block().statements, 'python');
+    const definition = classDefinition(
+      parser,
+      name,
+      parser.block().statements,
+      'python'
+    );
+    if (definition.hasConstructor && !definition.methods.length) {
+      const candidate = { ...definition, kind: 'RecordDefinition' };
+      delete candidate.hasConstructor;
+      delete candidate.methods;
+      if (!candidate.constructorComments?.length) {
+        delete candidate.constructorComments;
+      }
+      if (validRecord(candidate)) {
+        return candidate;
+      }
+    }
+    return definition;
   }
   if (
     parser.syntax.id === 'scala' &&

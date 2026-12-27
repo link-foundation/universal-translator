@@ -20,6 +20,7 @@ export function portableRecordName(name) {
 export function supportsRecords(syntax) {
   return (
     syntax.id === 'rust' ||
+    syntax.id === 'python' ||
     syntax.id === 'typescript' ||
     (syntax.id === 'javascript' && syntax.declarationKeyword !== 'var')
   );

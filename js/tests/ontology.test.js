@@ -958,7 +958,7 @@ describe('whole-program writer refusals', () => {
       [
         readFileSync('examples/programs/collections/record-write.js', 'utf8'),
         'javascript',
-        'python',
+        'ruby',
         'record',
       ],
       [

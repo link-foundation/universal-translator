@@ -4,7 +4,7 @@ use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
 use crate::meta::{GrammarError, Node, Value};
 
 pub(crate) fn supports_records(syntax: &Syntax) -> bool {
-    matches!(syntax.id, "rust" | "typescript")
+    matches!(syntax.id, "python" | "rust" | "typescript")
         || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
 }
 
@@ -128,6 +128,15 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
         return Err(GrammarError::new(
             "A record requires one field per distinct constructor parameter",
         ));
+    }
+    if emitter.id() == "python" {
+        if !valid_record_with(definition, super::objects::portable_member) {
+            return Err(GrammarError::new("Unsupported Python record member"));
+        }
+        return super::objects::write_class(
+            emitter,
+            &definition.clone().with("hasConstructor", true),
+        );
     }
     let _origin = crate::emission_map::active(definition);
     let name = definition.str("name").unwrap_or_default();
@@ -261,10 +270,37 @@ pub(super) fn write_expression(
             Ok(written)
         })
         .collect::<Result<Vec<_>, GrammarError>>()?;
-    let name = if rust {
+    let name = if emitter.id() == "python" {
+        record.to_owned()
+    } else if rust {
         format!("{record}::new")
     } else {
         format!("new {record}")
     };
     Ok(format!("{name}({})", values.join(", ")))
+}
+
+// Convert only printed fields. Boolean assignments still store booleans.
+pub(super) fn python_output(value: &Node) -> Option<Node> {
+    if value.is("Interpolation") {
+        let mut parts = None;
+        for (index, part) in value.nodes("parts").into_iter().enumerate() {
+            if let Some(converted) = python_output(part) {
+                parts.get_or_insert_with(|| value.node_list("parts"))[index] = converted;
+            }
+        }
+        return parts.map(|parts| value.clone().with("parts", parts));
+    }
+    if !value.is("RecordFieldRead") || value.str("type") != Some("boolean") {
+        return None;
+    }
+    let text = Node::new("Call")
+        .with("callee", "str")
+        .with("arguments", vec![value.clone()]);
+    Some(
+        Node::new("Call")
+            .with("callee", ".lower")
+            .with("type", "text")
+            .with("arguments", vec![text]),
+    )
 }

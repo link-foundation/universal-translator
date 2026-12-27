@@ -20,7 +20,22 @@ impl Parser {
         let title = self.expect_name()?;
         if self.syntax.id == "python" && form == "class" {
             let body = self.block()?;
-            return class_definition(title, body.node_list("statements"), true);
+            let definition = class_definition(title, body.node_list("statements"), true)?;
+            if definition.flag("hasConstructor") == Some(true)
+                && definition.nodes("methods").is_empty()
+            {
+                let mut record = definition.clone();
+                record.kind = "RecordDefinition".into();
+                record.remove("methods");
+                record.remove("hasConstructor");
+                if record.texts("constructorComments").is_empty() {
+                    record.remove("constructorComments");
+                }
+                if valid_record(&record) {
+                    return Ok(record);
+                }
+            }
+            return Ok(definition);
         }
         // A Scala App object supplies the program's body.
         if self.syntax.id == "scala" && self.is("extends") && self.is_at("App", 1) {

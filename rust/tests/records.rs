@@ -155,7 +155,20 @@ fn rejects_constructor_effects_and_targets_outside_supported_class_syntax() {
     }
     assert!(translate_fragment(POINT, "javascript", "javascript@es5", options).is_err());
     assert!(translate_fragment(POINT, "javascript@es5", "rust", options).is_err());
-    assert!(translate_fragment(POINT, "javascript", "python", options).is_err());
+    let python = translate(POINT, "javascript", "python");
+    assert!(same_meaning(
+        &parse_fragment(POINT, "javascript").unwrap().program,
+        &parse_fragment(&python, "python").unwrap().program
+    ));
+    assert!(
+        translate_fragment(
+            &POINT.replace("this.x", "this.__x"),
+            "javascript",
+            "python",
+            options
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -263,4 +276,51 @@ fn typescript_record_constructors_preserve_sorts_and_field_updates() {
         &translator.to_meta(&source, "javascript").unwrap(),
         &translator.to_meta(&output, "typescript").unwrap()
     ));
+}
+
+#[test]
+fn python_record_constructors_preserve_writes_and_printed_fields() {
+    let translator = Translator::new();
+    for (source, language) in [
+        (
+            include_str!("../../examples/programs/collections/record-write.js"),
+            "javascript",
+        ),
+        (
+            include_str!("../../examples/programs/collections/record-sorts.rs"),
+            "rust",
+        ),
+    ] {
+        let expected = translator.to_meta(source, language).unwrap();
+        for target in [
+            "python",
+            "python@3",
+            "python@3.13",
+            "python@3.12",
+            "python@3.5",
+            "python@2",
+        ] {
+            let output = translator
+                .translate(source, language, target, Mode::default())
+                .unwrap();
+            assert!(output.contains("def __init__(self, "), "{output}");
+            if language == "rust" {
+                assert!(output.contains("setting.enabled = False"), "{output}");
+                assert!(output.contains("str(setting.enabled).lower()"), "{output}");
+                if target == "python" {
+                    let capitalized =
+                        output.replace("str(setting.enabled).lower()", "setting.enabled");
+                    assert!(
+                        translator
+                            .translate(&capitalized, target, "rust", Mode::default())
+                            .is_err()
+                    );
+                }
+            }
+            assert!(
+                same_meaning(&expected, &translator.to_meta(&output, target).unwrap()),
+                "{target}: {output}"
+            );
+        }
+    }
 }

@@ -1185,7 +1185,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
         (
             include_str!("../../examples/programs/collections/record-write.js"),
             "javascript",
-            "python",
+            "ruby",
             "record",
         ),
         (

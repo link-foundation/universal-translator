@@ -277,6 +277,12 @@ impl Emitter {
 
     pub(crate) fn base_print(&mut self, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
+        let converted = if self.id() == "python" {
+            super::records::python_output(value)
+        } else {
+            None
+        };
+        let value = converted.as_ref().unwrap_or(value);
         let newline = statement.flag("newline").unwrap_or(false);
         let parts = if value.is("Interpolation") {
             value.node_list("parts")

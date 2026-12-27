@@ -89,6 +89,7 @@ import { ioOperations } from '../meta/io.js';
 import { writeIo } from './io.js';
 import {
   writeRecord,
+  pythonRecordOutput,
   writeRecordExpression,
   writeRecordField,
 } from './record-writer.js';
@@ -511,7 +512,10 @@ class BaseEmitter {
         newline,
         parts,
         lineParts: newline ? [...parts, { kind: 'Text', value: '\n' }] : parts,
-        single: () => this.expression(value),
+        single: () =>
+          this.expression(
+            this.id === 'python' ? pythonRecordOutput(value) : value
+          ),
       })
     );
   }
