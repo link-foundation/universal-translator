@@ -349,6 +349,10 @@ name = "cpp_sizes"
 path = "rust/tests/cpp_sizes.rs"
 
 [[test]]
+name = "cpp_strings"
+path = "rust/tests/cpp_strings.rs"
+
+[[test]]
 name = "evaluation_order"
 path = "rust/tests/evaluation_order.rs"
 

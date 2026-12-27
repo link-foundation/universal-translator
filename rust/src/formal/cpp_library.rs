@@ -265,6 +265,7 @@ pub(crate) fn cpp_file_items(program: &Node) -> Vec<&Node> {
 
 pub(crate) fn lower_cpp_program(program: Node, to: &str) -> Node {
     let program = super::cpp_characters::lower(program, to);
+    let program = super::cpp_strings::lower(program, to);
     let program = super::cpp_sizes::lower(program, to);
     let program = super::cpp_constants::lower(program, to);
     let program = super::cpp_fixed_arrays::lower(program, to);

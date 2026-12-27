@@ -5,6 +5,7 @@ import { lowerCppGlobals } from './cpp-globals.js';
 import { lowerCppOptionals } from './cpp-optionals.js';
 import { lowerCppScoped } from './cpp-scoped.js';
 import { lowerCppSizes } from './cpp-sizes.js';
+import { lowerCppStrings } from './cpp-strings.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { node, text, rewrite } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
@@ -740,7 +741,8 @@ export function cppFileItems(program) {
 // comparing an independently read translation against its source.
 export function lowerCppProgram(program, to) {
   const characters = lowerCppCharacters(program, to);
-  const sizes = lowerCppSizes(characters, to);
+  const strings = lowerCppStrings(characters, to);
+  const sizes = lowerCppSizes(strings, to);
   const constants = lowerCppConstants(sizes, to);
   const arrays = lowerCppFixedArrays(constants, to);
   const optionals = lowerCppOptionals(arrays, to);
