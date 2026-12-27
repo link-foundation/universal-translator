@@ -451,15 +451,44 @@ fn integer_function(function: &Node, single: bool) -> Option<()> {
     Some(())
 }
 
+fn inert_numerator(term: &Node) -> bool {
+    matches!(term.kind.as_str(), "Name" | "Number")
+        || (term.is("Binary")
+            && matches!(term.str("operator"), Some("add" | "subtract" | "multiply"))
+            && term.node("left").is_some_and(inert_numerator)
+            && term.node("right").is_some_and(inert_numerator))
+}
+
+// The flow planner evaluates both guard operands. Separate a guarded
+// lookup so the bounds check runs before the subscript.
+fn guarded_lookup(part: &Node) -> Option<Node> {
+    if !part.is("If") || part.node("otherwise").is_some() {
+        return None;
+    }
+    let test = part.node("condition")?;
+    if !test.is("Binary") || test.str("operator")? != "and" {
+        return None;
+    }
+    let right = test.node("right")?;
+    let mut indexed = false;
+    walk(right, |v| indexed |= v.is("Index"));
+    if !indexed {
+        return None;
+    }
+    Some(when(
+        test.node("left")?.clone(),
+        vec![part.clone().with("condition", right.clone())],
+    ))
+}
+
 // SQLite truncates integer division. Subtract the divisor-signed remainder
 // before dividing, leaving the flow validator to check every intermediate.
 fn floor_term(term: &Node) -> Option<Node> {
     let left = term.node("left")?;
     let right = term.node("right")?;
     if term.str("type")? != "integer"
-        || [left, right]
-            .iter()
-            .any(|v| !matches!(v.kind.as_str(), "Name" | "Number"))
+        || !inert_numerator(left)
+        || !matches!(right.kind.as_str(), "Name" | "Number")
     {
         return None;
     }
@@ -489,6 +518,9 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
                 .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
         {
             valid = false;
+        }
+        if let Some(guard) = guarded_lookup(&part) {
+            return guard;
         }
         if part.is("Binary") && part.str("operator") == Some("floorDivide") {
             if let Some(result) = floor_term(&part) {

@@ -448,6 +448,37 @@ function compose(program) {
   return expand(program, { ...root, body });
 }
 
+function inertNumerator(term) {
+  return (
+    ['Number', 'Name'].includes(term.kind) ||
+    (term.kind === 'Binary' &&
+      ['add', 'subtract', 'multiply'].includes(term.operator) &&
+      inertNumerator(term.left) &&
+      inertNumerator(term.right))
+  );
+}
+
+// Flow guards validate both operands. Keep a guarded lookup in a separate
+// branch so the bounds check executes before the subscript.
+function textTerm(term) {
+  const test = term.condition;
+  if (
+    term.kind === 'If' &&
+    !term.otherwise &&
+    test.kind === 'Binary' &&
+    test.operator === 'and'
+  ) {
+    let indexed = false;
+    walk(test.right, (v) => {
+      indexed ||= v.kind === 'Index';
+    });
+    if (indexed) {
+      return when(test.left, [{ ...term, condition: test.right }]);
+    }
+  }
+  return floorTerm(term);
+}
+
 // SQLite truncates integer division. Subtract the divisor-signed remainder
 // first, so the quotient is exact even for negative operands. The flow
 // validator checks every intermediate for overflow and zero divisors.
@@ -458,7 +489,8 @@ function floorTerm(term) {
   const { left, right } = term;
   if (
     term.type !== 'integer' ||
-    ![left, right].every((v) => ['Number', 'Name'].includes(v.kind))
+    !inertNumerator(left) ||
+    !['Number', 'Name'].includes(right.kind)
   ) {
     unsupported();
   }
@@ -523,7 +555,7 @@ function textCalls(program, fn) {
       unsupported();
     }
   });
-  const items = rewrite(fn.body.statements, floorTerm);
+  const items = rewrite(fn.body.statements, textTerm);
   const last = items.pop();
   if (!last.value) {
     unsupported();

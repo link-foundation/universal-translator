@@ -4,7 +4,10 @@ use universal_translator::{Mode, Options, Translator, check_equivalence};
 fn sqlite_preserves_ordered_text_results() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/1018.json"),
         include_str!("../../examples/rosetta/1090.json"),
+        include_str!("../../examples/rosetta/6441.json"),
+        include_str!("../../examples/rosetta/13556.json"),
         include_str!("../../examples/rosetta/13299.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();

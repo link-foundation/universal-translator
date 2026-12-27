@@ -5,7 +5,7 @@ import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
-for (const id of [1090, 13299]) {
+for (const id of [1018, 1090, 6441, 13299, 13556]) {
   it(`preserves ordered text results in SQLite for Rosetta ${id}`, () => {
     const { source } = JSON.parse(
       readFileSync(
