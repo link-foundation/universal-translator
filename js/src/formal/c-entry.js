@@ -1,11 +1,26 @@
-import { node, rewrite } from '../meta/tree.js';
+import { isNaturalTarget } from '../meta/ontology.js';
+import { node, number, rewrite, text } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
 // Only C-ABI machine entries can return an integer directly. JVM, CIL and
 // WebAssembly main functions are void and must not receive a value return.
-const nativeStatus = new Set(['llvm', 'arm64', 'gas', 'nasm']);
+const nativeStatus = new Set(['llvm', 'arm64', 'gas', 'nasm', 'objc']);
+// Returning a status from main runs Zig's deferred stdout flush and
+// lets Lean finish its IO action before the runtime exits.
+const typedStatus = new Set(['zig', 'lean']);
 const exits = new Map(
   Object.entries({
+    ada: 'Ada.Command_Line.Set_Exit_Status',
+    elixir: 'System.halt',
+    groovy: 'System.exit',
+    vb: 'System.Environment.Exit',
+    pascal: 'Halt',
+    swift: 'exit',
+    dart: 'exit',
+    d: 'exit',
+    bash: 'exit',
+    r: 'quit',
+    crystal: 'exit',
     python: 'sys.exit',
     javascript: 'process.exit',
     typescript: 'process.exit',
@@ -134,22 +149,31 @@ function safeBlock(block, entry, minimum) {
   return minimum;
 }
 
-function status(item, callee, writing) {
+function status(item, callee, writing, target) {
   if (item.kind !== 'Return' || !callee) {
     return item;
   }
   // The emitter needs a resolved standard-library binding. The reader
   // represents native calls by their qualified names and argument trees.
-  return inheritOrigin(
+  const call = inheritOrigin(
     node('Evaluate', {
       expression: node('Call', {
         callee,
-        arguments: [item.value],
+        arguments:
+          target === 'r'
+            ? [
+                text('no'),
+                item.value,
+                node('Boolean', { value: false, type: 'boolean' }),
+              ]
+            : [item.value],
         ...(writing && { library: 'standard' }),
       }),
     }),
     item
   );
+  // Ada sets the status independently of leaving the main procedure.
+  return target === 'ada' ? [call, inheritOrigin(node('Return'), item)] : call;
 }
 
 function declaration(parameter, value) {
@@ -164,7 +188,14 @@ function declaration(parameter, value) {
   );
 }
 
-function valid(program, count, vector) {
+const localBindings = {
+  pascal: ['halt'],
+  bash: ['reply', 'reply-bytes', 'ut-script-arguments'],
+  zig: ['out', 'buffer', 'writer'],
+  ada: ['ada'],
+};
+
+function valid(program, count, vector, target) {
   return (
     program.mainParameters?.length === 2 &&
     count.kind === 'Parameter' &&
@@ -175,20 +206,30 @@ function valid(program, count, vector) {
     !program.functions?.length &&
     !program.definitions?.length &&
     program.main &&
-    ![count, vector].some((p) => reserved.has(p.name.toLowerCase()))
+    ![count, vector].some((p) => {
+      const name = p.name.toLowerCase();
+      return reserved.has(name) || localBindings[target]?.includes(name);
+    })
   );
 }
 
 export function lowerCEntry(program, to, { writing = false } = {}) {
-  if (!program.mainParameters || (!exits.has(to) && !nativeStatus.has(to))) {
+  if (
+    !program.mainParameters ||
+    (!exits.has(to) &&
+      !nativeStatus.has(to) &&
+      !typedStatus.has(to) &&
+      !isNaturalTarget(to))
+  ) {
     return program;
   }
   const [count, vector] = program.mainParameters;
-  if (!valid(program, count, vector)) {
+  if (!valid(program, count, vector, to)) {
     return program;
   }
   const entry = { count: count.name, vector: vector.name };
-  if (safeBlock(program.main, entry, 0) === undefined) {
+  const minimum = safeBlock(program.main, entry, 0);
+  if (minimum === undefined) {
     return program;
   }
   const args = node('ProcessArguments', {
@@ -200,7 +241,14 @@ export function lowerCEntry(program, to, { writing = false } = {}) {
     type: count.type,
   });
   const body = rewrite(program.main, (item) =>
-    status(item, exits.get(to), writing)
+    item.kind === 'Block'
+      ? {
+          ...item,
+          statements: item.statements.flatMap((statement) =>
+            status(statement, exits.get(to), writing, to)
+          ),
+        }
+      : item
   );
   const main = inheritOrigin(
     {
@@ -213,6 +261,12 @@ export function lowerCEntry(program, to, { writing = false } = {}) {
     },
     program.main
   );
+  if (writing && typedStatus.has(to)) {
+    main.returnType = 'integer';
+    if (minimum !== Infinity) {
+      main.statements.push(node('Return', { value: number(0) }));
+    }
+  }
   const result = { ...program, main };
   delete result.mainParameters;
   return inheritOrigin(result, program);

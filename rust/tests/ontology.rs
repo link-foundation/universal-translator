@@ -1196,7 +1196,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             "unresolved-record-reference",
         ),
         (
-            include_str!("../../examples/programs/library/c-command-line.c"),
+            "#include <stdio.h>\nint main(int n, char **v) { puts(v[0]); }",
             "c",
             "english",
             "native-entry",

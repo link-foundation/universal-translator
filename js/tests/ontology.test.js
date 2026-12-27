@@ -969,7 +969,7 @@ describe('whole-program writer refusals', () => {
         'unresolved-record-reference',
       ],
       [
-        readFileSync('examples/programs/library/c-command-line.c', 'utf8'),
+        '#include <stdio.h>\nint main(int n, char **v) { puts(v[0]); }',
         'c',
         'english',
         'native-entry',

@@ -95,6 +95,23 @@ describe('C-family entry point', () => {
       'nim',
       'perl',
       'lua',
+      'english',
+      'russian',
+      'swift',
+      'swift@1',
+      'dart',
+      'd',
+      'objc',
+      'vb',
+      'groovy',
+      'pascal',
+      'ada',
+      'elixir',
+      'crystal',
+      'r',
+      'bash',
+      'lean',
+      'zig',
       'llvm',
       'arm64',
       'gas',
@@ -106,6 +123,17 @@ describe('C-family entry point', () => {
         to,
       });
       assert.ok(check.equivalent, to);
+    }
+    for (const [to, required] of [
+      ['swift', 'import Foundation'],
+      ['dart', "import 'dart:io';"],
+      ['d', 'import core.stdc.stdlib : exit;'],
+      ['zig', 'std.process.Init) u8'],
+      ['lean', 'IO UInt32 := do'],
+      ['ada', 'Ada.Command_Line.Set_Exit_Status (7);'],
+    ]) {
+      const output = translator.fromMeta(main, to);
+      assert.ok(output.includes(required), output);
     }
     const changed = checkEquivalence(translator, {
       source: input,

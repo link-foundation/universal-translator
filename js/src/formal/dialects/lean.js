@@ -947,9 +947,10 @@ const emitter = (Base) =>
       }
       this.comments(program, 'mainComments');
       const args = entryArgumentName(program.main);
+      const result = program.main.returnType === 'integer' ? 'UInt32' : 'Unit';
       this.line(
         this.processArguments
-          ? `def main (${args} : List String) : IO Unit := do`
+          ? `def main (${args} : List String) : IO ${result} := do`
           : 'def main : IO Unit := do'
       );
       if (this.processArguments) {

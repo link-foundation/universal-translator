@@ -1051,7 +1051,14 @@ impl EmitterDialect for Lean {
             while used.contains(&args) {
                 args.push('_');
             }
-            e.line(&format!("def main ({args} : List String) : IO Unit := do"));
+            let result = if main.str("returnType") == Some("integer") {
+                "UInt32"
+            } else {
+                "Unit"
+            };
+            e.line(&format!(
+                "def main ({args} : List String) : IO {result} := do"
+            ));
             e.depth += 1;
             e.line(&format!("CommonLibrary.setProcessArguments {args}"));
             e.depth -= 1;

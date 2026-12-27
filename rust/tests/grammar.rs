@@ -86,6 +86,23 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         "nim",
         "perl",
         "lua",
+        "english",
+        "russian",
+        "swift",
+        "swift@1",
+        "dart",
+        "d",
+        "objc",
+        "vb",
+        "groovy",
+        "pascal",
+        "ada",
+        "elixir",
+        "crystal",
+        "r",
+        "bash",
+        "lean",
+        "zig",
         "llvm",
         "arm64",
         "gas",
@@ -99,6 +116,19 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         )
         .unwrap();
         assert!(check.equivalent, "{to}: {:?}", check.differences);
+    }
+    for (to, required) in [
+        ("swift", "import Foundation"),
+        ("dart", "import 'dart:io';"),
+        ("d", "import core.stdc.stdlib : exit;"),
+        ("zig", "std.process.Init) u8"),
+        ("lean", "IO UInt32 := do"),
+        ("ada", "Ada.Command_Line.Set_Exit_Status"),
+    ] {
+        let output = translator
+            .from_meta(&program, to, None, Mode::default())
+            .unwrap();
+        assert!(output.contains(required), "{output}");
     }
     let changed = python.replace("exit(7)", "exit(0)");
     let check = universal_translator::check_equivalence(

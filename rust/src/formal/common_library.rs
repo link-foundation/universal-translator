@@ -566,6 +566,12 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     } else {
         Vec::new()
     };
+    let exit_import = match settings.to.as_str() {
+        "swift" => Some("import Foundation"),
+        "dart" => Some("import 'dart:io';"),
+        "d" => Some("import core.stdc.stdlib : exit;"),
+        _ => None,
+    };
     let operation = |node: &Node| -> Option<String> {
         if settings.to == "rattle"
             && !(node.kind.starts_with("Thread") || node.kind.starts_with("Tcp"))
@@ -601,6 +607,14 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     };
     let mut used: Vec<String> = Vec::new();
     in_source_order(&program, &mut |node| {
+        if let Some(import) = exit_import
+            && node.is("Call")
+            && node.str("callee") == Some("exit")
+            && node.str("library") == Some("standard")
+            && !modules.iter().any(|module| module == import)
+        {
+            modules.push(import.to_owned());
+        }
         if let Some(spelling) = operation(node)
             && !used.contains(&spelling)
         {

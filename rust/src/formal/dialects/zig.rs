@@ -1245,7 +1245,12 @@ impl EmitterDialect for Zig {
             "init".to_owned()
         };
         if writes || arguments {
-            e.open_block(&format!("pub fn main({init}: std.process.Init) void"));
+            let result = if field(program, "main")?.str("returnType") == Some("integer") {
+                "u8"
+            } else {
+                "void"
+            };
+            e.open_block(&format!("pub fn main({init}: std.process.Init) {result}"));
         } else {
             e.open_block("pub fn main() void");
         }

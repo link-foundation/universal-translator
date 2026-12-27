@@ -1,5 +1,5 @@
 //! Lower guarded reads from C main parameters to process arguments.
-use crate::meta::{Node, name, rewrite};
+use crate::meta::{Node, name, number, rewrite, text};
 use crate::source_origins::inherit;
 
 struct Entry<'a> {
@@ -7,33 +7,49 @@ struct Entry<'a> {
     vector: &'a str,
 }
 
+#[derive(Clone, Copy)]
 enum Status {
     Native,
+    Typed,
     Exit(&'static str),
 }
 
 fn status(target: &str) -> Option<Status> {
-    // Only the C-ABI machine entries have an integer return slot.
+    // Only C-ABI machine entries accept a value return directly.
     Some(match target {
-        "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
+        "objc" | "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
+        "zig" | "lean" => Status::Typed,
+        "ada" => Status::Exit("Ada.Command_Line.Set_Exit_Status"),
+        "elixir" => Status::Exit("System.halt"),
+        "pascal" => Status::Exit("Halt"),
         "python" => Status::Exit("sys.exit"),
         "javascript" | "typescript" => Status::Exit("process.exit"),
         "rust" => Status::Exit("std::process::exit"),
         "go" => Status::Exit("os.Exit"),
-        "java" => Status::Exit("System.exit"),
-        "csharp" => Status::Exit("System.Environment.Exit"),
+        "java" | "groovy" => Status::Exit("System.exit"),
+        "csharp" | "vb" => Status::Exit("System.Environment.Exit"),
         "kotlin" => Status::Exit("kotlin.system.exitProcess"),
         "scala" => Status::Exit("scala.sys.exit"),
-        "ruby" | "php" | "julia" | "perl" => Status::Exit("exit"),
-        "nim" => Status::Exit("quit"),
+        "swift" | "dart" | "d" | "bash" | "crystal" | "ruby" | "php" | "julia" | "perl" => {
+            Status::Exit("exit")
+        }
+        "r" | "nim" => Status::Exit("quit"),
         "lua" => Status::Exit("os.exit"),
+        _ if crate::natural::is_natural_language(target) => Status::Native,
         _ => return None,
     })
 }
 
-fn reserved(id: &str) -> bool {
+fn reserved(id: &str, target: &str) -> bool {
+    let lower = id.to_lowercase();
     matches!(
-        id.to_lowercase().as_str(),
+        (target, lower.as_str()),
+        ("pascal", "halt")
+            | ("bash", "reply" | "reply-bytes" | "ut-script-arguments")
+            | ("zig", "out" | "buffer" | "writer")
+            | ("ada", "ada")
+    ) || matches!(
+        lower.as_str(),
         "process"
             | "sys"
             | "os"
@@ -136,7 +152,7 @@ fn declaration(parameter: &Node, value: Node) -> Option<Node> {
     ))
 }
 
-fn lower_main(program: &Node, status: Status, writing: bool) -> Option<Node> {
+fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option<Node> {
     let parameters = program.nodes("mainParameters");
     let [count, vector] = parameters.as_slice() else {
         return None;
@@ -150,15 +166,15 @@ fn lower_main(program: &Node, status: Status, writing: bool) -> Option<Node> {
         || count.str("type")? != "integer"
         || vector.str("type")? != "array<text>"
         || entry.count == entry.vector
-        || reserved(entry.count)
-        || reserved(entry.vector)
+        || reserved(entry.count, to)
+        || reserved(entry.vector, to)
         || !program.nodes("functions").is_empty()
         || !program.nodes("definitions").is_empty()
     {
         return None;
     }
     let body = program.node("main")?;
-    safe_block(body, &entry, 0)?;
+    let minimum = safe_block(body, &entry, 0)?;
     let args = Node::new("ProcessArguments")
         .with("includeProgram", true)
         .with("type", "array<text>");
@@ -166,29 +182,61 @@ fn lower_main(program: &Node, status: Status, writing: bool) -> Option<Node> {
         .with("array", name(entry.vector).with("type", "array<text>"))
         .with("type", "integer");
     let mut statements = vec![declaration(vector, args)?, declaration(count, length)?];
-    let main = rewrite(body.clone(), |item| {
-        if item.is("Return")
-            && let Status::Exit(callee) = status
-        {
-            // Mark the standard library binding for the emitter. The reader
-            // represents native calls by qualified name and argument trees.
+    let mut main = rewrite(body.clone(), |item| {
+        if !item.is("Block") {
+            return item;
+        }
+        let Status::Exit(callee) = status else {
+            return item;
+        };
+        let mut lowered = Vec::new();
+        for statement in item.node_list("statements") {
+            if !statement.is("Return") {
+                lowered.push(statement);
+                continue;
+            }
+            let value = statement.node("value").unwrap().clone();
+            let arguments = if to == "r" {
+                vec![
+                    text("no"),
+                    value,
+                    Node::new("Boolean")
+                        .with("value", false)
+                        .with("type", "boolean"),
+                ]
+            } else {
+                vec![value]
+            };
             let call = Node::new("Call")
                 .with("callee", callee)
-                .with("arguments", vec![item.node("value").unwrap().clone()])
+                .with("arguments", arguments)
                 .with_opt("library", writing.then_some("standard"));
-            Node::new("Evaluate").with("expression", call)
-        } else {
-            item
+            lowered.push(inherit(
+                Node::new("Evaluate").with("expression", call),
+                &statement,
+            ));
+            // Setting Ada's status does not leave the main procedure.
+            if to == "ada" {
+                lowered.push(inherit(Node::new("Return"), &statement));
+            }
         }
+        item.with("statements", lowered)
     });
     statements.extend(main.node_list("statements"));
+    // A value-returning main runs Zig's deferred flush and lets Lean finish its IO action.
+    if writing && matches!(status, Status::Typed) {
+        main.set("returnType", "integer");
+        if minimum != usize::MAX {
+            statements.push(Node::new("Return").with("value", number(0.0)));
+        }
+    }
     Some(main.with("statements", statements))
 }
 
 pub(crate) fn lower(mut program: Node, to: &str, writing: bool) -> Node {
     if program.get("mainParameters").is_some()
         && let Some(route) = status(to)
-        && let Some(main) = lower_main(&program, route, writing)
+        && let Some(main) = lower_main(&program, route, writing, to)
     {
         program.remove("mainParameters");
         program.set("main", main);

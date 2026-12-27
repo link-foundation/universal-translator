@@ -1059,10 +1059,11 @@ const emitter = (Base) =>
 
     main(program) {
       this.comments(program, 'mainComments');
+      const result = program.main.returnType === 'integer' ? 'u8' : 'void';
       const init = this.objpakHasArguments ? this.objpakNativeArgs : 'init';
       this.openBlock(
         this.writes || this.objpakHasArguments
-          ? `pub fn main(${init}: std.process.Init) void`
+          ? `pub fn main(${init}: std.process.Init) ${result}`
           : 'pub fn main() void'
       );
       if (this.objpakHasArguments) {

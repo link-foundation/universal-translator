@@ -456,6 +456,9 @@ function libraryOperation(current, to, useCommon) {
 
 const targetAccess = (to) => commonLibraryAccess[to === 'rattle' ? 'rust' : to];
 
+const standardExit = (item) =>
+  item.kind === 'Call' && item.callee === 'exit' && item.library === 'standard';
+
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
 export function spellCommonLibrary(program, { to, target, from }) {
@@ -468,6 +471,11 @@ export function spellCommonLibrary(program, { to, target, from }) {
     return program;
   }
   const convention = namingConvention(languageSyntax(to), 'function');
+  const exitImport = {
+    dart: "import 'dart:io';",
+    swift: 'import Foundation',
+    d: 'import core.stdc.stdlib : exit;',
+  }[to];
   const used = new Set();
   const useCommon = program.libraries?.includes('common');
   const initialized = new Set();
@@ -498,6 +506,9 @@ export function spellCommonLibrary(program, { to, target, from }) {
       ['javascript', 'typescript'].includes(to)
     ) {
       return current;
+    }
+    if (exitImport && standardExit(current) && !modules.includes(exitImport)) {
+      modules.push(exitImport);
     }
     const operation = libraryOperation(current, to, useCommon);
     if (!operation) {
