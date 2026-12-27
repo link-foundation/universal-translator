@@ -1,6 +1,7 @@
 // A target declaration may copy an array or move it out of its owner.
 // Resolve storage while the source language is known. Only straight-line
-// locals without escape, resize or shadowing are eligible.
+// locals without escape or shadowing are eligible.
+import { librarySpellings } from '../meta/ontology.js';
 import { usedNames } from '../meta/for-each.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { rewrite, walk } from '../meta/tree.js';
@@ -27,6 +28,7 @@ const simple = new Set([
   'Declaration',
   'ArrayLiteral',
   'IndexAssignment',
+  'ArrayAppend',
   'Print',
   'Number',
   'Text',
@@ -42,6 +44,16 @@ function invalidDeclaration(name, type, owners) {
   return owners.has(name) || !type?.startsWith('array');
 }
 
+function storedName(line, copy, owners) {
+  if (line.kind === 'ArrayAppend') {
+    return owners.get(line.array.name);
+  }
+  if (line.kind === 'IndexAssignment') {
+    return copy ? line.name : owners.get(line.name);
+  }
+  return undefined;
+}
+
 function storage(lines, copy) {
   const owners = new Map();
   const literals = new Map();
@@ -51,8 +63,9 @@ function storage(lines, copy) {
       return undefined;
     }
     const { kind, name, value, type } = line;
-    if (kind === 'IndexAssignment') {
-      stores.add(copy ? name : owners.get(name));
+    const changed = storedName(line, copy, owners);
+    if (changed) {
+      stores.add(changed);
     }
     if (kind !== 'Declaration') {
       continue;
@@ -147,17 +160,80 @@ function separateBindings(main) {
   });
 }
 
+// Pre-inference growth recognition deliberately leaves calls on names of
+// unknown type alone. Recover only standalone, typed alias calls here.
+// Storage analysis must still prove the whole receiver chain is local.
+function aliasAppend(line, methods, aliases) {
+  const call = line.expression;
+  if (
+    line.kind !== 'Evaluate' ||
+    call?.kind !== 'Call' ||
+    call.arguments.length !== 1
+  ) {
+    return line;
+  }
+  const [name, method, ...tail] = call.callee.split('.');
+  const type = aliases.get(name);
+  const element = type === 'array' ? 'integer' : type?.slice(6, -1);
+  const [value] = call.arguments;
+  if (
+    !type ||
+    tail.length ||
+    !methods.includes(method) ||
+    value.type !== element
+  ) {
+    return line;
+  }
+  return inheritOrigin(
+    {
+      kind: 'ArrayAppend',
+      array: { kind: 'Name', name, type },
+      value,
+      sourceMember: call.callee,
+    },
+    line
+  );
+}
+
+function typedBindings(main, language) {
+  if (
+    !['javascript', 'typescript', 'python', 'ruby'].includes(language) ||
+    !main.statements.some((s) => s.kind === 'Evaluate')
+  ) {
+    return main;
+  }
+  const methods = librarySpellings('library-array-append', 'method', language);
+  const aliases = new Map();
+  const statements = main.statements.map((line) => {
+    if (
+      line.kind === 'Declaration' &&
+      line.value?.kind === 'Name' &&
+      line.type?.startsWith('array')
+    ) {
+      aliases.set(line.name, line.type);
+    }
+    if (line.kind === 'Assignment') {
+      aliases.delete(line.name);
+    }
+    return aliasAppend(line, methods, aliases);
+  });
+  return inheritOrigin({ ...main, statements }, main);
+}
+
 export function resolveArrayAliases(program, language) {
   const copy = language === 'php';
   const lines = program.main?.statements;
   if (
     (!copy && !shared.has(language)) ||
     program.functions?.length ||
+    lines?.some((s) => s.kind === 'ArrayAppend') ||
     !lines?.some((s) => s.kind === 'Declaration' && s.value?.kind === 'Name')
   ) {
     return program;
   }
-  const bindings = copy ? program.main : separateBindings(program.main);
+  const bindings = copy
+    ? program.main
+    : separateBindings(typedBindings(program.main, language));
   const changes = storage(bindings.statements, copy);
   if (!changes) {
     return program;

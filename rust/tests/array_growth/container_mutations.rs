@@ -95,3 +95,81 @@ fn stores_before_rebinding_remain_visible_in_the_old_allocation() {
         "{written}"
     );
 }
+
+#[test]
+fn growth_through_typed_aliases_in_registered_editions() {
+    use universal_translator::{Options, check_equivalence, translator::languages};
+    let source = "const xs = [1, 2]; const ys = xs; ys.push(7); console.log(xs.length);";
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let append = meta.node("main").unwrap().nodes("statements")[1];
+    assert!(append.is("ArrayAppend"));
+    assert_eq!(append.node("array").unwrap().str("name"), Some("xs"));
+    for language in languages() {
+        let id = language.id;
+        let mut targets = vec![id.to_owned()];
+        targets.extend(
+            language
+                .versions
+                .into_iter()
+                .map(|v| format!("{id}@{}", v.version)),
+        );
+        for target in targets {
+            let check = check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (None, &target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{target}: {error}"));
+            assert!(check.equivalent, "{target}: {:?}", check.differences);
+        }
+    }
+}
+
+#[test]
+fn alias_growth_observes_the_detached_allocation_in_order() {
+    let source = "xs = [1, 2]\nys = xs\nzs = ys\nprint(len(xs))\nxs = [8, 9]\nzs.append(ys[0])\nprint(len(ys))\nprint(ys[2])\nprint(len(xs))";
+    let translator = Translator::new();
+    let written = translator
+        .translate(source, "python", "javascript", Mode::default())
+        .unwrap();
+    let read = translator.to_meta(&written, "javascript").unwrap();
+    let expected = translator.to_meta("const xs = [1, 2]; console.log(xs.length); const utarray0 = [8, 9]; xs.push(xs[0]); console.log(xs.length); console.log(xs[2]); console.log(utarray0.length);","javascript").unwrap();
+    assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+    match std::process::Command::new("node")
+        .args(["-e", &written])
+        .output()
+    {
+        Ok(result) => {
+            assert!(
+                result.status.success() && result.stderr.is_empty(),
+                "{result:?}"
+            );
+            assert_eq!(result.stdout.as_slice(), b"2\n3\n1\n2\n");
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("Node unavailable, compared Meta only")
+        }
+        Err(error) => panic!("{error}"),
+    }
+}
+
+#[test]
+fn conditional_or_incompatible_alias_calls_are_not_portable_appends() {
+    let translator = Translator::new();
+    for effect in [
+        r#"ys.push("a");"#,
+        "ys.push(3, 4);",
+        "if (true) ys.push(3);",
+        "other(ys); ys.push(3);",
+    ] {
+        let source = format!("const xs = [1, 2]; const ys = xs; {effect} console.log(xs.length);");
+        assert!(
+            translator
+                .translate(&source, "javascript", "python", Mode::default())
+                .is_err(),
+            "{source}"
+        );
+    }
+}

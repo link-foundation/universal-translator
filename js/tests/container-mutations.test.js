@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { expect, it } from 'test-anywhere';
-import { createTranslator } from '../src/index.js';
+import { checkEquivalence, createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createTranslator();
@@ -72,4 +73,45 @@ it('keeps earlier stores visible through the original allocation across rebindin
       translator.toMeta(written, 'php')
     )
   ).toBeUndefined();
+});
+
+it('writes growth through a typed alias across registered target editions', () => {
+  const source =
+    'const xs = [1, 2]; const ys = xs; ys.push(7); console.log(xs.length);';
+  const meta = translator.toMeta(source, 'javascript');
+  expect(meta.main.statements[1].kind).toBe('ArrayAppend');
+  expect(meta.main.statements[1].array.name).toBe('xs');
+  for (const { id, versions = [] } of translator.languages()) {
+    for (const to of [id, ...versions.map((v) => `${id}@${v.version}`)]) {
+      const check = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect(check.differences).toEqual([]);
+    }
+  }
+});
+
+it('observes growth in order through aliases of a detached allocation', () => {
+  const source =
+    'xs = [1, 2]\nys = xs\nzs = ys\nprint(len(xs))\nxs = [8, 9]\nzs.append(ys[0])\nprint(len(ys))\nprint(ys[2])\nprint(len(xs))';
+  const output = translator.translate(source, 'python', 'javascript');
+  expect(
+    execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+  ).toBe('2\n3\n1\n2\n');
+});
+
+it('leaves unproven, conditional and incompatible alias calls unresolved', () => {
+  for (const effect of [
+    'ys.push("a");',
+    'ys.push(3, 4);',
+    'if (true) ys.push(3);',
+    'other(ys); ys.push(3);',
+  ]) {
+    const source = `const xs = [1, 2]; const ys = xs; ${effect} console.log(xs.length);`;
+    expect(() =>
+      translator.translate(source, 'javascript', 'python')
+    ).toThrow();
+  }
 });

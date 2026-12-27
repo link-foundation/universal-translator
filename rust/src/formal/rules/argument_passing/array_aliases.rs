@@ -9,8 +9,8 @@ fn local_statement(line: &Node, owners: &HashMap<String, String>) -> bool {
             "Name" | "IndexAssignment" => item
                 .str("name")
                 .is_some_and(|name| owners.contains_key(name)),
-            "Declaration" | "ArrayLiteral" | "Print" | "Number" | "Text" | "Boolean" | "Index"
-            | "Length" | "Binary" | "Unary" => true,
+            "Declaration" | "ArrayLiteral" | "ArrayAppend" | "Print" | "Number" | "Text"
+            | "Boolean" | "Index" | "Length" | "Binary" | "Unary" => true,
             _ => false,
         };
     });
@@ -30,6 +30,10 @@ impl Storage {
         for line in lines {
             if !local_statement(line, &data.owners) {
                 return None;
+            }
+            if line.is("ArrayAppend") {
+                let name = line.node("array")?.str("name")?;
+                data.stores.insert(data.owners.get(name)?.clone());
             }
             if line.is("IndexAssignment") {
                 let name = line.str("name")?;
@@ -151,6 +155,70 @@ fn separate_bindings(main: &Node) -> Node {
     })
 }
 
+// The first growth pass runs before type inference. Recover unresolved
+// statement calls on typed aliases only if storage analysis below also
+// confirms their provenance and the absence of escapes.
+fn alias_append(line: &Node, methods: &[&str], aliases: &HashMap<String, String>) -> Option<Node> {
+    let call = line.node("expression")?;
+    if !line.is("Evaluate") || !call.is("Call") {
+        return None;
+    }
+    let callee = call.str("callee")?;
+    let (receiver, method) = callee.split_once('.')?;
+    let kind = aliases.get(receiver)?;
+    let element = if kind == "array" {
+        "integer"
+    } else {
+        kind.strip_prefix("array<")?.strip_suffix('>')?
+    };
+    let args = call.nodes("arguments");
+    if !methods.contains(&method) || args.len() != 1 || args[0].str("type") != Some(element) {
+        return None;
+    }
+    Some(crate::source_origins::inherit(
+        Node::new("ArrayAppend")
+            .with(
+                "array",
+                crate::meta::name(receiver).with("type", kind.clone()),
+            )
+            .with("value", args[0].clone())
+            .with("sourceMember", callee),
+        line,
+    ))
+}
+
+fn typed_bindings(main: &Node, language: &str) -> Node {
+    if !matches!(language, "javascript" | "typescript" | "python" | "ruby")
+        || !main.nodes("statements").iter().any(|s| s.is("Evaluate"))
+    {
+        return main.clone();
+    }
+    let methods =
+        crate::meta::ontology::library_spellings("library-array-append", "method", Some(language));
+    let mut aliases = HashMap::new();
+    let mut lines = main.node_list("statements");
+    for line in &mut lines {
+        if line.is("Declaration")
+            && line.node("value").is_some_and(|v| v.is("Name"))
+            && let (Some(name), Some(kind)) = (
+                line.str("name"),
+                line.str("type").filter(|kind| kind.starts_with("array")),
+            )
+        {
+            aliases.insert(name.to_owned(), kind.to_owned());
+        }
+        if line.is("Assignment")
+            && let Some(name) = line.str("name")
+        {
+            aliases.remove(name);
+        }
+        if let Some(append) = alias_append(line, &methods, &aliases) {
+            *line = append;
+        }
+    }
+    main.clone().with("statements", lines)
+}
+
 pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
     if !matches!(
         language,
@@ -180,16 +248,17 @@ pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
     };
     let lines = main.nodes("statements");
     let copy = language == "php";
-    if !lines
-        .iter()
-        .any(|s| s.is("Declaration") && s.node("value").is_some_and(|v| v.is("Name")))
+    if lines.iter().any(|s| s.is("ArrayAppend"))
+        || !lines
+            .iter()
+            .any(|s| s.is("Declaration") && s.node("value").is_some_and(|v| v.is("Name")))
     {
         return program;
     }
     let bindings = if copy {
         main.clone()
     } else {
-        separate_bindings(main)
+        separate_bindings(&typed_bindings(main, language))
     };
     if let Some(storage) = Storage::analyze(&bindings.nodes("statements"), copy)
         && let Some(changed) = rewrite_opt(bindings, |item| storage.apply(item, copy))

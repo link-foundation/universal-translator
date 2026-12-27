@@ -1,7 +1,7 @@
 // Only the fixed, closed programs below are sent to native interpreters.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createTranslator } from '../../js/src/index.js';
+import { checkEquivalence, createTranslator } from '../../js/src/index.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 
 const probes = [
@@ -47,6 +47,7 @@ const runtimes = new Map([
   ['php', ['php', '-n']],
   ['ruby', ['ruby', '--disable-gems']],
   ['perl', ['perl']],
+  ['sql', ['sqlite3', '-batch', '-bail', '-init', '/dev/null', ':memory:']],
 ]);
 
 function observe(profile, source) {
@@ -84,6 +85,21 @@ function check(translator, probe, meta, target, native) {
     row.result = 'unreadable';
     row.message = error.message;
   }
+  try {
+    const { equivalent, differences } = checkEquivalence(translator, {
+      source: probe.source,
+      from: probe.from,
+      to: target,
+      translation: output,
+    });
+    row.semantic = equivalent ? 'equivalent' : 'different';
+    if (!equivalent) {
+      row.differences = differences;
+    }
+  } catch (error) {
+    row.semantic = 'unchecked';
+    row.semanticError = error.message;
+  }
   if (native && runtimes.has(target)) {
     const actual = observe(target, output);
     row.native =
@@ -104,6 +120,7 @@ const profiles = translator
     ...versions.map(({ version }) => `${id}@${version}`),
   ]);
 const native = process.argv.includes('--native');
+const strictTree = process.argv.includes('--strict-tree');
 let failed = false;
 for (const probe of probes) {
   if (native) {
@@ -117,10 +134,14 @@ for (const probe of probes) {
   const counts = {};
   for (const target of profiles) {
     const row = check(translator, probe, meta, target, native);
-    for (const key of [row.result, row.native].filter(Boolean)) {
+    for (const key of [row.result, row.semantic, row.native].filter(Boolean)) {
       counts[key] = (counts[key] ?? 0) + 1;
     }
-    failed ||= row.result !== 'equal' || row.native === 'failed';
+    failed ||=
+      (strictTree && row.result !== 'equal') ||
+      row.result === 'unreadable' ||
+      row.semantic !== 'equivalent' ||
+      row.native === 'failed';
     console.log(JSON.stringify(row));
   }
   console.error(

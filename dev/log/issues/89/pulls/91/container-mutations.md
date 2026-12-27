@@ -6,35 +6,38 @@ uses the JavaScript translator and every registered formal target. It expands
 writer produces identical bytes. Eight sources are JavaScript. The ninth
 uses PHP value assignment to test copying in the opposite direction.
 
-Run from the repository root with Node, /usr/bin/python3, PHP, Ruby and Perl.
+Run from the repository root with Node, /usr/bin/python3, PHP, Ruby, Perl and sqlite3.
 
 ```sh
 node --max-old-space-size=70 experiments/issue-89/container-mutations.mjs --native > container-mutations.jsonl
 ```
 
-The command currently exits 1 because 64 translations are rejected. It
-writes one JSON object per direction to stdout and one summary per probe
-to stderr. Omitting `--native` runs just the translation and read-back checks.
-Each translated program must read back with no `meaningDifference`. A throw
-during translation, failed read-back, differing tree or incorrect native
-result makes the run fail. The native check first validates each original
-against its specified output. For the five default interpreters it runs
-each available translation separately and checks exit status zero, exact
-stdout including line endings and empty stderr. Explicit older editions
-receive only the grammar check.
+The command writes one JSON object per direction to stdout and one summary
+per probe to stderr. It compares the same translation twice. `result` gives
+the direct `meaningDifference` read-back comparison. `semantic` gives the
+repository's `checkEquivalence` result after target-specific normalization.
+Rejected translations, unreadable output, semantic discrepancies and native
+failures produce exit status 1. Add `--strict-tree` to require raw agreement
+as well. That stricter run exits 1 on the SQL growth case explained below.
 
-| Probe | Expected lines | Equal Meta | Rejected | Matching native translations |
+Omitting `--native` skips execution. The native check first validates each
+original against its specified output. For the six default interpreters it
+runs each translation separately and checks exit status zero, exact stdout
+including line endings and empty stderr. Explicit older editions receive
+only the grammar and equivalence checks.
+
+| Probe | Expected lines | Equal Meta | Semantically equivalent | Matching native translations |
 | --- | --- | ---: | ---: | ---: |
-| Store through a constant binding | 7 | 66 | 0 | 5 |
-| Rebind a mutable name | 8 | 65 | 1 | 5 |
-| Store through an alias | 7 | 66 | 0 | 5 |
-| Read through an alias | 7 | 66 | 0 | 5 |
-| Store through two aliases | 7 | 66 | 0 | 5 |
-| Rebind then store through the old alias | 8, 7 | 66 | 0 | 5 |
-| Store before rebinding, then read both allocations | 7, 7, 8 | 66 | 0 | 5 |
-| Append through an alias and read the original length | 3 | 3 | 63 | 1 |
-| Store into a PHP copy | 1 | 66 | 0 | 5 |
-| **Total** | | **530** | **64** | **41** |
+| Store through a constant binding | 7 | 66 | 66 | 6 |
+| Rebind a mutable name | 8 | 66 | 66 | 6 |
+| Store through an alias | 7 | 66 | 66 | 6 |
+| Read through an alias | 7 | 66 | 66 | 6 |
+| Store through two aliases | 7 | 66 | 66 | 6 |
+| Rebind then store through the old alias | 8, 7 | 66 | 66 | 6 |
+| Store before rebinding, then read both allocations | 7, 7, 8 | 66 | 66 | 6 |
+| Append through an alias and read the original length | 3 | 65 | 66 | 6 |
+| Store into a PHP copy | 1 | 66 | 66 | 6 |
+| **Total** | | **593** | **594** | **54** |
 
 ## Failures and scope
 
@@ -50,18 +53,28 @@ selection. They direct access to the allocation that each name refers to
 at that statement. A replacement literal gets a fresh name after evaluating
 its initializer. Stores mark the owning array's elements writable. PHP
 copies can materialize an independent pristine literal of scalar constants.
-The rule leaves other cases alone, including calls, branching, growth,
-reassignment from an existing binding and PHP snapshots after mutation.
 
-The remaining growth probe reads back only in the three JavaScript profiles.
-61 profiles reject the unresolved `ys.push` member, Agda rejects array
-operations and SQL rejects the program. SQL also rejects plain rebinding.
-Grammar agreement alone cannot verify target ownership, successful native
-compilation or behavior outside the executed sample.
+The first growth recognition pass runs before type inference. It left
+`ys.push(7)` unresolved when `ys` referred to another binding. The typed
+pass now recognizes standalone single-argument append methods declared by
+the ontology on proven local aliases. It keeps the append in statement order
+and resolves its receiver to the correct allocation. Conditional appends,
+unresolved calls, incompatible argument types and PHP copies of previously
+mutated arrays are outside this rule.
+
+All 66 profiles now accept the growth probe. SQL lowers the array literal
+and append into a fixed three-element buffer, indexed stores and an explicit
+cursor. This accounts for the one direct tree difference (`ArrayLiteral`
+versus `NewArray`). The repository equivalence check applies that same
+bounded-growth lowering to the source. SQLite independently printed `3`
+for growth and `8` for ordinary array rebinding. The remaining targets
+without a native run have only translation and read-back evidence.
 
 The [JavaScript tests](../../../../../../js/tests/container-mutations.test.js)
-passed with `bun test js/tests/container-mutations.test.js`. The
+passed with `bun test js/tests/container-mutations.test.js`. They also
+execute a Python-to-JavaScript translation with reads before and after
+growth through a detached alias. It printed 2, 3, 1 and 2 in order. The
 [Rust tests](../../../../../../rust/tests/array_growth/container_mutations.rs)
 are registered under `cargo test --test array_growth container_mutations`.
-Rust formatting was checked locally. Rust compilation and execution remain
-unverified here.
+The native Rust-engine regression uses Node when installed. Rust formatting
+was checked locally. Rust compilation and execution remain unverified here.
