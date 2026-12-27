@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { itUnless } from './helpers/skip.js';
 import { expect, it } from 'test-anywhere';
 import { createTranslator, checkEquivalence } from '../src/index.js';
 import { readNullableProjection } from '../src/meta/nullable-selection.js';
@@ -90,34 +91,35 @@ const deferred = `
   if (reads /= 3) error stop 14
 `;
 
-if (spawnSync('gfortran', ['--version']).status === 0) {
-  for (const [from, source] of cases) {
-    it(`Fortran runs the ${from} projection across null cells`, () => {
-      const cwd = mkdtempSync(join(tmpdir(), 'ut-fortran-query-'));
-      try {
-        const program = join(cwd, 'projection');
-        const code = translator.translate(source, from, 'fortran');
-        const input = `${code}${host}${from === 'sql' ? snapshot : deferred}end program\n`;
-        execFileSync(
-          'gfortran',
-          [
-            '-std=f2018',
-            '-Wall',
-            '-Werror',
-            '-ffree-form',
-            '-fcheck=all',
-            '-x',
-            'f95',
-            '-',
-            '-o',
-            program,
-          ],
-          { cwd, input }
-        );
-        execFileSync(program, [], { cwd });
-      } finally {
-        rmSync(cwd, { recursive: true, force: true });
-      }
-    });
-  }
+const native = itUnless(
+  spawnSync('gfortran', ['--version']).status !== 0 && 'requires gfortran'
+);
+for (const [from, source] of cases) {
+  native(`Fortran runs the ${from} projection across null cells`, () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'ut-fortran-query-'));
+    try {
+      const program = join(cwd, 'projection');
+      const code = translator.translate(source, from, 'fortran');
+      const input = `${code}${host}${from === 'sql' ? snapshot : deferred}end program\n`;
+      execFileSync(
+        'gfortran',
+        [
+          '-std=f2018',
+          '-Wall',
+          '-Werror',
+          '-ffree-form',
+          '-fcheck=all',
+          '-x',
+          'f95',
+          '-',
+          '-o',
+          program,
+        ],
+        { cwd, input }
+      );
+      execFileSync(program, [], { cwd });
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
 }

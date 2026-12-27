@@ -2,12 +2,15 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { itUnless } from './helpers/skip.js';
 import { expect, it } from 'test-anywhere';
 import { createTranslator, checkEquivalence } from '../src/index.js';
 import { readCProjection } from '../src/meta/c-selection.js';
 
 const translator = createTranslator();
-const hasClang = spawnSync('clang', ['--version']).status === 0;
+const native = itUnless(
+  spawnSync('clang', ['--version']).status !== 0 && 'requires clang'
+);
 const host = `
 #include <assert.h>
 #include <string.h>
@@ -78,24 +81,22 @@ for (const [to, language] of [
         undefined
       );
     });
-    if (hasClang) {
-      it(`${to} executes ${from} projection over nullable rows`, () => {
-        const dir = mkdtempSync(join(tmpdir(), 'ut-c-projection-'));
-        try {
-          const code = translator.translate(source, from, to);
-          const program = join(dir, 'projection');
-          execFileSync(
-            'clang',
-            ['-x', language, '-Wall', '-Werror', '-', '-o', program],
-            {
-              input: `${code}${host}${from === 'sql' ? snapshot : deferred}    return 0;\n}\n`,
-            }
-          );
-          execFileSync(program);
-        } finally {
-          rmSync(dir, { recursive: true, force: true });
-        }
-      });
-    }
+    native(`${to} executes ${from} projection over nullable rows`, () => {
+      const dir = mkdtempSync(join(tmpdir(), 'ut-c-projection-'));
+      try {
+        const code = translator.translate(source, from, to);
+        const program = join(dir, 'projection');
+        execFileSync(
+          'clang',
+          ['-x', language, '-Wall', '-Werror', '-', '-o', program],
+          {
+            input: `${code}${host}${from === 'sql' ? snapshot : deferred}    return 0;\n}\n`,
+          }
+        );
+        execFileSync(program);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
   }
 }
