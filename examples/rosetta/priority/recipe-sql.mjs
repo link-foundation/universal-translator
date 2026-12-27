@@ -11,7 +11,8 @@ import {
   scalarTables,
   testedStrings,
   trackBinding,
-  nonemptyJoin,
+  trackAssignment,
+  stringPresence,
 } from './recipe-sql-operations.mjs';
 // SQLite scripts from the controlled recipe tree. Each recursive row performs
 // one test, write or output. Calls are specialized at their binding sites.
@@ -318,6 +319,7 @@ class Flow {
         const value = input.read(select, index);
         scope.set(param, value);
         if (input.numbers && !modifiesTable(items, param)) {
+          this.integers.add(value);
           this.domains.set(value, input.numbers);
         }
       }
@@ -1034,11 +1036,14 @@ class Flow {
       if (!scalarTerm(key).startsWith('v_')) {
         unsupported('text assignment');
       }
+      trackAssignment(this, key, value, scope);
       if (this.flags.has(key)) {
-        if (!nonemptyJoin(value, scope, this)) {
-          unsupported('string assignment');
-        }
-        this.emit({ key: this.flags.get(key), value: '1' });
+        this.emit({
+          key: this.flags.get(key),
+          value:
+            stringPresence(value, scope, this) ??
+            unsupported('string assignment'),
+        });
       }
       if (!this.append(key, value, term)) {
         this.emit({ key, value: term(value) });

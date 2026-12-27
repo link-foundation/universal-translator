@@ -140,9 +140,37 @@ function textElements(flow, scope, array) {
   }
 }
 
+// Arithmetic is numeric only when both operands are numeric. A zero
+// divisor produces NULL in SQLite, which printf would render as ''.
+function numericTerm([kind, args], scope, flow) {
+  if (kind === 'number' || kind === 'length') {
+    return true;
+  }
+  if (kind === 'name') {
+    return flow.integers.has(scope.get(args));
+  }
+  if (kind === 'element') {
+    return !textElements(flow, scope, args.array);
+  }
+  if (['integer-divide', 'remainder'].includes(kind)) {
+    const [type, divisor] = args.right;
+    return (
+      type === 'number' &&
+      Number.isSafeInteger(Number(divisor)) &&
+      Number(divisor) !== 0 &&
+      numericTerm(args.left, scope, flow)
+    );
+  }
+  return (
+    ['add', 'subtract', 'multiply'].includes(kind) &&
+    numericTerm(args.left, scope, flow) &&
+    numericTerm(args.right, scope, flow)
+  );
+}
+
 // An integer contributes at least one digit, including for zero.
 // Refuse a join of unknown strings, which could both be empty.
-export function nonemptyJoin([kind, a], scope, flow) {
+function nonemptyJoin([kind, a], scope, flow) {
   if (
     kind !== 'join' &&
     !(kind === 'add' && ['text', 'element'].includes(a.right[0]))
@@ -152,13 +180,33 @@ export function nonemptyJoin([kind, a], scope, flow) {
   return [a.left, a.right].some(
     ([type, value]) =>
       (type === 'text' && value.length > 0) ||
-      (type === 'name' && flow.integers.has(scope.get(value))) ||
+      numericTerm([type, value], scope, flow) ||
       (type === 'element' &&
         textElements(flow, scope, value.array)?.every(
           ([, word]) => word.length
         )) ||
       (type === 'join' && nonemptyJoin([type, value], scope, flow))
   );
+}
+
+// A later write, including a conditional one, can invalidate the proof.
+// Do not infer a new type at a conditional write.
+export function trackAssignment(flow, key, value, scope) {
+  if (flow.integers.has(key) && !numericTerm(value, scope, flow)) {
+    flow.integers.delete(key);
+  }
+}
+
+export function stringPresence(value, scope, flow) {
+  if (value[0] === 'text') {
+    return value[1] ? '1' : '0';
+  }
+  if (nonemptyJoin(value, scope, flow)) {
+    return '1';
+  }
+  if (process.env.UT_SQL_TRACE) {
+    console.error('Unproven SQL string assignment', JSON.stringify(value));
+  }
 }
 
 export function textComparison(flow, scope, kind, args, operator, sub) {
@@ -190,7 +238,7 @@ export function trackBinding(flow, name, scope, value) {
     flow.strings.add(key);
     return;
   }
-  if (['number', 'element'].includes(value[0])) {
+  if (numericTerm(value, scope, flow)) {
     flow.integers.add(key);
   }
   if (value[0] === 'text') {
