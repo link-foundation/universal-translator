@@ -17,19 +17,35 @@ apply to the recorded revisions and have not been rerun.
 
 ## Checking published source
 
-I compared the task fixtures for pages 1175, 1185 and 8845 with their
+The [focused test](../../../../../../js/tests/rosetta-originals.test.js) reads
+the first published block per selected language directly from each of three
 [archived wiki revisions](../../../../../../docs/case-studies/issue-57/data/2026-12-07-continuation/).
-Only page 1185, [Loops/Continue](../../../../../../examples/rosetta/1185.json),
-matched published solutions after the repository's standard wiki extraction.
-The test requires exact matches to the extracted text in D, Go, Groovy, Julia,
-Kotlin, Nim, R and Swift. It checks strict translation and semantic read-back
-through JavaScript in both directions without executing the wiki programs.
+It checks page identity and revision against the task catalog and each
+uncompressed page against its digest in the
+[pinned source catalog](../../../../../../docs/case-studies/issue-57/data/2026-12-06-continuation/pinned-source-catalog.jsonl.gz).
+The JavaScript engine checks strict translation and semantic read-back in
+both directions through JavaScript for 17 original blocks on three pages.
 
-These eight matches represent one task. The [Issue 57 study](../../../../../../docs/case-studies/issue-57/README.md)
-reports native results for loop control, but I found no matching comparison
-to the Issue 16 baseline for this task. I did not add it to the 39. The
-later JavaScript-only published-source audit, independent task implementations
-and source indexes also cannot establish new paired behavioral results.
+| Page and revision | Original language blocks | Output check |
+| --- | --- | --- |
+| [Loops/Do-while](../../../../../../examples/rosetta/1175.json) 419876 | C, C# | Six lines from 1 to 6 |
+| [Loops/Continue](../../../../../../examples/rosetta/1185.json) 418313 | C, C++, C#, D, Go, Groovy, Java, Julia, Kotlin, Nim, Python, R, Rust, Swift | Two lines of five numbers each |
+| [Sum digits of an integer](../../../../../../examples/rosetta/8845.json) 420382 | TypeScript | Read-back only. The interpreter cannot resolve `Number.MAX_SAFE_INTEGER`. |
+
+The [bounded interpreter](../../../../../../experiments/issue-57-session/observe-portable-output.mjs)
+checks the 16 loop blocks, their translations and their return translations
+against the exact task fixture output, including line endings. It applies
+the machine writer’s signed rounding helpers before lowering the program.
+It never executes wiki text or generated JavaScript. The fixture output
+is a separate expectation from any output displayed on the wiki. For
+example, the wiki's D output omits the final newline. The test retains
+the eight exact matches between Loops/Continue fixture sources and extracted
+D, Go, Groovy, Julia, Kotlin, Nim, R and Swift blocks.
+
+These checks lack paired native observations against the Issue 16 baseline.
+They leave the historical count at 39. Later JavaScript-only published-source
+audits, independent implementations and source indexes also cannot establish
+new paired behavioral results.
 
 Run the bounded checks offline from the repository root with
 `node --test js/tests/rosetta-originals.test.js`. To extend the count, retain
