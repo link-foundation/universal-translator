@@ -1,0 +1,19 @@
+// Keep the source and acceptance inputs identical across the profile matrix,
+// the native toolchain groups and both translators' Elixir checks.
+import { createTranslator } from '../../js/src/index.js';
+import { rustEngine } from '../../scripts/check-rosetta.mjs';
+
+export const inputs = ['abc_X-7', '', 'abc!', 'abc\n', 'é'];
+export const expected = [true, false, false, false, false];
+export const literal = '/^[A-Za-z0-9_-]+$/u';
+export const declaration = `const pattern = ${literal};`;
+export const validator = `function valid(value: string): boolean {
+  ${declaration}
+  return pattern.test(value);
+}`;
+
+const translator = process.env.UT_RUST ? null : createTranslator();
+export const translate = translator
+  ? (input, from, to) =>
+      translator.translate(input, from, to, { allOrNothing: true })
+  : rustEngine(process.env.UT_RUST).translate;

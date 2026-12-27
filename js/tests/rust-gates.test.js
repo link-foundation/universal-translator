@@ -130,11 +130,14 @@ it('includes every native priority profile and its assembler in the paired check
   expect(step('Install the pinned IL assembler for priority inputs')).toContain(
     'bash scripts/install-ilasm.sh'
   );
+  expect(script).toContain('bun experiments/issue-89/regex-profiles.mjs');
+  expect(script).toContain('bun experiments/issue-89/regex-elixir.mjs');
   expect(script).toContain('bash scripts/build-priority-hosts.sh "$host"');
   expect(script).toContain('export UT_MACHINE_HOST_DIR="$host"');
   expect(script).toContain('for (const id of Object.keys(profiles))');
   expect(script).toContain('for (const id of Object.keys(readbackProfiles))');
   for (const tools of [
+    'elixir',
     'sqlite3 libsqlite3-dev',
     'jasmin-sable',
     'nasm',

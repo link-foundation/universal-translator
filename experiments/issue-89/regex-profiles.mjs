@@ -4,19 +4,19 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import {
-  createTranslator,
   languages,
   machineTargetIds,
   naturalLanguageIds,
 } from '../../js/src/index.js';
 import { versionsOf } from '../../js/src/formal/versions.js';
-import { rustEngine } from '../../scripts/check-rosetta.mjs';
+import {
+  inputs,
+  expected,
+  declaration,
+  validator,
+  translate,
+} from './regex-validator.mjs';
 
-const translator = process.env.UT_RUST ? null : createTranslator();
-const translate = translator
-  ? (input, from, to) =>
-      translator.translate(input, from, to, { allOrNothing: true })
-  : rustEngine(process.env.UT_RUST).translate;
 const profiles = [
   ...Object.keys(languages),
   ...Object.keys(languages).flatMap((id) =>
@@ -25,14 +25,6 @@ const profiles = [
   ...machineTargetIds,
   ...naturalLanguageIds(),
 ];
-const declaration = 'const pattern = /^[A-Za-z0-9_-]+$/u;';
-const source = `function valid(value: string): boolean {
-    ${declaration}
-    return pattern.test(value);
-}`;
-const inputs = ['abc_X-7', '', 'abc!', 'abc\n', 'é'];
-const expected = [true, false, false, false, false];
-
 // The SQL profile emits a parameterized query for each form. Run the query
 // itself, including embedded newlines, independently of the SQL reader.
 function checkSQLite(validator, standalone) {
@@ -65,7 +57,7 @@ let passed = 0;
 for (const id of selected) {
   let stage = 'emit';
   try {
-    const target = translate(source, 'typescript', id);
+    const target = translate(validator, 'typescript', id);
     stage = 'read';
     const output = translate(target, id, 'javascript');
     stage = 'execute';

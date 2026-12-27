@@ -5,6 +5,9 @@ set -euo pipefail
 bun experiments/issue-89/regex-profiles.mjs
 export LLI=${LLI:-lli-18}
 packages=()
+if ! command -v elixir >/dev/null; then
+  packages+=(elixir)
+fi
 if ! command -v sqlite3 >/dev/null || [[ ! -f /usr/include/sqlite3ext.h ]]; then
   packages+=(sqlite3 libsqlite3-dev)
 fi
@@ -27,6 +30,8 @@ if ((${#packages[@]})); then
   sudo apt-get update
   sudo apt-get install -y "${packages[@]}"
 fi
+
+bun experiments/issue-89/regex-elixir.mjs
 
 # Reuse the two host libraries, while assembling and executing every
 # candidate in fresh directories. Never reuse a previous candidate's output.

@@ -2,16 +2,35 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
-import { createTranslator } from '../../js/src/index.js';
+import {
+  inputs,
+  expected,
+  declaration,
+  literal,
+  validator,
+  translate,
+} from './regex-validator.mjs';
 
-const inputs = ['abc_X-7', '', 'abc!', 'abc\n', 'é'];
-const expected = [true, false, false, false, false];
-const literal = '/^[A-Za-z0-9_-]+$/u';
-const declaration = `const pattern = ${literal};`;
 const header = 'function valid(value) {';
 const body = 'return pattern.test(value);\n}';
-const translator = createTranslator();
 
+function check(source, expression, reference = expected) {
+  const output = translate(source, 'typescript', 'elixir');
+  const harness = `Enum.each(System.argv(), fn value -> IO.puts(${expression}) end)`;
+  const result = execFileSync(
+    'elixir',
+    ['-e', `${output}\n${harness}`, ...inputs],
+    { encoding: 'utf8' }
+  );
+  assert.deepEqual(
+    result.trim().split(/\r?\n/u),
+    reference.map(String),
+    output
+  );
+}
+
+check(declaration, 'Regex.match?(pattern, value)');
+check(validator, 'Main.valid(value)');
 for (const source of [
   `${header}\n${declaration}\n${body}`,
   `${declaration}\n${header}\n${body}`,
@@ -21,15 +40,5 @@ for (const source of [
   const valid = runInNewContext(`${source}\nvalid`);
   const original = inputs.map((value) => valid(value));
   assert.deepEqual(original, expected);
-  const output = translator.translate(source, 'typescript', 'elixir', {
-    allOrNothing: true,
-  });
-  const harness =
-    'Enum.each(System.argv(), fn value -> IO.puts(Main.valid(value)) end)';
-  const result = execFileSync(
-    'elixir',
-    ['-e', `${output}\n${harness}`, ...inputs],
-    { encoding: 'utf8' }
-  );
-  assert.deepEqual(result.trim().split(/\r?\n/u), original.map(String), output);
+  check(source, 'Main.valid(value)', original);
 }
