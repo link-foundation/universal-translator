@@ -31,6 +31,7 @@ pub(crate) mod queries;
 pub(crate) mod question_keys;
 pub(crate) mod questions;
 pub(crate) mod real_reductions;
+pub(crate) mod rocq_selection;
 pub(crate) mod runtime_operations;
 pub(crate) mod scalar_keywords;
 pub(crate) mod scalar_selections;

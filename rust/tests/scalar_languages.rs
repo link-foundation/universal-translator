@@ -547,3 +547,31 @@ fn rocq_round_trips_list_growth_and_host_actions() {
         assert!(!check(Some(&changed)).equivalent);
     }
 }
+
+#[test]
+fn rocq_nullable_lookup_defers_only_linq_traversal() {
+    let t = Translator::new();
+    for (language, source, key) in [
+        ("sql", "SELECT title FROM books;", "title"),
+        ("csharp", "from entry in books select entry.Title;", "Title"),
+    ] {
+        let check = |translation: Option<&str>| {
+            universal_translator::check_equivalence(
+                &t,
+                (source, language),
+                (translation, "rocq"),
+                universal_translator::Options::default(),
+            )
+            .unwrap()
+        };
+        let checked = check(None);
+        assert!(checked.equivalent);
+        assert_eq!(
+            checked.translation.contains("(_ : unit)"),
+            language == "csharp"
+        );
+        assert!(checked.translation.contains("list (option A)"));
+        let changed = checked.translation.replace(key, "author");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}

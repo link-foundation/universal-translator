@@ -22,7 +22,9 @@ fn valid(id: &str, input: &str, row: &str, key: &str) -> bool {
 }
 
 pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
-    let grammar = PATTERNS.get(id)?;
+    if id != "rocq" && !PATTERNS.contains_key(id) {
+        return None;
+    }
     if !program.is("Program")
         || !program.nodes("functions").is_empty()
         || !program.nodes("definitions").is_empty()
@@ -60,6 +62,18 @@ pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
         .str("value")?;
     let input = source.str("name")?.replace('-', "_");
     let row = variable.replace('-', "_");
+    if id == "rocq" {
+        if !IDENT.is_match(&input) || !IDENT.is_match(&row) || !FIELD.is_match(key) {
+            return None;
+        }
+        return Some(super::rocq_selection::render(
+            &input,
+            &row,
+            key,
+            query.flag("eager") != Some(false),
+        ));
+    }
+    let grammar = PATTERNS.get(id)?;
     if !valid(id, &input, &row, key) {
         return None;
     }
@@ -102,10 +116,14 @@ fn parse<'a>(code: &'a str, pattern: &str) -> Option<(&'a str, &'a str, &'a str)
 }
 
 pub(crate) fn read(source: &str, id: &str) -> Option<Node> {
-    let (input, variable, key, eager) = PATTERNS.get(id)?.iter().find_map(|(mode, lines)| {
-        let (input, row, key) = parse(source.trim(), &lines.join("\n"))?;
-        valid(id, input, row, key).then_some((input, row, key, mode == "eager"))
-    })?;
+    let (input, variable, key, eager) = if id == "rocq" {
+        super::rocq_selection::read(source)?
+    } else {
+        PATTERNS.get(id)?.iter().find_map(|(mode, lines)| {
+            let (input, row, key) = parse(source.trim(), &lines.join("\n"))?;
+            valid(id, input, row, key).then_some((input, row, key, mode == "eager"))
+        })?
+    };
     let projection = Node::new("Index")
         .with("array", name(variable))
         .with("index", text(key));

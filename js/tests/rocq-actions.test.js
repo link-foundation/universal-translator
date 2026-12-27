@@ -58,3 +58,22 @@ it('Rocq threads the growing list through every iteration', () => {
   expect(translation.includes('values <- for_range')).toBe(true);
   expect(translation.includes('pure values) values')).toBe(true);
 });
+
+it('Rocq uses a nullable field lookup and defers only LINQ traversal', () => {
+  for (const [from, source, key] of [
+    ['sql', 'SELECT title FROM books;', 'title'],
+    ['csharp', 'from entry in books select entry.Title;', 'Title'],
+  ]) {
+    const options = { source, from, to: 'rocq' };
+    const { equivalent, translation } = checkEquivalence(translator, options);
+    expect(equivalent).toBe(true);
+    expect(translation.includes('(_ : unit)')).toBe(from === 'csharp');
+    expect(translation.includes('list (option A)')).toBe(true);
+    expect(
+      checkEquivalence(translator, {
+        ...options,
+        translation: translation.replace(key, 'author'),
+      }).equivalent
+    ).toBe(false);
+  }
+});

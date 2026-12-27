@@ -1,3 +1,4 @@
+import { rocqProjection, readRocqProjection } from './rocq-selection.js';
 import patterns from '../../../data/runtime/scalar-selections.json' with { type: 'json' };
 import { scalarKeywords } from './scalar-keywords.js';
 import { name, node, text } from './tree.js';
@@ -29,7 +30,7 @@ export function scalarSelectionCapabilities(meta, target, present) {
 
 export function scalarSelection(program, id) {
   if (
-    !Object.hasOwn(patterns, id) ||
+    (id !== 'rocq' && !Object.hasOwn(patterns, id)) ||
     program.functions?.length ||
     program.definitions?.length ||
     program.imports?.length ||
@@ -69,6 +70,9 @@ function project(query, id) {
     row: variable.replaceAll('-', '_'),
     key: projection.index.value,
   };
+  if (id === 'rocq') {
+    return rocqProjection(slots, eager !== false);
+  }
   if (!valid(id, slots)) {
     return;
   }
@@ -105,7 +109,10 @@ function matchSelection(code, lines, id) {
   }
 }
 
-export function readScalarSelection(source, id) {
+function readProjection(source, id) {
+  if (id === 'rocq') {
+    return readRocqProjection(source);
+  }
   if (!Object.hasOwn(patterns, id)) {
     return;
   }
@@ -114,13 +121,20 @@ export function readScalarSelection(source, id) {
     if (!slots) {
       continue;
     }
-    const { input, row, key } = slots;
+    return { ...slots, eager: mode === 'eager' };
+  }
+}
+
+export function readScalarSelection(source, id) {
+  const slots = readProjection(source, id);
+  if (slots) {
+    const { input, row, key, eager } = slots;
     const expression = node('Query', {
       source: name(input),
       variable: row,
       projection: node('Index', { array: name(row), index: text(key) }),
       condition: node('Boolean', { value: true }),
-      eager: mode === 'eager',
+      eager,
     });
     const items = [node('Evaluate', { expression })];
     return { ...sourceTree(source, id, { items }), items };
