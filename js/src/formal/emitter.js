@@ -69,22 +69,12 @@ import {
   supportsObjects,
 } from './objects.js';
 import {
-  juliaRangeError,
-  kotlinSteppedHeader,
-  literalRangeBound,
+  literalSteppedHeader,
   literalSteppedTarget,
-  luaRangeBound,
-  luaRangeError,
   rDynamicRange,
   rLoopHeader,
-  rSteppedHeader,
-  rubyRangeError,
-  rustSteppedHeader,
-  scalaRangeEnd,
-  scalaRangeError,
   groovyDynamicRange,
   swiftDynamicRange,
-  swiftRangeError,
   emitSteppedLoop,
   rangeRuntimeLines,
   rangeRuntimeName,
@@ -849,11 +839,7 @@ class BaseEmitter {
     }
     const from = this.expression(start);
     if (step && literalSteppedTarget(this.id)) {
-      this.openBlock(
-        this.id === 'rust'
-          ? rustSteppedHeader(loop, from)
-          : this.literalSteppedHeader(loop, from)
-      );
+      this.openBlock(literalSteppedHeader(this, loop, from));
       this.body(body);
       this.closeBlock();
       return;
@@ -902,62 +888,6 @@ class BaseEmitter {
     );
     this.body(body);
     this.closeBlock();
-  }
-
-  literalSteppedHeader({ variable, start, end, step }, from) {
-    if (this.id === 'r') {
-      return rSteppedHeader({ variable, start, end, step }, this.syntax);
-    }
-    if (this.id === 'ruby') {
-      return this.rubySteppedHeader(variable, from, start, end, step);
-    }
-    if (this.id === 'swift') {
-      return this.swiftSteppedHeader(variable, from, start, end, step);
-    }
-    if (this.id === 'scala') {
-      return this.scalaSteppedHeader(variable, start, end, step);
-    }
-    if (this.id === 'kotlin') {
-      return kotlinSteppedHeader({ variable, start, end, step }, from);
-    }
-    const lua = this.id === 'lua';
-    const last = lua
-      ? luaRangeBound(start, end, step, true)
-      : literalRangeBound(start, end, step, -1);
-    if (last === undefined) {
-      throw new Error(lua ? luaRangeError : juliaRangeError);
-    }
-    const stride = this.expression(step);
-    return lua
-      ? `for ${variable} = ${from}, ${last}, ${stride} do`
-      : `for ${variable} in ${from}:${stride}:${last}`;
-  }
-
-  swiftSteppedHeader(variable, from, start, end, step) {
-    if (this.syntax.version === '1') {
-      throw new Error('Swift 1 stepped ranges require a separate lowering');
-    }
-    const limit = literalRangeBound(start, end, step, 0);
-    if (limit === undefined) {
-      throw new Error(swiftRangeError);
-    }
-    return `for ${variable} in Swift.stride(from: ${from}, to: ${limit}, by: ${this.expression(step)})`;
-  }
-
-  rubySteppedHeader(variable, from, start, end, step) {
-    const last = literalRangeBound(start, end, step, -1);
-    if (last === undefined) {
-      throw new Error(rubyRangeError);
-    }
-    return `(${from}).step(${last}, ${this.expression(step)}) do |${variable}|`;
-  }
-
-  scalaSteppedHeader(variable, start, end, step) {
-    const limit = scalaRangeEnd(start, end, step);
-    if (limit === undefined) {
-      throw new Error(scalaRangeError);
-    }
-    return `for (${variable} <- ${start.value}L until ${limit}L by ${step.value}L)`;
   }
 
   // The loop header is the language's `forEach` template with the loop

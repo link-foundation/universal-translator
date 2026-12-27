@@ -383,3 +383,63 @@ export function recognizeSteppedRanges(program) {
     });
   });
 }
+
+export function literalSteppedHeader(writer, loop, from) {
+  const { variable, start, end, step } = loop;
+  if (writer.id === 'rust') {
+    return rustSteppedHeader(loop, from);
+  }
+  if (writer.id === 'r') {
+    return rSteppedHeader(loop, writer.syntax);
+  }
+  if (writer.id === 'ruby') {
+    return rubySteppedHeader(writer, variable, from, start, end, step);
+  }
+  if (writer.id === 'swift') {
+    return swiftSteppedHeader(writer, variable, from, start, end, step);
+  }
+  if (writer.id === 'scala') {
+    return scalaSteppedHeader(variable, start, end, step);
+  }
+  if (writer.id === 'kotlin') {
+    return kotlinSteppedHeader(loop, from);
+  }
+  const lua = writer.id === 'lua';
+  const last = lua
+    ? luaRangeBound(start, end, step, true)
+    : literalRangeBound(start, end, step, -1);
+  if (last === undefined) {
+    throw new Error(lua ? luaRangeError : juliaRangeError);
+  }
+  const stride = writer.expression(step);
+  return lua
+    ? `for ${variable} = ${from}, ${last}, ${stride} do`
+    : `for ${variable} in ${from}:${stride}:${last}`;
+}
+
+function swiftSteppedHeader(writer, variable, from, start, end, step) {
+  if (writer.syntax.version === '1') {
+    throw new Error('Swift 1 stepped ranges require a separate lowering');
+  }
+  const limit = literalRangeBound(start, end, step, 0);
+  if (limit === undefined) {
+    throw new Error(swiftRangeError);
+  }
+  return `for ${variable} in Swift.stride(from: ${from}, to: ${limit}, by: ${writer.expression(step)})`;
+}
+
+function rubySteppedHeader(writer, variable, from, start, end, step) {
+  const last = literalRangeBound(start, end, step, -1);
+  if (last === undefined) {
+    throw new Error(rubyRangeError);
+  }
+  return `(${from}).step(${last}, ${writer.expression(step)}) do |${variable}|`;
+}
+
+function scalaSteppedHeader(variable, start, end, step) {
+  const limit = scalaRangeEnd(start, end, step);
+  if (limit === undefined) {
+    throw new Error(scalaRangeError);
+  }
+  return `for (${variable} <- ${start.value}L until ${limit}L by ${step.value}L)`;
+}

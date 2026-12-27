@@ -10,6 +10,7 @@ import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
 import { bashLibrary } from '../io.js';
+import { adjacent, atCommandEnd, readOutput } from './bash-output.js';
 import { keywordParser } from './shared.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { mappedLine } from '../../translation/emission-map.js';
@@ -484,18 +485,6 @@ const words = (Base) =>
     }
   };
 
-function atCommandEnd(parser) {
-  return (
-    parser.is(';') || ['newline', 'end', 'comment'].includes(parser.peek().type)
-  );
-}
-
-function adjacent(left, right) {
-  return Boolean(
-    left.rawSpan && right.rawSpan && left.rawSpan[1] === right.rawSpan[0]
-  );
-}
-
 function readLoopTransfer(parser) {
   const qualified = parser.is('builtin');
   const token = parser.peek(Number(qualified));
@@ -556,99 +545,6 @@ function readCondition(parser) {
   const right = numericTestOperand(parser);
   parser.expect(']');
   return node('Binary', { operator, left, right });
-}
-
-function echoFormat(parser) {
-  if (
-    parser.is('-') &&
-    parser.is('n', 1) &&
-    adjacent(parser.peek(), parser.peek(1))
-  ) {
-    parser.position += 2;
-    return '%s';
-  }
-  return '';
-}
-
-function stderrRedirect(parser) {
-  return (
-    parser.is('>') &&
-    parser.is('&', 1) &&
-    adjacent(parser.peek(), parser.peek(1)) &&
-    parser.peek(2).type === 'number' &&
-    parser.peek(2).value === '2'
-  );
-}
-
-function literalOutputWord(parser) {
-  const first = parser.peek();
-  const ansi = parser.is('$') && adjacent(first, parser.peek(1));
-  const literal = ansi ? parser.peek(1) : first;
-  return (
-    literal.type === 'text' &&
-    literal.quote === "'" &&
-    (!ansi || !literal.value.replace(/\\[ntr\\']/g, '').includes('\\'))
-  );
-}
-
-function printfFormat(parser) {
-  const format = parser.next();
-  if (
-    format.type !== 'text' ||
-    !['%s', '%s\\n', '\\n'].includes(format.value)
-  ) {
-    throw new SyntaxError(
-      `Unsupported printf format "${format.value}"`,
-      format.line
-    );
-  }
-  return format.value;
-}
-
-function readRedirectedOutput(parser, value, newline, literal, qualified) {
-  parser.position += 3;
-  if (
-    !literal ||
-    value.kind !== 'Text' ||
-    value.value.includes('\0') ||
-    !atCommandEnd(parser) ||
-    parser.hasBuiltinOverride(qualified ? 'builtin' : 'printf')
-  ) {
-    throw new SyntaxError(
-      'Bash standard error requires literal builtin printf',
-      parser.peek().line
-    );
-  }
-  return node('PrintError', { value, newline });
-}
-
-// echo word, or printf with a single string conversion or line break.
-function readOutput(parser) {
-  if (parser.is('builtin') && parser.is('printf', 1)) {
-    parser.next();
-    return readOutputCommand(parser, true);
-  }
-  return parser.is('echo') || parser.is('printf')
-    ? readOutputCommand(parser, false)
-    : undefined;
-}
-
-function readOutputCommand(parser, qualified) {
-  const printf = parser.next().value === 'printf';
-  const format = printf ? printfFormat(parser) : echoFormat(parser);
-  const ends = atCommandEnd(parser) || (printf && stderrRedirect(parser));
-  if (format === '\\n' && !ends) {
-    throw new SyntaxError(
-      'Unexpected argument to a newline-only printf',
-      parser.peek().line
-    );
-  }
-  const newline = !format || format.endsWith('\\n');
-  const literal = ends || literalOutputWord(parser);
-  const value = ends ? text('') : parser.word();
-  return printf && stderrRedirect(parser)
-    ? readRedirectedOutput(parser, value, newline, literal, qualified)
-    : node('Print', { value, newline });
 }
 
 function readCommandStatement(parser) {

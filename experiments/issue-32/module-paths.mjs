@@ -53,6 +53,7 @@ const portPaths = new Map([
     'formal/cpp-library.js',
     ['formal/cpp_library.rs', 'formal/parser/cpp_template.rs'],
   ],
+  ['formal/dialects/bash-output.js', ['formal/dialects/bash.rs']],
   [
     'formal/dialects/bash.js',
     ['formal/dialects/bash.rs', 'formal/dialects/bash/words.rs'],
@@ -97,6 +98,10 @@ const portPaths = new Map([
     ],
   ],
   ['formal/machine-reader-jvm-pool.js', ['formal/machine_reader_jvm_class.rs']],
+  [
+    'formal/machine-reader-wasm-imports.js',
+    ['formal/machine_reader_wasm_binary.rs'],
+  ],
   [
     'formal/machine-reader-wasm-binary.js',
     [
