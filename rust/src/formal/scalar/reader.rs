@@ -469,6 +469,17 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             }
             continue;
         }
+        if id == "blood" && at(ts, i, &[".", "len", "(", ")", ".", "to_i64", "(", ")"]) {
+            out.extend_from_slice(&ts[i..i + 4]);
+            i += 8;
+            continue;
+        }
+        if id == "blood" && at(ts, i, &["[", "("]) {
+            let end = close(ts, i + 1, "(", ")")?;
+            if at(ts, end + 1, &[".", "to_u64", "(", ")", "]"]) {
+                skip.extend(end + 1..=end + 4);
+            }
+        }
         if id == "blood"
             && matches!(
                 t.value.trim_end_matches(|c: char| c.is_ascii_digit()),
@@ -565,6 +576,27 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             } else {
                 "i64"
             };
+            if at(ts, i, &["->", "push", "("]) {
+                out.push(symbol(t, "."));
+                i += 1;
+                continue;
+            }
+            if at(ts, i, &["i64", "("])
+                && ts
+                    .get(i + 2)
+                    .is_some_and(|token| token.kind == TokenType::Name)
+                && at(ts, i + 3, &[".", "len", "(", ")", ")"])
+            {
+                out.extend_from_slice(&ts[i + 2..i + 7]);
+                i += 8;
+                continue;
+            }
+            if at(ts, i, &["List", "<", element, ">", ".", "new", "(", ")"]) {
+                out.push(symbol(t, "["));
+                out.push(symbol(&ts[i + 7], "]"));
+                i += 8;
+                continue;
+            }
             if at(ts, i, &["List", "<", element, ">", ".", "from", "(", "["]) {
                 let end = close(ts, i + 7, "[", "]")?;
                 if at(ts, end + 1, &[")"]) {

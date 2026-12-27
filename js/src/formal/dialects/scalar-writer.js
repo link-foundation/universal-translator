@@ -313,6 +313,19 @@ function bindingPrefix(id, s) {
   return id === 'kova' && (s.mutable || s.elementsAssigned) ? 'var ' : 'let ';
 }
 
+function scalarBinding(writer, statement) {
+  const prefix = bindingPrefix(writer.id, statement);
+  const { name, type, value } = statement;
+  const annotation =
+    writer.id === 'blood' &&
+    prefix &&
+    value.kind === 'ArrayLiteral' &&
+    !value.elements.length
+      ? `: ${scalarType(writer, type)}`
+      : '';
+  return `${prefix}${name}${annotation} = ${writer.valueOfNode(value)}`;
+}
+
 function isComprehension(id, s) {
   return id === 'elixir' && ['CountingLoop', 'ForEach'].includes(s.kind);
 }
@@ -372,6 +385,9 @@ function scalarParameter(writer, p) {
 }
 
 function scalarType(writer, type) {
+  if (type === 'array<real>') {
+    return writer.id === 'kova' ? 'List<f64>' : 'Vec<f64>';
+  }
   if (type === 'array') {
     return writer.id === 'kova' ? 'List<i64>' : 'Vec<i64>';
   }
@@ -426,6 +442,7 @@ export const scalarWriter = (Base) =>
           'LoopControl',
           'CountingLoop',
           'IndexAssignment',
+          'ArrayAppend',
           'ForEach',
         ].includes(s.kind)
       ) {
@@ -438,8 +455,7 @@ export const scalarWriter = (Base) =>
         return this.line(this.valueOfNode(s.expression));
       }
       if (['Declaration', 'Assignment'].includes(s.kind) && s.value) {
-        const prefix = bindingPrefix(this.id, s);
-        return this.line(`${prefix + s.name} = ${this.valueOfNode(s.value)}`);
+        return this.line(scalarBinding(this, s));
       }
       return unsupported(this.id, s.kind);
     }

@@ -159,7 +159,7 @@ function valueType(spelling) {
   }
   if (
     words === 'ut_file_bytes' ||
-    /^((int|long|long long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?(int|std ?:: ?int64_t) ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
+    /^((int|long|long long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?(int|std ?:: ?int64_t) ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long|i64) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
       words
     )
   ) {

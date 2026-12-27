@@ -83,12 +83,12 @@ support:
     agda 'This dialect has no array operations'
   non-scalar-or-array-program
     crystal 'The Crystal writer supports scalar functions with numeric array parameters and array growth'
+    blood 'This dialect writes scalar functions with numeric array parameters and array growth'
+    kova 'This dialect writes scalar functions with numeric array parameters and array growth'
+    rattle 'This dialect writes scalar functions with numeric array parameters and array growth'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
-    blood 'This dialect writes scalar functions, bindings, expressions and standard output'
     elixir 'This dialect writes scalar functions, bindings, expressions and standard output'
-    kova 'This dialect writes scalar functions, bindings, expressions and standard output'
-    rattle 'This dialect writes scalar functions, bindings, expressions and standard output'
   non-query-program
     writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer and boolean expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
   query
@@ -133,6 +133,14 @@ support:
     writer-machine 'The machine writers have no mapping for C++ file-scope state'
   array-growth
     writer-array-growth 'The target writer uses fixed-size arrays or has no growable-array lowering'
+  incompatible-array-growth
+    blood 'Array growth requires compatible numeric elements'
+    kova 'Array growth requires compatible numeric elements'
+    rattle 'Array growth requires compatible numeric elements'
+  mutated-array-parameter
+    blood 'The Blood writer handles read-only numeric array parameters'
+    kova 'The Kova writer handles read-only numeric array parameters'
+    rattle 'The Rattle writer handles read-only numeric array parameters'
   numeric-array-parameter
     writer-machine-without-array-parameters 'The machine writer has no calling convention for numeric arrays'
   common-collections

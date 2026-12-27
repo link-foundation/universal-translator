@@ -422,8 +422,9 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
             emitter.terminator()
         ));
     }
+    let access = if emitter.id() == "kova" { "->" } else { "." };
     Ok(format!(
-        "{receiver}.{method}({value}){}",
+        "{receiver}{access}{method}({value}){}",
         emitter.terminator()
     ))
 }

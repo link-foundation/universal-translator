@@ -445,9 +445,29 @@ function borrowToken(tokens, i, out) {
   }
   return false;
 }
+function bloodArray(tokens, i, out, skip) {
+  const at = (...v) => matches(tokens, i, ...v);
+  if (at('.', 'len', '(', ')', '.', 'to_i64', '(', ')')) {
+    out.push(...tokens.slice(i, i + 4));
+    return i + 7;
+  }
+  if (at('[', '(')) {
+    const end = closing(tokens, i + 1);
+    if (matches(tokens, end + 1, '.', 'to_u64', '(', ')', ']')) {
+      for (let j = 1; j <= 4; j++) {
+        skip.add(end + j);
+      }
+    }
+  }
+  return undefined;
+}
 function blood(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
+  const array = bloodArray(tokens, i, out, skip);
+  if (array !== undefined) {
+    return array;
+  }
   if (
     /^ut_(?:process_arguments|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       t.value
@@ -491,6 +511,22 @@ function listOperation(tokens, i, out, skip) {
   const at = (...v) => matches(tokens, i, ...v);
 
   const element = tokens[i + 2]?.value === 'f64' ? 'f64' : 'i64';
+  if (at('->', 'push', '(')) {
+    out.push(token(t, '.'));
+    return i;
+  }
+  if (
+    at('i64', '(') &&
+    tokens[i + 2]?.type === 'name' &&
+    matches(tokens, i + 3, '.', 'len', '(', ')', ')')
+  ) {
+    out.push(...tokens.slice(i + 2, i + 7));
+    return i + 7;
+  }
+  if (at('List', '<', element, '>', '.', 'new', '(', ')')) {
+    out.push(token(t, '['), token(tokens[i + 7], ']'));
+    return i + 7;
+  }
   if (at('List', '<', element, '>', '.', 'from', '(', '[')) {
     const end = closing(tokens, i + 7, '[', ']');
     if (matches(tokens, end + 1, ')')) {

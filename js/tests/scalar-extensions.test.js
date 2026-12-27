@@ -275,7 +275,7 @@ it('limits runtime worker names to identifiers in direct and quoted calls', () =
   }
 });
 
-it('round trips Crystal array growth and numeric array parameters', () => {
+it('round trips array growth and numeric array parameters in scalar profiles', () => {
   for (const task of [
     'array-growth',
     'numeric-array-arguments',
@@ -283,7 +283,7 @@ it('round trips Crystal array growth and numeric array parameters', () => {
     'numeric-array-counts',
     'numeric-array-lengths',
   ]) {
-    verify(`collections/${task}`, ['crystal']);
+    verify(`collections/${task}`, ['blood', 'crystal', 'kova', 'rattle']);
   }
   for (const [task, from] of [
     ['collections/empty-array-growth.rs', 'rust'],
@@ -304,5 +304,40 @@ it('round trips Crystal array growth and numeric array parameters', () => {
       translation: code,
     });
     expect(check.equivalent).toBe(true);
+  }
+});
+
+it('uses typed empty arrays and rejects writes through array parameters', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/empty-array-growth.rs',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const mutation =
+    'function change(a) { a[0] = 1; return a[0]; } const values = [0]; console.log(change(values));';
+  for (const [id, declaration, append] of [
+    ['blood', 'let values: Vec<i64> = []', 'values.push(3)'],
+    ['kova', 'var values = List<i64>.new()', 'values->push(3)'],
+    ['rattle', 'let mut values: Vec<i64> = vec![]', 'values.push(3)'],
+  ]) {
+    const code = translator.translate(source, 'rust', id);
+    expect(code).toContain(declaration);
+    expect(code).toContain(append);
+    expect(
+      checkEquivalence(translator, {
+        source,
+        from: 'rust',
+        to: id,
+        translation: code,
+      }).equivalent
+    ).toBe(true);
+    expect(() =>
+      translator.translate('const a = [1]; a.push(1.5);', 'javascript', id)
+    ).toThrow(/incompatible-array-growth/u);
+    expect(() => translator.translate(mutation, 'javascript', id)).toThrow(
+      /mutated-array-parameter/u
+    );
   }
 });

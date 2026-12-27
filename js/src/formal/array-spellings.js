@@ -60,12 +60,14 @@ const spellings = {
   blood: {
     literal: (elements) => `[${elements}]`,
     create: (length, fill) => `Vec.filled(${length}, ${fill})`,
-    length: (array) => `${array}.len()`,
+    length: (array) => `${array}.len().to_i64()`,
+    index: (index) => `(${index}).to_u64()`,
   },
   kova: {
-    literal: (elements) => `List<i64>.from([${elements}])`,
+    literal: (elements) =>
+      elements ? `List<i64>.from([${elements}])` : 'List<i64>.new()',
     create: (length, fill) => `List<i64>.filled(usize(${length}), ${fill})`,
-    length: (array) => `${array}.len()`,
+    length: (array) => `i64(${array}.len())`,
     index: (index) => `usize(${index})`,
   },
   elixir: {
@@ -338,7 +340,8 @@ const textLiterals = {
 };
 
 const realLiterals = {
-  kova: (elements) => `List<f64>.from([${elements}])`,
+  kova: (elements) =>
+    elements ? `List<f64>.from([${elements}])` : 'List<f64>.new()',
   go: (elements) => `[]float64{${elements}}`,
   kotlin: (elements) => `doubleArrayOf(${elements})`,
 };

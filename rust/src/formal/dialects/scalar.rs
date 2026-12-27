@@ -90,6 +90,8 @@ fn scalar_type(e: &Emitter, ty: &str) -> Result<&'static str> {
     match ty {
         "integer" => Ok(types.integer),
         "map" => Ok("UtCollection"),
+        "array<real>" if e.id() == "kova" => Ok("List<f64>"),
+        "array<real>" if e.id() == "blood" => Ok("Vec<f64>"),
         "array" if e.id() == "kova" => Ok("List<i64>"),
         "array" if e.id() == "blood" => Ok("Vec<i64>"),
         "thread-handle" if e.id() == "blood" => Ok("std.sys.Thread<i64>"),
@@ -480,7 +482,7 @@ impl EmitterDialect for Scalar {
         }
         let line = match s.kind.as_str() {
             "Comment" | "Blank" | "Print" | "PrintError" | "If" | "While" | "LoopControl"
-            | "CountingLoop" | "IndexAssignment" | "ForEach" => {
+            | "CountingLoop" | "IndexAssignment" | "ArrayAppend" | "ForEach" => {
                 return e.base_statement(s);
             }
             "Return" if s.node("value").is_none() => {
@@ -514,10 +516,20 @@ impl EmitterDialect for Scalar {
                 } else {
                     "let "
                 };
+                let item = field(s, "value")?;
+                let annotation = if e.id() == "blood"
+                    && s.is("Declaration")
+                    && item.is("ArrayLiteral")
+                    && item.nodes("elements").is_empty()
+                {
+                    format!(": {}", scalar_type(e, s.str("type").unwrap_or_default())?)
+                } else {
+                    String::new()
+                };
                 format!(
-                    "{prefix}{} = {}",
+                    "{prefix}{}{annotation} = {}",
                     s.str("name").unwrap_or_default(),
-                    value(e, field(s, "value")?)?
+                    value(e, item)?
                 )
             }
             _ => return Err(unsupported(e, &s.kind)),

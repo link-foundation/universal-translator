@@ -602,6 +602,23 @@ fn is_numeric_array_parameter(node: &Node) -> bool {
     matches!(node.str("type"), Some("array" | "array<real>"))
 }
 
+fn has_mutated_array_parameter(function: &Node) -> bool {
+    function.nodes("parameters").iter().any(|p| {
+        if !is_numeric_array_parameter(p) {
+            return false;
+        }
+        let mut mutated = p.str("passing") == Some("mutable-reference");
+        if let Some(body) = function.node("body") {
+            walk(body, |item| {
+                mutated |= (item.is("IndexAssignment") && item.str("name") == p.str("name"))
+                    || (item.is("ArrayAppend")
+                        && item.node("array").and_then(|a| a.str("name")) == p.str("name"));
+            });
+        }
+        mutated
+    })
+}
+
 fn has_numeric_array_parameter_length(function: &Node) -> bool {
     let arrays: BTreeSet<_> = function
         .nodes("parameters")
@@ -641,7 +658,7 @@ fn beyond_scalar(node: &Node, arrays: bool) -> bool {
             node.str("returnType").unwrap_or_default(),
         ) || node.nodes("parameters").iter().any(|p| {
             let ty = p.str("type").unwrap_or_default();
-            if arrays && matches!(ty, "array" | "array<real>") {
+            if arrays && is_numeric_array_parameter(p) {
                 return false;
             }
             if ty == "array" {
@@ -716,6 +733,14 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
 
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
+        "incompatible-numeric-append" => !matches!(
+            (
+                node.node("array").and_then(|a| a.str("type")),
+                node.node("value").and_then(|v| v.str("type"))
+            ),
+            (Some("array" | "array<real>"), Some("integer")) | (Some("array<real>"), Some("real"))
+        ),
+        "has-mutated-array-parameter" => has_mutated_array_parameter(node),
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
         "beyond-array-functions" => contains_node(node, |item| beyond_scalar(item, true)),
         "beyond-scalar-functions" => contains_node(node, |item| beyond_scalar(item, false)),

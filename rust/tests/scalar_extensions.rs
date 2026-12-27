@@ -241,7 +241,7 @@ fn reject_ungrouped_or_effectful_kova_workers() {
 }
 
 #[test]
-fn crystal_array_growth_and_numeric_parameters() {
+fn array_growth_and_numeric_parameters_in_scalar_profiles() {
     use universal_translator::{Options, check_equivalence};
     for source in [
         include_str!("../../examples/programs/collections/array-growth.js"),
@@ -250,7 +250,7 @@ fn crystal_array_growth_and_numeric_parameters() {
         include_str!("../../examples/programs/collections/numeric-array-counts.js"),
         include_str!("../../examples/programs/collections/numeric-array-lengths.js"),
     ] {
-        verify(source, &["crystal"]);
+        verify(source, &["blood", "crystal", "kova", "rattle"]);
     }
     let translator = Translator::new();
     for (source, from) in [
@@ -277,5 +277,53 @@ fn crystal_array_growth_and_numeric_parameters() {
         )
         .unwrap();
         assert!(check.equivalent, "{from}: {:?}", check.differences);
+    }
+}
+
+#[test]
+fn typed_empty_arrays_and_read_only_parameters() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/empty-array-growth.rs");
+    let mutation = "function change(a) { a[0] = 1; return a[0]; } const values = [0]; console.log(change(values));";
+    for (id, declaration, append) in [
+        ("blood", "let values: Vec<i64> = []", "values.push(3)"),
+        ("kova", "var values = List<i64>.new()", "values->push(3)"),
+        (
+            "rattle",
+            "let mut values: Vec<i64> = vec![]",
+            "values.push(3)",
+        ),
+    ] {
+        let code = translator
+            .translate(source, "rust", id, Mode::default())
+            .unwrap();
+        assert!(code.contains(declaration));
+        assert!(code.contains(append));
+        let check = check_equivalence(
+            &translator,
+            (source, "rust"),
+            (Some(&code), id),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{id}: {:?}", check.differences);
+        let incompatible = translator
+            .translate(
+                "const a = [1]; a.push(1.5);",
+                "javascript",
+                id,
+                Mode::default(),
+            )
+            .unwrap_err();
+        assert!(
+            incompatible
+                .to_string()
+                .contains("incompatible-array-growth")
+        );
+        let error = translator
+            .translate(mutation, "javascript", id, Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("mutated-array-parameter"));
     }
 }

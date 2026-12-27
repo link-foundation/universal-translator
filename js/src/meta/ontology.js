@@ -478,6 +478,20 @@ function hasFileScopeReferences({ main, functions }) {
 // Shapes of nodes and fields in the typed program.
 const isNumericArray = (type) => type === 'array' || type === 'array<real>';
 
+function hasMutatedArrayParameter({ parameters = [], body }) {
+  return parameters.some(
+    ({ name, type, passing }) =>
+      isNumericArray(type) &&
+      (passing === 'mutable-reference' ||
+        containsNode(
+          body,
+          (item) =>
+            (item.kind === 'IndexAssignment' && item.name === name) ||
+            (item.kind === 'ArrayAppend' && item.array.name === name)
+        ))
+  );
+}
+
 function hasNumericArrayParameterLength({ parameters = [], body }) {
   const arrays = new Set(
     parameters
@@ -524,9 +538,7 @@ function beyondScalar(node, arrays = false) {
     return (
       !member('scalar-result-types', node.returnType) ||
       node.parameters.some(
-        (p) =>
-          !(arrays && ['array', 'array<real>'].includes(p.type)) &&
-          !scalarInput(p, node.body)
+        (p) => !(arrays && isNumericArray(p.type)) && !scalarInput(p, node.body)
       )
     );
   }
@@ -616,6 +628,13 @@ const shapes = {
   'has-numeric-array-parameter': (parameters) =>
     Array.isArray(parameters) &&
     parameters.some(({ type }) => isNumericArray(type)),
+  'incompatible-numeric-append': ({ array, value }) =>
+    !isNumericArray(array.type) ||
+    !(
+      value.type === 'integer' ||
+      (array.type === 'array<real>' && value.type === 'real')
+    ),
+  'has-mutated-array-parameter': hasMutatedArrayParameter,
   'has-numeric-array-parameter-length': hasNumericArrayParameterLength,
   'duplicate-record-names': (definitions) =>
     Array.isArray(definitions) &&

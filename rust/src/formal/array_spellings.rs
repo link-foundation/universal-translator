@@ -30,6 +30,10 @@ fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Optio
         "go" if real => format!("[]float64{{{elements}}}"),
         "go" => format!("[]int{{{elements}}}"),
         "rust" => format!("vec![{elements}]"),
+        "kova" if elements.is_empty() => {
+            let ty = if real { "f64" } else { "i64" };
+            format!("List<{ty}>.new()")
+        }
         "kova" if real => format!("List<f64>.from([{elements}])"),
         "kova" => format!("List<i64>.from([{elements}])"),
         "kotlin" if real => format!("doubleArrayOf({elements})"),
@@ -108,6 +112,7 @@ fn conversion_parent(id: &str) -> Option<f64> {
 fn converted_index(id: &str, index: &str) -> Option<String> {
     match id {
         "rust" => Some(format!("{index} as usize")),
+        "blood" => Some(format!("({index}).to_u64()")),
         "kova" => Some(format!("usize({index})")),
         "scala" => Some(format!("{index}.toInt")),
         "zig" => Some(format!("@intCast({index})")),
@@ -126,7 +131,8 @@ fn length(id: &str, array: &str) -> String {
         "cpp" => format!("(int) {array}.size()"),
         "csharp" | "vb" => format!("{array}.Length"),
         "rust" => format!("{array}.len() as i64"),
-        "blood" | "kova" => format!("{array}.len()"),
+        "blood" => format!("{array}.len().to_i64()"),
+        "kova" => format!("i64({array}.len())"),
         "kotlin" | "crystal" => format!("{array}.size"),
         "swift" => format!("{array}.count"),
         "perl" => format!("scalar(@{{{array}}})"),

@@ -334,5 +334,6 @@ export function writeArrayAppend(emitter, { array, value }) {
   if (['php', 'lua', 'julia'].includes(emitter.id)) {
     return `${methodOf(emitter.id)}(${receiver}, ${element})${emitter.terminator()}`;
   }
-  return `${receiver}.${methodOf(emitter.id)}(${element})${emitter.terminator()}`;
+  const access = emitter.id === 'kova' ? '->' : '.';
+  return `${receiver}${access}${methodOf(emitter.id)}(${element})${emitter.terminator()}`;
 }

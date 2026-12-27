@@ -1189,6 +1189,8 @@ catalog-mappings:
     program
       means Program
   blood
+    append
+      means ArrayAppend
     array
       means ArrayLiteral
     item
@@ -1346,6 +1348,8 @@ catalog-mappings:
     program
       means Program
   kova
+    append
+      means ArrayAppend
     array
       means ArrayLiteral
     item
@@ -1395,6 +1399,8 @@ catalog-mappings:
     program
       means Program
   rattle
+    append
+      means ArrayAppend
     array
       means ArrayLiteral
     item

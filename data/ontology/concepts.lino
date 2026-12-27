@@ -494,7 +494,7 @@ ontology:
     binding
       form bind-method
       literal push
-      languages javascript typescript ruby rust rattle crystal
+      languages javascript typescript ruby rust rattle crystal blood kova
     binding
       form bind-method
       literal append
@@ -1150,6 +1150,12 @@ ontology:
   has-numeric-array-parameter:
     is shape
     gloss 'a function parameter list that includes an integer or real array'
+  incompatible-numeric-append:
+    is shape
+    gloss 'an append outside the numeric vector subset or requiring a change of element type'
+  has-mutated-array-parameter:
+    is shape
+    gloss 'a function that writes to a numeric array parameter or forwards it by mutable reference'
   has-numeric-array-parameter-length:
     is shape
     gloss 'a function that reads the element count of an integer or real array parameter'
@@ -2547,6 +2553,14 @@ ontology:
     is capability
     means Function
     with parameters has-numeric-array-parameter
+  incompatible-array-growth:
+    is capability
+    means ArrayAppend
+    with incompatible-numeric-append
+  mutated-array-parameter:
+    is capability
+    means Function
+    with has-mutated-array-parameter
   numeric-array-parameter-length:
     is capability
     means Function

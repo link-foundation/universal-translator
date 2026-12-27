@@ -1,12 +1,13 @@
 program = "namespace" name { routine } "pub" "fn" "main" "(" ")" "fails" "{" "std.sys.IoError" "}" "{" "provide" "{" "std.sys.Host" "}" block "}" ;
-routine = "fn" name "(" [ parameter { "," parameter } ] ")" [ "->" name ] "{" { binding } [ "return" ] expression "}" ;
-parameter = name ":" name ;
-binding = [ "let" ] name "=" expression ;
+routine = "fn" name "(" [ parameter { "," parameter } ] ")" [ "->" name ] "{" { statement } [ "return" ] expression "}" ;
+parameter = name ":" ( "Vec<i64>" | "Vec<f64>" | name ) ;
+binding = [ "let" ] name [ ":" ( "Vec<i64>" | "Vec<f64>" ) ] "=" expression ;
 output = "std.sys.Stdio.write_out" "(" string ")" "?" ;
 counting = "for" name "in" expression ".." expression block ;
 loop = "while" expression block ;
 each = "for" name "in" name block ;
-array = "[" expression { "," expression } "]" ;
+array = "[" [ expression { "," expression } ] "]" ;
 filled = "Vec.filled" "(" expression "," expression ")" ;
-item = name "[" expression "]" ;
+item = name "[" ( expression | "(" expression ")" ".to_u64()" ) "]" ;
 store = item "=" expression ;
+append = name ".push" "(" expression ")" ;
