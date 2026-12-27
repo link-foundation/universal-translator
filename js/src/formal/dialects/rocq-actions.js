@@ -1,6 +1,92 @@
+import { realValue } from '../numbers.js';
 import { ioOperations } from '../../meta/io.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { node, rewrite, walk } from '../../meta/tree.js';
+
+export const unitArgument = { kind: 'Unit' };
+
+export function checkTextListCall(parser, head, values) {
+  if (
+    head.kind !== 'Name' ||
+    !['HostIO.text_filled', 'HostIO.text_with_item'].includes(head.name)
+  ) {
+    return;
+  }
+  const arity = head.name === 'HostIO.text_filled' ? 2 : 3;
+  if (
+    !parser.hostLibraryLoaded ||
+    values.length !== arity ||
+    values.includes(unitArgument) ||
+    ['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)
+  ) {
+    throw new Error(
+      `${head.name} requires Load common_library_io and ${arity} arguments`
+    );
+  }
+}
+
+export function rebind(variable, value) {
+  if (
+    value.kind === 'Call' &&
+    value.callee === 'List.app' &&
+    value.arguments.length === 2
+  ) {
+    const [array, tail] = value.arguments;
+    if (
+      array.kind === 'Name' &&
+      array.name === variable &&
+      tail.kind === 'ArrayLiteral' &&
+      tail.elements.length === 1
+    ) {
+      return node('ArrayAppend', { array, value: tail.elements[0] });
+    }
+  }
+  if (
+    value.kind === 'Call' &&
+    ['with_item', 'real_with_item', 'HostIO.text_with_item'].includes(
+      value.callee
+    ) &&
+    value.arguments[0]?.name === variable
+  ) {
+    const [, index, element] = value.arguments;
+    return node('IndexAssignment', {
+      name: variable,
+      index,
+      value: element,
+    });
+  }
+  return node('Assignment', { name: variable, operator: '=', value });
+}
+
+export function listApplication(callee, values) {
+  const [first, second] = values;
+  switch (callee) {
+    case 'item':
+    case 'HostIO.text_item':
+    case 'real_item':
+      return node('Index', { array: first, index: second });
+    case 'size':
+    case 'HostIO.text_size':
+    case 'real_size':
+      return node('Length', { array: first });
+    case 'filled':
+      return node('NewArray', { length: first, fill: second });
+    case 'HostIO.text_filled':
+      return node('NewArray', {
+        length: first,
+        fill: second,
+        type: 'array<text>',
+      });
+    case 'real_filled':
+      return node('NewArray', {
+        length: first,
+        fill: second,
+        type: 'array<real>',
+      });
+    default:
+      return node('Call', { callee, arguments: values });
+  }
+}
 
 const ioBindings = new Map(
   [...ioOperations].map(([kind, spec]) => [
@@ -270,6 +356,21 @@ export const ioParser = (Base) =>
 // Host actions produce values through monadic binds.
 export const ioEmitter = (Base) =>
   class RocqIOEmitter extends Base {
+    indexAssignment({ name: array, index, value }) {
+      const type = this.variables.get(array);
+      const real = type === 'array<real>';
+      const operation =
+        type === 'array<text>'
+          ? 'HostIO.text_with_item'
+          : real
+            ? 'real_with_item'
+            : 'with_item';
+      const item = real ? realValue(value, 'real', this.syntax) : value;
+      return this.line(
+        `let ${array} := ${operation} ${array} ${this.expression(index, 8)} ${this.expression(item, 8)} in`
+      );
+    }
+
     ioAction(expression) {
       if (expression.kind === 'CollectionCall') {
         return this.application(
