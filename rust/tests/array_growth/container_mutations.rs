@@ -70,7 +70,7 @@ fn preserves_detached_bindings_and_avoids_replaying_stale_initializers() {
     let written = translator
         .translate(changed, "php", "php", Mode::default())
         .unwrap();
-    assert!(written.contains("$ys = $xs;"), "{written}");
+    assert!(written.contains("$ys = [$xs[0], $xs[1]];"), "{written}");
     assert!(
         translator
             .to_meta(&source.replace("let", "const"), "javascript")
@@ -195,9 +195,12 @@ fn unproven_or_incompatible_alias_calls_are_not_portable_appends() {
 fn respects_php_copies_before_and_after_conditional_stores() {
     let translator = Translator::new();
     let before = r#"<?php $xs = [1, 2]; $ys = $xs; if ($xs[0] === 1) { $ys[0] = 7; } echo $xs[0] . "\n"; echo $ys[0] . "\n";"#;
-    let after =
-        r#"<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; echo $ys[0] . "\n";"#;
-    for (source, declaration) in [(before, "const ys = [1, 2];"), (after, "const ys = xs;")] {
+    let after = r#"<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; $xs[0] = 5; $zs = $ys; $ys[1] = 3; echo $zs[1] . "\n"; echo $ys[0] . "\n";"#;
+    for (source, declaration) in [
+        (before, "const ys = [1, 2];"),
+        (after, "const ys = [xs[0], xs[1]];"),
+        (after, "const zs = [ys[0], ys[1]];"),
+    ] {
         let output = translator
             .translate(source, "php", "javascript", Mode::default())
             .unwrap();

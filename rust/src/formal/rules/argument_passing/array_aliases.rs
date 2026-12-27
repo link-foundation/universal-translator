@@ -7,6 +7,7 @@ struct Storage {
     owners: HashMap<String, String>,
     literals: HashMap<String, Node>,
     stores: HashSet<String>,
+    resized: HashSet<String>,
 }
 
 impl Storage {
@@ -28,6 +29,9 @@ impl Storage {
                         let Some(owner) = self.owners.get(name) else {
                             return false;
                         };
+                        if copy && !in_bounds(item, &self.literals[name]) {
+                            self.resized.insert(name.to_owned());
+                        }
                         self.stores
                             .insert(if copy { name.to_owned() } else { owner.clone() });
                         true
@@ -62,18 +66,16 @@ impl Storage {
             } else if value.is("Name") {
                 let source = value.str("name")?;
                 let root = data.owners.get(source)?;
-                // PHP takes a snapshot. Only duplicate a pristine literal,
-                // never re-evaluate an expression or replay an earlier store.
-                if copy
-                    && (data.stores.contains(source)
-                        || data
-                            .literals
-                            .get(root)?
-                            .nodes("elements")
-                            .iter()
-                            .any(|e| !matches!(e.kind.as_str(), "Number" | "Text" | "Boolean")))
-                {
-                    return None;
+                if copy {
+                    if data.resized.contains(source) {
+                        return None;
+                    }
+                    let literal = snapshot(
+                        value,
+                        data.literals.get(source)?,
+                        data.stores.contains(source),
+                    )?;
+                    data.literals.insert(name.to_owned(), literal);
                 }
                 root.clone()
             } else {
@@ -93,11 +95,11 @@ impl Storage {
         let alias = self.owners.get(name);
         let stored = self.stores.contains(name);
         if item.is("Declaration") {
-            if let Some(owner) = alias {
+            if alias.is_some() {
                 if !copy {
                     return None;
                 }
-                item.set("value", self.literals[owner].clone());
+                item.set("value", self.literals[name].clone());
             }
             item.set("mutable", false);
             item.remove("elementsAssigned");
@@ -112,6 +114,46 @@ impl Storage {
         }
         Some(item)
     }
+}
+
+fn in_bounds(store: &Node, literal: &Node) -> bool {
+    let Some(elements) = literal.get("elements").and_then(|value| value.as_list()) else {
+        return false;
+    };
+    let index = store.node("index").filter(|index| index.is("Number"));
+    index
+        .and_then(|index| index.number("value"))
+        .is_some_and(|value| value.fract() == 0.0 && value >= 0.0 && value < elements.len() as f64)
+}
+
+// PHP snapshots the immediate source. Reading by index avoids replaying its
+// initializer or observing changes to an earlier copy later in the chain.
+fn snapshot(source: &Node, literal: &Node, modified: bool) -> Option<Node> {
+    let elements = literal.nodes("elements");
+    if !modified
+        && elements
+            .iter()
+            .all(|e| matches!(e.kind.as_str(), "Number" | "Text" | "Boolean"))
+    {
+        return Some(literal.clone());
+    }
+    let mut reads = Vec::with_capacity(elements.len());
+    for (index, element) in elements.iter().enumerate() {
+        let kind = element.str("type")?;
+        if !matches!(kind, "integer" | "real" | "text" | "boolean") {
+            return None;
+        }
+        reads.push(
+            Node::new("Index")
+                .with("array", source.clone())
+                .with(
+                    "index",
+                    crate::meta::number(index as f64).with("type", "integer"),
+                )
+                .with("type", kind),
+        );
+    }
+    Some(literal.clone().with("elements", reads))
 }
 
 // Each fresh allocation gets its own binding. A bottom-up rewrite reads

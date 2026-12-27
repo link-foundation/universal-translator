@@ -46,22 +46,42 @@ function invalidDeclaration(name, type, owners) {
   return owners.has(name) || !type?.startsWith('array');
 }
 
-function storedName(line, copy, owners) {
-  if (line.kind === 'ArrayAppend') {
-    return owners.get(line.array.name);
+// PHP copies the value at this point. Read current elements from the
+// immediate source, even if that source was itself copied earlier.
+function snapshot(source, literal, modified) {
+  const { elements } = literal;
+  if (
+    !modified &&
+    elements.every((e) => ['Number', 'Text', 'Boolean'].includes(e.kind))
+  ) {
+    return literal;
   }
-  if (line.kind === 'IndexAssignment') {
-    return copy ? line.name : owners.get(line.name);
+  if (
+    elements.some(
+      (e) => !['integer', 'real', 'text', 'boolean'].includes(e.type)
+    )
+  ) {
+    return undefined;
   }
-  return undefined;
+  return {
+    ...literal,
+    elements: elements.map(({ type }, value) => ({
+      kind: 'Index',
+      array: source,
+      index: { kind: 'Number', value, type: 'integer' },
+      type,
+    })),
+  };
 }
 
 function storage(lines, copy) {
   const owners = new Map();
   const literals = new Map();
   const stores = new Set();
+  const aliases = new Map();
+  const resized = new Set();
   for (const line of lines) {
-    if (!localStatement(line, owners, stores, copy)) {
+    if (!localStatement(line, owners, stores, copy, literals, resized)) {
       return undefined;
     }
     const { kind, name, value, type } = line;
@@ -77,15 +97,29 @@ function storage(lines, copy) {
       continue;
     }
     const owner = value?.kind === 'Name' && owners.get(value.name);
-    if (!owner || (copy && stores.has(value.name))) {
+    if (!owner || resized.has(value.name)) {
       return undefined;
     }
     owners.set(name, owner);
+    if (copy) {
+      const literal = snapshot(
+        value,
+        literals.get(value.name),
+        stores.has(value.name)
+      );
+      if (!literal) {
+        return undefined;
+      }
+      literals.set(name, literal);
+      aliases.set(name, literal);
+    } else {
+      aliases.set(name, owner);
+    }
   }
-  return stores.size ? plan(owners, literals, stores, copy) : undefined;
+  return stores.size && aliases.size ? { aliases, stores } : undefined;
 }
 
-function localStatement(line, owners, stores, copy) {
+function localStatement(line, owners, stores, copy, literals, resized) {
   let safe = true;
   walk(line, (current) => {
     safe &&=
@@ -93,34 +127,30 @@ function localStatement(line, owners, stores, copy) {
       (current.kind !== 'Declaration' || current === line) &&
       (!['Name', 'IndexAssignment'].includes(current.kind) ||
         owners.has(current.name));
-    const changed = storedName(current, copy, owners);
-    if (changed) {
-      stores.add(changed);
+    if (!safe || !['ArrayAppend', 'IndexAssignment'].includes(current.kind)) {
+      return;
+    }
+    const name =
+      current.kind === 'ArrayAppend' ? current.array.name : current.name;
+    if (!owners.has(name)) {
+      safe = false;
+      return;
+    }
+    stores.add(copy ? name : owners.get(name));
+    if (copy && !inBounds(current.index, literals.get(name).elements.length)) {
+      resized.add(name);
     }
   });
   return safe;
 }
 
-function plan(owners, literals, stores, copy) {
-  // A PHP assignment takes a snapshot. Only duplicate a pristine literal
-  // of scalar constants, never re-evaluate an expression.
-  const aliases = new Map();
-  for (const [name, owner] of owners) {
-    if (name === owner) {
-      continue;
-    }
-    const literal = literals.get(owner);
-    if (
-      copy &&
-      !literal.elements.every((e) =>
-        ['Number', 'Text', 'Boolean'].includes(e.kind)
-      )
-    ) {
-      return undefined;
-    }
-    aliases.set(name, copy ? literal : owner);
-  }
-  return aliases.size ? { aliases, stores } : undefined;
+function inBounds(index, length) {
+  return (
+    index?.kind === 'Number' &&
+    Number.isInteger(index.value) &&
+    index.value >= 0 &&
+    index.value < length
+  );
 }
 
 // Give each new allocation a separate local. Visit the initializer before

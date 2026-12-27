@@ -55,7 +55,9 @@ it('does not redirect stores through a detached binding or replay a stale initia
   expect(written).toContain('print(utarray0[0])');
   const changed =
     '<?php $xs = [1, 2]; $xs[0] = 4; $ys = $xs; echo $ys[0] . "\\n";';
-  expect(translator.translate(changed, 'php', 'php')).toContain('$ys = $xs;');
+  expect(translator.translate(changed, 'php', 'php')).toContain(
+    '$ys = [$xs[0], $xs[1]];'
+  );
   expect(() =>
     translator.toMeta(source.replace('let', 'const'), 'javascript')
   ).toThrow('Cannot reassign constant');
@@ -133,11 +135,14 @@ it('leaves unproven and incompatible alias calls unresolved', () => {
 
 it('respects PHP copies before and after conditional stores', () => {
   const before = String.raw`<?php $xs = [1, 2]; $ys = $xs; if ($xs[0] === 1) { $ys[0] = 7; } echo $xs[0] . "\n"; echo $ys[0] . "\n";`;
-  const after = String.raw`<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; echo $ys[0] . "\n";`;
+  const after = String.raw`<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; $xs[0] = 5; $zs = $ys; $ys[1] = 3; echo $zs[1] . "\n"; echo $ys[0] . "\n";`;
   expect(translator.translate(before, 'php', 'javascript')).toContain(
     'const ys = [1, 2];'
   );
-  expect(translator.translate(after, 'php', 'javascript')).toContain(
-    'const ys = xs;'
-  );
+  const output = translator.translate(after, 'php', 'javascript');
+  expect(output).toContain('const ys = [xs[0], xs[1]];');
+  expect(output).toContain('const zs = [ys[0], ys[1]];');
+  expect(
+    execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+  ).toBe('2\n7\n');
 });
