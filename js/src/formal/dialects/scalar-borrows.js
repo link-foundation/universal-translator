@@ -60,16 +60,19 @@ export function scalarBorrows(program, id) {
       if (attached) {
         item = { ...item, receiverOperator: writable.includes(0) ? '->' : '.' };
       }
-      if (!writable.length) {
+      if (!attached && !writable.length) {
         return item;
       }
       return {
         ...item,
-        arguments: item.arguments.map((arg, i) =>
-          (!attached || i !== 0) && writable.includes(i) && arg.kind === 'Name'
+        arguments: item.arguments.map((arg, i) => {
+          if (attached && i === 0) {
+            return arg.kind === 'Call' ? { ...arg, asReceiver: true } : arg;
+          }
+          return writable.includes(i) && arg.kind === 'Name'
             ? { ...arg, name: `mut ${arg.name}` }
-            : arg
-        ),
+            : arg;
+        }),
       };
     });
   };

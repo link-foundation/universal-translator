@@ -126,7 +126,9 @@ export function capabilityCall(e, item) {
   const target = item.receiverOperator
     ? args.shift() + item.receiverOperator
     : '';
-  return `${io(item) ? 'try ' : ''}${target}${item.callee}(${args.join(', ')})`;
+  const call = `${io(item) ? 'try ' : ''}${target}${item.callee}(${args.join(', ')})`;
+  // A leading try unwraps the entire method chain unless grouped.
+  return io(item) && item.asReceiver ? `(${call})` : call;
 }
 
 // Only remove an injected call argument when the matching function declares
@@ -233,6 +235,9 @@ function stripCall(tokens, i, params, { matches, closing }, skip, attempt) {
   }
 }
 export function attemptedMethod(tokens, method, matches, closing) {
+  if (matches(tokens, method, '(')) {
+    method = closing(tokens, method);
+  }
   while (method < tokens.length) {
     const next = matches(tokens, method + 1, '(')
       ? closing(tokens, method + 1) + 1

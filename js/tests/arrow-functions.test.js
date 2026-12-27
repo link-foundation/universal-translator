@@ -109,6 +109,31 @@ it('restores typed subprogram environments and rejects edited captures', () => {
   }
 });
 
+it('unwraps a fallible Kova receiver before the method call', () => {
+  const source = `import { mapCreate, mapSet, mapSize } from '../../common-library/common-library.mjs';
+function make() {
+  console.log(7);
+  const m = mapCreate();
+  mapSet(m, "x", 1);
+  return m;
+}
+function size(m) {
+  console.log(8);
+  return mapSize(m);
+}
+console.log(mapSize(make()));
+console.log(size(make()));`;
+  const code = translator.translate(source, 'javascript', 'kova');
+  expect(code).toContain('(try make(io)).ut_collection_map_size()');
+  expect(code).toContain('try (try make(io)).size(io)');
+  expect(
+    meaningDifference(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(code, 'kova')
+    )
+  ).toBe(undefined);
+});
+
 it('keeps nested callable slots separate from scalar captures', () => {
   const source = readFileSync(
     new URL(

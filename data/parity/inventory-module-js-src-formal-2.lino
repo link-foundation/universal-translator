@@ -1214,17 +1214,17 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-borrows.js
-          sha256 f44b9c97983b07d9568bde0c0f397039a0c225452a333803df22676c8aac96c9
+          sha256 1ba8a5767b21d3c72039f8d62765e6c9aa4c485b34621b0e7b9976a689ca06e0
           reexports
       rust
         rust/src/formal/dialects/scalar/borrows.rs
-          sha256 6504da34e4c2872df1fc3710aabd41e8345a0e42363db5cd5e49a61e2f66de5e
+          sha256 28af0c333cae9d27b894e38aadeade001eae80bd8e11ad796fd0411fb5ad644e
           reexports
     api
       prepare
         implementations
           rust
-            rust/src/formal/dialects/scalar/borrows.rs function prepare 81
+            rust/src/formal/dialects/scalar/borrows.rs function prepare 84
       scalarborrows
         implementations
           javascript
@@ -1258,20 +1258,20 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-io.js
-          sha256 5baa3e3b9b939757ab787d244a0d248fe2bf9cebd1bc83ac82f1b20a424b4a89
+          sha256 4e2328ace4d1eeb35262f69831e661ceff8b08d5d0feeaafeb1ead3e79756643
           reexports
       rust
         rust/src/formal/dialects/scalar/io.rs
-          sha256 b9e11de2230f668ba239741ec7519912daedda850ff603d8ee913a7d823fbd57
+          sha256 36a8e8e406d335eb32f26bdabc2463e8048539824466ac9ed78ae9f9ba32cc48
           reexports
         rust/src/formal/scalar/capabilities.rs
-          sha256 c0b332438d7683b01e01fa18f3d4858b0c8dd08850b485266f327d2c28eaf34c
+          sha256 26a3fa97780bab04782dc2f0c3409fe37be43a02379122a9e56247eb19c1f781
           reexports
     api
       attemptedmethod
         implementations
           javascript
-            js/src/formal/dialects/scalar-io.js function attemptedMethod 235
+            js/src/formal/dialects/scalar-io.js function attemptedMethod 237
           rust
             rust/src/formal/scalar/capabilities.rs function attempted_method 7
       call
@@ -1285,11 +1285,11 @@ modules:
       capabilitytokens
         implementations
           javascript
-            js/src/formal/dialects/scalar-io.js function capabilityTokens 247
+            js/src/formal/dialects/scalar-io.js function capabilityTokens 252
       lower
         implementations
           rust
-            rust/src/formal/scalar/capabilities.rs function lower 22
+            rust/src/formal/scalar/capabilities.rs function lower 25
       prepare
         implementations
           rust

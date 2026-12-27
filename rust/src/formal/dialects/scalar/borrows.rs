@@ -59,8 +59,11 @@ fn body(block: Node, routines: &Routines, id: &str) -> Node {
                 if positions.contains(&0) { "->" } else { "." },
             );
         }
-        if !positions.is_empty() {
+        if attached || !positions.is_empty() {
             let mut args = item.node_list("arguments");
+            if attached && let Some(arg) = args.first_mut().filter(|v| v.is("Call")) {
+                arg.set("asReceiver", true);
+            }
             for &i in positions {
                 if attached && i == 0 {
                     continue;

@@ -174,6 +174,10 @@ pub(super) fn call(e: &mut Emitter, item: &Node, parent: f64) -> Result<String> 
         written.push('?');
     } else if io {
         written.insert_str(0, "try ");
+        // A leading try unwraps the entire method chain unless grouped.
+        if item.flag("asReceiver") == Some(true) {
+            written = format!("({written})");
+        }
     }
     Ok(written)
 }

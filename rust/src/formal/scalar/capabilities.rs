@@ -5,6 +5,9 @@ use std::collections::{HashMap, HashSet};
 
 // "try" precedes the receiver, including any chain of calls producing it.
 pub(super) fn attempted_method(ts: &[Token], mut method: usize) -> Parsed<usize> {
+    if at(ts, method, &["("]) {
+        method = close(ts, method, "(", ")")?;
+    }
     while method < ts.len() {
         let next = if at(ts, method + 1, &["("]) {
             close(ts, method + 1, "(", ")")? + 1

@@ -14,6 +14,34 @@ fn translate(source: &str, from: &str, to: &str) -> String {
 }
 
 #[test]
+fn unwrap_fallible_kova_receiver_before_the_method_call() {
+    let source = r#"import { mapCreate, mapSet, mapSize } from '../../common-library/common-library.mjs';
+function make() {
+  console.log(7);
+  const m = mapCreate();
+  mapSet(m, "x", 1);
+  return m;
+}
+function size(m) {
+  console.log(8);
+  return mapSize(m);
+}
+console.log(mapSize(make()));
+console.log(size(make()));"#;
+    let code = translate(source, "javascript", "kova");
+    assert!(code.contains("(try make(io)).ut_collection_map_size()"));
+    assert!(code.contains("try (try make(io)).size(io)"));
+    let t = Translator::new();
+    assert_eq!(
+        meaning_difference(
+            &t.to_meta(source, "javascript").unwrap(),
+            &t.to_meta(&code, "kova").unwrap()
+        ),
+        None
+    );
+}
+
+#[test]
 fn dart_conditions_are_not_block_parameters() {
     let source = "let n = 0; while (n < 2) { if (n === 1) { console.log(n); } else { console.log(0); } n++; }";
     let t = Translator::new();
