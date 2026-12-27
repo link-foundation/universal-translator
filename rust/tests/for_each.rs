@@ -580,3 +580,30 @@ fn bash_integer_array_literals_only_accept_decimal_words() {
         );
     }
 }
+
+#[test]
+fn bash_round_trips_real_array_arguments_and_forwarding() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    for source in [
+        include_str!("../../examples/programs/collections/numeric-array-arguments.js"),
+        include_str!("../../examples/programs/collections/numeric-array-assumed-shape.js"),
+        include_str!("../../examples/programs/collections/numeric-array-counts.js"),
+        include_str!("../../examples/programs/collections/numeric-array-lengths.js"),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "bash"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains("values=($1)"));
+        if source.contains("function squares") {
+            assert!(result.translation.contains(r#""${samples[*]}""#));
+            assert!(result.translation.contains("'1.5 -2.25 4.0'"));
+            assert!(result.translation.contains("awk"));
+        }
+    }
+}

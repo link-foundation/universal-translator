@@ -500,7 +500,7 @@ fn scalar_record_stores_are_checked_against_actual_translated_values() {
     use universal_translator::check_equivalence;
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/collections/record-sorts.rs");
-    for target in ["english", "wat", "c", "ruby"] {
+    for target in ["english", "wat", "c", "ruby", "bash"] {
         let result = check_equivalence(
             &translator,
             (source, "rust"),
@@ -525,13 +525,6 @@ fn scalar_record_stores_are_checked_against_actual_translated_values() {
         )
         .unwrap()
         .equivalent
-    );
-    assert_eq!(
-        translator
-            .unsupported_concepts(source, "rust", "bash", Options::default())
-            .unwrap()[0]
-            .0,
-        "real-number"
     );
 }
 

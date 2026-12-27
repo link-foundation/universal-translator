@@ -5,7 +5,7 @@
 //! literal text, "$name" or $((arithmetic)).
 
 mod words;
-use words::{adjacent, integer_vector, quoted, validate_length_bindings, word};
+use words::{adjacent, numeric_vector, quoted, validate_length_bindings, word};
 
 use std::collections::{HashMap, HashSet};
 
@@ -348,7 +348,7 @@ fn command(p: &mut Parser) -> Parsed {
             .vector_positions
             .get(&callee)
             .is_some_and(|indices| indices.contains(&values.len()));
-        values.push(if vector { integer_vector(p)? } else { word(p)? });
+        values.push(if vector { numeric_vector(p)? } else { word(p)? });
     }
     Ok(Node::new("Call")
         .with("callee", callee)
@@ -875,23 +875,11 @@ fn resolve(e: &mut Emitter, identifier: &str) -> String {
 fn command_line(e: &mut Emitter, call: &Node, nested: bool) -> Result<String> {
     let mut pieces = vec![call.str("callee").unwrap_or_default().to_owned()];
     for value in call.nodes("arguments") {
-        if value.is("Name") && value.str("type") == Some("array") {
+        if value.is("Name") && matches!(value.str("type"), Some("array" | "array<real>")) {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
             pieces.push(format!("\"${{{identifier}[*]}}\""));
-        } else if value.is("ArrayLiteral")
-            && value.nodes("elements").iter().all(|item| {
-                item.is("Number")
-                    && item
-                        .number("value")
-                        .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
-            })
-        {
-            let words = value
-                .nodes("elements")
-                .into_iter()
-                .map(number_text)
-                .collect::<Vec<_>>();
-            pieces.push(format!("'{}'", words.join(" ")));
+        } else if let Some(literal) = words::packed_literal(value) {
+            pieces.push(literal);
         } else {
             pieces.push(word_of(e, value, nested)?);
         }
@@ -925,7 +913,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         "Text" => e.quote(value.str("value").unwrap_or_default()),
         "Name" => {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
-            if nested && value.str("type") == Some("array") {
+            if nested && matches!(value.str("type"), Some("array" | "array<real>")) {
                 format!("(\"${{{identifier}[@]}}\")")
             } else {
                 quoted(format!("${identifier}"))
@@ -1443,7 +1431,7 @@ impl EmitterDialect for Bash {
                 .map(|(index, parameter)| {
                     let identifier = parameter.str("name").unwrap_or_default();
                     let position = index + 1;
-                    if parameter.str("type") == Some("array") {
+                    if matches!(parameter.str("type"), Some("array" | "array<real>")) {
                         format!("{identifier}=(${position})")
                     } else {
                         format!("{identifier}=${position}")

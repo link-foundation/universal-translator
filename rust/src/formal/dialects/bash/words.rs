@@ -2,6 +2,7 @@
 
 use super::{QUOTED_ESCAPES, ReadScope, is_word_character, substitution};
 use crate::formal::lexer::{Token, TokenType, bash_delimiter_end, tokenize};
+use crate::formal::numbers::{number_text, real_text};
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, name, number, text, walk};
 use std::collections::HashSet;
@@ -53,8 +54,41 @@ fn array_expansion<'a>(token: &'a Token, suffix: &str) -> Option<&'a str> {
     None
 }
 
-// Only an array binding unpacks a space-separated word of integers.
-pub(super) fn integer_vector(p: &mut Parser) -> Parsed {
+pub(super) fn packed_literal(value: &Node) -> Option<String> {
+    if !value.is("ArrayLiteral") {
+        return None;
+    }
+    let mut words = Vec::new();
+    for item in value.nodes("elements") {
+        let n = item.number("value")?;
+        if !item.is("Number") || !n.is_finite() {
+            return None;
+        }
+        if item.str("type") == Some("real") {
+            words.push(real_text(n));
+        } else if n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0 {
+            words.push(number_text(item));
+        } else {
+            return None;
+        }
+    }
+    Some(format!("'{}'", words.join(" ")))
+}
+
+fn numeric_word(word: &str) -> Option<Node> {
+    let n = word.parse::<f64>().ok()?;
+    if n.is_finite() && word.contains('.') && real_text(n) == word {
+        return Some(number(n).with("type", "real"));
+    }
+    (n.fract() == 0.0
+        && n.abs() <= 9_007_199_254_740_991.0
+        && n.to_string() == word
+        && word != "-0")
+        .then(|| number(n))
+}
+
+// Only an array binding unpacks a space-separated word of numbers.
+pub(super) fn numeric_vector(p: &mut Parser) -> Parsed {
     let token = p.next()?;
     if let Some(identifier) = array_expansion(&token, "[*]}") {
         return Ok(name(identifier));
@@ -62,22 +96,18 @@ pub(super) fn integer_vector(p: &mut Parser) -> Parsed {
     if token.kind == TokenType::Text && token.quote == Some('\'') {
         let mut elements = Vec::new();
         for word in token.value.split(' ').filter(|_| !token.value.is_empty()) {
-            let Some(n) = word
-                .parse::<i64>()
-                .ok()
-                .filter(|n| n.unsigned_abs() <= 9_007_199_254_740_991 && n.to_string() == word)
-            else {
+            let Some(element) = numeric_word(word) else {
                 return Err(GrammarError::syntax(
-                    "Expected a packed Bash integer array",
+                    "Expected a packed Bash numeric array",
                     token.line,
                 ));
             };
-            elements.push(number(n as f64));
+            elements.push(element);
         }
         return Ok(Node::new("ArrayLiteral").with("elements", elements));
     }
     Err(GrammarError::syntax(
-        "Expected a packed Bash integer array",
+        "Expected a packed Bash numeric array",
         token.line,
     ))
 }

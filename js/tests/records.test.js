@@ -453,7 +453,7 @@ describe('local record scalar replacement', () => {
       'examples/programs/collections/record-sorts.rs',
       'utf8'
     );
-    for (const to of ['english', 'wat', 'c', 'ruby']) {
+    for (const to of ['english', 'wat', 'c', 'ruby', 'bash']) {
       expect(
         checkEquivalence(translator, { source, from: 'rust', to }).equivalent
       ).toBe(true);
@@ -468,9 +468,6 @@ describe('local record scalar replacement', () => {
         translation: translation.replace('false', 'true'),
       }).equivalent
     ).toBe(false);
-    expect(
-      translator.unsupportedConcepts(source, 'rust', 'bash')[0].concept
-    ).toBe('real-number');
   });
   it('preserves earlier reads, dependent copies and arithmetic even if later overwritten', () => {
     const source = `${point}

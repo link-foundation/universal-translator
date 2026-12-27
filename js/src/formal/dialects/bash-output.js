@@ -106,23 +106,29 @@ function readOutputCommand(parser, qualified) {
     : node('Print', { value, newline });
 }
 
+export const numericArray = (type) =>
+  type === 'array' || type === 'array<real>';
+
 export function commandWord(emitter, value, nested) {
-  if (value.kind === 'Name' && value.type === 'array') {
+  if (value.kind === 'Name' && numericArray(value.type)) {
     return `"\${${value.name}[*]}"`;
   }
   if (
     value.kind === 'ArrayLiteral' &&
     value.elements.every(
-      (item) => item.kind === 'Number' && Number.isSafeInteger(item.value)
+      (item) =>
+        item.kind === 'Number' &&
+        (Number.isSafeInteger(item.value) ||
+          (value.type === 'array<real>' && Number.isFinite(item.value)))
     )
   ) {
-    return `'${value.elements.map((item) => item.value).join(' ')}'`;
+    return `'${value.elements.map(bashNumber).join(' ')}'`;
   }
   return emitter.word(value, nested);
 }
 
 export function variableWord(value, nested) {
-  if (nested && value.type === 'array') {
+  if (nested && numericArray(value.type)) {
     return `("\${${value.name}[@]}")`;
   }
   return nested ? `$${value.name}` : `"$${value.name}"`;

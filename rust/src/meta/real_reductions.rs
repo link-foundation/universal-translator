@@ -222,28 +222,95 @@ pub(crate) fn bash_real_helper(item: &Node) -> Option<usize> {
     let op = item.str("operator")?;
     BASH_OPERATORS.iter().position(|v| *v == op).map(|i| i + 1)
 }
+// Fill and for-each are counting loops after lowering. Keep the original
+// vector bounds and permit one addition of the element or its square.
+fn numeric_loop(item: &Node) -> Option<bool> {
+    let variable = item.str("variable")?;
+    if !item.node("start")?.is_number(0.0) {
+        return None;
+    }
+    let end = item.node("end")?;
+    let steps = executable_statements(item.node("body")?);
+    if let [store] = steps.as_slice() {
+        let created = Node::new("NewArray")
+            .with("length", end.clone())
+            .with("fill", store.node("value")?.clone());
+        return Some(
+            store.is("IndexAssignment")
+                && store.node("index")?.is_name(variable)
+                && valid(&[literal(&created)?]),
+        );
+    }
+    let [load, update] = steps.as_slice() else {
+        return None;
+    };
+    let read = load.node("value")?;
+    let element = load.str("name")?;
+    let sum = update.node("value")?;
+    let term = sum.node("right")?;
+    Some(
+        end.str("type") == Some("integer")
+            && load.is("Declaration")
+            && read.is("Index")
+            && read.node("index")?.is_name(variable)
+            && update.is("Assignment")
+            && sum.str("operator") == Some("add")
+            && sum.node("left")?.is_name(update.str("name")?)
+            && (term.is_name(element)
+                || (term.str("operator") == Some("multiply")
+                    && term.node("left")?.is_name(element)
+                    && term.node("right")?.is_name(element))),
+    )
+}
+
+fn numeric_function(item: &Node) -> bool {
+    let mut prints = false;
+    if item
+        .nodes("parameters")
+        .iter()
+        .any(|p| p.str("type") == Some(ARRAY))
+    {
+        super::walk(item, |node| prints |= node.is("Print"));
+    }
+    !prints
+        && item
+            .nodes("parameters")
+            .iter()
+            .all(|p| matches!(p.str("type"), Some("integer" | "real" | "array" | ARRAY)))
+        && matches!(item.str("returnType"), Some("integer" | "real"))
+}
+
 pub(crate) fn bash_arithmetic(program: &Node) -> bool {
     let mut supported = true;
     super::walk(program, |item| {
         supported &= match item.kind.as_str() {
             "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call"
-            | "Print" | "Length" | "AbsoluteValue" | "Name" | "ArrayLiteral" | "Declaration"
+            | "Print" | "Length" | "AbsoluteValue" | "Name" | "Text" | "Declaration"
             | "Assignment" => true,
-            "Function" => {
-                item.nodes("parameters")
-                    .iter()
-                    .all(|p| matches!(p.str("type"), Some("integer" | "real")))
-                    && matches!(item.str("returnType"), Some("integer" | "real"))
+            "Function" => numeric_function(item),
+            "CountingLoop" => numeric_loop(item) == Some(true),
+            "If" => item.node("condition").and_then(|n| n.str("type")) == Some("boolean"),
+            "Interpolation" => item
+                .nodes("parts")
+                .iter()
+                .all(|p| p.is("Name") || p.is("Text")),
+            "ArrayLiteral" => {
+                item.str("type") != Some(ARRAY) || literal(item).is_some_and(|row| valid(&[row]))
             }
-            "Index" | "IndexAssignment" => {
-                item.node("index").and_then(|n| n.str("type")) == Some("integer")
-            }
+            "Index" | "IndexAssignment" => item.node("index").is_some_and(|index| {
+                index.str("type") == Some("integer")
+                    || (index.is("Name") && index.str("type").is_none())
+            }),
             "Binary" => {
-                bash_real_helper(item).is_some()
-                    && (item.str("operator") != Some("realDivide")
-                        || item
-                            .node("right")
-                            .is_some_and(|n| n.is("Number") && n.number("value") != Some(0.0)))
+                (item.str("type") != Some("real")
+                    && ["left", "right"]
+                        .iter()
+                        .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("integer")))
+                    || (bash_real_helper(item).is_some()
+                        && (item.str("operator") != Some("realDivide")
+                            || item
+                                .node("right")
+                                .is_some_and(|n| n.is("Number") && n.number("value") != Some(0.0))))
             }
             "Number" => item.number("value").is_some_and(f64::is_finite),
             _ => false,

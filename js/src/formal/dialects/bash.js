@@ -15,6 +15,7 @@ import {
   atCommandEnd,
   bashNumber,
   commandWord,
+  numericArray,
   readOutput,
   variableWord,
 } from './bash-output.js';
@@ -290,9 +291,9 @@ export function joinReplies(statements) {
   return joined;
 }
 
-// Integer vectors travel as one space-separated word. Only a positional
+// Numeric vectors travel as one space-separated word. Only a positional
 // array binding may unpack that word, so ordinary text stays text.
-function integerVector(parser) {
+function numericVector(parser) {
   const token = parser.next();
   if (token.type === 'text' && token.quote === '"') {
     const match = /^\$\{([a-zA-Z_]\w*)\[\*\]\}$/u.exec(token.value);
@@ -302,18 +303,23 @@ function integerVector(parser) {
   }
   if (token.type === 'text' && token.quote === "'") {
     const words = token.value === '' ? [] : token.value.split(' ');
-    if (
-      words.every(
-        (word) =>
-          String(Number(word)) === word && Number.isSafeInteger(Number(word))
-      )
-    ) {
-      return node('ArrayLiteral', {
-        elements: words.map((word) => number(Number(word))),
-      });
+    const elements = words.map((word) => {
+      const value = Number(word);
+      if (Number.isSafeInteger(value) && String(value) === word) {
+        return number(value);
+      }
+      const real = { ...number(value), type: 'real' };
+      return Number.isFinite(value) &&
+        word.includes('.') &&
+        bashNumber(real) === word
+        ? real
+        : undefined;
+    });
+    if (elements.every(Boolean)) {
+      return node('ArrayLiteral', { elements });
     }
   }
-  throw new SyntaxError('Expected a packed Bash integer array', token.line);
+  throw new SyntaxError('Expected a packed Bash numeric array', token.line);
 }
 
 function positionalLocal(parser) {
@@ -437,7 +443,7 @@ const words = (Base) =>
       const positions = this.vectorPositions?.get(callee);
       while (!this.is(')') && !atCommandEnd(this)) {
         values.push(
-          positions?.has(values.length) ? integerVector(this) : this.word()
+          positions?.has(values.length) ? numericVector(this) : this.word()
         );
       }
       return node('Call', { callee, arguments: values });
@@ -1318,7 +1324,9 @@ const emitter = (Base) =>
       this.line(`${item.name}() {`);
       if (item.parameters.length) {
         const locals = item.parameters.map(({ name, type }, index) =>
-          type === 'array' ? `${name}=($${index + 1})` : `${name}=$${index + 1}`
+          numericArray(type)
+            ? `${name}=($${index + 1})`
+            : `${name}=$${index + 1}`
         );
         this.line(`${this.unit}local ${locals.join(' ')}`);
       }

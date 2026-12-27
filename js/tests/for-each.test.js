@@ -2,6 +2,8 @@
 // Languages with a for-each syntax write it natively, the others write the
 // counting loop over a fresh index. The Rust twin is rust/tests/for_each.rs.
 import { describe, expect, it } from 'test-anywhere';
+import { readFileSync } from 'node:fs';
+import { checkEquivalence } from '../src/index.js';
 
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
@@ -465,6 +467,27 @@ it('unpacks Bash integer literals only for array parameters', () => {
   for (const bad of ['7 * 13', '7  13', '0x10', '7 08']) {
     expect(() =>
       translator.toMeta(bash.replace('7 -11 13', bad), 'bash')
-    ).toThrow(/packed Bash integer array/);
+    ).toThrow(/packed Bash numeric array/);
+  }
+});
+
+it('round trips real vectors passed directly, by name and through another function in Bash', () => {
+  for (const example of ['arguments', 'assumed-shape', 'counts', 'lengths']) {
+    const program = readFileSync(
+      `examples/programs/collections/numeric-array-${example}.js`,
+      'utf8'
+    );
+    const result = checkEquivalence(translator, {
+      source: program,
+      from: 'javascript',
+      to: 'bash',
+    });
+    expect(result.equivalent).toBe(true);
+    expect(result.translation).toContain('values=($1)');
+    if (example === 'counts') {
+      expect(result.translation).toContain('"${samples[*]}"');
+      expect(result.translation).toContain("'1.5 -2.25 4.0'");
+      expect(result.translation).toContain('awk');
+    }
   }
 });

@@ -219,26 +219,102 @@ const arithmeticNodes = new Set([
   'Length',
   'AbsoluteValue',
   'Name',
-  'ArrayLiteral',
   'Declaration',
   'Assignment',
+  'Text',
 ]);
+
+function numericUpdate(update, element) {
+  const sum = update.value;
+  const term = sum?.right;
+  return (
+    update.kind === 'Assignment' &&
+    sum?.operator === 'add' &&
+    sum.left.name === update.name &&
+    (term.name === element ||
+      (term.operator === 'multiply' &&
+        term.left.name === element &&
+        term.right.name === element))
+  );
+}
+
+function boundedVector(value) {
+  const row = literal(value);
+  return !!row && validVectors([row]);
+}
+
+// Array fill and for-each have already become counting loops here. A
+// reduction may load one element and add it or its square to a local sum.
+function numericLoop({ variable, start, end, body }) {
+  if (start.kind !== 'Number' || start.value !== 0) {
+    return false;
+  }
+  const steps = executable(body.statements);
+  const [load, update] = steps;
+  if (steps.length === 1 && load.kind === 'IndexAssignment') {
+    return (
+      load.index.name === variable &&
+      boundedVector(node('NewArray', { length: end, fill: load.value }))
+    );
+  }
+  return (
+    steps.length === 2 &&
+    end.type === 'integer' &&
+    load.kind === 'Declaration' &&
+    load.value?.kind === 'Index' &&
+    load.value.index.name === variable &&
+    numericUpdate(update, load.name)
+  );
+}
+
+function numericFunction(item) {
+  let prints = false;
+  if (item.parameters.some((p) => p.type === arrayType)) {
+    walk(item.body, (child) => {
+      prints ||= child.kind === 'Print';
+    });
+  }
+  return (
+    !prints &&
+    item.parameters.every((p) =>
+      ['integer', 'real', 'array', arrayType].includes(p.type)
+    ) &&
+    ['integer', 'real'].includes(item.returnType)
+  );
+}
+
+function numericBinary(item) {
+  if (item.type !== 'real') {
+    return item.left.type === 'integer' && item.right.type === 'integer';
+  }
+  return (
+    !!bashRealHelper(item) &&
+    (item.operator !== 'realDivide' ||
+      (item.right.kind === 'Number' && item.right.value !== 0))
+  );
+}
+
 function arithmeticNode(item) {
   switch (item.kind) {
+    case 'CountingLoop':
+      return numericLoop(item);
+    case 'Interpolation':
+      return item.parts.every((part) => ['Text', 'Name'].includes(part.kind));
+    case 'If':
+      return item.condition.type === 'boolean';
     case 'Function':
-      return (
-        item.parameters.every((p) => ['integer', 'real'].includes(p.type)) &&
-        ['integer', 'real'].includes(item.returnType)
-      );
+      return numericFunction(item);
     case 'Index':
     case 'IndexAssignment':
-      return item.index.type === 'integer';
-    case 'Binary':
+      // Lowering array fills and for-each introduces untyped loop counters.
       return (
-        !!bashRealHelper(item) &&
-        (item.operator !== 'realDivide' ||
-          (item.right.kind === 'Number' && item.right.value !== 0))
+        item.index.type === 'integer' ||
+        (item.index.kind === 'Name' && !item.index.type)
       );
+    case 'ArrayLiteral':
+      return item.type !== arrayType || boundedVector(item);
+    case 'Binary':
+      return numericBinary(item);
     case 'Number':
       return Number.isFinite(item.value);
     default:
