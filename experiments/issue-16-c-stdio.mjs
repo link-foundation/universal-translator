@@ -42,7 +42,11 @@ if (values['rust-translator']) {
   translators.push(['Rust', values['rust-translator'], []]);
 }
 const directory = mkdtempSync(join(tmpdir(), 'translator-c-stdio-'));
-const file = join(directory, 'program.c');
+const targets = {
+  c: [process.env.CC ?? 'cc', 'c', '-std=c99', '-pedantic-errors'],
+  cpp: [process.env.CXX ?? 'c++', 'cpp', '-std=c++17', '-pedantic-errors'],
+  objc: [process.env.OBJC ?? 'clang', 'm', '-std=c99', '-Wno-deprecated'],
+};
 const binary = join(directory, 'program');
 const options = { maxBuffer: 32 * 1024 };
 const input = Buffer.concat([
@@ -50,45 +54,45 @@ const input = Buffer.concat([
   Buffer.from([0, 128, 255]),
   Buffer.from('tail\n'),
 ]);
-const run = (program) => {
+const run = (program, target) => {
+  const [compiler, suffix, ...flags] = targets[target];
+  const file = join(directory, `program.${suffix}`);
   writeFileSync(file, program);
   execFileSync(
-    process.env.CC ?? 'cc',
-    [
-      '-std=c99',
-      '-pedantic-errors',
-      '-Wall',
-      '-Wextra',
-      '-Werror',
-      file,
-      '-o',
-      binary,
-    ],
+    compiler,
+    [...flags, '-Wall', '-Wextra', '-Werror', file, '-o', binary],
     options
+  );
+  assert.equal(
+    execFileSync(binary, [], { ...options, input: Buffer.alloc(0) }).length,
+    0
   );
   return execFileSync(binary, [], { ...options, input });
 };
 
 try {
-  const original = run(source);
+  const original = run(source, 'c');
   assert.deepEqual(original, input);
   for (const [engine, command, args] of translators) {
-    const emitted = execFileSync(
-      command,
-      [...args, 'translate', 'c', 'c', '-', '--all-or-nothing'],
-      { ...options, input: source, encoding: 'utf8' }
-    );
-    const result = run(emitted);
-    assert.deepEqual(result, original, engine);
-    console.log(
-      JSON.stringify({
-        engine,
-        ...(values.revision ? { revid: 417213 } : {}),
-        sourceSha256: digest(source),
-        bytes: result.length,
-        stdoutSha256: digest(result),
-      })
-    );
+    for (const target of Object.keys(targets)) {
+      const emitted = execFileSync(
+        command,
+        [...args, 'translate', 'c', target, '-', '--all-or-nothing'],
+        { ...options, input: source, encoding: 'utf8' }
+      );
+      const result = run(emitted, target);
+      assert.deepEqual(result, original, engine);
+      console.log(
+        JSON.stringify({
+          engine,
+          target,
+          ...(values.revision ? { revid: 417213 } : {}),
+          sourceSha256: digest(source),
+          bytes: result.length,
+          stdoutSha256: digest(result),
+        })
+      );
+    }
   }
 } finally {
   rmSync(directory, { recursive: true, force: true });

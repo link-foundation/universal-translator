@@ -93,3 +93,38 @@ fn avoids_collisions_and_preserves_nested_returns() {
         &t.to_meta(&round_trip, "python").unwrap()
     ));
 }
+
+#[test]
+fn preserves_stream_assignment_declaration_and_header() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    for to in ["c", "cpp", "objc"] {
+        for declaration in ["int byte;", "int byte = 0;"] {
+            let input = stream.replace("int byte;", declaration);
+            let output = t.translate(&input, "c", to, Mode::default()).unwrap();
+            assert!(output.contains(declaration));
+            assert_eq!(output.matches("<stdio.h>").count(), 1);
+            assert!(same_meaning(
+                &t.to_meta(&input, "c").unwrap(),
+                &t.to_meta(&output, to).unwrap()
+            ));
+        }
+    }
+    let local = stream.replace("<stdio.h>", "\"stdio.h\"");
+    assert!(
+        !t.translate(&local, "c", "cpp", Mode::default())
+            .unwrap()
+            .contains("stdio.h")
+    );
+    assert!(
+        t.from_meta(
+            &t.to_meta(stream, "c").unwrap(),
+            "rust",
+            Some("c"),
+            Mode::default()
+        )
+        .unwrap_err()
+        .message
+        .contains("native-c-expression")
+    );
+}

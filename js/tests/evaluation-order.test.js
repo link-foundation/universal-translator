@@ -1,4 +1,5 @@
 import { describe, it } from 'test-anywhere';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createTranslator } from '../src/index.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
@@ -97,4 +98,32 @@ describe('C-family operand evaluation order', () => {
       undefined
     );
   });
+});
+
+it('preserves the C stream assignment, its declaration and its header', () => {
+  const stream = readFileSync(
+    new URL(
+      '../../examples/programs/library/c-stdio-stream.c',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const to of ['c', 'cpp', 'objc']) {
+    for (const declaration of ['int byte;', 'int byte = 0;']) {
+      const input = stream.replace('int byte;', declaration);
+      const output = t.translate(input, 'c', to, { allowPartial: false });
+      assert.ok(output.includes(declaration));
+      assert.equal(output.split('<stdio.h>').length, 2);
+      assert.equal(
+        meaningDifference(t.toMeta(input, 'c'), t.toMeta(output, to)),
+        undefined
+      );
+    }
+  }
+  const local = stream.replace('<stdio.h>', '"stdio.h"');
+  assert.ok(!t.translate(local, 'c', 'cpp').includes('stdio.h'));
+  assert.throws(
+    () => t.fromMeta(t.toMeta(stream, 'c'), 'rust', { from: 'c' }),
+    /native-c-expression/u
+  );
 });
