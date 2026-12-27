@@ -1,3 +1,9 @@
+import { readRegexQuery } from './regex-sql.js';
+import { readDartAsync } from './dart-async.js';
+import { readScalarSelection } from '../meta/scalar-selections.js';
+import { readAgda } from '../meta/agda-reader.js';
+import { readLookup } from './sqlite-lookup.js';
+import { readReduction } from './real-reductions.js';
 import { resolveRegexTests } from './regex-operations.js';
 import { readPointerUnit } from './c-pointers.js';
 import { pointerAliases } from './pointer-aliases.js';
@@ -38,6 +44,17 @@ import {
   concreteSyntax,
 } from '../translation/concrete-syntax.js';
 import { registerOrigins } from '../translation/source-origins.js';
+
+export function readProgram(source, syntax, parserFor) {
+  return (
+    readReduction(source, syntax.id) ??
+    readRegexQuery(source, syntax.id) ??
+    readLookup(source, syntax.id) ??
+    readScalarSelection(source, syntax.id, syntax.version) ??
+    readAgda(source, syntax.id) ??
+    parseSource(readDartAsync(source, syntax), syntax, parserFor(syntax))
+  );
+}
 
 export function parseSource(source, syntax, LanguageParser) {
   const arrayLengths = cArrayLengthSource(source, syntax);

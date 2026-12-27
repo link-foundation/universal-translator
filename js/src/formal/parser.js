@@ -1,8 +1,4 @@
-import { readRegexQuery } from './regex-sql.js';
 import { regexLiteral } from './regex-operations.js';
-import { readDartAsync } from './dart-async.js';
-import { readScalarSelection } from '../meta/scalar-selections.js';
-import { readAgda } from '../meta/agda-reader.js';
 import {
   bodyParameters,
   callbackPrimary,
@@ -16,8 +12,6 @@ import {
   resultType,
 } from './function-results.js';
 import { checkRestBody, restParameter } from './variadic.js';
-import { readLookup } from './sqlite-lookup.js';
-import { readReduction } from './real-reductions.js';
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { dialects } from './dialects/index.js';
@@ -52,7 +46,7 @@ import { javaThrowsEnd, withExceptionParser } from './exception-parser.js';
 import { questionSuffix, propertyAssignment } from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
-import { parseSource } from './source-parser.js';
+import { readProgram } from './source-parser.js';
 import { builtinTemplate, parseTextLiteral } from './parse-text-literal.js';
 import { prefixType, sourceType } from './type-metadata.js';
 import {
@@ -122,14 +116,7 @@ function negateOperand(operand) {
     : node('Unary', { operator: 'negate', operand });
 }
 export function parseProgram(source, syntax) {
-  return (
-    readReduction(source, syntax.id) ??
-    readRegexQuery(source, syntax.id) ??
-    readLookup(source, syntax.id) ??
-    readScalarSelection(source, syntax.id, syntax.version) ??
-    readAgda(source, syntax.id) ??
-    parseSource(readDartAsync(source, syntax), syntax, parserFor(syntax))
-  );
+  return readProgram(source, syntax, parserFor);
 }
 
 // Dialects extend the shared parser and retain its expression and token helpers.
