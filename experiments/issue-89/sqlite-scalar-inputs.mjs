@@ -9,7 +9,7 @@ const translator = createTranslator();
 const inputs = process.argv.slice(2);
 for (const id of inputs.length
   ? inputs
-  : [6120, 6990, 7241, 7293, 9670, 9740, 11937, 13641, 14323]) {
+  : [6120, 6990, 7241, 7293, 9670, 9740, 11937, 13641, 14323, 14340]) {
   const { source, runs } = JSON.parse(
     readFileSync(
       new URL(`../../examples/rosetta/${id}.json`, import.meta.url),

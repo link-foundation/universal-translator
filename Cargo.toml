@@ -41,6 +41,7 @@ include = [
     "/examples/rosetta/14003.json",
     "/examples/rosetta/14023.json",
     "/examples/rosetta/14323.json",
+    "/examples/rosetta/14340.json",
     "/examples/rosetta/1541.json",
     "/examples/rosetta/1623.json",
     "/examples/rosetta/18741.json",
@@ -574,3 +575,7 @@ path = "rust/tests/sqlite_text_inputs.rs"
 [[test]]
 name = "sqlite_array_inputs"
 path = "rust/tests/sqlite_array_inputs.rs"
+
+[[test]]
+name = "sqlite_continuations"
+path = "rust/tests/sqlite_continuations.rs"

@@ -1,3 +1,4 @@
+import { specializeContinuations } from './sqlite-continuations.js';
 import { specializeArrayInputs } from './sqlite-array-inputs.js';
 import { specializeTextInputs } from './sqlite-text-inputs.js';
 import { specializeVectors } from './sqlite-array-calls.js';
@@ -340,6 +341,7 @@ function specializeOutput(program) {
   return (
     specializeTextInputs(program, functionFields) ??
     specializeArrayInputs(program, functionFields) ??
+    specializeContinuations(program, functionFields) ??
     inlineIntegerHelper(program, functionFields) ??
     inlineOutputCalls(program)
   );
