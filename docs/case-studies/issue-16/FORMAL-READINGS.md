@@ -5,10 +5,10 @@ occurrences of the same spelling in different grammatical roles. Each
 observation is a site in source code. A loop contributes its body once,
 regardless of the number of iterations.
 
-| Language | Negative literal | Subtraction | Array literal | Index read | Index write |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| JavaScript | 11 | 9 | 10 | 5 | 2 |
-| Python | 11 | 10 | 12 | 2 | 2 |
+| Language   | Negative literal | Subtraction | Array literal | Index read | Index write |
+| ---------- | ---------------: | ----------: | ------------: | ---------: | ----------: |
+| JavaScript |               11 |           9 |            10 |          5 |           2 |
+| Python     |               11 |          10 |            12 |          2 |           2 |
 
 In the JavaScript sample, 11 of 20 minus signs introduce a negative literal.
 In Python, 11 of 21 do. Opening brackets introduce an array literal at

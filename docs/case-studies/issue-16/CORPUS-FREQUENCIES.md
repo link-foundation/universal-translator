@@ -36,14 +36,14 @@ disqualify that source sentence. Every reading needs support from at least
 two distinct source sentences so that a single example cannot establish a
 reading. «Строка» and its inflections remain on the Zipf prior.
 
-| Source forms | Concept counts |
-| --- | --- |
-| work | job 106, work 44 |
-| beginning | begin 2, beginning 7 |
-| спасибо, благодарю | thank-you 33, thanks 32 |
-| хорошо | okay 8, well 102 |
-| мир, мира, миру, миром, мире | world 119, peace 10 |
-| хранить | keep 3, store 2 |
+| Source forms                 | Concept counts          |
+| ---------------------------- | ----------------------- |
+| work                         | job 106, work 44        |
+| beginning                    | begin 2, beginning 7    |
+| спасибо, благодарю           | thank-you 33, thanks 32 |
+| хорошо                       | okay 8, well 102        |
+| мир, мира, миру, миром, мире | world 119, peace 10     |
+| хранить                      | keep 3, store 2         |
 
 These six groups cover eleven forms. Sentence-level co-occurrence can
 associate words in different clauses and misses paraphrases or unlisted
