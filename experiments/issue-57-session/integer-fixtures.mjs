@@ -2,6 +2,7 @@
 // independent, executable Python solution. Only simple integer expressions,
 // assignments, pre-tested loops, one-sided branches and printing are allowed.
 // No production translator or grammar is involved in these templates.
+import { operation } from '../../examples/rosetta/priority/recipe-operations.mjs';
 import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { fixtureLocals } from './integer-locals.mjs';
@@ -524,7 +525,23 @@ export function structured(program, id, syntax) {
   return [...rows, ''].join('\n');
 }
 
-export function independentSources(python, sqlTemporaries) {
+// R's cat can switch to scientific notation for integers ending in five
+// or more zeros. Keep compact fixtures when decimal output is already safe.
+function rSyntax(expected) {
+  if (!expected.some((n) => n !== 0 && n % 100000 === 0)) {
+    return languages.r;
+  }
+  const helpers = new Map();
+  const fn = operation('integer-text', 'r', helpers, '#');
+  return {
+    ...languages.r,
+    head: helpers.get(fn),
+    level: 0,
+    print: languages.r.print.replace('%s', `${fn}(%s)`),
+  };
+}
+
+export function independentSources(python, sqlTemporaries, expected = []) {
   const program = instructions(python);
   const sources = {
     python: `${python}\n`,
@@ -532,7 +549,8 @@ export function independentSources(python, sqlTemporaries) {
     ...machineSources(program, sqlTemporaries),
   };
   for (const [id, syntax] of Object.entries(languages)) {
-    sources[id] = structured(program, id, syntax);
+    const profile = id === 'r' ? rSyntax(expected) : syntax;
+    sources[id] = structured(program, id, profile);
   }
   sources['swift@1'] = structured(program, 'swift@1', {
     ...languages.swift,
