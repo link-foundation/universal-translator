@@ -50,16 +50,33 @@ across calls. Local integer slots preserve flags across branches, including
 the comparison in page 2330. The runtime allocates length-prefixed vectors
 and provides integer and newline output.
 
+## x86-64
+
+AArch64, GNU assembler (AT&T syntax) and NASM (Intel syntax) share
+[recursive stack evaluation](../../../../../../examples/rosetta/priority/recipe-stack.mjs).
+The x86-64 emitter uses six System V integer argument registers. Literal
+values outside the signed 32-bit immediate range go through a 64-bit
+register. Runtime helpers align the stack before external calls, including
+calls nested inside expressions. All 377 AArch64 source digests stayed
+unchanged during the refactor.
+
+For the local x86-64 checks, I assembled the AT&T inputs with Clang's
+integrated assembler and the Intel inputs with NASM. I linked both with
+LLD against Ubuntu's x86-64 glibc and ran the resulting ELF programs under
+emulation. The documented checks use GCC on x86-64 Linux.
+
 ## Paired checks
 
 The second reader is the hosted Rust binary at fdaa5c598, run with its
 x86-64 loader on this ARM host. The paired check compares each input's
 ontology with each translator's JavaScript result and runs both results
 and the original source against all the pinned observations.
-All 146 Bash inputs, 377 LLVM inputs and 377 ARM64 inputs passed. These
-900 new inputs cover 377 distinct priority drafts. Bash contributes 146
-pinned runs and each machine profile contributes 558. I used the checked
-batch interface for the ARM64 Rust readbacks and executed the assembled
-programs directly on AArch64 Linux.
+All 146 Bash inputs passed, as did 377 inputs each for LLVM, ARM64, GAS
+and NASM. These 1,654 new inputs cover 377 distinct priority drafts.
+Bash contributes 146 pinned runs and each machine profile contributes
+558. I used the checked batch interface for the three assembly profiles'
+Rust readbacks. Identical JavaScript outputs for the same observation
+shared a run in the x86-64 checks. Each assembly source ran separately.
+The ARM64 binaries ran directly on AArch64 Linux.
 The 149 existing WebAssembly entries retained their original digests after
 moving the nested block logic into a shared helper.

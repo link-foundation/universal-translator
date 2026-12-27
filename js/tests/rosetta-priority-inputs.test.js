@@ -77,3 +77,20 @@ it('checks ARM64 calls, flags, argv, array results and byte output', () => {
     checkInput('arm64', pageid);
   }
 });
+
+for (const profile of ['gas', 'nasm']) {
+  it(`checks ${profile} register arguments, flags, UTF-8 and file output`, () => {
+    for (const pageid of [10062, 2330, 423, 9701]) {
+      checkInput(profile, pageid);
+    }
+  });
+  it(`rejects calls exceeding the ${profile} argument registers`, () => {
+    const rows = recipe(10055);
+    const declaration = rows.find(([, kind]) => kind === 'function');
+    declaration[2].parameters[1].push(['name', 'var999']);
+    assert.throws(
+      () => profiles[profile].render(rows),
+      /System V argument limit/u
+    );
+  });
+}

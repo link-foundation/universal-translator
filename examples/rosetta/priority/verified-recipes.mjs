@@ -3,8 +3,9 @@
 import { arm64Source } from './arm64.mjs';
 import { bashSource } from './bash.mjs';
 import { llvmSource } from './llvm.mjs';
+import { gasSource, nasmSource } from './x86.mjs';
 // Each page in this list passed native execution and both readers in
-// each machine profile. Check both profiles before expanding this list.
+// each machine profile. Check all profiles before expanding this list.
 const machinePages = [
   117, 250, 272, 401, 402, 403, 423, 424, 439, 451, 504, 552, 634, 657, 889,
   955, 1018, 1090, 1141, 1180, 1203, 1216, 1304, 1390, 1396, 1404, 1454, 1535,
@@ -44,6 +45,8 @@ const machinePages = [
 export const profiles = {
   llvm: { render: llvmSource, reviewed: machinePages },
   arm64: { render: arm64Source, reviewed: machinePages },
+  gas: { render: gasSource, reviewed: machinePages },
+  nasm: { render: nasmSource, reviewed: machinePages },
   bash: {
     render: bashSource,
     reviewed: [

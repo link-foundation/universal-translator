@@ -15,8 +15,8 @@ with Node. The unsharded command still visits every page.
 
 The [reviewed pages](priority/verified-recipes.mjs) use the Python recipe
 trees and shared type inference. Run the commands below to verify every
-reviewed Bash, LLVM or ARM64 source or just the given pages. Set `UT_RUST`
-to the Rust translator executable to check both readers. The default checks the
+reviewed source in one profile or just the given pages. Set `UT_RUST` to
+the Rust translator executable to check both readers. The default checks the
 JavaScript reader and runs both the translated and native programs.
 
 ```sh
@@ -24,9 +24,12 @@ node experiments/issue-89/priority-inputs.mjs bash
 node experiments/issue-89/priority-inputs.mjs bash 250 423 889 11503
 node experiments/issue-89/priority-inputs.mjs llvm
 node experiments/issue-89/priority-inputs.mjs arm64
+node experiments/issue-89/priority-inputs.mjs gas
+node experiments/issue-89/priority-inputs.mjs nasm
 ```
 
-ARM64 uses GCC on AArch64 Linux. Other Linux hosts need
+The GAS and NASM commands use GCC on x86-64 Linux. Install NASM for the
+Intel syntax inputs. ARM64 uses GCC on AArch64 Linux. Other Linux hosts need
 `aarch64-linux-gnu-gcc`, static AArch64 libc and `qemu-aarch64`. Use
 `ARM64_CC` and `ARM64_RUN` to override the cross compiler and emulator.
 
