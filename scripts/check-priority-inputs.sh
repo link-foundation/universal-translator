@@ -4,6 +4,9 @@ set -euo pipefail
 : "${UT_RUST:?Expected the tested Rust executable}"
 export LLI=${LLI:-lli-18}
 packages=()
+if [[ -z ${JASMIN_CLASSPATH:-} ]] && ! command -v jasmin >/dev/null; then
+  packages+=(jasmin-sable)
+fi
 if ! command -v nasm >/dev/null; then
   packages+=(nasm)
 fi
@@ -20,6 +23,13 @@ if ((${#packages[@]})); then
   sudo apt-get update
   sudo apt-get install -y "${packages[@]}"
 fi
+
+# Reuse the two host libraries, while assembling and executing every
+# candidate in fresh directories. Never reuse a previous candidate's output.
+host=$(mktemp -d)
+trap 'rm -rf "$host"' EXIT
+bash scripts/build-priority-hosts.sh "$host"
+export UT_MACHINE_HOST_DIR="$host"
 
 # Bound parallel assemblers and emulators by the resources left on this
 # runner. Allow 2 GiB for each Node worker and its child, plus 1 GiB spare.

@@ -443,6 +443,8 @@ jobs:
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun test js/tests/rosetta-wasm.test.js
       - run: echo --shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired
+      - name: Install the pinned IL assembler for priority inputs
+        run: bash scripts/install-ilasm.sh
       - name: Check native priority inputs with both engines
         env: { UT_RUST: target/debug/universal-translator }
         run: bash scripts/check-priority-inputs.sh

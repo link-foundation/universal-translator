@@ -115,8 +115,14 @@ it('includes every native priority profile and its assembler in the paired check
   const native = step('Check native priority inputs with both engines');
   expect(native).toContain('UT_RUST: target/debug/universal-translator');
   expect(native).toContain('bash scripts/check-priority-inputs.sh');
+  expect(step('Install the pinned IL assembler for priority inputs')).toContain(
+    'bash scripts/install-ilasm.sh'
+  );
+  expect(script).toContain('bash scripts/build-priority-hosts.sh "$host"');
+  expect(script).toContain('export UT_MACHINE_HOST_DIR="$host"');
   expect(script).toContain('for (const id of Object.keys(profiles))');
   for (const tools of [
+    'jasmin-sable',
     'nasm',
     'llvm-18',
     'gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user',
