@@ -14,6 +14,26 @@ export const safeName = (name) =>
   name !== '.' &&
   name !== '..';
 
+// A raw content edge can keep serving a 503 for the entire retry window.
+// The contents API serves the same immutable revision through a different host.
+function pinnedContents(url) {
+  if (url.origin !== 'https://raw.githubusercontent.com') {
+    return;
+  }
+  const [, owner, repo, revision, ...parts] = url.pathname.split('/');
+  if (
+    !safeName(owner) ||
+    !safeName(repo) ||
+    !/^[a-f0-9]{40}$/u.test(revision) ||
+    !parts.length
+  ) {
+    return;
+  }
+  return new URL(
+    `https://api.github.com/repos/${owner}/${repo}/contents/${parts.join('/')}?ref=${revision}`
+  );
+}
+
 export async function artifact(file, directory, fetchResponse) {
   if (!safeName(file.name) || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
     throw new Error('Artifact needs a safe name and SHA-256');
@@ -49,9 +69,19 @@ export async function artifact(file, directory, fetchResponse) {
     if (url.protocol !== 'https:') {
       throw new Error('Grammar downloads require HTTPS');
     }
+    let alternate;
     bytes = await retryRead(async () => {
-      const response = await fetchResponse(url);
+      const contents = alternate;
+      alternate = undefined;
+      const response = contents
+        ? await fetchResponse(contents, {
+            headers: { Accept: 'application/vnd.github.raw+json' },
+          })
+        : await fetchResponse(url);
       if (!response.ok) {
+        if (!contents && response.status >= 500) {
+          alternate = pinnedContents(url);
+        }
         throw HttpError.download(response, file.name);
       }
       const chunks = [];
