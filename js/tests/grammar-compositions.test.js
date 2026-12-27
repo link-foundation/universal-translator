@@ -150,6 +150,8 @@ function checkRangeSyntax(workspace, id) {
       '    putStrLn (showBool ((1) ≡ᵇ (2)))',
       '    visit (drop (0) (upTo (4))) (λ i → putStrLn (show (i)))',
     ].join('\n'),
+    blood:
+      'namespace main\n\npub fn main() fails { std.sys.IoError } { provide { std.sys.Host } { for i in 1i64..5 { std.sys.Stdio.write_out("ok")? } } }',
     elixir: 'for i <- 0..(5 - 1)//1 do\n  IO.puts(i)\nend',
   };
   if (!Object.hasOwn(samples, id)) {
@@ -159,7 +161,9 @@ function checkRangeSyntax(workspace, id) {
   const wrong =
     id === 'agda'
       ? [source.replace('λ i →', 'λ i'), source.replace(') <ᵇ (', ') < (')]
-      : [source.replace('//1', '//0'), source.replace('<-', 'in')];
+      : id === 'blood'
+        ? [source.replace('1i64', 'xi64 i64'), source.replace('1i64', '1i65')]
+        : [source.replace('//1', '//0'), source.replace('<-', 'in')];
   for (const program of [source, ...wrong]) {
     const parsed = workspace.parse(program, { sourceId: id });
     assert.equal(parsed.ok, program === source, program);

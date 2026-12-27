@@ -3,7 +3,8 @@ routine = "fn" name "(" [ parameter { "," parameter } ] ")" [ "->" name ] "{" { 
 parameter = name ":" ( "Vec<i64>" | "Vec<f64>" | name ) ;
 binding = [ "let" ] name [ ":" ( "Vec<i64>" | "Vec<f64>" | "i64" | "f64" ) ] "=" expression ;
 output = "std.sys.Stdio.write_out" "(" string ")" "?" ;
-counting = "for" name "in" expression ".." expression block ;
+counting = "for" name "in" ( digits "i64" | expression ) ".." expression block ;
+digits = "0" ;
 loop = "while" expression block ;
 each = "for" name "in" name block ;
 array = "[" [ expression { "," expression } ] "]" ;

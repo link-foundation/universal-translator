@@ -1727,7 +1727,7 @@
       "language": "blood",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "cceb124b3a6995fbbd31c14bcea50a5e660223bdb6b09a31c06805f5952a1e6a",
+      "revision": "45a20a50e6c546a37cc44b757b070cfc34a5d67436d1ab72a6e21782f9a91a2e",
       "components": [
         {
           "id": "syntax",
@@ -1749,13 +1749,13 @@
           }
         }
       ],
-      "substitutions": "bindings.lino",
+      "substitutions": "blood-bindings.lino",
       "license": "LICENSE",
       "artifacts": [
         {
           "name": "blood.ebnf",
           "bundled": true,
-          "sha256": "db865aceaa21fa84cd15f9fb6bc6af4cd4cc85f549b6bb43f0988f65130c4e84"
+          "sha256": "bd6252d1b79fe127169424f10913f669ebab87bcda4e8055c4686eb8a89fb492"
         },
         {
           "name": "expressions.ebnf",
@@ -1773,9 +1773,9 @@
           "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
         },
         {
-          "name": "bindings.lino",
+          "name": "blood-bindings.lino",
           "bundled": true,
-          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+          "sha256": "e965953e1e9cbbece2e48cbfb41e9a5a93491a84fb42700297dae582cb74457f"
         },
         {
           "name": "blood.keywords",

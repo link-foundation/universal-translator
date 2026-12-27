@@ -1189,6 +1189,8 @@ catalog-mappings:
     program
       means Program
   blood
+    digits
+      means Number
     append
       means ArrayAppend
     array
