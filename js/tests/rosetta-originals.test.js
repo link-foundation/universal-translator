@@ -243,6 +243,8 @@ function checkPublishedMirror(verified) {
         ',\n  '
       )}\n]\n`,
     ],
+    [1341, '[6, 28, 496, 8128]\n'],
+    [2331, '2, 4, 6, 8, who do we appreciate?\n'],
   ]);
   assert.deepEqual(
     rows.map((row) => row.pageid),
@@ -264,7 +266,9 @@ function checkPublishedMirror(verified) {
     assert.ok(
       record.groups.some((group) =>
         group.programs.some(
-          (p) => p.from === 'javascript' && p.sha256 === original.sha256
+          (p) =>
+            p.from === (row.language ?? 'javascript') &&
+            p.sha256 === original.sha256
         )
       ),
       title
@@ -354,7 +358,7 @@ describe('Original Rosetta Code evidence', () => {
     checkNativeRegressions(verified);
     assert.equal(verified.size, 45);
     checkPublishedMirror(verified);
-    assert.equal(verified.size, 52);
+    assert.equal(verified.size, 54);
   });
 
   it('checks Hello world/Text, Standard error and Newline omission independently', () => {

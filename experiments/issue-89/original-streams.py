@@ -15,6 +15,12 @@ if source not in (
     # Sum digits of an integer, original and same-language translations.
     "b09a6259c38af9e7bef721649a136c328f4023421515233ad4f9a00a68f09c0c",
     "81b619444bcaf1758dcc810cd65e0164a524cb15935d61d376e937622a0c7b6f",
+    # 1341-perfect-numbers-3.py
+    "5a3527120499771d1c244b03a17746367d2bb991a1280d500436f8a066952917",
+    "46ca428a41f78a1acaaeb51792267f28b433b1625dcb9349d64b2a438a8899ba",
+    # 2331-loops-for-with-a-specified-step-2.py
+    "dee024f93b350b8e4188242c7c1cde5b9576354064dcd0c128e9b39f4136aa66",
+    "511d173c9b2040268ac51373bf705399a9cdd565a30ca4cc4cc337acdf9732e8",
 ):
     raise ValueError("Unexpected program")
 

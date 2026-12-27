@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { translate } from '../../js/src/index.js';
 
 const [baselineModule, rust, directory] = process.argv.slice(2);
@@ -41,8 +41,7 @@ const calls = {
   5330: '[1900, 2000, 2024, 2025, 2100, 2400].map(isLeapYear).join(",")',
   1182: '["", "a", "aBC", "Rosetta code"].map(reverseStr).join("|")',
 };
-function observe(program, expected, pageid) {
-  checkDigest(program, expected);
+function runJavascript(program, pageid) {
   // Capture the exact characters sent to the shell console or document stream.
   const bindings =
     'globalThis.print = console.log; globalThis.document = { write: text => process.stdout.write(text) };';
@@ -51,11 +50,31 @@ function observe(program, expected, pageid) {
   const source = [bindings, program, calls[pageid]]
     .filter(Boolean)
     .join('\n;\n');
-  const result = spawnSync(
+  return spawnSync(
     process.execPath,
     ['--permission', '--no-addons', '--disable-proto=throw', option, source],
     { input: '', env: {}, encoding: 'utf8', timeout: 2500, maxBuffer: 4096 }
   );
+}
+function observe(program, expected, pageid, language) {
+  checkDigest(program, expected);
+  const result =
+    language === 'python'
+      ? spawnSync(
+          '/usr/bin/python3',
+          [
+            '-ISu',
+            fileURLToPath(new URL('./original-streams.py', import.meta.url)),
+          ],
+          {
+            input: program,
+            env: {},
+            encoding: 'utf8',
+            timeout: 6500,
+            maxBuffer: 4096,
+          }
+        )
+      : runJavascript(program, pageid);
   if (result.error) {
     throw result.error;
   }
@@ -66,22 +85,23 @@ function observe(program, expected, pageid) {
   );
 }
 for (const row of cases) {
+  const language = row.language ?? 'javascript';
   const source = load(row.path);
   checkDigest(source, row.original);
-  assert.throws(() => baseline.translate(source, 'javascript', 'javascript'), {
+  assert.throws(() => baseline.translate(source, language, language), {
     message: row.baselineError,
   });
   const programs = {
     original: source,
-    javascript: translate(source, 'javascript', 'javascript'),
+    javascript: translate(source, language, language),
     rust: execFileSync(
       rust,
-      ['translate', 'javascript', 'javascript', '-', '--all-or-nothing'],
+      ['translate', language, language, '-', '--all-or-nothing'],
       { input: source, encoding: 'utf8', timeout: 10000 }
     ),
   };
   for (const [engine, program] of Object.entries(programs)) {
-    observe(program, row[engine], row.pageid);
+    observe(program, row[engine], row.pageid, language);
     assert.equal(row[engine].stdout, row.original.stdout);
   }
   console.log(

@@ -2,8 +2,8 @@
 
 The [Issue 16 native evidence](../../../../../../docs/case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
 supports 39 distinct tasks beyond the historical baseline. The native comparisons
-below add 13 pages for a total of **52 distinct tasks**.
-More than 100 requires at least 101, leaving 49 more to document.
+below add 15 pages for a total of **54 distinct tasks**.
+More than 100 requires at least 101, leaving 47 more to document.
 
 The [focused test](../../../../../../js/tests/rosetta-originals.test.js)
 compares the JavaScript and Rust summaries in five archived logs, including
@@ -97,16 +97,16 @@ Run `node experiments/issue-89/original-identifiers.mjs "$base/js/src/index.js" 
 with the same baseline and CLI as above. Compare its JSON output to the
 recorded outputs. The focused test checks both page IDs for uniqueness.
 
-## Native JavaScript comparisons from published solution digests
+## Native JavaScript and Python comparisons from published solution digests
 
 The [replay](../../../../../../experiments/issue-89/original-mirror.mjs)
 uses the [RosettaCodeData mirror](https://github.com/acmeism/RosettaCodeData/tree/1d475861d7141ef2fafff293d9339f56e4b0f5db)
-to retrieve ten short JavaScript solutions credited to the Rosetta Code
+to retrieve ten JavaScript and two Python solutions credited to the Rosetta Code
 contributors on the pages below. No solution files are redistributed.
 The [recorded observations](../../../../../../experiments/issue-89/original-mirror.json)
 identify each mirrored file and the corresponding wiki revision. After
 trimming surrounding whitespace the file must match the published SHA-256
-for a JavaScript block at that revision. The offline test checks this link
+for a block in the recorded language at that revision. The offline test checks this link
 against the [published directions archive](../../../../../../docs/case-studies/issue-57/data/2026-12-20/published-directions.jsonl.gz)
 and compares page IDs against all previous results.
 
@@ -128,7 +128,7 @@ returned 6402373705728000 for 18.
 reversed the empty string, a single character, mixed case and two words.
 Only the final binding of the repeated function name is called.
 
-The JavaScript baseline at `16f5217` rejected each original on the JavaScript
+The JavaScript baseline at `16f5217` rejected all ten JavaScript originals on the JavaScript
 to JavaScript route. The replay checks each exact error. It ran the original,
 JavaScript working tree translation based on `273ba3ecc` and hosted Rust
 translation at `fdaa5c598` separately under Node 26.15.1 with restricted
@@ -139,9 +139,25 @@ stdout and binds shell `print` to console logging. Node's print mode
 observes expression results. Identical calls are appended after translation
 for the two function-only examples, Reverse a string and Leap year.
 
+The same baseline rejected two more pages on the Python to Python route.
+[Perfect numbers](https://rosettacode.org/w/index.php?oldid=419255)
+printed `[6, 28, 496, 8128]` for the range 1 through 10,000.
+[Loops/For with a specified step](https://rosettacode.org/w/index.php?oldid=420056)
+printed `2, 4, 6, 8, who do we appreciate?` on one line. Both originals
+and their translations from the JavaScript working tree based on `b652a437a`
+and hosted Rust `fdaa5c598` ran separately under CPython 3.12.3 with
+[the digest allowlist and seccomp filter](../../../../../../experiments/issue-89/original-streams.py).
+All six runs exited successfully with matching stdout and empty stderr.
+
+The third Python block in the mirror for Averages/Arithmetic mean is
+excluded. On the second input, the original printed `0.0` and both
+translations printed `2.3`. The translations turned integers in a mixed
+array into floating-point literals. Four Ruby blocks checked across Even
+or odd, String comparison and Loops/Nested still failed to parse.
+
 Run `node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" "$RUST_CLI"`
 with the baseline and CLI above. Supply a third argument naming a local
-directory of the ten files by basename for offline replay. Otherwise curl
+directory of the twelve files by basename for offline replay. Otherwise curl
 retrieves each from the pinned mirror. Output formatting can depend on
 the Node version, especially for arrays.
 

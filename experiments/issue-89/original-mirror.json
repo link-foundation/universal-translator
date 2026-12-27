@@ -248,5 +248,57 @@
       "stdout": "[\n  -1,\n  -0.9,\n  -0.8,\n  -0.7,\n  -0.6,\n  -0.5,\n  -0.4,\n  -0.30000000000000004,\n  -0.19999999999999996,\n  -0.09999999999999998,\n  0\n]\n",
       "stderr": ""
     }
+  },
+  {
+    "language": "python",
+    "pageid": 1341,
+    "title": "Perfect numbers",
+    "revision": 419255,
+    "path": "Task/Perfect-numbers/Python/perfect-numbers-3.py",
+    "baselineError": "Expected \")\" but found \"for\" (line 2)",
+    "original": {
+      "sha256": "5a3527120499771d1c244b03a17746367d2bb991a1280d500436f8a066952917",
+      "status": 0,
+      "stdout": "[6, 28, 496, 8128]\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "46ca428a41f78a1acaaeb51792267f28b433b1625dcb9349d64b2a438a8899ba",
+      "status": 0,
+      "stdout": "[6, 28, 496, 8128]\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "46ca428a41f78a1acaaeb51792267f28b433b1625dcb9349d64b2a438a8899ba",
+      "status": 0,
+      "stdout": "[6, 28, 496, 8128]\n",
+      "stderr": ""
+    }
+  },
+  {
+    "language": "python",
+    "pageid": 2331,
+    "title": "Loops/For with a specified step",
+    "revision": 420056,
+    "path": "Task/Loops-For-with-a-specified-step/Python/loops-for-with-a-specified-step-2.py",
+    "baselineError": "Expected \")\" but found \",\" (line 1)",
+    "original": {
+      "sha256": "dee024f93b350b8e4188242c7c1cde5b9576354064dcd0c128e9b39f4136aa66",
+      "status": 0,
+      "stdout": "2, 4, 6, 8, who do we appreciate?\n",
+      "stderr": ""
+    },
+    "javascript": {
+      "sha256": "511d173c9b2040268ac51373bf705399a9cdd565a30ca4cc4cc337acdf9732e8",
+      "status": 0,
+      "stdout": "2, 4, 6, 8, who do we appreciate?\n",
+      "stderr": ""
+    },
+    "rust": {
+      "sha256": "511d173c9b2040268ac51373bf705399a9cdd565a30ca4cc4cc337acdf9732e8",
+      "status": 0,
+      "stdout": "2, 4, 6, 8, who do we appreciate?\n",
+      "stderr": ""
+    }
   }
 ]
