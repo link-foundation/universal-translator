@@ -4,6 +4,15 @@
 #include "common_library_system.h"
 #include <sys/wait.h>
 #include <limits.h>
+#include <stdio.h>
+
+/* Share stdio buffering between scalar and line input. Passing an octet as
+ * a number keeps embedded NUL distinct from both an empty string and EOF. */
+double ut_gml_read_byte(void) {
+    int byte = getchar();
+    if (byte == EOF && ferror(stdin)) exit(EXIT_FAILURE);
+    return byte;
+}
 
 static int checked(int value) {
     if (value < 0) exit(EXIT_FAILURE);

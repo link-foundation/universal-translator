@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createTranslator } from '../../js/src/index.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 
 const fixture = { input: '' };
@@ -39,6 +40,22 @@ file_text_close(stream);
 assert.equal(
   observeProgram(input, 'gml', { input: 'first\n😀\0last' }).stdout,
   'first\n😀\0last\n'
+);
+const mixed = createTranslator().translate(
+  `import { readCharacter, readLine } from './common-library.mjs';
+console.log(readCharacter());
+console.log(readLine());
+console.log(readCharacter());
+console.log(readCharacter());
+console.log(readCharacter());
+console.log(readLine());
+console.log(readCharacter());`,
+  'javascript',
+  'gml'
+);
+assert.equal(
+  observeProgram(mixed, 'gml', { input: '😀hé\0\r\n\r\n\0終\r' }).stdout,
+  '😀\nhé\0\n\r\n\n\n\0\n終\r\n\n'
 );
 // Seeking to offset zero in an empty growable buffer can allocate 64 bytes.
 const loaded = `var data = buffer_load("input.txt");

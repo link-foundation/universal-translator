@@ -170,6 +170,7 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'gml',
     'r',
     'lua',
     'lua@5.1',

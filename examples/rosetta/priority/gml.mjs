@@ -150,5 +150,12 @@ export function gmlSource(rows) {
     return statement(key, a, value, 'var');
   }
   const lines = braceLines(rows, value, head, line);
+  if (helpers.has('ut_read_character') && helpers.has('ut_read_line')) {
+    const fn = 'ut_read_line';
+    helpers.set(
+      fn,
+      `// Universal Translator I/O operation: ${fn}\n${runtime['gml-input'].ReadLine.replaceAll('@NAME@', fn)}`
+    );
+  }
   return [...helpers.values(), ...lines, ''].join('\n');
 }

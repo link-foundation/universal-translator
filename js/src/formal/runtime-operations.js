@@ -42,6 +42,7 @@ const helpers = {
   PrintInteger: { native: 'ut_print_integer' },
   IntegerText: { native: 'ut_integer_text' },
   ProcessArguments: { native: 'ut_process_arguments' },
+  ReadCharacter: { native: 'ut_read_character' },
   ReadLine: { native: 'ut_read_line' },
   ReadFile: { native: 'ut_read_file' },
   ReadFileLines: { native: 'ut_read_file_lines' },
@@ -126,7 +127,12 @@ function runtimeBody(target, kind) {
   );
 }
 
-const inputRuntime = { r: 'r-input', c: 'c-input', objc: 'c-input' };
+const inputRuntime = {
+  r: 'r-input',
+  c: 'c-input',
+  objc: 'c-input',
+  gml: 'gml-input',
+};
 
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
@@ -696,7 +702,13 @@ function prepareRuntimeImports(emitter, used, readsText) {
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
   }
-  if (readsText && (emitter.id === 'bash' || inputRuntime[emitter.id])) {
+  // Mixed reads must share the adapter's stdin buffer. Standalone GML line
+  // reads keep using file_text_readln without a shared library.
+  if (
+    emitter.syntax.id === 'gml'
+      ? used.has('ReadCharacter')
+      : readsText && (emitter.id === 'bash' || inputRuntime[emitter.id])
+  ) {
     emitter.uses.add('input-lines');
   }
   if (
@@ -732,8 +744,8 @@ export function runtimeOperationDefinitions(emitter) {
       lines.push(
         `${lineComment} ${markerFor(kind)} ${binding}${markerSuffix(emitter.syntax)}`,
         ...((emitter.uses.has('input-lines') &&
-          inputRuntime[emitter.id] &&
-          definition(inputRuntime[emitter.id], kind, binding)) ||
+          inputRuntime[target] &&
+          definition(inputRuntime[target], kind, binding)) ||
           definition(target, kind, binding, emitter.textBuilder)),
         ''
       );

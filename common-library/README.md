@@ -345,6 +345,11 @@ Use `read_character()` in Python, Rust, C, C++, Ruby and Perl,
 JavaScript, TypeScript and PHP. Machine targets use the zero-argument
 `read_character` host operation returning a text handle.
 
+OpenGML uses the same Linux shared object as the worker examples. Its
+`ut_gml_read_byte` returns a number so that a NUL byte survives the FFI.
+When a program mixes character and line reads, both helpers consume the
+same standard input buffer. Standalone line input needs no shared object.
+
 ### Line input
 
 `readLine()` reads one UTF-8 line from standard input. It removes the

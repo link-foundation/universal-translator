@@ -16,7 +16,7 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 19] = [
+const IO_HELPERS: [(&str, &str); 20] = [
     ("ThreadStart", "ut_thread_start"),
     ("ThreadJoin", "ut_thread_join"),
     ("TcpListen", "ut_tcp_listen"),
@@ -29,6 +29,7 @@ const IO_HELPERS: [(&str, &str); 19] = [
     ("PrintInteger", "ut_print_integer"),
     ("IntegerText", "ut_integer_text"),
     ("ProcessArguments", "ut_process_arguments"),
+    ("ReadCharacter", "ut_read_character"),
     ("ReadLine", "ut_read_line"),
     ("ReadFile", "ut_read_file"),
     ("ReadFileLines", "ut_read_file_lines"),
@@ -66,7 +67,9 @@ fn marker_for(kind: &str) -> &'static str {
         "ThreadStart" | "ThreadJoin" | "TcpListen" | "TcpLocalPort" | "TcpConnect"
         | "TcpAccept" | "TcpSend" | "TcpReceive" | "TcpClose" | "CollectionCall"
         | "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
-        | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => IO_MARKER,
+        | "ReadCharacter" | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => {
+            IO_MARKER
+        }
         _ => MARKER,
     }
 }
@@ -111,6 +114,7 @@ fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
 fn input_runtime(target: &str) -> Option<&'static str> {
     match target {
         "r" => Some("r-input"),
+        "gml" => Some("gml-input"),
         "c" | "objc" => Some("c-input"),
         _ => None,
     }
@@ -653,7 +657,12 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
-    if reads_text && (emitter.id() == "bash" || input_runtime(emitter.id()).is_some()) {
+    // Only mixed GML input needs a line reader sharing the scalar adapter's stdin.
+    let input_lines = match emitter.syntax.id {
+        "gml" => used.contains("ReadCharacter"),
+        id => reads_text && (id == "bash" || input_runtime(id).is_some()),
+    };
+    if input_lines {
         emitter.uses.insert("input-lines");
     }
     if emitter.id() == "pascal"

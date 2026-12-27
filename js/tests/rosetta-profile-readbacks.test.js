@@ -118,7 +118,10 @@ describe('Independent Rosetta inputs', () => {
       /Changed supplemental/u
     );
   });
-  const priority = [117, 245, 250, 403, 6131, 7361, 8170, 11503, 12953, 13607];
+  const priority = [
+    117, 245, 250, 403, 955, 1658, 2221, 6131, 7361, 8170, 9350, 11503, 12953,
+    13607,
+  ];
   for (const pageid of [
     ...literalPages,
     ...classicPages,

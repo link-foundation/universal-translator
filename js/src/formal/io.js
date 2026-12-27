@@ -163,6 +163,7 @@ export const goLinkedIo = new Set(linkedIoNames('go'));
 export function supportsCharacterInput(target) {
   const { id } = splitVersion(target);
   return (
+    supportsRuntimeOperation('ReadCharacter', target) ||
     supportsStreams(id) ||
     [
       ...machineTargetIds,
