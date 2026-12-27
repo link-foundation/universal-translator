@@ -37,6 +37,7 @@ const helpers = {
   TcpClose: { native: 'ut_tcp_close' },
   IntegerAbs: { native: 'ut_integer_abs' },
   RealAbs: { native: 'ut_real_abs' },
+  IntegerPower: { native: 'ut_integer_power' },
   RealRemainder: { native: 'ut_real_remainder' },
   RealArithmetic: { native: 'ut_real_arithmetic' },
   RealScalar: { native: 'ut_real_scalar' },
@@ -81,6 +82,7 @@ const markerFor = (kind) =>
     CollectionCall: ioMarker,
     IntegerAbs: roundingMarker,
     RealAbs: roundingMarker,
+    IntegerPower: binary64Marker,
     RealRemainder: binary64Marker,
     RealArithmetic: binary64Marker,
     RealScalar: binary64Marker,
@@ -502,10 +504,11 @@ export function recognizeRuntimeHelpers(program) {
   });
 }
 
-function readRemainder(current) {
+function readBinaryHelper(current, _language, kind) {
+  const operator = kind === 'IntegerPower' ? 'power' : 'remainder';
   const [left, right] = current.arguments;
   return current.arguments.length === 2
-    ? node('Binary', { operator: 'remainder', left, right, type: 'real' })
+    ? node('Binary', { operator, left, right, type: 'real' })
     : current;
 }
 
@@ -576,7 +579,8 @@ function recognizeHelperCall(current, kind, language) {
   }
   const reader = {
     ThreadStart: readThreadStart,
-    RealRemainder: readRemainder,
+    IntegerPower: readBinaryHelper,
+    RealRemainder: readBinaryHelper,
     RealArithmetic: readArithmetic,
     RealScalar: readArithmetic,
   }[kind];
@@ -724,10 +728,32 @@ export const needsRealRemainder = (syntax, current) =>
   current.type === 'real' &&
   Boolean(runtimeBody(runtimeTarget(syntax), 'RealRemainder'));
 
-const requiresArithmetic = (syntax, current) =>
-  needsRealRemainder(syntax, current)
+// Ada's ** takes a Standard.Integer exponent. Keep static powers native,
+// but allow a computed exponent the full signed range, including negatives.
+export function needsIntegerPower(current) {
+  if (
+    current.kind !== 'Binary' ||
+    current.operator !== 'power' ||
+    current.left.type !== 'integer' ||
+    current.right.type !== 'integer'
+  ) {
+    return false;
+  }
+  let dynamic = false;
+  walk(current.right, ({ kind }) => {
+    dynamic ||= !['Binary', 'Unary', 'Number'].includes(kind);
+  });
+  return dynamic;
+}
+
+function requiresArithmetic(syntax, current) {
+  if (syntax.id === 'ada' && needsIntegerPower(current)) {
+    return 'IntegerPower';
+  }
+  return needsRealRemainder(syntax, current)
     ? 'RealRemainder'
     : syntax.id === 'bash' && bashRealHelper(current);
+}
 export function prepareRuntimeOperations(emitter, program) {
   const wrapper = emitter.syntax.integerDivision?.runtimeWrapper;
   const used = new Set();
@@ -951,7 +977,9 @@ export function writeRuntimeOperation(emitter, expression) {
     return emitter.id === 'ada' &&
       emitter.builtText &&
       (index === 0 || expression.kind === 'TextCompare') &&
-      !['RandomBelow', 'FormatIntegerRadix'].includes(expression.kind)
+      !['RandomBelow', 'FormatIntegerRadix', 'IntegerPower'].includes(
+        expression.kind
+      )
       ? emitter.asString(written)
       : written;
   });

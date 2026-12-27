@@ -860,6 +860,16 @@ impl EmitterDialect for Ada {
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if crate::formal::runtime_operations::needs_integer_power(expression) {
+            let call = Node::new("IntegerPower").with(
+                "arguments",
+                vec![
+                    field(expression, "left")?.clone(),
+                    field(expression, "right")?.clone(),
+                ],
+            );
+            return crate::formal::runtime_operations::write(e, &call);
+        }
         // A loop index has a constrained subtype. Qualify it with the full
         // integer type so GNAT accepts comparisons outside that range.
         if expression.is("Binary") && expression.str("type") == Some("boolean") {

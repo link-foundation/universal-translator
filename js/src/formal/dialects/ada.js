@@ -17,6 +17,7 @@ import { instance, vectors, readVectors } from '../ada-vectors.js';
 import { offset } from '../arrays.js';
 import { SyntaxError } from '../lexer.js';
 import {
+  needsIntegerPower,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
   writeRuntimeOperation,
@@ -938,6 +939,12 @@ const textEmitter = (Base) =>
     // Ada writes a space between a subprogram and its arguments, and calls
     // a subprogram without parameters by its name alone.
     expression(expression, parent = 0) {
+      if (needsIntegerPower(expression)) {
+        return writeRuntimeOperation(this, {
+          kind: 'IntegerPower',
+          arguments: [expression.left, expression.right],
+        });
+      }
       expression = qualifyIndices(expression, this.indices);
       if (expression.kind === 'ProcessArguments') {
         return writeRuntimeOperation(this, expression);

@@ -69,10 +69,15 @@ pub(super) fn abs_helper(node: &Node) -> &'static str {
     }
 }
 fn read_arithmetic(kind: &str, args: &[Node]) -> Option<Node> {
-    if kind == "RealRemainder" {
+    if matches!(kind, "RealRemainder" | "IntegerPower") {
+        let operator = if kind == "IntegerPower" {
+            "power"
+        } else {
+            "remainder"
+        };
         let [left, right] = args else { return None };
         return Some(
-            crate::meta::binary("remainder", left.clone(), right.clone()).with("type", "real"),
+            crate::meta::binary(operator, left.clone(), right.clone()).with("type", "real"),
         );
     }
     let (code, operands) = args.split_first()?;
@@ -114,7 +119,7 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" | "RealScalar"
-        | "RealRemainder" => BINARY64_MARKER,
+        | "RealRemainder" | "IntegerPower" => BINARY64_MARKER,
         _ if IO_HELPERS.iter().any(|&(name, _)| name == kind) => IO_MARKER,
         _ => MARKER,
     }
@@ -233,6 +238,7 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
             ("Truncate", "ut_trunc"),
             ("IntegerAbs", "ut_integer_abs"),
             ("RealAbs", "ut_real_abs"),
+            ("IntegerPower", "ut_integer_power"),
             ("RealRemainder", "ut_real_remainder"),
             ("RealArithmetic", "ut_real_arithmetic"),
             ("RealScalar", "ut_real_scalar"),
@@ -605,6 +611,25 @@ fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<
     (receiver.str("name") == Some(owner)).then_some(receiver)
 }
 
+// Ada's ** takes a Standard.Integer exponent. Keep static powers native,
+// but allow a computed exponent the full signed range, including negatives.
+pub(super) fn needs_integer_power(node: &Node) -> bool {
+    if !node.is("Binary") || node.str("operator") != Some("power") {
+        return false;
+    }
+    let (Some(left), Some(right)) = (node.node("left"), node.node("right")) else {
+        return false;
+    };
+    if left.str("type") != Some("integer") || right.str("type") != Some("integer") {
+        return false;
+    }
+    let mut dynamic = false;
+    walk(right, |part| {
+        dynamic |= !matches!(part.kind.as_str(), "Binary" | "Unary" | "Number");
+    });
+    dynamic
+}
+
 pub(super) fn needs_real_remainder(emitter: &Emitter, node: &Node) -> bool {
     node.is("Binary")
         && node.str("operator") == Some("remainder")
@@ -627,6 +652,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
                 .is_some_and(|spec| spec.parameters.first().is_some_and(|name| name == "path"))
         {
             emitter.uses.insert("perl-utf8");
+        }
+        if emitter.id() == "ada" && needs_integer_power(node) {
+            used.insert("IntegerPower");
         }
         if needs_real_remainder(emitter, node) {
             used.insert("RealRemainder");
@@ -954,6 +982,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 && (index == 0 || expression.is("TextCompare"))
                 && !expression.is("RandomBelow")
                 && !expression.is("FormatIntegerRadix")
+                && !expression.is("IntegerPower")
             {
                 format!("Ada.Strings.Unbounded.To_String ({written})")
             } else {
