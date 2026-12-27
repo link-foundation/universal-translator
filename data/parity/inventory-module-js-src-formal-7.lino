@@ -616,7 +616,7 @@ modules:
           reexports
       rust
         rust/src/formal/mod.rs
-          sha256 49154b8ea1d7aa512442338ac12b17697342be962011a791a3f41e65365af256
+          sha256 0b1cf1b2ca74cbcccd9793fe7e7631fdf35dd6babc4373f126f145aca270d87a
           reexports
         rust/src/meta/mod.rs
           sha256 d04971c29b1f25cac0142a15ab5cc79d56866c7f7846a59f1dd3ebe0c5381828
