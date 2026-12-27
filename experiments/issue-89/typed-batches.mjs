@@ -34,7 +34,7 @@ const recipes = new Map(records(controlledFile).map((r) => [r.pageid, r]));
 const engine = javascriptEngine();
 const selected = new Set(process.argv.slice(2).map(Number));
 
-function candidate({ pageid, jvm, cpp, sha256 }, profiles) {
+function candidate({ pageid, jvm, sha256 }, profiles) {
   const test = JSON.parse(
     readFileSync(
       new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
@@ -42,7 +42,7 @@ function candidate({ pageid, jvm, cpp, sha256 }, profiles) {
     )
   );
   const recipe = recipes.get(pageid);
-  const { sources, entry } = typedInputs(recipe, test, jvm, cpp);
+  const { sources, entry } = typedInputs(recipe, test, jvm);
   if (entry.sha256 !== sha256) {
     throw new Error(`Changed fixture ${pageid}`);
   }

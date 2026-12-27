@@ -16,14 +16,14 @@ export const typedProfiles = [
   'scala@2.9',
   'groovy',
   'vb',
+  'cpp',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 
 export function typedInputs(
   { pageid, revision, pythonSha256, rows },
   test,
-  jvm,
-  cpp
+  jvm
 ) {
   if (
     test?.revision !== revision ||
@@ -34,16 +34,10 @@ export function typedInputs(
   const sources = Object.fromEntries(
     typedProfiles.map((id) => [id, typedSource(rows, id)])
   );
-  if (cpp !== undefined) {
-    if (cpp !== true) {
-      throw new Error('Invalid C++ selection');
-    }
-    sources.cpp = typedSource(rows, 'cpp');
-  }
   const sha256 = digest(
     JSON.stringify([pageid, revision, pythonSha256, rows, sources, jvm])
   );
-  return { sources, entry: { pageid, sha256, jvm, cpp } };
+  return { sources, entry: { pageid, sha256, jvm } };
 }
 
 export function attachTyped(contracts, lines, manifest) {
@@ -54,12 +48,12 @@ export function attachTyped(contracts, lines, manifest) {
     })
   );
   for (const line of manifest.trimEnd().split('\n')) {
-    const { pageid, sha256, jvm, cpp } = JSON.parse(line);
+    const { pageid, sha256, jvm } = JSON.parse(line);
     const test = contracts.get(pageid);
     if (!recipes.has(pageid)) {
       throw new Error(`Unexpected typed page ${pageid}`);
     }
-    const { sources, entry } = typedInputs(recipes.get(pageid), test, jvm, cpp);
+    const { sources, entry } = typedInputs(recipes.get(pageid), test, jvm);
     recipes.delete(pageid);
     if (sha256 !== entry.sha256) {
       throw new Error(`Changed typed inputs on ${pageid}`);

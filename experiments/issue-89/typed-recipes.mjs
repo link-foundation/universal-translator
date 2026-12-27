@@ -74,9 +74,6 @@ function checkClass(source, reference) {
 
 function verify(pageid, test) {
   const targets = flags.has('--classes-only') ? [] : [...typedProfiles];
-  if (!flags.has('--classes-only') && test.sources.cpp) {
-    targets.push('cpp');
-  }
   if (test.binaries) {
     targets.push('jvm-class');
   }

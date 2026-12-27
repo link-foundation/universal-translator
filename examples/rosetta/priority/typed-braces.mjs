@@ -1,6 +1,7 @@
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
+import { prepareCpp } from './typed-cpp.mjs';
 import { vbProgram } from './typed-vb.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
 import { braceLines, range } from './recipe-range.mjs';
@@ -406,7 +407,8 @@ function expressions(rows, language) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
       if (cpp) {
-        throw new Error('unsupported system call');
+        helpers.set('header', '#include "common_library.hpp"');
+        return `${key.replaceAll('-', '_')}(${Object.values(a).map(value).join(', ')})`;
       }
       return linked(key, a, language, value);
     }
@@ -437,6 +439,10 @@ function expressions(rows, language) {
   return { spelling, value, helpers, cs };
 }
 export function typedSource(rows, language) {
+  if (language === 'cpp') {
+    const cpp = prepareCpp(rows, functions);
+    return otherSource(cpp.statements, language, cpp);
+  }
   if (language === 'vb') {
     const expanded = expandSteps(rows, true, true);
     return vbProgram(expanded, { type: infer(expanded), system, id, literal });
@@ -451,9 +457,32 @@ export function typedSource(rows, language) {
   );
 }
 
-function otherSource(rows, language) {
+function typedPrint(language, cs, expression, newline) {
+  if (language === 'swift') {
+    return `print(${expression}${newline ? '' : ', terminator: ""'})`;
+  }
+  if (
+    language === 'kotlin' ||
+    language === 'groovy' ||
+    language === 'swift@1'
+  ) {
+    return `${newline ? 'println' : 'print'}(${expression})`;
+  }
+  if (language === 'cpp') {
+    return `std::cout << ${expression}${newline ? ' << std::endl' : ''}`;
+  }
+  const method = cs
+    ? newline
+      ? 'System.Console.WriteLine'
+      : 'System.Console.Write'
+    : newline
+      ? 'System.out.println'
+      : 'System.out.print';
+  return `${method}(${expression})`;
+}
+
+function otherSource(rows, language, cpp) {
   const groovy = language === 'groovy';
-  const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
   if (
@@ -479,6 +508,13 @@ function otherSource(rows, language) {
   // Kotlin and Swift arguments are read-only. Copy only those that are reassigned.
   const parameter = (p) => (mutable.has(id(p)) ? `initial${id(p)}` : id(p));
   function prologue(key, a) {
+    // Preserve C++ value semantics for parameters mutated by the sort.
+    if (cpp && key === 'function') {
+      return a.parameters[1]
+        .filter((p) => cpp.writes.has(id(p)))
+        .map((p) => `${spelling(p)} ${id(p)} = initial${id(p)};`)
+        .join('\n  ');
+    }
     if ((kotlin || swift) && key === 'function') {
       return a.parameters[1]
         .filter((p) => mutable.has(id(p)))
@@ -490,6 +526,9 @@ function otherSource(rows, language) {
     const params = (a.parameters?.[1] ?? []).map((p) => {
       if (swift) {
         return `${language === 'swift' ? '_ ' : ''}${parameter(p)}: ${spelling(p)}`;
+      }
+      if (cpp && cpp.writes.has(id(p))) {
+        return `${spelling(p)} initial${id(p)}`;
       }
       return kotlin
         ? `${parameter(p)}: ${spelling(p)}`
@@ -539,25 +578,6 @@ function otherSource(rows, language) {
     }
     return `${!cs && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
   }
-  function print(expression, newline) {
-    if (language === 'swift') {
-      return `print(${expression}${newline ? '' : ', terminator: ""'})`;
-    }
-    if (kotlin || groovy || language === 'swift@1') {
-      return `${newline ? 'println' : 'print'}(${expression})`;
-    }
-    if (cpp) {
-      return `std::cout << ${expression}${newline ? ' << std::endl' : ''}`;
-    }
-    const method = cs
-      ? newline
-        ? 'System.Console.WriteLine'
-        : 'System.Console.Write'
-      : newline
-        ? 'System.out.println'
-        : 'System.out.print';
-    return `${method}(${expression})`;
-  }
   function statement(key, a) {
     switch (key) {
       case 'declare':
@@ -574,7 +594,7 @@ function otherSource(rows, language) {
         return `return ${value(a.value)}`;
       case 'print-line':
       case 'print':
-        return print(value(a.value), key === 'print-line');
+        return typedPrint(language, cs, value(a.value), key === 'print-line');
       default:
         throw new Error(`unsupported statement ${key}`);
     }
@@ -587,6 +607,10 @@ function otherSource(rows, language) {
     braceLines(part, value, heading, statement, prologue);
   const methods = render(rows.slice(0, main)),
     body = render(rows.slice(main));
+  if (cpp) {
+    // Declare later functions before the first call in a mutually recursive pair.
+    methods.unshift(...cpp.prototypes.map((a) => `${signature(a)};`));
+  }
   if (
     groovy &&
     body.some((line) => line.includes('CommonLibrary.processArguments('))
@@ -611,13 +635,19 @@ function wrapped({ kotlin, cpp, cs, helpers, methods, body }) {
     body.unshift('CommonLibrary.setProcessArguments(args);');
   }
   if (cpp) {
+    const args = cpp.argumentsUsed;
+    if (args) {
+      body.unshift('ut_set_process_arguments(utNativeCount, utNativeArgs);');
+    }
     return [
       '#include <iostream>',
       '#include <string>',
       '#include <vector>',
       ...helpers.values(),
       ...methods,
-      'int main() {',
+      args
+        ? 'int main(int utNativeCount, char **utNativeArgs) {'
+        : 'int main() {',
       ...body.map((line) => `  ${line}`),
       '  return 0;',
       '}',

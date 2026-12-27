@@ -35,12 +35,13 @@ function contract(id = page) {
   return { revision, sources: { python }, runs };
 }
 
-it('reads the independent array function in eleven typed profiles and javac bytecode', () => {
+it('reads the independent array function in twelve typed profiles and javac bytecode', () => {
   const test = contract();
   attachTyped(new Map([[page, test]]), [recipe], entry);
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
     const signatures = {
+      cpp: /int var0\(std::vector<int> var1\)/u,
       vb: /Function var0\(var1 As Long\(\)\) As Long/u,
       groovy: /long var0\(List<Long> var1\)/u,
       scala: /def var0\(var1: Array\[Long\]\): Long/u,
@@ -100,7 +101,9 @@ it('reads typed fixtures for command-line loops and file appends', () => {
         test.sources[profile],
         profile === 'kotlin' || profile.startsWith('swift')
           ? /ut(?:ProcessArguments|AppendFile)\(/u
-          : /CommonLibrary/u
+          : profile === 'cpp'
+            ? /#include "common_library.hpp"/u
+            : /CommonLibrary/u
       );
       assert.ok(
         checkedTranslation(engine, test.sources[profile], profile, 'javascript')
@@ -109,28 +112,34 @@ it('reads typed fixtures for command-line loops and file appends', () => {
   }
 });
 
-it('reads checked C++ vector declarations and detects a missing selection', () => {
-  const id = 10006;
-  const test = contract(id);
-  const map = new Map([[id, test]]);
-  const lines = [line(controlledFile, id)];
-  const selected = line(typedFile, id);
-  const { cpp, ...omitted } = JSON.parse(selected);
-  assert.equal(cpp, true);
-  assert.throws(
-    () => attachTyped(map, lines, JSON.stringify(omitted)),
-    /Changed typed/u
-  );
-  attachTyped(map, lines, selected);
-  assert.match(test.sources.cpp, /std::vector<int>/u);
-  assert.ok(
-    checkedTranslation(
-      javascriptEngine(),
+it('reads C++ forward calls, named vectors and mutable vector copies', () => {
+  const engine = javascriptEngine();
+  for (const [id, pattern] of [
+    [1975, /int var2\(int var1\);/u],
+    [889, /std::vector<int> pos\d+\(0, 0\);/u],
+    [2337, /std::vector<int> var1 = initialvar1;/u],
+    [10006, /std::vector<int>/u],
+    [403, /ut_set_process_arguments\(utNativeCount, utNativeArgs\);/u],
+  ]) {
+    const test = contract(id);
+    const map = new Map([[id, test]]);
+    const lines = [line(controlledFile, id)];
+    const selected = line(typedFile, id);
+    const omitted = { ...JSON.parse(selected), sha256: undefined };
+    assert.throws(
+      () => attachTyped(map, lines, JSON.stringify(omitted)),
+      /Changed typed/u
+    );
+    attachTyped(map, lines, selected);
+    assert.match(test.sources.cpp, pattern);
+    const js = checkedTranslation(
+      engine,
       test.sources.cpp,
       'cpp',
       'javascript'
-    )
-  );
+    );
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
 });
 
 it('copies mutable Kotlin parameters and evaluates range arguments once', () => {
