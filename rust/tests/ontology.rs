@@ -3131,6 +3131,13 @@ removeDirectory("docs");
         .unsupported_concepts(source, "javascript", "wat", Options::default())
         .unwrap();
     assert!(rejected.iter().any(|(term, _)| term == "filesystem"));
+    let unrelated = translator
+        .to_meta(
+            "program main\n    call make_directory('docs')\nend program main\n",
+            "fortran",
+        )
+        .unwrap();
+    assert!(!terms_of(&unrelated).contains("filesystem"));
 }
 
 #[test]

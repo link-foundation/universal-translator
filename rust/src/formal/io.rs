@@ -504,7 +504,7 @@ pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
     })
 }
 
-// The common library uses snake_case in C, C++ and Perl. PHP needs
+// Match the spelling used by each language's common library. PHP needs
 // prefixed names because its file functions are case insensitive.
 pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static str, usize)> {
     use super::languages::Convention;
@@ -530,7 +530,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
         "javascript" | "java" | "objc" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
-        "c" | "cpp" | "perl" | "lua" | "r" | "julia" => {
+        "c" | "cpp" | "perl" | "lua" | "r" | "julia" | "fortran" => {
             callee.contains('_') && !callee.contains('.')
         }
         _ => false,

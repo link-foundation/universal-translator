@@ -404,4 +404,9 @@ removeDirectory("docs");
       .unsupportedConcepts(program, 'javascript', 'wat')
       .map(({ concept }) => concept)
   ).toContain('filesystem');
+  const unrelated = translator.toMeta(
+    "program main\n    call make_directory('docs')\nend program main\n",
+    'fortran'
+  );
+  expect(termsOf(unrelated).has('filesystem')).toBe(false);
 });
