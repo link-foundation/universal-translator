@@ -163,6 +163,17 @@ impl Lower<'_> {
                 return current;
             }
             if current.str("type") == Some("real") {
+                if operator == "remainder" {
+                    return Node::new("RealRemainder")
+                        .with(
+                            "arguments",
+                            vec![
+                                current.node("left").expect("left").clone(),
+                                current.node("right").expect("right").clone(),
+                            ],
+                        )
+                        .with("type", "real");
+                }
                 self.error = Some(GrammarError::new(format!(
                     "Real {operator} has no verified lowering for {}",
                     self.target

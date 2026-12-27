@@ -142,6 +142,12 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
         return current;
       }
       if (current.type === 'real') {
+        if (current.operator === 'remainder') {
+          return node('RealRemainder', {
+            arguments: [current.left, current.right],
+            type: 'real',
+          });
+        }
         throw new Error(
           `Real ${current.operator} has no verified lowering for ${target}`
         );
