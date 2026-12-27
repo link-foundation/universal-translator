@@ -238,7 +238,7 @@ function expressions(type, name, io) {
   return { value, printed, runtime };
 }
 
-export function leanSource(rows) {
+function checkRanges(rows) {
   for (const [, kind, a] of rows) {
     if (
       kind === 'for' &&
@@ -250,6 +250,10 @@ export function leanSource(rows) {
       throw new Error('Expected inclusive range ending in stop - 1');
     }
   }
+}
+
+export function leanSource(rows) {
+  checkRanges(rows);
   const literals = new Map();
   const name = (term) => literals.get(id(term)) ?? id(term);
   const program = scopedRows(

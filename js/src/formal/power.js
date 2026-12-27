@@ -65,23 +65,28 @@ function libraryPower(emitter, { left, right }) {
   return `${callee}(${prefix}${operand(left)}, ${operand(right)})`;
 }
 
+function rustPower(emitter, expression) {
+  const { left, right } = expression;
+  if (
+    expression.type !== 'real' &&
+    right.kind === 'Number' &&
+    Number(right.value) > 0xffffffff
+  ) {
+    throw new Error('Rust integer exponents must fit u32');
+  }
+  // Rust casts bind more tightly than infix arithmetic.
+  const castOperand = (value) =>
+    emitter.expression(value, value.kind === 'Binary' ? 9 : 0);
+  if (expression.type === 'real') {
+    return `(${castOperand(left)} as f64).powf(${castOperand(right)} as f64)`;
+  }
+  return `(${castOperand(left)} as i64).pow(${castOperand(right)} as u32)`;
+}
+
 export function writePower(emitter, expression, parent) {
   const { left, right } = expression;
   if (emitter.id === 'rust') {
-    if (
-      expression.type !== 'real' &&
-      right.kind === 'Number' &&
-      Number(right.value) > 0xffffffff
-    ) {
-      throw new Error('Rust integer exponents must fit u32');
-    }
-    // Rust casts bind more tightly than infix arithmetic.
-    const castOperand = (value) =>
-      emitter.expression(value, value.kind === 'Binary' ? 9 : 0);
-    if (expression.type === 'real') {
-      return `(${castOperand(left)} as f64).powf(${castOperand(right)} as f64)`;
-    }
-    return `(${castOperand(left)} as i64).pow(${castOperand(right)} as u32)`;
+    return rustPower(emitter, expression);
   }
   const symbol = powerSymbol(emitter.syntax.id);
   if (

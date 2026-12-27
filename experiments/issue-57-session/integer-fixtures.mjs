@@ -487,6 +487,25 @@ function formalStatement(
   return `${atom(name)} ${syntax.assign ?? '='} ${value}${syntax.term ?? ';'}`;
 }
 
+function initializeJuliaLocals(statements, add) {
+  // Julia gives new loop locals a fresh binding on each iteration. An
+  // update outside the branch that first supplies its value may need
+  // the previous iteration's value when the branch is skipped.
+  const depths = new Map();
+  for (const { name, depth, left, right } of statements) {
+    if (!name) {
+      continue;
+    }
+    const previous = depths.get(name) ?? depth;
+    if (depth < previous && (left === name || right === name)) {
+      add(0, `${name} = 0`);
+      depths.set(name, 0);
+    } else {
+      depths.set(name, Math.min(previous, depth));
+    }
+  }
+}
+
 export function structured(program, id, syntax) {
   const { statements, names } = fixtureLocals(program, id);
   const rows = syntax.head ? [syntax.head] : [];
@@ -498,22 +517,7 @@ export function structured(program, id, syntax) {
     }
   }
   if (id === 'julia') {
-    // Julia gives new loop locals a fresh binding on each iteration. An
-    // update outside the branch that first supplies its value may need
-    // the previous iteration's value when the branch is skipped.
-    const depths = new Map();
-    for (const { name, depth, left, right } of statements) {
-      if (!name) {
-        continue;
-      }
-      const previous = depths.get(name) ?? depth;
-      if (depth < previous && (left === name || right === name)) {
-        add(0, `${name} = 0`);
-        depths.set(name, 0);
-      } else {
-        depths.set(name, Math.min(previous, depth));
-      }
-    }
+    initializeJuliaLocals(statements, add);
   }
   if (syntax.declare) {
     for (const name of names) {
