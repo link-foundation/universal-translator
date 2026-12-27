@@ -20,7 +20,7 @@ pub(super) fn prepare(program: Node, id: &str) -> Node {
                     "Print" | "PrintError" | "ReadByte" | "WriteByte" => &["stdio"],
                     "ReadLine" | "ReadCharacter" => &["stdio", "decode"],
                     "ReadFile" | "ReadFileLines" => &["fs", "decode"],
-                    "WriteFile" | "ReadFileBytes" | "WriteFileBytes" => &["fs"],
+                    kind if crate::formal::runtime_operations::is_path_operation(kind) => &["fs"],
                     "ProcessArguments" => &["argv"],
                     "Call" => {
                         if let Some(used) = item.str("callee").and_then(|k| required.get(k)) {

@@ -124,3 +124,27 @@ it('fills and updates Rocq text lists through the loaded host runtime', () => {
     }).equivalent
   ).toBe(false);
 });
+
+it('Rocq sequences path mutations and guards truncation with short-circuiting', () => {
+  const source = `import { appendFile, fileSize, isFile, tryTruncateFile, renamePath, removeFile } from './common-library.mjs';
+appendFile("log", "entry");
+if (isFile("log") && tryTruncateFile("log", fileSize("log") - 1)) {
+  renamePath("log", "backup");
+  removeFile("backup");
+}`;
+  const options = { source, from: 'javascript', to: 'rocq' };
+  const { equivalent, translation } = checkEquivalence(translator, options);
+  expect(equivalent).toBe(true);
+  expect(translation.includes('HostIO.append_file "log" "entry" ;;')).toBe(
+    true
+  );
+  expect(translation.indexOf('HostIO.and_values')).toBeGreaterThan(-1);
+  expect(translation.indexOf('HostIO.try_truncate_file')).toBeGreaterThan(
+    translation.indexOf('HostIO.and_values')
+  );
+  const changed = checkEquivalence(translator, {
+    ...options,
+    translation: translation.replace('HostIO.append_file', 'HostIO.write_file'),
+  });
+  expect(changed.equivalent).toBe(false);
+});

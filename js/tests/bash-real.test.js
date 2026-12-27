@@ -183,3 +183,19 @@ it('keeps a single integer expansion as text for Bash scalar operations', () => 
   const js = translator.translate(bash, 'bash', 'javascript');
   assert.match(js, /ut_scalar_compare\("42", `\$\{n\}`\)/u);
 });
+
+it('keeps text calls inside short-circuited Bash loop tests', () => {
+  const program = translator.toMeta(
+    `function keep(value) { return value; }
+let i = 0;
+while (i < 2 && keep("two words\\n") !== keep("two words")) {
+  i = i + 1;
+}
+console.log(i);
+`,
+    'javascript'
+  );
+  const written = checkProgram(program);
+  assert.match(written, /} && {/);
+  assert.equal(run(written), '2\n');
+});

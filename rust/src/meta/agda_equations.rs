@@ -27,6 +27,7 @@ pub(super) static BYTE_STREAM: LazyLock<String> = LazyLock::new(|| lines("byteSt
 pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
+pub(super) static FILESYSTEM: LazyLock<String> = LazyLock::new(|| lines("filesystem"));
 pub(super) static CHARACTER_INPUT: LazyLock<String> = LazyLock::new(|| lines("characterInput"));
 pub(super) static RANDOM: LazyLock<String> = LazyLock::new(|| lines("random"));
 pub(super) static NETWORK: LazyLock<String> = LazyLock::new(|| lines("network"));
@@ -379,6 +380,7 @@ pub(super) struct RuntimeFeatures {
     pub predicates: bool,
     pub byte_stream: bool,
     pub character_input: bool,
+    pub filesystem: bool,
     pub boolean_comparison: bool,
     pub random: bool,
 }
@@ -390,6 +392,9 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
         flags.predicates |= x.is("Unary") || x.str("operation") == Some("map-has");
         flags.boolean_comparison |= boolean_inequality(x);
         flags.byte_stream |= x.is("ReadByte") || x.is("WriteByte");
+        flags.filesystem |= DATA["calls"]
+            .get(&x.kind)
+            .is_some_and(|spec| spec[2] == "filesystem");
         flags.character_input |= x.is("ReadCharacter");
         flags.random |= x.is("RandomBelow");
     });
@@ -515,9 +520,14 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     } else {
         ""
     };
+    let filesystem = if flags.filesystem {
+        FILESYSTEM.as_str()
+    } else {
+        ""
+    };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{predicates}{comparison}{stream}{character}{random}{numeric}{net}\n{body}",
+        "{}{cli}{growth}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

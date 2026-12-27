@@ -27,6 +27,8 @@ import {
 } from './shared.js';
 import {
   actionScope,
+  directOutput,
+  outputActions,
   checkTextListCall,
   listApplication,
   rebind,
@@ -280,9 +282,7 @@ const statementParser = (Base) =>
       if (
         this.is('HostIO') &&
         this.is('.', 1) &&
-        ['write_file', 'write_file_bytes', 'write_byte'].includes(
-          this.peek(2).value
-        )
+        outputActions.has(this.peek(2).value)
       ) {
         const expression = this.hostOutput();
         this.expect(';;');
@@ -907,9 +907,7 @@ const statementEmitter = (Base) =>
     }
 
     evaluate(expression) {
-      if (
-        ['WriteFile', 'WriteFileBytes', 'WriteByte'].includes(expression.kind)
-      ) {
+      if (directOutput(expression.kind)) {
         return this.line(`${this.ioAction(expression)} ;;`);
       }
       // A value nobody reads is bound to _.

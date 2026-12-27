@@ -61,6 +61,44 @@ let write_file path contents =
     output_string output contents;
     flush output)
 
+let append_file path contents =
+  let output = open_out_gen [Open_wronly; Open_creat; Open_append; Open_binary] 0o666 path in
+  Fun.protect ~finally:(fun () -> close_out_noerr output) (fun () ->
+    output_string output contents;
+    flush output)
+
+let has_kind stat kind path =
+  try (stat path).Unix.st_kind = kind with
+  | Unix.Unix_error ((Unix.ENOENT | Unix.ENOTDIR), _, _) -> false
+
+let is_file = has_kind Unix.stat Unix.S_REG
+let is_directory = has_kind Unix.stat Unix.S_DIR
+let is_symlink = has_kind Unix.lstat Unix.S_LNK
+
+let path_text path =
+  if not (String.is_valid_utf_8 path) then failwith "Expected a UTF-8 path";
+  path
+
+let list_directory path =
+  Sys.readdir path |> Array.to_list |> List.map path_text |> List.sort String.compare
+
+let real_path path = path_text (Unix.realpath path)
+let file_size path = Uint63.of_int64 (Unix.LargeFile.stat path).st_size
+
+let make_directory path =
+  try Unix.mkdir path 0o777 with
+  | Unix.Unix_error (Unix.EEXIST, _, _) when is_directory path -> ()
+
+let try_truncate_file path count =
+  let size = Uint63.to_int64 count in
+  try
+    let fd = Unix.openfile path [Unix.O_WRONLY; Unix.O_NONBLOCK] 0 in
+    Fun.protect ~finally:(fun () -> Unix.close fd) (fun () ->
+      let info = Unix.LargeFile.fstat fd in
+      if info.st_kind <> Unix.S_REG || size >= info.st_size then false
+      else (Unix.LargeFile.ftruncate fd size; true))
+  with Unix.Unix_error _ | Invalid_argument _ -> false
+
 let read_file_bytes path =
   let bytes = read_file path in
   List.init (String.length bytes) (fun i ->

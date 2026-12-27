@@ -268,63 +268,63 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 a119b08b53da3a65e30555ea738c3581acf84ef01fb95f87761330ba89461ff5
+          sha256 4c0f9148405d57f9070d3d99b0c85dcb2aeb54a1c85522d392506c525996b033
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 4b1564e664beb746dccf58ba89dea395a0712297e0be1bc903908d6e78a0130a
+          sha256 45e616dc6c0afe6cb723834bf080a7b22c3d87c3b288677a5ec3aa0366defa0e
           reexports
     api
       arraycallargument
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_call_argument 368
+            rust/src/formal/array_spellings.rs function array_call_argument 371
       arrayelementvalue
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_element_value 326
+            rust/src/formal/array_spellings.rs function array_element_value 329
       arrayexpression
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_expression 282
+            rust/src/formal/array_spellings.rs function array_expression 285
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 698
+            rust/src/formal/array_spellings.rs function array_prelude 701
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 574
+            rust/src/formal/array_spellings.rs function array_statement 577
       arraytypename
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_type_name 242
+            rust/src/formal/array_spellings.rs function array_type_name 245
       arrayvalue
         implementations
           javascript
             js/src/formal/array-spellings.js function arrayValue 24
           rust
-            rust/src/formal/array_spellings.rs function array_value 296
+            rust/src/formal/array_spellings.rs function array_value 299
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 519
+            rust/src/formal/array_spellings.rs function element 522
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 731
+            js/src/formal/array-spellings.js function groupLengthCast 732
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 585
+            rust/src/formal/array_spellings.rs function index_assignment 588
       isarraydeclaration
         implementations
           rust
-            rust/src/formal/array_spellings.rs function is_array_declaration 216
+            rust/src/formal/array_spellings.rs function is_array_declaration 219
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 559
+            js/src/formal/array-spellings.js function withArrays 560
   'module:js/src/formal/arrays.js'
     kind module
     files
@@ -913,11 +913,11 @@ modules:
     files
       javascript
         js/src/formal/common-library.js
-          sha256 49552ab44b90c1f47a4d63d4f74358df9f148431adc9c85001ab94445abf375f
+          sha256 767f85c982c64c6b2a9fe6d99a78d1044e769ef3f4fbe9049bbef1cca4a85be9
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 6e0b6dc4a4593c90013da29cd696ec7ec8a0ae5fefb3542b10f83ae7d0a01800
+          sha256 1f9d3765a85e46127c4336cd8233a1632cbc1c96b902648b701ec1fd36ea67cb
           reexports
     api
       commonlibraryaccess
@@ -949,7 +949,7 @@ modules:
       spellcommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function spellCommonLibrary 464
+            js/src/formal/common-library.js function spellCommonLibrary 467
           rust
             rust/src/formal/common_library.rs function spell_common_library 545
       usecommonlibrary

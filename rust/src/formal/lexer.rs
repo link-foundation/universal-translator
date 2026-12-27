@@ -115,11 +115,11 @@ pub(crate) fn bash_delimiter_end(
             if pending.is_empty() {
                 return Some(end);
             }
-        } else if matches!(context, ')' | '"') {
+        } else if matches!(context, ')' | '}' | '"') {
             let next = characters.peek().map(|(_, next)| *next);
             match (context, character, next) {
-                (_, '$', Some('(')) => {
-                    pending.push((')', true));
+                (_, '$', Some(open @ ('(' | '{'))) => {
+                    pending.push((if open == '(' { ')' } else { '}' }, true));
                     characters.next();
                 }
                 (')', '$', Some('\'')) => {

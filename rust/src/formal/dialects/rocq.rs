@@ -39,6 +39,17 @@ const KEYWORDS: [&str; 11] = [
 const UNIT_ARGUMENT: &str = "Unit";
 const INPUT_PREFIX: &str = "ut_io_value_";
 
+fn file_output(op: &crate::meta::io::Operation) -> bool {
+    (op.stream || op.filesystem) && op.result == "nothing"
+}
+
+fn direct_output(kind: &str) -> bool {
+    kind == "WriteByte"
+        || crate::meta::io::OPERATIONS
+            .get(kind)
+            .is_some_and(file_output)
+}
+
 fn io_spelling(kind: &str) -> Option<String> {
     match kind {
         "ProcessArguments" => return Some("HostIO.process_arguments".into()),
@@ -1062,9 +1073,10 @@ impl ParserDialect for Rocq {
         }
         if p.is("HostIO")
             && p.is_at(".", 1)
-            && (p.is_at("write_file", 2)
-                || p.is_at("write_file_bytes", 2)
-                || p.is_at("write_byte", 2))
+            && (p.is_at("write_byte", 2)
+                || crate::meta::io::OPERATIONS
+                    .values()
+                    .any(|op| file_output(op) && op.name.replace('-', "_") == p.value(2)))
         {
             let mut expression = p.expression()?;
             if expression.str("callee") == Some("HostIO.write_byte") {
@@ -1283,12 +1295,7 @@ fn bind_expression(
                 .fields
                 .insert(field, bind_value(e, value, lines)?);
         }
-        if (host_primitive(&expression)
-            && (!direct_write
-                || !matches!(
-                    expression.kind.as_str(),
-                    "WriteFile" | "WriteFileBytes" | "WriteByte"
-                )))
+        if (host_primitive(&expression) && (!direct_write || !direct_output(&expression.kind)))
             || host_call(&expression, &e.state::<Writing>().io_functions)
         {
             io_action(e, &expression)?
@@ -1927,10 +1934,7 @@ impl EmitterDialect for Rocq {
             "Evaluate" => {
                 // A value nobody reads is bound to _.
                 let expression = field(statement, "expression")?;
-                let line = if matches!(
-                    expression.kind.as_str(),
-                    "WriteFile" | "WriteFileBytes" | "WriteByte"
-                ) {
+                let line = if direct_output(&expression.kind) {
                     format!("{} ;;", io_action(e, expression)?)
                 } else if expression.is("RocqBoundValue")
                     || expression.str("type").is_some_and(|kind| kind != "nothing")

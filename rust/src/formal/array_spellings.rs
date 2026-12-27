@@ -73,6 +73,9 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
     Some(match id {
         "javascript" | "typescript" => format!("new Array({length}).fill({fill})"),
         "python" | "groovy" => format!("[{fill}] * {length}"),
+        "blood" if !length.bytes().all(|c| c.is_ascii_digit()) => {
+            format!("Vec.filled(({length}).to_u64(), {fill})")
+        }
         "blood" => format!("Vec.filled({length}, {fill})"),
         "kova" if real => format!("List<f64>.filled(usize({length}), {fill})"),
         "kova" => format!("List<i64>.filled(usize({length}), {fill})"),

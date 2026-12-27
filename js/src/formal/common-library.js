@@ -432,11 +432,14 @@ const libraryPrint = (value, newline) =>
   node('Print', { value, newline, fromLibrary: true });
 
 function libraryOperation(current, to, useCommon) {
-  // Rattle embeds its own file and collection helpers. Only system handles
-  // use the linked Rust module.
+  // Rattle embeds its own file and collection helpers. Path operations,
+  // append and system handles use the linked Rust module.
   if (to === 'rattle') {
-    return /^(Thread|Tcp)/u.test(current.kind)
-      ? ioOperations.get(current.kind)?.name
+    const operation = ioOperations.get(current.kind);
+    return operation?.filesystem ||
+      current.kind === 'AppendFile' ||
+      /^(Thread|Tcp)/u.test(current.kind)
+      ? operation?.name
       : undefined;
   }
   if (

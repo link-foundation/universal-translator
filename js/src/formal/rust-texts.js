@@ -102,6 +102,7 @@ function isBuiltText(value, variables, returning) {
     case 'ReadCharacter':
     case 'ReadLine':
     case 'ReadFile':
+    case 'RealPath':
     case 'TcpReceive':
     case 'TextItem':
     case 'TextSlice':

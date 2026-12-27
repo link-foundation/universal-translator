@@ -220,9 +220,14 @@ export const reservedWords = Object.fromEntries(
 // Ada and Nim forbid trailing underscores. Agda interprets them as argument slots.
 const reservedSuffixes = { ada: '_Value', agda: 'Value', nim: 'Value' };
 
+// Kova requires this entry-point parameter name even though it is not a keyword.
+const reservedName = (language, lower) =>
+  (language === 'kova' && lower === 'args') ||
+  reservedWords[language]?.has(lower);
+
 // A spelled name that does not collide with a reserved word of the language.
 export function avoidReserved(spelled, language) {
-  return reservedWords[language]?.has(spelled.toLowerCase())
+  return reservedName(language, spelled.toLowerCase())
     ? `${spelled}${reservedSuffixes[language] ?? '_'}`
     : spelled;
 }
@@ -253,7 +258,7 @@ export function restoreReserved(spelled, language) {
   const suffix = reservedSuffixes[language] ?? '_';
   const stem = spelled.endsWith(suffix) ? spelled.slice(0, -suffix.length) : '';
   const lower = stem.toLowerCase();
-  return reservedWords[language]?.has(lower) &&
+  return reservedName(language, lower) &&
     !declarableReserved[language]?.has(lower)
     ? stem
     : spelled;

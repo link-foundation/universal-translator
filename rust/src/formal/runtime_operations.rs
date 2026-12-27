@@ -240,6 +240,12 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
         .chain(IO_HELPERS)
 }
 
+pub(super) fn is_path_operation(kind: &str) -> bool {
+    crate::meta::io::OPERATIONS
+        .get(kind)
+        .is_some_and(|spec| spec.parameters.first().is_some_and(|p| p == "path"))
+}
+
 pub(super) fn binding_operation(binding: &str) -> Option<&'static str> {
     helpers().find_map(|(kind, native)| {
         binding
@@ -967,7 +973,11 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 "RandomBelow" | "ReadByte" | "WriteByte"
             ))
     {
-        args.insert(0, "io".to_owned());
+        if is_path_operation(&expression.kind) {
+            args.push("io".to_owned());
+        } else {
+            args.insert(0, "io".to_owned());
+        }
         return Ok(format!("try {binding}({})", args.join(", ")));
     }
     let call = format!("{binding}({})", args.join(", "));

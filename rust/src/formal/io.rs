@@ -184,8 +184,15 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
     supports_streams(id)
         || matches!(
             id,
-            "elixir"
+            "agda"
+                | "rattle"
+                | "bash"
+                | "blood"
+                | "kova"
+                | "elixir"
+                | "lean"
                 | "crystal"
+                | "rocq"
                 | "matlab"
                 | "gml"
                 | "r"
@@ -536,7 +543,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
         "javascript" | "java" | "objc" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
-        "c" | "cpp" | "perl" | "lua" | "r" | "julia" | "fortran" | "matlab" => {
+        "bash" | "c" | "cpp" | "perl" | "lua" | "r" | "julia" | "fortran" | "matlab" => {
             callee.contains('_') && !callee.contains('.')
         }
         _ => false,
@@ -604,11 +611,13 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 && imports.iter().any(|line| line == MATLAB_LIBRARY);
         }
         "bash" => {
-            return (system_function(callee)
+            return (path_operation(language, callee).is_some()
+                || system_function(callee)
                 || matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
                 || matches!(
                     callee,
-                    "read_character"
+                    "append_file"
+                        | "read_character"
                         | "read_file"
                         | "write_file"
                         | "read_file_lines"

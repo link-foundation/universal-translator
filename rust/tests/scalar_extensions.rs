@@ -612,3 +612,53 @@ fn rocq_text_list_allocation_and_update_require_the_loaded_runtime() {
     let changed = t.to_meta(&code.replace("new", "changed"), "rocq").unwrap();
     assert!(!same_meaning(&model, &changed));
 }
+
+#[test]
+fn round_trips_an_interpolated_elixir_path_inside_a_file_operation() {
+    let translator = Translator::new();
+    let source = r#"import { fileSize } from './common-library.mjs';
+const root = "dir/";
+console.log(fileSize(root + "input.txt"));
+"#;
+    let elixir = translator
+        .translate(source, "javascript", "elixir", Mode::default())
+        .unwrap();
+    assert!(
+        elixir.contains("ut_file_size(\"#{root}input.txt\")"),
+        "{elixir}"
+    );
+    let js = translator
+        .translate(&elixir, "elixir", "javascript", Mode::default())
+        .unwrap();
+    assert!(js.contains("fileSize(`${root}input.txt`)"), "{js}");
+}
+
+#[test]
+fn rattle_borrows_resolved_paths_and_preserves_directory_loop_bounds() {
+    let translator = Translator::new();
+    for (source, spelling) in [
+        (
+            r#"import { realPath, writeFile, appendFile } from './common-library.mjs';
+const path = realPath("book");
+writeFile(path, "first");
+appendFile(path, "second");
+"#,
+            "ut_write_file(&path, \"first\");",
+        ),
+        (
+            r#"import { listDirectory } from './common-library.mjs';
+const names = listDirectory(".");
+for (let i = 0; i < names.length; i++) {
+  console.log(names.length);
+}
+"#,
+            "for i in 0..names.len() as i64",
+        ),
+    ] {
+        let rattle = translator
+            .translate(source, "javascript", "rattle", Mode::default())
+            .unwrap();
+        assert!(rattle.contains(spelling), "{rattle}");
+        verify(source, &["rattle"]);
+    }
+}

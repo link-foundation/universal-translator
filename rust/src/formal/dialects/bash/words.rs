@@ -173,8 +173,7 @@ pub(super) fn quoted(p: &mut Parser, token: &Token) -> Parsed {
                 .char_indices()
                 .map(|(index, character)| (start + index + character.len_utf8(), character));
             let end = if rest.starts_with("${") {
-                rest.find('}')
-                    .map(|length| index + length + 1)
+                bash_delimiter_end(characters, '}')
                     .ok_or_else(|| GrammarError::syntax("Unclosed Bash array length", token.line))?
             } else {
                 bash_delimiter_end(characters, ')').ok_or_else(|| {

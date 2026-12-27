@@ -260,8 +260,15 @@ export function supportsFilesystem(target) {
   return (
     supportsStreams(id) ||
     [
+      'agda',
+      'bash',
+      'rattle',
+      'blood',
+      'kova',
+      'lean',
       'elixir',
       'crystal',
+      'rocq',
       'matlab',
       'gml',
       'r',
@@ -538,6 +545,8 @@ function importsOperation(program, language, callee) {
     return (
       program.imports.includes(bashLibrary) &&
       (callee === 'read_character' ||
+        callee === 'append_file' ||
+        pathFunctions.includes(callee) ||
         textIoNames.includes(callee) ||
         systemSnake.includes(callee))
     );

@@ -267,6 +267,10 @@ pub fn thread_start(worker: fn() -> i64) -> ThreadHandle {
 pub fn thread_join(handle: ThreadHandle) -> i64 {
     match handle.join() {
         Ok(result) => result,
+        // Rattle cannot unwind. Its join error is uninhabited.
+        #[cfg(not(panic = "unwind"))]
+        Err(_) => unreachable!(),
+        #[cfg(panic = "unwind")]
         Err(error) => std::panic::resume_unwind(error),
     }
 }

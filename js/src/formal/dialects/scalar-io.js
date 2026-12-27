@@ -1,3 +1,4 @@
+import { isPathOperation } from '../runtime-operations.js';
 import { rewrite, walk } from '../../meta/tree.js';
 
 // Include indirect effects, including those reached through mutual recursion.
@@ -17,9 +18,6 @@ const effects = {
   ReadCharacter: ['stdio', 'decode'],
   ReadFile: ['fs', 'decode'],
   ReadFileLines: ['fs', 'decode'],
-  WriteFile: ['fs'],
-  ReadFileBytes: ['fs'],
-  WriteFileBytes: ['fs'],
   ProcessArguments: ['argv'],
 };
 export function scalarIO(program, id) {
@@ -39,7 +37,9 @@ export function scalarIO(program, id) {
       const before = needs.size;
       walk(f.body, (item) => {
         const used =
-          item.kind === 'Call' ? required.get(item.callee) : host[item.kind];
+          item.kind === 'Call'
+            ? required.get(item.callee)
+            : (host[item.kind] ?? (isPathOperation(item.kind) ? ['fs'] : []));
         for (const k of used ?? []) {
           needs.add(k);
         }
@@ -157,7 +157,13 @@ function stripParameters(tokens, i, end, matches, functions, skip) {
   if (!params.io && !params.argv) {
     return;
   }
-  const suffix = end + (matches(tokens, end + 1, '!') ? 1 : 2);
+  const suffix =
+    end +
+    (matches(tokens, end + 1, 'List', '<')
+      ? 5
+      : matches(tokens, end + 1, '!')
+        ? 1
+        : 2);
   if (params.io && !matches(tokens, suffix, '!', 'std', '::', 'IoError')) {
     return;
   }
@@ -192,7 +198,13 @@ function declarations(tokens, id, matches, closing, skip) {
     const end = closing(tokens, i + 2);
     const name = tokens[i + 1].value;
     if (id === 'blood') {
-      const needs = end + (matches(tokens, end + 1, '->') ? 3 : 1);
+      const needs =
+        end +
+        (matches(tokens, end + 1, '->', 'Vec', '<')
+          ? 6
+          : matches(tokens, end + 1, '->')
+            ? 3
+            : 1);
       if (matches(tokens, needs, 'needs', '{')) {
         functions.set(name, {});
       }

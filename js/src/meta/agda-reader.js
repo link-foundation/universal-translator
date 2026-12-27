@@ -10,6 +10,7 @@ import {
   growth,
   byteStream,
   characterInput,
+  filesystem,
   booleanComparison,
   predicates,
   prefix,
@@ -412,6 +413,7 @@ function readRuntime(rest) {
     booleanComparison,
     byteStream,
     characterInput,
+    filesystem,
     random,
   })) {
     flags[key] = rest.startsWith(body);

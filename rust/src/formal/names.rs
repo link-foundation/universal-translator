@@ -167,6 +167,8 @@ pub(super) fn rename_declared_with_member_spelling(
 /// Words each language reserves. A declared name spelled as one of them gets
 /// a trailing underscore, which `name_words` drops again when reading it back.
 const RESERVED_WORDS: &[(&str, &str)] = &[
+    // Kova's command-line entry point requires this exact parameter name.
+    ("kova", "args"),
     ("javascript", crate::meta::names::JAVASCRIPT_KEYWORDS),
     ("typescript", crate::meta::names::TYPESCRIPT_KEYWORDS),
     (

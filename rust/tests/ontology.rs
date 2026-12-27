@@ -3022,6 +3022,13 @@ appendFile("history.txt", "last");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("file-append"));
     for language in [
+        "lean",
+        "rocq",
+        "agda",
+        "bash",
+        "blood",
+        "kova",
+        "rattle",
         "matlab",
         "fortran",
         "gml",
@@ -3098,6 +3105,13 @@ removeDirectory("docs");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
+        "lean",
+        "rocq",
+        "agda",
+        "bash",
+        "blood",
+        "kova",
+        "rattle",
         "matlab",
         "gml",
         "r",

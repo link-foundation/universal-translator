@@ -65,6 +65,58 @@ Definition tcp_receive {R} (s : Socket) (n : Z) : Action R string :=
 Definition tcp_close {R} (s : Socket) : Action R unit :=
   fun out => match close (descriptor s) with tt => Going tt out end.
 
+Parameter path_file : string -> bool.
+Parameter path_directory : string -> bool.
+Parameter path_symlink : string -> bool.
+Parameter directory_entries : string -> list string.
+Parameter canonical_path : string -> string.
+Parameter path_size : string -> PrimInt63.int.
+Parameter create_directory : string -> unit.
+Parameter delete_file : string -> unit.
+Parameter delete_directory : string -> unit.
+Parameter move_path : string -> string -> unit.
+Parameter append_text : string -> string -> unit.
+Parameter shrink_file : string -> PrimInt63.int -> bool.
+
+Extract Constant path_file => "Rocq_host_io.is_file".
+Extract Constant path_directory => "Rocq_host_io.is_directory".
+Extract Constant path_symlink => "Rocq_host_io.is_symlink".
+Extract Constant directory_entries => "Rocq_host_io.list_directory".
+Extract Constant canonical_path => "Rocq_host_io.real_path".
+Extract Constant path_size => "Rocq_host_io.file_size".
+Extract Constant create_directory => "Rocq_host_io.make_directory".
+Extract Constant delete_file => "Unix.unlink".
+Extract Constant delete_directory => "Unix.rmdir".
+Extract Constant move_path => "Unix.rename".
+Extract Constant append_text => "Rocq_host_io.append_file".
+Extract Constant shrink_file => "Rocq_host_io.try_truncate_file".
+
+Definition is_file {R} (path : string) : Action R bool :=
+  fun out => Going (path_file path) out.
+Definition is_directory {R} (path : string) : Action R bool :=
+  fun out => Going (path_directory path) out.
+Definition is_symlink {R} (path : string) : Action R bool :=
+  fun out => Going (path_symlink path) out.
+Definition list_directory {R} (path : string) : Action R (list string) :=
+  fun out => Going (directory_entries path) out.
+Definition real_path {R} (path : string) : Action R string :=
+  fun out => Going (canonical_path path) out.
+Definition file_size {R} (path : string) : Action R Z :=
+  fun out => Going (Uint63.to_Z (path_size path)) out.
+Definition make_directory {R} (path : string) : Action R unit :=
+  fun out => match create_directory path with tt => Going tt out end.
+Definition remove_file {R} (path : string) : Action R unit :=
+  fun out => match delete_file path with tt => Going tt out end.
+Definition remove_directory {R} (path : string) : Action R unit :=
+  fun out => match delete_directory path with tt => Going tt out end.
+Definition rename_path {R} (path destination : string) : Action R unit :=
+  fun out => match move_path path destination with tt => Going tt out end.
+Definition append_file {R} (path contents : string) : Action R unit :=
+  fun out => match append_text path contents with tt => Going tt out end.
+Definition try_truncate_file {R} (path : string) (size : Z) : Action R bool :=
+  fun out => Going (if ((0 <=? size) && (size <=? 9007199254740991))%Z
+                    then shrink_file path (Uint63.of_Z size) else false) out.
+
 Parameter input_octet : unit -> option PrimInt63.int.
 Parameter output_octet : PrimInt63.int -> string -> string.
 Parameter terminate : PrimInt63.int -> unit.

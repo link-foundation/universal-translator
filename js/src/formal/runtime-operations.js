@@ -293,6 +293,19 @@ export function isRuntimeHeading(text) {
   );
 }
 
+export function isPathOperation(kind) {
+  return ioOperations.get(kind)?.parameters[0] === 'path';
+}
+
+export function isPathBinding(binding) {
+  return (
+    binding?.startsWith('ut_') &&
+    Object.keys(helpers).some(
+      (kind) => isPathOperation(kind) && bindingIs(kind, binding)
+    )
+  );
+}
+
 export function bindingIs(kind, binding) {
   const base = helpers[kind].native;
   return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
@@ -956,7 +969,10 @@ function writeNativeCall(emitter, expression, binding, arguments_) {
     ioOperations.has(expression.kind) ||
     ['RandomBelow', 'ReadByte', 'WriteByte'].includes(expression.kind);
   if (emitter.id === 'kova' && usesIO) {
-    return `try ${binding}(${['io', ...arguments_].join(', ')})`;
+    const args = isPathOperation(expression.kind)
+      ? [...arguments_, 'io']
+      : ['io', ...arguments_];
+    return `try ${binding}(${args.join(', ')})`;
   }
   const call = `${binding}(${arguments_.join(', ')})`;
   if (emitter.id === 'blood' && usesIO) {

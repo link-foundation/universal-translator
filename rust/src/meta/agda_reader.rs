@@ -3,8 +3,8 @@
 use super::{
     Node,
     agda_equations::{
-        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, GROWTH, IDENT,
-        LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX, RANDOM,
+        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, FILESYSTEM, GROWTH,
+        IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX, RANDOM,
     },
     block, number, text,
 };
@@ -470,6 +470,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = stream.unwrap_or(rest);
     let character = rest.strip_prefix(CHARACTER_INPUT.as_str());
     let rest = character.unwrap_or(rest);
+    let filesystem = rest.strip_prefix(FILESYSTEM.as_str());
+    let rest = filesystem.unwrap_or(rest);
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
     let numeric = rest.strip_prefix(NUMERIC.as_str());
@@ -522,6 +524,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         || flags.boolean_comparison != comparison.is_some()
         || flags.byte_stream != stream.is_some()
         || flags.character_input != character.is_some()
+        || flags.filesystem != filesystem.is_some()
         || flags.random != random.is_some()
     {
         return None;

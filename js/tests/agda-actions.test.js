@@ -8,6 +8,7 @@ import {
   prefix,
   legacyPrefix,
   characterInput,
+  filesystem,
 } from '../src/meta/agda-equations.js';
 import samples from '../../rust/tests/fixtures/agda-actions.json' with { type: 'json' };
 import programs from '../../rust/tests/fixtures/agda-programs.json' with { type: 'json' };
@@ -383,5 +384,22 @@ it('accepts the previous Agda line reader and requires the character helper', ()
   expect(chars).toContain(characterInput);
   expect(() =>
     translator.toMeta(chars.replace(characterInput, ''), 'agda')
+  ).toThrow();
+});
+
+it('requires exactly the Agda runtime bindings used by filesystem calls', () => {
+  const source = `import { isFile } from './common-library.mjs';
+console.log(isFile("x"));
+`;
+  const program = translator.translate(source, 'javascript', 'agda');
+  expect(program).toContain(filesystem);
+  expect(() =>
+    translator.toMeta(program.replace(filesystem, ''), 'agda')
+  ).toThrow();
+  expect(() =>
+    translator.toMeta(
+      program.replace(filesystem, () => filesystem + filesystem),
+      'agda'
+    )
   ).toThrow();
 });

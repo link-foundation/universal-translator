@@ -4,6 +4,7 @@
 //! becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 //! literal text, "$name" or $((arithmetic)).
 
+mod conditions;
 mod words;
 pub(crate) use words::text_arguments;
 use words::{adjacent, numeric_vector, quoted, validate_length_bindings, word};
@@ -748,7 +749,7 @@ impl ParserDialect for Bash {
             return bash_if(p);
         }
         if p.accept("while") {
-            let condition = read_condition(p)?;
+            let condition = conditions::read(p)?;
             return Ok(Node::new("While")
                 .with("condition", condition)
                 .with("body", do_block(p)?));
@@ -951,16 +952,9 @@ fn is_command(expression: &Node) -> bool {
     matches!(
         expression.kind.as_str(),
         "Call"
-            | "WriteByte"
-            | "ReadCharacter"
-            | "ReadLine"
-            | "ReadFileBytes"
-            | "WriteFileBytes"
-            | "ProcessArguments"
-            | "ReadFile"
-            | "ReadFileLines"
             | "TextCharacters"
-            | "WriteFile"
+            | "ProcessArguments"
+            | "WriteByte"
             | "ThreadStart"
             | "ThreadJoin"
             | "TcpListen"
@@ -970,7 +964,9 @@ fn is_command(expression: &Node) -> bool {
             | "TcpSend"
             | "TcpReceive"
             | "TcpClose"
-    )
+    ) || crate::meta::io::OPERATIONS
+        .get(&expression.kind)
+        .is_some_and(|spec| spec.stream || spec.filesystem)
 }
 
 fn runtime_binding(e: &Emitter, kind: &str) -> Result<String> {
@@ -1009,11 +1005,16 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             let call = runtime_call(e, expression)?;
             return lift(e, &call);
         }
-        "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
-        | "Call" | "ReadCharacter" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
-        | "ProcessArguments" | "ReadFile" | "ReadFileLines" | "TextCharacters" | "WriteFile"
-        | "ThreadStart" | "ThreadJoin" | "TcpListen" | "TcpLocalPort" | "TcpConnect"
-        | "TcpAccept" | "TcpSend" | "TcpReceive" | "TcpClose" => {
+        _ if is_command(expression)
+            || matches!(
+                expression.kind.as_str(),
+                "AbsoluteValue"
+                    | "TextLength"
+                    | "TextUtf8Length"
+                    | "TextUtf16Length"
+                    | "TextCompare"
+            ) =>
+        {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
@@ -1054,6 +1055,7 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.pending = Some(placeholder.clone());
             state.pending_array = if expression.is("ReadFileBytes")
                 || expression.is("ReadFileLines")
+                || expression.is("ListDirectory")
                 || expression.is("TextCharacters")
                 || expression.is("ProcessArguments")
                 || expression.str("operation") == Some("map-keys")
@@ -1194,9 +1196,9 @@ impl EmitterDialect for Bash {
                 let call = runtime_call(e, expression)?;
                 self.expression_in(e, &call, parent)
             }
-            "Call" => Ok(format!(
+            "Call" | "IsFile" | "IsDirectory" | "IsSymlink" | "FileSize" => Ok(format!(
                 "$({}; echo ${REPLY})",
-                command_line(e, expression, true)?
+                command_line(e, expression, expression.is("Call"))?
             )),
             "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
             | "TextCompare" => {
@@ -1404,8 +1406,7 @@ impl EmitterDialect for Bash {
     }
 
     fn while_statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
-        let condition = e.expression(field(statement, "condition")?)?;
-        e.line(&format!("while (( {condition} )); do"));
+        conditions::write(e, field(statement, "condition")?)?;
         indented(e, field(statement, "body")?)?;
         e.line("done");
         Ok(())

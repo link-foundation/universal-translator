@@ -1,3 +1,4 @@
+import { isPathBinding } from '../runtime-operations.js';
 import { elixirCallback, elixirInvocation } from './elixir-callbacks.js';
 import { taskTokens } from './kova-workers.js';
 import { handleTokens } from './scalar-handles.js';
@@ -492,6 +493,14 @@ function bloodArray(tokens, i, out, skip) {
     out.push(...tokens.slice(i, i + 4));
     return i + 7;
   }
+  if (at('Vec', '.', 'filled', '(', '(')) {
+    const end = closing(tokens, i + 4);
+    if (matches(tokens, end + 1, '.', 'to_u64', '(', ')', ',')) {
+      for (let j = 1; j <= 4; j++) {
+        skip.add(end + j);
+      }
+    }
+  }
   if (at('[', '(')) {
     const end = closing(tokens, i + 1);
     if (matches(tokens, end + 1, '.', 'to_u64', '(', ')', ']')) {
@@ -505,9 +514,10 @@ function bloodArray(tokens, i, out, skip) {
 function bloodRuntime(tokens, i, skip) {
   const t = tokens[i];
   if (
-    /^ut_(?:process_arguments|read_byte|write_byte|read_character|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
-      t.value
-    ) &&
+    (isPathBinding(t.value) ||
+      /^ut_(?:process_arguments|read_byte|write_byte|read_character|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
+        t.value
+      )) &&
     matches(tokens, i + 1, '(')
   ) {
     const after = closing(tokens, i + 1) + 1;
@@ -596,21 +606,42 @@ function listOperation(tokens, i, out, skip) {
   }
   return undefined;
 }
-function kovaIo(tokens, i, out) {
+function kovaMain(tokens, i, out) {
+  const end = closing(tokens, i + 2);
+  out.push(tokens[i], tokens[i + 1], tokens[i + 2], tokens[end]);
+  const result = end + (matches(tokens, end + 1, 'u8') ? 1 : 0);
+  const fails =
+    matches(tokens, result + 1, '!', 'std', '::', 'IoError') ||
+    matches(tokens, result + 1, 'u8!', 'std', '::', 'IoError');
+  i = result + (fails ? 4 : 0);
+  if (
+    matches(tokens, i + 1, '{') &&
+    tokens[i + 2]?.type === 'newline' &&
+    matches(tokens, i + 3, 'let', 'ut_args', '=', 'args')
+  ) {
+    out.push(tokens[i + 1]);
+    return i + 6;
+  }
+  return i;
+}
+function kovaIo(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
 
   if (at('fn', 'main', '(')) {
+    return kovaMain(tokens, i, out);
+  }
+  if (
+    at('try') &&
+    isPathBinding(tokens[i + 1]?.value) &&
+    matches(tokens, i + 2, '(')
+  ) {
     const end = closing(tokens, i + 2);
-    out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);
-    if (matches(tokens, end + 1, 'u8!', 'std', '::', 'IoError')) {
-      return end + 4;
+    if (matches(tokens, end - 2, ',', 'io')) {
+      skip.add(end - 2);
+      skip.add(end - 1);
+      return i;
     }
-    const result = end + (matches(tokens, end + 1, 'u8') ? 1 : 0);
-    i =
-      result +
-      (matches(tokens, result + 1, '!', 'std', '::', 'IoError') ? 4 : 0);
-    return i;
   }
   if (
     /^ut_process_arguments[0-9]*$/u.test(t.value) &&
@@ -741,7 +772,7 @@ function kova(tokens, i, out, skip) {
   const at = (...v) => matches(tokens, i, ...v);
   const next =
     attachedTokens(tokens, i, out) ??
-    kovaIo(tokens, i, out) ??
+    kovaIo(tokens, i, out, skip) ??
     listOperation(tokens, i, out, skip);
   if (next !== undefined) {
     return next;

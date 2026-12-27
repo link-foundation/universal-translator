@@ -21,7 +21,11 @@ export function rubyDelimiterEnd(source, start, delimiter) {
   return bracedDelimiterEnd(source, start, delimiter, 'hash-braces');
 }
 
-// Bash command substitution inside double quotes has its own quoting context.
+// Parameter expansions can nest, for example a length inside an array index.
+const bashClosers = new Map([
+  ['(', ')'],
+  ['{', '}'],
+]);
 export function bashDelimiterEnd(source, start, delimiter) {
   const pending = [delimiter];
   for (let index = start; index < source.length; index += 1) {
@@ -34,10 +38,10 @@ export function bashDelimiterEnd(source, start, delimiter) {
       if (!pending.length) {
         return index + 1;
       }
-    } else if (')"'.includes(context)) {
+    } else if (')}"'.includes(context)) {
       const next = source[index + 1];
-      if (character === '$' && next === '(') {
-        pending.push(')');
+      if (character === '$' && bashClosers.has(next)) {
+        pending.push(bashClosers.get(next));
         index += 1;
       } else if (context === ')') {
         if (character === '$' && next === "'") {

@@ -4,6 +4,12 @@ use crate::formal::parser::Parsed;
 use crate::meta::{GrammarError, Node, Value, collections::OPERATIONS, name, rewrite};
 use std::collections::{HashMap, HashSet};
 
+fn path_binding(name: &str) -> bool {
+    name.starts_with("ut_")
+        && crate::formal::runtime_operations::binding_operation(name)
+            .is_some_and(crate::formal::runtime_operations::is_path_operation)
+}
+
 pub(super) fn code(t: &Token) -> bool {
     matches!(t.kind, TokenType::Symbol | TokenType::Name)
 }
@@ -612,6 +618,12 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             i += 8;
             continue;
         }
+        if id == "blood" && at(ts, i, &["Vec", ".", "filled", "(", "("]) {
+            let end = close(ts, i + 4, "(", ")")?;
+            if at(ts, end + 1, &[".", "to_u64", "(", ")", ","]) {
+                skip.extend(end + 1..=end + 4);
+            }
+        }
         if id == "blood" && at(ts, i, &["[", "("]) {
             let end = close(ts, i + 1, "(", ")")?;
             if at(ts, end + 1, &[".", "to_u64", "(", ")", "]"]) {
@@ -619,28 +631,29 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             }
         }
         if id == "blood"
-            && matches!(
-                t.value.trim_end_matches(|c: char| c.is_ascii_digit()),
-                "ut_read_file"
-                    | "ut_read_line"
-                    | "ut_read_character"
-                    | "ut_read_file_lines"
-                    | "ut_write_file"
-                    | "ut_read_byte"
-                    | "ut_write_byte"
-                    | "ut_read_file_bytes"
-                    | "ut_write_file_bytes"
-                    | "ut_random_below"
-                    | "ut_thread_start"
-                    | "ut_tcp_listen"
-                    | "ut_tcp_connect"
-                    | "ut_tcp_accept"
-                    | "ut_tcp_send"
-                    | "ut_tcp_receive"
-                    | "ut_tcp_local_port"
-                    | "ut_tcp_close"
-                    | "ut_process_arguments"
-            )
+            && (path_binding(&t.value)
+                || matches!(
+                    t.value.trim_end_matches(|c: char| c.is_ascii_digit()),
+                    "ut_read_file"
+                        | "ut_read_line"
+                        | "ut_read_character"
+                        | "ut_read_file_lines"
+                        | "ut_write_file"
+                        | "ut_read_byte"
+                        | "ut_write_byte"
+                        | "ut_read_file_bytes"
+                        | "ut_write_file_bytes"
+                        | "ut_random_below"
+                        | "ut_thread_start"
+                        | "ut_tcp_listen"
+                        | "ut_tcp_connect"
+                        | "ut_tcp_accept"
+                        | "ut_tcp_send"
+                        | "ut_tcp_receive"
+                        | "ut_tcp_local_port"
+                        | "ut_tcp_close"
+                        | "ut_process_arguments"
+                ))
             && at(ts, i + 1, &["("])
         {
             let after = close(ts, i + 1, "(", ")")? + 1;
@@ -704,6 +717,18 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                     .trim_end_matches(|c: char| c.is_ascii_digit())
                     .to_owned()
             };
+            if at(ts, i, &["try"])
+                && ts.get(i + 1).is_some_and(|t| path_binding(&t.value))
+                && at(ts, i + 2, &["("])
+            {
+                let end = close(ts, i + 2, "(", ")")?;
+                if at(ts, end - 2, &[",", "io"]) {
+                    skip.insert(end - 2);
+                    skip.insert(end - 1);
+                    i += 1;
+                    continue;
+                }
+            }
             if base(t) == "ut_process_arguments" && at(ts, i + 1, &["(", "ut_args", ","]) {
                 out.extend_from_slice(&ts[i..i + 2]);
                 i += 4;
@@ -797,6 +822,13 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                     || at(ts, i, &["u8!", "std", "::", "IoError"])
                 {
                     i += 4;
+                }
+                if at(ts, i, &["{"])
+                    && ts.get(i + 1).is_some_and(|t| t.kind == TokenType::Newline)
+                    && at(ts, i + 2, &["let", "ut_args", "=", "args"])
+                {
+                    out.push(ts[i].clone());
+                    i += 6;
                 }
                 continue;
             }

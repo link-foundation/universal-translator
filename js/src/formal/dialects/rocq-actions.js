@@ -99,6 +99,19 @@ ioBindings.set('ReadByte', 'HostIO.read_byte');
 ioBindings.set('WriteByte', 'HostIO.write_byte');
 ioBindings.set('RandomBelow', 'HostIO.random_below');
 
+export const directOutput = (kind) => {
+  const spec = ioOperations.get(kind);
+  return (
+    kind === 'WriteByte' ||
+    ((spec?.stream || spec?.filesystem) && spec.result === 'nothing')
+  );
+};
+export const outputActions = new Set(
+  [...ioBindings]
+    .filter(([kind]) => directOutput(kind))
+    .map(([, name]) => name.slice('HostIO.'.length))
+);
+
 const inputPrefix = 'ut_io_value_';
 const inputActions = new Set([
   ...[...ioBindings.values()].map((binding) => binding.slice('HostIO.'.length)),
@@ -431,10 +444,7 @@ export const ioEmitter = (Base) =>
         );
         if (
           (hostPrimitive(expression.kind) &&
-            (!directWrite ||
-              !['WriteFile', 'WriteFileBytes', 'WriteByte'].includes(
-                expression.kind
-              ))) ||
+            (!directWrite || !directOutput(expression.kind))) ||
           (expression.kind === 'Call' &&
             this.ioFunctions.has(expression.callee))
         ) {

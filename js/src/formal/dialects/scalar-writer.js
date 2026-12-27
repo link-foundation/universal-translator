@@ -4,6 +4,7 @@ import { scalarIO, signature, capabilityCall } from './scalar-io.js';
 import { scalarBorrows } from './scalar-borrows.js';
 import { walk } from '../../meta/tree.js';
 import {
+  isPathOperation,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
@@ -15,7 +16,8 @@ export function scalarRange(id, name, from, to) {
     case 'crystal':
       return `(${from}...${to}).each do |${name}|`;
     case 'blood':
-      return `for ${name} in ${from}..${to}`;
+      // Untyped literal ranges otherwise infer a u64 index.
+      return `for ${name} in ${from}${/^\d+$/u.test(from) ? 'i64' : ''}..${to}`;
     case 'kova':
       return `for ${name} in ${from}..<${to}`;
     case 'elixir':
@@ -127,6 +129,17 @@ function agdaImports(e, program) {
   }
 }
 
+function kovaMain(emitter, program) {
+  const args = emitter.runtimeOperations.has('ProcessArguments')
+    ? 'args: []String, '
+    : '';
+  const result = program.main.returnType === 'integer' ? 'u8' : '';
+  emitter.line(`fn main(${args}io: std::Io) ${result}!std::IoError {`);
+  emitter.depth += 1;
+  if (args) {
+    emitter.line('let ut_args = args');
+  }
+}
 function writeMain(emitter, program, wrapped) {
   if (emitter.lines.length) {
     emitter.blank();
@@ -160,12 +173,7 @@ function writeMain(emitter, program, wrapped) {
     emitter.depth += 1;
   }
   if (emitter.id === 'kova') {
-    const args = emitter.runtimeOperations.has('ProcessArguments')
-      ? 'ut_args: []String, '
-      : '';
-    const result = program.main.returnType === 'integer' ? 'u8' : '';
-    emitter.line(`fn main(${args}io: std::Io) ${result}!std::IoError {`);
-    emitter.depth += 1;
+    kovaMain(emitter, program);
   }
   if (wrapped) {
     emitter.line('def main() do');
@@ -191,6 +199,12 @@ function writeMain(emitter, program, wrapped) {
 }
 const withOutputAndControlFlow = (Base) =>
   class ScalarOutputAndControl extends Base {
+    interpolation(parts) {
+      if (['blood', 'kova', 'elixir'].includes(this.id)) {
+        return this.outputString({ kind: 'Interpolation', parts }, false);
+      }
+      return super.interpolation(parts);
+    }
     outputString(value, newline) {
       const sigil = this.id === 'elixir' ? '#' : '$';
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
@@ -331,8 +345,8 @@ function scalarBinding(writer, statement) {
     prefix &&
     ((['kova', 'blood'].includes(writer.id) && value.kind === 'Number') ||
       (writer.id === 'blood' &&
-        value.kind === 'ArrayLiteral' &&
-        !value.elements.length))
+        (value.kind === 'NewArray' ||
+          (value.kind === 'ArrayLiteral' && !value.elements.length))))
       ? `: ${scalarType(writer, type)}`
       : '';
   return `${prefix}${name}${annotation} = ${writer.valueOfNode(value)}`;
@@ -389,19 +403,15 @@ function kovaImports(emitter, program, main, helpers) {
     emitter.line('import std::stdout');
   }
   if (
-    [
-      'ReadByte',
-      'WriteByte',
-      'ReadCharacter',
-      'ReadLine',
-      'ReadFile',
-      'ReadFileLines',
-      'WriteFile',
-      'ReadFileBytes',
-      'WriteFileBytes',
-    ].some((k) => emitter.runtimeOperations.has(k))
+    ['ReadByte', 'WriteByte', 'ReadCharacter', 'ReadLine'].some((k) =>
+      emitter.runtimeOperations.has(k)
+    ) ||
+    [...emitter.runtimeOperations.keys()].some(isPathOperation)
   ) {
     emitter.line('import std::fs');
+  }
+  if (emitter.runtimeOperations.has('MakeDirectory')) {
+    emitter.line('import std::path');
   }
 }
 

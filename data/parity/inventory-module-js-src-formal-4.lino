@@ -90,17 +90,17 @@ modules:
     files
       javascript
         js/src/formal/io.js
-          sha256 f85f887660d17fd9d3e60a116ef80ed957d1b2216a9e81a23ce72c0097c56cd9
+          sha256 3d24315554dc24a1b752a75ce889662c8e455f30443d09b62c67158290da336c
           reexports
       rust
         rust/src/formal/io.rs
-          sha256 d97577f66d94c3347f2407a14a02bdb7f0aada2103ea70b2e2a135a669c38262
+          sha256 f4a453adda26f939d5c0fad09f816fab6d71199b335b7d06454fec3048f7e021
           reexports
     api
       bashlibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator bashLibrary 374
+            js/src/formal/io.js VariableDeclarator bashLibrary 381
       csharpfilebytesprefix
         implementations
           javascript
@@ -126,15 +126,15 @@ modules:
       isiofunction
         implementations
           javascript
-            js/src/formal/io.js function isIoFunction 751
+            js/src/formal/io.js function isIoFunction 760
           rust
-            rust/src/formal/io.rs function is_io_function 551
+            rust/src/formal/io.rs function is_io_function 558
       libraryarguments
         implementations
           javascript
-            js/src/formal/io.js function libraryArguments 340
+            js/src/formal/io.js function libraryArguments 347
           rust
-            rust/src/formal/io.rs function library_arguments 294
+            rust/src/formal/io.rs function library_arguments 301
       linkedioname
         implementations
           javascript
@@ -148,13 +148,13 @@ modules:
       lowersocketparameters
         implementations
           javascript
-            js/src/formal/io.js function lowerSocketParameters 1037
+            js/src/formal/io.js function lowerSocketParameters 1046
           rust
-            rust/src/formal/io.rs function lower_socket_parameters 1146
+            rust/src/formal/io.rs function lower_socket_parameters 1155
       matlablibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator matlabLibrary 375
+            js/src/formal/io.js VariableDeclarator matlabLibrary 382
       pathfunctions
         implementations
           javascript
@@ -162,7 +162,7 @@ modules:
       pathoperation
         implementations
           rust
-            rust/src/formal/io.rs function path_operation 515
+            rust/src/formal/io.rs function path_operation 522
       pathoperations
         implementations
           javascript
@@ -170,17 +170,17 @@ modules:
       raiseargumentcalls
         implementations
           javascript
-            js/src/formal/io.js function raiseArgumentCalls 672
+            js/src/formal/io.js function raiseArgumentCalls 681
           rust
-            rust/src/formal/io.rs function raise_argument_calls 376
+            rust/src/formal/io.rs function raise_argument_calls 383
       recognize
         implementations
           rust
-            rust/src/formal/io.rs function recognize 821
+            rust/src/formal/io.rs function recognize 830
       recognizeio
         implementations
           javascript
-            js/src/formal/io.js function recognizeIo 833
+            js/src/formal/io.js function recognizeIo 842
       supports
         implementations
           rust
@@ -188,7 +188,7 @@ modules:
       supportsarguments
         implementations
           rust
-            rust/src/formal/io.rs function supports_arguments 263
+            rust/src/formal/io.rs function supports_arguments 270
       supportscharacterinput
         implementations
           javascript
@@ -204,9 +204,9 @@ modules:
       supportsfilebytes
         implementations
           javascript
-            js/src/formal/io.js function supportsFileBytes 292
+            js/src/formal/io.js function supportsFileBytes 299
           rust
-            rust/src/formal/io.rs function supports_file_bytes 215
+            rust/src/formal/io.rs function supports_file_bytes 222
       supportsfilesystem
         implementations
           javascript
@@ -220,7 +220,7 @@ modules:
       supportsprocessarguments
         implementations
           javascript
-            js/src/formal/io.js function supportsProcessArguments 329
+            js/src/formal/io.js function supportsProcessArguments 336
       supportsstandardinput
         implementations
           javascript
@@ -230,9 +230,9 @@ modules:
       supportssystemlibrary
         implementations
           javascript
-            js/src/formal/io.js function supportsSystemLibrary 336
+            js/src/formal/io.js function supportsSystemLibrary 343
           rust
-            rust/src/formal/io.rs function supports_system_library 290
+            rust/src/formal/io.rs function supports_system_library 297
       supportstextfiles
         implementations
           javascript
@@ -242,11 +242,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/io.rs function write 966
+            rust/src/formal/io.rs function write 975
       writeio
         implementations
           javascript
-            js/src/formal/io.js function writeIo 924
+            js/src/formal/io.js function writeIo 933
   'module:js/src/formal/java-nio.js'
     kind module
     files
@@ -390,36 +390,36 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 e75a6352711a1d08b914d3adca543ec8f6e8353e6548ea467fa7364491c20790
+          sha256 9170b8573212fb82596f6de5d4cb57c122cac1686fb12f9269e334103f765104
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 bb54d70a9056a592d56546fde7743acf77d3f9fbbe6589c738f1c3e36d8a35c1
+          sha256 87d3efb8587e5057bdd89090ad81b5f660336fc3a80da614adfa1c83caaa8015
           reexports
     api
       bashdelimiterend
         implementations
           javascript
-            js/src/formal/lexer.js function bashDelimiterEnd 25
+            js/src/formal/lexer.js function bashDelimiterEnd 29
           rust
             rust/src/formal/lexer.rs function bash_delimiter_end 103
       blockcommenttext
         implementations
           javascript
-            js/src/formal/lexer.js function blockCommentText 268
+            js/src/formal/lexer.js function blockCommentText 272
           rust
             rust/src/formal/lexer.rs function block_comment_text 401
       commenttext
         implementations
           javascript
-            js/src/formal/lexer.js function commentText 262
+            js/src/formal/lexer.js function commentText 266
           rust
             rust/src/formal/lexer.rs function comment_text 395
       decodeescapes
         implementations
           javascript
-            js/src/formal/lexer.js function decodeEscapes 232
+            js/src/formal/lexer.js function decodeEscapes 236
           rust
             rust/src/formal/lexer.rs function decode_escapes 284
       decodeescapesfor
@@ -441,7 +441,7 @@ modules:
       tokenize
         implementations
           javascript
-            js/src/formal/lexer.js function tokenize 278
+            js/src/formal/lexer.js function tokenize 282
           rust
             rust/src/formal/lexer.rs function tokenize 443
       withsymbols

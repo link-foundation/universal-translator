@@ -39,6 +39,63 @@ def readFileLines (path : String) : IO (Array String) := IO.FS.lines path
 
 def writeFile (path contents : String) : IO Unit := IO.FS.writeFile path contents
 
+def appendFile (path contents : String) : IO Unit :=
+  IO.FS.withFile path .append fun h => do
+    h.write contents.toUTF8
+    h.flush
+
+def isFile (path : String) : IO Bool := do
+  try
+    return (← System.FilePath.metadata path).type == .file
+  catch _ => return false
+
+def isDirectory (path : String) : IO Bool := do
+  return ← System.FilePath.isDir path
+
+def isSymlink (path : String) : IO Bool := do
+  try
+    return (← System.FilePath.symlinkMetadata path).type == .symlink
+  catch _ => return false
+
+def listDirectory (path : String) : IO (Array String) := do
+  let entries ← System.FilePath.readDir path
+  return (entries.map IO.FS.DirEntry.fileName).qsort (fun a b => a < b)
+
+def realPath (path : String) : IO String := do
+  let _ ← System.FilePath.metadata path
+  return toString (← IO.FS.realPath path)
+
+def fileSize (path : String) : IO Int := do
+  return Int.ofNat (← System.FilePath.metadata path).byteSize.toNat
+
+def makeDirectory (path : String) : IO Unit := do
+  try
+    IO.FS.createDir path
+  catch e =>
+    unless ← isDirectory path do throw e
+
+def removeFile (path : String) : IO Unit := IO.FS.removeFile path
+
+def removeDirectory (path : String) : IO Unit := IO.FS.removeDir path
+
+def renamePath (path destination : String) : IO Unit := IO.FS.rename path destination
+
+def tryTruncateFile (path : String) (size : Int) : IO Bool := do
+  if size < 0 then return false
+  try
+    let info ← System.FilePath.metadata path
+    if info.type != .file || size.toNat >= info.byteSize.toNat then return false
+    IO.FS.withFile path .readWrite fun h => do
+      -- Handle.truncate uses the current cursor. Advance in bounded byte chunks.
+      let mut remaining := size.toNat
+      while remaining > 0 do
+        let bytes ← h.read (min remaining 65536).toUSize
+        if bytes.isEmpty then return false
+        remaining := remaining - bytes.size
+      h.truncate
+      return true
+  catch _ => return false
+
 def readFileBytes (path : String) : IO (Array Int) := do
   let bytes ← IO.FS.readBinFile path
   return bytes.data.map (fun b => Int.ofNat b.toNat)

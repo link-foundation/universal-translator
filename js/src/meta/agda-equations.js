@@ -12,6 +12,7 @@ const prefix = legacyPrefix.replace(data.legacyLineInput.join('\n'), () =>
 const random = `${data.random.join('\n')}\n`;
 export const booleanComparison = `${data.booleanComparison.join('\n')}\n`;
 export const byteStream = `${data.byteStream.join('\n')}\n`;
+export const filesystem = `${data.filesystem.join('\n')}\n`;
 export const characterInput = `${data.characterInput.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
@@ -306,6 +307,7 @@ export function runtimeFeatures(program) {
     append: false,
     byteStream: false,
     characterInput: false,
+    filesystem: false,
     booleanComparison: false,
     predicates: false,
     random: false,
@@ -317,6 +319,7 @@ export function runtimeFeatures(program) {
     flags.booleanComparison ||= booleanInequality(x);
     flags.byteStream ||= x.kind === 'ReadByte' || x.kind === 'WriteByte';
     flags.characterInput ||= x.kind === 'ReadCharacter';
+    flags.filesystem ||= calls[x.kind]?.[2] === 'filesystem';
     flags.random ||= x.kind === 'RandomBelow';
   });
   return flags;
@@ -330,6 +333,7 @@ function runtime(flags) {
     (flags.booleanComparison ? booleanComparison : '') +
     (flags.byteStream ? byteStream : '') +
     (flags.characterInput ? characterInput : '') +
+    (flags.filesystem ? filesystem : '') +
     (flags.random ? random : '')
   );
 }

@@ -574,7 +574,12 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     };
     let operation = |node: &Node| -> Option<String> {
         if settings.to == "rattle"
-            && !(node.kind.starts_with("Thread") || node.kind.starts_with("Tcp"))
+            && !(node.kind.starts_with("Thread")
+                || node.kind.starts_with("Tcp")
+                || node.is("AppendFile")
+                || crate::meta::io::OPERATIONS
+                    .get(&node.kind)
+                    .is_some_and(|io| io.filesystem))
         {
             return None;
         }

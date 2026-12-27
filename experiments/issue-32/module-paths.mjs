@@ -56,6 +56,10 @@ const portPaths = new Map([
     'formal/cpp-library.js',
     ['formal/cpp_library.rs', 'formal/parser/cpp_template.rs'],
   ],
+  [
+    'formal/dialects/bash-conditions.js',
+    ['formal/dialects/bash/conditions.rs'],
+  ],
   ['formal/dialects/bash-output.js', ['formal/dialects/bash.rs']],
   [
     'formal/dialects/bash.js',

@@ -1354,6 +1354,9 @@ impl Emitter {
                     format!("for {identifier} in range({from}, {limit})")
                 }
             }
+            "blood" if from.bytes().all(|c| c.is_ascii_digit()) => {
+                format!("for {identifier} in {from}i64..{to}")
+            }
             "blood" => format!("for {identifier} in {from}..{to}"),
             "kova" => format!("for {identifier} in {from}..<{to}"),
             "ruby" if self.syntax.id == "crystal" => {

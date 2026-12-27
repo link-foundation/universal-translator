@@ -67,7 +67,8 @@ const spellings = {
   },
   blood: {
     literal: (elements) => `[${elements}]`,
-    create: (length, fill) => `Vec.filled(${length}, ${fill})`,
+    create: (length, fill) =>
+      `Vec.filled(${/^\d+$/u.test(length) ? length : `(${length}).to_u64()`}, ${fill})`,
     length: (array) => `${array}.len().to_i64()`,
     index: (index) => `(${index}).to_u64()`,
   },

@@ -62,3 +62,25 @@ if ("42" === `${n}`) {
         "{bash}"
     );
 }
+
+#[test]
+fn bash_keeps_text_calls_inside_short_circuited_loop_tests() {
+    let translator = Translator::new();
+    let source = r#"function keep(value) { return value; }
+let i = 0;
+while (i < 2 && keep("two words\n") !== keep("two words")) {
+  i = i + 1;
+}
+console.log(i);
+"#;
+    let original = translator.to_meta(source, "javascript").unwrap();
+    let bash = translator
+        .translate(source, "javascript", "bash", Mode::default())
+        .unwrap();
+    assert!(bash.contains("} && {"), "{bash}");
+    let read = translator.to_meta(&bash, "bash").unwrap();
+    assert!(
+        universal_translator::meta::same_meaning(&original, &read),
+        "{bash}"
+    );
+}

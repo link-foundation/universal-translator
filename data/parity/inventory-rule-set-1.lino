@@ -112,13 +112,13 @@ modules:
     files
       shared
         data/grammars/catalog-mappings.lino
-          sha256 ddb70ed51efb5e253a2174d2a4a213f9df9332bf7f6ed30fc95712b162b27bd2
+          sha256 b8f58d7095a180976898df09a4b10eb7e67da7b10bb82274c83178fc29fbc748
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 a36c807f9504c748e2b1545a89e30c1a65c038c0a7a4c3acc17079c062d73c14
+          sha256 2c8d4d8198085d760b5038309e8f21842eda07e05289d36fc530452e4317a259
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files
@@ -827,6 +827,12 @@ modules:
       shared
         data/grammars/scalar/bindings.lino
           sha256 0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad
+  'rule-set:data/grammars/scalar/blood-bindings.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/blood-bindings.lino
+          sha256 e965953e1e9cbbece2e48cbfb41e9a5a93491a84fb42700297dae582cb74457f
   'rule-set:data/grammars/scalar/keyword-sources.json'
     kind rule-set
     files
@@ -1456,7 +1462,7 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 3d81620429cf53d19a0e00b0b1af62931d74d615d3d4d84d4d30970313003c34
+          sha256 c18de805dd088c16ae414b764c08df2d8f015c32a9f84c93e0af0eacedc26d0a
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
@@ -1487,9 +1493,3 @@ modules:
       shared
         data/runtime/ada-zig-selections.json
           sha256 146564d47fdaa5b3ecbf14320f49cb9afe6bb9e59cbf18a94d4b6bc0668c8c7d
-  'rule-set:data/runtime/agda-equations.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/agda-equations.json
-          sha256 f8cadb52209cb63022b9b7498e3561905d7feffea128073e8441ff3ff0d854ad

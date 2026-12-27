@@ -1,3 +1,4 @@
+import { readGroup, needsGroup, groupBody } from './bash-conditions.js';
 import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
 // Bash: functions read their arguments into local variables and leave
 // their value in REPLY; integers are computed inside (( )) and $(( )).
@@ -8,6 +9,7 @@ import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
 import { block, node, number, text, rewrite, walk } from '../../meta/tree.js';
 import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
+import { ioOperations } from '../../meta/io.js';
 import { bashLibrary } from '../io.js';
 import {
   adjacent,
@@ -92,16 +94,14 @@ const commands = new Set([
   'TcpReceive',
   'TcpClose',
   'Call',
-  'ReadCharacter',
-  'ReadLine',
-  'ReadFile',
-  'ReadFileLines',
   'TextCharacters',
-  'WriteFile',
   'ProcessArguments',
-  'ReadFileBytes',
-  'WriteFileBytes',
 ]);
+for (const [kind, spec] of ioOperations) {
+  if (spec.stream || spec.filesystem) {
+    commands.add(kind);
+  }
+}
 
 const lazyDrawError =
   'Bash arithmetic expands a bounded draw before evaluating a short-circuit operand';
@@ -433,13 +433,13 @@ const words = (Base) =>
             : rest.slice(0, 2);
           index += 2;
         } else if (rest.startsWith('${')) {
-          const end = rest.indexOf('}');
-          if (end < 0) {
+          const end = bashDelimiterEnd(value, index + 2, '}');
+          if (end === undefined) {
             throw new SyntaxError('Unclosed Bash array length', token.line);
           }
           flush();
-          parts.push(this.inner(rest.slice(0, end + 1)).substitution());
-          index += end + 1;
+          parts.push(this.inner(value.slice(index, end)).substitution());
+          index = end;
         } else if (rest.startsWith('$(')) {
           const end = bashDelimiterEnd(value, index + 2, ')');
           if (end === undefined) {
@@ -528,6 +528,10 @@ function readCondition(parser) {
   return node('Binary', { operator, left, right });
 }
 
+function readWhileCondition(p) {
+  return p.is('{') ? readGroup(p, joinReplies) : readCondition(p);
+}
+
 function readCommandStatement(parser) {
   // f arguments; return
   const call = parser.command();
@@ -599,7 +603,7 @@ const statements = (Base) =>
         return this.bashIf();
       }
       if (this.accept('while')) {
-        const condition = readCondition(this);
+        const condition = readWhileCondition(this);
         return node('While', { condition, body: this.doBlock() });
       }
       if (this.accept('for')) {
@@ -907,6 +911,13 @@ const wordEmitter = (Base) =>
           return `$(${this.command({ callee, arguments: expression.arguments })})`;
         }
       }
+      if (
+        ['IsFile', 'IsDirectory', 'IsSymlink', 'FileSize'].includes(
+          expression.kind
+        )
+      ) {
+        return `$(${this.command(expression)}; echo $${reply})`;
+      }
       switch (expression.kind) {
         case 'Boolean':
           return `(!!${this.syntax.words[String(expression.value)]})`;
@@ -1097,6 +1108,7 @@ const commandEmitter = (Base) =>
           'ReadFileBytes',
           'ProcessArguments',
           'ReadFileLines',
+          'ListDirectory',
           'TextCharacters',
         ].includes(expression.kind) || expression.operation === 'map-keys';
       this.pending = node('Name', {
@@ -1265,7 +1277,13 @@ const statementEmitter = (Base) =>
     }
 
     whileStatement({ condition, body }) {
-      this.line(`while (( ${this.expression(condition)} )); do`);
+      if (needsGroup(condition)) {
+        this.line('while {');
+        groupBody(this, condition);
+        this.line('}; do');
+      } else {
+        this.line(`while (( ${this.expression(condition)} )); do`);
+      }
       this.indented(body);
       this.line('done');
     }

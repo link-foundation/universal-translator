@@ -196,6 +196,71 @@ write_file() {
     write_text "$2" > "$1" || exit 1
 }
 
+append_file() {
+    write_text "$2" >> "$1" || exit 1
+}
+
+is_file() { if [[ -f $1 ]]; then REPLY=1; else REPLY=0; fi; }
+is_directory() { if [[ -d $1 ]]; then REPLY=1; else REPLY=0; fi; }
+is_symlink() { if [[ -L $1 ]]; then REPLY=1; else REPLY=0; fi; }
+
+# Expand names in byte order, including hidden files. Keep each name as
+# one array element even when it contains a newline or shell metacharacters.
+list_directory() {
+    local LC_ALL=C name
+    [[ -d $1 && -r $1 ]] || exit 1
+    REPLY_BYTES=()
+    while IFS= read -r -d '' name; do
+        REPLY_BYTES+=("${name##*/}")
+    done < <(
+        unset GLOBIGNORE
+        shopt -u failglob
+        shopt -s nullglob dotglob
+        for entry in "$1"/*; do printf '%s\0' "$entry"; done
+    )
+}
+
+real_path() {
+    IFS= read -r -d '' REPLY < <(realpath -ez -- "$1") || exit 1
+}
+
+file_size() {
+    REPLY=$(stat -Lc %s -- "$1") || exit 1
+}
+
+make_directory() {
+    [[ -d $1 ]] || mkdir -- "$1" || exit 1
+}
+
+remove_directory() { rmdir -- "$1" || exit 1; }
+remove_file() { unlink -- "$1" || exit 1; }
+
+# Use rename directly: mv can treat the destination as a parent directory.
+rename_path() {
+    python3 -I -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$1" "$2" || exit 1
+}
+
+# Check the size and shrink the same open file. The truncate utility can
+# create or extend a file if its path changes between the two operations.
+try_truncate_file() {
+    REPLY=0
+    [[ -f $1 && $2 =~ ^[0-9]+$ ]] || return 0
+    if python3 -I -c '
+import os, stat, sys
+try:
+    size = int(sys.argv[2])
+    with open(sys.argv[1], "r+b") as output:
+        info = os.fstat(output.fileno())
+        if not stat.S_ISREG(info.st_mode) or size >= info.st_size:
+            sys.exit(1)
+        output.truncate(size)
+except OSError:
+    sys.exit(1)
+' "$1" "$2"; then
+        REPLY=1
+    fi
+}
+
 read_file_lines() {
     local line
     read_file "$1"

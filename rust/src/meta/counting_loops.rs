@@ -208,7 +208,7 @@ fn capture_bound(
 }
 
 pub(crate) fn capture_range_bounds(program: Node, language: &str) -> Node {
-    let length_methods = if language == "rust" {
+    let length_methods = if matches!(language, "rust" | "rattle") {
         crate::meta::ontology::library_spellings("library-array-length", "method", Some(language))
     } else {
         Vec::new()

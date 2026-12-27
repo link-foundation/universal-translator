@@ -1,4 +1,10 @@
 modules:
+  'rule-set:data/runtime/agda-equations.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/agda-equations.json
+          sha256 9da1a6094d03296f40485e2b311a1861375befd32f70acc6258595cc1052657b
   'rule-set:data/runtime/assembly-selections.json'
     kind rule-set
     files
@@ -118,7 +124,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 faafbd318bda7a7a44e99a922d46679a41c12a65baa0ba42dbfd77d0f7b54b9f
+          sha256 cf0f0aaa20fe70a5a26c9b9c8646ad7859d6af71e3836b41469eabfb2151972a
   'rule-set:data/runtime/scalar-imports.json'
     kind rule-set
     files

@@ -394,6 +394,9 @@ fn comprehension(e: &mut Emitter, s: &Node, items: &str) -> Result<()> {
 
 impl EmitterDialect for Scalar {
     fn expression_in(&self, e: &mut Emitter, item: &Node, parent: f64) -> Result<String> {
+        if matches!(e.id(), "kova" | "blood" | "elixir") && item.is("Interpolation") {
+            return output_string(e, item, false);
+        }
         io::call(e, item, parent)
     }
     fn binary(&self, e: &mut Emitter, expr: &Node, parent: f64) -> Result<String> {
@@ -579,8 +582,8 @@ impl EmitterDialect for Scalar {
                 let annotation = if s.is("Declaration")
                     && ((matches!(e.id(), "kova" | "blood") && item.is("Number"))
                         || (e.id() == "blood"
-                            && item.is("ArrayLiteral")
-                            && item.nodes("elements").is_empty()))
+                            && (item.is("NewArray")
+                                || (item.is("ArrayLiteral") && item.nodes("elements").is_empty()))))
                 {
                     format!(": {}", scalar_type(e, s.str("type").unwrap_or_default())?)
                 } else {
@@ -755,20 +758,16 @@ impl EmitterDialect for Scalar {
                     e.line("import std::stdout");
                 }
                 if e.runtime_operations.iter().any(|(k, _)| {
-                    matches!(
-                        *k,
-                        "ReadLine"
-                            | "ReadCharacter"
-                            | "ReadFile"
-                            | "ReadFileLines"
-                            | "WriteFile"
-                            | "ReadByte"
-                            | "WriteByte"
-                            | "ReadFileBytes"
-                            | "WriteFileBytes"
-                    )
+                    matches!(*k, "ReadLine" | "ReadCharacter" | "ReadByte" | "WriteByte")
+                        || crate::formal::runtime_operations::is_path_operation(k)
                 }) {
                     e.line("import std::fs");
+                }
+                if e.runtime_operations
+                    .iter()
+                    .any(|(k, _)| *k == "MakeDirectory")
+                {
+                    e.line("import std::path");
                 }
             }
             "elixir" if wrapped => {
@@ -837,7 +836,7 @@ impl EmitterDialect for Scalar {
                         .iter()
                         .any(|(k, _)| *k == "ProcessArguments")
                     {
-                        "ut_args: []String, "
+                        "args: []String, "
                     } else {
                         ""
                     };
@@ -850,6 +849,9 @@ impl EmitterDialect for Scalar {
                         "fn main({args}io: std::Io) {result}!std::IoError {{"
                     ));
                     e.depth += 1;
+                    if !args.is_empty() {
+                        e.line("let ut_args = args");
+                    }
                 }
                 "elixir" if wrapped => {
                     e.line("def main() do");

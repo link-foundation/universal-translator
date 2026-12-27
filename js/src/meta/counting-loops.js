@@ -150,10 +150,9 @@ function changingRange(item, lengthMethods) {
 }
 
 export function captureRangeBounds(program, from = '') {
-  const lengthMethods =
-    from === 'rust'
-      ? librarySpellings('library-array-length', 'method', 'rust')
-      : [];
+  const lengthMethods = ['rust', 'rattle'].includes(from)
+    ? librarySpellings('library-array-length', 'method', from)
+    : [];
   let needed = false;
   walk(program, (item) => {
     needed ||= changingRange(item, lengthMethods);

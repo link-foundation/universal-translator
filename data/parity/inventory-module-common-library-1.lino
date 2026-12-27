@@ -72,7 +72,7 @@ modules:
             '* from ../../common-library/common-library.mjs'
       rust
         common-library/common_library.rs
-          sha256 b07bf2e05cdbd3375b6ed913281a6b2904ccb31426fd108aa69e256ee4aae06f
+          sha256 7b901f5b4e10a6675f264d62cadc78aba845773c3accfef2297a0104d02235d1
           reexports
     api
       appendfile
@@ -106,8 +106,8 @@ modules:
       from
         implementations
           rust
-            common-library/common_library.rs trait-method from 331
-            common-library/common_library.rs trait-method from 337
+            common-library/common_library.rs trait-method from 335
+            common-library/common_library.rs trait-method from 341
       isdirectory
         implementations
           javascript
@@ -376,49 +376,49 @@ modules:
             common-library/common-library.d.mts function tcpAccept 53
             common-library/common-library.mjs function tcpAccept 299
           rust
-            common-library/common_library.rs function tcp_accept 293
+            common-library/common_library.rs function tcp_accept 297
       tcpclose
         implementations
           javascript
             common-library/common-library.d.mts function tcpClose 56
             common-library/common-library.mjs function tcpClose 308
           rust
-            common-library/common_library.rs function tcp_close 321
+            common-library/common_library.rs function tcp_close 325
       tcpconnect
         implementations
           javascript
             common-library/common-library.d.mts function tcpConnect 51
             common-library/common-library.mjs function tcpConnect 293
           rust
-            common-library/common_library.rs function tcp_connect 288
+            common-library/common_library.rs function tcp_connect 292
       tcplisten
         implementations
           javascript
             common-library/common-library.d.mts function tcpListen 50
             common-library/common-library.mjs function tcpListen 290
           rust
-            common-library/common_library.rs function tcp_listen 274
+            common-library/common_library.rs function tcp_listen 278
       tcplocalport
         implementations
           javascript
             common-library/common-library.d.mts function tcpLocalPort 52
             common-library/common-library.mjs function tcpLocalPort 296
           rust
-            common-library/common_library.rs function tcp_local_port 279
+            common-library/common_library.rs function tcp_local_port 283
       tcpreceive
         implementations
           javascript
             common-library/common-library.d.mts function tcpReceive 55
             common-library/common-library.mjs function tcpReceive 305
           rust
-            common-library/common_library.rs function tcp_receive 306
+            common-library/common_library.rs function tcp_receive 310
       tcpsend
         implementations
           javascript
             common-library/common-library.d.mts function tcpSend 54
             common-library/common-library.mjs function tcpSend 302
           rust
-            common-library/common_library.rs function tcp_send 300
+            common-library/common_library.rs function tcp_send 304
       threadjoin
         implementations
           javascript

@@ -791,10 +791,7 @@ impl EmitterDialect for Lean {
             };
             let written = call(e, callee, &args, 0.0)?;
             return Ok(
-                if matches!(
-                    expression.kind.as_str(),
-                    "WriteFile" | "WriteFileBytes" | "TcpSend" | "TcpClose"
-                ) {
+                if crate::meta::io::result(&expression.kind) == Some("nothing") {
                     written
                 } else {
                     format!("(← {written})")

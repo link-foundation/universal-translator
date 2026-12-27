@@ -40,7 +40,14 @@ pub(super) fn lower(ts: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
         let end = close(&ts, i + 2, "(", ")")?;
         let name = &ts[i + 1].value;
         if id == "blood" {
-            let needs = end + if at(&ts, end + 1, &["->"]) { 3 } else { 1 };
+            let needs = end
+                + if at(&ts, end + 1, &["->", "Vec", "<"]) {
+                    6
+                } else if at(&ts, end + 1, &["->"]) {
+                    3
+                } else {
+                    1
+                };
             if at(&ts, needs, &["needs", "{"]) {
                 functions.insert(name, (false, false, false));
             }
@@ -63,7 +70,14 @@ pub(super) fn lower(ts: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
         if !io && !argv {
             continue;
         }
-        let suffix = end + if at(&ts, end + 1, &["!"]) { 1 } else { 2 };
+        let suffix = end
+            + if at(&ts, end + 1, &["List", "<"]) {
+                5
+            } else if at(&ts, end + 1, &["!"]) {
+                1
+            } else {
+                2
+            };
         if io && !at(&ts, suffix, &["!", "std", "::", "IoError"]) {
             continue;
         }
