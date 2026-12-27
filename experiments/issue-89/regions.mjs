@@ -1,0 +1,217 @@
+// Follow declarations and repeated calls through the final target spelling.
+import assert from 'node:assert/strict';
+import {
+  createTranslator,
+  languages,
+  machineTargetIds,
+  naturalLanguageIds,
+  queryLanguageIds,
+} from '../../js/src/index.js';
+import { versionsOf } from '../../js/src/formal/versions.js';
+
+const translator = createTranslator();
+const groups = {
+  formal: Object.keys(languages).filter((id) => !queryLanguageIds.includes(id)),
+  editions: Object.keys(languages).flatMap((id) =>
+    versionsOf(id).map(({ version }) => `${id}@${version}`)
+  ),
+  natural: naturalLanguageIds(),
+  machine: machineTargetIds,
+  query: queryLanguageIds,
+};
+const translate = (source, from, to) =>
+  translator.translatePartial(source, from, to, { layout: 'target' });
+const pairs = ['beta, alpha', 'alpha, beta', 'beta, alpha', 'alpha, alpha'];
+function probe(call) {
+  return [
+    ...(call ? ['function delta(a, b) {', '    return a - b;', '}'] : []),
+    'const alpha = 17;',
+    'const beta = 23;',
+    ...pairs.map(
+      (pair) =>
+        `console.log(${call ? `delta(${pair})` : pair.replace(', ', ' - ')});`
+    ),
+    '',
+  ].join('\n');
+}
+
+function spans(text) {
+  const bytes = Buffer.from(text);
+  const rows = text.split('\n');
+  const row = ({ start, end }) => {
+    assert.ok(
+      start >= 0 && start < end && end <= bytes.length,
+      'range outside text'
+    );
+    const slice = bytes.subarray(start, end);
+    assert.ok(
+      slice.toString().trim() && Buffer.from(slice.toString()).equals(slice),
+      'empty or split UTF-8'
+    );
+    return bytes.subarray(0, start).toString().split('\n').length - 1;
+  };
+  return { rows, row };
+}
+function verify(source, result) {
+  const before = spans(source);
+  const after = spans(result.text);
+  const links = new Set(result.lineMap.map(([a, b]) => `${a}:${b}`));
+  const covered = new Set();
+  for (const { source: left, target: right } of result.regionMap) {
+    const key = `${before.row(left)}:${after.row(right)}`;
+    assert.ok(links.has(key), `region with no line ${key}`);
+    covered.add(key);
+  }
+  for (const [a, b] of result.lineMap) {
+    assert.ok(
+      before.rows[a] !== undefined && after.rows[b] !== undefined,
+      'line outside text'
+    );
+    if (before.rows[a].trim() && after.rows[b].trim()) {
+      assert.ok(covered.has(`${a}:${b}`), 'line with no region');
+    }
+  }
+  return result;
+}
+
+const equal = (a, b) => a.start === b.start && a.end === b.end;
+// The JavaScript samples use ASCII. Reference offsets are byte offsets there.
+// Require the exact occurrence after joining on an intermediate byte range.
+function referenceCount(source, forward, inverse) {
+  const refs = (text) =>
+    [...text.matchAll(/alpha|beta/gu)]
+      .slice(2)
+      .map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  const actual = refs(inverse.text);
+  const expected = refs(source);
+  assert.equal(actual.length, expected.length);
+  let count = 0;
+  for (const [i, ref] of expected.entries()) {
+    const exact = forward.regionMap.filter((p) => equal(p.source, ref));
+    if (!exact.length) {
+      continue;
+    }
+    const back = inverse.regionMap.filter(
+      (p) =>
+        exact.some((q) => equal(p.source, q.target)) &&
+        actual.some((r) => equal(r, p.target))
+    );
+    assert.ok(
+      back.length > 0 && back.every((p) => equal(p.target, actual[i])),
+      `reference occurrence ${i}`
+    );
+    count++;
+  }
+  return count;
+}
+
+function check(id, call) {
+  const source = probe(call);
+  const forward = verify(source, translate(source, 'javascript', id));
+  assert.ok(forward.complete, 'incomplete writer');
+  const inverse = verify(
+    forward.text,
+    translate(forward.text, id, 'javascript')
+  );
+  assert.ok(inverse.complete, 'incomplete reader');
+  const out = inverse.text.split('\n');
+  let previous = -1;
+  const expansion = [];
+  let shared = 0;
+  for (const [i, line] of source.trim().split('\n').entries()) {
+    if (call && i < 3) {
+      continue;
+    }
+    const expected = out.indexOf(line, previous + 1);
+    assert.ok(expected > previous, `missing statement ${line}`);
+    previous = expected;
+    const intermediate = forward.lineMap
+      .filter(([a]) => a === i)
+      .map(([, k]) => k);
+    const targets = inverse.lineMap
+      .filter(([k]) => intermediate.includes(k))
+      .map(([, j]) => j);
+    assert.ok(targets.includes(expected), `lost statement ${line}`);
+    for (const k of intermediate) {
+      const owners = forward.lineMap.filter(([, j]) => k === j).map(([a]) => a);
+      if (owners.length > 1) {
+        shared++;
+        continue;
+      }
+      assert.ok(
+        inverse.lineMap.every(([a, j]) => a !== k || j === expected),
+        `crossed statement ${line}`
+      );
+    }
+    expansion.push(intermediate.length);
+  }
+  const references = referenceCount(source, forward, inverse);
+  assert.ok(references === 0 || references === pairs.length * 2);
+  if (machineTargetIds.includes(id)) {
+    assert.equal(references, pairs.length * 2);
+  }
+  return {
+    shared,
+    expansion,
+    references,
+    regions: [forward.regionMap.length, inverse.regionMap.length],
+  };
+}
+
+function partial(id, group) {
+  const source = 'console.log(17);\r\nconst broken = ;\r\nconsole.log(17);\r\n';
+  const run = () => translate(source, 'javascript', id);
+  if (group === 'machine') {
+    assert.throws(run, /line 2/u);
+    return { policy: 'whole program' };
+  }
+  const r = verify(source, run());
+  assert.equal(r.complete, false);
+  assert.deepEqual(
+    r.errors.map((e) => e.line),
+    [2]
+  );
+  const rows = r.text.split('\n');
+  const owners = r.lineMap.map(([i, j]) => [i, rows[j]]);
+  assert.ok(
+    owners.some(([i, line]) => i === 1 && line.includes('const broken = ;')),
+    'missing diagnostic'
+  );
+  const writes = rows.flatMap((line, j) => (line.includes('17') ? [j] : []));
+  assert.equal(writes.length, 2, 'expected two prints');
+  for (const [index, row] of writes.entries()) {
+    assert.deepEqual(
+      r.lineMap.filter(([, j]) => row === j).map(([i]) => i),
+      [2 * index]
+    );
+  }
+  assert.ok(
+    owners.every(([i, line]) => !line.includes('const broken = ;') || i === 1)
+  );
+  return {
+    policy: 'recovered',
+    regions: r.regionMap.length,
+    extra: owners.filter(([i, line]) => i !== 1 && !line.includes('17')).length,
+  };
+}
+
+for (const [group, ids] of Object.entries(groups)) {
+  for (const id of ids) {
+    const cases = {
+      arithmetic: () => check(id, false),
+      partial: () => partial(id, group),
+    };
+    if (group !== 'query') {
+      cases.call = () => check(id, true);
+    }
+    for (const [sample, run] of Object.entries(cases)) {
+      const key = { group, id, sample };
+      try {
+        console.log(JSON.stringify({ ...key, ...run() }));
+      } catch (e) {
+        console.log(JSON.stringify({ ...key, error: e.message.slice(0, 160) }));
+        process.exitCode = 1;
+      }
+    }
+  }
+}

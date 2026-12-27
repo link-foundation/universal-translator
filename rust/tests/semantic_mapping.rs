@@ -289,3 +289,69 @@ fn source_lines_survive_fragment_wrappers_and_split_statements() {
     assert!(russian.complete);
     assert_eq!(russian.line_map, vec![(0, 0)]);
 }
+
+#[test]
+fn repeated_sql_recovery_comments_keep_their_original_byte_ranges() {
+    let source = "console.log(17);\r\nconst broken = ;\r\n".repeat(2);
+    let result = Translator::new()
+        .translate_partial(&source, "javascript", "sql", options(), false)
+        .unwrap();
+    assert!(!result.complete);
+    assert_eq!(result.line_map, [(0, 0), (1, 1), (2, 2), (3, 3)]);
+    let notes = result
+        .region_map
+        .iter()
+        .filter(|pair| result.text[pair.target.start..pair.target.end].contains("const broken = ;"))
+        .map(|pair| pair.source)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        notes.iter().map(|range| range.start).collect::<Vec<_>>(),
+        [18, 54]
+    );
+    for range in notes {
+        assert_eq!(&source[range.start..range.end], "const broken = ;");
+    }
+}
+
+#[test]
+fn equal_argument_occurrences_stay_distinct_through_machine_expansion() {
+    fn references(text: &str) -> Vec<universal_translator::ByteRange> {
+        text.match_indices("alpha")
+            .skip(1)
+            .map(|(start, name)| universal_translator::ByteRange {
+                start,
+                end: start + name.len(),
+            })
+            .collect()
+    }
+    let translator = Translator::new();
+    let source = "function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\n";
+    for language in machine_target_ids() {
+        let forward = translator
+            .translate_partial(source, "javascript", language, options(), false)
+            .unwrap();
+        let back = translator
+            .translate_partial(&forward.text, language, "javascript", options(), false)
+            .unwrap();
+        let actual = references(&back.text);
+        assert_eq!(actual.len(), 2, "{language}");
+        for (index, occurrence) in references(source).into_iter().enumerate() {
+            let expanded = forward
+                .region_map
+                .iter()
+                .filter(|pair| pair.source == occurrence)
+                .map(|pair| pair.target)
+                .collect::<Vec<_>>();
+            let matches = back
+                .region_map
+                .iter()
+                .filter(|pair| actual.contains(&pair.target) && expanded.contains(&pair.source))
+                .map(|pair| pair.target)
+                .collect::<Vec<_>>();
+            assert!(
+                !matches.is_empty() && matches.iter().all(|&span| span == actual[index]),
+                "{language}: {matches:?}"
+            );
+        }
+    }
+}

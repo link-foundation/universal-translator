@@ -308,3 +308,72 @@ describe('semantic many-to-many line mapping', () => {
     });
   });
 });
+
+it('maps repeated SQL recovery comments to their original byte ranges', () => {
+  const source = 'console.log(17);\r\nconst broken = ;\r\n'.repeat(2);
+  const result = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  expect(result.complete).toBe(false);
+  expect(result.lineMap).toEqual([
+    [0, 0],
+    [1, 1],
+    [2, 2],
+    [3, 3],
+  ]);
+  const original = Buffer.from(source);
+  const output = Buffer.from(result.text);
+  const notes = result.regionMap.filter(({ target }) =>
+    output
+      .subarray(target.start, target.end)
+      .toString()
+      .includes('const broken = ;')
+  );
+  expect(notes.map(({ source }) => source.start)).toEqual([18, 54]);
+  for (const { source: range } of notes) {
+    expect(original.subarray(range.start, range.end).toString()).toBe(
+      'const broken = ;'
+    );
+  }
+});
+
+it('keeps equal argument occurrences distinct across machine expansion', () => {
+  const source =
+    'function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\n';
+  const references = (text) =>
+    [...text.matchAll(/alpha/gu)].slice(1).map((match) => match.index);
+  const options = { layout: 'target' };
+  for (const language of machineTargetIds) {
+    const forward = translator.translatePartial(
+      source,
+      'javascript',
+      language,
+      options
+    );
+    const back = translator.translatePartial(
+      forward.text,
+      language,
+      'javascript',
+      options
+    );
+    const actual = references(back.text);
+    expect(actual.length).toBe(2);
+    for (const [index, start] of references(source).entries()) {
+      const expanded = forward.regionMap.filter(
+        (p) => p.source.start === start && p.source.end === start + 5
+      );
+      const matches = back.regionMap.filter(
+        (p) =>
+          actual.includes(p.target.start) &&
+          p.target.end === p.target.start + 5 &&
+          expanded.some(
+            (q) =>
+              p.source.start === q.target.start && p.source.end === q.target.end
+          )
+      );
+      expect([...new Set(matches.map((p) => p.target.start))]).toEqual([
+        actual[index],
+      ]);
+    }
+  }
+});

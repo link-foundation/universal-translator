@@ -624,7 +624,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
     const { text, lineMap } = python2Output(
       placed.text,
       to,
-      mergeLineMaps(semantic, placed.lineMap ?? []),
+      mergeLineMaps(semantic, placed.lineMap ?? [], placed.errors),
       semantic
     );
     const translation = {

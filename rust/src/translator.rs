@@ -976,7 +976,7 @@ impl Translator {
         let mut semantic =
             crate::emission_map::emitted_map(&emissions, source, &result.text, split_version(to).0);
         python2_output(&mut result.text, to, &mut result.line_map, &mut semantic);
-        result.line_map = crate::emission_map::merge(semantic, result.line_map);
+        result.line_map = crate::emission_map::merge(semantic, result.line_map, &result.errors);
         result.region_map =
             crate::region_map::region_map(self, source, &result.text, from, to, &result.line_map);
         Ok(result)

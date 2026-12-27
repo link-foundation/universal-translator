@@ -150,10 +150,27 @@ export function emittedMap(emissions, source, target, language, syntax) {
   return [...result.values()].sort(([a, b], [c, d]) => a - c || b - d);
 }
 
-export function mergeLineMaps(semantic, lexical) {
-  const mapped = new Set(semantic.map(([, target]) => target));
+export function mergeLineMaps(semantic, lexical, errors = []) {
+  // Once recovery assigns a diagnostic, matching punctuation must not
+  // also attach its source to a neighbouring executable statement.
+  const rejected = new Set();
+  for (const { line, endLine } of errors) {
+    for (let row = line - 1; row < endLine; row++) {
+      rejected.add(row);
+    }
+  }
+  const assigned = new Set();
+  const mapped = new Set();
+  for (const [source, target] of semantic) {
+    mapped.add(target);
+    if (rejected.has(source)) {
+      assigned.add(source);
+    }
+  }
   return [
     ...semantic,
-    ...lexical.filter(([, target]) => !mapped.has(target)),
+    ...lexical.filter(
+      ([source, target]) => !mapped.has(target) && !assigned.has(source)
+    ),
   ].sort(([a, b], [c, d]) => a - c || b - d);
 }
