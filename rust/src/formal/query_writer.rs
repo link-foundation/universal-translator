@@ -219,6 +219,7 @@ fn keyed_projection(e: &mut Emitter, projection: &Node, row: &str) -> Result<Str
     }
     let key = e.expression(field(projection, "index")?)?;
     Ok(match e.id() {
+        "r" => format!("{row}[[{key}]]"),
         "scala" => format!("{row}({key})"),
         "perl" => format!("{row}->{{{key}}}"),
         _ => format!("{row}[{key}]"),
@@ -242,6 +243,18 @@ fn keyed_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Resul
     let selected = keyed_projection(e, projection, row)?;
     let lazy = expression.flag("eager") == Some(false);
     match e.id() {
+        "julia" => {
+            return Ok(format!(
+                "Base.{}({row} -> {selected}, {from})",
+                if lazy { "Generator" } else { "map" }
+            ));
+        }
+        "r" if lazy => {
+            return Ok(format!(
+                "local({{ Rows <- {from}; Cursor <- 0; function() {{ if (Cursor >= length(Rows)) return(list(done = TRUE)); Cursor <<- Cursor + 1; {row} <- Rows[[Cursor]]; list(done = FALSE, value = {selected}) }} }})"
+            ));
+        }
+        "r" => return Ok(format!("lapply({from}, function({row}) {selected})")),
         "scala" => {
             return Ok(format!(
                 "{from}.iterator.map {{ {row} => {selected} }}{}",
@@ -297,7 +310,10 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
         e.expression(source)?
     };
     let projection = field(expression, "projection")?;
-    if matches!(e.id(), "lua" | "dart" | "scala" | "groovy" | "perl") {
+    if matches!(
+        e.id(),
+        "r" | "julia" | "lua" | "dart" | "scala" | "groovy" | "perl"
+    ) {
         return keyed_map(e, expression, &from, &row);
     }
     let mut selected = e.expression(projection)?;

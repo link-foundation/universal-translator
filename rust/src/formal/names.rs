@@ -205,14 +205,8 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ("perl", crate::meta::names::PERL_KEYWORDS),
     ("dart", crate::meta::names::DART_KEYWORDS),
     ("scala", crate::meta::names::SCALA_KEYWORDS),
-    (
-        "julia",
-        "baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length",
-    ),
-    (
-        "r",
-        "if else repeat while function for next break true false null inf nan na in",
-    ),
+    ("julia", crate::meta::names::JULIA_KEYWORDS),
+    ("r", crate::meta::names::R_KEYWORDS),
     (
         "objc",
         "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool id self super nil yes no in out inout bycopy byref oneway main",

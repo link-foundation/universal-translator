@@ -351,14 +351,77 @@ function luaProjection(parser, variable) {
     }
     return node('ArrayLiteral', { elements });
   }
+  return directProjection(parser, variable);
+}
+
+function directProjection(parser, variable) {
+  const r = parser.syntax.id === 'r';
   parser.expect(variable);
   const array = name(variable);
   if (!parser.accept('[')) {
     return array;
   }
+  if (r) {
+    parser.expect('[');
+  }
   const index = parser.expression();
+  if (r) {
+    parser.expect(']');
+  }
   parser.expect(']');
   return node('Index', { array, index });
+}
+
+function startsRMap(parser) {
+  return (
+    parser.is('(', 1) &&
+    ((parser.is('lapply') && parser.is('function', 4)) ||
+      (parser.is('local') && parser.is('Rows', 3)))
+  );
+}
+
+function functionalMap(parser) {
+  const { id } = parser.syntax;
+  let source, variable, eager, projection;
+  if (
+    id === 'julia' &&
+    parser.is('Base') &&
+    parser.is('.', 1) &&
+    (parser.is('map', 2) || parser.is('Generator', 2)) &&
+    parser.is('->', 5)
+  ) {
+    eager = parser.is('map', 2);
+    mapTokens(parser, eager ? 'Base . map (' : 'Base . Generator (');
+    variable = parser.expectName();
+    parser.expect('->');
+    projection = directProjection(parser, variable);
+    parser.expect(',');
+    source = name(parser.expectName());
+    parser.expect(')');
+  } else if (id === 'r' && startsRMap(parser)) {
+    eager = parser.is('lapply');
+    mapTokens(parser, eager ? 'lapply (' : 'local ( { Rows <-');
+    source = name(parser.expectName());
+    mapTokens(
+      parser,
+      eager
+        ? ', function ('
+        : '; Cursor <- 0 ; function ( ) { if ( Cursor >= length ( Rows ) ) return ( list ( done = TRUE ) ) ; Cursor << - Cursor + 1 ;'
+    );
+    variable = parser.expectName();
+    mapTokens(
+      parser,
+      eager ? ')' : '<- Rows [ [ Cursor ] ] ; list ( done = FALSE , value ='
+    );
+    projection = directProjection(parser, variable);
+    mapTokens(parser, eager ? ')' : ') } } )');
+  } else {
+    return undefined;
+  }
+  if (!mapProjection(projection, variable, id)) {
+    throw new Error('Expected a direct collection projection');
+  }
+  return query(source, variable, projection, undefined, eager);
 }
 
 function mapTokens(parser, syntax) {
@@ -596,6 +659,7 @@ export const withQueryParser = (Base) =>
 
     primary() {
       const mapped =
+        functionalMap(this) ??
         methodMap(this) ??
         luaMap(this) ??
         callbackMap(this) ??

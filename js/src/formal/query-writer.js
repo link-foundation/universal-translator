@@ -106,6 +106,9 @@ function keyedProjection(emitter, projection, row) {
     return row;
   }
   const key = emitter.expression(projection.index);
+  if (emitter.id === 'r') {
+    return `${row}[[${key}]]`;
+  }
   if (emitter.id === 'scala') {
     return `${row}(${key})`;
   }
@@ -126,7 +129,17 @@ function keyedMap(emitter, expression, from, row) {
     throw new Error('Expected a direct collection projection');
   }
   const selected = keyedProjection(emitter, projection, row);
-  switch (emitter.id) {
+  return renderKeyedMap(emitter.id, from, row, selected, eager);
+}
+
+function renderKeyedMap(id, from, row, selected, eager) {
+  switch (id) {
+    case 'julia':
+      return `Base.${eager === false ? 'Generator' : 'map'}(${row} -> ${selected}, ${from})`;
+    case 'r':
+      return eager === false
+        ? `local({ Rows <- ${from}; Cursor <- 0; function() { if (Cursor >= length(Rows)) return(list(done = TRUE)); Cursor <<- Cursor + 1; ${row} <- Rows[[Cursor]]; list(done = FALSE, value = ${selected}) } })`
+        : `lapply(${from}, function(${row}) ${selected})`;
     case 'scala':
       return `${from}.iterator.map { ${row} => ${selected} }${eager === false ? '' : '.toList'}`;
     case 'dart':
@@ -228,7 +241,11 @@ export function writeQuery(emitter, expression) {
   const eager = expression.eager !== false;
   const row = emitter.variable(variable);
   const from = querySource(emitter, source);
-  if (['lua', 'scala', 'perl', 'dart', 'groovy'].includes(emitter.id)) {
+  if (
+    ['r', 'julia', 'lua', 'scala', 'perl', 'dart', 'groovy'].includes(
+      emitter.id
+    )
+  ) {
     return keyedMap(emitter, expression, from, row);
   }
   const selected = queryProjection(emitter, projection);

@@ -153,6 +153,31 @@ describe('compositional selection queries', () => {
 });
 
 describe('native collection projections', () => {
+  it('preserves nullable fields in Julia generators and R iterators', () => {
+    for (const [from, source, eager] of [
+      ['sql', '-- Selection\nSELECT age FROM people;', true],
+      ['csharp', 'from person in people select person.Name;', false],
+    ]) {
+      const meta = translator.toMeta(source, from);
+      for (const id of ['julia', 'r']) {
+        const output = translator.fromMeta(meta, id);
+        assert.ok(sameMeaning(meta, translator.toMeta(output, id)), output);
+        const field = eager ? '"age"' : '"Name"';
+        assert.ok(output.includes(id === 'r' ? `[[${field}]]` : `[${field}]`));
+        assert.equal(
+          output.includes(id === 'r' ? 'lapply(' : 'Base.map('),
+          eager
+        );
+        if (!eager && id === 'r') {
+          assert.ok(output.includes('list(done = FALSE, value ='));
+          assert.throws(() =>
+            translator.toMeta(output.replace('done = FALSE', 'done = TRUE'), id)
+          );
+        }
+      }
+    }
+  });
+
   it('preserves the range binding, field spelling and evaluation strategy', () => {
     for (const [from, source, eager] of [
       ['sql', '-- Selection\nSELECT age FROM people;', true],

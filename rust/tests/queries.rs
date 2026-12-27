@@ -38,6 +38,39 @@ fn expression(source: &str, from: &str) -> Node {
 }
 
 #[test]
+fn nullable_fields_in_julia_generators_and_r_iterators() {
+    let t = Translator::new();
+    for (from, source, eager) in [
+        ("sql", "-- Selection\nSELECT age FROM people;", true),
+        ("csharp", "from person in people select person.Name;", false),
+    ] {
+        let meta = t.to_meta(source, from).unwrap();
+        for id in ["julia", "r"] {
+            let output = t.from_meta(&meta, id, None, Mode::default()).unwrap();
+            assert!(
+                same_meaning(&meta, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+            let field = if eager { "age" } else { "Name" };
+            let key = format!("[\"{field}\"]");
+            let lookup = if id == "r" { format!("[{key}]") } else { key };
+            assert!(output.contains(&lookup));
+            assert_eq!(
+                output.contains(if id == "r" { "lapply(" } else { "Base.map(" }),
+                eager
+            );
+            if !eager && id == "r" {
+                assert!(output.contains("list(done = FALSE, value ="));
+                assert!(
+                    t.to_meta(&output.replace("done = FALSE", "done = TRUE"), id)
+                        .is_err()
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn native_collection_projections_preserve_fields_and_evaluation_strategy() {
     let t = Translator::new();
     for (from, source, eager) in [

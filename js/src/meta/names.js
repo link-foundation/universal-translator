@@ -62,6 +62,9 @@ export const collectionKeywords = {
   ruby: 'alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield',
   kotlin:
     'as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while',
+  julia:
+    'baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length',
+  r: 'if else repeat while function for next break true false null inf nan na in',
   swift:
     'associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch false is nil super self throw throws true try',
 };

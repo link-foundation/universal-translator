@@ -6,7 +6,7 @@ export function mapProjection(projection, variable, id) {
   const row = (value) => value.kind === 'Name' && value.name === variable;
   if (projection.kind === 'ArrayLiteral') {
     return (
-      id !== 'kotlin' &&
+      !['kotlin', 'julia', 'r'].includes(id) &&
       projection.elements.length > 0 &&
       projection.elements.every((item) => mapProjection(item, variable, id))
     );
@@ -37,6 +37,9 @@ function mapInput(expression, id) {
   }
   if (id === 'scala' || id === 'groovy') {
     reserved.push('args');
+  }
+  if (id === 'julia') {
+    reserved.push('main');
   }
   if (id === 'php') {
     reserved.push('this');

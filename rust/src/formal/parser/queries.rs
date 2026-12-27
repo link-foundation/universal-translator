@@ -260,15 +260,77 @@ impl Parser {
             }
             return Ok(Node::new("ArrayLiteral").with("elements", elements));
         }
+        self.direct_projection(variable)
+    }
+
+    fn direct_projection(&mut self, variable: &str) -> Parsed<Node> {
         self.expect(variable)?;
         if !self.accept("[") {
             return Ok(name(variable));
         }
+        let r = self.syntax.id == "r";
+        if r {
+            self.expect("[")?;
+        }
         let index = self.expression()?;
+        if r {
+            self.expect("]")?;
+        }
         self.expect("]")?;
         Ok(Node::new("Index")
             .with("array", name(variable))
             .with("index", index))
+    }
+
+    fn functional_map(&mut self) -> Parsed<Option<Node>> {
+        let id = self.syntax.id;
+        let (source, variable, eager, projection);
+        if id == "julia"
+            && self.is("Base")
+            && self.is_at(".", 1)
+            && (self.is_at("map", 2) || self.is_at("Generator", 2))
+            && self.is_at("->", 5)
+        {
+            eager = self.is_at("map", 2);
+            self.map_tokens(if eager {
+                "Base . map ("
+            } else {
+                "Base . Generator ("
+            })?;
+            variable = self.expect_name()?;
+            self.expect("->")?;
+            projection = self.direct_projection(&variable)?;
+            self.expect(",")?;
+            source = name(self.expect_name()?);
+            self.expect(")")?;
+        } else if id == "r"
+            && self.is_at("(", 1)
+            && ((self.is("lapply") && self.is_at("function", 4))
+                || (self.is("local") && self.is_at("Rows", 3)))
+        {
+            eager = self.is("lapply");
+            self.map_tokens(if eager {
+                "lapply ("
+            } else {
+                "local ( { Rows <-"
+            })?;
+            source = name(self.expect_name()?);
+            self.map_tokens(if eager {", function ("} else {"; Cursor <- 0 ; function ( ) { if ( Cursor >= length ( Rows ) ) return ( list ( done = TRUE ) ) ; Cursor << - Cursor + 1 ;"})?;
+            variable = self.expect_name()?;
+            self.map_tokens(if eager {
+                ")"
+            } else {
+                "<- Rows [ [ Cursor ] ] ; list ( done = FALSE , value ="
+            })?;
+            projection = self.direct_projection(&variable)?;
+            self.map_tokens(if eager { ")" } else { ") } } )" })?;
+        } else {
+            return Ok(None);
+        }
+        if !map_projection(&projection, &variable, id) {
+            return Err(GrammarError::new("Expected a direct collection projection"));
+        }
+        Ok(Some(query(source, &variable, projection, None, eager)))
     }
 
     fn map_tokens(&mut self, syntax: &str) -> Parsed<()> {
@@ -520,6 +582,9 @@ impl Parser {
     }
 
     pub(super) fn query_primary(&mut self) -> Parsed<Option<Node>> {
+        if let Some(mapped) = self.functional_map()? {
+            return Ok(Some(mapped));
+        }
         if let Some(mapped) = self.method_map()? {
             return Ok(Some(mapped));
         }
