@@ -1,10 +1,26 @@
 //! Shared rounding contracts and full helper-algorithm recognition.
+use universal_translator::formal::lowering::lower_program;
 use universal_translator::meta::{Node, same_meaning, walk};
 use universal_translator::natural::natural_language_ids;
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 const FLOOR: &str = "print(-7 // 3)\nprint(-7 % 3)\n";
 const TRUNC: &str =
     "int main(void) { printf(\"%d\\n\", -7 / 3); printf(\"%d\\n\", -7 % 3); return 0; }";
+
+#[test]
+fn reports_unlowered_rounding_operations_before_machine_code_generation() {
+    let translator = Translator::new();
+    for (token, operator) in [("//", "floorDivide"), ("%", "modulo")] {
+        let source = format!("print(-7 {token} 3)\n");
+        let program = translator.to_meta(&source, "python").unwrap();
+        let error = lower_program(&program).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("Machine targets cannot lower the binary operator \"{operator}\"")
+        );
+    }
+}
+
 fn operators(tree: &Node) -> Vec<String> {
     let mut found = vec![];
     walk(tree, |n| {

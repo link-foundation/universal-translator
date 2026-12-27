@@ -819,8 +819,11 @@ impl<'a> FunctionLowering<'a> {
                     } else {
                         Instruction::Negate
                     });
-                } else {
+                } else if node.str("operator") == Some("not") {
                     self.boolean_value(node)?;
+                } else {
+                    let operator = node.str("operator").unwrap_or_default();
+                    return Err(unsupported(&format!("the unary operator \"{operator}\"")));
                 }
             }
             "Binary"
@@ -832,8 +835,9 @@ impl<'a> FunctionLowering<'a> {
                 self.text_part(field(node, "right")?)?;
                 self.emit(Instruction::HostIo(HostIo::JoinText));
             }
-            "Binary" => match arithmetic(node.str("operator").unwrap_or_default()) {
-                Some(operation) => {
+            "Binary" => {
+                let operator = node.str("operator").unwrap_or_default();
+                if let Some(operation) = arithmetic(operator) {
                     let real = node.str("type") == Some("real");
                     self.value_as(field(node, "left")?, real)?;
                     self.value_as(field(node, "right")?, real)?;
@@ -842,9 +846,13 @@ impl<'a> FunctionLowering<'a> {
                     } else {
                         Instruction::Arithmetic(operation)
                     });
+                } else if is_relation(operator) || matches!(operator, "and" | "or") {
+                    self.boolean_value(node)?;
+                } else {
+                    // Branching on an unknown operator would evaluate this same node again.
+                    return Err(unsupported(&format!("the binary operator \"{operator}\"")));
                 }
-                None => self.boolean_value(node)?,
-            },
+            }
             "ArrayLiteral" => self.array_literal(node, node.str("type") == Some("array<real>"))?,
             "NewArray" => {
                 self.value(field(node, "length")?)?;

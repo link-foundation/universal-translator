@@ -1,10 +1,23 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { createTranslator, naturalLanguageIds } from '../src/index.js';
+import { lowerProgram } from '../src/formal/lowering.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
 import { checkEquivalence } from '../src/translation/equivalence.js';
 
 const translator = createTranslator();
+
+it('reports unlowered rounding operations before machine code generation', () => {
+  for (const [token, operator] of [
+    ['//', 'floorDivide'],
+    ['%', 'modulo'],
+  ]) {
+    const program = translator.toMeta(`print(-7 ${token} 3)\n`, 'python');
+    assert.throws(() => lowerProgram(program), {
+      message: `Machine targets cannot lower the binary operator "${operator}"`,
+    });
+  }
+});
 
 it('restores Bash calls in array indices and assigned values in order', () => {
   for (const assignment of [

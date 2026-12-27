@@ -591,8 +591,10 @@ class FunctionLowering {
     if (node.operator === 'negate') {
       this.value(node.operand);
       this.emit(node.type === 'real' ? 'real-negate' : 'negate');
-    } else {
+    } else if (node.operator === 'not') {
       this.booleanValue(node);
+    } else {
+      throw unsupported(`the unary operator "${node.operator}"`);
     }
   }
 
@@ -601,15 +603,21 @@ class FunctionLowering {
       this.textPart(node.left);
       this.textPart(node.right);
       this.emit('host-io', 'join_text');
-    } else if (arithmetic[node.operator]) {
+    } else if (Object.hasOwn(arithmetic, node.operator)) {
       this.valueAs(node.left, node.type);
       this.valueAs(node.right, node.type);
       this.emit(
         node.type === 'real' ? 'real-arithmetic' : 'arithmetic',
         arithmetic[node.operator]
       );
-    } else {
+    } else if (
+      relations.includes(node.operator) ||
+      ['and', 'or'].includes(node.operator)
+    ) {
       this.booleanValue(node);
+    } else {
+      // Branching on an unknown operator would evaluate this same node again.
+      throw unsupported(`the binary operator "${node.operator}"`);
     }
   }
 
