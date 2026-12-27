@@ -616,7 +616,7 @@ class FunctionLowering {
       node.right.kind === 'Number' &&
       node.right.type === 'integer' &&
       Number.isSafeInteger(node.right.value) &&
-      node.right.value > 0
+      node.right.value >= 0
     ) {
       this.value(node.left);
       const slot = this.privateSlot('machinePower', node.left.type);
@@ -628,9 +628,16 @@ class FunctionLowering {
       )) {
         this.emit(op, operand);
       }
-    } else if (this.hostIo && node.right.type === 'real') {
+    } else if (
+      this.hostIo &&
+      node.type === 'real' &&
+      ['integer', 'real'].includes(node.right.type)
+    ) {
       this.value(node.left);
       this.value(node.right);
+      if (node.right.type === 'integer') {
+        this.emit('to-real');
+      }
       this.emit('host-io', machinePowerName(node.left.type, this.target));
     } else {
       throw unsupported('the binary operator "power"');

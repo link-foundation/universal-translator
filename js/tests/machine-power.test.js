@@ -71,15 +71,32 @@ console.log(0.25 ** 1.5);`,
     expect(foldPowers(main)).toBe(main);
   });
 
-  it('rejects nonpositive and variable integer exponents', () => {
-    for (const exponent of ['0', '-1', 'n']) {
-      expect(() =>
-        translator.translate(
-          `const n = 3; console.log(2 ** ${exponent});`,
-          'javascript',
-          'jvm'
-        )
-      ).toThrow();
-    }
+  const boundary = `function base() { console.log(17); return 2; }
+const n = -2;
+console.log(base() ** 0);
+console.log(1.25 ** 0);
+console.log(0 ** 0);
+console.log(2 ** -1);
+console.log(2 ** n);
+console.log(0.5 ** n);`;
+  for (const to of machineTargetIds) {
+    it(`recovers zero, negative and variable integer powers from ${to}`, () => {
+      const report = checkEquivalence(translator, {
+        source: boundary,
+        from: 'javascript',
+        to,
+      });
+      expect(report.differences).toEqual([]);
+      expect(report.equivalent).toBe(true);
+    });
+  }
+  it('evaluates the base of a zero power once and promotes runtime exponents', () => {
+    const { main } = readJvm(
+      translator.translate(boundary, 'javascript', 'jvm')
+    );
+    expect(main.code.filter(([op]) => op === 'call')).toEqual([
+      ['call', 'base', 0],
+    ]);
+    expect(main.code.filter(([op]) => op === 'to-real').length).toBe(3);
   });
 });

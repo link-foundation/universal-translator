@@ -8,7 +8,9 @@ export function powerCode(base, result, exponent, real) {
   const multiply = [real ? 'real-arithmetic' : 'arithmetic', 'multiply'];
   const load = ['load', result];
   const store = ['store', result];
-  const code = [['store', base], ['load', base], store];
+  const initial =
+    exponent === 0 ? [real ? 'push-real' : 'push', 1] : ['load', base];
+  const code = [['store', base], initial, store];
   for (const bit of exponent.toString(2).slice(1)) {
     code.push(load, load, multiply);
     if (bit === '1') {
@@ -20,7 +22,10 @@ export function powerCode(base, result, exponent, real) {
   return code;
 }
 
-function readExponent(code, span) {
+function readExponent(code, span, original) {
+  if (original.first === original.last) {
+    return 0;
+  }
   let exponent = 1;
   for (let i = span.first + 1; i < span.last; i += 4) {
     exponent *= 2;
@@ -57,12 +62,14 @@ function matchPower(item, spans, base) {
   ) {
     return;
   }
-  const exponent = readExponent(code, span);
-  if (!exponent) {
+  const exponent = readExponent(code, span, original);
+  if (exponent === undefined) {
     return;
   }
   // CIL's mul opcode is shared by integer and floating operands.
-  const floating = code[span.last - 2]?.[0] === 'real-arithmetic';
+  const floating = ['push-real', 'real-arithmetic'].includes(
+    code[span.last - 2]?.[0]
+  );
   const expected = powerCode(base, result, exponent, floating);
   if (
     expected.length !== span.last - start + 1 ||

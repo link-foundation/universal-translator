@@ -850,24 +850,28 @@ impl<'a> FunctionLowering<'a> {
                 if operator == "power" {
                     let left = field(node, "left")?;
                     let right = field(node, "right")?;
-                    if self.host_io
-                        && right.str("type") == Some("real")
-                        && matches!(left.str("type"), Some("integer" | "real"))
-                    {
+                    if !matches!(left.str("type"), Some("integer" | "real")) {
+                        return Err(unsupported("the binary operator \"power\""));
+                    }
+                    let Some(exponent) = super::stepped_range::integer_literal(right)
+                        .filter(|n| *n >= 0 && right.str("type") == Some("integer"))
+                    else {
+                        if !self.host_io
+                            || node.str("type") != Some("real")
+                            || !matches!(right.str("type"), Some("integer" | "real"))
+                        {
+                            return Err(unsupported("the binary operator \"power\""));
+                        }
                         self.value(left)?;
                         self.value(right)?;
+                        if right.str("type") == Some("integer") {
+                            self.emit(Instruction::ToReal);
+                        }
                         self.emit(Instruction::HostIo(HostIo::power(
                             left.str("type") == Some("integer"),
                             self.target,
                         )));
                         return Ok(());
-                    }
-                    let Some(exponent) = super::stepped_range::integer_literal(right).filter(|n| {
-                        *n > 0
-                            && right.str("type") == Some("integer")
-                            && matches!(left.str("type"), Some("integer" | "real"))
-                    }) else {
-                        return Err(unsupported("the binary operator \"power\""));
                     };
                     self.value(left)?;
                     let kind = left.str("type").unwrap_or("integer");
@@ -1188,7 +1192,13 @@ pub(super) fn power_code(
     } else {
         Arithmetic("multiply")
     };
-    let mut code = vec![Store(base), Load(base), Store(result)];
+    // Always consume the base, even when the power is the constant one.
+    let initial = match (exponent, real) {
+        (0, true) => Instruction::PushReal(1.0),
+        (0, false) => Instruction::Push(1.0),
+        _ => Load(base),
+    };
+    let mut code = vec![Store(base), initial, Store(result)];
     for bit in format!("{exponent:b}").bytes().skip(1) {
         code.extend([Load(result), Load(result), multiply.clone()]);
         if bit == b'1' {

@@ -36,7 +36,7 @@ fn match_power(item: &Procedure, spans: &HashMap<usize, SlotSpan>, base: usize) 
     {
         return None;
     }
-    let mut exponent = 1;
+    let mut exponent = i64::from(original.last != start);
     let mut i = span.first + 1;
     while i < span.last {
         exponent *= 2;
@@ -50,7 +50,10 @@ fn match_power(item: &Procedure, spans: &HashMap<usize, SlotSpan>, base: usize) 
         i += 4;
     }
     // CIL's mul opcode is shared by integer and floating operands.
-    let floating = matches!(code[span.last - 2], Instruction::RealArithmetic(_));
+    let floating = matches!(
+        code[span.last - 2],
+        Instruction::RealArithmetic(_) | Instruction::PushReal(_)
+    );
     let end = span.last + 1;
     if code[start..end] != power_code(base, result, exponent, floating) {
         return None;
