@@ -6,6 +6,7 @@
 
 pub(crate) mod agda_equations;
 pub(crate) mod agda_reader;
+pub(crate) mod bound_operations;
 pub(crate) mod callables;
 pub(crate) mod collections;
 pub(crate) mod counted_line_output;
@@ -47,7 +48,6 @@ pub(crate) mod sqlite_recursions;
 mod sqlite_specialize;
 pub(crate) mod sqlite_stream;
 pub(crate) mod sqlite_vector;
-pub(crate) mod stream_operations;
 pub(crate) mod text_repetition;
 pub mod tree;
 pub mod truth;

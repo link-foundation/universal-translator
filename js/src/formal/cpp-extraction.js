@@ -1,7 +1,7 @@
 // Formatted extraction in the classic locale. Keep a single lookahead byte
 // across fields. Only consume it past a decimal when no later read exists.
 import { neutralName } from '../meta/names.js';
-import { streamOperation } from '../meta/stream-operations.js';
+import { streamOperation } from '../meta/bound-operations.js';
 import { runtimeOperation } from '../meta/runtime-operations.js';
 import { block, node } from '../meta/tree.js';
 import { isNaturalTarget } from '../meta/ontology.js';

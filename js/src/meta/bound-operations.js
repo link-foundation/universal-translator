@@ -4,17 +4,17 @@ import { linkFields, parseLinks, readRelations, reference } from './links.js';
 import { ontologySources } from './ontology-sources.js';
 import { node, rewrite } from './tree.js';
 
-function operations() {
-  const source = ontologySources['stream-operations.lino'];
+function operations(document) {
+  const source = ontologySources[document + '.lino'];
   const [root, ...rest] = readRelations(parseLinks(source));
-  if (root?.id !== 'stream-operations' || rest.length) {
-    throw new Error('Expected one stream-operations document');
+  if (root?.id !== document || rest.length) {
+    throw new Error(`Expected one ${document} document`);
   }
   const definitions = new Map();
   function expand({ id, values }) {
     if (!values.length) {
       if (!definitions.has(id)) {
-        throw new Error(`Unknown stream operation ${id}`);
+        throw new Error(`Unknown operation ${id}`);
       }
       return definitions.get(id);
     }
@@ -45,9 +45,17 @@ function operations() {
   return definitions;
 }
 
-let definitions;
-export function streamOperation(key, bindings) {
-  definitions ??= operations();
+const documents = new Map();
+export const streamOperation = (key, bindings) =>
+  bind('stream-operations', key, bindings);
+export const arrayOperation = (key, bindings) =>
+  bind('array-operations', key, bindings);
+
+function bind(document, key, bindings) {
+  if (!documents.has(document)) {
+    documents.set(document, operations(document));
+  }
+  const definitions = documents.get(document);
   return rewrite(definitions.get(key), (item) => {
     for (const field of ['name', 'variable']) {
       if (item[field] === undefined) {

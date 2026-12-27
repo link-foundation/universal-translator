@@ -15,7 +15,7 @@ fn expand(link: &Link, definitions: &Definitions) -> Result<Node, String> {
         return definitions
             .get(kind)
             .cloned()
-            .ok_or_else(|| format!("Unknown stream operation {kind}"));
+            .ok_or_else(|| format!("Unknown operation {kind}"));
     }
     let mut node = Node::new(kind);
     for (field, links) in fields(children)? {
@@ -51,11 +51,8 @@ fn expand(link: &Link, definitions: &Definitions) -> Result<Node, String> {
     Ok(node)
 }
 
-fn operations() -> Result<Definitions, String> {
-    let root = document(
-        include_str!("../../../data/ontology/stream-operations.lino"),
-        "stream-operations",
-    )?;
+fn operations(source: &str, name: &str) -> Result<Definitions, String> {
+    let root = document(source, name)?;
     let mut definitions = Definitions::new();
     for link in values_of(&root) {
         let key = label_of(link);
@@ -64,7 +61,7 @@ fn operations() -> Result<Definitions, String> {
         };
         let node = expand(body, &definitions)?;
         if definitions.insert(key.into(), node).is_some() {
-            return Err(format!("Duplicate stream operation {key}"));
+            return Err(format!("Duplicate operation {key}"));
         }
     }
     Ok(definitions)
@@ -72,7 +69,29 @@ fn operations() -> Result<Definitions, String> {
 
 pub(crate) fn stream_operation(key: &str, bindings: &[(&str, &str)]) -> Node {
     static DEFINITIONS: OnceLock<Definitions> = OnceLock::new();
-    let definitions = DEFINITIONS.get_or_init(|| operations().expect("valid stream operations"));
+    let definitions = DEFINITIONS.get_or_init(|| {
+        operations(
+            include_str!("../../../data/ontology/stream-operations.lino"),
+            "stream-operations",
+        )
+        .expect("valid stream operations")
+    });
+    bind(definitions, key, bindings)
+}
+
+pub(crate) fn array_operation(key: &str, bindings: &[(&str, &str)]) -> Node {
+    static DEFINITIONS: OnceLock<Definitions> = OnceLock::new();
+    let definitions = DEFINITIONS.get_or_init(|| {
+        operations(
+            include_str!("../../../data/ontology/array-operations.lino"),
+            "array-operations",
+        )
+        .expect("valid array operations")
+    });
+    bind(definitions, key, bindings)
+}
+
+fn bind(definitions: &Definitions, key: &str, bindings: &[(&str, &str)]) -> Node {
     rewrite(definitions[key].clone(), |mut item| {
         for field in ["name", "variable"] {
             let Some(name) = item.str(field) else {

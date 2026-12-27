@@ -2,8 +2,8 @@
 //! shared by the fields. No read may follow the terminal signed integer.
 use super::runtime_operations::supports;
 use crate::meta::{
-    Node, block, names::neutral_name, number, runtime_operations::operation,
-    stream_operations::stream_operation,
+    Node, block, bound_operations::stream_operation, names::neutral_name, number,
+    runtime_operations::operation,
 };
 use crate::natural::is_natural_language;
 use crate::source_origins::inherit;
