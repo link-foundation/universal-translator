@@ -12,7 +12,9 @@ import {
 import {
   assertBehavior,
   checkedTranslation,
+  fixtureObserver,
   javascriptEngine,
+  rustEngine,
 } from '../../scripts/check-rosetta.mjs';
 
 const manifest = readFileSync(wasmFile, 'utf8');
@@ -33,6 +35,9 @@ const cases = new Map(ids.map((id) => [id, contract(id)]));
 attachWasm(cases, recipes, manifest);
 const assemblerReady = wabt();
 const engine = javascriptEngine();
+const rust = process.env.WASM_RUST_TRANSLATOR
+  ? rustEngine(process.env.WASM_RUST_TRANSLATOR)
+  : undefined;
 it('has a unique pair of WebAssembly inputs for each selected page', () => {
   assert.equal(cases.size, 149);
   assert.equal(cases.size, ids.length);
@@ -53,13 +58,19 @@ for (const [id, test] of cases) {
     for (const run of test.runs) {
       assert.equal(output, run.stdout);
     }
+    const observe = fixtureObserver(observeProgram);
     for (const [language, source] of [
       ['wat', wat],
       ['wasm', bytes],
     ]) {
       const js = checkedTranslation(engine, source, language, 'javascript');
       assert.ok(js);
-      assertBehavior(observeProgram, js, 'javascript', test.runs);
+      assertBehavior(observe, js, 'javascript', test.runs);
+      if (rust) {
+        const output = checkedTranslation(rust, source, language, 'javascript');
+        engine.assertMeaning(source, output, language, 'javascript');
+        assertBehavior(observe, output, 'javascript', test.runs);
+      }
     }
   });
 }

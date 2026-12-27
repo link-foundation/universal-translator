@@ -54,6 +54,16 @@ describe('Rust warning gates', () => {
     );
   });
 
+  it('checks both independent WebAssembly inputs with the tested Rust CLI', () => {
+    const inputs = workflow.indexOf(
+      'WASM_RUST_TRANSLATOR=target/debug/universal-translator bun test js/tests/rosetta-wasm.test.js'
+    );
+    expect(inputs).toBeGreaterThan(workflow.indexOf('- name: Test Rust'));
+    expect(inputs).toBeLessThan(
+      workflow.indexOf('- name: Upload the tested translator')
+    );
+  });
+
   it('checks all independent typed inputs in both engines before uploading the CLI', () => {
     const typed = workflow.indexOf(
       'UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired'
