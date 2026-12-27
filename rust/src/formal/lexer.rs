@@ -11,6 +11,7 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 
 mod hex_real;
 mod python;
+mod regex;
 
 const SYMBOLS: [&str; 55] = [
     "...", "..<", "..=", "===", "!==", "**", "//=", "//", "<<", ">>", "::", "->", "=>", ":=", "==",
@@ -28,6 +29,7 @@ pub enum TokenType {
     Directive,
     Text,
     InlineText,
+    Regex,
     Number,
     Name,
     Symbol,
@@ -44,6 +46,7 @@ impl TokenType {
             TokenType::Directive => "directive",
             TokenType::Text => "text",
             TokenType::InlineText => "inlineText",
+            TokenType::Regex => "regex",
             TokenType::Number => "number",
             TokenType::Name => "name",
             TokenType::Symbol => "symbol",
@@ -590,11 +593,12 @@ impl<'a> Lexer<'a> {
     }
 
     fn run(mut self) -> Result<Vec<Token>, GrammarError> {
-        let readers: [Reader<'a>; 11] = [
+        let readers: [Reader<'a>; 12] = [
             Self::newline,
             |lexer| Ok(lexer.space()),
             Self::block_comment,
             |lexer| Ok(lexer.line_comment()),
+            Self::regex_literal,
             |lexer| Ok(lexer.directive()),
             Self::go_literal,
             Self::text,

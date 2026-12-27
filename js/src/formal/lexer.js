@@ -12,6 +12,7 @@ import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { goHexReal } from './lexer/hex-real.js';
 import { zigText } from './lexer/zig.js';
 import { pythonLiteral } from './lexer/python.js';
+import { regexLiteral } from './lexer/regex.js';
 import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
 export { SyntaxError };
@@ -348,6 +349,7 @@ class Lexer {
       () => this.space(),
       () => this.blockComment(),
       () => this.lineComment(),
+      () => regexLiteral(this),
       () => this.directive(),
       () => this.goLiteral(),
       () => this.rustLiteral(),
