@@ -1005,3 +1005,29 @@ console.log(plus(5));";
         written
     );
 }
+
+#[test]
+fn agda_preserves_a_negative_literal_passed_to_a_pure_function() {
+    let t = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/552.json")).unwrap();
+    for (from, source) in [
+        ("javascript", &task["source"]),
+        ("rust", &task["sources"]["rust"]),
+    ] {
+        let check = |translation: Option<&str>| {
+            universal_translator::check_equivalence(
+                &t,
+                (source.as_str().unwrap(), from),
+                (translation, "agda"),
+                universal_translator::Options::default(),
+            )
+            .unwrap()
+        };
+        let checked = check(None);
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("(integer (negsuc 2))"));
+        let changed = checked.translation.replace("(negsuc 2)", "(pos 3)");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}

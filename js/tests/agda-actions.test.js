@@ -516,3 +516,26 @@ console.log(plus(5));`;
   }
   expect(translator.fromMeta(program, 'agda')).toBe(written);
 });
+
+it('Agda preserves a negative literal passed to a pure function', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/552.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of [
+    ['javascript', task.source],
+    ['rust', task.sources.rust],
+  ]) {
+    const options = { source, from, to: 'agda' };
+    const { equivalent, translation } = checkEquivalence(translator, options);
+    expect(equivalent).toBe(true);
+    expect(translation.includes('(integer (negsuc 2))')).toBe(true);
+    const changed = translation.replace('(negsuc 2)', '(pos 3)');
+    expect(
+      checkEquivalence(translator, { ...options, translation: changed })
+        .equivalent
+    ).toBe(false);
+  }
+});

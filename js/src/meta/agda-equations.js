@@ -373,6 +373,7 @@ function needsIO(program) {
         'IndexAssignment',
       ].includes(x.kind) ||
       (x.operator === 'equal' && x.left.type === 'boolean') ||
+      (x.kind === 'Number' && x.value < 0) ||
       x.type === 'real' ||
       [
         'not',
