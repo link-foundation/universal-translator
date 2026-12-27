@@ -22,7 +22,7 @@ fn valid(id: &str, input: &str, row: &str, key: &str) -> bool {
 }
 
 pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
-    if id != "rocq" && !PATTERNS.contains_key(id) {
+    if id != "rocq" && !super::java_selection::supports(id) && !PATTERNS.contains_key(id) {
         return None;
     }
     if !program.is("Program")
@@ -62,9 +62,18 @@ pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
         .str("value")?;
     let input = source.str("name")?.replace('-', "_");
     let row = variable.replace('-', "_");
-    if id == "rocq" {
+    if id == "rocq" || super::java_selection::supports(id) {
         if !IDENT.is_match(&input) || !IDENT.is_match(&row) || !FIELD.is_match(key) {
             return None;
+        }
+        if id != "rocq" {
+            return Some(super::java_selection::render(
+                &input,
+                &row,
+                key,
+                query.flag("eager") != Some(false),
+                id == "java@1.4",
+            ));
         }
         return Some(super::rocq_selection::render(
             &input,
@@ -115,9 +124,11 @@ fn parse<'a>(code: &'a str, pattern: &str) -> Option<(&'a str, &'a str, &'a str)
     Some((*slots.get("input")?, *slots.get("row")?, *slots.get("key")?))
 }
 
-pub(crate) fn read(source: &str, id: &str) -> Option<Node> {
+pub(crate) fn read(source: &str, id: &str, version: Option<&str>) -> Option<Node> {
     let (input, variable, key, eager) = if id == "rocq" {
         super::rocq_selection::read(source)?
+    } else if id == "java" {
+        super::java_selection::read(source, version)?
     } else {
         PATTERNS.get(id)?.iter().find_map(|(mode, lines)| {
             let (input, row, key) = parse(source.trim(), &lines.join("\n"))?;

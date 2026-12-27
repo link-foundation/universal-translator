@@ -18,6 +18,7 @@ pub mod for_each;
 pub mod imprecision;
 pub(crate) mod integer_arithmetic;
 pub(crate) mod io;
+pub(crate) mod java_selection;
 pub(crate) mod language_id;
 pub mod library;
 pub(crate) mod library_members;

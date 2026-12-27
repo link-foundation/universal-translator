@@ -117,7 +117,7 @@ export function parseProgram(source, syntax) {
   return (
     readReduction(source, syntax.id) ??
     readLookup(source, syntax.id) ??
-    readScalarSelection(source, syntax.id) ??
+    readScalarSelection(source, syntax.id, syntax.version) ??
     readAgda(source, syntax.id) ??
     parseSource(readDartAsync(source, syntax), syntax, parserFor(syntax))
   );

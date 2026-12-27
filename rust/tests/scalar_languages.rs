@@ -575,3 +575,41 @@ fn rocq_nullable_lookup_defers_only_linq_traversal() {
         assert!(!check(Some(&changed)).equivalent);
     }
 }
+
+#[test]
+fn java_projection_preserves_sql_snapshot_and_deferred_linq_view() {
+    let t = Translator::new();
+    for target in ["java", "java@5", "java@1.4"] {
+        for (source, from, key) in [
+            ("SELECT title FROM books;", "sql", "title"),
+            ("from entry in books select entry.Title;", "csharp", "Title"),
+        ] {
+            let check = |translation: Option<&str>| {
+                universal_translator::check_equivalence(
+                    &t,
+                    (source, from),
+                    (translation, target),
+                    universal_translator::Options::default(),
+                )
+                .unwrap()
+            };
+            let checked = check(None);
+            assert!(checked.equivalent);
+            let code = checked.translation;
+            assert_eq!(code.contains("return new ArrayList"), from == "sql");
+            assert_eq!(code.contains("(Map) table_books"), target == "java@1.4");
+            assert_eq!(code.contains("List<Object>"), target != "java@1.4");
+            let changed = code.replace(key, "author");
+            assert!(!check(Some(&changed)).equivalent);
+            let broken = code.replace("table_books.size()", "table_films.size()");
+            assert!(t.to_meta(&broken, target).is_err());
+        }
+        let filtered = t
+            .to_meta("SELECT title FROM books WHERE age > 8;", "sql")
+            .unwrap();
+        assert!(
+            t.from_meta(&filtered, target, Some("sql"), Mode::default())
+                .is_err()
+        );
+    }
+}
