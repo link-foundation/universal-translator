@@ -5,7 +5,7 @@ import { ontologySources } from './ontology-sources.js';
 import { node, rewrite } from './tree.js';
 
 function operations(document) {
-  const source = ontologySources[document + '.lino'];
+  const source = ontologySources[`${document}.lino`];
   const [root, ...rest] = readRelations(parseLinks(source));
   if (root?.id !== document || rest.length) {
     throw new Error(`Expected one ${document} document`);

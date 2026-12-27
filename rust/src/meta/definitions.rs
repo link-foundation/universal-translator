@@ -6,6 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const SOURCE: &str = include_str!("../../../data/ontology/definitions.lino");
 
+pub(super) const STREAM_OPERATIONS: &str =
+    include_str!("../../../data/ontology/stream-operations.lino");
+pub(super) const ARRAY_OPERATIONS: &str =
+    include_str!("../../../data/ontology/array-operations.lino");
+
 pub(crate) fn document(source: &str, name: &str) -> Result<Link, String> {
     let mut roots =
         read_relations(links_notation::parse_lino_to_links(source).map_err(|e| e.to_string())?);

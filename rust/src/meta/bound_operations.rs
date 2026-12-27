@@ -70,11 +70,8 @@ fn operations(source: &str, name: &str) -> Result<Definitions, String> {
 pub(crate) fn stream_operation(key: &str, bindings: &[(&str, &str)]) -> Node {
     static DEFINITIONS: OnceLock<Definitions> = OnceLock::new();
     let definitions = DEFINITIONS.get_or_init(|| {
-        operations(
-            include_str!("../../../data/ontology/stream-operations.lino"),
-            "stream-operations",
-        )
-        .expect("valid stream operations")
+        operations(super::definitions::STREAM_OPERATIONS, "stream-operations")
+            .expect("valid stream operations")
     });
     bind(definitions, key, bindings)
 }
@@ -82,11 +79,8 @@ pub(crate) fn stream_operation(key: &str, bindings: &[(&str, &str)]) -> Node {
 pub(crate) fn array_operation(key: &str, bindings: &[(&str, &str)]) -> Node {
     static DEFINITIONS: OnceLock<Definitions> = OnceLock::new();
     let definitions = DEFINITIONS.get_or_init(|| {
-        operations(
-            include_str!("../../../data/ontology/array-operations.lino"),
-            "array-operations",
-        )
-        .expect("valid array operations")
+        operations(super::definitions::ARRAY_OPERATIONS, "array-operations")
+            .expect("valid array operations")
     });
     bind(definitions, key, bindings)
 }
