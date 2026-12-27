@@ -1191,3 +1191,25 @@ fn matlab_appends_keep_text_in_cells_and_reals_in_numeric_vectors() {
         assert!(t.to_meta(&format!("a = {cells};"), "matlab").is_err());
     }
 }
+
+#[test]
+fn reads_matlab_array_parameters_from_literal_and_named_arguments() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r"1;
+function result = sample(values)
+  result = values(1) + numel(values);
+  return;
+end
+data = [3, 4];
+fprintf('%d\n', sample(data));
+fprintf('%d\n', sample([5, 6]));
+";
+    let expected = "function sample(values) { return values[0] + values.length; }
+const data = [3, 4];
+console.log(sample(data));
+console.log(sample([5, 6]));";
+    let actual = translator.to_meta(source, "matlab").unwrap();
+    let expected = translator.to_meta(expected, "javascript").unwrap();
+    assert_eq!(meaning_difference(&actual, &expected), None);
+}

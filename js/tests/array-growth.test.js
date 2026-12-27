@@ -1066,3 +1066,25 @@ it('distinguishes cell and real appends in MATLAB', () => {
     expect(() => translator.toMeta(`a = ${cells};`, 'matlab')).toThrow();
   }
 });
+
+it('reads MATLAB array parameters from literal and named arguments', () => {
+  const source = `1;
+function result = sample(values)
+  result = values(1) + numel(values);
+  return;
+end
+data = [3, 4];
+fprintf('%d\\n', sample(data));
+fprintf('%d\\n', sample([5, 6]));
+`;
+  const expected = `function sample(values) { return values[0] + values.length; }
+const data = [3, 4];
+console.log(sample(data));
+console.log(sample([5, 6]));`;
+  expect(
+    meaningDifference(
+      translator.toMeta(source, 'matlab'),
+      translator.toMeta(expected, 'javascript')
+    )
+  ).toBeUndefined();
+});

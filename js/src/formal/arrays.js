@@ -541,6 +541,30 @@ function preserveLength(current, member) {
     : current;
 }
 
+// MATLAB uses a(i) for both calls and subscripts. Only assume a parameter
+// is an array if every direct caller supplies a known array in that slot.
+function matlabParameters(program, returning) {
+  const slots = new Map();
+  for (const scope of [...program.functions, program.main].filter(Boolean)) {
+    const { known } = arrayNames(scope, new Set(), 'matlab', returning);
+    walk(scope, (item) => {
+      if (item.kind === 'Call') {
+        const prior = slots.get(item.callee);
+        slots.set(
+          item.callee,
+          item.arguments.map(
+            (arg, i) =>
+              (!prior || prior[i]) &&
+              (isArrayValue(arg) ||
+                (arg.kind === 'Name' && known.has(arg.name)))
+          )
+        );
+      }
+    });
+  }
+  return slots;
+}
+
 export function recognizeArrays(program, { from } = {}) {
   if (!from) {
     return program;
@@ -583,8 +607,18 @@ export function recognizeArrays(program, { from } = {}) {
   const base = arrayBase(syntax);
   // A callback in one function may share a name with an array in
   // another. Resolve subscripts before recognizing array fill loops.
+  const slots =
+    syntax.id === 'matlab' && matlabParameters(constructed, returningArrays);
   const scan = (scope) => {
     const arrays = arrayNames(scope, fixedArrays, syntax.id, returningArrays);
+    if (slots && scope.parameters) {
+      const incoming = slots.get(scope.name);
+      scope.parameters.forEach((param, i) => {
+        if (incoming?.[i]) {
+          arrays.known.add(param.name);
+        }
+      });
+    }
     const subscripts = parenthesesIndex.has(syntax.id)
       ? arrays.known
       : new Set();
@@ -621,7 +655,7 @@ export function recognizeArrays(program, { from } = {}) {
       return preserveLength(current, builtinLength);
     });
   };
-  if (!['scala', 'vb', 'ada', 'pascal'].includes(syntax.id)) {
+  if (!['scala', 'vb', 'ada', 'pascal', 'matlab'].includes(syntax.id)) {
     return scan(constructed);
   }
   return inheritOrigin(

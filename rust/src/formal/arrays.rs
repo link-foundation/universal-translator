@@ -486,6 +486,39 @@ fn preserve_list_literals(current: &mut Node) {
     }
 }
 
+// MATLAB uses a(i) for both calls and subscripts. Only assume a parameter
+// is an array if every direct caller supplies a known array in that slot.
+fn matlab_parameters(program: &Node, returning: &HashSet<String>) -> HashMap<String, Vec<bool>> {
+    let mut slots: HashMap<String, Vec<bool>> = HashMap::new();
+    for scope in program
+        .nodes("functions")
+        .into_iter()
+        .chain(program.node("main"))
+    {
+        let arrays = array_names(scope, &mut HashSet::new(), returning);
+        walk(scope, |item| {
+            if let Some(callee) = item.str("callee").filter(|_| item.is("Call")) {
+                let prior = slots.get(callee);
+                let incoming = item
+                    .nodes("arguments")
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, arg)| {
+                        prior.is_none_or(|known| known.get(i) == Some(&true))
+                            && (is_array_value(Some(arg))
+                                || (arg.is("Name")
+                                    && arg
+                                        .str("name")
+                                        .is_some_and(|name| arrays.known.contains(name))))
+                    })
+                    .collect();
+                slots.insert(callee.to_owned(), incoming);
+            }
+        });
+    }
+    slots
+}
+
 pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.from) else {
         return program;
@@ -553,9 +586,20 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         })
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
+    let slots = (syntax.id == "matlab").then(|| matlab_parameters(&constructed, &returning_arrays));
     let scan = |scope: Node| {
         let mut fixed_arrays = HashSet::new();
-        let arrays = array_names(&scope, &mut fixed_arrays, &returning_arrays);
+        let mut arrays = array_names(&scope, &mut fixed_arrays, &returning_arrays);
+        if let Some(incoming) = slots
+            .as_ref()
+            .and_then(|slots| slots.get(scope.str("name")?))
+        {
+            for (param, known) in scope.nodes("parameters").into_iter().zip(incoming) {
+                if *known {
+                    arrays.known.extend(param.str("name").map(str::to_owned));
+                }
+            }
+        }
         rewrite(scope, |mut current| {
             if language == "python" {
                 preserve_list_literals(&mut current);
@@ -632,7 +676,7 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             current
         })
     };
-    if !matches!(syntax.id, "scala" | "vb" | "ada" | "pascal") {
+    if !matches!(syntax.id, "scala" | "vb" | "ada" | "pascal" | "matlab") {
         return scan(constructed);
     }
     // A callback in one function may share a name with an array
