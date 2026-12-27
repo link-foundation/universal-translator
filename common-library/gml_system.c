@@ -26,6 +26,11 @@ static int natural(double value) {
     return (int)value;
 }
 
+double ut_gml_write_byte(double value) {
+    if (value > 255) exit(EXIT_FAILURE);
+    return putchar(natural(value));
+}
+
 /* The FFI passes a C string. Check the original byte count before any
  * operation so a path containing NUL cannot select a different file. */
 static const char *gml_path(const char *path, double bytes) {

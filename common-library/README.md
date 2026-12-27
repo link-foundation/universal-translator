@@ -362,6 +362,7 @@ JavaScript, TypeScript and PHP. Machine targets use the zero-argument
 
 OpenGML uses the same Linux shared object as the worker examples. Its
 `ut_gml_read_byte` returns a number so that a NUL byte survives the FFI.
+The matching `ut_gml_write_byte` accepts an unsigned byte as a number.
 When a program mixes character and line reads, both helpers consume the
 same standard input buffer. Standalone line input needs no shared object.
 
