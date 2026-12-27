@@ -15,7 +15,9 @@ const binary = { base64: Buffer.from([0, 10, 255, 128, 0]).toString('base64') };
 const text = 'Δ\0🌱\r\n\n';
 const cases = new Map([
   [403, { args, stdout: args.map((arg) => `${arg}\n`).join('') }],
+  [439, { input: '17\r\n5\n', stdout: '22\n0\n' }],
   [2330, { stdout: '1\n0\n0\n1\n' }],
+  [6175, { input: 'aa🌱\na🌱a\nabc\n', stdout: 'aa🌱\nabc\n' }],
   [
     7194,
     {

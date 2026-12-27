@@ -1,6 +1,7 @@
 // Independent shell inputs from the Python recipe tree. Keep Bash words
 // distinct from arithmetic expressions and pack only dense integer vectors.
 import { infer } from './typed-braces.mjs';
+import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
 import { symbols, operation } from './recipe-operations.mjs';
 
 const operators = {
@@ -35,15 +36,15 @@ function comparesText(key, a, type) {
 }
 
 function libraryOperations(helpers, emit, argument, type, word) {
-  function library(id, args) {
+  function libraryCommand(id, args) {
     helpers.set('library', 'source "$(dirname "$0")/common_library.sh"');
-    emit([id.replaceAll('-', '_'), ...args.map(argument)].join(' '));
+    return [id.replaceAll('-', '_'), ...args.map(argument)].join(' ');
   }
 
   function read(term) {
     const [key, a] = term;
     if (key === 'process-arguments') {
-      library(key, [a.includeProgram]);
+      emit(libraryCommand(key, [a.includeProgram]));
       return '("${REPLY_BYTES[@]}")';
     }
     if (
@@ -51,7 +52,7 @@ function libraryOperations(helpers, emit, argument, type, word) {
         key
       )
     ) {
-      library(key, key === 'read-line' ? [] : [a.path]);
+      emit(libraryCommand(key, key === 'read-line' ? [] : [a.path]));
       return type(term) === 'String' ? '"$REPLY"' : '("${REPLY_BYTES[@]}")';
     }
   }
@@ -59,10 +60,14 @@ function libraryOperations(helpers, emit, argument, type, word) {
     if (!['write-file', 'write-file-bytes'].includes(id)) {
       throw new Error(`Unsupported Bash effect ${id}`);
     }
-    library(id, [fields.path, fields.contents]);
+    emit(libraryCommand(id, [fields.path, fields.contents]));
   }
   function print(key, value) {
-    const arg = word(value);
+    // Print decimal literals verbatim, outside Bash integer arithmetic.
+    const arg =
+      value[0] === 'number' && /^-?\d+\.\d+$/u.test(value[1])
+        ? `"${value[1]}"`
+        : word(value);
     // The common library restores embedded NUL bytes from its text sentinel.
     if (helpers.has('library') && type(value) === 'String') {
       emit(`${key === 'print' ? 'write_text' : 'print_line'} ${arg}`);
@@ -70,11 +75,80 @@ function libraryOperations(helpers, emit, argument, type, word) {
       emit((key === 'print' ? "printf '%s' " : "printf '%s\\n' ") + arg);
     }
   }
-  return { read, write, print };
+  return { read, write, print, libraryCommand };
 }
 
-function expressions(rows, emit, helpers) {
-  const type = infer(rows);
+// Give a callback a numeric tag and dispatch only to functions supplied
+// at its call sites. Never evaluate a variable as a shell command.
+function callbacks(rows, helpers) {
+  const { inputs, type } = callbackTypes(rows);
+  const tags = new Map();
+  for (const [id, targets] of inputs) {
+    const functions = [...targets];
+    const params = functions[0].parameters[1].map((_, i) => `arg${i + 1}`);
+    if (
+      params.length > 8 ||
+      functions.some(
+        (fn) =>
+          fn.parameters[1].length !== params.length ||
+          fn.parameters[1].some((p) => type(p) !== 'int') ||
+          type(fn.name) !== 'int'
+      )
+    ) {
+      throw new Error('Expected integer Bash callbacks of equal arity');
+    }
+    const fn = `dispatch_${id}`;
+    const args = params.map((p) => `"$${p}"`).join(' ');
+    const bindings = ['tag', ...params].map((p, i) => `${p}=$${i + 1}`);
+    const lines = [`${fn}() {`, `  local ${bindings.join(' ')}`];
+    for (const target of functions) {
+      const callee = name(target.name);
+      if (!tags.has(callee)) {
+        tags.set(callee, String(tags.size + 1));
+      }
+      lines.push(
+        `  if (( tag == ${tags.get(callee)} )); then`,
+        `    ${callee} ${args}; return`,
+        '  fi'
+      );
+    }
+    lines.push('}');
+    helpers.set(fn, lines.join('\n'));
+  }
+  return { type, tags };
+}
+
+function commands(helpers, argument, numeric) {
+  return function command(a) {
+    if (a.target) {
+      return [
+        `dispatch_${name(a.target)}`,
+        argument(a.target),
+        ...a.arguments[1].map(argument),
+      ].join(' ');
+    }
+    const id = a.callee[1];
+    const fn = scalar.has(id)
+      ? operation(id, 'bash', helpers, '#')
+      : name(a.callee);
+    const args = a.arguments?.[1] ?? [];
+    return [fn, ...args.map((term) => binding(term, argument, numeric))].join(
+      ' '
+    );
+  };
+}
+
+function literalInteger(a) {
+  if (!/^-?(?:0|[1-9]\d*)$/u.test(a)) {
+    throw new Error('Expected decimal integer');
+  }
+  return a;
+}
+
+function expressions(rows, emit, helpers, local) {
+  const { type, tags } = rows.some(([, , a]) => a.value?.[0] === 'invoke')
+    ? callbacks(rows, helpers)
+    : { type: infer(rows) };
   const vector = (term) => type(term) === 'int[]';
   const join = (term) =>
     term[0] === 'join' || (term[0] === 'add' && type(term) === 'String');
@@ -88,16 +162,15 @@ function expressions(rows, emit, helpers) {
       case 'name':
         return name(term);
       case 'number':
-        if (!/^-?(?:0|[1-9]\d*)$/u.test(a)) {
-          throw new Error('Expected decimal integer');
-        }
-        return a;
+        return literalInteger(a);
       case 'bool':
         return String(Number(a));
       case 'length':
         return `\${#${name(a.array)}[@]}`;
       case 'element':
         return `${name(a.array)}[${numeric(a.index)}]`;
+      case 'invoke':
+        return `$(${command(a)}; echo $REPLY)`;
       case 'negate':
         return `(-(${numeric(a.operand)}))`;
       case 'not':
@@ -120,21 +193,14 @@ function expressions(rows, emit, helpers) {
     }
   }
 
-  // A single nested string call can return via REPLY without losing final
-  // newlines to command substitution. Reject competing uses of that slot.
-  let lifted = false;
-  let repeat = false;
-  function lift(a) {
-    const call = command(a);
-    if (repeat) {
-      throw new Error('Cannot hoist a text call from a repeated condition');
-    }
-    if (lifted) {
-      throw new Error('Overlapping Bash return values');
-    }
+  // Each nested text result gets its own slot so a sibling call cannot
+  // overwrite it. Shell command substitution would strip trailing newlines.
+  let serial = 0;
+  function lift(call) {
+    const id = `REPLY_${++serial}`;
     emit(call);
-    lifted = true;
-    return '${REPLY}';
+    emit(`${local()}${id}="$REPLY"`);
+    return `\${${id}}`;
   }
 
   function fragment(term) {
@@ -145,7 +211,11 @@ function expressions(rows, emit, helpers) {
     switch (key) {
       case 'call':
       case 'call-without-arguments':
-        return type(term) === 'String' ? lift(a) : `$(( ${numeric(term)} ))`;
+        return type(term) === 'String'
+          ? lift(command(a))
+          : `$(( ${numeric(term)} ))`;
+      case 'read-line':
+        return lift(io.libraryCommand(key, []));
       case 'format-text':
         return fragment(a.value);
       case 'name':
@@ -164,6 +234,13 @@ function expressions(rows, emit, helpers) {
 
   function argument(term) {
     const [key, a] = term;
+    if (key === 'function-reference') {
+      const tag = tags?.get(name(a.name));
+      if (!tag) {
+        throw new Error('Unknown Bash callback');
+      }
+      return tag;
+    }
     if (
       key === 'new-array' &&
       a.length[0] === 'number' &&
@@ -190,14 +267,7 @@ function expressions(rows, emit, helpers) {
     return fragment(term);
   }
 
-  function command(a) {
-    const id = a.callee[1];
-    const fn = scalar.has(id)
-      ? operation(id, 'bash', helpers, '#')
-      : name(a.callee);
-    return [fn, ...(a.arguments?.[1] ?? []).map(argument)].join(' ');
-  }
-
+  const command = commands(helpers, argument, numeric);
   const io = libraryOperations(helpers, emit, argument, type, word);
   function word(term) {
     const [key, a] = term;
@@ -221,11 +291,7 @@ function expressions(rows, emit, helpers) {
     return argument(term);
   }
 
-  function beginStatement(key) {
-    repeat = key === 'while' || key === 'for';
-    lifted = false;
-  }
-  return { vector, word, numeric, command, io, beginStatement };
+  return { vector, word, numeric, command, io };
 }
 
 // Preserve the Boolean sort when a binding is passed to a function.
@@ -233,17 +299,31 @@ function binding(value, word, numeric) {
   return value[0] === 'bool' ? `$(( !!${numeric(value)} ))` : word(value);
 }
 
-export function bashSource(rows) {
+function parameters(a, vector) {
+  return (a.parameters?.[1] ?? []).map((term, i) => {
+    if (i >= 9) {
+      throw new Error('Unsupported Bash parameter count');
+    }
+    const value = `$${i + 1}`;
+    return `${name(term)}=${vector(term) ? `(${value})` : value}`;
+  });
+}
+
+function forHeader(variable, a, numeric) {
+  const start = numeric(a.start);
+  const end = a.end ? numeric(a.end) : `(${numeric(a.last)} + 1)`;
+  const step = a.step ? numeric(a.step) : '1';
+  // Nonliteral strides in the reviewed ranges are positive sieve increments.
+  const comparison = step.startsWith('-') ? '>' : '<';
+  const update = step === '1' ? '++' : step === '-1' ? '--' : ` += ${step}`;
+  return `for (( ${variable} = ${start}; ${variable} ${comparison} ${end}; ${variable}${update} )); do`;
+}
+
+function program() {
   const lines = ['#!/usr/bin/env bash'];
   const blocks = [];
   const emit = (s) => lines.push('  '.repeat(blocks.length) + s);
   const local = () => (blocks[0] === '}' ? 'local ' : '');
-  const helpers = new Map();
-  const { vector, word, numeric, command, io, beginStatement } = expressions(
-    rows,
-    emit,
-    helpers
-  );
   function open(header, end) {
     emit(header);
     blocks.push(end);
@@ -258,6 +338,29 @@ export function bashSource(rows) {
     }
   }
 
+  return { lines, blocks, emit, local, open, close };
+}
+
+function privateBindings(recipe) {
+  // Bash has only ASCII identifiers. Preserve case-sensitive and Unicode
+  // binding identities using collision-free private names.
+  return recipe.some(
+    ([, , a]) => a.name?.[0] === 'literal-name' || a.value?.[0] === 'invoke'
+  )
+    ? scopedRows(recipe)
+    : recipe;
+}
+
+export function bashSource(recipe) {
+  const rows = privateBindings(recipe);
+  const { lines, blocks, emit, local, open, close } = program();
+  const helpers = new Map();
+  const { vector, word, numeric, command, io } = expressions(
+    rows,
+    emit,
+    helpers,
+    local
+  );
   function allocate(a) {
     const id = name(a.name);
     const { length, fill } = a.value[1];
@@ -276,19 +379,12 @@ export function bashSource(rows) {
     close(blocks.length - 1);
   }
   for (const [depth, key, a] of rows) {
-    beginStatement(key);
     close(depth + Number(key === 'else'));
     switch (key) {
       case 'function':
       case 'function-without-parameters': {
         open(`${name(a.name)}() {`, '}');
-        const params = (a.parameters?.[1] ?? []).map((term, i) => {
-          if (i >= 9) {
-            throw new Error('Unsupported Bash parameter count');
-          }
-          const value = `$${i + 1}`;
-          return `${name(term)}=${vector(term) ? `(${value})` : value}`;
-        });
+        const params = parameters(a, vector);
         if (params.length) {
           emit(`local ${params.join(' ')}`);
         }
@@ -303,20 +399,29 @@ export function bashSource(rows) {
         }
         open('else', 'fi');
         break;
-      case 'while':
-        open(`while (( ${numeric(a.condition)} )); do`, 'done');
+      case 'while': {
+        // Re-evaluate any commands in the test on every iteration.
+        const start = lines.length;
+        const test = numeric(a.condition);
+        if (lines.length === start) {
+          open(`while (( ${test} )); do`, 'done');
+        } else {
+          const commands = lines.splice(start);
+          open('while (( 1 )); do', 'done');
+          lines.push(...commands.map((line) => `  ${line}`));
+          open(`if (( !(${test}) )); then`, 'fi');
+          emit('break');
+          close(depth + 1);
+        }
         break;
+      }
+      case 'for-stepped':
       case 'for': {
         const variable = name(a.variable);
         if (local()) {
           emit(`local ${variable}`);
         }
-        open(
-          `for (( ${variable} = ${numeric(a.start)}; ${variable} < (${numeric(
-            a.last
-          )} + 1); ${variable}++ )); do`,
-          'done'
-        );
+        open(forHeader(variable, a, numeric), 'done');
         break;
       }
       case 'continue-loop':
@@ -329,20 +434,38 @@ export function bashSource(rows) {
         statement(key, a);
     }
   }
+  function assign(key, a) {
+    if (key === 'declare' && a.value[0] === 'new-array') {
+      allocate(a);
+    } else if (
+      ['and', 'or'].includes(a.value[0]) &&
+      ['call', 'call-without-arguments'].includes(a.value[1].right[0])
+    ) {
+      // A command substitution would capture stdout and run both calls.
+      const [op, { left, right }] = a.value;
+      const id = name(a.name);
+      assign(key, { name: a.name, value: left });
+      open(`if (( ${op === 'or' ? '!' : ''}${id} )); then`, 'fi');
+      assign('assign', { name: a.name, value: right });
+      close(blocks.length - 1);
+    } else {
+      emit(
+        `${key === 'declare' ? local() : ''}${name(a.name)}=${binding(a.value, word, numeric)}`
+      );
+    }
+  }
   function statement(key, a) {
     switch (key) {
       case 'evaluate':
-        io.write(a.expression);
+        if (['call', 'call-without-arguments'].includes(a.expression[0])) {
+          emit(command(a.expression[1]));
+        } else {
+          io.write(a.expression);
+        }
         break;
       case 'declare':
       case 'assign':
-        if (key === 'declare' && a.value[0] === 'new-array') {
-          allocate(a);
-        } else {
-          emit(
-            `${key === 'declare' ? local() : ''}${name(a.name)}=${binding(a.value, word, numeric)}`
-          );
-        }
+        assign(key, a);
         break;
       case 'set-element':
         emit(
