@@ -228,6 +228,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const row = inventoryRow(translator, profiles, probe, from);
     if (!summary) {
       console.log(JSON.stringify(row));
+    } else if (row.failures.length) {
+      const { profile, stage, reason } = row.failures[0];
+      const signature = `${row.operator}(${row.operands.join(', ')})`;
+      console.error(
+        `${signature} has ${row.failures.length} gaps. First failure in ${profile} at ${stage}: ${String(reason).slice(0, 200)}`
+      );
     }
     failed += row.failures.length;
     checked += row.passed.length + row.failures.length;

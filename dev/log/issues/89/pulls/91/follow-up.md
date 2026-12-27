@@ -129,7 +129,7 @@ bun scripts/check-rosetta.mjs inventory
   every edition. The [1,654 additional inputs](rosetta-extension.md) cover
   377 distinct priority drafts and 2,378 observations. The initial Rust
   comparison used the hosted `fdaa5c598` executable. The
-  [original-source audit](rosetta-originals.md) still counts 39 tasks
+  [original-source audit](rosetta-originals.md) counts 40 tasks
   against the historical baseline.
 - Line 465 reported an HTTP 403 challenge on live category membership.
   An authorized response to the read-only MediaWiki category query is
