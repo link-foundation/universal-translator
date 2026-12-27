@@ -1,0 +1,29 @@
+print_integer:
+  mov x1, x0
+  adrp x0, integer_format
+  add x0, x0, :lo12:integer_format
+  b printf
+print_newline:
+  mov w0, #10
+  b putchar
+
+// calloc supplies zeroed data. Preserve the fill word and length over the
+// C call, then store the length immediately before the returned vector.
+new_array:
+  stp x29, x30, [sp, #-16]!
+  stp x0, x1, [sp, #-16]!
+  add x0, x0, #1
+  mov x1, #8
+  bl calloc
+  ldp x1, x2, [sp], #16
+  str x1, [x0], #8
+  cbz x2, .Ldone
+.Lfill:
+  cbz x1, .Ldone
+  sub x1, x1, #1
+  str x2, [x0, x1, lsl #3]
+  b .Lfill
+.Ldone:
+  ldp x29, x30, [sp], #16
+  ret
+.section .note.GNU-stack,"",%progbits

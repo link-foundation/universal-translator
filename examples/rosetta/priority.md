@@ -15,15 +15,20 @@ with Node. The unsharded command still visits every page.
 
 The [reviewed pages](priority/verified-recipes.mjs) use the Python recipe
 trees and shared type inference. Run the commands below to verify every
-reviewed Bash or LLVM source or just the given pages. Set `UT_RUST` to the Rust
-translator executable to check both readers. The default checks the
+reviewed Bash, LLVM or ARM64 source or just the given pages. Set `UT_RUST`
+to the Rust translator executable to check both readers. The default checks the
 JavaScript reader and runs both the translated and native programs.
 
 ```sh
 node experiments/issue-89/priority-inputs.mjs bash
 node experiments/issue-89/priority-inputs.mjs bash 250 423 889 11503
 node experiments/issue-89/priority-inputs.mjs llvm
+node experiments/issue-89/priority-inputs.mjs arm64
 ```
+
+ARM64 uses GCC on AArch64 Linux. Other Linux hosts need
+`aarch64-linux-gnu-gcc`, static AArch64 libc and `qemu-aarch64`. Use
+`ARM64_CC` and `ARM64_RUN` to override the cross compiler and emulator.
 
 Explicit page numbers can also screen new candidates from the typed manifest.
 Review the generated code and execution before adding page numbers. Regenerate

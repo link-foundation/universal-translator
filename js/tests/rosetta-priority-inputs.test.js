@@ -71,3 +71,9 @@ it('rejects floating-point vectors in the integer LLVM profile', () => {
   );
   assert.equal(Object.hasOwn(priorityInputs(rows, 2257), 'llvm'), false);
 });
+
+it('checks ARM64 calls, flags, argv, array results and byte output', () => {
+  for (const pageid of [250, 2330, 403, 7921, 9701]) {
+    checkInput('arm64', pageid);
+  }
+});

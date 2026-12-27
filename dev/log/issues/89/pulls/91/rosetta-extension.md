@@ -41,12 +41,25 @@ filesystem operations beyond this emitter's subset. On page 2330, annotating
 integer flags as booleans changed comparisons against zero during readback.
 The emitter now preserves the integer representation.
 
+## ARM64
+
+The AArch64 emitter uses the same nested blocks as LLVM, with its own
+stack layout, branch selection and procedure calls. It passes up to
+eight arguments in registers and keeps operands in sixteen-byte stack slots
+across calls. Local integer slots preserve flags across branches, including
+the comparison in page 2330. The runtime allocates length-prefixed vectors
+and provides integer and newline output.
+
 ## Paired checks
 
 The second reader is the hosted Rust binary at fdaa5c598, run with its
 x86-64 loader on this ARM host. The paired check compares each input's
 ontology with each translator's JavaScript result and runs both results
 and the original source against all the pinned observations.
-All 146 Bash inputs and 377 LLVM inputs passed the paired checks.
+All 146 Bash inputs, 377 LLVM inputs and 377 ARM64 inputs passed. These
+900 new inputs cover 377 distinct priority drafts. Bash contributes 146
+pinned runs and each machine profile contributes 558. I used the checked
+batch interface for the ARM64 Rust readbacks and executed the assembled
+programs directly on AArch64 Linux.
 The 149 existing WebAssembly entries retained their original digests after
 moving the nested block logic into a shared helper.
