@@ -329,3 +329,15 @@ on 112 scripts in SQLite and translated JavaScript. The other 455 inputs
 still fail the recipe or the reader. Bash now has 348 reviewed inputs
 with 637 observations. These checks cover independent reference programs.
 They do not establish that both translators can produce those programs.
+
+### Repeated inputs and computed values
+
+The independent SQLite generator now distinguishes an unset value from
+an explicitly reset one and follows numeric strings through arithmetic.
+Run `bun --smol test js/tests/rosetta-sql-{presence,batches}.test.js`.
+Storing a repeated or cycling sequence once, then grouping consecutive
+calls, brings the 171 output lines of *Holidays related to Easter* (5187)
+within the existing bounds. SQLite and the JavaScript reader passed
+119 observations from 113 scripts. Page 12768 still exceeds the row
+budget and 14395 exceeds the vector bound. The pinned source counts
+are 754 for SQLite and 989 for Bash out of 1,793.

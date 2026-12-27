@@ -623,3 +623,28 @@ reference in Rocq passed with a smaller loop state. Run the focused
 checks in `experiments/issue-89` and the managed instruction tests in
 both engines to exercise the changes. The Julia loop initialization
 change still needs native confirmation.
+
+### Arguments, objects and powers
+
+The [program job](https://github.com/link-foundation/universal-translator/actions/runs/52183577736/job/161366623878)
+failed on an Ada class at lines 300–301. The parameter rule treated
+a write through a map handle as a write to the handle. Both engines now
+limit this copy to array parameters in Ada and Lean. The
+[Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52183577736/job/161369399780)
+stopped at lines 827–834 because of these two changes and five stale
+Fortran examples. All five pass `gfortran -fsyntax-only`. The generation
+checks for programs and fragments passed along with 197 JavaScript tests
+in the grammar, object, Ada arithmetic and parity inventory suites.
+
+The [C# power check](https://github.com/link-foundation/universal-translator/actions/runs/52183577736/job/161366623488)
+found six failures at lines 315–318. Imported names from C# leaked into
+Agda and SQLite. Qualifying the operation in the ontology preserves all
+1,668 directions tested across C# and its two editions. The C# 5 compiler
+accepted the emitted zero-to-zero case and it printed 1.
+
+The Heapsort input (2337) needs a local writable array when all callers
+pass fresh arrays. The JavaScript engine round-tripped the program through
+Blood, Elixir, Kova and Rattle. Aliases still require a diagnostic where
+copying would hide a write. The [SQLite checks](typed-recipes.md) added
+one complete contract, bringing the totals to 736 populated, 472 partial
+and 585 absent. The 1,057 incomplete contracts remain failures.
