@@ -896,19 +896,26 @@ export const withQueryParser = (Base) =>
       }
       if (this.syntax.id === 'csharp' && this.is('from') && this.is('in', 2)) {
         this.next();
-        const variable = this.expectName();
+        let variable = this.expectName();
         this.expect('in');
-        const source = this.expression();
-        const condition = filters(this, 'where');
-        this.expect('select');
-        const projection = linqProjection(this);
-        return query(
-          source,
-          variable,
-          rowMembers(projection, variable, false),
-          condition && rowMembers(condition, variable, false),
-          false
-        );
+        let source = this.expression();
+        // Each continuation binds the previous projection as a fresh range.
+        // Only a terminal ToArray can materialize the outermost query.
+        for (;;) {
+          const condition = filters(this, 'where');
+          this.expect('select');
+          source = query(
+            source,
+            variable,
+            rowMembers(linqProjection(this), variable, false),
+            condition && rowMembers(condition, variable, false),
+            false
+          );
+          if (!this.accept('into')) {
+            return source;
+          }
+          variable = this.expectName();
+        }
       }
       if (
         this.syntax.id === 'python' &&

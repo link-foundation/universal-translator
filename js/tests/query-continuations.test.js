@@ -1,0 +1,64 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createTranslator } from '../src/index.js';
+import { sameMeaning } from '../src/meta/tree.js';
+import { nativeExpression } from '../../examples/queries/native-expression.mjs';
+
+const translator = createTranslator();
+
+function continuation(source) {
+  const meta = translator.toMeta(source, 'csharp');
+  for (const target of ['python', 'csharp', 'english']) {
+    const written = translator.fromMeta(meta, target);
+    assert.ok(sameMeaning(meta, translator.toMeta(written, target)), written);
+  }
+  return meta;
+}
+
+it('binds each LINQ continuation to the preceding deferred projection', () => {
+  const meta = continuation(
+    '(from r in rows where r.b > 0 select r.a into n ' +
+      'where n > 1 where n < 5 select n + 1 into x ' +
+      'select new object[] {x, x + 1}).ToArray();'
+  );
+  const python =
+    '[[x, x + 1] for x in (n + 1 for n in (r.a for r in rows if r.b > 0) if n > 1 if n < 5)]';
+  assert.ok(sameMeaning(meta, translator.toMeta(python, 'python')));
+});
+
+it('rebinds a reused range name and requires a complete continuation', () => {
+  const source = 'from r in rows select r.a into r where r > 1';
+  const meta = translator.toMeta(`${source} select r;`, 'csharp');
+  const python = '(r for r in (r.a for r in rows) if r > 1)';
+  assert.ok(sameMeaning(meta, translator.toMeta(python, 'python')));
+  assert.throws(() => translator.toMeta(`${source};`, 'csharp'));
+});
+
+it('keeps SQL unknown predicates and null results distinct through into', () => {
+  const sql = 'SELECT a + 1 FROM rows AS r WHERE b > 0;';
+  const linq = translator.translate(sql, 'sql', 'csharp');
+  const meta = continuation(
+    linq.replace(').ToArray()', ' into n select new object[] {n, n}).ToArray()')
+  );
+  const inner = meta.main.statements[0].expression.source;
+  assert.equal(inner.condition.kind, 'SqlTruth');
+  assert.equal(inner.projection.kind, 'SqlBinary');
+  const { prefix, expression } = nativeExpression(
+    translator.fromMeta(meta, 'python')
+  );
+  const result = execFileSync(
+    'python3',
+    [
+      '-c',
+      `${prefix}\nimport json
+rows = [{"b": None}, {"b": 1, "a": None}, {"b": 2, "a": 3}]
+print(json.dumps(${expression}))`,
+    ],
+    { encoding: 'utf8' }
+  );
+  assert.deepEqual(JSON.parse(result), [
+    [null, null],
+    [4, 4],
+  ]);
+});

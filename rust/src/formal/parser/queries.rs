@@ -821,19 +821,26 @@ impl Parser {
         }
         if self.syntax.id == "csharp" && self.is("from") && self.is_at("in", 2) {
             self.position += 1;
-            let variable = self.expect_name()?;
+            let mut variable = self.expect_name()?;
             self.expect("in")?;
-            let source = self.expression()?;
-            let condition = self.query_filters("where")?;
-            self.expect("select")?;
-            let projection = self.linq_projection()?;
-            return Ok(Some(query(
-                source,
-                &variable,
-                row_members(projection, &variable, None),
-                condition.map(|c| row_members(c, &variable, None)),
-                false,
-            )));
+            let mut source = self.expression()?;
+            // A continuation binds the preceding deferred projection as a new range.
+            loop {
+                let condition = self.query_filters("where")?;
+                self.expect("select")?;
+                let projection = self.linq_projection()?;
+                source = query(
+                    source,
+                    &variable,
+                    row_members(projection, &variable, None),
+                    condition.map(|c| row_members(c, &variable, None)),
+                    false,
+                );
+                if !self.accept("into") {
+                    return Ok(Some(source));
+                }
+                variable = self.expect_name()?;
+            }
         }
         if self.syntax.id == "python" && (self.is("(") || self.is("[")) {
             let eager = self.is("[");
