@@ -1124,6 +1124,18 @@ class BaseParser extends FunctionParser {
       if (this.syntax.blocks === 'braces' && this.is('.', offset)) {
         this.position += offset;
       }
+      if (
+        this.syntax.id === 'cpp' &&
+        ['Call', 'Index'].includes(expression.kind) &&
+        this.accept('[')
+      ) {
+        expression = node('Index', {
+          array: expression,
+          index: this.expression(),
+        });
+        this.expect(']');
+        continue;
+      }
       if (this.memberFollows()) {
         const separator = this.next().value.replace('->', '.');
         if (expression.kind !== 'Name') {

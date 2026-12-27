@@ -524,6 +524,15 @@ function cCompoundLiteral(emitter, value) {
   return `(${emitter.type('integer')}[])${emitter.expression(value)}`;
 }
 
+function computedElement(writer, array, index) {
+  const target = writer.expression(array);
+  const offset = writer.writtenIndex(index);
+  const { open = '[', close = ']' } = writer.spelling();
+  return writer.id === 'elixir'
+    ? `Enum.fetch!(${target}, ${offset})`
+    : `${target}${open}${offset}${close}`;
+}
+
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
     returnStatement(statement) {
@@ -616,6 +625,9 @@ export const withArrays = (Base) =>
     }
 
     indexed({ array, index, type }) {
+      if (['Call', 'Index'].includes(array.kind)) {
+        return computedElement(this, array, index);
+      }
       // An input scalar can contain a raw NUL. Extract the element of
       // the list, as single brackets would leave a one-element list.
       if (this.id === 'r' && type === 'text' && this.uses.has('input-lines')) {

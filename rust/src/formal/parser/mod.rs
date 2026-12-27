@@ -1722,6 +1722,16 @@ impl Parser {
             if self.syntax.blocks == Blocks::Braces && self.is_at(".", offset) {
                 self.position += offset;
             }
+            if self.syntax.id == "cpp"
+                && (expression.is("Call") || expression.is("Index"))
+                && self.accept("[")
+            {
+                expression = Node::new("Index")
+                    .with("array", expression)
+                    .with("index", self.expression()?);
+                self.expect("]")?;
+                continue;
+            }
             let member = (self.is(".") && self.syntax.operators.concatenate != Some("."))
                 || self.is("::")
                 || (self.syntax.id == "php" && self.is("->"));

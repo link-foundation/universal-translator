@@ -498,7 +498,18 @@ impl Emitter {
     }
 
     fn indexed(&mut self, expression: &Node) -> Result<String> {
-        let array = field(expression, "array")?.str("name").unwrap_or_default();
+        let receiver = field(expression, "array")?;
+        if matches!(receiver.kind.as_str(), "Call" | "Index") {
+            let target = self.expression(receiver)?;
+            let index = self.written_index(field(expression, "index")?)?;
+            let (open, close) = brackets(self.id());
+            return Ok(if self.id() == "elixir" {
+                format!("Enum.fetch!({target}, {index})")
+            } else {
+                format!("{target}{open}{index}{close}")
+            });
+        }
+        let array = receiver.str("name").unwrap_or_default();
         if self.id() == "r"
             && expression.str("type") == Some("text")
             && self.uses.contains("input-lines")
