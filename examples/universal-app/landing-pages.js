@@ -58,7 +58,7 @@ export function renderPages(template, origin) {
   const translator = createGrammarTranslator();
   const entries = languageEntries(translator);
   const { program } = translator.parseFragment(targetSample, 'javascript');
-  const meta = formatMeta(program, { nested: true });
+  const meta = formatMeta(program, { nested: true, layout: true });
   const links = entries
     .map(
       ({ id, label }) =>
