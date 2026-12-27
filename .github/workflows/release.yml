@@ -93,7 +93,10 @@ jobs:
     steps:
       - &read-history
         uses: actions/checkout@v7
-        with: { fetch-depth: 0, persist-credentials: false }
+        # Preserve the merge base and prior successful revisions. Avoid
+        # downloading historical file contents for every comparison.
+        with:
+          { fetch-depth: 0, filter: 'blob:none', persist-credentials: false }
       - name: Detect changes
         id: changes
         env:

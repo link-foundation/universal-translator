@@ -255,6 +255,40 @@ describe('workflow concurrency policy', () => {
   });
 });
 
+describe('change detection checkout', () => {
+  it('keeps history and limits the files needed to select checks', () => {
+    for (const name of [
+      'example-app',
+      'grammars',
+      'links',
+      'security',
+      'workflows',
+    ]) {
+      const job = getJobBlock(
+        readWorkflow(`.github/workflows/${name}.yml`),
+        'detect-changes'
+      );
+      expectOrdered(job, [
+        'fetch-depth: 0',
+        'sparse-checkout-cone-mode: false',
+        'sparse-checkout: |',
+        '/scripts/detect-code-changes.mjs',
+        '/scripts/js-paths.mjs',
+        '/package.json',
+        '/js/package.json',
+        'persist-credentials: false',
+        'node scripts/detect-code-changes.mjs',
+      ]);
+    }
+    const release = readWorkflow('.github/workflows/release.yml');
+    expectOrdered(getJobBlock(release, 'detect-changes'), [
+      '&read-history',
+      'fetch-depth: 0',
+      "filter: 'blob:none'",
+    ]);
+  });
+});
+
 describe('workflow reliability policy', () => {
   it('reuses the pinned grammar in the app and translation jobs before integrity checks', () => {
     const release = readWorkflow('.github/workflows/release.yml');

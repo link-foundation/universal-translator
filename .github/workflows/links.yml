@@ -55,7 +55,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Keep the graph for ancestry and merge-tree. Only materialize
+          # the detector and the two supported package layouts.
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/detect-code-changes.mjs
+            /scripts/js-paths.mjs
+            /package.json
+            /js/package.json
           persist-credentials: false
       - name: Check the prior revision and merge inputs
         id: inputs
