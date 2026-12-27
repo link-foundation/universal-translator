@@ -26,6 +26,9 @@ export function writeRecord(emitter, definition) {
     );
   }
   if (emitter.id === 'python') {
+    if (definition.name === 'str') {
+      throw new Error('A Python record named str would hide text conversion');
+    }
     if (!validRecord(definition, portableMember)) {
       throw new Error('Unsupported Python record member');
     }

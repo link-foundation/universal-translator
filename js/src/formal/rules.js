@@ -730,8 +730,9 @@ const perlBuiltins = new Set(perlFunctions);
 const phpBuiltins = new Set(phpFunctions);
 
 // Escape the entire suffix family so box and box_ stay distinct in Rust.
-// Python uses range() for loops. Go uses range and the predeclared
-// slice operations even when the source has locals with those names.
+// Python uses range() for loops and str() for text conversions.
+// Go uses range and predeclared slice operations when source locals
+// have the same names.
 function escapedBinding(identifier, language, role) {
   const stem = identifier.replace(/_+$/u, '').toLowerCase();
   // A script's ordinary main must not shadow the target's generated entry point.
@@ -760,7 +761,7 @@ function escapedBinding(identifier, language, role) {
   }
   return ['rust', 'javascript', 'typescript'].includes(language)
     ? reservedWords[language].has(stem)
-    : language === 'python' && stem === 'range';
+    : language === 'python' && ['range', 'str'].includes(stem);
 }
 
 const foldedBindings = new Set(['vb', 'ada', 'pascal', 'fortran', 'nim']);

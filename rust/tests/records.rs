@@ -324,3 +324,36 @@ fn python_record_constructors_preserve_writes_and_printed_fields() {
         }
     }
 }
+
+#[test]
+fn separates_reordered_constructor_bindings_from_python_text_conversion() {
+    use universal_translator::check_equivalence;
+    let source = include_str!("../../examples/translation/record-binding.txt");
+    let translator = Translator::new();
+    for to in ["python", "python@3.5", "python@2"] {
+        let result = check_equivalence(
+            &translator,
+            (source, "rust"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let output = result.translation;
+        assert!(output.contains("str_ = Lamp(2, True)"), "{output}");
+        assert!(output.contains("str(str_.enabled).lower()"), "{output}");
+    }
+}
+
+#[test]
+fn refuses_a_record_type_that_would_shadow_python_text_conversion() {
+    let source = "class str { constructor(x) { this.x = x; } } const value = new str(true); console.log(value.x);";
+    let error = Translator::new()
+        .translate(source, "javascript", "python", Mode::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("A Python record named str would hide text conversion")
+    );
+}

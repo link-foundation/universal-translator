@@ -1,0 +1,17 @@
+pub struct Lamp {
+    pub enabled: bool,
+    pub id: i64,
+}
+
+impl Lamp {
+    pub fn new(number: i64, status: bool) -> Self {
+        Self { enabled: status, id: number }
+    }
+}
+
+fn main() {
+    let mut str = Lamp::new(2, true);
+    println!("{}", str.enabled);
+    str.enabled = false;
+    println!("{} {}", str.id, str.enabled);
+}

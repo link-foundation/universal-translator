@@ -130,6 +130,11 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
         ));
     }
     if emitter.id() == "python" {
+        if definition.str("name") == Some("str") {
+            return Err(GrammarError::new(
+                "A Python record named str would hide text conversion",
+            ));
+        }
         if !valid_record_with(definition, super::objects::portable_member) {
             return Err(GrammarError::new("Unsupported Python record member"));
         }

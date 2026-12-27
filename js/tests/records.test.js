@@ -1,7 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import {
+  checkEquivalence,
   createTranslator,
   parseFragment,
   translateFragment,
@@ -297,4 +299,37 @@ describe('Python record constructors', () => {
       }
     });
   }
+});
+
+it('keeps reordered Rust constructor arguments and a local str distinct from Python str()', () => {
+  const source = readFileSync(
+    new URL('../../examples/translation/record-binding.txt', import.meta.url),
+    'utf8'
+  );
+  const translator = createTranslator();
+  for (const to of ['python', 'python@3.5', 'python@2']) {
+    const { equivalent, translation } = checkEquivalence(translator, {
+      source,
+      from: 'rust',
+      to,
+    });
+    expect(equivalent).toBe(true);
+    expect(translation).toContain('str_ = Lamp(2, True)');
+    expect(translation).toContain('str(str_.enabled).lower()');
+    if (to !== 'python@2') {
+      expect(
+        execFileSync('python3', ['-c', translation], { encoding: 'utf8' })
+      ).toBe('true\n2 false\n');
+    }
+  }
+});
+
+it('refuses a record type that would shadow the Python text conversion', () => {
+  const source =
+    'class str { constructor(x) { this.x = x; } } const value = new str(true); console.log(value.x);';
+  expect(() =>
+    createTranslator().translate(source, 'javascript', 'python', {
+      allowPartial: false,
+    })
+  ).toThrow('A Python record named str would hide text conversion');
 });
