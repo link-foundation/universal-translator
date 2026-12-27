@@ -506,7 +506,11 @@ fn floor_term(term: &Node) -> Option<Node> {
 
 fn text_body(function: &Node) -> Option<Vec<Node>> {
     let mut valid = true;
+    let mut returns = 0;
     let body = rewrite(function.clone(), |part| {
+        if part.is("Return") {
+            returns += 1;
+        }
         let key = part
             .str("name")
             .or_else(|| part.str("variable"))
@@ -530,7 +534,9 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
         }
         part
     });
-    if !valid {
+    // Only the final return becomes a print. Leave guarded returns
+    // intact for the ordered CASE planner.
+    if !valid || returns != 1 {
         return None;
     }
     let mut items = body.node("body")?.node_list("statements");

@@ -547,8 +547,12 @@ function textCalls(program, fn) {
       node('Index', { array: name(key), index: name(cursor) })
     );
   });
+  // Only the final return becomes a print. Keep guarded returns intact
+  // for the ordered CASE planner instead of leaving returns inside a loop.
+  const result = fn.body.statements.at(-1);
   walk(fn, (v) => {
     if (
+      (v.kind === 'Return' && v !== result) ||
       ['LoopControl', 'Call'].includes(v.kind) ||
       /^(?:utcall|utarg[0-9]+)$/u.test(v.name ?? v.variable)
     ) {
