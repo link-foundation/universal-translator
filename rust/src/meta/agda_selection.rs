@@ -1,6 +1,6 @@
 //! Standalone projections take the external table as an input. A deferred
 //! selection retains the rows and selector until materialization.
-use super::{IDENT, lines};
+use super::agda_equations::{IDENT, lines};
 use crate::meta::{Node, name, text};
 use regex::Regex;
 use std::sync::LazyLock;
@@ -70,7 +70,7 @@ pub(super) fn plan(program: &Node) -> Option<String> {
     )
 }
 
-pub(in crate::meta) fn read(source: &str) -> Option<Node> {
+pub(super) fn read(source: &str) -> Option<Node> {
     let captures = SELECT.captures(source.strip_prefix(PREFIX.as_str())?)?;
     let eager = &captures[2] == "project";
     if render(&captures[1], &captures[3], &captures[4], eager)? != source {

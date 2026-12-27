@@ -1,6 +1,5 @@
 //! Typed IO actions and continuation bindings. A statement yields an Outcome
 //! so that control can leave nested loops without throwing exceptions.
-pub(super) mod selection;
 use super::{Node, format_number, walk};
 use regex::Regex;
 use serde_json::Value as Json;
@@ -10,7 +9,7 @@ pub(super) static DATA: LazyLock<Json> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../data/runtime/agda-equations.json"))
         .expect("Agda IO definitions")
 });
-fn lines(key: &str) -> String {
+pub(super) fn lines(key: &str) -> String {
     DATA[key]
         .as_array()
         .unwrap()
@@ -400,7 +399,7 @@ fn needs_io(program: &Node) -> bool {
     needed
 }
 pub(crate) fn plan(program: &Node) -> Option<String> {
-    if let Some(selection) = selection::plan(program) {
+    if let Some(selection) = super::agda_selection::plan(program) {
         return Some(selection);
     }
     let imports = program.texts("imports");
