@@ -14,11 +14,7 @@ function literal(value, unsigned = false) {
 }
 
 function optionalType(item) {
-  if (
-    !item.cppTemplateType ||
-    item.mutable ||
-    item.cppFileOrder !== undefined
-  ) {
+  if (!item.cppTemplateType) {
     return;
   }
   const type = item.type.replace(' >>', ' > >');
@@ -31,19 +27,50 @@ function optionalType(item) {
   }
 }
 
-function binding(item) {
+// Only copy values with the exact scalar type. A wider integer or an
+// unsigned conversion could change the payload of an optional<int>.
+function scalarType(item) {
+  const spelling = item.cppType?.replace('source:const ', 'source:');
+  if (item.type === 'integer' && (!spelling || spelling === 'source:int')) {
+    return 'integer';
+  }
+  if (
+    item.type === 'text' &&
+    (!spelling || spelling === 'source:std :: string')
+  ) {
+    return 'text';
+  }
+}
+
+function scalar(item, env) {
+  if (literal(item)) {
+    return 'integer';
+  }
+  if (item.kind === 'Text' && !item.value.includes('\0')) {
+    return 'text';
+  }
+  if (item.kind === 'Name') {
+    return env.scalars.get(item.name);
+  }
+}
+
+function initializer(item) {
+  const { value } = item;
+  if (value?.kind === 'CppDirectInitializer') {
+    return value.arguments;
+  }
+  if (value?.kind === 'CppInitializerList') {
+    return value.elements;
+  }
+  return value ? [value] : [];
+}
+
+function binding(item, args, env) {
   const type = optionalType(item);
   if (!type) {
     return;
   }
   const { unsigned, nested } = type;
-  const { value } = item;
-  let args = value ? [value] : [];
-  if (value?.kind === 'CppDirectInitializer') {
-    args = value.arguments;
-  } else if (value?.kind === 'CppInitializerList') {
-    args = value.elements;
-  }
   if (
     args.length === 0 ||
     (args.length === 1 &&
@@ -52,7 +79,11 @@ function binding(item) {
   ) {
     return { unsigned, nested };
   }
-  if (!nested && args.length === 1 && literal(args[0], unsigned)) {
+  if (
+    !nested &&
+    args.length === 1 &&
+    (unsigned ? literal(args[0], true) : scalar(args[0], env) === 'integer')
+  ) {
     return { unsigned, nested, value: args[0] };
   }
 }
@@ -62,7 +93,7 @@ function member(item, env) {
     return;
   }
   const [id, operation, ...rest] = item.callee.split('.');
-  const entry = env.get(id);
+  const entry = env.optionals.get(id);
   if (entry && rest.length === 0) {
     return { id, operation, entry };
   }
@@ -86,8 +117,12 @@ function guard(condition, env) {
 }
 
 function read(item, env) {
-  if (literal(item)) {
+  if (scalar(item, env)) {
     return item;
+  }
+  if (item.kind === 'Interpolation') {
+    const parts = item.parts.map((part) => read(part, env));
+    return parts.every(Boolean) && inheritOrigin({ ...item, parts }, item);
   }
   const access = member(item, env);
   if (!access || access.entry.nested) {
@@ -113,7 +148,22 @@ function read(item, env) {
   return inheritOrigin(node('Name', { name: id, type: 'integer' }), item);
 }
 
+function directCall(call, env) {
+  const fn = env.functions.get(call.callee);
+  return (
+    call.kind === 'Call' &&
+    fn &&
+    !env.scalars.has(call.callee) &&
+    !env.optionals.has(call.callee) &&
+    fn.parameters.length === call.arguments.length &&
+    fn.parameters.every((p, i) => p.type === scalar(call.arguments[i], env))
+  );
+}
+
 function statement(item, env) {
+  if (item.kind === 'Evaluate' && directCall(item.expression, env)) {
+    return item;
+  }
   if (['Blank', 'Comment'].includes(item.kind)) {
     return item;
   }
@@ -134,20 +184,46 @@ function statement(item, env) {
   }
 }
 
-function lowerBlock(block, env, main = false) {
+function declare(item, env) {
+  if (
+    item.mutable ||
+    item.cppFileOrder !== undefined ||
+    env.optionals.has(item.name) ||
+    env.scalars.has(item.name)
+  ) {
+    return;
+  }
+  const args = initializer(item);
+  const type = scalarType(item);
+  // Copy initialization can erase the original integer width and sign.
+  // Only a small nonnegative literal is safe for all those spellings.
+  if (type === 'integer' && !item.cppType && !literal(args[0], true)) {
+    return;
+  }
+  if (type && args.length === 1 && scalar(args[0], env) === type) {
+    env.scalars.set(item.name, type);
+    return { type, value: args[0] };
+  }
+  const entry = binding(item, args, env);
+  if (entry) {
+    env.optionals.set(item.name, entry);
+    return { type: 'integer', value: entry.value };
+  }
+}
+
+function lowerBlock(block, env, root = false) {
   if (block.kind !== 'Block') {
     return;
   }
   const statements = [];
   for (const item of block.statements) {
-    if (main && item.kind === 'Declaration') {
-      const entry = binding(item);
-      if (!entry || env.has(item.name)) {
+    if (root && item.kind === 'Declaration') {
+      const entry = declare(item, env);
+      if (!entry) {
         return;
       }
-      env.set(item.name, entry);
       if (entry.value) {
-        const scalar = { ...item, type: 'integer', value: entry.value };
+        const scalar = { ...item, ...entry };
         delete scalar.cppType;
         delete scalar.cppTemplateType;
         statements.push(inheritOrigin(scalar, item));
@@ -164,33 +240,75 @@ function lowerBlock(block, env, main = false) {
     {
       ...block,
       statements: statements.filter(
-        (s) => s.kind !== 'Declaration' || env.get(s.name).read
+        (s) =>
+          s.kind !== 'Declaration' ||
+          !env.optionals.has(s.name) ||
+          env.optionals.get(s.name).read
       ),
     },
     block
   );
 }
 
-// Restrict the proof to a closed main with immutable local optionals.
-// Validate every branch, including unreachable code, before committing.
+function lowerScope(block, parameters, functions) {
+  const scalars = new Map();
+  for (const parameter of parameters) {
+    const type = scalarType(parameter);
+    if (!type || scalars.has(parameter.name)) {
+      return;
+    }
+    scalars.set(parameter.name, type);
+  }
+  const optionals = new Map();
+  const body = lowerBlock(block, { scalars, optionals, functions }, true);
+  if (body && [...optionals.values()].every((entry) => entry.observed)) {
+    return { body, count: optionals.size };
+  }
+}
+
+function signatures(definitions = []) {
+  const functions = new Map();
+  for (const fn of definitions) {
+    if (fn.returnType !== 'nothing' || !fn.body || functions.has(fn.name)) {
+      return;
+    }
+    functions.set(fn.name, fn);
+  }
+  return functions;
+}
+
+// Prove each scope independently, then commit only if every path is safe.
 export function lowerCppOptionals(program, to) {
   if (
     to === 'cpp' ||
     !program.imports?.includes('#include <optional>') ||
-    program.functions?.length ||
     program.mainParameters?.length ||
     !program.main?.statements
   ) {
     return program;
   }
-  const env = new Map();
-  const main = lowerBlock(program.main, env, true);
-  if (
-    !main ||
-    !env.size ||
-    [...env.values()].some((entry) => !entry.observed)
-  ) {
+  const functions = signatures(program.functions);
+  if (!functions) {
     return program;
   }
-  return inheritOrigin({ ...program, main }, program);
+  const main = lowerScope(program.main, [], functions);
+  if (!main) {
+    return program;
+  }
+  const lowered = [];
+  let count = main.count;
+  for (const fn of functions.values()) {
+    const scope = lowerScope(fn.body, fn.parameters, functions);
+    if (!scope) {
+      return program;
+    }
+    count += scope.count;
+    lowered.push(inheritOrigin({ ...fn, body: scope.body }, fn));
+  }
+  return count
+    ? inheritOrigin(
+        { ...program, main: main.body, functions: lowered },
+        program
+      )
+    : program;
 }

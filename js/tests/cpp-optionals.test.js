@@ -10,6 +10,13 @@ const source = readFileSync(
   ),
   'utf8'
 );
+const bound = readFileSync(
+  new URL(
+    '../../examples/programs/library/cpp-bound-initializer.cpp',
+    import.meta.url
+  ),
+  'utf8'
+);
 const count = 'std::optional<unsigned> count = 7;';
 const translator = createTranslator();
 const from = 'cpp';
@@ -28,6 +35,9 @@ describe('read-only C++ optionals', () => {
   it('accepts direct, braced and disengaged bindings', () => {
     for (const [declaration, expected] of [
       ['std::optional<int> count(12);', 12],
+      ['std::optional<int> count(-8);', -8],
+      ['std::optional<int> count(+9);', 9],
+      ['std::optional<int> count((-10));', -10],
       ['std::optional<int> count{-7};', -7],
       ['const std::optional<int> count = 0;', 0],
     ]) {
@@ -41,6 +51,7 @@ describe('read-only C++ optionals', () => {
     }
     for (const declaration of [
       'std::optional<int> count{};',
+      'std::optional<int> count(std::nullopt);',
       'std::optional<int> count = std::nullopt;',
     ]) {
       const variant = source
@@ -49,6 +60,74 @@ describe('read-only C++ optionals', () => {
         .replace('count.value()', 'count.value_or(-4)');
       const python = translator.translate(variant, from, 'python');
       assert.ok(python.includes('if True:\n    print(-4)'));
+    }
+  });
+
+  it('still skips prototypes containing signed default arguments', () => {
+    const variant = source.replace(
+      'int main()',
+      'std::optional<int> make(int n = -1);\nint main()'
+    );
+    assert.equal(
+      translator.translate(variant, from, 'python'),
+      translator.translate(source, from, 'python')
+    );
+  });
+
+  it('keeps immutable copies and parameter reads local to each invocation', () => {
+    for (const to of ['python', 'javascript', 'c', 'rust', 'llvm', 'arm64']) {
+      const check = checkEquivalence(translator, { source: bound, from, to });
+      assert.ok(check.equivalent, to);
+    }
+    const variant = bound
+      .replace('displaySize(dimension)', 'displaySize((dimension))')
+      .replace('report(copy, 3);', 'report(copy, -9); report(copy, 0);');
+    const python = translator.translate(variant, from, 'python');
+    assert.ok(python.includes('copy = input\n    display_size = dimension'));
+    assert.ok(python.includes('print(f"{copy} {display_size}")'));
+    assert.ok(
+      python.includes('copy = original\nreport(copy, -9)\nreport(copy, 0)')
+    );
+    assert.ok(
+      translator
+        .translate(bound, from, from)
+        .includes('std::optional<int> display_size(dimension)')
+    );
+  });
+
+  it('resolves repeated reads inside a guard after an integer copy', () => {
+    const variant = `#include <iostream>
+#include <optional>
+void show(int n) {
+    int width(n);
+    std::optional<int> payload{width};
+    if (payload.has_value()) {
+        std::cout << payload.value_or(-1) << ":" << payload.value() << std::endl;
+    }
+}
+int main() { show(5); }`;
+    const python = translator.translate(variant, from, 'python');
+    assert.ok(python.includes('width = n\n    payload = width'));
+    assert.ok(
+      python.includes('if True:\n        print(f"{payload}:{payload}")')
+    );
+  });
+
+  it('rejects conversions, mutation and side effects anywhere in a function', () => {
+    for (const [before, after] of [
+      ['int dimension', 'long dimension'],
+      ['<int>', '<unsigned>'],
+      ['displaySize(dimension)', 'displaySize(dimension); dimension = 3'],
+      ['displaySize(dimension)', 'displaySize(dimension); leak(displaySize)'],
+      ['displaySize.value()', 'displaySize.value_or(side_effect())'],
+      ['report(copy, 3);', 'unsigned n = -1; report(copy, n);'],
+    ]) {
+      assert.throws(
+        () =>
+          translator.translate(bound.replace(before, after), from, 'python'),
+        /cpp-(?:direct-initialization|template-type)/u,
+        after
+      );
     }
   });
 
