@@ -45,23 +45,28 @@ export const arcLength = {
   return radius * angle;
 }
 ${arcs.map((row) => `console.log(majorArc(${row.join(', ')}));`).join('\n')}`,
-  // Compare the two complementary lengths directly.
-  python: arcs
+  // Pass each triple through the same calculation. Unrolling the body
+  // makes the sign checks constant conditions in strict Ada builds.
+  python: `sample = 0
+while sample < ${arcs.length}:
+${arcs
     .map(
-      ([r, a, b]) => `radius = ${r}
-first = ${a}
-second = ${b}
-delta = first - second
-if delta < 0:
-    delta = second - first
-direct = radius * delta
-full = radius * 360
-other = full - direct
-if other > direct:
-    direct = other
-print(direct)`
+      ([r, a, b], index) => `    if sample == ${index}:
+        radius = ${r}
+        first = ${a}
+        second = ${b}`
     )
-    .join('\n'),
+    .join('\n')}
+    delta = first - second
+    if delta < 0:
+        delta = second - first
+    direct = radius * delta
+    full = radius * 360
+    other = full - direct
+    if other > direct:
+        direct = other
+    print(direct)
+    sample = sample + 1`,
 };
 
 export const agm = {
