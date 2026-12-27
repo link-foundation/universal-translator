@@ -10,7 +10,7 @@ bun --smol test js/tests/{comment-mapping,region-mapping,semantic-mapping,issue-
 The audit enumerates profiles from the language, edition, natural-language,
 machine and query registries. It prints one JSON object per case and exits
 with a failure status if any assertion fails. The JavaScript run produced
-420 rows for 139 profiles. The expanded suite, including layout and style, passed 53 tests.
+559 rows for 139 profiles. The expanded suite, including layout and style, passed 53 tests.
 
 ## What the checks establish
 
@@ -82,7 +82,7 @@ The check covers repeated uses of the second argument and a single use
 of the first. Nested calls and unused parameters still failed translation
 in the probes.
 
-The programs job runs all 420 checks. It now fails on missing references,
+The programs job runs all 559 checks. It now fails on missing references,
 even when an entire sample has lost its detailed regions. This covers
 the tested programs and does not establish precision for every production
 or source-target pair.
@@ -117,3 +117,13 @@ The loads now keep their own definitions. The WAT reader also registers
 instruction positions after appending an implicit return, so moving the
 instruction buffer cannot erase its positions. Hosted verification of
 these changes is pending.
+
+## Repeated intermediate operands
+
+The chain `alpha - beta + alpha - alpha` needs four source occurrences
+even though three refer to the same declaration. The reader recorded the
+last expression range but lost inner binary ranges. Before the change,
+81 of the 119 non-SQL base profiles lost at least one operand link.
+Both engines retain the intermediate ranges. The JavaScript audit now
+checks all four references through translation and back on every profile.
+Template interpolations still need separate expression ranges.

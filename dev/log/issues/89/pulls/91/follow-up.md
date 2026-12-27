@@ -588,3 +588,24 @@ sequence order on eight profiles. The [region audit](regions.md) passed
 The regenerated inventory lists 5,238 entries with no known engine
 omissions. The inventory tracks implementation surfaces separately from
 the behavioral and open requirements checks.
+
+### Native execution and source correspondence
+
+The next inventory check counted 735 populated, 473 partial and 585 absent
+contracts. The stepped SQLite range checks now cover Eban numbers. Independent
+SQLite execution and readback agreed on 118 observations from 112 inputs.
+The independent R generator now formats integers as decimal digits even for
+large values. The sandpile example includes the value 100000.
+
+Run `bun test js/tests/rosetta-sql-ranges.test.js` for the range checks and
+`bun test js/tests/native-setup-scripts.test.js` for the compiler setup.
+Native checks on selected Ada, R, Pascal, Fortran, Lean and Rocq programs
+confirmed the fixes to integer types, loop variables, printed results and
+reference programs. The full native matrix still needs verification.
+
+The [layout audit](trivia.md) now covers 1,247 cases with 3,319 tokens,
+including an edit to the fifth of ten repeated comments. The
+[region audit](regions.md) now covers 559 cases, including repeated
+operands. The [query checks](questions.md) include bare table aliases
+and output labels. The inventory pairs the JavaScript and Rust SQL alias
+readers and counts 5,239 entries with no known engine omissions.

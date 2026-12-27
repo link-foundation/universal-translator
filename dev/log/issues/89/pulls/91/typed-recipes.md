@@ -314,3 +314,18 @@ now gives three successful comparisons. The five independent readback
 batches passed. Native SQLite and translated JavaScript matched all
 117 observations across 111 programs. The other 456 controlled inputs
 still report errors.
+
+### Stepped ranges
+
+Page 12252 (Eban numbers) exposed a missing `for-stepped` operation.
+The SQL renderer captures the stop value once and advances a private
+index by a fixed nonzero integer. Assigning to the index or using a
+dynamic step remains unsupported. The two tests in
+`js/tests/rosetta-sql-ranges.test.js` check both directions and a
+changing bound. The five SQL batches and the Bash regression passed.
+
+`bun --smol experiments/issue-89/sql-recipes.mjs` checked 118 observations
+on 112 scripts in SQLite and translated JavaScript. The other 455 inputs
+still fail the recipe or the reader. Bash now has 348 reviewed inputs
+with 637 observations. These checks cover independent reference programs.
+They do not establish that both translators can produce those programs.

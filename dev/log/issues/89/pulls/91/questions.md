@@ -86,3 +86,13 @@ aliases named `true` or `false`. The tests reject hidden qualifiers
 and unterminated identifiers. SQLite returned the expected rows for
 five original queries and their five emitted forms. The focused Bun
 suite passed 85 tests.
+
+## Bare aliases and output names
+
+`SELECT p.name label FROM people p WHERE p.active = 1` binds the bare
+relation name and labels the projected column. Both readers distinguish
+alias positions from clause keywords. A label that might also name an
+input column cannot be resolved in a predicate without the schema. The
+readers reject that ambiguity. The 88 focused checks covered qualified
+references and clause boundaries. Native SQLite preserved the values
+and column names. Output labels remain specific to SQL.
