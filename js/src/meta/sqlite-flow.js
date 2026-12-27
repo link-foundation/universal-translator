@@ -209,6 +209,29 @@ function textMemory(steps, evaluate) {
   };
 }
 
+function rowBudget(memory) {
+  // Keep the existing 20,000 rows for wide vectors. Extra rows for
+  // smaller tables must fit the same budget of 20,000 full vectors.
+  const rowLimit = memory ? 120_000 : 2_400_000;
+  let cells = 20_000 * 1024;
+  let rows = rowLimit;
+  return (pc) => {
+    if (memory) {
+      cells -= memory.width();
+      if (cells < 0 && rowLimit - rows >= 20_000) {
+        throw new RangeError(
+          `SQLite vector budget exceeded at statement ${pc}`
+        );
+      }
+    }
+    if (--rows < 0) {
+      throw new RangeError(
+        `SQLite flow exceeds ${rowLimit} rows at statement ${pc}`
+      );
+    }
+  };
+}
+
 function bounded(steps) {
   const values = new Map();
   const memory = vectorMemory(steps, values, fail);
@@ -219,15 +242,11 @@ function bounded(steps) {
   // from straight-line assignments. Every arithmetic operation is still
   // evaluated and a second cap bounds the total number of recursive rows.
   let transitions = 600_000;
-  let rows = memory ? 20_000 : 2_400_000;
+  const chargeRow = rowBudget(memory);
   const strings = textMemory(steps, evaluate);
   while (pc < steps.length) {
     const row = steps[pc];
-    if (--rows < 0) {
-      throw new RangeError(
-        `SQLite flow exceeds ${memory ? 20000 : 2400000} rows at statement ${pc}`
-      );
-    }
+    chargeRow(pc);
     if ((!row.key || row.next !== pc + 1) && --transitions < 0) {
       throw new RangeError(
         `SQLite flow exceeds 600000 transitions at statement ${pc}`

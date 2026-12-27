@@ -217,7 +217,10 @@ pub(crate) fn creates(expr: &Node) -> bool {
 }
 
 type Values<'a> = BTreeMap<&'a str, f64>;
-pub(crate) struct Memory<'a>(BTreeMap<&'a str, Vec<f64>>);
+pub(crate) struct Memory<'a> {
+    data: BTreeMap<&'a str, Vec<f64>>,
+    width: usize,
+}
 impl<'a> Memory<'a> {
     pub(crate) fn new(steps: &'a [Step]) -> Option<Self> {
         let keys = steps
@@ -254,7 +257,13 @@ impl<'a> Memory<'a> {
                 return None;
             }
         }
-        Some(Self(BTreeMap::new()))
+        Some(Self {
+            data: BTreeMap::new(),
+            width: 0,
+        })
+    }
+    pub(crate) fn width(&self) -> usize {
+        self.width
     }
     fn index(expr: &Node, values: &Values) -> Option<usize> {
         let n = evaluate_integer(expr.node("index")?, values)?;
@@ -265,11 +274,11 @@ impl<'a> Memory<'a> {
         expr: &'b Node,
         values: &Values,
     ) -> Option<std::borrow::Cow<'b, Node>> {
-        if self.0.is_empty() {
+        if self.data.is_empty() {
             return Some(std::borrow::Cow::Borrowed(expr));
         }
         let read = |n: &Node| {
-            let data = self.0.get(n.node("array")?.str("name")?)?;
+            let data = self.data.get(n.node("array")?.str("name")?)?;
             if n.is("Index") {
                 Some(number(*data.get(Self::index(n, values)?)?))
             } else {
@@ -305,12 +314,20 @@ impl<'a> Memory<'a> {
             "IndexAssignment" => {
                 let result =
                     evaluate_integer(self.resolve(value.node("value")?, values)?.as_ref(), values)?;
-                *self.0.get_mut(key)?.get_mut(Self::index(value, values)?)? = result;
+                *self
+                    .data
+                    .get_mut(key)?
+                    .get_mut(Self::index(value, values)?)? = result;
                 return Some(());
             }
             _ => return None,
         };
-        self.0.insert(key, data);
+        // Count live elements when replacing an array, even if the size
+        // depends on a value computed in this iteration.
+        self.width += data.len();
+        if let Some(previous) = self.data.insert(key, data) {
+            self.width -= previous.len();
+        }
         Some(())
     }
 }

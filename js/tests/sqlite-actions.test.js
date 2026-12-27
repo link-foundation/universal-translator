@@ -594,3 +594,29 @@ it('renders zero-length filled arrays without a trailing element', () => {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });
+
+it('budgets recursive SQLite rows by the size of the lookup tables', () => {
+  const source = `const size = 1;
+const table = new Array(size).fill(7);
+let n = 0;
+let total = 0;
+while (n < 6000) {
+  total += table[0];
+  n++;
+}
+console.log(total);`;
+  const { translation, equivalent } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(equivalent);
+  assert.equal(execute(translation), '42000\n');
+  for (const changed of [
+    source.replace('size = 1', 'size = 1024'),
+    source.replace('table[0]', 'table[Math.trunc(n / 5999)]'),
+    source.replace('6000', '40000'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});

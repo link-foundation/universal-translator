@@ -318,3 +318,36 @@ fn zero_length_filled_arrays_have_no_trailing_element() {
         );
     }
 }
+
+#[test]
+fn budget_recursive_sqlite_rows_by_the_size_of_lookup_tables() {
+    let source = "const size = 1;
+const table = new Array(size).fill(7);
+let n = 0;
+let total = 0;
+while (n < 6000) {
+  total += table[0];
+  n++;
+}
+console.log(total);";
+    let translator = Translator::new();
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    for changed in [
+        source.replace("size = 1", "size = 1024"),
+        source.replace("table[0]", "table[Math.trunc(n / 5999)]"),
+        source.replace("6000", "40000"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}

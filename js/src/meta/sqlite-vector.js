@@ -186,6 +186,13 @@ export function vectorMemory(steps, values, fail) {
     return;
   }
   const data = new Map();
+  // Each recursive row carries the current arrays, including dynamic
+  // allocations. Track their combined width as columns are replaced.
+  let width = 0;
+  function store(key, vector) {
+    width += vector.length - (data.get(key)?.length ?? 0);
+    data.set(key, vector);
+  }
   for (const row of steps) {
     const writes = ['ArrayLiteral', 'NewArray', 'IndexAssignment'].includes(
       row.value?.kind
@@ -239,9 +246,9 @@ export function vectorMemory(steps, values, fail) {
       if (length < 1 || length > 1024) {
         fail('invalid vector length');
       }
-      data.set(key, Array(length).fill(value.fill.value));
+      store(key, Array(length).fill(value.fill.value));
     } else if (value.kind === 'ArrayLiteral') {
-      data.set(
+      store(
         key,
         value.elements.map((v) => v.value)
       );
@@ -254,7 +261,7 @@ export function vectorMemory(steps, values, fail) {
       );
     }
   }
-  return { resolve, write, arrays };
+  return { resolve, write, arrays, width: () => width };
 }
 
 export function lowerEach(statements) {

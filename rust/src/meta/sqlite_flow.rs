@@ -175,14 +175,18 @@ fn bounded(steps: &[Step]) -> Option<()> {
     // Separate control transfers and outputs from ordinary assignments.
     // The total row cap also bounds straight-line arithmetic.
     let mut transitions = 600_000_usize;
-    let mut rows = if steps
+    // Only small lookup tables can exceed 20,000 rows. Account for
+    // all elements carried by the recursive query up to this point.
+    let row_limit = if steps
         .iter()
         .any(|s| s.value.as_ref().is_some_and(vector::creates))
     {
-        20_000_usize
+        120_000_usize
     } else {
         2_400_000_usize
     };
+    let mut cells = 0_usize;
+    let mut rows = row_limit;
     // Retain projection limits when a range can also use this planner.
     let mixed = steps
         .iter()
@@ -197,6 +201,10 @@ fn bounded(steps: &[Step]) -> Option<()> {
     let mut storage = 64_000_000_usize;
     while let Some(step) = steps.get(pc) {
         storage = storage.checked_sub(carried)?;
+        cells += memory.width();
+        if cells > 20_000 * 1024 && row_limit - rows >= 20_000 {
+            return None;
+        }
         rows = rows.checked_sub(1)?;
         if step.key.is_none() || step.next != pc + 1 {
             transitions = transitions.checked_sub(1)?;
