@@ -548,11 +548,11 @@ function nativeCppLengthReceiver(target, expression) {
   if (receiver?.kind !== 'Name') {
     return undefined;
   }
-  const spelling =
+  const spellings =
     expression.kind === 'TextLength'
-      ? '.from_bytes().size()'
-      : `${receiver.name}.size`;
-  return expression.sourceMember === spelling ? receiver : undefined;
+      ? ['.from_bytes().size()']
+      : [`${receiver.name}.size`, `${receiver.name}.length`];
+  return spellings.includes(expression.sourceMember) ? receiver : undefined;
 }
 
 const operationImports = [
@@ -815,7 +815,7 @@ export function writeRuntimeOperation(emitter, expression) {
     const text = emitter.expression(sizeReceiver);
     return expression.kind === 'TextLength'
       ? `std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes(${text}.data(), ${text}.data() + ${text}.size()).size()`
-      : `${text}.size()`;
+      : `${text}.${expression.sourceMember.endsWith('.length') ? 'length' : 'size'}()`;
   }
   const binding = runtimeBinding(emitter, expression);
   if (expression.kind === 'ThreadStart') {

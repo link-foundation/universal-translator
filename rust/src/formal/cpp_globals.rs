@@ -96,7 +96,7 @@ fn lower(program: &Node, main: &Node, name: &str) -> Option<Node> {
             walk(body, |item| unsafe_use |= item.str("name") == Some(name));
         }
     }
-    if unsafe_use || calls == 0 {
+    if unsafe_use {
         return None;
     }
     let mut statements = vec![];

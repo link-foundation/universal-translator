@@ -539,7 +539,10 @@ fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<
     if expression.is("TextLength") {
         return (spelling == ".from_bytes().size()").then_some(receiver);
     }
-    (receiver.str("name") == Some(spelling.strip_suffix(".size")?)).then_some(receiver)
+    let owner = spelling
+        .strip_suffix(".size")
+        .or_else(|| spelling.strip_suffix(".length"))?;
+    (receiver.str("name") == Some(owner)).then_some(receiver)
 }
 
 pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), GrammarError> {
@@ -735,6 +738,11 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             format!(
                 "std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes({text}.data(), {text}.data() + {text}.size()).size()"
             )
+        } else if expression
+            .str("sourceMember")
+            .is_some_and(|s| s.ends_with(".length"))
+        {
+            format!("{text}.length()")
         } else {
             format!("{text}.size()")
         });

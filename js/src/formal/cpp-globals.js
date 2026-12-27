@@ -92,7 +92,7 @@ export function lowerCppGlobals(program, to) {
     });
     return local(fn);
   });
-  if (unsafe || !calls) {
+  if (unsafe) {
     return program;
   }
   const statements = lowerCalls(program.main, globals[0], writers, calls);
