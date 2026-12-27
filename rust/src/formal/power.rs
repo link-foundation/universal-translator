@@ -1,15 +1,20 @@
-//! Exponentiation binds tighter than unary negation and associates right.
+//! Native exponentiation tokens and grouping by grammar.
 
 use super::emitter::{Emitter, field};
 use crate::meta::{GrammarError, Node};
 
 pub(crate) fn power_symbol(id: &str) -> Option<&'static str> {
     match id {
+        "d" => Some("^^"),
         "lua" | "julia" | "r" | "matlab" | "vb" => Some("^"),
-        "javascript" | "typescript" | "python" | "ruby" | "php" | "perl" | "d" | "groovy"
+        "javascript" | "typescript" | "python" | "ruby" | "php" | "perl" | "crystal" | "groovy"
         | "fortran" | "ada" | "bash" => Some("**"),
         _ => None,
     }
+}
+
+pub(crate) fn left_power(id: &str) -> bool {
+    matches!(id, "matlab" | "vb")
 }
 
 pub(crate) fn write_power(
@@ -47,14 +52,64 @@ pub(crate) fn write_power(
             emitter.expression(right)?
         ));
     }
+    // Group nested exponents for left-associative grammars and Ada,
+    // where unparenthesized chains are invalid.
+    let right_level = if left_power(emitter.id()) || emitter.id() == "ada" {
+        9.0
+    } else {
+        8.0
+    };
     let result = format!(
         "{} {symbol} {}",
         emitter.expression_in(left, 9.0)?,
-        emitter.expression_in(right, 8.0)?
+        emitter.expression_in(right, right_level)?
     );
-    Ok(if parent > 8.0 {
+    // Keep powers starting with a parenthesis inside a command argument.
+    let command =
+        parent == 0.0 && matches!(emitter.id(), "ruby" | "crystal") && result.starts_with('(');
+    Ok(if parent > 8.0 || command {
         format!("({result})")
     } else {
         result
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Options, translate_fragment};
+
+    #[test]
+    fn native_powers_obey_the_source_grammar() {
+        for (language, source, expected) in [
+            (
+                "vb",
+                "Console.WriteLine(2 ^ 3 ^ 2)",
+                "print((2 ** 3) ** 2)\n",
+            ),
+            (
+                "matlab",
+                r"fprintf('%d\n', 2 ^ 3 ^ 2);",
+                "print((2 ** 3) ** 2)\n",
+            ),
+            ("r", "print(2 ** 3 ^ 2)", "print(2 ** 3 ** 2)\n"),
+            ("d", "writeln(2 ^^ 3 ^^ 2);", "print(2 ** 3 ** 2)\n"),
+            ("lua", "print(-2 ^ 2)", "print(-(2 ** 2))\n"),
+            ("julia", "println((-2) ^ 2)", "print((-2) ** 2)\n"),
+            ("crystal", "puts 2 ** 3", "print(2 ** 3)\n"),
+        ] {
+            assert_eq!(
+                translate_fragment(source, language, "python", Options::default()).unwrap(),
+                expected,
+                "{language}"
+            );
+        }
+        for (language, source) in [("d", "writeln(2 ** 3);"), ("lua", "print(2 ** 3)")] {
+            assert!(
+                translate_fragment(source, language, "python", Options::default())
+                    .unwrap_err()
+                    .to_string()
+                    .contains("for exponentiation")
+            );
+        }
+    }
 }

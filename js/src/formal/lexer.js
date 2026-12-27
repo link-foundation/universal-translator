@@ -2,6 +2,7 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
+import { powerSymbol } from './power.js';
 import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
@@ -335,7 +336,12 @@ class Lexer {
     this.indentation = [0];
     this.blockDepths = [];
     this.depth = 0; // open brackets; newlines inside them are not significant
-    this.symbols = [...(syntax.symbols ?? []), ...symbols];
+    const power = powerSymbol(syntax.id);
+    this.symbols = [
+      ...(syntax.symbols ?? []),
+      ...(power ? [power] : []),
+      ...symbols,
+    ];
     this.readers = [
       () => this.newline(),
       () => this.space(),

@@ -1,5 +1,5 @@
-// Exponentiation binds tighter than unary negation and associates to the
-// right. A caret denotes exponentiation only in these language grammars.
+// Carets denote exponentiation only in these grammars. D uses two
+// carets, keeping a single caret distinct from exponentiation.
 const caret = new Set(['lua', 'julia', 'r', 'matlab', 'vb']);
 const stars = new Set([
   'javascript',
@@ -8,7 +8,7 @@ const stars = new Set([
   'ruby',
   'php',
   'perl',
-  'd',
+  'crystal',
   'groovy',
   'fortran',
   'ada',
@@ -16,8 +16,16 @@ const stars = new Set([
 ]);
 
 export function powerSymbol(id) {
-  return caret.has(id) ? '^' : stars.has(id) ? '**' : undefined;
+  return id === 'd'
+    ? '^^'
+    : caret.has(id)
+      ? '^'
+      : stars.has(id)
+        ? '**'
+        : undefined;
 }
+
+export const leftPower = (id) => id === 'matlab' || id === 'vb';
 
 export function writePower(emitter, expression, parent) {
   const { left, right } = expression;
@@ -34,6 +42,15 @@ export function writePower(emitter, expression, parent) {
   if (emitter.id === 'javascript' && emitter.syntax.version === 'es5') {
     return `Math.pow(${emitter.expression(left)}, ${emitter.expression(right)})`;
   }
-  const result = `${emitter.expression(left, 9)} ${symbol} ${emitter.expression(right, 8)}`;
-  return parent > 8 ? `(${result})` : result;
+  // Keep both nested operands explicit for left-associative grammars
+  // and Ada, where an unparenthesized chain is invalid.
+  const rightLevel = leftPower(emitter.id) || emitter.id === 'ada' ? 9 : 8;
+  const result = `${emitter.expression(left, 9)} ${symbol} ${emitter.expression(right, rightLevel)}`;
+  // A command such as puts (a ** b) ** c can parse as a call followed
+  // by exponentiation. Keep its entire argument inside the parentheses.
+  const command =
+    parent === 0 &&
+    ['ruby', 'crystal'].includes(emitter.id) &&
+    result.startsWith('(');
+  return parent > 8 || command ? `(${result})` : result;
 }

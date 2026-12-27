@@ -38,7 +38,7 @@ import {
   negateLiteral,
   numberLiteral,
 } from './numbers.js';
-import { powerSymbol } from './power.js';
+import { leftPower, powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
   rejectCArrayParameterSize,
@@ -113,6 +113,11 @@ const doWhileLanguages = new Set([
   'javascript',
   'typescript',
 ]);
+function negateOperand(operand) {
+  return operand.kind === 'Number'
+    ? { ...operand, value: negateLiteral(operand.value) }
+    : node('Unary', { operator: 'negate', operand });
+}
 export function parseProgram(source, syntax) {
   return (
     readReduction(source, syntax.id) ??
@@ -1084,10 +1089,7 @@ class BaseParser extends FunctionParser {
 
   unary() {
     if (this.accept('-')) {
-      const operand = this.unary();
-      return operand.kind === 'Number'
-        ? { ...operand, value: negateLiteral(operand.value) }
-        : node('Unary', { operator: 'negate', operand });
+      return negateOperand(this.unary());
     }
     if (
       this.accept('!') ||
@@ -1101,11 +1103,47 @@ class BaseParser extends FunctionParser {
       this.position += 2;
       return node('Call', { callee: '~~', arguments: [this.unary()] });
     }
-    const left = this.postfix();
-    const power = powerSymbol(this.syntax.id);
-    return power && this.accept(power)
-      ? node('Binary', { operator: 'power', left, right: this.unary() })
-      : left;
+    return this.powerExpression();
+  }
+
+  powerExpression() {
+    const id = this.syntax.id;
+    let left = this.postfix();
+    const power = powerSymbol(id);
+    if (!power) {
+      return left;
+    }
+    if (power !== '**' && id !== 'r' && this.is('**')) {
+      throw new SyntaxError(
+        `Expected "${power}" for exponentiation in ${id}`,
+        this.peek().line
+      );
+    }
+    while (this.accept(power) || (id === 'r' && this.accept('**'))) {
+      const right = this.exponent(id);
+      left = node('Binary', { operator: 'power', left, right });
+      if (!leftPower(id)) {
+        break;
+      }
+    }
+    return left;
+  }
+
+  exponent(id) {
+    if (leftPower(id)) {
+      return this.accept('-') ? negateOperand(this.postfix()) : this.postfix();
+    }
+    if (id !== 'ada') {
+      return this.unary();
+    }
+    const right = this.postfix();
+    if (this.is('**')) {
+      throw new SyntaxError(
+        'Parenthesize chained powers in ada',
+        this.peek().line
+      );
+    }
+    return right;
   }
 
   memberFollows() {

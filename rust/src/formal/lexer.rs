@@ -1462,10 +1462,12 @@ impl<'a> Lexer<'a> {
     }
 
     fn symbol(&mut self) -> Result<bool, GrammarError> {
+        let power = super::power::power_symbol(self.syntax.id);
         let Some(symbol) = self
             .syntax
             .symbols
             .iter()
+            .chain(power.iter())
             .chain(SYMBOLS.iter())
             .find(|candidate| self.starts_with(candidate, self.index))
         else {

@@ -10,7 +10,7 @@ use super::dialects::{DialectState, ParserDialect, parser_dialect, rocq_comparis
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
 use super::lexer::{Token, TokenType};
 use super::numbers::{BINARY_LEVELS, GML_ARITHMETIC, arithmetic_operator};
-use super::power::power_symbol;
+use super::power::{left_power, power_symbol};
 use crate::meta::GrammarError;
 use crate::meta::{Node, Value, binary, block, decimal_integer_value, name, number, text};
 
@@ -1627,13 +1627,7 @@ impl Parser {
 
     fn plain_unary(&mut self) -> Parsed {
         if self.accept("-") {
-            let operand = self.unary()?;
-            if operand.is("Number") {
-                return Ok(negate_literal(operand));
-            }
-            return Ok(Node::new("Unary")
-                .with("operator", "negate")
-                .with("operand", operand));
+            return Ok(negate_operand(self.unary()?));
         }
         let not = self.syntax.operators.not;
         if self.accept("!") || self.accept("not") || self.accept(not) {
@@ -1650,15 +1644,50 @@ impl Parser {
                 .with("callee", "~~")
                 .with("arguments", vec![operand]));
         }
-        let left = self.postfix()?;
-        if let Some(power) = power_symbol(self.syntax.id)
-            && self.accept(power)
-        {
-            let right = self.unary()?;
-            Ok(binary("power", left, right))
-        } else {
-            Ok(left)
+        self.power_expression()
+    }
+
+    fn power_expression(&mut self) -> Parsed {
+        let id = self.syntax.id;
+        let mut left = self.postfix()?;
+        let Some(power) = power_symbol(id) else {
+            return Ok(left);
+        };
+        if power != "**" && id != "r" && self.is("**") {
+            return Err(GrammarError::syntax(
+                format!("Expected \"{power}\" for exponentiation in {id}"),
+                self.current().line,
+            ));
         }
+        while self.accept(power) || (id == "r" && self.accept("**")) {
+            let right = self.exponent(id)?;
+            left = binary("power", left, right);
+            if !left_power(id) {
+                break;
+            }
+        }
+        Ok(left)
+    }
+
+    fn exponent(&mut self, id: &str) -> Parsed {
+        if left_power(id) {
+            return if self.accept("-") {
+                Ok(negate_operand(self.postfix()?))
+            } else {
+                self.postfix()
+            };
+        }
+        if id != "ada" {
+            return self.unary();
+        }
+        let right = self.postfix()?;
+        if self.is("**") {
+            return Err(GrammarError::syntax(
+                "Parenthesize chained powers in ada",
+                self.current().line,
+            ));
+        }
+        Ok(right)
     }
 
     pub(crate) fn postfix(&mut self) -> Parsed {
@@ -1899,7 +1928,12 @@ pub fn number_literal(written: &str) -> Node {
     }
 }
 
-fn negate_literal(operand: Node) -> Node {
+fn negate_operand(operand: Node) -> Node {
+    if !operand.is("Number") {
+        return Node::new("Unary")
+            .with("operator", "negate")
+            .with("operand", operand);
+    }
     let value = match operand.str("value") {
         Some(digits) => Value::Text(
             digits
