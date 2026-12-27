@@ -952,6 +952,10 @@ for (let i = 0; i < words.length; i++) {
   }
   for (const changed of [
     sql.replace("'100%'", '100'),
+    sql.replace(
+      "printf('$[%d]', v_i)",
+      "printf('$[%d]', json_extract(v_words, printf('$[%d]', v_i)))"
+    ),
     sql.replace('v_i < json_array_length(v_words)', 'v_i < 5'),
     sql.replace(
       '(v_i + 1)',

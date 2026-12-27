@@ -49,7 +49,7 @@ fn read_operand(item: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> Opti
         (item.node("array")?, index)
     };
     let array = integer_expression(array, scope, fail, sql).ok()?;
-    if !array.is("Name") {
+    if !array.is("Name") || array.str("name")?.starts_with('@') {
         return None;
     }
     Some(if let Some(index) = index {
@@ -61,8 +61,23 @@ fn read_operand(item: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> Opti
     })
 }
 
-// An impossible source identifier holds each read's place while the normal
-// expression reader verifies the surrounding arithmetic and comparisons.
+fn restore(expr: Node, reads: &[Node]) -> Node {
+    rewrite(expr, |n| {
+        if n.is("Name")
+            && let Some(i) = n
+                .str("name")
+                .and_then(|s| s.strip_prefix('@'))
+                .and_then(|s| s.parse::<usize>().ok())
+            && let Some(value) = reads.get(i)
+        {
+            return value.clone();
+        }
+        n
+    })
+}
+
+// A reserved identifier holds each read's place while the expression
+// reader validates the surrounding arithmetic and comparisons.
 pub(crate) fn term(
     expr: &Node,
     scope: &Scope,
@@ -70,49 +85,42 @@ pub(crate) fn term(
     sql: bool,
     parse: impl Fn(&Node, &Scope, Diagnostic, bool) -> Checked,
 ) -> Checked {
-    let mut has = false;
+    let mut slots = Vec::new();
     let mut reserved = false;
     walk(expr, |n| {
-        has |= operand(n, sql);
+        if operand(n, sql) {
+            slots.push(format!("@{}", slots.len()));
+        }
         reserved |= n.is("Name") && n.str("name").is_some_and(|s| s.starts_with('@'));
     });
     if reserved {
         return Err(fail("invalid vector identifier"));
     }
-    if !has {
+    if slots.is_empty() {
         return parse(expr, scope, fail, sql);
     }
     let mut reads = Vec::new();
+    let mut scope = scope.clone();
+    let mut valid = true;
     let simplified = rewrite(expr.clone(), |n| {
         if !operand(&n, sql) {
             return n;
         }
-        reads.push(read_operand(&n, scope, fail, sql));
-        name(format!("@{}", reads.len() - 1))
+        let Some(value) = read_operand(&n, &scope, fail, sql) else {
+            valid = false;
+            return n;
+        };
+        // Restore the previously validated reads in this index before
+        // introducing a new slot for the enclosing expression.
+        let slot = slots[reads.len()].as_str();
+        reads.push(restore(value, &reads));
+        scope.insert(slot, slot);
+        name(slot)
     });
-    let slots = (0..reads.len())
-        .map(|i| format!("@{i}"))
-        .collect::<Vec<_>>();
-    let mut scope = scope.clone();
-    for slot in &slots {
-        scope.insert(slot.as_str(), slot.as_str());
+    if !valid {
+        return Err(fail("invalid vector access"));
     }
-    let checked = parse(&simplified, &scope, fail, sql)?;
-    let reads = reads
-        .into_iter()
-        .collect::<Option<Vec<_>>>()
-        .ok_or_else(|| fail("invalid vector access"))?;
-    Ok(rewrite(checked, |n| {
-        if n.is("Name")
-            && let Some(i) = n
-                .str("name")
-                .and_then(|s| s.strip_prefix('@'))
-                .and_then(|s| s.parse::<usize>().ok())
-        {
-            return reads[i].clone();
-        }
-        n
-    }))
+    Ok(restore(parse(&simplified, &scope, fail, sql)?, &reads))
 }
 
 fn fill_arguments(expr: &Node) -> Option<(&Node, &Node, &Node)> {
@@ -146,7 +154,7 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
         if !fill.is("Number") || fill != checked(initial)? {
             return None;
         }
-        let length = checked(size)?;
+        let length = term(size, scope, fail, sql, integer_expression).ok()?;
         // The SQL printf form always appends a final element, even for length zero.
         if !sql && length.is_number(0.0) {
             return Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
@@ -211,7 +219,10 @@ pub(crate) fn update(
     Some(
         Node::new("IndexAssignment")
             .with("name", key)
-            .with("index", integer_expression(index, scope, fail, sql).ok()?)
+            .with(
+                "index",
+                term(index, scope, fail, sql, integer_expression).ok()?,
+            )
             .with(
                 "value",
                 term(value, scope, fail, sql, integer_expression).ok()?,
@@ -264,12 +275,15 @@ fn text_vectors(steps: &[Step]) -> Option<BTreeSet<&str>> {
             vec![expr]
         };
         for part in parts {
-            if !printable || !word(part) {
-                let mut valid = true;
-                walk(part, |term| valid &= !word(term));
-                if !valid {
-                    return None;
-                }
+            let numeric = if printable && word(part) {
+                part.node("index")?
+            } else {
+                part
+            };
+            let mut valid = true;
+            walk(numeric, |term| valid &= !word(term));
+            if !valid {
+                return None;
             }
         }
     }
@@ -330,7 +344,7 @@ impl<'a> Memory<'a> {
         self.width
     }
     fn index(expr: &Node, values: &Values) -> Option<usize> {
-        let n = evaluate_integer(expr.node("index")?, values)?;
+        let n = evaluate_integer(expr, values)?;
         (n >= 0.0).then_some(n as usize)
     }
     pub(crate) fn resolve<'b>(
@@ -344,7 +358,7 @@ impl<'a> Memory<'a> {
         let read = |n: &Node| {
             let data = self.data.get(n.node("array")?.str("name")?)?;
             if n.is("Index") {
-                Some(number(*data.get(Self::index(n, values)?)?))
+                Some(number(*data.get(Self::index(n.node("index")?, values)?)?))
             } else {
                 Some(number(data.len() as f64))
             }
@@ -381,7 +395,10 @@ impl<'a> Memory<'a> {
                 .map(|e| evaluate_integer(self.resolve(e, values)?.as_ref(), values))
                 .collect::<Option<Vec<_>>>()?,
             "NewArray" => {
-                let size = evaluate_integer(value.node("length")?, values)?;
+                let size = evaluate_integer(
+                    self.resolve(value.node("length")?, values)?.as_ref(),
+                    values,
+                )?;
                 if !(1.0..=1024.0).contains(&size) {
                     return None;
                 }
@@ -390,10 +407,9 @@ impl<'a> Memory<'a> {
             "IndexAssignment" => {
                 let result =
                     evaluate_integer(self.resolve(value.node("value")?, values)?.as_ref(), values)?;
-                *self
-                    .data
-                    .get_mut(key)?
-                    .get_mut(Self::index(value, values)?)? = result;
+                let index = self.resolve(value.node("index")?, values)?;
+                let position = Self::index(index.as_ref(), values)?;
+                *self.data.get_mut(key)?.get_mut(position)? = result;
                 return Some(());
             }
             _ => return None,

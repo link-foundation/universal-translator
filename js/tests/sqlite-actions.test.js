@@ -642,3 +642,33 @@ console.log(total);`;
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });
+
+it('checks nested SQLite array operands in reads, writes and allocation sizes', () => {
+  const source = `const order = [1, 0];
+const values = [3, 5];
+const counts = new Array(order[0] + 1).fill(0);
+counts[order[1]] = values[order[order[0]]];
+console.log(counts[order[1]]);
+console.log(values[order[1] + 1]);`;
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent, JSON.stringify(checked.differences));
+  assert.equal(execute(checked.translation), '3\n5\n');
+  for (const changed of [
+    source.replace('1, 0', '1, 2'),
+    source.replace('order[order[0]]', 'order[order[0] + 1]'),
+    source.replace('order[0] + 1', 'order[0] + 1024'),
+    source.replace('order[1] + 1', 'order[1] - 1'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+  const invalid = checked.translation.replace(
+    'json_array(1, 0)',
+    'json_array(1, 2)'
+  );
+  assert.notEqual(invalid, checked.translation);
+  assert.throws(() => translator.toMeta(invalid, 'sql'));
+});

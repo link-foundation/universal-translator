@@ -36,8 +36,8 @@ function readOperand(item, sql, validated, fail) {
   }
 }
 
-// All operands in one expression are independent. An impossible source
-// identifier holds their places while validating the surrounding operators.
+// A reserved identifier holds each read's place while validating the
+// surrounding operators. Validate inner indices before their consumers.
 export function vectorTerm(expr, scope, fail, sql, parse = integerExpression) {
   let has = false;
   walk(expr, (item) => {
@@ -52,11 +52,18 @@ export function vectorTerm(expr, scope, fail, sql, parse = integerExpression) {
     return parse(expr, scope, fail, sql);
   }
   const operands = [];
+  const placeholders = new Map(scope);
+  const restore = (tree) =>
+    rewrite(tree, (item) =>
+      item.kind === 'Name' && item.name.startsWith('@')
+        ? operands[Number(item.name.slice(1))]
+        : item
+    );
   const simplified = rewrite(expr, (item) => {
     const value = readOperand(
       item,
       sql,
-      (v) => integerExpression(v, scope, fail, sql),
+      (v) => restore(integerExpression(v, placeholders, fail, sql)),
       fail
     );
     if (!value) {
@@ -65,19 +72,12 @@ export function vectorTerm(expr, scope, fail, sql, parse = integerExpression) {
     if (value.array.kind !== 'Name') {
       fail('array operand requires a binding');
     }
+    const slot = `@${operands.length}`;
+    placeholders.set(slot, slot);
     operands.push(value);
-    return name(`@${operands.length - 1}`);
+    return name(slot);
   });
-  const placeholders = new Map(scope);
-  for (let i = 0; i < operands.length; i++) {
-    placeholders.set(`@${i}`, `@${i}`);
-  }
-  const checked = parse(simplified, placeholders, fail, sql);
-  return rewrite(checked, (item) =>
-    item.kind === 'Name' && item.name.startsWith('@')
-      ? operands[Number(item.name.slice(1))]
-      : item
-  );
+  return restore(parse(simplified, placeholders, fail, sql));
 }
 
 export function arrayLiteral(elements, scope, fail, sql) {
@@ -128,7 +128,7 @@ export function newVector(expr, scope, fail, sql) {
   const [size, final, initial] = sql
     ? fillArguments(expr, fail)
     : [expr.length, expr.fill, expr.fill];
-  const length = integerExpression(size, scope, fail, sql);
+  const length = vectorTerm(size, scope, fail, sql);
   const fill = integerExpression(final, scope, fail, sql);
   if (
     fill.kind !== 'Number' ||
@@ -158,14 +158,14 @@ export function vectorUpdate(expr, key, scope, fail, sql) {
     }
     return node('IndexAssignment', {
       name: key,
-      index: integerExpression(sqlPath(path, fail), scope, fail, true),
+      index: vectorTerm(sqlPath(path, fail), scope, fail, true),
       value: vectorTerm(value, scope, fail, true),
     });
   }
   if (!sql && expr.kind === 'IndexAssignment') {
     return node('IndexAssignment', {
       name: key,
-      index: integerExpression(expr.index, scope, fail, false),
+      index: vectorTerm(expr.index, scope, fail, false),
       value: vectorTerm(expr.value, scope, fail, false),
     });
   }
@@ -193,13 +193,12 @@ function textVectors(steps, fail) {
     }
     const printable = !guard && (!key || value.kind === 'Interpolation');
     for (const part of expr.parts ?? [expr]) {
-      if (!printable || !word(part)) {
-        walk(part, (term) => {
-          if (word(term)) {
-            fail('text element used as integer');
-          }
-        });
-      }
+      const numeric = printable && word(part) ? part.index : part;
+      walk(numeric, (term) => {
+        if (word(term)) {
+          fail('text element used as integer');
+        }
+      });
     }
   }
   return keys;
@@ -280,7 +279,7 @@ export function vectorMemory(steps, values, fail) {
   }
   function write(key, value) {
     if (value.kind === 'NewArray') {
-      const length = evaluateInteger(value.length, values, fail);
+      const length = evaluateInteger(resolve(value.length), values, fail);
       if (length < 1 || length > 1024) {
         fail('invalid vector length');
       }
@@ -297,7 +296,7 @@ export function vectorMemory(steps, values, fail) {
         value.elements.map((v) => evaluateInteger(resolve(v), values, fail))
       );
     } else {
-      const position = offset(key, value.index);
+      const position = offset(key, resolve(value.index));
       data.get(key)[position] = evaluateInteger(
         resolve(value.value),
         values,
@@ -314,7 +313,7 @@ export function vectorMemory(steps, values, fail) {
     carried: () => carried,
     textWidth({ array, index }) {
       return (
-        data.get(array.name)?.[offset(array.name, index)] ??
+        data.get(array.name)?.[offset(array.name, resolve(index))] ??
         fail('uninitialized text array')
       );
     },
