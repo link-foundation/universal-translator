@@ -43,6 +43,23 @@ for await (const record of createInterface({ input })) {
   const before = JSON.stringify(rows);
   const sql = sqlSource(rows);
   assert.equal(JSON.stringify(rows), before);
+  if ([1778, 5859, 13556, 18063].includes(pageid)) {
+    assert.match(sql, /v_cell\d+ <> 0/u);
+    assert.doesNotMatch(sql, /<> ''/u);
+    assert.match(sql, /printf\('%s%s/u);
+    if (pageid === 5859) {
+      const changed = JSON.parse(before);
+      const assignment = changed.find(
+        ([, kind, item]) =>
+          kind === 'assign' &&
+          item.value[0] === 'join' &&
+          item.value[1].left[0] === 'name' &&
+          item.value[1].left[1] === item.name[1]
+      );
+      assignment[2].value[1].right = ['text', ''];
+      assert.throws(() => sqlSource(changed), /string assignment/u);
+    }
+  }
   if ([657, 1390, 14340].includes(pageid)) {
     assert.match(sql, /WITH RECURSIVE/u);
     assert.match(sql, /CASE WHEN/u);

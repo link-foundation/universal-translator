@@ -56,7 +56,7 @@ export function scalarTables(flow, body) {
 
 // SQLite stores each scalar as a Unicode code point. Only lower comparisons
 // with known single-scalar operands. Longer strings require lexicographic order.
-export function scalarComparison(scalars, scope, args, operator, sub) {
+function scalarComparison(scalars, scope, args, operator, sub) {
   if (!['=', '<>', '<', '>', '<=', '>='].includes(operator)) {
     return;
   }
@@ -85,5 +85,69 @@ export function scalarComparison(scalars, scope, args, operator, sub) {
     y = scalar(right);
   if (x && y) {
     return `(${x} ${operator} ${y})`;
+  }
+}
+
+// Recursive guards accept integers. Only allocate a presence flag for
+// text that the recipe actually compares with the empty string.
+function emptyTest(kind, a) {
+  return (
+    ['equal', 'not-equal'].includes(kind) &&
+    a.left[0] === 'name' &&
+    a.right[0] === 'text' &&
+    a.right[1] === ''
+  );
+}
+
+export function testedStrings(rows) {
+  const names = new Set();
+  function visit(node) {
+    if (!node || typeof node !== 'object') {
+      return;
+    }
+    if (emptyTest(node[0], node[1])) {
+      names.add(node[1].left[1]);
+    }
+    Object.values(node).forEach(visit);
+  }
+  visit(rows);
+  return names;
+}
+
+// An integer contributes at least one digit, including for zero.
+// Refuse a join of unknown strings, which could both be empty.
+export function nonemptyJoin([kind, a], scope, integers) {
+  if (kind !== 'join' && !(kind === 'add' && a.right[0] === 'text')) {
+    return false;
+  }
+  return [a.left, a.right].some(
+    ([type, value]) =>
+      (type === 'text' && value.length > 0) ||
+      (type === 'name' && integers.has(scope.get(value))) ||
+      (type === 'join' && nonemptyJoin([type, value], scope, integers))
+  );
+}
+
+export function textComparison(flow, scope, kind, args, operator, sub) {
+  if (emptyTest(kind, args)) {
+    const flag = flow.flags.get(sub(args.left));
+    if (flag) {
+      return `(${flag} ${operator} 0)`;
+    }
+  }
+  if (flow.scalars) {
+    return scalarComparison(flow.scalars, scope, args, operator, sub);
+  }
+}
+
+export function trackBinding(flow, name, key, value) {
+  if (['number', 'element'].includes(value[0])) {
+    flow.integers.add(key);
+  }
+  if (value[0] === 'text') {
+    flow.strings.add(key);
+    if (flow.tested.has(name)) {
+      flow.flags.set(key, flow.bind(value[1] ? '1' : '0'));
+    }
   }
 }

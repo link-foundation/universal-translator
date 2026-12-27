@@ -1,4 +1,10 @@
-import { scalarComparison, scalarTables } from './recipe-sql-operations.mjs';
+import {
+  textComparison,
+  scalarTables,
+  testedStrings,
+  trackBinding,
+  nonemptyJoin,
+} from './recipe-sql-operations.mjs';
 // SQLite scripts from the controlled recipe tree. Each recursive row performs
 // one test, write or output. Calls are specialized at their binding sites.
 import { largeArray } from './recipe-sql-arrays.mjs';
@@ -130,7 +136,8 @@ function filledArray(length, fill) {
 const codePoints = (text) => Array.from(text, (c) => c.codePointAt(0));
 
 class Flow {
-  constructor(functions) {
+  constructor(functions, tested) {
+    this.tested = tested;
     this.functions = functions;
   }
   steps = [];
@@ -143,6 +150,8 @@ class Flow {
   columns = [];
   active = new Set();
   strings = new Set();
+  flags = new Map();
+  integers = new Set();
   emit(fields) {
     if (this.steps.length >= 128) {
       unsupported('transition count');
@@ -184,17 +193,16 @@ class Flow {
     if (kind === 'add' && a.right[0] === 'text') {
       return this.join(a, sub);
     }
-    if (this.scalars) {
-      const comparison = scalarComparison(
-        this.scalars,
-        scope,
-        a,
-        operators[kind],
-        sub
-      );
-      if (comparison) {
-        return comparison;
-      }
+    const comparison = textComparison(
+      this,
+      scope,
+      kind,
+      a,
+      operators[kind],
+      sub
+    );
+    if (comparison) {
+      return comparison;
     }
     if (Object.hasOwn(operators, kind) && kind !== 'divide') {
       return `(${scalarTerm(sub(a.left))} ${operators[kind]} ${scalarTerm(sub(a.right))})`;
@@ -581,7 +589,7 @@ class Flow {
       ) {
         throw error;
       }
-      const batch = new Flow(this.functions);
+      const batch = new Flow(this.functions, this.tested);
       if (!batch.packedCalls(body, true)) {
         throw error;
       }
@@ -858,9 +866,7 @@ class Flow {
               ? this.textBinding(initial)
               : this.bind(initial)))
     );
-    if (value[0] === 'text') {
-      this.strings.add(scope.get(name[1]));
-    }
+    trackBinding(this, name[1], scope.get(name[1]), value);
     if (this.scalars && value[1]?.callee?.[1] === 'scalar-at') {
       this.scalars.set(scope.get(name[1]), this.alphabet(value, term));
     }
@@ -922,6 +928,12 @@ class Flow {
       if (!scalarTerm(key).startsWith('v_')) {
         unsupported('text assignment');
       }
+      if (this.flags.has(key)) {
+        if (!nonemptyJoin(value, scope, this.integers)) {
+          unsupported('string assignment');
+        }
+        this.emit({ key: this.flags.get(key), value: '1' });
+      }
       if (!this.append(key, value, term)) {
         this.emit({ key, value: term(value) });
       }
@@ -945,6 +957,7 @@ class Flow {
         unsupported('range');
       }
       counter = this.bind(term(item.start));
+      this.integers.add(counter);
       local.set(variable[1], counter);
       test = `(${counter} < ${term(item.last[1].left)})`;
     } else {
@@ -1110,7 +1123,7 @@ export function sqlSource(rows) {
   return (
     fileCopy(main) ??
     argumentsQuery(main) ??
-    `${new Flow(functions).query(main)}\n`
+    `${new Flow(functions, testedStrings(rows)).query(main)}\n`
   );
 }
 
