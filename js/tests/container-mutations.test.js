@@ -197,3 +197,34 @@ it('resolves aliases and PHP copies across scalar branch conditions', () => {
     'const ys = [xs[0], xs[1]];'
   );
 });
+
+it('directs later stores to the array selected by a conditional rebind', () => {
+  for (const [source, direct] of [
+    [
+      'const xs = [1]; const zs = [2]; let ys = xs; if (ys[0] === 1) ys = zs; ys[0] = 7; console.log(xs[0]); console.log(zs[0]);',
+      'const xs = [1]; const zs = [2]; if (xs[0] === 1) { zs[0] = 7; console.log(xs[0]); console.log(zs[0]); } else { xs[0] = 7; console.log(xs[0]); console.log(zs[0]); }',
+    ],
+    [
+      'let xs = [1]; const utarray0 = xs; if (xs[0] === 1) { xs = [3]; xs[0] = 9; } else { xs = [4]; } utarray0[0] = 7; console.log(xs[0]); console.log(utarray0[0]);',
+      'const xs = [1]; const utarray1 = [3]; const utarray2 = [4]; if (xs[0] === 1) { utarray1[0] = 9; xs[0] = 7; console.log(utarray1[0]); console.log(xs[0]); } else { xs[0] = 7; console.log(utarray2[0]); console.log(xs[0]); }',
+    ],
+  ]) {
+    const expected = translator.toMeta(direct, 'javascript');
+    for (const target of ['php', 'python']) {
+      const written = translator.translate(source, 'javascript', target);
+      expect(
+        meaningDifference(expected, translator.toMeta(written, target))
+      ).toBeUndefined();
+    }
+  }
+});
+
+it('keeps computed replacements after the writes they depend on', () => {
+  const source =
+    'let xs = [1]; const ys = xs; if (xs[0] === 1) { ys[0] = 4; xs = [ys[0]]; } ys[0] = 7; console.log(xs[0]);';
+  const { statements } = translator.toMeta(source, 'javascript').main;
+  expect(statements[2].then.statements[1].kind).toBe('Assignment');
+  expect(() =>
+    translator.toMeta(source.replace('let', 'const'), 'javascript')
+  ).toThrow('Cannot reassign constant');
+});

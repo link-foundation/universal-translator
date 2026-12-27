@@ -213,6 +213,112 @@ fn separate_bindings(main: &Node) -> Node {
     })
 }
 
+// Keep the continuation in each arm of one conditional rebind. This
+// evaluates the condition once before any writes. Only constant arrays
+// can move before the if. Storage::analyze still checks both entire paths.
+fn path_bindings(main: &Node) -> Option<Node> {
+    let lines = main.nodes("statements");
+    let split = lines.iter().position(|line| {
+        line.is("If")
+            && ["then", "otherwise"].iter().any(|key| {
+                line.node(key)
+                    .is_some_and(|body| body.nodes("statements").iter().any(|s| s.is("Assignment")))
+            })
+    })?;
+    let suffix = &lines[split + 1..];
+    if suffix.is_empty() || lines[..split].iter().any(|s| s.is("Assignment")) {
+        return None;
+    }
+    let arrays: HashMap<_, _> = lines[..split]
+        .iter()
+        .filter_map(|line| {
+            if !line.is("Declaration") {
+                return None;
+            }
+            let kind = line.str("type")?;
+            kind.starts_with("array")
+                .then_some((line.str("name")?, kind))
+        })
+        .collect();
+    let mut prefix: Vec<_> = lines[..split].iter().copied().cloned().collect();
+    let mut used = crate::meta::for_each::used_names(main, &[]);
+    let mut branch = lines[split].clone();
+    for key in ["then", "otherwise"] {
+        let body = branch
+            .node(key)
+            .cloned()
+            .unwrap_or_else(|| crate::meta::block(vec![]));
+        if !body.is("Block") {
+            return None;
+        }
+        let statements = path_statements(
+            &body.nodes("statements"),
+            suffix,
+            &arrays,
+            &mut prefix,
+            &mut used,
+        )?;
+        branch.set(key, body.with("statements", statements));
+    }
+    prefix.push(branch);
+    Some(main.clone().with("statements", prefix))
+}
+
+fn path_statements(
+    lines: &[&Node],
+    suffix: &[&Node],
+    arrays: &HashMap<&str, &str>,
+    prefix: &mut Vec<Node>,
+    used: &mut HashSet<String>,
+) -> Option<Vec<Node>> {
+    let Some(split) = lines.iter().position(|s| s.is("Assignment")) else {
+        return Some(lines.iter().chain(suffix).copied().cloned().collect());
+    };
+    let assignment = lines[split];
+    let name = assignment.str("name")?;
+    let value = assignment.node("value")?;
+    let kind = value.str("type")?;
+    if assignment.str("operator") != Some("=") || arrays.get(name) != Some(&kind) {
+        return None;
+    }
+    let owner = if value.is("Name") && arrays.get(value.str("name")?) == Some(&kind) {
+        value.str("name")?.to_owned()
+    } else if value.is("ArrayLiteral")
+        && value
+            .nodes("elements")
+            .iter()
+            .all(|e| matches!(e.kind.as_str(), "Number" | "Text" | "Boolean"))
+    {
+        let mut next = 0;
+        while used.contains(&format!("utarray{next}")) {
+            next += 1;
+        }
+        let fresh = format!("utarray{next}");
+        used.insert(fresh.clone());
+        prefix.push(crate::source_origins::inherit(
+            Node::new("Declaration")
+                .with("name", fresh.clone())
+                .with("type", kind)
+                .with("mutable", false)
+                .with("value", value.clone()),
+            assignment,
+        ));
+        fresh
+    } else {
+        return None;
+    };
+    let mut statements: Vec<_> = lines[..split].iter().copied().cloned().collect();
+    statements.extend(lines[split + 1..].iter().chain(suffix).map(|line| {
+        rewrite((*line).clone(), |mut item| {
+            if (item.is("Name") || item.is("IndexAssignment")) && item.str("name") == Some(name) {
+                item.set("name", owner.clone());
+            }
+            item
+        })
+    }));
+    Some(statements)
+}
+
 // The first growth pass runs before type inference. Recover unresolved
 // statement calls on typed aliases only if storage analysis below also
 // confirms their provenance and the absence of escapes.
@@ -328,7 +434,8 @@ pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
     let bindings = if copy {
         main.clone()
     } else {
-        separate_bindings(&typed_bindings(main, language))
+        let typed = typed_bindings(main, language);
+        separate_bindings(&path_bindings(&typed).unwrap_or(typed))
     };
     if let Some(storage) = Storage::analyze(&bindings.nodes("statements"), copy)
         && let Some(changed) = rewrite_opt(bindings, |item| storage.apply(item, copy))

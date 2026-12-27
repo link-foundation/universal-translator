@@ -1,6 +1,6 @@
 // A target declaration may copy an array or move it out of its owner.
 // Resolve storage while the source language is known. Bindings must be
-// straight-line, but writes to the same allocations can be conditional.
+// known on each path, including through conditional writes.
 import { librarySpellings } from '../meta/ontology.js';
 import { usedNames } from '../meta/for-each.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -80,46 +80,53 @@ function storage(lines, copy) {
     if (!localStatement(line, locals)) {
       return undefined;
     }
-    const { kind, name, value, type } = line;
-    if (kind !== 'Declaration') {
-      continue;
-    }
-    if (owners.has(name) || scalars.has(name)) {
+    if (line.kind === 'Declaration' && !declareLocal(line, locals, aliases)) {
       return undefined;
-    }
-    if (scalar.has(type) && value?.type === type) {
-      scalars.add(name);
-      continue;
-    }
-    if (!type?.startsWith('array')) {
-      return undefined;
-    }
-    if (value?.kind === 'ArrayLiteral') {
-      owners.set(name, name);
-      literals.set(name, value);
-      continue;
-    }
-    const owner = value?.kind === 'Name' && owners.get(value.name);
-    if (!owner || resized.has(value.name)) {
-      return undefined;
-    }
-    owners.set(name, owner);
-    if (copy) {
-      const literal = snapshot(
-        value,
-        literals.get(value.name),
-        stores.has(value.name)
-      );
-      if (!literal) {
-        return undefined;
-      }
-      literals.set(name, literal);
-      aliases.set(name, literal);
-    } else {
-      aliases.set(name, owner);
     }
   }
   return stores.size && aliases.size ? { aliases, stores } : undefined;
+}
+
+function declareLocal(
+  { name, value, type },
+  { owners, scalars, stores, copy, literals, resized },
+  aliases
+) {
+  if (!value || owners.has(name) || scalars.has(name)) {
+    return false;
+  }
+  if (scalar.has(type) && value.type === type) {
+    scalars.add(name);
+    return true;
+  }
+  if (!type?.startsWith('array')) {
+    return false;
+  }
+  if (value.kind === 'ArrayLiteral') {
+    owners.set(name, name);
+    literals.set(name, value);
+    return true;
+  }
+  const owner = value.kind === 'Name' && owners.get(value.name);
+  if (!owner || resized.has(value.name)) {
+    return false;
+  }
+  owners.set(name, owner);
+  if (copy) {
+    const literal = snapshot(
+      value,
+      literals.get(value.name),
+      stores.has(value.name)
+    );
+    if (!literal) {
+      return false;
+    }
+    literals.set(name, literal);
+    aliases.set(name, literal);
+  } else {
+    aliases.set(name, owner);
+  }
+  return true;
 }
 
 function localStatement(
@@ -198,6 +205,104 @@ function separateBindings(main) {
     }
     return item;
   });
+}
+
+// Keep the continuation in each arm of one conditional rebind. This
+// evaluates the condition once, before any writes, and avoids guessing the
+// surviving owner at the join. Only constant arrays can move before the if.
+function pathBindings(main) {
+  const lines = main.statements;
+  const split = lines.findIndex(
+    (line) =>
+      line.kind === 'If' &&
+      ['then', 'otherwise'].some((key) =>
+        line[key]?.statements?.some((s) => s.kind === 'Assignment')
+      )
+  );
+  if (split < 0 || split === lines.length - 1) {
+    return main;
+  }
+  const prefix = lines.slice(0, split);
+  if (prefix.some((s) => s.kind === 'Assignment')) {
+    return main;
+  }
+  const arrays = new Map(
+    prefix
+      .filter((s) => s.kind === 'Declaration' && s.type?.startsWith('array'))
+      .map((s) => [s.name, s.type])
+  );
+  const suffix = lines.slice(split + 1);
+  const used = usedNames(main, []);
+  const branch = inheritOrigin({ ...lines[split] }, lines[split]);
+  for (const key of ['then', 'otherwise']) {
+    const body = branch[key] ?? { kind: 'Block', statements: [] };
+    if (body.kind !== 'Block') {
+      return main;
+    }
+    const statements = pathStatements(
+      body.statements,
+      suffix,
+      arrays,
+      prefix,
+      used
+    );
+    if (!statements) {
+      return main;
+    }
+    branch[key] = inheritOrigin({ ...body, statements }, body);
+  }
+  return inheritOrigin({ ...main, statements: [...prefix, branch] }, main);
+}
+
+function pathStatements(lines, suffix, arrays, prefix, used) {
+  const split = lines.findIndex((s) => s.kind === 'Assignment');
+  if (split < 0) {
+    return [...lines, ...suffix];
+  }
+  const assignment = lines[split];
+  const { name, value, operator } = assignment;
+  if (
+    operator !== '=' ||
+    !arrays.has(name) ||
+    arrays.get(name) !== value.type
+  ) {
+    return undefined;
+  }
+  let owner;
+  if (value.kind === 'Name' && arrays.get(value.name) === value.type) {
+    owner = value.name;
+  } else if (
+    value.kind === 'ArrayLiteral' &&
+    value.elements.every((e) => ['Number', 'Text', 'Boolean'].includes(e.kind))
+  ) {
+    let next = 0;
+    while (used.has(`utarray${next}`)) {
+      next++;
+    }
+    owner = `utarray${next}`;
+    used.add(owner);
+    prefix.push(
+      inheritOrigin(
+        {
+          kind: 'Declaration',
+          name: owner,
+          value,
+          type: value.type,
+          mutable: false,
+        },
+        assignment
+      )
+    );
+  } else {
+    return undefined;
+  }
+  const tail = rewrite([...lines.slice(split + 1), ...suffix], (item) => {
+    if (item.name === name && ['Name', 'IndexAssignment'].includes(item.kind)) {
+      item.name = owner;
+    }
+    return item;
+  });
+  return [...lines.slice(0, split), ...tail];
 }
 
 // Pre-inference growth recognition deliberately leaves calls on names of
@@ -283,7 +388,7 @@ export function resolveArrayAliases(program, language) {
   }
   const bindings = copy
     ? program.main
-    : separateBindings(typedBindings(program.main, language));
+    : separateBindings(pathBindings(typedBindings(program.main, language)));
   const changes = storage(bindings.statements, copy);
   if (!changes) {
     return program;

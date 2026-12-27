@@ -227,3 +227,41 @@ fn resolves_aliases_and_php_copies_across_scalar_branch_conditions() {
         .unwrap();
     assert!(written.contains("const ys = [xs[0], xs[1]];"), "{written}");
 }
+
+#[test]
+fn directs_later_stores_to_the_array_selected_by_a_conditional_rebind() {
+    let translator = Translator::new();
+    for (source, direct) in [
+        (
+            "const xs = [1]; const zs = [2]; let ys = xs; if (ys[0] === 1) ys = zs; ys[0] = 7; console.log(xs[0]); console.log(zs[0]);",
+            "const xs = [1]; const zs = [2]; if (xs[0] === 1) { zs[0] = 7; console.log(xs[0]); console.log(zs[0]); } else { xs[0] = 7; console.log(xs[0]); console.log(zs[0]); }",
+        ),
+        (
+            "let xs = [1]; const utarray0 = xs; if (xs[0] === 1) { xs = [3]; xs[0] = 9; } else { xs = [4]; } utarray0[0] = 7; console.log(xs[0]); console.log(utarray0[0]);",
+            "const xs = [1]; const utarray1 = [3]; const utarray2 = [4]; if (xs[0] === 1) { utarray1[0] = 9; xs[0] = 7; console.log(utarray1[0]); console.log(xs[0]); } else { xs[0] = 7; console.log(utarray2[0]); console.log(xs[0]); }",
+        ),
+    ] {
+        let expected = translator.to_meta(direct, "javascript").unwrap();
+        for target in ["php", "python"] {
+            let written = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            let read = translator.to_meta(&written, target).unwrap();
+            assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+        }
+    }
+}
+
+#[test]
+fn keeps_computed_replacements_after_the_writes_they_depend_on() {
+    let translator = Translator::new();
+    let source = "let xs = [1]; const ys = xs; if (xs[0] === 1) { ys[0] = 4; xs = [ys[0]]; } ys[0] = 7; console.log(xs[0]);";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let branch = meta.node("main").unwrap().nodes("statements")[2];
+    assert!(branch.node("then").unwrap().nodes("statements")[1].is("Assignment"));
+    assert!(
+        translator
+            .to_meta(&source.replace("let", "const"), "javascript")
+            .is_err()
+    );
+}
