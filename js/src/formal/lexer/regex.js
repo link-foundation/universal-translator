@@ -45,6 +45,14 @@ export function regexLiteral(lexer) {
   return readRegex(lexer, sigil);
 }
 
+function flagsEnd(source, start) {
+  let end = start;
+  while (end < source.length && /[a-zA-Z0-9_$]/u.test(source[end])) {
+    end += 1;
+  }
+  return end;
+}
+
 function readRegex(lexer, sigil) {
   const { source, index } = lexer;
   let inClass = false;
@@ -62,10 +70,7 @@ function readRegex(lexer, sigil) {
     } else if (!sigil && (ch === '[' || ch === ']')) {
       inClass = ch === '[';
     } else if (ch === '/' && !inClass) {
-      end += 1;
-      while (end < source.length && /[a-zA-Z0-9_$]/u.test(source[end])) {
-        end += 1;
-      }
+      end = flagsEnd(source, end + 1);
       lexer.push('regex', source.slice(index, end));
       lexer.index = end;
       return true;
