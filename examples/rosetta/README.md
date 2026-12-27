@@ -179,7 +179,7 @@ The verifier compares editions and their defaults using both engines' JSON langu
 
 ## Zero to the zero power
 
-[Page 10023](https://rosettacode.org/wiki/Zero_to_the_zero_power) asks for
+[Page 10023](https://rosettacode.org/wiki/Special:PermanentLink/418133) asks for
 the value of zero raised to the zeroth power. With both operands bound to
 zero, JavaScript prints `1`. The independent implementation accumulates
 a product of as many factors as the exponent specifies. The empty product
