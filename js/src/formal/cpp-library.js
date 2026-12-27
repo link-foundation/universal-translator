@@ -1,3 +1,4 @@
+import { lowerCppCharacters } from './cpp-characters.js';
 import { lowerCppConstants } from './cpp-constants.js';
 import { lowerCppFixedArrays } from './cpp-fixed-arrays.js';
 import { lowerCppGlobals } from './cpp-globals.js';
@@ -738,7 +739,8 @@ export function cppFileItems(program) {
 // Apply the same semantic lowering before target adaptation and when
 // comparing an independently read translation against its source.
 export function lowerCppProgram(program, to) {
-  const sizes = lowerCppSizes(program, to);
+  const characters = lowerCppCharacters(program, to);
+  const sizes = lowerCppSizes(characters, to);
   const constants = lowerCppConstants(sizes, to);
   const arrays = lowerCppFixedArrays(constants, to);
   const optionals = lowerCppOptionals(arrays, to);

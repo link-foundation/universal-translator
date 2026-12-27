@@ -20,6 +20,7 @@ mod closure_lists;
 pub(crate) mod collection_writer;
 pub(crate) mod comment_syntax;
 pub mod common_library;
+pub(crate) mod cpp_characters;
 pub(crate) mod cpp_constants;
 pub(crate) mod cpp_fixed_arrays;
 pub(crate) mod cpp_globals;

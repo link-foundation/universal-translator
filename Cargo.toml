@@ -329,6 +329,10 @@ name = "integer_arithmetic"
 path = "rust/tests/integer_arithmetic.rs"
 
 [[test]]
+name = "cpp_characters"
+path = "rust/tests/cpp_characters.rs"
+
+[[test]]
 name = "cpp_fixed_arrays"
 path = "rust/tests/cpp_fixed_arrays.rs"
 
