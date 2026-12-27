@@ -38,17 +38,13 @@ modules:
     files
       javascript
         js/src/formal/annotations.js
-          sha256 f95f0303c67a9f57385c97a0591a14f10e1778fe1059afc2e4eb83de6305b674
+          sha256 82eca8824e6d7384911619567ca07468e840a98979b9adc5d3c6cd274344cdda
           reexports
       rust
         rust/src/formal/parser/annotations.rs
-          sha256 404c89e5331e50c0179f82d01be33664a67dbaa8214b5503b0ac95e5933be9d6
+          sha256 d3e4d1dd52de17762845fac1f5138678fc0267f567a7976d2977785e62e4ecbd
           reexports
     api
-      annotatedhint
-        implementations
-          rust
-            rust/src/formal/parser/annotations.rs function annotated_hint 257
       annotatedparameters
         implementations
           rust
@@ -67,6 +63,10 @@ modules:
             js/src/formal/annotations.js function prototypeLength 85
           rust
             rust/src/formal/parser/annotations.rs function prototype_length 201
+      pythonparameter
+        implementations
+          rust
+            rust/src/formal/parser/annotations.rs function python_parameter 257
       rejectcarrayparametersize
         implementations
           javascript
