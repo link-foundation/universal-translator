@@ -1,4 +1,9 @@
 //! Mirror scripts/parity/operators.mjs using the Rust ontology and translator.
+//! The default rotates the target permutation per signature. Run a full row with
+//! `UT_OPERATOR_FROM=python@2 cargo test --test integer_arithmetic typed_operators`
+//! or set `UT_OPERATOR_FROM='*'` for every pair (quadratic in profile count).
+//! `UT_OPERATOR_SHARD=1/8` alone selects every eighth source, starting with
+//! the first registered profile, and translates each to all eligible targets.
 use serde_json::Value as Json;
 use universal_translator::formal::{languages::language_syntax, numbers::with_real_operands};
 use universal_translator::meta::{
@@ -146,16 +151,18 @@ fn promotes(expr: &Node, id: &str) -> bool {
             .is_some_and(|converted| converted.node("right").unwrap().str("type") == Some("real"))
 }
 
-fn check(t: &Translator, source: &Node, profile: &str, id: &str) -> Result<(), String> {
-    let text = t
-        .from_meta(source, profile, None, Mode::ContextDependent)
-        .map_err(|e| format!("write: {e}"))?;
+fn read_checked(
+    t: &Translator,
+    source: &Node,
+    profile: &str,
+    id: &str,
+    text: &str,
+    origin: Option<&Node>,
+) -> Result<Node, String> {
     if text.trim().is_empty() {
         return Err("empty output".into());
     }
-    let actual = t
-        .to_meta(&text, profile)
-        .map_err(|e| format!("read: {e}"))?;
+    let actual = t.to_meta(text, profile).map_err(|e| format!("read: {e}"))?;
     let value = printed(&actual).ok_or("missing Print")?;
     if let Some(diff) = meaning_difference(&canonical(source, value), &actual) {
         return Err(diff);
@@ -169,14 +176,181 @@ fn check(t: &Translator, source: &Node, profile: &str, id: &str) -> Result<(), S
     if expected.len() != read.len() {
         return Err("wrong operand count".into());
     }
+    // A source may have already promoted the exact right-hand literal. Its
+    // own round trip must have independently justified that promotion.
+    let inherited = origin
+        .and_then(printed)
+        .and_then(|n| n.node("right"))
+        .is_some_and(|n| n.is("Number") && n.str("type") == Some("real"));
     for (i, (a, b)) in expected.into_iter().zip(read).enumerate() {
         if a.str("type") != b.str("type")
-            && !(i == 1 && b.str("type") == Some("real") && promotes(expr, id))
+            && !(i == 1 && b.str("type") == Some("real") && (inherited || promotes(expr, id)))
         {
             return Err(format!("operand {i} has type {:?}", b.str("type")));
         }
     }
-    Ok(())
+    Ok(actual)
+}
+
+#[derive(Default)]
+struct Counts {
+    direct: usize,
+    translations: usize,
+    failed: usize,
+}
+
+impl Counts {
+    fn failure(&mut self, op: &str, types: &[&str], from: &str, to: &str, error: &str) {
+        self.failed += 1;
+        if self.failed <= 40 {
+            eprintln!("{from} -> {to} {op}{types:?}: {error}");
+        }
+    }
+}
+
+// Rotating a nonzero offset is a bijection for any profile count. A
+// surface with only one profile still exercises its explicit source ID.
+fn targets(
+    from: Option<&str>,
+    profile: &str,
+    index: usize,
+    count: usize,
+    signature: usize,
+) -> std::ops::Range<usize> {
+    match from {
+        Some(row) if row == "*" || row == profile => 0..count,
+        Some(_) => 0..0,
+        None => {
+            let offset = 1 + signature % count.saturating_sub(1).max(1);
+            let target = (index + offset) % count;
+            target..target + 1
+        }
+    }
+}
+
+#[test]
+fn rotations_cover_every_distinct_edition_pair() {
+    let profiles = ["python", "python@2", "python@3", "ruby"];
+    let n = profiles.len();
+    let mut pairs = std::collections::BTreeSet::new();
+    for signature in 0..n - 1 {
+        let mut visited = std::collections::BTreeSet::new();
+        for (i, profile) in profiles.iter().enumerate() {
+            for j in targets(None, profile, i, n, signature) {
+                assert_ne!(i, j);
+                assert!(visited.insert(j));
+                assert!(pairs.insert((i, j)));
+            }
+            let selected = targets(Some("python@2"), profile, i, n, signature);
+            assert_eq!(selected.len(), if i == 1 { n } else { 0 });
+            assert_eq!(targets(Some("*"), profile, i, n, signature).len(), n);
+        }
+        assert_eq!(visited.len(), n);
+    }
+    assert_eq!(pairs.len(), n * (n - 1));
+    assert_eq!(targets(None, "cpp", 0, 1, 0), 0..1);
+}
+
+#[derive(Clone, Copy)]
+struct Shard {
+    first: usize,
+    total: usize,
+}
+
+impl Shard {
+    fn parse(input: &str, profiles: usize) -> Option<Self> {
+        let (part, total) = input.split_once('/')?;
+        let part: usize = part.parse().ok()?;
+        let total: usize = total.parse().ok()?;
+        if !(1..=total).contains(&part) || total > profiles {
+            return None;
+        }
+        Some(Self {
+            first: part - 1,
+            total,
+        })
+    }
+
+    fn contains(self, index: usize) -> bool {
+        index % self.total == self.first
+    }
+}
+
+#[test]
+fn shards_partition_global_sources_even_for_restricted_surfaces() {
+    let n = 17;
+    let shards: Vec<_> = (1..=8)
+        .map(|part| Shard::parse(&format!("{part}/8"), n).unwrap())
+        .collect();
+    for index in 0..n {
+        assert_eq!(shards.iter().filter(|s| s.contains(index)).count(), 1);
+    }
+    assert!(shards[0].contains(0) && shards[0].contains(16));
+    for invalid in ["", "0/8", "1/0", "9/8", "2/18", "2/8/3"] {
+        assert!(Shard::parse(invalid, n).is_none());
+    }
+}
+
+struct Matrix<'a> {
+    translator: &'a Translator,
+    profiles: Vec<(usize, &'a str, &'a str)>,
+    shard: Option<Shard>,
+    from: Option<&'a str>,
+    signature: usize,
+}
+
+impl Matrix<'_> {
+    fn check(&self, source: &Node, op: &str, types: &[&str], counts: &mut Counts) {
+        let t = self.translator;
+        let mut origins = Vec::new();
+        for &(_, id, profile) in &self.profiles {
+            counts.direct += 1;
+            let result = t
+                .from_meta(source, profile, None, Mode::ContextDependent)
+                .map_err(|e| format!("write: {e}"))
+                .and_then(|text| {
+                    read_checked(t, source, profile, id, &text, None).map(|meta| (text, meta))
+                });
+            match result {
+                Ok(origin) => origins.push(Some(origin)),
+                Err(error) => {
+                    counts.failure(op, types, "Meta", profile, &error);
+                    origins.push(None);
+                }
+            }
+        }
+        for (index, &(global, _, from)) in self.profiles.iter().enumerate() {
+            if self.shard.is_some_and(|shard| !shard.contains(global)) {
+                continue;
+            }
+            let Some((_, meta)) = &origins[index] else {
+                continue;
+            };
+            for target in targets(self.from, from, index, self.profiles.len(), self.signature) {
+                let (_, id, to) = self.profiles[target];
+                counts.translations += 1;
+                // Always run source-dependent rules with the exact edition.
+                let text = match t.from_meta(meta, to, Some(from), Mode::ContextDependent) {
+                    Ok(text) => text,
+                    Err(e) => {
+                        counts.failure(op, types, from, to, &format!("write: {e}"));
+                        continue;
+                    }
+                };
+                // Only reuse successful reads of byte-identical text under
+                // the same target edition for this same typed signature.
+                if origins[target]
+                    .as_ref()
+                    .is_some_and(|(verified, _)| verified == &text)
+                {
+                    continue;
+                }
+                if let Err(error) = read_checked(t, source, to, id, &text, Some(meta)) {
+                    counts.failure(op, types, from, to, &error);
+                }
+            }
+        }
+    }
 }
 
 #[test]
@@ -200,8 +374,28 @@ fn typed_operators_across_registered_profiles() {
     let unique: std::collections::BTreeSet<_> =
         profiles.iter().map(|(_, profile)| profile).collect();
     assert_eq!(unique.len(), profiles.len(), "duplicate profile");
-    let mut failed = 0;
-    let mut checked = 0;
+    let from = std::env::var("UT_OPERATOR_FROM").ok();
+    if let Some(row) = from.as_deref() {
+        assert!(
+            row == "*" || profiles.iter().any(|(_, profile)| profile == row),
+            "unknown source {row}"
+        );
+    }
+    let shard = std::env::var("UT_OPERATOR_SHARD").ok().map(|input| {
+        assert!(
+            from.as_deref().is_none_or(|row| row == "*"),
+            "UT_OPERATOR_SHARD requires exhaustive mode"
+        );
+        Shard::parse(&input, profiles.len())
+            .expect("expected UT_OPERATOR_SHARD=index/count, starting at 1")
+    });
+    let from = if shard.is_some() {
+        Some("*")
+    } else {
+        from.as_deref()
+    };
+    let mut counts = Counts::default();
+    let mut signature = 0;
     let ontology = ontology();
     for op in ontology.terms_under("operator") {
         if matches!(op, "unary-operator" | "binary-operator") {
@@ -226,25 +420,30 @@ fn typed_operators_across_registered_profiles() {
             };
             assert!(!samples[result].is_null());
             let source = program(&samples, op, &types, result);
-            let start = checked;
-            for (id, profile) in &profiles {
-                if !surface.is_empty() && !surface.iter().any(|s| s == *id) {
-                    continue;
-                }
-                checked += 1;
-                if let Err(error) = check(&t, &source, profile, id) {
-                    failed += 1;
-                    if failed <= 40 {
-                        eprintln!("{profile} {op}{types:?}: {error}");
-                    }
-                }
+            let eligible: Vec<_> = profiles
+                .iter()
+                .enumerate()
+                .filter(|(_, (id, _))| surface.is_empty() || surface.iter().any(|s| s == *id))
+                .map(|(global, (id, profile))| (global, *id, profile.as_str()))
+                .collect();
+            assert!(!eligible.is_empty(), "no profiles for {op}");
+            Matrix {
+                translator: &t,
+                profiles: eligible,
+                from,
+                shard,
+                signature,
             }
-            assert!(checked > start, "no profiles for {op}");
+            .check(&source, op, &types, &mut counts);
+            signature += 1;
         }
     }
-    assert!(checked > 0);
-    assert_eq!(
-        failed, 0,
-        "{failed} of {checked} typed operator round trips failed"
-    );
+    let Counts {
+        direct,
+        translations,
+        failed,
+    } = counts;
+    eprintln!("{failed} failures across {direct} direct checks and {translations} translations");
+    assert_eq!(failed, 0, "typed operator inventory failed");
+    assert!(direct > 0 && translations > 0);
 }
