@@ -19,7 +19,7 @@ function lineStarts(source) {
   ];
 }
 
-function sourceProductions(source, tree, starts, offsets) {
+function sourceProductions(source, tree, starts, offsets, comments) {
   const result = [];
   const visit = (value) => {
     if (!value || typeof value !== 'object') {
@@ -37,6 +37,19 @@ function sourceProductions(source, tree, starts, offsets) {
           last = lines[++index];
         }
         if (starts[first] !== undefined) {
+          if (value.kind === 'Comment' && first === last) {
+            const begin = starts[first];
+            const line = source
+              .slice(begin, starts[first + 1])
+              .replace(/\r?\n$/u, '');
+            const content = line.trimStart();
+            if (content) {
+              comments.set(
+                begin + line.length - content.length,
+                begin + line.length
+              );
+            }
+          }
           result.push({
             kind: 'Production',
             rule: 'source-lines',
@@ -54,14 +67,32 @@ function sourceProductions(source, tree, starts, offsets) {
 }
 
 export function sourceSyntax(source, language, tree, parts) {
-  const tokens = Array.from(source.matchAll(lexemes), (match) => ({
-    type: /^[\p{L}\p{M}\p{N}_]/u.test(match[0]) ? 'word' : 'symbol',
-    rawSpan: [match.index, match.index + match[0].length],
-  }));
-  const syntax = concreteSyntax(source, language, tokens);
   const starts = lineStarts(source);
   const offsets = byteOffsets(source);
-  syntax.productions = sourceProductions(source, tree, starts, offsets);
+  // A parsed comment owns its whole line except indentation and the line
+  // ending. Do not interpret punctuation in other tokens as a comment.
+  const comments = new Map();
+  const productions = sourceProductions(
+    source,
+    tree,
+    starts,
+    offsets,
+    comments
+  );
+  const tokens = [];
+  let position = 0;
+  for (const match of source.matchAll(lexemes)) {
+    const start = match.index;
+    if (start < position) {
+      continue;
+    }
+    const end = comments.get(start);
+    const type = /^[\p{L}\p{M}\p{N}_]/u.test(match[0]) ? 'word' : 'symbol';
+    position = end ?? start + match[0].length;
+    tokens.push({ type: end ? 'comment' : type, rawSpan: [start, position] });
+  }
+  const syntax = concreteSyntax(source, language, tokens);
+  syntax.productions = productions;
   if (parts) {
     for (const part of parts) {
       const start = offsets[starts[part.start] ?? source.length];

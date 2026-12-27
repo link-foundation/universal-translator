@@ -112,7 +112,11 @@ function attach(item) {
 
 export function retainLayout(program, source, language, syntax) {
   attach(program);
-  let concrete = syntax;
+  // The parser knows the base grammar. Retain the requested edition too.
+  let concrete =
+    syntax && language.startsWith(`${syntax.language}@`)
+      ? { ...syntax, language }
+      : syntax;
   Object.defineProperty(program, 'layout', {
     configurable: true,
     get() {

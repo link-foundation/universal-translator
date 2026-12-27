@@ -6,7 +6,14 @@ use crate::source_origins::{SourceOrigin, comment_origins};
 use std::sync::Arc;
 
 pub(crate) fn retain(mut program: Node, source: &str, language: &str) -> Node {
-    if program.syntax.is_none() {
+    if let Some(syntax) = &mut program.syntax {
+        // The parser knows the base grammar. Retain the requested edition too.
+        if let Some((base, _)) = language.split_once('@')
+            && syntax.str("language") == Some(base)
+        {
+            Arc::make_mut(syntax).set("language", language);
+        }
+    } else {
         program.syntax = Some(Arc::new(crate::source_syntax::source_syntax(
             source,
             language,

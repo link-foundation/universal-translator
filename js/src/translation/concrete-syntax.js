@@ -102,6 +102,23 @@ export function concreteSyntax(
     position = end;
   }
   append('Trivia', 'layout', position, source.length);
+  const views = productions(tree, locations, offsets);
+  // Some dialects store a comment as text on the following statement.
+  // Give its token a lexical view when there is no separate grammar node.
+  const covered = new Set(
+    views.filter((p) => p.concept === 'Comment').map((p) => p.start)
+  );
+  for (const { type, start, end } of children) {
+    if (type === 'comment' && !covered.has(start)) {
+      views.push({
+        kind: 'Production',
+        rule: 'lexical-comment',
+        concept: 'Comment',
+        start,
+        end,
+      });
+    }
+  }
   return {
     kind: 'ConcreteSyntax',
     language,
@@ -109,7 +126,7 @@ export function concreteSyntax(
     start: 0,
     end: offsets[source.length],
     children,
-    productions: productions(tree, locations, offsets),
+    productions: views,
     errors: [],
   };
 }

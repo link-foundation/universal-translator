@@ -2,6 +2,8 @@ import { expect, it } from 'test-anywhere';
 import {
   createTranslator,
   formatMeta,
+  machineTargetIds,
+  versionsOf,
   materializeMeta,
   reconstructConcrete,
 } from '../src/index.js';
@@ -79,4 +81,42 @@ it('interleaves Rust imports between a script binding and a function', () => {
   expect(t.fromMeta(seq, 'javascript', { from: 'rust' })).toContain(
     'map.set("key", "value")'
   );
+});
+
+it('retains edition names and comment spans on line and token readers', () => {
+  const ids = [
+    'english',
+    'russian',
+    'sql',
+    'pascal',
+    ...versionsOf('javascript').map(({ version }) => `javascript@${version}`),
+    ...machineTargetIds,
+  ];
+  for (const id of ids) {
+    const written =
+      id === 'sql'
+        ? '-- π 😀\nSELECT age FROM people;'
+        : t.translate(
+            '// π 😀\nconst value = 5;\nconsole.log(value + 2);\n',
+            'javascript',
+            id
+          );
+    const input = `${written.trimEnd().replaceAll(/\r?\n/gu, '\r\n')}\r\n\t \r\n`;
+    const { syntax } = t.toMeta(input, id).layout;
+    expect(syntax.language).toBe(id);
+    expect(reconstructConcrete(syntax)).toBe(input);
+    const comments = syntax.children.filter(
+      (c) => c.type === 'comment' && c.text.includes('π 😀')
+    );
+    expect(comments.length).toBe(1);
+    const [comment] = comments;
+    expect(
+      syntax.productions.some(
+        (p) =>
+          p.concept === 'Comment' &&
+          p.start <= comment.start &&
+          p.end >= comment.end
+      )
+    ).toBe(true);
+  }
 });
