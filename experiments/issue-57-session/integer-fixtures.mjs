@@ -497,6 +497,24 @@ export function structured(program, id, syntax) {
       rows.push('    '.repeat(level + depth) + value);
     }
   }
+  if (id === 'julia') {
+    // Julia gives new loop locals a fresh binding on each iteration. An
+    // update outside the branch that first supplies its value may need
+    // the previous iteration's value when the branch is skipped.
+    const depths = new Map();
+    for (const { name, depth, left, right } of statements) {
+      if (!name) {
+        continue;
+      }
+      const previous = depths.get(name) ?? depth;
+      if (depth < previous && (left === name || right === name)) {
+        add(0, `${name} = 0`);
+        depths.set(name, 0);
+      } else {
+        depths.set(name, Math.min(previous, depth));
+      }
+    }
+  }
   if (syntax.declare) {
     for (const name of names) {
       add(0, syntax.declare.replace('%s', atom(name)));
