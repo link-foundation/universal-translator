@@ -52,7 +52,7 @@ function ownedSpans(origins, source, lines, bytes) {
   });
 }
 
-function collector(intern, binaryOrigins) {
+function collector(intern) {
   const identities = new Map();
   const identify = (key) => {
     if (!identities.has(key)) {
@@ -60,18 +60,18 @@ function collector(intern, binaryOrigins) {
     }
     return identities.get(key);
   };
-  return (tree, source, operandsOnly = false) => {
+  return (tree, source) => {
     const result = new Map();
     const lines = spanLines(source);
     const bytes = new globalThis.TextEncoder().encode(source);
-    const add = (key, spans) => {
+    const add = (key, spans, childrenOnly = false) => {
       if (!spans.length) {
         return;
       }
       if (!result.has(key)) {
         result.set(key, []);
       }
-      result.get(key).push(spans);
+      result.get(key).push({ spans, childrenOnly });
     };
     const visit = (value) => {
       if (!value || typeof value !== 'object') {
@@ -85,9 +85,6 @@ function collector(intern, binaryOrigins) {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([key, child]) => [key, visit(child)]);
       const key = identify(JSON.stringify(fields));
-      if (operandsOnly && value.kind !== 'Name' && value.kind !== 'Number') {
-        return key;
-      }
       if (value.kind && !containers.has(value.kind)) {
         const spans = ownedSpans(
           expressionOrigins(value),
@@ -95,15 +92,11 @@ function collector(intern, binaryOrigins) {
           lines,
           bytes
         );
-        if (value.kind === 'Binary') {
-          binaryOrigins.set(
-            key,
-            binaryOrigins.get(key) ||
-              Boolean(sourceOrigin(value)) ||
-              spans.length < 2
-          );
-        }
-        add(key, spans);
+        add(
+          key,
+          spans,
+          value.kind === 'Binary' && !sourceOrigin(value) && spans.length > 1
+        );
       }
       // Comment translations can change every word. Their owner and ordinal
       // retain identity, including headers moved before function definitions.
@@ -146,6 +139,13 @@ function inlinedSql(program) {
     : undefined;
 }
 
+// Reuse whole arguments as well as leaves, but never adopt a synthesized
+// range. Parameter references may disappear when calls are substituted.
+function usesKnownOrigins(original, expanded) {
+  const known = new Set(original.map(({ spans }) => JSON.stringify(spans)));
+  return expanded.every(({ spans }) => known.has(JSON.stringify(spans)));
+}
+
 function readRegions(
   source,
   language,
@@ -159,9 +159,11 @@ function readRegions(
     const entries = collect(program, source);
     const lowered = other === 'sql' && inlinedSql(program);
     if (lowered) {
-      // Only reorder leaves. Enclosing expressions keep their original spans.
-      for (const [key, groups] of collect(lowered, source, true)) {
-        entries.set(key, groups);
+      for (const [key, groups] of collect(lowered, source)) {
+        const original = entries.get(key);
+        if (original && usesKnownOrigins(original, groups)) {
+          entries.set(key, groups);
+        }
       }
     }
     return entries;
@@ -184,13 +186,12 @@ function readRegions(
         if (!result.has(key)) {
           result.set(key, []);
         }
-        result
-          .get(key)
-          .push(
-            ...groups.map((spans) =>
-              remapSpans(spans, before, after, positions)
-            )
-          );
+        result.get(key).push(
+          ...groups.map(({ spans, childrenOnly }) => ({
+            spans: remapSpans(spans, before, after, positions),
+            childrenOnly,
+          }))
+        );
       }
     }
     return result;
@@ -221,25 +222,28 @@ function append(rows, row, value) {
 // Keep the spans of one occurrence together on each instruction row.
 function occurrencesByRow(groups, lines) {
   const rows = new Map();
-  for (const [index, spans] of groups.entries()) {
+  for (const [index, { spans, childrenOnly }] of groups.entries()) {
     const current = new Map();
     for (const span of spans) {
       append(current, rowAt(lines, span[0]), span);
     }
     for (const [row, group] of current) {
-      append(rows, row, { index, spans: group });
+      append(rows, row, { index, spans: group, childrenOnly });
     }
   }
   return rows;
 }
 
 function matchRow(sources, targets, add) {
-  sources.forEach(({ spans }, i) => {
+  sources.forEach(({ spans, childrenOnly }, i) => {
     const candidates =
       sources.length === targets.length ? [targets[i]] : targets;
-    for (const { spans: other } of candidates) {
+    for (const candidate of candidates) {
+      if (childrenOnly && candidate.childrenOnly) {
+        continue;
+      }
       for (const left of spans) {
-        for (const right of other) {
+        for (const right of candidate.spans) {
           add(left, right);
         }
       }
@@ -260,9 +264,9 @@ function matchSplits(one, many, links, reverse, add) {
     }
     const pooled = new Map();
     for (const neighbor of neighbors) {
-      for (const { index, spans } of many.get(neighbor)) {
+      for (const { index, spans, childrenOnly } of many.get(neighbor)) {
         if (!pooled.has(index)) {
-          pooled.set(index, { index, spans: [] });
+          pooled.set(index, { index, spans: [], childrenOnly });
         }
         pooled.get(index).spans.push(...spans);
       }
@@ -302,10 +306,15 @@ function matchUnequal(left, right, related, add) {
 }
 
 function matchEntries(before, after, related, sourceLines, targetLines, add) {
-  const match = (spans, other) => {
-    for (const left of spans) {
+  const match = (source, target) => {
+    // Ownership varies by occurrence. Two synthetic binary nodes contain
+    // only their children, so a Cartesian product would cross-link operands.
+    if (source.childrenOnly && target.childrenOnly) {
+      return;
+    }
+    for (const left of source.spans) {
       const rows = related.get(rowAt(sourceLines, left[0]));
-      for (const right of other) {
+      for (const right of target.spans) {
         if (rows?.has(rowAt(targetLines, right[0]))) {
           add(left, right);
         }
@@ -335,13 +344,12 @@ function matchEntries(before, after, related, sourceLines, targetLines, add) {
 export function createRegionMapper({ parseFragment, parsePartial }) {
   return (source, target, from, to, lineMap) => {
     const comments = new Map();
-    const binaryOrigins = new Map();
     const collect = collector((key) => {
       if (!comments.has(key)) {
         comments.set(key, `comment:${comments.size}`);
       }
       return comments.get(key);
-    }, binaryOrigins);
+    });
     const sourceLines = spanLines(source);
     const targetLines = spanLines(target);
     const related = new Map();
@@ -380,13 +388,6 @@ export function createRegionMapper({ parseFragment, parsePartial }) {
         parsePartial,
         collect
       );
-      // When neither reader has a range for a binary expression, matching
-      // the two unions of child spans would cross-link separate operands.
-      for (const [key, owned] of binaryOrigins) {
-        if (!owned) {
-          before.delete(key);
-        }
-      }
       matchEntries(before, after, related, sourceLines, targetLines, add);
     } catch {
       // Custom reader/writer stages may intentionally use unrelated grammars.

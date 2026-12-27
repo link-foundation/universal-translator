@@ -296,3 +296,61 @@ it('follows each argument through reordered and repeated SQL parameter uses', ()
   });
   expect(links).toEqual([[1], [0, 2], [3, 4]]);
 });
+
+it('preserves whole compound arguments and their separate operands through SQL', () => {
+  const source = [
+    'function delta(alpha, beta) { return beta - alpha + beta; }',
+    'const alpha = 17;',
+    'const beta = 23;',
+    'console.log(delta(0 - alpha, 0 - alpha));',
+    'console.log(delta(beta, alpha));',
+    '',
+  ].join('\n');
+  const options = { layout: 'target' };
+  const forward = translator.translatePartial(
+    source,
+    'javascript',
+    'sql',
+    options
+  );
+  const inverse = translator.translatePartial(
+    forward.text,
+    'sql',
+    'javascript',
+    options
+  );
+  expect(forward.complete && inverse.complete).toBe(true);
+  const argumentsAt = (text) =>
+    [...text.matchAll(/0 - alpha/gu)].map((m) => m.index);
+  const inputs = argumentsAt(source);
+  const leaves = argumentsAt(inverse.text).flatMap((at) => [
+    [at, at + 1],
+    [at + 4, at + 9],
+  ]);
+  expect(inputs.length).toBe(2);
+  expect(leaves.length).toBe(6);
+  function links(start, end) {
+    const uses = forward.regionMap.filter(
+      (p) => p.source.start === start && p.source.end === end
+    );
+    return leaves.flatMap(([a, b], i) =>
+      inverse.regionMap.some(
+        (q) =>
+          q.target.start === a &&
+          q.target.end === b &&
+          uses.some(
+            (p) =>
+              p.target.start === q.source.start && p.target.end === q.source.end
+          )
+      )
+        ? [i]
+        : []
+    );
+  }
+  expect(inputs.map((at) => links(at, at + 9))).toEqual([
+    [2, 3],
+    [0, 1, 4, 5],
+  ]);
+  expect(inputs.map((at) => links(at, at + 1))).toEqual([[2], [0, 4]]);
+  expect(inputs.map((at) => links(at + 4, at + 9))).toEqual([[3], [1, 5]]);
+});

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use crate::Translator;
-use crate::meta::{GrammarError, Node, Value, sql_values, walk};
+use crate::meta::{GrammarError, Node, Value, sql_values};
 use crate::source_origins::{SourceOrigin, comment_origins, expression_origins};
 use crate::source_spans::{self, Line, Span};
 
@@ -23,7 +23,13 @@ pub struct TranslationRegion {
     pub target: ByteRange,
 }
 
-type Entries = BTreeMap<usize, Vec<Vec<Span>>>;
+#[derive(Default)]
+struct Occurrence {
+    spans: Vec<Span>,
+    children_only: bool,
+}
+
+type Entries = BTreeMap<usize, Vec<Occurrence>>;
 
 fn metadata(key: &str) -> bool {
     matches!(
@@ -62,9 +68,12 @@ fn owned(origins: &[Arc<SourceOrigin>], source: &str) -> Vec<Span> {
     .collect()
 }
 
-fn add_entry(entries: &mut Entries, key: usize, spans: Vec<Span>) {
+fn add_entry(entries: &mut Entries, key: usize, spans: Vec<Span>, children_only: bool) {
     if !spans.is_empty() {
-        entries.entry(key).or_default().push(spans);
+        entries.entry(key).or_default().push(Occurrence {
+            spans,
+            children_only,
+        });
     }
 }
 
@@ -93,10 +102,19 @@ fn inlined_sql(program: Node) -> Option<Node> {
         .then_some(lowered)
 }
 
+fn uses_known_origins(original: &[Occurrence], expanded: &[Occurrence]) -> bool {
+    let known: BTreeSet<_> = original
+        .iter()
+        .map(|group| group.spans.as_slice())
+        .collect();
+    expanded
+        .iter()
+        .all(|group| known.contains(group.spans.as_slice()))
+}
+
 #[derive(Default)]
 struct Collector {
     identities: HashMap<String, usize>,
-    binary_origins: HashMap<usize, bool>,
 }
 
 impl Collector {
@@ -132,11 +150,8 @@ impl Collector {
         let key = self.identify(format!("{}:{fields:?}", node.kind));
         if !matches!(node.kind.as_str(), "Program" | "Block" | "Blank") {
             let spans = owned(&expression_origins(node), source);
-            if node.is("Binary") {
-                *self.binary_origins.entry(key).or_default() |=
-                    node.origin.is_some() || spans.len() < 2;
-            }
-            add_entry(entries, key, spans);
+            let children_only = node.is("Binary") && node.origin.is_none() && spans.len() > 1;
+            add_entry(entries, key, spans, children_only);
         }
         for field in ["comments", "mainComments"] {
             for (index, origin) in comment_origins(node, field).iter().enumerate() {
@@ -146,6 +161,7 @@ impl Collector {
                         entries,
                         comment,
                         owned(std::slice::from_ref(origin), source),
+                        false,
                     );
                 }
             }
@@ -172,14 +188,15 @@ impl Collector {
             if other == "sql"
                 && let Some(lowered) = inlined_sql(program)
             {
-                // Only reorder leaves. Enclosing expressions keep their original spans.
-                let mut operands = Entries::new();
-                walk(&lowered, |part| {
-                    if part.is("Name") || part.is("Number") {
-                        self.visit(part, source, &mut operands);
+                // Reuse whole arguments as well as leaves, but never adopt a
+                // synthesized range. Parameter uses may disappear in substitution.
+                for (key, groups) in self.collect(&lowered, source) {
+                    if let Some(original) = entries.get_mut(&key)
+                        && uses_known_origins(original, &groups)
+                    {
+                        *original = groups;
                     }
-                });
-                entries.extend(operands);
+                }
             }
             return Ok(entries);
         }
@@ -195,11 +212,13 @@ impl Collector {
                 .collect();
             let fragment = translator.parse_fragment(&part.source, language)?;
             for (key, groups) in self.collect(&fragment.program, &part.source) {
-                result.entry(key).or_default().extend(
-                    groups
-                        .iter()
-                        .map(|spans| source_spans::remap(spans, &before, &after, &positions)),
-                );
+                result
+                    .entry(key)
+                    .or_default()
+                    .extend(groups.into_iter().map(|group| Occurrence {
+                        spans: source_spans::remap(&group.spans, &before, &after, &positions),
+                        ..group
+                    }));
             }
         }
         Ok(result)
@@ -212,20 +231,22 @@ fn row_at(lines: &[Line], byte: usize) -> usize {
         .saturating_sub(1)
 }
 
-type Occurrences = BTreeMap<usize, Vec<Span>>;
+type Occurrences = BTreeMap<usize, Occurrence>;
 type Rows = BTreeMap<usize, Occurrences>;
 type Links = BTreeMap<usize, Vec<usize>>;
 
 // Keep the spans of one occurrence together on each instruction row.
-fn occurrences_by_row(groups: &[Vec<Span>], lines: &[Line]) -> Rows {
+fn occurrences_by_row(groups: &[Occurrence], lines: &[Line]) -> Rows {
     let mut rows = Rows::new();
-    for (index, spans) in groups.iter().enumerate() {
-        for &span in spans {
-            rows.entry(row_at(lines, span.0))
+    for (index, group) in groups.iter().enumerate() {
+        for &span in &group.spans {
+            let row = rows
+                .entry(row_at(lines, span.0))
                 .or_default()
                 .entry(index)
-                .or_default()
-                .push(span);
+                .or_default();
+            row.children_only = group.children_only;
+            row.spans.push(span);
         }
     }
     rows
@@ -247,8 +268,10 @@ fn match_splits(
         }
         let mut pooled = Occurrences::new();
         for neighbor in neighbors {
-            for (&index, spans) in &many[neighbor] {
-                pooled.entry(index).or_default().extend_from_slice(spans);
+            for (&index, group) in &many[neighbor] {
+                let combined = pooled.entry(index).or_default();
+                combined.children_only = group.children_only;
+                combined.spans.extend_from_slice(&group.spans);
             }
         }
         if pooled.len() == one[row].len() {
@@ -289,9 +312,14 @@ impl Regions {
                 continue;
             };
             if sources.len() == targets.len() {
-                for (spans, other) in sources.iter().zip(targets) {
-                    for &left in spans {
-                        for &right in other {
+                for (source, target) in sources.iter().zip(targets) {
+                    // Ownership varies by occurrence. Matching two synthetic
+                    // nodes would cross-link their individual children.
+                    if source.children_only && target.children_only {
+                        continue;
+                    }
+                    for &left in &source.spans {
+                        for &right in &target.spans {
                             if related.contains(&(
                                 row_at(&self.source, left.0),
                                 row_at(&self.target, right.0),
@@ -335,15 +363,18 @@ impl Regions {
 
     fn match_row(&mut self, sources: &Occurrences, targets: &Occurrences) {
         let ordered: Vec<_> = targets.values().collect();
-        for (index, spans) in sources.values().enumerate() {
+        for (index, source) in sources.values().enumerate() {
             let candidates = if sources.len() == targets.len() {
                 &ordered[index..=index]
             } else {
                 ordered.as_slice()
             };
-            for &other in candidates {
-                for &left in spans {
-                    for &right in other {
+            for &target in candidates {
+                if source.children_only && target.children_only {
+                    continue;
+                }
+                for &left in &source.spans {
+                    for &right in &target.spans {
                         self.add(left, right);
                     }
                 }
@@ -373,17 +404,10 @@ pub(crate) fn region_map(
         covered: BTreeSet::new(),
     };
     let mut collector = Collector::default();
-    if let (Ok(mut before), Ok(after)) = (
+    if let (Ok(before), Ok(after)) = (
         collector.read(&reader, source, from, to),
         collector.read(&reader, target, to, from),
     ) {
-        // When neither reader has a range for a binary expression, matching
-        // the two unions of child spans would cross-link separate operands.
-        for (key, owned) in collector.binary_origins {
-            if !owned {
-                before.remove(&key);
-            }
-        }
         regions.semantic(before, after, &line_map.iter().copied().collect());
     }
     for &(a, b) in line_map {

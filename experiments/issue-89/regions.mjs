@@ -230,14 +230,18 @@ function inlinedLiterals(id) {
 
 // Substitution changes the number and order of occurrences, even when
 // arguments have identical spellings. Join on exact intermediate ranges.
-function reorderedArguments(id) {
+function reorderedArguments(id, compound = false) {
   const source = [
-    'function delta(a, b) { return b - a + b; }',
+    compound
+      ? 'function delta(alpha, beta) { return beta - alpha + beta; }'
+      : 'function delta(a, b) { return b - a + b; }',
     'const alpha = 17;',
     'const beta = 23;',
     'console.log(delta(alpha, alpha));',
     'console.log(delta(beta, alpha));',
-    'console.log(delta(17, 17));',
+    compound
+      ? 'console.log(delta(0 - alpha, 0 - alpha));'
+      : 'console.log(delta(17, 17));',
     '',
   ].join('\n');
   const forward = verify(source, translate(source, 'javascript', id));
@@ -247,11 +251,11 @@ function reorderedArguments(id) {
   );
   assert.ok(forward.complete && inverse.complete);
   const operands = (text) =>
-    [...text.matchAll(/\b(?:alpha|beta|17)\b/gu)]
+    [...text.matchAll(/\b(?:alpha|beta|17|0)\b/gu)]
       .filter((m) => m.index >= text.indexOf('console.log'))
       .map((m) => ({ start: m.index, end: m.index + m[0].length }));
   const targets = operands(inverse.text);
-  assert.equal(targets.length, 9);
+  assert.equal(targets.length, compound ? 12 : 9);
   const links = operands(source).map((ref) => {
     const rows = forward.regionMap.filter((p) => equal(p.source, ref));
     return targets.flatMap((target, index) =>
@@ -263,7 +267,12 @@ function reorderedArguments(id) {
         : []
     );
   });
-  assert.deepEqual(links, [[1], [0, 2], [4], [3, 5], [7], [6, 8]]);
+  assert.deepEqual(
+    links,
+    compound
+      ? [[1], [0, 2], [4], [3, 5], [8], [9], [6, 10], [7, 11]]
+      : [[1], [0, 2], [4], [3, 5], [7], [6, 8]]
+  );
   return { links };
 }
 
@@ -318,6 +327,7 @@ for (const [group, ids] of Object.entries(groups)) {
     if (id === 'sql') {
       cases.inlinedLiterals = () => inlinedLiterals(id);
       cases.reorderedArguments = () => reorderedArguments(id);
+      cases.compoundArguments = () => reorderedArguments(id, true);
     }
     for (const [sample, run] of Object.entries(cases)) {
       const key = { group, id, sample };
