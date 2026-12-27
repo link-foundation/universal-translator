@@ -1216,8 +1216,9 @@ impl EmitterDialect for Fortran {
         let returns = item.str("returnType").unwrap_or_default();
         let subroutine = returns == "nothing";
         let kind = if subroutine { "subroutine" } else { "function" };
-        // Deferred-length text cannot be named before `function`.
-        let prefix = if subroutine || returns == "text" {
+        // Allocatable results need a separate declaration with their attributes.
+        let declare_result = returns == "text" || returns.starts_with("array");
+        let prefix = if subroutine || declare_result {
             String::new()
         } else {
             format!("{} ", declared_type(returns))
@@ -1245,8 +1246,8 @@ impl EmitterDialect for Fortran {
             };
             e.line(&format!("{parameter_kind} :: {parameter_name}"));
         }
-        if returns == "text" {
-            e.line(&format!("{} :: {result_name}", declared_type("text")));
+        if declare_result {
+            e.line(&format!("{} :: {result_name}", declared_type(returns)));
         }
         if parameters.len() + variables(e, field(item, "body")?, &names) > 0 {
             e.line("");

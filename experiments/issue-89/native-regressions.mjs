@@ -25,6 +25,11 @@ function compiled(source, to, input = '') {
   if (to === 'pascal') {
     return run(compilePascal(result.translation, cwd));
   }
+  if (to === 'fortran') {
+    writeFileSync(join(cwd, 'program.f90'), result.translation);
+    run('gfortran', '-std=f2008', '-fcheck=all', 'program.f90', '-o', 'main');
+    return run('./main');
+  }
   if (to === 'd') {
     writeFileSync(join(cwd, 'program.d'), result.translation);
     run(
@@ -76,6 +81,15 @@ function pascalArrayWrites() {
   const source =
     'function zeroFirst(list) { list[0] = 0; } const values = [5, 6]; zeroFirst(values); console.log(values[0]);';
   assert.equal(compiled(source, 'pascal'), '0\n');
+}
+
+function fortranArrayReturns() {
+  for (const fill of ['7', '1.5']) {
+    const source = `function fresh(n) { return new Array(n + 2).fill(${fill}); }
+const values = fresh(4);
+console.log(values[5]);`;
+    assert.equal(compiled(source, 'fortran'), `${fill}\n`);
+  }
 }
 
 function dArrayReturns() {
@@ -216,6 +230,7 @@ try {
     absolute,
     collections,
     dArrayReturns,
+    fortranArrayReturns,
     pascalArrayWrites,
     swiftRanges,
     groovyRanges,

@@ -29,6 +29,7 @@ fn returns_filled_arrays_with_the_declared_element_type() {
     let translator = Translator::new();
     for target in [
         "ada",
+        "fortran",
         "pascal",
         "vb",
         "cpp",
@@ -45,6 +46,19 @@ fn returns_filled_arrays_with_the_declared_element_type() {
             let written = translator
                 .translate(&source, "javascript", target, Mode::default())
                 .unwrap();
+            if target == "fortran" {
+                let element = if fill == "0.0" { "real" } else { "integer" };
+                assert!(
+                    written.contains("recursive function make_row(n) result(make_row_result)"),
+                    "{written}"
+                );
+                assert!(
+                    written.contains(&format!(
+                        "{element}(8), allocatable, dimension(:) :: make_row_result"
+                    )),
+                    "{written}"
+                );
+            }
             let read = translator.to_meta(&written, target).unwrap();
             assert_eq!(meaning_difference(&expected, &read), None, "{written}");
         }

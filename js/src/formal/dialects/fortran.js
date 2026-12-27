@@ -1106,11 +1106,11 @@ const emitter = (Base) =>
       const list = item.parameters.map(({ name }) => name).join(', ');
       const subroutine = item.returnType === 'nothing';
       const kind = subroutine ? 'subroutine' : 'function';
-      // Deferred-length text cannot be named before `function`.
+      // Allocatable results need a separate declaration with their attributes.
+      const declareResult =
+        item.returnType === 'text' || item.returnType.startsWith('array');
       const prefix =
-        subroutine || item.returnType === 'text'
-          ? ''
-          : `${declaredTypes[item.returnType]} `;
+        subroutine || declareResult ? '' : `${declaredTypes[item.returnType]} `;
       this.result = `${item.name}_result`;
       const result = subroutine ? '' : ` result(${this.result})`;
       this.line(`recursive ${prefix}${kind} ${item.name}(${list})${result}`);
@@ -1118,8 +1118,8 @@ const emitter = (Base) =>
       for (const { name, type } of item.parameters) {
         this.line(`${parameterType(type)} :: ${name}`);
       }
-      if (item.returnType === 'text') {
-        this.line(`${declaredTypes.text} :: ${this.result}`);
+      if (declareResult) {
+        this.line(`${declaredTypes[item.returnType]} :: ${this.result}`);
       }
       const names = item.parameters.map(({ name }) => name);
       if (item.parameters.length + this.variables(item.body, names)) {

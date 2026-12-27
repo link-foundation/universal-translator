@@ -7,6 +7,7 @@ const translator = createTranslator();
 
 for (const target of [
   'ada',
+  'fortran',
   'pascal',
   'vb',
   'cpp',
@@ -20,6 +21,15 @@ for (const target of [
       const source = `function makeRow(n) { return new Array(n + 2).fill(${fill}); } const data = makeRow(5); console.log(data[0]);`;
       const expected = translator.toMeta(source, 'javascript');
       const written = translator.fromMeta(expected, target);
+      if (target === 'fortran') {
+        const element = fill === '0.0' ? 'real' : 'integer';
+        expect(written).toContain(
+          'recursive function make_row(n) result(make_row_result)'
+        );
+        expect(written).toContain(
+          `${element}(8), allocatable, dimension(:) :: make_row_result`
+        );
+      }
       expect(
         meaningDifference(expected, translator.toMeta(written, target))
       ).toBeUndefined();
