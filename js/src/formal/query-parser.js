@@ -372,6 +372,73 @@ function directProjection(parser, variable) {
   return node('Index', { array, index });
 }
 
+function checkedProjection(parser, variable) {
+  const projection = directProjection(parser, variable);
+  if (!mapProjection(projection, variable, parser.syntax.id)) {
+    throw new Error('Expected a direct collection projection');
+  }
+  return projection;
+}
+
+function startsRustMap(parser) {
+  return (
+    parser.syntax.id === 'rust' &&
+    parser.is('iter', 2) &&
+    parser.is('map', 6) &&
+    parser.is('|', 8) &&
+    (parser.is('clone', 16) || parser.is('clone', 13))
+  );
+}
+
+function typedMap(parser) {
+  if (startsRustMap(parser)) {
+    const source = name(parser.expectName());
+    mapTokens(parser, '. iter ( ) . map ( |');
+    const variable = parser.expectName();
+    parser.expect('|');
+    const projection = checkedProjection(parser, variable);
+    mapTokens(parser, '. clone ( ) )');
+    const eager = parser.is('.') && parser.is('collect', 1);
+    if (eager) {
+      mapTokens(parser, '. collect :: < Vec < _ >> ( )');
+    }
+    return query(source, variable, projection, undefined, eager);
+  }
+  if (
+    parser.syntax.id !== 'go' ||
+    !parser.is('(') ||
+    !parser.is('func', 1) ||
+    !(parser.is('_rows', 10) || parser.is('_rows', 15))
+  ) {
+    return undefined;
+  }
+  parser.expect('(');
+  const eager = parser.is('[', 3);
+  mapTokens(
+    parser,
+    eager
+      ? 'func ( ) [ ] interface { } { _rows :='
+      : 'func ( ) func ( ) ( interface { } , bool ) { _rows :='
+  );
+  const source = name(parser.expectName());
+  mapTokens(
+    parser,
+    eager
+      ? '; _values := make ( [ ] interface { } , len ( _rows ) ) ; for _i ,'
+      : '; _i := 0 ; return func ( ) ( interface { } , bool ) { if _i >= len ( _rows ) { return nil , false } ;'
+  );
+  const variable = parser.expectName();
+  mapTokens(
+    parser,
+    eager
+      ? ':= range _rows { _values [ _i ] ='
+      : ':= _rows [ _i ] ; _i ++ ; return'
+  );
+  const projection = checkedProjection(parser, variable);
+  mapTokens(parser, eager ? '} ; return _values } ) ( )' : ', true } } ) ( )');
+  return query(source, variable, projection, undefined, eager);
+}
+
 function startsRMap(parser) {
   return (
     parser.is('(', 1) &&
@@ -394,7 +461,7 @@ function functionalMap(parser) {
     mapTokens(parser, eager ? 'Base . map (' : 'Base . Generator (');
     variable = parser.expectName();
     parser.expect('->');
-    projection = directProjection(parser, variable);
+    projection = checkedProjection(parser, variable);
     parser.expect(',');
     source = name(parser.expectName());
     parser.expect(')');
@@ -413,13 +480,10 @@ function functionalMap(parser) {
       parser,
       eager ? ')' : '<- Rows [ [ Cursor ] ] ; list ( done = FALSE , value ='
     );
-    projection = directProjection(parser, variable);
+    projection = checkedProjection(parser, variable);
     mapTokens(parser, eager ? ')' : ') } } )');
   } else {
     return undefined;
-  }
-  if (!mapProjection(projection, variable, id)) {
-    throw new Error('Expected a direct collection projection');
   }
   return query(source, variable, projection, undefined, eager);
 }
@@ -659,6 +723,7 @@ export const withQueryParser = (Base) =>
 
     primary() {
       const mapped =
+        typedMap(this) ??
         functionalMap(this) ??
         methodMap(this) ??
         luaMap(this) ??

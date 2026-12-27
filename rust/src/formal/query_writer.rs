@@ -243,6 +243,22 @@ fn keyed_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Resul
     let selected = keyed_projection(e, projection, row)?;
     let lazy = expression.flag("eager") == Some(false);
     match e.id() {
+        "rust" => {
+            return Ok(format!(
+                "{from}.iter().map(|{row}| {selected}.clone()){}",
+                if lazy { "" } else { ".collect::<Vec<_>>()" }
+            ));
+        }
+        "go" if lazy => {
+            return Ok(format!(
+                "(func() func() (interface{{}}, bool) {{ _rows := {from}; _i := 0; return func() (interface{{}}, bool) {{ if _i >= len(_rows) {{ return nil, false }}; {row} := _rows[_i]; _i++; return {selected}, true }} }})()"
+            ));
+        }
+        "go" => {
+            return Ok(format!(
+                "(func() []interface{{}} {{ _rows := {from}; _values := make([]interface{{}}, len(_rows)); for _i, {row} := range _rows {{ _values[_i] = {selected} }}; return _values }})()"
+            ));
+        }
         "julia" => {
             return Ok(format!(
                 "Base.{}({row} -> {selected}, {from})",
@@ -312,7 +328,7 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
     let projection = field(expression, "projection")?;
     if matches!(
         e.id(),
-        "r" | "julia" | "lua" | "dart" | "scala" | "groovy" | "perl"
+        "go" | "rust" | "r" | "julia" | "lua" | "dart" | "scala" | "groovy" | "perl"
     ) {
         return keyed_map(e, expression, &from, &row);
     }

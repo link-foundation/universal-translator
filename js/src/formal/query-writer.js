@@ -132,7 +132,19 @@ function keyedMap(emitter, expression, from, row) {
   return renderKeyedMap(emitter.id, from, row, selected, eager);
 }
 
+function typedMap(id, from, row, selected, eager) {
+  if (id === 'rust') {
+    return `${from}.iter().map(|${row}| ${selected}.clone())${eager === false ? '' : '.collect::<Vec<_>>()'}`;
+  }
+  return eager === false
+    ? `(func() func() (interface{}, bool) { _rows := ${from}; _i := 0; return func() (interface{}, bool) { if _i >= len(_rows) { return nil, false }; ${row} := _rows[_i]; _i++; return ${selected}, true } })()`
+    : `(func() []interface{} { _rows := ${from}; _values := make([]interface{}, len(_rows)); for _i, ${row} := range _rows { _values[_i] = ${selected} }; return _values })()`;
+}
+
 function renderKeyedMap(id, from, row, selected, eager) {
+  if (id === 'go' || id === 'rust') {
+    return typedMap(id, from, row, selected, eager);
+  }
   switch (id) {
     case 'julia':
       return `Base.${eager === false ? 'Generator' : 'map'}(${row} -> ${selected}, ${from})`;
@@ -242,9 +254,17 @@ export function writeQuery(emitter, expression) {
   const row = emitter.variable(variable);
   const from = querySource(emitter, source);
   if (
-    ['r', 'julia', 'lua', 'scala', 'perl', 'dart', 'groovy'].includes(
-      emitter.id
-    )
+    [
+      'go',
+      'rust',
+      'r',
+      'julia',
+      'lua',
+      'scala',
+      'perl',
+      'dart',
+      'groovy',
+    ].includes(emitter.id)
   ) {
     return keyedMap(emitter, expression, from, row);
   }

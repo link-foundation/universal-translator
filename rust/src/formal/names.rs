@@ -192,14 +192,8 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
         "java",
         "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while true false null var",
     ),
-    (
-        "go",
-        "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil main",
-    ),
-    (
-        "rust",
-        "abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main",
-    ),
+    ("go", crate::meta::names::GO_KEYWORDS),
+    ("rust", crate::meta::names::RUST_KEYWORDS),
     ("kotlin", crate::meta::names::KOTLIN_KEYWORDS),
     ("swift", crate::meta::names::SWIFT_KEYWORDS),
     ("perl", crate::meta::names::PERL_KEYWORDS),

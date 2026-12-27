@@ -153,21 +153,29 @@ describe('compositional selection queries', () => {
 });
 
 describe('native collection projections', () => {
-  it('preserves nullable fields in Julia generators and R iterators', () => {
+  it('preserves nullable fields in eager and deferred projections', () => {
     for (const [from, source, eager] of [
       ['sql', '-- Selection\nSELECT age FROM people;', true],
       ['csharp', 'from person in people select person.Name;', false],
     ]) {
       const meta = translator.toMeta(source, from);
-      for (const id of ['julia', 'r']) {
+      for (const [id, materialize] of [
+        ['go', 'make('],
+        ['rust', '.collect::<Vec<_>>()'],
+        ['julia', 'Base.map('],
+        ['r', 'lapply('],
+      ]) {
         const output = translator.fromMeta(meta, id);
         assert.ok(sameMeaning(meta, translator.toMeta(output, id)), output);
         const field = eager ? '"age"' : '"Name"';
         assert.ok(output.includes(id === 'r' ? `[[${field}]]` : `[${field}]`));
-        assert.equal(
-          output.includes(id === 'r' ? 'lapply(' : 'Base.map('),
-          eager
-        );
+        assert.equal(output.includes(materialize), eager);
+        if (!eager && id === 'go') {
+          assert.ok(output.includes('return nil, false'));
+          assert.throws(() =>
+            translator.toMeta(output.replace('nil, false', 'nil, true'), id)
+          );
+        }
         if (!eager && id === 'r') {
           assert.ok(output.includes('list(done = FALSE, value ='));
           assert.throws(() =>

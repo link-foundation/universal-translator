@@ -5,7 +5,7 @@ use super::Node;
 pub(crate) fn map_projection(projection: &Node, variable: &str, id: &str) -> bool {
     if projection.is("ArrayLiteral") {
         let fields = projection.nodes("elements");
-        return !matches!(id, "kotlin" | "julia" | "r")
+        return !matches!(id, "go" | "rust" | "kotlin" | "julia" | "r")
             && !fields.is_empty()
             && fields
                 .iter()
@@ -38,6 +38,7 @@ fn map_input(expression: &Node, id: &str, reserved: &str) -> bool {
             "enum implements interface package private protected public static"
         }
         "scala" | "groovy" => "args",
+        "go" => "make len bool",
         "julia" => "main",
         "php" => "this",
         _ => "",
@@ -72,6 +73,8 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
         "groovy" => ("groovy", super::names::GROOVY_KEYWORDS),
         "julia" => ("julia", super::names::JULIA_KEYWORDS),
         "r" => ("r", super::names::R_KEYWORDS),
+        "go" => ("go", super::names::GO_KEYWORDS),
+        "rust" => ("rust", super::names::RUST_KEYWORDS),
         "ruby" => ("ruby", super::names::RUBY_KEYWORDS),
         "kotlin" => ("kotlin", super::names::KOTLIN_KEYWORDS),
         "swift" | "swift@2" => ("swift", super::names::SWIFT_KEYWORDS),
