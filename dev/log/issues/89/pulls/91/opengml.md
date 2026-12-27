@@ -26,9 +26,9 @@ node experiments/issue-89/gml-inputs.mjs 1456 6131 8170 12953 13607
 node experiments/issue-89/gml-inputs.mjs
 ```
 
-The last command checks all 562 selected pages. Each independently rendered source must produce the expected output and files in OpenGML and after translation to JavaScript. The supplemental digest binds the new inputs to the reference and revision. The native wrapper limits virtual memory to 192 MiB and stack space to 8 MiB. Set `UT_TRACE=1` for longer failure diagnostics. Use `--all` to probe the full set of 567 recipes, including unsupported ones.
+The last command checks all 566 selected pages. Each independently rendered source must produce the expected output and files in OpenGML and after translation to JavaScript. The supplemental digest binds the new inputs to the reference and revision. The native wrapper limits virtual memory to 192 MiB and stack space to 8 MiB. Set `UT_TRACE=1` for longer failure diagnostics. Use `--all` to probe the full set of 567 recipes, including unsupported ones.
 
-The five remaining pages include a closure and four programs that exceeded the native run limits. These cases have no new GML source in the inventory. The results apply to the pinned headless interpreter. They do not establish compatibility with every GameMaker edition.
+The remaining page, 1917, requires a closure that retains the surrounding variables. It has no new GML source in the inventory. The results apply to the pinned headless interpreter. They do not establish compatibility with every GameMaker edition.
 
 ### Character input and integer conversion
 
@@ -39,3 +39,9 @@ The byte and index probes in `experiments/issue-89/opengml-bytes.gml` reproduce 
 ### Files and directories
 
 Before the adapter was added the standard input tests reported missing file append and filesystem bindings for GameMaker. The same tests now cover both engines. The shared library reuses the POSIX operations in `common_library.h` and checks the path lengths at the FFI boundary. The interpreter opens files in append mode. The native smoke test appends a two-byte scalar after an existing byte, renames the file, checks the sorted directory names and verifies the length before and after shortening it. Run `node experiments/issue-89/gml-inputs.mjs 252 326 475 476 477 478 479 7456 7796 7993 8068 8307 10192 10265 11404` for the fifteen added cases.
+
+### Standalone array lifetime
+
+OpenGML normally collects expired arrays between game frames. A standalone script has no such frames. After 20,000 array replacements the interpreter still held 20,002 arrays, and pages 2501 and 13007 ran out of memory. The headless runner now checks the heap at jumps, temporarily marking live stack values from every frame before collection. The same probe retained 3,620 arrays and returned 20042 in both runs. The installation check uses a bound so a different collection schedule can still pass.
+
+Only the interpreter dispatch loop uses compiler optimization. Run `node experiments/issue-89/gml-inputs.mjs 2501 10060 12373 13007` to check the two allocation failures and two previously slow loops. All four ran within the original memory and time limits.

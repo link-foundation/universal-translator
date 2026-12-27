@@ -21,7 +21,7 @@ tar -xzf "$archive" --directory "$work" --strip-components=1
 patch --directory "$work" --strip=1 --batch --forward \
   < "$repo_dir/experiments/issue-57-session/opengml-headless.patch"
 # Omit graphics, sound, networking and the Wine FFI bridge. The build uses
-# one compiler job and no optimization to bound memory on small runners.
+# one compiler job and optimizes only the bytecode dispatch loop.
 if ! (cd "$work" && scons -j1 headless=1 sound= sockets= zugbruecke= release=1 build/ogm) > "$work/build.log" 2>&1; then
   tail -n 100 "$work/build.log" >&2
   exit 1
@@ -35,6 +35,10 @@ diff -u <(printf '4\n0\n0\n7\n') <(printf '%s\n' "$array_output")
 
 empty_array_output=$("$install_dir/ogm" "$repo_dir/experiments/issue-57-session/opengml-empty-array.gml")
 diff -u <(printf '0\n0\n0\n1\n4\n') <(printf '%s\n' "$empty_array_output")
+
+# Standalone scripts must collect expired arrays between game frames.
+lifetime=$("$install_dir/ogm" "$repo_dir/experiments/issue-89/opengml-array-lifetime.gml")
+diff -u <(printf 'True\n20042\n') <(printf '%s\n' "$lifetime")
 
 # Whole real operands stay wide and decimals round once.
 wide_output=$("$install_dir/ogm" "$repo_dir/experiments/issue-89/opengml-wide.gml")

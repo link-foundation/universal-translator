@@ -15,6 +15,11 @@
 @@ -717 +722 @@
 -env.Decider(decide_if_changed)
 +env.Decider("timestamp-match")
+@@ -803 +808,3 @@
+-  sources("src", "interpreter") +
++  [env.Object(source, CCFLAGS=env["CCFLAGS"] + ["-O2"])
++   if opts.release and not msvc and source.name == "execute.cpp" else source
++   for source in sources("src", "interpreter")] +
 --- a/src/main/main.cpp
 +++ b/src/main/main.cpp
 @@ -81 +81 @@
@@ -233,3 +238,27 @@
 -                                }
 +                                // Round the entire decimal once, including subnormals.
 +                                double v = std::strtod(s, nullptr);
+--- a/src/interpreter/execute.cpp
++++ b/src/interpreter/execute.cpp
+@@ -2396,0 +2397,21 @@
++                    #ifdef OGM_GARBAGE_COLLECTOR
++                    // Standalone scripts have no room loop to sweep expired arrays.
++                    // Keep live locals, arguments and operands of every active frame.
++                    static size_t next_collection = 8192;
++                    if (g_gc.get_heap_count() >= next_collection)
++                    {
++                        std::vector<GCNode*> temporary_roots;
++                        for (size_t slot = 1; slot <= staticExecutor.get_sp(); ++slot)
++                        {
++                            auto* node = staticExecutor.m_varStack[slot].get_gc_node();
++                            if (node && !node->m_root)
++                            {
++                                temporary_roots.push_back(node);
++                                node->m_root = true;
++                            }
++                        }
++                        g_gc.process();
++                        for (auto* node : temporary_roots) node->m_root = false;
++                        next_collection = g_gc.get_heap_count() + 8192;
++                    }
++                    #endif
