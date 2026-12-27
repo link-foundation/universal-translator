@@ -2637,6 +2637,9 @@ fn character_input_is_distinct_from_line_input() {
     assert!(terms_of(&meta).contains("character-input"));
     assert!(terms_of(&meta).contains("standard-input"));
     for target in [
+        "lean",
+        "rocq",
+        "agda",
         "matlab",
         "fortran",
         "gml",

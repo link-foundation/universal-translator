@@ -14,6 +14,7 @@ import { expandSteps } from './typed-braces.mjs';
 const operators = { ...symbols, equal: '==', 'not-equal': '!=' };
 const library = new Set([
   'read-line',
+  'read-character',
   'read-file',
   'read-file-lines',
   'read-file-bytes',

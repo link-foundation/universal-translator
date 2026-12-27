@@ -2,7 +2,13 @@ import { isDeepStrictEqual } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createTranslator, checkEquivalence } from '../src/index.js';
-import { application, growth } from '../src/meta/agda-equations.js';
+import {
+  application,
+  growth,
+  prefix,
+  legacyPrefix,
+  characterInput,
+} from '../src/meta/agda-equations.js';
 import samples from '../../rust/tests/fixtures/agda-actions.json' with { type: 'json' };
 import programs from '../../rust/tests/fixtures/agda-programs.json' with { type: 'json' };
 const translator = createTranslator();
@@ -358,4 +364,24 @@ it('maps each fetch on shared Agda lines to its own argument in both directions'
       )
     ).toBe(true);
   }
+});
+
+it('accepts the previous Agda line reader and requires the character helper', () => {
+  const lines =
+    "import { readLine } from './common-library.mjs';\nconsole.log(readLine());\n";
+  const code = translator.translate(lines, 'javascript', 'agda');
+  expect(code.startsWith(prefix)).toBe(true);
+  const old = legacyPrefix + code.slice(prefix.length);
+  expect(translator.translate(old, 'agda', 'javascript')).toContain(
+    'readLine()'
+  );
+  const chars = translator.translate(
+    lines.replaceAll('readLine', 'readCharacter'),
+    'javascript',
+    'agda'
+  );
+  expect(chars).toContain(characterInput);
+  expect(() =>
+    translator.toMeta(chars.replace(characterInput, ''), 'agda')
+  ).toThrow();
 });

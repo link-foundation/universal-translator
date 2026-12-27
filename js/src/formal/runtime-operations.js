@@ -160,7 +160,7 @@ const runtimeTarget = ({ id, version }) => {
 };
 
 const rocqHostOperation = (kind) =>
-  ['RandomBelow', 'ReadByte', 'WriteByte'].includes(kind);
+  ['RandomBelow', 'ReadByte', 'ReadCharacter', 'WriteByte'].includes(kind);
 export function supportsRuntimeOperation(kind, target) {
   if (machineTargetIds.includes(target)) {
     return Boolean(machineIoName(kind, target));

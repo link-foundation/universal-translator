@@ -9,9 +9,11 @@ import {
   runtimeFeatures,
   growth,
   byteStream,
+  characterInput,
   booleanComparison,
   predicates,
   prefix,
+  legacyPrefix,
   network,
   random,
 } from './agda-equations.js';
@@ -401,8 +403,7 @@ function equation(signature, line, locate, offset) {
     comments: [],
   });
 }
-function readRuntime(source) {
-  let rest = source.slice(prefix.length);
+function readRuntime(rest) {
   const flags = {};
   for (const [key, body] of Object.entries({
     cli: commandLine,
@@ -410,6 +411,7 @@ function readRuntime(source) {
     predicates,
     booleanComparison,
     byteStream,
+    characterInput,
     random,
   })) {
     flags[key] = rest.startsWith(body);
@@ -431,10 +433,11 @@ export function readAgda(source, target) {
   if (target !== 'agda') {
     return;
   }
-  if (!source.startsWith(prefix)) {
+  const library = source.startsWith(prefix) ? prefix : legacyPrefix;
+  if (!source.startsWith(library)) {
     return readSelection(source);
   }
-  const { rest, flags } = readRuntime(source);
+  const { rest, flags } = readRuntime(source.slice(library.length));
   expect(rest.length <= 64001);
   const locate = sourceLocator(source);
   const bodyText = rest.trimStart();

@@ -176,7 +176,10 @@ fn runtime_target(syntax: &Syntax) -> &'static str {
 }
 
 fn rocq_host_operation(kind: &str) -> bool {
-    matches!(kind, "RandomBelow" | "ReadByte" | "WriteByte")
+    matches!(
+        kind,
+        "RandomBelow" | "ReadByte" | "ReadCharacter" | "WriteByte"
+    )
 }
 pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if super::machine_io::supports(target) {

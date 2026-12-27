@@ -3,8 +3,8 @@
 use super::{
     Node,
     agda_equations::{
-        BOOLEAN_COMPARISON, BYTE_STREAM, COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, NUMERIC,
-        PREDICATES, PREFIX, RANDOM,
+        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, GROWTH, IDENT,
+        LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX, RANDOM,
     },
     block, number, text,
 };
@@ -447,7 +447,10 @@ fn equation(signature: &str, line: &str, locator: &SourceLocator, offset: usize)
     )
 }
 pub(crate) fn read(source: &str) -> Option<Node> {
-    let Some(rest) = source.strip_prefix(PREFIX.as_str()) else {
+    let Some(rest) = source
+        .strip_prefix(PREFIX.as_str())
+        .or_else(|| source.strip_prefix(LEGACY_PREFIX.as_str()))
+    else {
         return super::agda_selection::read(source);
     };
     let cli = rest.strip_prefix(COMMAND_LINE.as_str());
@@ -465,6 +468,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = comparison.unwrap_or(rest);
     let stream = rest.strip_prefix(BYTE_STREAM.as_str());
     let rest = stream.unwrap_or(rest);
+    let character = rest.strip_prefix(CHARACTER_INPUT.as_str());
+    let rest = character.unwrap_or(rest);
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
     let numeric = rest.strip_prefix(NUMERIC.as_str());
@@ -516,6 +521,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         || flags.predicates != predicates.is_some()
         || flags.boolean_comparison != comparison.is_some()
         || flags.byte_stream != stream.is_some()
+        || flags.character_input != character.is_some()
         || flags.random != random.is_some()
     {
         return None;

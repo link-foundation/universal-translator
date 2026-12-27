@@ -71,6 +71,7 @@ case "${1:-}" in
       bun experiments/issue-89/elixir-recipes.mjs --native
     fi
     bun experiments/issue-89/regex-compiled.mjs
+    bun experiments/issue-89/agda-character-input.mjs
     ;;
   sqlite)
     cli=target/debug/universal-translator

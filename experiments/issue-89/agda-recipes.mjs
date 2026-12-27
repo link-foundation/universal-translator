@@ -13,10 +13,6 @@ import {
 
 const output = (value) => [[0, 'print-line', { value }]];
 assert.throws(
-  () => agdaSource(output(['read-character', {}])),
-  /Unsupported Agda/u
-);
-assert.throws(
   () => agdaSource(output(['number', '9007199254740992'])),
   /Unsupported Agda number/u
 );
@@ -28,6 +24,12 @@ assert.match(agdaSource(output(['number', '-5'])), /integer \(negsuc 4\)/u);
 assert.match(agdaSource(output(['number', '1e-7'])), /decimal 0\.0000001/u);
 const excluded = new Set(readbackProfiles.agda.excluded);
 const engine = javascriptEngine();
+const character = agdaSource(output(['read-character', {}]));
+const reader = checkedTranslation(engine, character, 'agda', 'javascript');
+assert.match(
+  checkedTranslation(engine, reader, 'javascript', 'agda'),
+  /\(readCharacter\)/u
+);
 const base = new URL('../../examples/rosetta/', import.meta.url);
 const input = createReadStream(new URL('priority/controlled.jsonl', base));
 let verified = 0;

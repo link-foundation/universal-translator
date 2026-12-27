@@ -68,6 +68,7 @@ Definition tcp_close {R} (s : Socket) : Action R unit :=
 Parameter input_octet : unit -> option PrimInt63.int.
 Parameter output_octet : PrimInt63.int -> string -> string.
 Parameter terminate : PrimInt63.int -> unit.
+Parameter input_character : unit -> string.
 Parameter input_line : unit -> string.
 Parameter input_file : string -> string.
 Parameter input_file_lines : string -> list string.
@@ -89,6 +90,8 @@ Definition write_byte {Result} (b : Z) : Action Result unit :=
   fun output => Going tt (output_octet (Uint63.of_Z (Z.modulo b 256)) output).
 Definition exit_status (status : Z) : unit := terminate (Uint63.of_Z status).
 
+Definition read_character {Result} (_ : unit) : Action Result string :=
+  fun output => Going (input_character tt) output.
 Definition read_line {Result} (_ : unit) : Action Result string :=
   fun output => Going (input_line tt) output.
 Definition read_file {Result} (path : string) : Action Result string :=
@@ -178,6 +181,7 @@ Definition text_size (array : list string) : Z := Z.of_nat (List.length array).
 Extract Constant input_octet => "Rocq_host_io.read_byte".
 Extract Constant output_octet => "Rocq_host_io.write_byte".
 Extract Constant terminate => "Rocq_host_io.exit_status".
+Extract Constant input_character => "Rocq_host_io.read_character".
 Extract Constant input_line => "Rocq_host_io.read_line".
 Extract Constant input_file => "Rocq_host_io.read_file".
 Extract Constant input_file_lines => "Rocq_host_io.read_file_lines".

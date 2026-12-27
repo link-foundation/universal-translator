@@ -613,6 +613,7 @@
   "calls": {
     "ReadByte": ["readByte", 0],
     "WriteByte": ["writeByte", 1],
+    "ReadCharacter": ["readCharacter", 0],
     "ReadLine": ["readLine", 0],
     "ReadFile": ["readFile", 1],
     "ReadFileLines": ["readLines", 1],
@@ -677,6 +678,7 @@
     "text-utf8-length",
     "text-utf16-length",
     "standard-input",
+    "character-input",
     "byte-input",
     "byte-output",
     "file-io",
@@ -746,6 +748,15 @@
     "finishStatus _ = return tt",
     "executeStatus : Flow Int → IO ⊤",
     "executeStatus code = code >>= finishStatus"
+  ],
+  "legacyLineInput": ["readLine : IO String", "readLine = Console.getLine"],
+  "lineInput": [
+    "postulate readLine : IO String",
+    "{-# COMPILE GHC readLine = let { finish = pure . T.pack . reverse; go acc = Sys.isEOF >>= \\done -> if done then finish acc else Sys.getChar >>= \\c -> if c == '\\n' then finish (case acc of { '\\r':xs -> xs; _ -> acc }) else go (c:acc) } in go [] #-}"
+  ],
+  "characterInput": [
+    "postulate readCharacter : IO String",
+    "{-# COMPILE GHC readCharacter = Sys.isEOF >>= \\done -> if done then pure T.empty else T.singleton <$> Sys.getChar #-}"
   ],
   "random": [
     "{-# FOREIGN GHC import qualified System.Random as Random #-}",

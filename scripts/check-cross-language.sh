@@ -465,6 +465,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,csharp,csharp@5,vb,swift,kotlin,scala,scala@2.9,groovy "$translator"
   done
   bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only
+  bun experiments/issue-57-session/character-input.mjs "$translator" lean,rocq
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-zig ]]; then

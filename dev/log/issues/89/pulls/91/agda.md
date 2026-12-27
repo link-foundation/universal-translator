@@ -14,3 +14,20 @@ ghc -O0 -j1 -o Main -i. -main-is MAlonzo.Code.Main MAlonzo/Code/Main.hs --make
 Standard output matched the JavaScript and Python originals byte for byte on all 46. I used arguments cat and dog, stdin test followed by a newline and input.txt containing hé with CRLF followed by okay and LF. The file copy also matched input.txt byte for byte. The loopback socket example returned hé and okay and the two workers returned 42 and 22.
 
 I also compiled and compared the two original scalar translations, hello-world and fizz-buzz. All 48 matched. Building the standard library for fizz-buzz required increasing the Agda heap limit from 384 to 670 MiB in this environment.
+
+## Character and line input
+
+Run `bun experiments/issue-89/agda-character-input.mjs` with Agda, the
+standard library and GHC. Set `UT_RUST` to the Rust executable to repeat
+with the second translator. The shared input cases also run through
+`bun experiments/issue-57-session/character-input.mjs - lean,rocq`.
+
+A translated character read followed by a line read on `é\r\n` returned
+`é` and a carriage return in the Agda executable. The console library
+stripped only the newline and raised an exception when reading past EOF.
+The new binding reads the same stream one scalar at a time, removes CR
+only before LF, and returns an empty string at EOF. Both readers still
+accept the older library. The compiled JavaScript translations for all
+three targets passed four cases, including multibyte input that crosses
+a 4096-byte buffer boundary. The ten independent character input recipes
+also passed JavaScript readback and execution for each target.

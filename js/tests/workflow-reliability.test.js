@@ -728,6 +728,7 @@ describe('translation suites', () => {
       '"$phase" == rosetta-native-streams-compilers',
       'for page in 403 7581; do',
       'bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only',
+      'bun experiments/issue-57-session/character-input.mjs "$translator" lean,rocq',
       '"$phase" == rosetta-native-zig',
       'bun experiments/issue-57-session/character-input.mjs "$translator" zig',
       'bun experiments/issue-57-session/linked-paths.mjs "$translator" zig',
@@ -762,6 +763,7 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'bun experiments/issue-89/elixir-runtime.mjs',
     'bun experiments/issue-89/elixir-recipes.mjs --native',
     'bun experiments/issue-89/regex-compiled.mjs',
+    'bun experiments/issue-89/agda-character-input.mjs',
     'sqlite)',
     'bun scripts/check-rosetta.mjs probe-text 1541 sql',
   ]);

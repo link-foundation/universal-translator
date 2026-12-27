@@ -5,10 +5,14 @@ import { selectionPlan } from './agda-selection.js';
 import { withOrigin } from '../translation/source-origins.js';
 import { walk } from './tree.js';
 const { types, ops, calls } = data;
-const prefix = `${data.library.join('\n')}\n`;
+export const legacyPrefix = `${data.library.join('\n')}\n`;
+const prefix = legacyPrefix.replace(data.legacyLineInput.join('\n'), () =>
+  data.lineInput.join('\n')
+);
 const random = `${data.random.join('\n')}\n`;
 export const booleanComparison = `${data.booleanComparison.join('\n')}\n`;
 export const byteStream = `${data.byteStream.join('\n')}\n`;
+export const characterInput = `${data.characterInput.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
@@ -301,6 +305,7 @@ export function runtimeFeatures(program) {
     cli: false,
     append: false,
     byteStream: false,
+    characterInput: false,
     booleanComparison: false,
     predicates: false,
     random: false,
@@ -311,6 +316,7 @@ export function runtimeFeatures(program) {
     flags.predicates ||= x.kind === 'Unary' || x.operation === 'map-has';
     flags.booleanComparison ||= booleanInequality(x);
     flags.byteStream ||= x.kind === 'ReadByte' || x.kind === 'WriteByte';
+    flags.characterInput ||= x.kind === 'ReadCharacter';
     flags.random ||= x.kind === 'RandomBelow';
   });
   return flags;
@@ -323,6 +329,7 @@ function runtime(flags) {
     (flags.predicates ? predicates : '') +
     (flags.booleanComparison ? booleanComparison : '') +
     (flags.byteStream ? byteStream : '') +
+    (flags.characterInput ? characterInput : '') +
     (flags.random ? random : '')
   );
 }

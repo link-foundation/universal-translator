@@ -15,6 +15,23 @@ let write_byte value output =
 
 let exit_status value = exit (Int64.to_int (Uint63.to_int64 value))
 
+let read_character () =
+  match input_byte stdin with
+  | exception End_of_file -> ""
+  | first ->
+      let width =
+        if first < 0x80 then 1
+        else if first < 0xc2 || first > 0xf4 then failwith "invalid UTF-8"
+        else if first < 0xe0 then 2
+        else if first < 0xf0 then 3
+        else 4
+      in
+      let bytes = Bytes.create width in
+      Bytes.set_uint8 bytes 0 first;
+      really_input stdin bytes 1 (width - 1);
+      if not (Bytes.is_valid_utf_8 bytes) then failwith "invalid UTF-8";
+      Bytes.to_string bytes
+
 let read_line () =
   let line = Buffer.create 128 in
   let rec read () =

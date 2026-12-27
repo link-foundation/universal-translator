@@ -91,7 +91,8 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || super::machine_io::supports(id)
         || matches!(
             id,
-            "matlab"
+            "lean"
+                | "matlab"
                 | "ada"
                 | "fortran"
                 | "r"

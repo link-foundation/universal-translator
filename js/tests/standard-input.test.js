@@ -170,6 +170,9 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'lean',
+    'rocq',
+    'agda',
     'matlab',
     'fortran',
     'gml',

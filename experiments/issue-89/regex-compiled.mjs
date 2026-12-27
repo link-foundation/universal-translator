@@ -1,15 +1,9 @@
 // These targets have compilers for this validator but do not yet implement
 // the entire general-purpose native runner contract.
+import { compileAgda } from './compile-agda.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { source, stdout, translate } from './regex-validator.mjs';
@@ -73,28 +67,7 @@ function compile(target) {
     run('crystal', 'build', 'main.cr', '-o', target);
     assert.equal(run(`./${target}`), stdout, target);
   } else if (target === 'agda') {
-    writeFileSync(join(cwd, 'Main.agda'), program);
-    const stdlib = process.env.AGDA_STDLIB ?? '/usr/share/agda-stdlib';
-    const src = join(stdlib, 'src');
-    // Ubuntu ships prebuilt interfaces for a different Agda build. Agda
-    // needs to replace them, and the package directory is read-only.
-    mkdirSync(join(cwd, 'IO/Primitive'), { recursive: true });
-    for (const file of ['IO/Primitive.agda', 'IO/Primitive/Finite.agda']) {
-      copyFileSync(join(existsSync(src) ? src : stdlib, file), join(cwd, file));
-    }
-    run('agda', '-i', '.', '--compile', '--ghc-dont-call-ghc', 'Main.agda');
-    run(
-      'ghc',
-      '-O0',
-      '-j1',
-      '-o',
-      target,
-      '-i.',
-      '-main-is',
-      'MAlonzo.Code.Main',
-      'MAlonzo/Code/Main.hs',
-      '--make'
-    );
+    compileAgda(cwd, program);
     assert.equal(run(`./${target}`), stdout, target);
   } else {
     throw new Error(`Unknown compiler: ${target}`);
@@ -108,8 +81,6 @@ try {
     try {
       compile(target);
     } catch (error) {
-      // Agda writes type errors to stdout. Keep the diagnostic without
-      // printing the complete dependency build on successful checks.
       console.error(
         target,
         error.message,

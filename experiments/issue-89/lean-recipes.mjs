@@ -12,9 +12,9 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const output = (value) => [[0, 'print-line', { value }]];
-assert.throws(
-  () => leanSource(output(['read-character', {}])),
-  /Unsupported Lean expression/u
+assert.match(
+  leanSource(output(['read-character', {}])),
+  /IO\.println \(← CommonLibrary\.readCharacter \(\)\)/u
 );
 assert.throws(
   () => leanSource([[0, 'for', { last: ['number', '3'] }]]),
@@ -31,8 +31,9 @@ assert.throws(
 );
 const excluded = new Set(readbackProfiles.lean.excluded);
 const samples = new Set([
-  1658, 2221, 117, 245, 250, 272, 401, 402, 722, 783, 796, 1392, 1917, 6715,
-  7117, 1982, 1548, 1557, 11603, 10591, 6667, 7361, 7434, 10163, 22236,
+  955, 2023, 2190, 4426, 6102, 6114, 6833, 8013, 9350, 12142, 1658, 2221, 117,
+  245, 250, 272, 401, 402, 722, 783, 796, 1392, 1917, 6715, 7117, 1982, 1548,
+  1557, 11603, 10591, 6667, 7361, 7434, 10163, 22236,
 ]);
 const engine = javascriptEngine();
 const base = new URL('../../examples/rosetta/', import.meta.url);

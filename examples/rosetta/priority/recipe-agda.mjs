@@ -36,6 +36,7 @@ const builtins = {
   'random-below': 'randomBelow',
 };
 const io = {
+  'read-character': 'readCharacter',
   'read-line': 'readLine',
   'read-file': 'readFile',
   'read-file-lines': 'readLines',
@@ -109,6 +110,16 @@ function table(items, { type, helpers, value, list }) {
     `  ${name} = (valueOf (local ${array} ${initial} (λ v-table → (local Int (integer (pos 0)) (λ v-offset → ${sequence})))))`
   );
   return `(${name})`;
+}
+
+function ioName(key, features) {
+  if (key === 'read-line') {
+    features.add('lineInput');
+  }
+  if (key === 'read-character') {
+    features.add('characterInput');
+  }
+  return io[key];
 }
 
 function expressions(type, features, helpers) {
@@ -190,7 +201,7 @@ function expressions(type, features, helpers) {
       return binary(op, a);
     }
     if (Object.hasOwn(io, key)) {
-      return apply(io[key], ...Object.values(a).map(value));
+      return apply(ioName(key, features), ...Object.values(a).map(value));
     }
     return atom(term);
   }
@@ -430,11 +441,17 @@ export function agdaSource(rows) {
     'growth',
     'predicates',
     'booleanComparison',
+    'characterInput',
     'random',
     'numeric',
   ].filter((key) => features.has(key));
+  const library = [...runtime.library];
+  if (features.has('lineInput')) {
+    const start = library.indexOf(runtime.legacyLineInput[0]);
+    library.splice(start, runtime.legacyLineInput.length, ...runtime.lineInput);
+  }
   return [
-    ...runtime.library,
+    ...library,
     ...modules.flatMap((key) => runtime[key]),
     '',
     ...definitions,

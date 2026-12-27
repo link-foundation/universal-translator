@@ -167,6 +167,7 @@ export function supportsCharacterInput(target) {
     supportsStreams(id) ||
     [
       ...machineTargetIds,
+      'lean',
       'matlab',
       'r',
       'lua',

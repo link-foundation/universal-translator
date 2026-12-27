@@ -57,6 +57,13 @@ for (const profile of ['agda', 'blood', 'kova']) {
 }
 
 for (const profile of ['lean', 'rocq', 'agda']) {
+  it(`checks Unicode character input in ${profile}`, () => {
+    for (const pageid of [
+      955, 2023, 2190, 4426, 6102, 6114, 6833, 8013, 9350, 12142,
+    ]) {
+      checkInput(profile, pageid);
+    }
+  });
   it(`checks integer formatting and parsing in ${profile}`, () => {
     for (const pageid of [1658, 2221]) {
       checkInput(profile, pageid);

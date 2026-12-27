@@ -53,6 +53,7 @@ const scalars = {
   'scalar-slice': 'TextSlice',
 };
 const inputs = {
+  'read-character': [],
   'read-line': [],
   'read-file': ['path'],
   'read-file-lines': ['path'],
@@ -254,7 +255,9 @@ function expressions(ctx) {
       case 'join':
         return `(${shown(a.left)} ++ ${shown(a.right)})`;
       case 'format-text':
-        return shown(a.value);
+        // A standalone show loses its text conversion on readback.
+        // Keep a string operand to make the conversion explicit.
+        return `(${shown(a.value)} ++ "")`;
       case 'not-equal':
         return `(negb ${binary('equal', a)})`;
       case 'not':

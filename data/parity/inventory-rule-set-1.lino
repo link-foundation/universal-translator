@@ -1492,4 +1492,4 @@ modules:
     files
       shared
         data/runtime/agda-equations.json
-          sha256 0a207616eccb0bf92839b40897cc806ba5f8361be7f268e86cdd39f7945ff550
+          sha256 f8cadb52209cb63022b9b7498e3561905d7feffea128073e8441ff3ff0d854ad

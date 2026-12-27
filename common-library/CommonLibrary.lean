@@ -12,6 +12,20 @@ def writeInteger (integer : Int) : IO Unit := IO.print integer
 -- Lean calls a function without parameters with the unit value: endLine ().
 def endLine (_ : Unit) : IO Unit := IO.println ""
 
+-- Consume exactly one UTF-8 scalar, leaving the rest for the next stream read.
+def readCharacter (_ : Unit) : IO String := do
+  let input ← IO.getStdin
+  let mut bytes ← input.read 1
+  if bytes.isEmpty then return ""
+  let lead := bytes[0]!
+  let width : Nat := if lead < 128 then 1 else if lead < 224 then 2 else if lead < 240 then 3 else 4
+  for _ in [1:width] do
+    let next ← input.read 1
+    if next.isEmpty then throw (IO.userError "Truncated UTF-8 character")
+    bytes := bytes.push next[0]!
+  let some text := String.fromUTF8? bytes | throw (IO.userError "Invalid UTF-8 character")
+  return text
+
 def readLine (_ : Unit) : IO String := do
   let line ← (← IO.getStdin).getLine
   if line.back != '\n' then
