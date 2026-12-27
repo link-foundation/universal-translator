@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use crate::Translator;
-use crate::meta::{GrammarError, Node, Value};
+use crate::meta::{GrammarError, Node, Value, sql_values, walk};
 use crate::source_origins::{SourceOrigin, comment_origins, expression_origins};
 use crate::source_spans::{self, Line, Span};
 
@@ -68,9 +68,35 @@ fn add_entry(entries: &mut Entries, key: usize, spans: Vec<Span>) {
     }
 }
 
+// A direct SQLite helper can reorder or repeat equal arguments. Replay
+// its substitutions only for a single returned arithmetic expression per
+// function, with no statements inserted by the lowering pass.
+fn inlined_sql(program: Node) -> Option<Node> {
+    let functions = program.nodes("functions");
+    if functions.is_empty() {
+        return None;
+    }
+    for function in functions {
+        let body = function.node("body")?.nodes("statements");
+        let [statement] = body.as_slice() else {
+            return None;
+        };
+        let value = statement.node("value")?;
+        if !statement.is("Return") || !(value.is("Binary") || value.is("Unary")) {
+            return None;
+        }
+    }
+    let count = program.node("main")?.nodes("statements").len();
+    let lowered = sql_values::lower_output(program);
+    (lowered.nodes("functions").is_empty()
+        && lowered.node("main")?.nodes("statements").len() == count)
+        .then_some(lowered)
+}
+
 #[derive(Default)]
 struct Collector {
     identities: HashMap<String, usize>,
+    binary_origins: HashMap<usize, bool>,
 }
 
 impl Collector {
@@ -105,7 +131,12 @@ impl Collector {
             .collect();
         let key = self.identify(format!("{}:{fields:?}", node.kind));
         if !matches!(node.kind.as_str(), "Program" | "Block" | "Blank") {
-            add_entry(entries, key, owned(&expression_origins(node), source));
+            let spans = owned(&expression_origins(node), source);
+            if node.is("Binary") {
+                *self.binary_origins.entry(key).or_default() |=
+                    node.origin.is_some() || spans.len() < 2;
+            }
+            add_entry(entries, key, spans);
         }
         for field in ["comments", "mainComments"] {
             for (index, origin) in comment_origins(node, field).iter().enumerate() {
@@ -133,9 +164,24 @@ impl Collector {
         translator: &Translator,
         source: &str,
         language: &str,
+        other: &str,
     ) -> Result<Entries, GrammarError> {
         if let Ok(fragment) = translator.parse_fragment(source, language) {
-            return Ok(self.collect(&fragment.program, source));
+            let program = fragment.program;
+            let mut entries = self.collect(&program, source);
+            if other == "sql"
+                && let Some(lowered) = inlined_sql(program)
+            {
+                // Only reorder leaves. Enclosing expressions keep their original spans.
+                let mut operands = Entries::new();
+                walk(&lowered, |part| {
+                    if part.is("Name") || part.is("Number") {
+                        self.visit(part, source, &mut operands);
+                    }
+                });
+                entries.extend(operands);
+            }
+            return Ok(entries);
         }
         let mut result = Entries::new();
         let after = source_spans::lines(source);
@@ -327,10 +373,17 @@ pub(crate) fn region_map(
         covered: BTreeSet::new(),
     };
     let mut collector = Collector::default();
-    if let (Ok(before), Ok(after)) = (
-        collector.read(&reader, source, from),
-        collector.read(&reader, target, to),
+    if let (Ok(mut before), Ok(after)) = (
+        collector.read(&reader, source, from, to),
+        collector.read(&reader, target, to, from),
     ) {
+        // When neither reader has a range for a binary expression, matching
+        // the two unions of child spans would cross-link separate operands.
+        for (key, owned) in collector.binary_origins {
+            if !owned {
+                before.remove(&key);
+            }
+        }
         regions.semantic(before, after, &line_map.iter().copied().collect());
     }
     for &(a, b) in line_map {

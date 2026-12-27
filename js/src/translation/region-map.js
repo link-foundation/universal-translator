@@ -1,6 +1,11 @@
 // Match semantic nodes after final layout. Spelling is deliberately absent
 // from the matching rule: a print can become an echo, a sentence or instructions.
-import { commentOrigins, expressionOrigins } from './source-origins.js';
+import { lowerSqlOutput } from '../meta/sql-values.js';
+import {
+  commentOrigins,
+  expressionOrigins,
+  sourceOrigin,
+} from './source-origins.js';
 import { mergeSpans, remapSpans, spanLines } from './source-spans.js';
 
 const metadata = new Set([
@@ -47,7 +52,7 @@ function ownedSpans(origins, source, lines, bytes) {
   });
 }
 
-function collector(intern) {
+function collector(intern, binaryOrigins) {
   const identities = new Map();
   const identify = (key) => {
     if (!identities.has(key)) {
@@ -55,7 +60,7 @@ function collector(intern) {
     }
     return identities.get(key);
   };
-  return (tree, source) => {
+  return (tree, source, operandsOnly = false) => {
     const result = new Map();
     const lines = spanLines(source);
     const bytes = new globalThis.TextEncoder().encode(source);
@@ -80,8 +85,25 @@ function collector(intern) {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([key, child]) => [key, visit(child)]);
       const key = identify(JSON.stringify(fields));
+      if (operandsOnly && value.kind !== 'Name' && value.kind !== 'Number') {
+        return key;
+      }
       if (value.kind && !containers.has(value.kind)) {
-        add(key, ownedSpans(expressionOrigins(value), source, lines, bytes));
+        const spans = ownedSpans(
+          expressionOrigins(value),
+          source,
+          lines,
+          bytes
+        );
+        if (value.kind === 'Binary') {
+          binaryOrigins.set(
+            key,
+            binaryOrigins.get(key) ||
+              Boolean(sourceOrigin(value)) ||
+              spans.length < 2
+          );
+        }
+        add(key, spans);
       }
       // Comment translations can change every word. Their owner and ordinal
       // retain identity, including headers moved before function definitions.
@@ -102,9 +124,47 @@ function collector(intern) {
   };
 }
 
-function readRegions(source, language, parseFragment, parsePartial, collect) {
+// A direct SQLite helper can reorder or repeat equal arguments. Replay
+// its substitutions only for a single returned arithmetic expression per
+// function, with no statements inserted by the lowering pass.
+function inlinedSql(program) {
+  const direct = (fn) => {
+    const body = fn.body?.statements;
+    return (
+      body?.length === 1 &&
+      body[0].kind === 'Return' &&
+      ['Binary', 'Unary'].includes(body[0].value?.kind)
+    );
+  };
+  if (!program.functions?.length || !program.functions.every(direct)) {
+    return undefined;
+  }
+  const lowered = lowerSqlOutput(program, 'sql');
+  return !lowered.functions?.length &&
+    lowered.main?.statements?.length === program.main?.statements?.length
+    ? lowered
+    : undefined;
+}
+
+function readRegions(
+  source,
+  language,
+  other,
+  parseFragment,
+  parsePartial,
+  collect
+) {
   try {
-    return collect(parseFragment(source, language).program, source);
+    const { program } = parseFragment(source, language);
+    const entries = collect(program, source);
+    const lowered = other === 'sql' && inlinedSql(program);
+    if (lowered) {
+      // Only reorder leaves. Enclosing expressions keep their original spans.
+      for (const [key, groups] of collect(lowered, source, true)) {
+        entries.set(key, groups);
+      }
+    }
+    return entries;
   } catch {
     // Partial recovery has already established which fragments are readable.
     // Reuse its bounded segmentation, then map dedented fragments back by line.
@@ -275,12 +335,13 @@ function matchEntries(before, after, related, sourceLines, targetLines, add) {
 export function createRegionMapper({ parseFragment, parsePartial }) {
   return (source, target, from, to, lineMap) => {
     const comments = new Map();
+    const binaryOrigins = new Map();
     const collect = collector((key) => {
       if (!comments.has(key)) {
         comments.set(key, `comment:${comments.size}`);
       }
       return comments.get(key);
-    });
+    }, binaryOrigins);
     const sourceLines = spanLines(source);
     const targetLines = spanLines(target);
     const related = new Map();
@@ -306,6 +367,7 @@ export function createRegionMapper({ parseFragment, parsePartial }) {
       const before = readRegions(
         source,
         from,
+        to,
         parseFragment,
         parsePartial,
         collect
@@ -313,10 +375,18 @@ export function createRegionMapper({ parseFragment, parsePartial }) {
       const after = readRegions(
         target,
         to,
+        from,
         parseFragment,
         parsePartial,
         collect
       );
+      // When neither reader has a range for a binary expression, matching
+      // the two unions of child spans would cross-link separate operands.
+      for (const [key, owned] of binaryOrigins) {
+        if (!owned) {
+          before.delete(key);
+        }
+      }
       matchEntries(before, after, related, sourceLines, targetLines, add);
     } catch {
       // Custom reader/writer stages may intentionally use unrelated grammars.

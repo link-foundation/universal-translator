@@ -259,3 +259,57 @@ fn keeps_equal_operands_separate_when_sql_inlines_a_literal_elsewhere() {
         ]
     );
 }
+
+#[test]
+fn follows_each_argument_through_reordered_and_repeated_sql_parameter_uses() {
+    let source = "function delta(a, b) { return b - a + b; }\n\
+                  const alpha = 17;\nconst beta = 23;\n\
+                  console.log(delta(alpha, alpha));\nconsole.log(delta(beta, alpha));\n";
+    let translator = Translator::new();
+    let options = Options {
+        layout: TextLayout::Target,
+        ..Options::default()
+    };
+    let result = translator
+        .translate_partial(source, "javascript", "sql", options, false)
+        .unwrap();
+    assert!(result.complete);
+    let inverse = translator
+        .translate_partial(&result.text, "sql", "javascript", options, false)
+        .unwrap();
+    assert!(inverse.complete);
+    let targets: Vec<_> = inverse
+        .text
+        .match_indices("alpha")
+        .skip(1)
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(targets.len(), 5);
+    let links: Vec<Vec<_>> = source
+        .match_indices("alpha")
+        .skip(1)
+        .map(|(start, _)| {
+            let uses: Vec<_> = matching(&result.region_map, source, "alpha")
+                .into_iter()
+                .filter(|p| p.source.start == start)
+                .map(|p| p.target)
+                .collect();
+            targets
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &at)| {
+                    inverse
+                        .region_map
+                        .iter()
+                        .any(|p| {
+                            p.target.start == at
+                                && p.target.end == at + 5
+                                && uses.contains(&p.source)
+                        })
+                        .then_some(i)
+                })
+                .collect()
+        })
+        .collect();
+    assert_eq!(links, [vec![1], vec![0, 2], vec![3, 4]]);
+}

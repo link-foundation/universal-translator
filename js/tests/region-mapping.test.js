@@ -249,3 +249,50 @@ it('keeps equal operands separate when SQL inlines a literal elsewhere', () => {
     [7, 8],
   ]);
 });
+
+it('follows each argument through reordered and repeated SQL parameter uses', () => {
+  const source = [
+    'function delta(a, b) { return b - a + b; }',
+    'const alpha = 17;',
+    'const beta = 23;',
+    'console.log(delta(alpha, alpha));',
+    'console.log(delta(beta, alpha));',
+    '',
+  ].join('\n');
+  const result = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  expect(result.complete).toBe(true);
+  const inverse = translator.translatePartial(
+    result.text,
+    'sql',
+    'javascript',
+    {
+      layout: 'target',
+    }
+  );
+  expect(inverse.complete).toBe(true);
+  const references = (text) =>
+    [...text.matchAll(/alpha/gu)].slice(1).map((m) => m.index);
+  const targets = references(inverse.text);
+  expect(targets.length).toBe(5);
+  const links = references(source).map((start) => {
+    const uses = result.regionMap.filter(
+      (p) => p.source.start === start && p.source.end === start + 5
+    );
+    return targets.flatMap((at, i) =>
+      inverse.regionMap.some(
+        (p) =>
+          p.target.start === at &&
+          p.target.end === at + 5 &&
+          uses.some(
+            (q) =>
+              q.target.start === p.source.start && q.target.end === p.source.end
+          )
+      )
+        ? [i]
+        : []
+    );
+  });
+  expect(links).toEqual([[1], [0, 2], [3, 4]]);
+});
