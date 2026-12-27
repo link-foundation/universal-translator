@@ -199,6 +199,10 @@ function expressions(ctx) {
     }
   }
   function binary(key, a) {
+    if (key === 'join') {
+      const part = (t) => (type(t) === 'String' ? value(t) : text(image(t)));
+      return `(${part(a.left)} & ${part(a.right)})`;
+    }
     const real =
       key === 'divide' || [a.left, a.right].some((t) => type(t) === 'double');
     const operand = (t) =>
@@ -449,7 +453,23 @@ function localValues(rows) {
     }
     result.push([depth, key, a]);
   }
-  return result;
+  // A counted loop can ignore its index. Keep the counter and bounds,
+  // but omit the unused index copy emitted by expandSteps.
+  const used = new Set();
+  function visit(term) {
+    if (Array.isArray(term) && term[0] === 'name') {
+      used.add(id(term));
+    } else if (term && typeof term === 'object') {
+      Object.values(term).forEach(visit);
+    }
+  }
+  for (const [, key, a] of result) {
+    visit(key === 'declare' ? a.value : a);
+  }
+  return result.filter(
+    ([, key, a]) =>
+      key !== 'declare' || a.value[0] !== 'name' || used.has(id(a.name))
+  );
 }
 
 export function adaSource(rows) {
