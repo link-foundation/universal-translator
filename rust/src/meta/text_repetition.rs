@@ -1,7 +1,8 @@
-//! One portable loop template for Python repetition and its bounded SQLite form.
+//! A portable append loop for Python repetition and its bounded SQLite form.
 use super::sql_values::writes_unescaped;
 use super::sqlite_recurrence::{executable_statements, integer_literal};
 use super::{Node, block, number, same_meaning, text};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn typed_name(name: &str, kind: &str) -> Node {
     Node::new("Name").with("name", name).with("type", kind)
@@ -82,9 +83,14 @@ pub(crate) fn definition(
 pub(crate) type Rows = Vec<(String, f64)>;
 
 // Match the full function so that extra effects cannot be dropped.
-fn matches_loop(function: &Node) -> Option<&str> {
+fn matches_loop(function: &Node, reversed: bool) -> Option<()> {
     let name = function.str("name")?;
     let [word, count] = function.nodes("parameters").try_into().ok()?;
+    let (word, count) = if reversed {
+        (count, word)
+    } else {
+        (word, count)
+    };
     let [result, loop_, _] = executable_statements(function.node("body")?)
         .try_into()
         .ok()?;
@@ -104,7 +110,7 @@ fn matches_loop(function: &Node) -> Option<&str> {
     {
         return None;
     }
-    let template = definition(name, false, "integer", |role| {
+    let expected = definition(name, reversed, "integer", |role| {
         match role {
             "repeat-value" => roles[0],
             "repeat-count" => roles[1],
@@ -114,7 +120,54 @@ fn matches_loop(function: &Node) -> Option<&str> {
         }
         .to_owned()
     });
-    same_meaning(function, &template).then_some(name)
+    same_meaning(function, &expected).then_some(())
+}
+
+// A forwarding function must pass each parameter once and preserve types.
+fn repetition_order<'a>(
+    mut function: &'a Node,
+    functions: &BTreeMap<&str, &'a Node>,
+    used: &mut BTreeSet<&'a str>,
+) -> Option<bool> {
+    let mut path = BTreeSet::new();
+    let mut reversed = None;
+    loop {
+        let name = function.str("name")?;
+        if !path.insert(name) || !function.is("Function") || function.str("returnType")? != "text" {
+            return None;
+        }
+        used.insert(name);
+        let params = function.nodes("parameters");
+        let [first, second] = params.as_slice() else {
+            return None;
+        };
+        let swap = first.str("type")? == "integer";
+        reversed.get_or_insert(swap);
+        if matches_loop(function, swap).is_some() {
+            return reversed;
+        }
+        let [result] = function.node("body")?.nodes("statements").try_into().ok()?;
+        let call = result.node("value")?;
+        let next = *functions.get(call.str("callee")?)?;
+        let args = call.nodes("arguments");
+        let targets = next.nodes("parameters");
+        if !result.is("Return")
+            || !call.is("Call")
+            || args.len() != 2
+            || targets.len() != 2
+            || first.str("name")? == second.str("name")?
+            || args[0].str("name")? == args[1].str("name")?
+            || !args.iter().zip(targets).all(|(arg, target)| {
+                arg.is("Name")
+                    && params.iter().any(|p| {
+                        p.str("name") == arg.str("name") && p.str("type") == target.str("type")
+                    })
+            })
+        {
+            return None;
+        }
+        function = next;
+    }
 }
 
 // Bound cumulative work, including empty strings. Every prefix is materialized.
@@ -133,7 +186,17 @@ pub(crate) fn bounded(rows: &[(String, f64)]) -> bool {
 }
 
 pub(crate) fn plan(program: &Node) -> Option<Rows> {
-    let [function] = program.nodes("functions").try_into().ok()?;
+    let definitions = program.nodes("functions");
+    if definitions.is_empty() || definitions.len() > 16 {
+        return None;
+    }
+    let mut functions = BTreeMap::new();
+    for function in definitions {
+        if functions.insert(function.str("name")?, function).is_some() {
+            return None;
+        }
+    }
+    let mut used = BTreeSet::new();
     let main = program.node("main")?;
     if ["definitions", "imports", "mainParameters"]
         .iter()
@@ -143,22 +206,27 @@ pub(crate) fn plan(program: &Node) -> Option<Rows> {
     {
         return None;
     }
-    let callee = matches_loop(function)?;
     let mut rows = Vec::new();
     for item in executable_statements(main) {
         let call = item.node("value")?;
         let [word, count] = call.nodes("arguments").try_into().ok()?;
+        let reversed =
+            repetition_order(functions.get(call.str("callee")?)?, &functions, &mut used)?;
+        let (word, count) = if reversed {
+            (count, word)
+        } else {
+            (word, count)
+        };
         if !item.is("Print")
             || item.flag("newline") != Some(true)
             || !call.is("Call")
-            || call.str("callee")? != callee
             || !word.is("Text")
         {
             return None;
         }
         rows.push((word.str("value")?.to_owned(), integer_literal(count)?));
     }
-    bounded(&rows).then_some(rows)
+    (used.len() == functions.len() && bounded(&rows)).then_some(rows)
 }
 
 pub(crate) fn lift(rows: Rows) -> Vec<Node> {

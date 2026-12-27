@@ -169,6 +169,9 @@ impl Lower<'_> {
                 )));
                 return current;
             }
+            if self.language == "sql" && operator == "modulo" {
+                return current;
+            }
             let callee = self.helper(operator);
             Node::new("Call")
                 .with("callee", callee)

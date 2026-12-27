@@ -261,7 +261,35 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
 
 // For SQLite scripts, substitute literal arguments in single-effect output
 // statements. The order and number of output effects stay fixed.
-pub(crate) fn lower_output(program: Node) -> Node {
+pub(crate) fn lower_output(mut program: Node) -> Node {
+    let imports = program.texts("imports");
+    if !imports.is_empty()
+        && imports.iter().all(|line| {
+            matches!(
+                line.as_str(),
+                "use strict" | "use warnings" | "package main" | "import \"fmt\""
+            )
+        })
+    {
+        program.set("imports", Vec::<String>::new());
+    }
+    program = super::rewrite(program, |expr| {
+        // Give the remainder the divisor's sign. Only duplicate inert
+        // divisors and leave overflow checks to the integer planner.
+        if expr.is("Binary")
+            && expr.str("operator") == Some("modulo")
+            && expr.str("type") != Some("real")
+            && expr
+                .node("right")
+                .is_some_and(|right| right.is("Name") || right.is("Number"))
+        {
+            let rem = expr.clone().with("operator", "remainder");
+            let sum = expr.with("operator", "add").with("left", rem.clone());
+            rem.with("left", sum)
+        } else {
+            expr
+        }
+    });
     if let Some(script) = super::sqlite_recursions::plan(&program) {
         return script.program;
     }

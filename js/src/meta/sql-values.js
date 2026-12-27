@@ -2,7 +2,7 @@ import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
-import { walk } from './tree.js';
+import { rewrite, walk } from './tree.js';
 
 // Nullable SQL operations have their own value and truth contracts.
 export const sqlBinaryOperators = new Set([
@@ -280,12 +280,39 @@ function outputFunctions(functions) {
 // SQLite scripts can specialize output procedures called only with literal text.
 // Each argument is inert, and every inlined statement has a single ordered effect.
 export function lowerSqlOutput(program, target) {
-  return target === 'sql'
-    ? (planRecursion(program)?.program ??
-        specializeCalls(program) ??
-        fixedPoint(program) ??
-        specializeOutput(program))
-    : program;
+  if (target !== 'sql') {
+    return program;
+  }
+  if (
+    program.imports?.length &&
+    program.imports.every((line) =>
+      ['use strict', 'use warnings', 'package main', 'import "fmt"'].includes(
+        line
+      )
+    )
+  ) {
+    program = { ...program, imports: [] };
+  }
+  program = rewrite(program, (expr) => {
+    // SQLite truncates division. A second remainder gives the divisor's
+    // sign. Only duplicate inert divisors and let the planner check overflow.
+    if (
+      expr.kind !== 'Binary' ||
+      expr.operator !== 'modulo' ||
+      expr.type === 'real' ||
+      !['Name', 'Number'].includes(expr.right.kind)
+    ) {
+      return expr;
+    }
+    const rem = { ...expr, operator: 'remainder' };
+    return { ...rem, left: { ...expr, operator: 'add', left: rem } };
+  });
+  return (
+    planRecursion(program)?.program ??
+    specializeCalls(program) ??
+    fixedPoint(program) ??
+    specializeOutput(program)
+  );
 }
 function specializeOutput(program) {
   const { functions, main } = program;

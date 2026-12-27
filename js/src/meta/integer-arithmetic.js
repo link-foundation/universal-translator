@@ -139,6 +139,9 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
           `Real ${current.operator} has no verified lowering for ${target}`
         );
       }
+      if (id === 'sql' && current.operator === 'modulo') {
+        return current;
+      }
       return node('Call', {
         callee: helper(current.operator),
         arguments: [current.left, current.right],
