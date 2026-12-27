@@ -1,3 +1,4 @@
+import { expect } from 'test-anywhere';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const WORKFLOW_DIRECTORY = '.github/workflows';
@@ -133,4 +134,14 @@ export function getUnsupportedConcurrencyKeys(workflow) {
   }
 
   return unsupportedKeys;
+}
+
+export function expectOrdered(text, markers) {
+  let lastIndex = -1;
+
+  for (const marker of markers) {
+    const index = text.indexOf(marker, lastIndex + 1);
+    expect(index).toBeGreaterThan(lastIndex);
+    lastIndex = index;
+  }
 }

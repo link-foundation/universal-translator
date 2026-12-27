@@ -254,9 +254,7 @@ jobs:
         run: node scripts/check-language-parity.mjs
       - name: Dry-run release versioning (PR only)
         if: github.event_name == 'pull_request'
-        env:
-          npm_config_offline: 'true'
-          npm_config_ignore_scripts: 'true'
+        env: { npm_config_offline: 'true', npm_config_ignore_scripts: 'true' }
         run: bash scripts/dry-run-versioning.sh
       - name: Run ESLint
         env:
@@ -317,7 +315,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [programs, 1/4, 2/4, 3/4, 4/4]
+        shard: [programs, validators, 1/4, 2/4, 3/4, 4/4]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -331,15 +329,16 @@ jobs:
         if: matrix.shard == 'programs'
         run: bash scripts/run-with-budget-warning.sh 360 "Program parity" node scripts/check-program-parity.mjs
       - name: Check every typed operator from each source edition to all target editions
-        if: matrix.shard != 'programs'
+        if: matrix.shard != 'programs' && matrix.shard != 'validators'
         env:
           UT_OPERATOR_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 450 "Typed operators" node scripts/parity/operators.mjs --directions --summary
       - name: Check source regions through every registered profile
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: bun experiments/issue-89/regions.mjs
+      # Keep large compiler downloads independent of the program and requirements checks.
       - name: Check regex predicates in every profile and run Elixir, Agda and Crystal examples
-        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        if: matrix.shard == 'validators'
         run: bash scripts/check-native-examples.sh regex
       - name: Check active parity requirements and their archive
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
@@ -539,8 +538,7 @@ jobs:
       - lint
       - check-file-line-limits
       - rosetta-inventory
-    env:
-      UT_JS_RUNTIME: bun
+    env: { UT_JS_RUNTIME: bun }
     if: |
       !cancelled() &&
       (
@@ -661,9 +659,7 @@ jobs:
           bun experiments/issue-89/regex-native.mjs --all
       - name: Verify native SQLite stream and file input with both engines
         if: matrix.target-group == 'other'
-        env:
-          LUA: lua5.4
-          ROSETTA_FILE_IO_TARGET: sql
+        env: { LUA: lua5.4, ROSETTA_FILE_IO_TARGET: sql }
         run: bash scripts/check-native-examples.sh sqlite
       - name: Verify native Ada, Bash, C, Lean, Objective-C, Octave, Rocq, SQLite and Zig string length
         if: matrix.target-group == 'other'
@@ -880,8 +876,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24.x'
-          registry-url: 'https://registry.npmjs.org'
+          { node-version: '24.x', registry-url: 'https://registry.npmjs.org' }
       - name: Remove deprecated npm auth config
         run: node scripts/sanitize-npm-userconfig.mjs
       - name: Check package manager declaration and lockfiles
@@ -983,8 +978,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24.x'
-          registry-url: 'https://registry.npmjs.org'
+          { node-version: '24.x', registry-url: 'https://registry.npmjs.org' }
       - name: Remove deprecated npm auth config
         run: node scripts/sanitize-npm-userconfig.mjs
       - name: Install dependencies
@@ -1130,13 +1124,11 @@ jobs:
         run: node scripts/check-docker-publish.mjs
       - name: Export release version
         id: release_version
-        env:
-          VERSION: ${{ env.RELEASE_VERSION }}
+        env: { VERSION: '${{ env.RELEASE_VERSION }}' }
         run: echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
       - name: Wait for npm package availability before Docker publish
         if: steps.docker_config.outputs.enabled == 'true'
-        env:
-          VERSION: ${{ env.RELEASE_VERSION }}
+        env: { VERSION: '${{ env.RELEASE_VERSION }}' }
         run: bash scripts/run-with-budget-warning.sh 1800 "Docker npm availability wait" node scripts/wait-for-npm.mjs --release-version "${VERSION}"
 
   docker-publish-build:
@@ -1170,8 +1162,7 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           version: ${{ needs.docker-publish-config.outputs.version }}
       - name: Export image digest
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
+        env: { DIGEST: '${{ steps.build.outputs.digest }}' }
         run: |
           mkdir -p /tmp/digests
           touch "/tmp/digests/${DIGEST#sha256:}"
@@ -1336,8 +1327,7 @@ jobs:
 
       - name: Require verified Pages delivery after publication
         if: needs.release.outputs.published == 'true' || needs.instant-release.outputs.published == 'true'
-        env:
-          DELIVERY: ${{ needs.release-pages.result }}
+        env: { DELIVERY: '${{ needs.release-pages.result }}' }
         run: |
           if [ "$DELIVERY" != success ]; then
             echo "::error::Released Pages deployment was $DELIVERY. Check Settings > Pages and rerun the failed jobs."

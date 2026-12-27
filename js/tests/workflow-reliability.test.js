@@ -3,22 +3,13 @@ import { describe, it, expect } from 'test-anywhere';
 
 import {
   getJobBlock,
+  expectOrdered,
   listWorkflowPaths,
   readWorkflow,
   getUnsupportedConcurrencyKeys,
   getMultilineIfExpression,
   evaluateWorkflowIf,
 } from './helpers/workflow.js';
-
-function expectOrdered(text, markers) {
-  let lastIndex = -1;
-
-  for (const marker of markers) {
-    const index = text.indexOf(marker, lastIndex + 1);
-    expect(index).toBeGreaterThan(lastIndex);
-    lastIndex = index;
-  }
-}
 
 function expectMainWriterConcurrency(jobBlock) {
   expect(jobBlock).toContain(
@@ -744,14 +735,15 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
   expect(parity).not.toContain('continue-on-error');
   expectOrdered(parity, [
     'fail-fast: false',
-    'shard: [programs, 1/4, 2/4, 3/4, 4/4]',
+    'shard: [programs, validators, 1/4, 2/4, 3/4, 4/4]',
     "if: matrix.shard == 'programs'",
     'node scripts/check-program-parity.mjs',
-    "if: matrix.shard != 'programs'",
+    "if: matrix.shard != 'programs' && matrix.shard != 'validators'",
     'UT_OPERATOR_SHARD: ${{ matrix.shard }}',
     'node scripts/parity/operators.mjs --directions --summary',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'bun experiments/issue-89/regions.mjs',
+    "if: matrix.shard == 'validators'",
     'bash scripts/check-native-examples.sh regex',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'node scripts/check-active-requirements.mjs --parity',
@@ -764,6 +756,8 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'bun experiments/issue-89/elixir-recipes.mjs --native',
     'bun experiments/issue-89/regex-compiled.mjs',
     'bun experiments/issue-89/agda-character-input.mjs',
+    'bun experiments/issue-89/agda-filesystem.mjs',
+    'bun experiments/issue-89/path-recipes.mjs agda --native',
     'sqlite)',
     'bun scripts/check-rosetta.mjs probe-text 1541 sql',
   ]);

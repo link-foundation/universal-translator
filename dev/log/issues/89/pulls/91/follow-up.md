@@ -463,3 +463,27 @@ every translation direction or native execution for an entire profile.
   606 and 602 pages respectively. Those results cover four languages.
   The [requirements check](https://github.com/link-foundation/universal-translator/actions/runs/52147174760/job/161249433613)
   reports nine unmet parity groups at lines 1035–1037.
+
+## Shared Bash conversion and the production bundles
+
+The [Bun log for e9be633e0](https://github.com/link-foundation/universal-translator/actions/runs/52164939158/job/161307315415)
+at lines 20121–20136 showed a cycle between the formal and dialect
+chunks. The shared rules imported the Bash output reader to interpret
+numeric bindings used as text. Moving that conversion into the rules
+removed the reverse import. All three checks in
+`bun test js/tests/universal-app-chunks.test.js` then passed locally.
+The two inventory logs for [the same run](https://github.com/link-foundation/universal-translator/actions/runs/52164939158)
+reported 1,108 incomplete contracts on lines 410 and 304 respectively.
+
+The [program job](https://github.com/link-foundation/universal-translator/actions/runs/52164939158/job/161306413487)
+reported zero failures on 83 programs across 139 profiles at line 321.
+At lines 1088–1089 the job reached its 15-minute limit while downloading
+the 121 MB Agda standard library. The validator examples now have their
+own matrix entry with the same limit. The program job can check the
+remaining requirements independently of compiler downloads.
+
+After the [filesystem and SQLite changes](typed-recipes.md), the local
+inventory found 697 populated contracts, 511 partial contracts and 585
+absent contracts. Source presence alone cannot establish equivalence.
+The inventory and outstanding parity checks must continue to fail while
+the required coverage is incomplete.
