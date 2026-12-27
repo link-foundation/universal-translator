@@ -33,12 +33,17 @@ function contract(id = page) {
   return { revision, sources: { python }, runs };
 }
 
-it('reads the independent array function in four typed profiles and javac bytecode', () => {
+it('reads the independent array function in five typed profiles and javac bytecode', () => {
   const test = contract();
   attachTyped(new Map([[page, test]]), [recipe], entry);
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
-    assert.match(test.sources[profile], /static int var0\(int\[\] var1\)/u);
+    assert.match(
+      test.sources[profile],
+      profile === 'kotlin'
+        ? /fun var0\(var1: IntArray\): Int/u
+        : /static int var0\(int\[\] var1\)/u
+    );
     assert.ok(
       checkedTranslation(engine, test.sources[profile], profile, 'javascript')
     );
@@ -82,7 +87,12 @@ it('reads typed fixtures for command-line loops and file appends', () => {
       line(typedFile, id)
     );
     for (const profile of typedProfiles) {
-      assert.match(test.sources[profile], /CommonLibrary/u);
+      assert.match(
+        test.sources[profile],
+        profile === 'kotlin'
+          ? /ut(?:ProcessArguments|AppendFile)\(/u
+          : /CommonLibrary/u
+      );
       assert.ok(
         checkedTranslation(engine, test.sources[profile], profile, 'javascript')
       );
@@ -112,4 +122,24 @@ it('reads checked C++ vector declarations and detects a missing selection', () =
       'javascript'
     )
   );
+});
+
+it('copies mutable Kotlin parameters and evaluates range arguments once', () => {
+  const engine = javascriptEngine();
+  for (const [id, pattern] of [
+    [5187, /var var1 = initialvar1/u],
+    [4426, /10 downTo 1 step 1/u],
+    [13786, /val pos\d+ = var8/u],
+  ]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    assert.match(test.sources.kotlin, pattern);
+    assert.ok(
+      checkedTranslation(engine, test.sources.kotlin, 'kotlin', 'javascript')
+    );
+  }
 });

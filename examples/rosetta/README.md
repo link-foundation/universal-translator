@@ -108,6 +108,13 @@ pages 469 and 1541 using local stdin. Page 22873 also ran in Elixir and
 Agda with ten pinned pairs. See the [case study](../../dev/log/issues/89/pulls/91/README.md)
 for the scope of native execution checks.
 
+The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
+covers 401 priority pages in Java, Java 1.4, C#, C# 5 and Kotlin. Of these,
+302 also supply C++ and 17 have compiled JVM fixtures. To recheck one
+page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
+`node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute
+a Kotlin example that reassigns a parameter.
+
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one
 program reaching each stage in that language, under the JavaScript engine.

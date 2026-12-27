@@ -26,11 +26,14 @@ const system = {
   'rename-path': ['void', 'FileSystem'],
   'try-truncate-file': ['boolean', 'FileSystem'],
 };
-function linked(key, a, cs, value) {
+function linked(key, a, language, value) {
   const method = key.replace(/(^|-)([a-z])/gu, (_, sep, l) => l.toUpperCase());
-  const prefix = cs
-    ? `global::UniversalTranslator.CommonLibrary.${system[key][1]}.${method}`
-    : `CommonLibrary.${method[0].toLowerCase()}${method.slice(1)}`;
+  const prefix =
+    language === 'kotlin'
+      ? `ut${method}`
+      : language === 'csharp'
+        ? `global::UniversalTranslator.CommonLibrary.${system[key][1]}.${method}`
+        : `CommonLibrary.${method[0].toLowerCase()}${method.slice(1)}`;
   return `${prefix}(${Object.values(a).map(value).join(', ')})`;
 }
 
@@ -183,26 +186,38 @@ function infer(rows) {
   return type;
 }
 
+function kotlinType(type) {
+  if (type === 'String[]') {
+    return 'Array<String>';
+  }
+  return type[0].toUpperCase() + type.slice(1).replace('[]', 'Array');
+}
+
+function typeName(type, language) {
+  if (!type) {
+    throw new Error('unknown type');
+  }
+  if (language === 'kotlin') {
+    return kotlinType(type);
+  }
+  if (language === 'cpp') {
+    const base = type
+      .replace('boolean', 'bool')
+      .replace('String', 'std::string');
+    return base.endsWith('[]') ? `std::vector<${base.slice(0, -2)}>` : base;
+  }
+  return language === 'csharp'
+    ? type.replace('boolean', 'bool').replace('String', 'string')
+    : type;
+}
+
 function expressions(rows, language) {
   const cs = language === 'csharp';
   const cpp = language === 'cpp';
+  const kotlin = language === 'kotlin';
   const types = infer(rows);
   const helpers = new Map();
-  function spelling(term) {
-    const type = types(term);
-    if (!type) {
-      throw new Error('unknown type');
-    }
-    if (cpp) {
-      const base = type
-        .replace('boolean', 'bool')
-        .replace('String', 'std::string');
-      return base.endsWith('[]') ? `std::vector<${base.slice(0, -2)}>` : base;
-    }
-    return cs
-      ? type.replace('boolean', 'bool').replace('String', 'string')
-      : type;
-  }
+  const spelling = (term) => typeName(types(term), language);
   function binary(key, a) {
     const left = value(a.left),
       right = value(a.right);
@@ -227,7 +242,7 @@ function expressions(rows, language) {
         ? '/'
         : symbols[key].replace('===', '==').replace('!==', '!=');
     if (
-      (!cs || !['equal', 'not-equal'].includes(key)) &&
+      (!(cs || kotlin) || !['equal', 'not-equal'].includes(key)) &&
       comparison.has(key) &&
       types(a.left) === 'String'
     ) {
@@ -270,6 +285,9 @@ function expressions(rows, language) {
         literal(key, a);
         return a;
       case 'text':
+        return kotlin
+          ? JSON.stringify(a).replaceAll('$', () => '\\$')
+          : JSON.stringify(a);
       case 'bool':
         return JSON.stringify(a);
       case 'not':
@@ -282,6 +300,10 @@ function expressions(rows, language) {
     }
   }
   function allocation(a) {
+    if (kotlin) {
+      const type = spelling(['new-array', a]);
+      return `${type}(${value(a.length)}) { ${value(a.fill)} }`;
+    }
     if (cpp) {
       throw new Error('expected a vector declaration');
     }
@@ -290,29 +312,39 @@ function expressions(rows, language) {
     }
     return `new ${spelling(a.fill)}[${value(a.length)}]`;
   }
+  function array(term, elements) {
+    const contents = elements.map(value).join(', ');
+    if (cpp) {
+      return `{${contents}}`;
+    }
+    const type = spelling(term);
+    if (kotlin) {
+      const constructor =
+        type === 'Array<String>'
+          ? 'array'
+          : type[0].toLowerCase() + type.slice(1);
+      return `${constructor}Of(${contents})`;
+    }
+    return `new ${type} { ${contents} }`;
+  }
   function complex(term) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
       if (cpp) {
         throw new Error('unsupported system call');
       }
-      return linked(key, a, cs, value);
+      return linked(key, a, language, value);
     }
     switch (key) {
       case 'array':
-        if (cpp) {
-          return `{${a.elements[1].map(value).join(', ')}}`;
-        }
-        return `new ${spelling(term)} { ${a.elements[1]
-          .map(value)
-          .join(', ')} }`;
+        return array(term, a.elements[1]);
       case 'new-array':
         return allocation(a);
       case 'length':
         if (cpp) {
           return `(int) ${value(a.array)}.size()`;
         }
-        return value(a.array) + (cs ? '.Length' : '.length');
+        return value(a.array) + (kotlin ? '.size' : cs ? '.Length' : '.length');
       case 'element':
         return `${value(a.array)}[${value(a.index)}]`;
       case 'call':
@@ -331,18 +363,41 @@ function expressions(rows, language) {
 }
 export function typedSource(rows, language) {
   const cpp = language === 'cpp';
-  if (!['cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)) {
+  const kotlin = language === 'kotlin';
+  if (
+    !kotlin &&
+    !['cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)
+  ) {
     throw new Error('Unsupported typed recipe language');
   }
   const { spelling, value, helpers, cs } = expressions(
     rows,
     language === 'csharp@5' ? 'csharp' : language
   );
+  if (kotlin) {
+    rows = kotlinLoops(rows);
+  }
+  const mutable = new Set(
+    rows.filter(([, key]) => key === 'assign').map(([, , a]) => id(a.name))
+  );
+  // Kotlin arguments are read-only. Copy only those that are reassigned.
+  const parameter = (p) => (mutable.has(id(p)) ? `initial${id(p)}` : id(p));
+  function prologue(key, a) {
+    if (kotlin && key === 'function') {
+      return a.parameters[1]
+        .filter((p) => mutable.has(id(p)))
+        .map((p) => `var ${id(p)} = ${parameter(p)}`)
+        .join('\n  ');
+    }
+  }
   function heading(key, a) {
     if (functions.has(key)) {
-      const params = (a.parameters?.[1] ?? []).map(
-        (p) => `${spelling(p)} ${id(p)}`
+      const params = (a.parameters?.[1] ?? []).map((p) =>
+        kotlin ? `${parameter(p)}: ${spelling(p)}` : `${spelling(p)} ${id(p)}`
       );
+      if (kotlin) {
+        return `fun ${id(a.name)}(${params.join(', ')}): ${spelling(a.name)}`;
+      }
       return `${cpp ? '' : 'static '}${spelling(a.name)} ${id(a.name)}(${params.join(', ')})`;
     }
     if (key === 'if' || key === 'while') {
@@ -352,10 +407,16 @@ export function typedSource(rows, language) {
       return key;
     }
     if (key === 'for' || key === 'for-stepped') {
+      if (kotlin) {
+        return kotlinRange(a, value);
+      }
       return range(a, value, 'int ');
     }
   }
   function declaration(a) {
+    if (kotlin) {
+      return `${mutable.has(id(a.name)) ? 'var' : 'val'} ${id(a.name)} = ${value(a.value)}`;
+    }
     if (cpp && a.value[0] === 'new-array') {
       const { length, fill } = a.value[1];
       return `${spelling(a.name)} ${id(a.name)}(${value(length)}, ${value(
@@ -363,6 +424,22 @@ export function typedSource(rows, language) {
       )})`;
     }
     return `${!cs && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
+  }
+  function print(expression, newline) {
+    if (kotlin) {
+      return `${newline ? 'println' : 'print'}(${expression})`;
+    }
+    if (cpp) {
+      return `std::cout << ${expression}${newline ? ' << std::endl' : ''}`;
+    }
+    const method = cs
+      ? newline
+        ? 'System.Console.WriteLine'
+        : 'System.Console.Write'
+      : newline
+        ? 'System.out.println'
+        : 'System.out.print';
+    return `${method}(${expression})`;
   }
   function statement(key, a) {
     switch (key) {
@@ -379,20 +456,8 @@ export function typedSource(rows, language) {
       case 'return-value':
         return `return ${value(a.value)}`;
       case 'print-line':
-      case 'print': {
-        const newline = key === 'print-line';
-        if (cpp) {
-          return `std::cout << ${value(a.value)}${newline ? ' << std::endl' : ''}`;
-        }
-        const method = cs
-          ? newline
-            ? 'System.Console.WriteLine'
-            : 'System.Console.Write'
-          : newline
-            ? 'System.out.println'
-            : 'System.out.print';
-        return `${method}(${value(a.value)})`;
-      }
+      case 'print':
+        return print(value(a.value), key === 'print-line');
       default:
         throw new Error(`unsupported statement ${key}`);
     }
@@ -401,9 +466,13 @@ export function typedSource(rows, language) {
   if (main < 0) {
     throw new Error('no main');
   }
-  const render = (part) => braceLines(part, value, heading, statement);
+  const render = (part) =>
+    braceLines(part, value, heading, statement, prologue);
   const methods = render(rows.slice(0, main)),
     body = render(rows.slice(main));
+  if (kotlin) {
+    return kotlinProgram(helpers, methods, body);
+  }
   if (
     !cs &&
     body.some((line) => line.includes('CommonLibrary.processArguments('))
@@ -438,4 +507,80 @@ export function typedSource(rows, language) {
     '}',
     '',
   ].join('\n');
+}
+
+// Python evaluates each range argument once. Retain that behavior for
+// non-literal strides using a loop with private bounds. These typed recipes
+// have no continue statements that could skip the final update.
+function kotlinLoops(rows) {
+  const output = [];
+  const pending = [];
+  const close = (depth) => {
+    while (pending.length && pending.at(-1)[0] > depth) {
+      output.push(pending.pop());
+    }
+  };
+  for (const [depth, key, a] of rows) {
+    close(depth);
+    if (
+      key !== 'for-stepped' ||
+      [a.start, a.end, a.step].every(([k]) => k === 'number')
+    ) {
+      output.push([depth, key, a]);
+      continue;
+    }
+    const position = a.variable;
+    const bound = ['name', `pos${2 * output.length}`];
+    const step = ['name', `pos${2 * output.length + 1}`];
+    const term = (op, left, right) => [op, { left, right }];
+    const positive = term('greater', step, ['number', '0']);
+    const negative = term('less', step, ['number', '0']);
+    const condition = term(
+      'or',
+      term('and', positive, term('less', position, bound)),
+      term('and', negative, term('greater', position, bound))
+    );
+    output.push(
+      [depth, 'declare', { name: position, value: a.start }],
+      [depth, 'declare', { name: bound, value: a.end }],
+      [depth, 'declare', { name: step, value: a.step }],
+      [depth, 'while', { condition }]
+    );
+    pending.push([
+      depth + 1,
+      'assign',
+      { name: position, value: term('add', position, step) },
+    ]);
+  }
+  close(0);
+  return output;
+}
+
+function kotlinRange(a, value) {
+  const step = a.step ? value(a.step) : '1';
+  if (a.last && (a.last[0] !== 'subtract' || value(a.last[1].right) !== '1')) {
+    throw new Error('Unexpected inclusive range');
+  }
+  if (step.startsWith('-')) {
+    return `for (${id(a.variable)} in ${value(a.start)} downTo ${Number(a.end[1]) + 1} step ${step.slice(1)})`;
+  }
+  const stride = step === '1' ? '' : ` step ${step}`;
+  return `for (${id(a.variable)} in ${value(a.start)} until ${value(a.end ?? a.last[1].left)}${stride})`;
+}
+
+function kotlinProgram(helpers, methods, body) {
+  const args = body.some((line) => line.includes('utProcessArguments('));
+  if (args) {
+    body.unshift('utSetProcessArguments(utNativeArgs)');
+  }
+  return [
+    ...helpers.values(),
+    ...methods,
+    args ? 'fun main(utNativeArgs: Array<String>) {' : 'fun main() {',
+    ...body.map((line) => `  ${line}`),
+    '}',
+    '',
+  ]
+    .map((line) => line.replace(/;$/u, ''))
+    .join('\n');
 }

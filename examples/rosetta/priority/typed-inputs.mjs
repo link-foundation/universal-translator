@@ -4,7 +4,13 @@ import { createHash } from 'node:crypto';
 import { typedSource } from './typed-braces.mjs';
 
 export const typedFile = new URL('./typed-inputs.jsonl', import.meta.url);
-export const typedProfiles = ['java', 'java@1.4', 'csharp', 'csharp@5'];
+export const typedProfiles = [
+  'java',
+  'java@1.4',
+  'csharp',
+  'csharp@5',
+  'kotlin',
+];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 
 export function typedInputs(

@@ -19,3 +19,9 @@ node experiments/issue-89/typed-recipes.mjs 11503 10006
 ```
 
 Omit the ID to audit the entire typed manifest. Set UT_RUST to a built Rust translator to select that engine. Add --native to exercise the native runners. Add --classes-only --javac to regenerate and compare the class bytes with the same compiler version. The retained JVM inputs use javac --release 8 -g:none -proc:none. Common bytecode gaps include dynamic array lengths, constant pool interface calls and unsupported control flow. The fixture verifier treats a changed manifest entry or translation failure as an error.
+
+## Kotlin inputs
+
+All 401 reviewed Java and C# pages also supply independent Kotlin programs. This leaves 166 of the 567 priority drafts without a Kotlin fixture. Page 5187 exposed a native compilation error during the audit. Kotlin parameters are read-only, so reassigned arguments now have a local mutable copy. Literal descending progressions use an inclusive endpoint. The fixture generator expands variable steps into loops with saved bounds and a signed stride. Pages 4426 and 13786 exercise these paths.
+
+I checked the meaning and JavaScript output of all 401 Kotlin inputs, then compiled the programs in batches of at most 50 with kotlinc. Each source had a separate package. Each execution had its own JVM and temporary working directory. The native observations matched the pinned contracts, including standard input, command-line and filesystem cases. Recheck the regression subset with `node experiments/issue-89/kotlin-inputs.mjs 5187 4426 13786`. Omit the IDs to run every Kotlin case.
