@@ -351,3 +351,32 @@ The [pinned inventory](https://github.com/link-foundation/universal-translator/a
 - The [version guard](https://github.com/link-foundation/universal-translator/actions/runs/52123126094/job/161172565726) passed with sparse checkout after the previous run exhausted its five minutes during checkout. The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52123126094/job/161173235959) stopped at line 14101 because Clippy rejected constant-size `chunks_exact`. The lifter now reads pairs with `as_chunks`.
 - [Inventory line 425](https://github.com/link-foundation/universal-translator/actions/runs/52123126094/job/161172384163) still reports 1,153 incomplete contracts. Live membership remained unverified at line 473. [Native original comparisons](rosetta-originals.md) now cover 52 distinct tasks beyond the historical baseline. These comparisons measure different criteria from the inventory.
 - Three further published JavaScript inputs exposed unsound integer tests of possibly missing values and local functions declared after use. Run `bun test js/tests/{dynamic-truth,local-function-hoisting}.test.js` to reproduce the fixes. These three do not count towards paired native coverage until the Rust results are available.
+
+## Checks on d94a0b39e and the next regressions
+
+The four [directed operator jobs](https://github.com/link-foundation/universal-translator/actions/runs/52126259721)
+passed 277,305, 277,305, 277,307 and 269,382 round trips respectively. The
+[requirements job](https://github.com/link-foundation/universal-translator/actions/runs/52126259721/job/161182406677)
+still reported nine unfinished parity groups at line 277. The combined log
+at lines 10025–10028 identified two Markdown tables that failed formatting
+before Rust could run. Reformatting the tables cleared the local check.
+
+- [Regions](regions.md) measures argument and diagnostic positions, including
+  adjacent rejected SQL statements. [Query checks](questions.md) cover free
+  names, repeated conditions and reflection. [Array checks](container-mutations.md)
+  compare shared stores and detached bindings. There were 41 successful
+  native comparisons, alongside 64 unsupported translations.
+- [Zero to the zero power](../../../../../../examples/rosetta/README.md#zero-to-the-zero-power)
+  follows [the archived task](https://github.com/acmeism/RosettaCodeData/blob/1d475861d7141ef2fafff293d9339f56e4b0f5db/Task/Zero-to-the-zero-power/00-TASK.txt).
+  With both operands named, eight profiles retained explicit numeric casts,
+  Bash rejected the possible real result and SQLite excluded the empty
+  product. Use `bun test js/tests/rosetta-zero-power.test.js` to reproduce
+  all ten failures on the old translator. The readers now recheck the type
+  before removing casts. Bash checks the known operands and SQLite retains
+  its finite result and exponent bounds.
+- Local verification exercised all 131 textual profiles in both directions
+  through JavaScript. There were 33 passing observations and translation
+  checks using Java, Python, Ruby, JavaScript, Go, WAT, C, SQL, Bash, PHP,
+  Wasm bytes and JVM class bytes. This does not establish full native or
+  Rust parity. The pinned scan counts 641 populated contracts, 585 absent
+  and 567 partial.

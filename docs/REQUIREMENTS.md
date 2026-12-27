@@ -14,7 +14,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.3 Complete semantic line and region mapping
 
-- [ ] Audit alignment through formal, natural and machine expansion, including declaration references, argument order, ambiguity and partial recovery.
+- [ ] Audit alignment through formal, natural and machine expansion, including declaration references, argument order, ambiguity and partial recovery. The [region audit](../dev/log/issues/89/pulls/91/regions.md) distinguishes precise argument positions from statement-level mappings.
 - [x] Reproduce and fix the reported Monaco gutter highlight below the last source line. [WebKit reproduction and pixel regression](case-studies/issue-16/GUTTER-INVESTIGATION.md#page-selection-in-webkit) cover page-wide selection. The original Safari gesture is unknown.
 
 ## UT-16.5 Compose controlled prose and comment agreement
@@ -28,7 +28,7 @@ before it can be checked off. Completed groups are stored in
 - [ ] Inventory operators by source grammar, target grammar, operand type and edition. The [directed matrix](../dev/log/issues/89/pulls/91/operators.md) enumerates typed scalar signatures. Other operator families and native behavior need separate verification.
 - [ ] Preserve integer widths, overflow, zero divisors, signed zero, evaluation order and real arithmetic, with native comparisons at contract boundaries.
 - [ ] Verify every operator and supported lowering with cross-language round trips and observable-effect tests.
-- [ ] Audit mutable container bindings, element mutation and aliases across languages.
+- [ ] Audit mutable container bindings, element mutation and aliases across languages. The [mutation tests](../dev/log/issues/89/pulls/91/container-mutations.md) still find unsupported growth and rebinding.
 
 ## UT-16.8 Complete framework and exception translation
 
@@ -47,7 +47,7 @@ before it can be checked off. Completed groups are stored in
 
 - [ ] Preserve introspection across remaining programming, natural, SQL and LINQ targets.
 - [ ] Implement runtime-equivalent schema and dialect behavior, including nulls, typing, coercion and broader query clauses. The verified nullable subset now includes inclusive and negated range predicates and explicit membership lists. [Query case study](case-studies/issue-16/QUERIES.md)
-- [ ] Verify composition of questions with scoped predicates, multiple clauses and projections.
+- [ ] Verify composition of questions with scoped predicates, multiple clauses and projections. The [query checks](../dev/log/issues/89/pulls/91/questions.md) cover successive filters and document limits on reflection.
 
 ## UT-16.18 Expand inherited program coverage
 
