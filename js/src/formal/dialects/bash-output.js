@@ -2,31 +2,6 @@ import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { node, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 
-// A single expansion such as "$count" reads back as the binding itself.
-// Text arguments need the decimal spelling of an integer binding.
-const textInputs = new Set([
-  'TextCompare',
-  'TextLength',
-  'TextUtf8Length',
-  'TextUtf16Length',
-  'TextItem',
-  'TextSlice',
-  'TextCharacters',
-]);
-
-export function bashTextArguments(current) {
-  if (!textInputs.has(current.kind)) {
-    return current;
-  }
-  const count = current.kind === 'TextCompare' ? 2 : 1;
-  const args = current.arguments.map((part, index) =>
-    index < count && part.type === 'integer'
-      ? node('Interpolation', { parts: [part], type: 'text' })
-      : part
-  );
-  return { ...current, arguments: args };
-}
-
 export function atCommandEnd(parser) {
   return (
     parser.is(';') || ['newline', 'end', 'comment'].includes(parser.peek().type)

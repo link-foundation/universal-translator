@@ -1,5 +1,4 @@
 import { argumentPassing, borrowArguments } from './argument-passing.js';
-import { bashTextArguments } from './dialects/bash-output.js';
 import { readCallbacks } from './callbacks.js';
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
 import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
@@ -982,6 +981,31 @@ export const understandingRules = [
 // ---------------------------------------------------------------------------
 // Meaning layer (after type inference)
 // ---------------------------------------------------------------------------
+
+// A single expansion such as "$count" reads back as the binding itself.
+// Text arguments need the decimal spelling of an integer binding.
+const bashTextInputs = new Set([
+  'TextCompare',
+  'TextLength',
+  'TextUtf8Length',
+  'TextUtf16Length',
+  'TextItem',
+  'TextSlice',
+  'TextCharacters',
+]);
+
+function bashTextArguments(current) {
+  if (!bashTextInputs.has(current.kind)) {
+    return current;
+  }
+  const count = current.kind === 'TextCompare' ? 2 : 1;
+  const args = current.arguments.map((part, index) =>
+    index < count && part.type === 'integer'
+      ? node('Interpolation', { parts: [part], type: 'text' })
+      : part
+  );
+  return { ...current, arguments: args };
+}
 
 // `"Total: " + total` is text concatenation, which the meta language keeps
 // as one interpolation independent of the target's operator.
