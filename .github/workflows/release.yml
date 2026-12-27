@@ -155,6 +155,7 @@ jobs:
             !/docs/case-studies/**/*.gz
             !/dev/log/**/*.gz
             /docs/case-studies/issue-57/data/*/*.jsonl.gz
+            /docs/case-studies/issue-57/data/*/*.wikitext.gz
       - &fresh-merge
         name: Simulate fresh merge with base branch (PR only)
         if: github.event_name == 'pull_request'

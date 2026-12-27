@@ -616,6 +616,7 @@ describe('translation checks', () => {
       '!/docs/case-studies/**/*.gz',
       '!/dev/log/**/*.gz',
       '/docs/case-studies/issue-57/data/*/*.jsonl.gz',
+      '/docs/case-studies/issue-57/data/*/*.wikitext.gz',
       '&fresh-merge',
     ]);
     for (const job of ['test', 'translation']) {
