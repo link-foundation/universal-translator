@@ -1423,12 +1423,14 @@ fn reporting_matches_whole_example_translations() {
         let before = failures.len();
         for to in &targets {
             let pair = format!("{example} ({from} → {to})");
-            let refusals = match translator.unsupported_concepts_of_meta(
-                &meta,
-                to,
-                Some(from),
-                Options::default(),
-            ) {
+            // The Rust module reader can translate records directly to
+            // Python. Only the source API can consult that fallback.
+            let support = if from == "rust" && to == "python" {
+                translator.unsupported_concepts(&source, from, to, Options::default())
+            } else {
+                translator.unsupported_concepts_of_meta(&meta, to, Some(from), Options::default())
+            };
+            let refusals = match support {
                 Ok(value) => value,
                 Err(error) => {
                     failures.push(format!("{pair} support check failed: {error}"));
@@ -1460,7 +1462,7 @@ fn reporting_matches_whole_example_translations() {
                 let message = format!("{to} does not support {concept}: {reason}");
                 if translated.as_ref().err().map(|err| &err.message) != Some(&message) {
                     failures.push(format!(
-                        "{pair} expected translation to refuse with {message}"
+                        "{pair} expected translation to refuse with {message}, got {translated:?}"
                     ));
                 }
                 continue;
