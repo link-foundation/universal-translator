@@ -47,6 +47,28 @@ An empty object means every reference passed in JavaScript. Use the
 separately. A round trip alone can miss a compiler error or a runtime
 difference that both readers interpret the same way.
 
+## Release checks for unfinished work
+
+The independent `language-parity` job checks the same whole programs as the
+ontology diagnostics, including idiomatic sources, collections, C and C++
+library calls and queries. Each registered profile must emit a nonempty
+translation whose parsed meaning matches the source. A correctly reported
+refusal still counts as a failed translation. The job groups failures by
+source program, reason and affected target profiles.
+
+```sh
+node scripts/check-program-parity.mjs
+node scripts/check-active-requirements.mjs --parity
+```
+
+The second check runs even after translation failures. It reports unfinished
+parity groups in [open requirements](REQUIREMENTS.md) and rejects missing
+historical groups. Move a group to the archive only after verifying each
+item. Upstream npm publication (UT-16.18.1) and administrative reporting
+(UT-16.22) remain tracked separately. This check supplements the independent
+[Rosetta inventory and native verification](../examples/rosetta/README.md).
+Both release paths require successful parity and Rosetta checks.
+
 ## Universal Translator's inventory
 
 [parity.lino](../parity.lino) defines the engines, watched trees and checksummed

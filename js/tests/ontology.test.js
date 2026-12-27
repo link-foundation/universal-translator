@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import {
   checkEquivalence,
@@ -10,6 +10,7 @@ import {
   naturalLanguageIds,
   queryLanguageIds,
 } from '../src/index.js';
+import { wholePrograms } from '../../scripts/parity/programs.mjs';
 import contract from '../../data/conformance/reference.json' with { type: 'json' };
 import {
   fieldSort,
@@ -1190,39 +1191,7 @@ describe('translation by declared target support', () => {
 });
 
 describe('capability reporting and translation of whole examples', () => {
-  const collections = readdirSync('examples/programs/collections')
-    .filter((file) => file.endsWith('.js') || file.endsWith('.rs'))
-    .map((file) => ({
-      file: `collections/${file}`,
-      path: `examples/programs/collections/${file}`,
-      language: file.endsWith('.js') ? 'javascript' : 'rust',
-    }));
-  const library = readdirSync('examples/programs/library')
-    .filter((file) => file.endsWith('.c') || file.endsWith('.cpp'))
-    .map((file) => ({
-      file: `library/${file}`,
-      path: `examples/programs/library/${file}`,
-      language: file.endsWith('.c') ? 'c' : 'cpp',
-    }));
-  const programs = [...programFiles(), ...collections, ...library].map(
-    ({ file, path, language }) => ({
-      file,
-      source: readFileSync(path, 'utf8'),
-      language,
-    })
-  );
-  programs.push(
-    {
-      file: 'SQL selection',
-      source: '-- Selection\nSELECT age FROM people;',
-      language: 'sql',
-    },
-    {
-      file: 'LINQ selection',
-      source: 'from person in people select person.Name;',
-      language: 'csharp',
-    }
-  );
+  const programs = wholePrograms();
   const allTargets = contract.profiles;
   for (const { file, source, language } of programs) {
     it(`reports exactly when translation refuses ${file}`, () => {

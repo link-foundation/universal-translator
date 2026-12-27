@@ -242,7 +242,12 @@ describe('workflow reliability policy', () => {
       'with: *grammar-cache',
       'npm ci --no-audit --no-fund',
     ]);
-    for (const job of ['test', 'rosetta-inventory', 'translation']) {
+    for (const job of [
+      'test',
+      'language-parity',
+      'rosetta-inventory',
+      'translation',
+    ]) {
       expectOrdered(getJobBlock(release, job), [
         '*restore-grammar',
         'npm ci --no-audit --no-fund',
@@ -762,6 +767,21 @@ describe('translation suites', () => {
   });
 });
 
+it('checks whole programs and open parity groups independently of Rosetta', () => {
+  const workflow = readWorkflow('.github/workflows/release.yml');
+  const parity = getJobBlock(workflow, 'language-parity');
+  expect(parity).not.toContain('needs:');
+  expect(parity).not.toContain('continue-on-error');
+  expectOrdered(parity, [
+    'node scripts/check-program-parity.mjs',
+    'if: ${{ !cancelled() }}',
+    'node scripts/check-active-requirements.mjs --parity',
+  ]);
+  expect(getJobBlock(workflow, 'pipeline-status')).toContain(
+    "needs.language-parity.result != 'success'"
+  );
+});
+
 describe('Rosetta Code workflow checks', () => {
   it('reports the checked-in contracts and contacts the wiki even when contracts are incomplete', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
@@ -899,6 +919,7 @@ function getManualReleaseContext({
   context.needs['detect-changes'].result = 'skipped';
   context.needs.lint.result = lintResult;
   context.needs.test = { result: testResult };
+  context.needs['language-parity'] = { result: 'success' };
   context.needs.translation = { result: translationResult };
   context.needs['cross-language'] = { result: crossLanguageResult };
   context.needs['native-translation'] = { result: nativeTranslationResult };
@@ -927,6 +948,7 @@ it('requires positive conformance evidence in both release paths', () => {
     context.needs['rosetta-conformance'].result = 'success';
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
     for (const gate of [
+      'language-parity',
       'rosetta-inventory',
       'rosetta-conformance',
       'native-translation',
