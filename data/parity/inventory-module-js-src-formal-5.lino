@@ -157,10 +157,10 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 e16d153073fc384adc636471cdb5be02813351a12330cc89893f15a675e08ff3
+          sha256 c5af1c0d6f2312b44b1dc70c12c2c849b898b8d0cafb6c3123e468e53d207711
           reexports
         js/src/formal/machine-reader-wasm-imports.js
-          sha256 5883f417ee1c96353da40bf8177ebfa99433dab265b486fa5bbaf0494160acd6
+          sha256 80853e83fc7d6ae904d2b5a18d06603a7b03e4c82fffea647d8ee641455f225f
           reexports
             integerValue
             i32Value
@@ -178,13 +178,13 @@ modules:
             readVector
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 505edf115b6f44e787aa7a7792a12144eb2aa805fbbaa06b18199c2d40654148
+          sha256 266a09a49d5b4227fbfdd4599fd38a9aba1882fac2544725675257457aa84757
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
           reexports
         rust/src/formal/machine_reader_wasm_signature.rs
-          sha256 e30977b7adeb2d5ee285c164cb23b425c559fc71fb1b4cfe8d9d2c1c2693d643
+          sha256 6c92f4b34fb89605b0f65971cf374fefaee2835c1c35ab8f649a24a3b937d01c
           reexports
     api
       address
@@ -194,7 +194,7 @@ modules:
       applyannotation
         implementations
           rust
-            rust/src/formal/machine_reader_wasm_signature.rs function apply_annotation 74
+            rust/src/formal/machine_reader_wasm_signature.rs function apply_annotation 133
       binaryreader
         implementations
           javascript
@@ -226,7 +226,7 @@ modules:
       hostimports
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator hostImports 13
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator hostImports 21
       i32value
         implementations
           javascript
@@ -239,6 +239,8 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reader-wasm-imports.js function isHandle 11
+          rust
+            rust/src/formal/machine_reader_wasm_signature.rs function is_handle 38
       leb
         implementations
           javascript
@@ -246,7 +248,7 @@ modules:
       localslots
         implementations
           rust
-            rust/src/formal/machine_reader_wasm_signature.rs function local_slots 6
+            rust/src/formal/machine_reader_wasm_signature.rs function local_slots 65
       maxitems
         implementations
           javascript
@@ -255,18 +257,24 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.name 111
+          rust
+            rust/src/formal/machine_reader_wasm_signature.rs function name 23
       narrowprint
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator narrowPrint 143
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator narrowPrint 154
       operation
         implementations
           rust
             rust/src/formal/machine_reader_wasm_numeric.rs function operation 52
+      readnumerictype
+        implementations
+          rust
+            rust/src/formal/machine_reader_wasm_signature.rs function read_numeric_type 52
       readtype
         implementations
           rust
-            rust/src/formal/machine_reader_wasm_signature.rs function read_type 40
+            rust/src/formal/machine_reader_wasm_signature.rs function read_type 99
       readvector
         implementations
           javascript
@@ -274,9 +282,9 @@ modules:
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1215
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1268
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1237
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1240
       real
         implementations
           javascript
@@ -292,7 +300,7 @@ modules:
       signature
         implementations
           rust
-            rust/src/formal/machine_reader_wasm_signature.rs function signature 57
+            rust/src/formal/machine_reader_wasm_signature.rs function signature 116
       slice
         implementations
           javascript
@@ -362,105 +370,125 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-dispatch.js
-          sha256 13d1c5440a75e320b2f20036f4e72aef9c07cb3805c05f4f024a21d90c473e72
+          sha256 b346cf1aca10c32a868627eac2b49541089e176b276aa866a95188480baa4888
           reexports
       rust
         rust/src/formal/machine_reader_wasm_dispatch.rs
-          sha256 01287fe794ed1b50ea72b9efc8136f359a1311b3b09e144eca844f8b596cb66e
+          sha256 ef943cacb6aaf068d50af9245d4776d8be150e7d92aec66f5e9a5882b4ee101c
           reexports
     api
       backward
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.backward 126
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.backward 167
       checkoperation
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.checkOperation 203
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.checkOperation 244
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function check_operation 279
+            rust/src/formal/machine_reader_wasm_dispatch.rs function check_operation 315
       close
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.close 232
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.close 273
       compare
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.compare 159
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.compare 200
       conditional
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.conditional 142
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.conditional 183
       constructor
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.constructor 59
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.constructor 96
       endreturn
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.endReturn 245
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.endReturn 287
       finishresult
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.finishResult 270
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.finishResult 312
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function finish_result 199
+            rust/src/formal/machine_reader_wasm_dispatch.rs function finish_result 234
       isdeferred
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.isDeferred 189
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.isDeferred 230
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function is_deferred 265
+            rust/src/formal/machine_reader_wasm_dispatch.rs function is_deferred 301
+      isloop
+        implementations
+          rust
+            rust/src/formal/machine_reader_wasm_dispatch.rs function is_loop 53
       jump
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.jump 220
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.jump 261
+      loop
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.loop 107
       open
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.open 17
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.open 42
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function open 32
+            rust/src/formal/machine_reader_wasm_dispatch.rs function open 57
       read
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.read 278
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.read 320
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function read 212
+            rust/src/formal/machine_reader_wasm_dispatch.rs function read 247
       remaining
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.remaining 70
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.remaining 111
       requireempty
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requireEmpty 118
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requireEmpty 159
       requireszero
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requiresZero 74
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requiresZero 115
           rust
-            rust/src/formal/machine_reader_wasm_dispatch.rs function requires_zero 306
+            rust/src/formal/machine_reader_wasm_dispatch.rs function requires_zero 342
       requiretable
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requireTable 45
+            js/src/formal/machine-reader-wasm-dispatch.js ClassMethod WasmDispatch.requireTable 82
       wasmdispatch
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-dispatch.js ClassDeclaration WasmDispatch 16
+            js/src/formal/machine-reader-wasm-dispatch.js ClassDeclaration WasmDispatch 41
   'module:js/src/formal/machine-reader-wasm-memory.js'
     kind module
     files
       javascript
         js/src/formal/machine-reader-wasm-memory.js
-          sha256 dd0329ed9ae1f39621431b518f1859c443524a959eb4c33f67489f7bfed375d6
+          sha256 b3c330ddbc3fcfa017bbb82057ca7ea5e4c0e396c16576059ebc5dbffc62d1d2
           reexports
       rust
         rust/src/formal/machine_reader_wasm_memory.rs
-          sha256 1a2668cebf1a901266e16ac65e9b11db8ee090544a72388221e3a0f40e6fb47b
+          sha256 3d7aae712330710d60229cd7cd1f4c9ff0a7aba07f64307b75ff02b80a868329
           reexports
     api
+      arrayallocator
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-memory.js function arrayAllocator 539
+          rust
+            rust/src/formal/machine_reader_wasm_memory.rs function array_allocator 599
+      arrayinstruction
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-memory.js function arrayInstruction 612
+          rust
+            rust/src/formal/machine_reader_wasm_memory.rs function array_instruction 710
       byteload
         implementations
           javascript
@@ -1442,33 +1470,3 @@ modules:
         implementations
           javascript
             js/src/formal/objpak-writer.js function withObjpakWriter 110
-  'module:js/src/formal/objpak.js'
-    kind module
-    files
-      javascript
-        js/src/formal/objpak.js
-          sha256 cae4601e68c29ed849be64c078aeede0cf48c68418a6cb1b60e8a35daa0838c3
-          reexports
-      rust
-        rust/src/formal/objpak.rs
-          sha256 d822a639b4ea00e9465bd2cdeccf99c14173df2b9bca0b6e38d203fe2ac2c770
-          reexports
-    api
-      normalizeobjcconditions
-        implementations
-          rust
-            rust/src/formal/objpak.rs function normalize_objc_conditions 499
-      normalizeobjectivecconditions
-        implementations
-          javascript
-            js/src/formal/objpak.js function normalizeObjectiveCConditions 362
-      recognizeobjpak
-        implementations
-          javascript
-            js/src/formal/objpak.js function recognizeObjpak 341
-          rust
-            rust/src/formal/objpak.rs function recognize_objpak 473
-      validateentries
-        implementations
-          rust
-            rust/src/formal/objpak.rs function validate_entries 381
