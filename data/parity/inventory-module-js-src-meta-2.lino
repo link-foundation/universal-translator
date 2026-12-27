@@ -1,4 +1,228 @@
 modules:
+  'module:js/src/meta/sql-integers.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sql-integers.js
+          sha256 77001ca570a6590cbdfa11e18e545db6e47c6a7c7a839990718f5d2272eeaa5c
+          reexports
+            transitionLimit
+            instructionLimit
+            recursiveCallLimit
+            binary
+            temporary
+            recurrenceName
+            portableInteger
+        js/src/meta/sql-recurrence.js
+          sha256 6b4346a260cfd19aa00a8540c518f79ba25d6ef33f40d8430db82f5384f7e23d
+          reexports
+            branchLimit
+            stateBinding
+            operatorComplement
+            integerExpression
+            condition
+            evaluateInteger
+            evaluateCondition
+            validateTransitions
+            choice
+      rust
+        rust/src/meta/sqlite_recurrence.rs
+          sha256 c63037bbc48815ecfe0e37f223fab2b6fb38bbe215838d05be91f040ffa9640b
+          reexports
+    api
+      binary
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function binary 25
+      boundedcountedoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function boundedCountedOutput 856
+      boundedperiodicoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function boundedPeriodicOutput 1093
+      branchlimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator branchLimit 23
+      choice
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function choice 215
+          rust
+            rust/src/meta/sqlite_recurrence.rs function choice 80
+      closedmain
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function closedMain 256
+          rust
+            rust/src/meta/sqlite_recurrence.rs function closed_main 1049
+      condition
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function condition 126
+          rust
+            rust/src/meta/sqlite_recurrence.rs function condition 196
+      evaluatecondition
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function evaluateCondition 174
+          rust
+            rust/src/meta/sqlite_recurrence.rs function evaluate_condition 259
+      evaluateinteger
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function evaluateInteger 140
+          rust
+            rust/src/meta/sqlite_recurrence.rs function evaluate_integer 226
+      executable
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function executable 716
+      executablestatements
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function executable_statements 1410
+      instructionlimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator instructionLimit 20
+      integercallinputs
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function integerCallInputs 269
+          rust
+            rust/src/meta/sqlite_recurrence.rs function integer_call_inputs 574
+      integerexpression
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function integerExpression 80
+          rust
+            rust/src/meta/sqlite_recurrence.rs function integer_expression 111
+      integerliteral
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function integer_literal 91
+      isbounded
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function is_bounded 48
+            rust/src/meta/sqlite_recurrence.rs function is_bounded 62
+      liftperiodicoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function liftPeriodicOutput 1118
+          rust
+            rust/src/meta/sqlite_recurrence.rs function lift_periodic_output 1375
+      liftprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function liftProjection 1016
+          rust
+            rust/src/meta/sqlite_recurrence.rs function lift_projection 1280
+      liftrecursion
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function liftRecursion 53
+          rust
+            rust/src/meta/sqlite_recurrence.rs function lift_recursion 339
+      normalize
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function normalize 1455
+      normalizesqliterecurrence
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function normalizeSqliteRecurrence 1146
+      operatorcomplement
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function operatorComplement 31
+          rust
+            rust/src/meta/sqlite_recurrence.rs function operator_complement 99
+      plancountedoutput
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plan_counted_output 1319
+      planperiodicoutput
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plan_periodic_output 1363
+      planprojection
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plan_projection 1300
+      plans
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plans 1417
+      plansqlitecountedoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqliteCountedOutput 1054
+      plansqliteperiodicoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqlitePeriodicOutput 1104
+      plansqliteprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqliteProjection 1025
+      plansqliterecurrences
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqliteRecurrences 824
+      portableinteger
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function portableInteger 33
+      readprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function readProjection 938
+          rust
+            rust/src/meta/sqlite_recurrence.rs function read_projection 1192
+      recurrencename
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator recurrenceName 29
+      recursivecalllimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator recursiveCallLimit 22
+      sqlbinding
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function sqlBinding 853
+          rust
+            rust/src/meta/sqlite_recurrence.rs function sql_binding 1451
+      statebinding
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function stateBinding 27
+          rust
+            rust/src/meta/sqlite_recurrence.rs function state_binding 74
+      temporary
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function temporary 28
+      transitionlimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator transitionLimit 19
+      validateprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function validateProjection 958
+          rust
+            rust/src/meta/sqlite_recurrence.rs function validate_projection 1253
+      validatetransitions
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function validateTransitions 179
+          rust
+            rust/src/meta/sqlite_recurrence.rs function validate_transitions 273
   'module:js/src/meta/sql-values.js'
     kind module
     files
@@ -631,24 +855,6 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_vector.rs function write 286
-  'module:js/src/meta/stream-operations.js'
-    kind module
-    files
-      javascript
-        js/src/meta/stream-operations.js
-          sha256 7be15c5f0dea462822f96414fab52c99e132365dd926422e032752d0855c25c2
-          reexports
-      rust
-        rust/src/meta/stream_operations.rs
-          sha256 d803e171f92a3acc370932252ec509571b3018008f53c4004e8cdeee69ccd796
-          reexports
-    api
-      streamoperation
-        implementations
-          javascript
-            js/src/meta/stream-operations.js function streamOperation 49
-          rust
-            rust/src/meta/stream_operations.rs function stream_operation 73
   'module:js/src/meta/text-repetition.js'
     kind module
     files

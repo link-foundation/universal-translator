@@ -1,4 +1,10 @@
 modules:
+  'rule-set:data/runtime/c-array-grow.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array-grow.json
+          sha256 097c26d241b0df2a0a692dbe6dcafe8cace6d5c5ebfe6c1e52025c492f15a70c
   'rule-set:data/runtime/c-array-replace.json'
     kind rule-set
     files

@@ -4,10 +4,10 @@ modules:
     files
       javascript
         js/src/formal/dialects/bash-output.js
-          sha256 501e34eb6fba163f9ffbd78e98912396bb30d19ce4cde1dce7fb011ba0f2ad2d
+          sha256 094562f32d83dd7744c523aab1aed3d4b5f52a73b8f8cc3866aaa6355609c31b
           reexports
         js/src/formal/dialects/bash.js
-          sha256 05f5214d7a773b02065fe03101d8bc22b1376a37efbaa98971205b4160edb4ab
+          sha256 72ff4fc6b53f907547342b1496ec273c503db552d973fd11447a20af782caf16
           reexports
       rust
         rust/src/formal/dialects/bash.rs
@@ -38,7 +38,15 @@ modules:
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1361
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1339
+      bashnumber
+        implementations
+          javascript
+            js/src/formal/dialects/bash-output.js function bashNumber 133
+      commandword
+        implementations
+          javascript
+            js/src/formal/dialects/bash-output.js function commandWord 109
       countingloop
         implementations
           rust
@@ -71,7 +79,7 @@ modules:
       joinreplies
         implementations
           javascript
-            js/src/formal/dialects/bash.js function joinReplies 240
+            js/src/formal/dialects/bash.js function joinReplies 247
       primary
         implementations
           rust
@@ -126,6 +134,10 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/bash.rs trait-method variable 1170
+      variableword
+        implementations
+          javascript
+            js/src/formal/dialects/bash-output.js function variableWord 124
       whilestatement
         implementations
           rust

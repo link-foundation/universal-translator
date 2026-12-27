@@ -433,7 +433,7 @@ modules:
           reexports
       rust
         rust/src/formal/parser/queries.rs
-          sha256 c6dd9da52210d240132a2c1d9fcefea1dc0ad58286e07674c0ace382caabf893
+          sha256 ca3f463deb36e77cccfb943e9ce8bb5a59e3eb517e6d36d4dc054b6e3cf11696
           reexports
     api
       mergepurequeries
@@ -447,11 +447,11 @@ modules:
       querycall
         implementations
           rust
-            rust/src/formal/parser/queries.rs function query_call 28
+            rust/src/formal/parser/queries.rs function query_call 29
       queryprimary
         implementations
           rust
-            rust/src/formal/parser/queries.rs function query_primary 464
+            rust/src/formal/parser/queries.rs function query_primary 465
       withqueryparser
         implementations
           javascript
@@ -465,21 +465,21 @@ modules:
           reexports
       rust
         rust/src/formal/query_writer.rs
-          sha256 c3fde12df9c9f702fff004e78dd4bc2edf89141e62e03f32f459a4717f7f2dae
+          sha256 e427b796147d5108a180cf6ffa1a8a145dd6e54e0658236c4f35b4e5dc4ce6a9
           reexports
     api
       csharpquerynames
         implementations
           rust
-            rust/src/formal/query_writer.rs function csharp_query_names 80
+            rust/src/formal/query_writer.rs function csharp_query_names 81
       mergepurequeries
         implementations
           rust
-            rust/src/formal/query_writer.rs function merge_pure_queries 34
+            rust/src/formal/query_writer.rs function merge_pure_queries 35
       typename
         implementations
           rust
-            rust/src/formal/query_writer.rs function type_name 172
+            rust/src/formal/query_writer.rs function type_name 173
       withquerywriter
         implementations
           javascript
@@ -487,13 +487,13 @@ modules:
       writelambda
         implementations
           rust
-            rust/src/formal/query_writer.rs function write_lambda 422
+            rust/src/formal/query_writer.rs function write_lambda 423
       writequery
         implementations
           javascript
             js/src/formal/query-writer.js function writeQuery 216
           rust
-            rust/src/formal/query_writer.rs function write_query 286
+            rust/src/formal/query_writer.rs function write_query 287
   'module:js/src/formal/question-parser.js'
     kind module
     files

@@ -706,17 +706,17 @@ modules:
           sha256 932ce98dd7c54b64db3c68600e304f4edf5524eca2d445c9d432c13bfddbf6db
           reexports
         js/src/translator.js
-          sha256 c32b44d44b5c9da42ead34cefecfca8bf4b33a8e1a36d3c5edb1d650c1c950d5
+          sha256 f00fba003d7e292cd7b040aca24bc9d41ed85abfb47e8eb946ebbbc6d39ff893
           reexports
       rust
         rust/src/formal/mod.rs
-          sha256 a295491d43ef810ccbda0c19094e88521204aa1701d451a9b3a291b0916fa211
+          sha256 d17eb2ffc23771f10ffb0c6e885ea8e454d13794749deeccf9bc045771070be1
           reexports
         rust/src/meta/mod.rs
-          sha256 0361b2364e7859366f6b9a318c734e81b324d3783240ae789977d38846e236ad
+          sha256 f66046ea5268e5f6808d468ee95e2ba1418a58733f29fccca5a36487bdfabf0e
           reexports
         rust/src/translator.rs
-          sha256 bd556c2a69f7cdaf5b8143c4c795939b96ed19af403c5876ffc3f430dc6f7421
+          sha256 6dba093167205579c54591818a2936d619f38270fddccb56babe93e92ae16435
           reexports
     api
       adapt
@@ -730,7 +730,7 @@ modules:
       applyrules
         implementations
           rust
-            rust/src/meta/mod.rs function apply_rules 132
+            rust/src/meta/mod.rs function apply_rules 133
       braces
         implementations
           javascript
@@ -779,12 +779,12 @@ modules:
       createdirectiontranslator
         implementations
           javascript
-            js/src/translator.js function createDirectionTranslator 865
+            js/src/translator.js function createDirectionTranslator 871
       creategrammartranslator
         implementations
           javascript
             js/src/translator.d.ts function createGrammarTranslator 329
-            js/src/translator.js function createGrammarTranslator 858
+            js/src/translator.js function createGrammarTranslator 864
       decorate
         implementations
           javascript
@@ -838,9 +838,9 @@ modules:
       detectlanguage
         implementations
           javascript
-            js/src/translator.js function detectLanguage 1238
+            js/src/translator.js function detectLanguage 1244
           rust
-            rust/src/translator.rs function detect_language 960
+            rust/src/translator.rs function detect_language 962
       emit
         implementations
           javascript
@@ -856,7 +856,7 @@ modules:
       emittext
         implementations
           rust
-            rust/src/translator.rs function emit_text 879
+            rust/src/translator.rs function emit_text 881
       end
         implementations
           javascript
@@ -882,8 +882,8 @@ modules:
       fmt
         implementations
           rust
-            rust/src/meta/mod.rs trait-method fmt 87
-            rust/src/meta/mod.rs trait-method fmt 119
+            rust/src/meta/mod.rs trait-method fmt 88
+            rust/src/meta/mod.rs trait-method fmt 120
       fragment
         implementations
           javascript
@@ -950,13 +950,13 @@ modules:
       languageids
         implementations
           rust
-            rust/src/translator.rs function language_ids 1385
+            rust/src/translator.rs function language_ids 1387
       languages
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 191
           rust
-            rust/src/translator.rs function languages 1408
+            rust/src/translator.rs function languages 1410
       layers
         implementations
           javascript
@@ -985,7 +985,7 @@ modules:
       machinetargetids
         implementations
           rust
-            rust/src/translator.rs function machine_target_ids 1449
+            rust/src/translator.rs function machine_target_ids 1451
       meaning
         implementations
           javascript
@@ -993,7 +993,7 @@ modules:
       meaningdifference
         implementations
           rust
-            rust/src/translator.rs function meaning_difference 1455
+            rust/src/translator.rs function meaning_difference 1457
       message
         implementations
           javascript
@@ -1009,7 +1009,7 @@ modules:
       modulefallback
         implementations
           rust
-            rust/src/translator.rs function module_fallback 1119
+            rust/src/translator.rs function module_fallback 1121
       names
         implementations
           javascript
@@ -1019,11 +1019,11 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 202
           rust
-            rust/src/translator.rs function natural_languages 1436
+            rust/src/translator.rs function natural_languages 1438
       new
         implementations
           rust
-            rust/src/meta/mod.rs function new 70
+            rust/src/meta/mod.rs function new 71
             rust/src/translator.rs function new 265
       output
         implementations
@@ -1042,17 +1042,17 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parseFragment 286
             js/src/translator.d.ts function parseFragment 340
-            js/src/translator.js function parseFragment 1212
+            js/src/translator.js function parseFragment 1218
           rust
-            rust/src/translator.rs function parse_fragment 966
+            rust/src/translator.rs function parse_fragment 968
       parsepartial
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parsePartial 288
             js/src/translator.d.ts function parsePartial 342
-            js/src/translator.js function parsePartial 1232
+            js/src/translator.js function parsePartial 1238
           rust
-            rust/src/translator.rs function parse_partial 889
+            rust/src/translator.rs function parse_partial 891
       partialerror
         implementations
           javascript
@@ -1122,7 +1122,7 @@ modules:
       requiresupport
         implementations
           rust
-            rust/src/translator.rs function require_support 829
+            rust/src/translator.rs function require_support 831
       roundtrip
         implementations
           javascript
@@ -1160,13 +1160,13 @@ modules:
       supportgroups
         implementations
           rust
-            rust/src/translator.rs function support_groups 1142
+            rust/src/translator.rs function support_groups 1144
       syntax
         implementations
           javascript
             js/src/translator.d.ts TSPropertySignature PartialReading.syntax 140
           rust
-            rust/src/meta/mod.rs function syntax 78
+            rust/src/meta/mod.rs function syntax 79
       target
         implementations
           javascript
@@ -1211,15 +1211,15 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translate 251
             js/src/translator.d.ts function translate 333
-            js/src/translator.js function translate 1205
+            js/src/translator.js function translate 1211
           rust
-            rust/src/translator.rs function translate 983
+            rust/src/translator.rs function translate 985
       translatecandidates
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateCandidates 308
             js/src/translator.d.ts function translateCandidates 361
-            js/src/translator.js function translateCandidates 1226
+            js/src/translator.js function translateCandidates 1232
       translatecomment
         implementations
           javascript
@@ -1233,33 +1233,33 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateFragment 300
             js/src/translator.d.ts function translateFragment 354
-            js/src/translator.js function translateFragment 1244
+            js/src/translator.js function translateFragment 1250
           rust
-            rust/src/translator.rs function translate_fragment 971
+            rust/src/translator.rs function translate_fragment 973
       translatejvmclass
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateJvmClass 279
           rust
-            rust/src/translator.rs function translate_jvm_class 1020
+            rust/src/translator.rs function translate_jvm_class 1022
       translatepartial
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translatePartial 290
             js/src/translator.d.ts function translatePartial 347
-            js/src/translator.js function translatePartial 1219
+            js/src/translator.js function translatePartial 1225
           rust
-            rust/src/translator.rs function translate_partial 897
+            rust/src/translator.rs function translate_partial 899
       translatewasm
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateWasm 274
           rust
-            rust/src/translator.rs function translate_wasm 1010
+            rust/src/translator.rs function translate_wasm 1012
       translatewith
         implementations
           rust
-            rust/src/translator.rs function translate_with 998
+            rust/src/translator.rs function translate_with 1000
       translationcandidate
         implementations
           javascript
@@ -1289,13 +1289,13 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConcepts 260
           rust
-            rust/src/translator.rs function unsupported_concepts 758
+            rust/src/translator.rs function unsupported_concepts 760
       unsupportedconceptsofmeta
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConceptsOfMeta 269
           rust
-            rust/src/translator.rs function unsupported_concepts_of_meta 776
+            rust/src/translator.rs function unsupported_concepts_of_meta 778
       withcommentlanguage
         implementations
           rust
@@ -1325,11 +1325,11 @@ modules:
       write
         implementations
           rust
-            rust/src/translator.rs function write 749
+            rust/src/translator.rs function write 751
       writefrom
         implementations
           rust
-            rust/src/translator.rs function write_from 846
+            rust/src/translator.rs function write_from 848
       writenatural
         implementations
           javascript
@@ -1337,8 +1337,8 @@ modules:
       writenotes
         implementations
           rust
-            rust/src/translator.rs function write_notes 884
+            rust/src/translator.rs function write_notes 886
       writewith
         implementations
           rust
-            rust/src/translator.rs function write_with 855
+            rust/src/translator.rs function write_with 857

@@ -4,36 +4,48 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 607494117cd91816bc3efbb3b5e0bb8ce5b5802ceb6a045ef838221a6db0ff79
+          sha256 d554b28a3e0554d11fa8d473cf965abc89a8075a8c3bbfdb115931cef50ded52
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 ea9e3e1048f32e85a5237882f85bad444729c8a4edb57b4957502d21542b3e62
+          sha256 a592fd02a340ecbebdb5db7e9f271ebe93fd51494d3cc7eff76cbb176134427d
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 370
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 412
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 326
+            js/src/meta/agda-equations.js function agdaPlan 367
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 300
+            js/src/meta/agda-equations.js function application 335
+      commandline
+        implementations
+          javascript
+            js/src/meta/agda-equations.js VariableDeclarator commandLine 10
+      growth
+        implementations
+          javascript
+            js/src/meta/agda-equations.js VariableDeclarator growth 9
       network
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator network 8
+            js/src/meta/agda-equations.js VariableDeclarator network 11
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 343
+            rust/src/meta/agda_equations.rs function plan 380
+      predicates
+        implementations
+          javascript
+            js/src/meta/agda-equations.js VariableDeclarator predicates 8
       prefix
         implementations
           javascript
@@ -42,40 +54,64 @@ modules:
         implementations
           javascript
             js/src/meta/agda-equations.js VariableDeclarator random 7
+      runtimefeatures
+        implementations
+          javascript
+            js/src/meta/agda-equations.js function runtimeFeatures 251
+          rust
+            rust/src/meta/agda_equations.rs function runtime_features 342
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 382
-      usesrandom
-        implementations
-          javascript
-            js/src/meta/agda-equations.js function usesRandom 229
-          rust
-            rust/src/meta/agda_equations.rs function uses_random 311
+            rust/src/meta/agda_equations.rs function supports 434
   'module:js/src/meta/agda-reader.js'
     kind module
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 edc03989f00b636c113a55a656dd14b22036f903dca828e91096546910752cd1
+          sha256 b3dacc1175b42249274709e592bd54c0467ae93bed0606c849dc6d5661caf7df
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 d53bbc8a2313d263795015152bed784c4915726e8b3c602a8c7032d94dfbc21a
+          sha256 d86874d446f87826b06f1e43c764d70e952b3acca23845db6d6b19e984ecbde3
           reexports
     api
       read
         implementations
           rust
-            rust/src/meta/agda_reader.rs function read 359
+            rust/src/meta/agda_reader.rs function read 371
       readagda
         implementations
           javascript
-            js/src/meta/agda-reader.js function readAgda 344
+            js/src/meta/agda-reader.js function readAgda 391
       withinlimits
         implementations
           rust
-            rust/src/meta/agda_reader.rs function within_limits 301
+            rust/src/meta/agda_reader.rs function within_limits 313
+  'module:js/src/meta/bound-operations.js'
+    kind module
+    files
+      javascript
+        js/src/meta/bound-operations.js
+          sha256 96689ff9de4e17fa9e4a2ddc54e2244a752d1f2b0d1c7aa8620edd44d54eda68
+          reexports
+      rust
+        rust/src/meta/bound_operations.rs
+          sha256 cab440edab7b3b9fa48dfa4ba0d4588f7f1188a2087414b1f2b629e788227ed1
+          reexports
+    api
+      arrayoperation
+        implementations
+          javascript
+            js/src/meta/bound-operations.js function arrayOperation 51
+          rust
+            rust/src/meta/bound_operations.rs function array_operation 79
+      streamoperation
+        implementations
+          javascript
+            js/src/meta/bound-operations.js function streamOperation 49
+          rust
+            rust/src/meta/bound_operations.rs function stream_operation 70
   'module:js/src/meta/callables.js'
     kind module
     files
@@ -339,17 +375,17 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 e101627981e00df08598b7c8784788ead1cb688c9ec0d4970bfe41911b02c07f
+          sha256 c03c040cd76b4c56bc10556695b5ea3e196230ab68f87e471e5355bf87ebf5b6
           reexports
         js/src/meta/ontology.js
-          sha256 c8a6841f8f2ff84e000ff059da6f7704e989a35610ac208cbfc4ba2bb8297ad9
+          sha256 038000d0001fdca1980eb9a645fdb4c826e45f84e41251d675ae375ef40542b9
           reexports
       rust
         rust/src/meta/definitions.rs
-          sha256 52b9e76c9999997e25ba44361c803c941f5974d8a14f5dd0fc088c8d055aa289
+          sha256 5eb83da6f617fcadd64c22c4a6bb0f2feafb2f12a24542647d39fa17fecf16fd
           reexports
         rust/src/meta/ontology.rs
-          sha256 164aa7b57696dafe40adf0a846dd81fb3c46322e473b3c3f9f6a4d96d9af0d8e
+          sha256 43e10c396d22f65084f3488b2a9a461fb087f65934cae8d5b88ac8b290713186
           reexports
         rust/src/natural/schema.rs
           sha256 c9144ce05893f9261c889ce9fd69c03baf65db20cf4592c35a1544e06baf2b95
@@ -360,7 +396,7 @@ modules:
           javascript
             js/src/meta/definitions.js function bindingValues 11
           rust
-            rust/src/meta/definitions.rs function binding_values 23
+            rust/src/meta/definitions.rs function binding_values 28
       capturesort
         implementations
           javascript
@@ -376,7 +412,7 @@ modules:
       definesupportgroup
         implementations
           javascript
-            js/src/meta/ontology.js function defineSupportGroup 924
+            js/src/meta/ontology.js function defineSupportGroup 933
       definitionalgebra
         implementations
           javascript
@@ -392,7 +428,7 @@ modules:
       document
         implementations
           rust
-            rust/src/meta/definitions.rs function document 9
+            rust/src/meta/definitions.rs function document 14
       evaluations
         implementations
           rust
@@ -428,11 +464,11 @@ modules:
       isnaturaltarget
         implementations
           javascript
-            js/src/meta/ontology.js function isNaturalTarget 921
+            js/src/meta/ontology.js function isNaturalTarget 930
       issupportgroup
         implementations
           rust
-            rust/src/meta/ontology.rs function is_support_group 1070
+            rust/src/meta/ontology.rs function is_support_group 1077
       libraryspellings
         implementations
           javascript
@@ -472,13 +508,13 @@ modules:
       requireconceptsupport
         implementations
           javascript
-            js/src/meta/ontology.js function requireConceptSupport 1112
+            js/src/meta/ontology.js function requireConceptSupport 1121
           rust
-            rust/src/meta/ontology.rs function require_concept_support 1265
+            rust/src/meta/ontology.rs function require_concept_support 1272
       resolve
         implementations
           rust
-            rust/src/meta/definitions.rs function resolve 123
+            rust/src/meta/definitions.rs function resolve 128
       resolvedefinitions
         implementations
           javascript
@@ -486,13 +522,13 @@ modules:
       supportdeclarations
         implementations
           javascript
-            js/src/meta/ontology.js function supportDeclarations 902
+            js/src/meta/ontology.js function supportDeclarations 911
           rust
-            rust/src/meta/ontology.rs function support_declarations 1046
+            rust/src/meta/ontology.rs function support_declarations 1053
       supportways
         implementations
           javascript
-            js/src/meta/ontology.js VariableDeclarator supportWays 933
+            js/src/meta/ontology.js VariableDeclarator supportWays 942
       technical
         implementations
           rust
@@ -508,9 +544,9 @@ modules:
       termsof
         implementations
           javascript
-            js/src/meta/ontology.js function termsOf 749
+            js/src/meta/ontology.js function termsOf 758
           rust
-            rust/src/meta/ontology.rs function terms_of 968
+            rust/src/meta/ontology.rs function terms_of 975
       termsunder
         implementations
           javascript
@@ -520,15 +556,15 @@ modules:
       unsupportedconcepts
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedConcepts 1072
+            js/src/meta/ontology.js function unsupportedConcepts 1081
           rust
-            rust/src/meta/ontology.rs function unsupported_concepts 1128
+            rust/src/meta/ontology.rs function unsupported_concepts 1135
       unsupportedreason
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedReason 945
+            js/src/meta/ontology.js function unsupportedReason 954
           rust
-            rust/src/meta/ontology.rs function unsupported_reason 1105
+            rust/src/meta/ontology.rs function unsupported_reason 1112
       validate
         implementations
           rust
@@ -546,9 +582,9 @@ modules:
       validatesupport
         implementations
           javascript
-            js/src/meta/ontology.js function validateSupport 1123
+            js/src/meta/ontology.js function validateSupport 1132
           rust
-            rust/src/meta/ontology.rs function validate_support 1279
+            rust/src/meta/ontology.rs function validate_support 1286
       values
         implementations
           rust
@@ -939,15 +975,22 @@ modules:
           sha256 38c3df4813c41e5411b72314b6c6b79750a2c7b6fa10a32c25299020412baf4b
           reexports
       rust
+        rust/src/meta/map_selections.rs
+          sha256 f1e2f04b89df065c8f4c64253303c23d43416dd211154945bf0a4aa905cdcb40
+          reexports
     api
       mapprojection
         implementations
           javascript
             js/src/meta/map-selections.js function mapProjection 5
+          rust
+            rust/src/meta/map_selections.rs function map_projection 5
       mapselections
         implementations
           javascript
             js/src/meta/map-selections.js function mapSelections 54
+          rust
+            rust/src/meta/map_selections.rs function map_selections 60
   'module:js/src/meta/names.js'
     kind module
     files
@@ -1021,7 +1064,7 @@ modules:
           reexports
       rust
         rust/src/meta/queries.rs
-          sha256 bbfe338e20828248266ca82a375de33885fd0449582d40a2ed9076df841cbd8c
+          sha256 46c1c929d5d3fb68210fabc0eaaf8d19dec87822ea52aeed09b0b4e263e88fd2
           reexports
         rust/src/natural/query_templates.rs
           sha256 14303f51a280eb0c7397e058dd0ba08d595e59a7fb1ee70a74e5a27d0a048642
@@ -1039,14 +1082,6 @@ modules:
         implementations
           rust
             rust/src/meta/queries.rs function key 51
-      mapprojection
-        implementations
-          rust
-            rust/src/meta/queries.rs function map_projection 91
-      mapselections
-        implementations
-          rust
-            rust/src/meta/queries.rs function map_selections 146
       query
         implementations
           rust
@@ -1270,227 +1305,3 @@ modules:
         implementations
           rust
             rust/src/meta/source_layout.rs function with_layout 153
-  'module:js/src/meta/sql-integers.js'
-    kind module
-    files
-      javascript
-        js/src/meta/sql-integers.js
-          sha256 77001ca570a6590cbdfa11e18e545db6e47c6a7c7a839990718f5d2272eeaa5c
-          reexports
-            transitionLimit
-            instructionLimit
-            recursiveCallLimit
-            binary
-            temporary
-            recurrenceName
-            portableInteger
-        js/src/meta/sql-recurrence.js
-          sha256 6b4346a260cfd19aa00a8540c518f79ba25d6ef33f40d8430db82f5384f7e23d
-          reexports
-            branchLimit
-            stateBinding
-            operatorComplement
-            integerExpression
-            condition
-            evaluateInteger
-            evaluateCondition
-            validateTransitions
-            choice
-      rust
-        rust/src/meta/sqlite_recurrence.rs
-          sha256 c63037bbc48815ecfe0e37f223fab2b6fb38bbe215838d05be91f040ffa9640b
-          reexports
-    api
-      binary
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function binary 25
-      boundedcountedoutput
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function boundedCountedOutput 856
-      boundedperiodicoutput
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function boundedPeriodicOutput 1093
-      branchlimit
-        implementations
-          javascript
-            js/src/meta/sql-integers.js VariableDeclarator branchLimit 23
-      choice
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function choice 215
-          rust
-            rust/src/meta/sqlite_recurrence.rs function choice 80
-      closedmain
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function closedMain 256
-          rust
-            rust/src/meta/sqlite_recurrence.rs function closed_main 1049
-      condition
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function condition 126
-          rust
-            rust/src/meta/sqlite_recurrence.rs function condition 196
-      evaluatecondition
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function evaluateCondition 174
-          rust
-            rust/src/meta/sqlite_recurrence.rs function evaluate_condition 259
-      evaluateinteger
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function evaluateInteger 140
-          rust
-            rust/src/meta/sqlite_recurrence.rs function evaluate_integer 226
-      executable
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function executable 716
-      executablestatements
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function executable_statements 1410
-      instructionlimit
-        implementations
-          javascript
-            js/src/meta/sql-integers.js VariableDeclarator instructionLimit 20
-      integercallinputs
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function integerCallInputs 269
-          rust
-            rust/src/meta/sqlite_recurrence.rs function integer_call_inputs 574
-      integerexpression
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function integerExpression 80
-          rust
-            rust/src/meta/sqlite_recurrence.rs function integer_expression 111
-      integerliteral
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function integer_literal 91
-      isbounded
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function is_bounded 48
-            rust/src/meta/sqlite_recurrence.rs function is_bounded 62
-      liftperiodicoutput
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function liftPeriodicOutput 1118
-          rust
-            rust/src/meta/sqlite_recurrence.rs function lift_periodic_output 1375
-      liftprojection
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function liftProjection 1016
-          rust
-            rust/src/meta/sqlite_recurrence.rs function lift_projection 1280
-      liftrecursion
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function liftRecursion 53
-          rust
-            rust/src/meta/sqlite_recurrence.rs function lift_recursion 339
-      normalize
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function normalize 1455
-      normalizesqliterecurrence
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function normalizeSqliteRecurrence 1146
-      operatorcomplement
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function operatorComplement 31
-          rust
-            rust/src/meta/sqlite_recurrence.rs function operator_complement 99
-      plancountedoutput
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function plan_counted_output 1319
-      planperiodicoutput
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function plan_periodic_output 1363
-      planprojection
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function plan_projection 1300
-      plans
-        implementations
-          rust
-            rust/src/meta/sqlite_recurrence.rs function plans 1417
-      plansqlitecountedoutput
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function planSqliteCountedOutput 1054
-      plansqliteperiodicoutput
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function planSqlitePeriodicOutput 1104
-      plansqliteprojection
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function planSqliteProjection 1025
-      plansqliterecurrences
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function planSqliteRecurrences 824
-      portableinteger
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function portableInteger 33
-      readprojection
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function readProjection 938
-          rust
-            rust/src/meta/sqlite_recurrence.rs function read_projection 1192
-      recurrencename
-        implementations
-          javascript
-            js/src/meta/sql-integers.js VariableDeclarator recurrenceName 29
-      recursivecalllimit
-        implementations
-          javascript
-            js/src/meta/sql-integers.js VariableDeclarator recursiveCallLimit 22
-      sqlbinding
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function sqlBinding 853
-          rust
-            rust/src/meta/sqlite_recurrence.rs function sql_binding 1451
-      statebinding
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function stateBinding 27
-          rust
-            rust/src/meta/sqlite_recurrence.rs function state_binding 74
-      temporary
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function temporary 28
-      transitionlimit
-        implementations
-          javascript
-            js/src/meta/sql-integers.js VariableDeclarator transitionLimit 19
-      validateprojection
-        implementations
-          javascript
-            js/src/meta/sql-recurrence.js function validateProjection 958
-          rust
-            rust/src/meta/sqlite_recurrence.rs function validate_projection 1253
-      validatetransitions
-        implementations
-          javascript
-            js/src/meta/sql-integers.js function validateTransitions 179
-          rust
-            rust/src/meta/sqlite_recurrence.rs function validate_transitions 273

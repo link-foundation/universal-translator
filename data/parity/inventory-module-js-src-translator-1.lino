@@ -8,13 +8,13 @@ modules:
           reexports
       rust
         rust/src/translator/forms.rs
-          sha256 94c6950193c2ca99ed0889283f0e060cb982132de9f06a718fb5e8d11b198e61
+          sha256 f8eaed5b87a5d45a5bbebbecfd819e453b2ef3ce817592f36e056caaee9ac02f
           reexports
     api
       generalizemeta
         implementations
           rust
-            rust/src/translator/forms.rs function generalize_meta 50
+            rust/src/translator/forms.rs function generalize_meta 52
       liftmachine
         implementations
           rust
@@ -26,16 +26,16 @@ modules:
       parsemeta
         implementations
           rust
-            rust/src/translator/forms.rs function parse_meta 44
+            rust/src/translator/forms.rs function parse_meta 46
       readsource
         implementations
           rust
-            rust/src/translator/forms.rs function read_source 68
+            rust/src/translator/forms.rs function read_source 70
       specializemeta
         implementations
           rust
-            rust/src/translator/forms.rs function specialize_meta 57
+            rust/src/translator/forms.rs function specialize_meta 59
       typereading
         implementations
           rust
-            rust/src/translator/forms.rs function type_reading 36
+            rust/src/translator/forms.rs function type_reading 38
