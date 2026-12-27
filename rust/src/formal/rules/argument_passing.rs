@@ -1,5 +1,6 @@
 //! Propagate writes through function arguments to the caller's binding.
 mod array_aliases;
+mod conditional_growth;
 use super::{HashMap, HashSet, Node, Settings, rewrite, split_version, walk};
 
 const MUTABLE: &str = "mutable-reference";
@@ -37,6 +38,7 @@ fn writes(body: &Node, signatures: &Signatures, shared_resize: bool) -> HashSet<
 pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
     program = array_aliases::resolve_array_aliases(program, language);
+    program = conditional_growth::lower(program);
     if !matches!(
         language,
         "javascript"

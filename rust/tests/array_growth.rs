@@ -1,3 +1,5 @@
+#[path = "array_growth/conditional_growth.rs"]
+mod conditional_growth;
 #[path = "array_growth/container_mutations.rs"]
 mod container_mutations;
 
