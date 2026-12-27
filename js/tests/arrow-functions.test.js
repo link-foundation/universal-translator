@@ -1112,3 +1112,32 @@ puts(twice(->inc(Int64), add.call(3)))
     translator.translate('puts(other.call(1))\n', 'crystal', 'javascript')
   ).toContain('other.call(1)');
 });
+
+it('reads Rattle procedure pointers and returned move closures', () => {
+  const source = `fn ping() {
+    println!("{}", "ping");
+}
+fn twice(n: i64) -> i64 {
+    return n * 2;
+}
+fn apply(f: fn(), g: fn(i64) -> i64) -> i64 {
+    f();
+    return g(3);
+}
+fn compose(f: impl Fn(i64) -> i64, g: impl Fn(i64) -> i64) -> impl Fn(i64) -> i64 {
+    return move |x| f(g(x));
+}
+fn main() {
+    let both = compose(twice, twice);
+    println!("{}", both(apply(ping, twice)));
+}`;
+  const meta = translator.toMeta(source, 'rattle');
+  const params = meta.functions[2].parameters;
+  expect(params[0].type).toBe('function<;nothing>');
+  expect(params[1].type).toBe('function<integer;integer>');
+  const js = translator.translate(source, 'rattle', 'javascript');
+  expect(js).toContain('return (x) => f(g(x));');
+  expect(js).toContain('both(apply(ping, twice))');
+  const invalid = source.replace('fn(i64) -> i64', 'fn(i64) ->');
+  expect(() => translator.toMeta(invalid, 'rattle')).toThrow();
+});

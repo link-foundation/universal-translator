@@ -40,9 +40,13 @@ const samples = new Map([
   [117, /ut_scalar_at\(&var1, var6\)/u],
   [245, /fn\(i64\) -> i64/u],
   [250, /format!\("\{\}\{\}"/u],
+  [796, /fn\(f64\) -> f64/u],
   [955, /use common_library::\{read_character\}/u],
   [1917, /return move \|var7\| var5\(var6\(var7\)\)/u],
   [2337, /let mut var1: Vec<i64> = inputvar1/u],
+  [7434, /fn\(i64\) -> i64/u],
+  [10163, /: fn\(\),/u],
+  [22236, /fn\(i64, i64\) -> i64/u],
 ]);
 const input = createReadStream(
   new URL('../../examples/rosetta/priority/controlled.jsonl', import.meta.url)
@@ -56,13 +60,10 @@ for await (const line of createInterface({ input })) {
   const source = rattleSource(rows);
   assert.equal(JSON.stringify(rows), before);
   assert.match(source, samples.get(pageid), String(pageid));
-  // Check the callback spelling independently of the reader's function type support.
-  if (![245, 1917].includes(pageid)) {
-    assert.match(
-      reader.translate(source, 'rattle', 'javascript'),
-      /console\.log\(/u
-    );
-  }
+  assert.match(
+    reader.translate(source, 'rattle', 'javascript'),
+    /console\.log\(/u
+  );
   samples.delete(pageid);
   if (samples.size === 0) {
     break;

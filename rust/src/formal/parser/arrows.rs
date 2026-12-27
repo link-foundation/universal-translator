@@ -61,6 +61,13 @@ impl Parser {
             self.expect(")")?;
             return Ok(Some(closure));
         }
+        if self.syntax.id == "rattle"
+            && self.is("move")
+            && (self.is_at("|", 1) || self.is_at("||", 1))
+        {
+            self.position += 1;
+            return self.rust_closure().map(Some);
+        }
         if self.syntax.id == "rust" && (self.is("|") || self.is("||")) {
             return self.rust_closure().map(Some);
         }
@@ -565,6 +572,8 @@ impl Parser {
     pub(super) fn scalar_callback_type(&mut self) -> Option<String> {
         let rust = self.syntax.id == "rust";
         let prefix: &[&str] = match self.syntax.id {
+            "rattle" if self.is("fn") => &["fn", "("],
+            "rattle" => &["impl", "Fn", "("],
             "rust" => &["std", "::", "rc", "::", "Rc", "<", "dyn", "Fn", "("],
             "go" => &["func", "("],
             "swift" if self.is("@") => &["@", "escaping", "("],
@@ -582,7 +591,7 @@ impl Parser {
             self.kind(i) == TokenType::Name
                 && matches!(
                     (self.syntax.id, self.value(i)),
-                    ("rust", "i64" | "f64" | "bool")
+                    ("rust" | "rattle", "i64" | "f64" | "bool")
                         | ("go", "int" | "float64" | "bool")
                         | ("swift", "Int" | "Double" | "Bool" | "String")
                         | (
@@ -610,6 +619,15 @@ impl Parser {
             return None;
         }
         i += 1;
+        // Go and Rattle both permit a procedure signature with no result.
+        if matches!(self.syntax.id, "go" | "rattle")
+            && [",", ")", "{", "="]
+                .iter()
+                .any(|token| self.is_at(token, i))
+        {
+            self.position += i;
+            return Some(function_type(&args, "nothing"));
+        }
         if self.syntax.id != "go" {
             let arrow = if self.syntax.id == "scala" {
                 "=>"
@@ -627,14 +645,11 @@ impl Parser {
         {
             i += 1;
             super::source_type(self.value(i - 1))?
-        } else if rust && self.is_at("(", i) && self.is_at(")", i + 1) {
-            i += 2;
-            "nothing".to_owned()
-        } else if self.syntax.id == "go"
-            && [",", ")", "{", "="]
-                .iter()
-                .any(|token| self.is_at(token, i))
+        } else if (rust || self.syntax.id == "rattle")
+            && self.is_at("(", i)
+            && self.is_at(")", i + 1)
         {
+            i += 2;
             "nothing".to_owned()
         } else {
             return None;

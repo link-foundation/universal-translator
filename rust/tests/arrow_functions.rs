@@ -1227,3 +1227,34 @@ fn crystal_proc_references_and_typed_captures() {
     }
     assert!(translate("puts(other.call(1))\n", "crystal", "javascript").contains("other.call(1)"));
 }
+
+#[test]
+fn reads_rattle_procedure_pointers_and_returned_move_closures() {
+    let source = r#"fn ping() {
+    println!("{}", "ping");
+}
+fn twice(n: i64) -> i64 {
+    return n * 2;
+}
+fn apply(f: fn(), g: fn(i64) -> i64) -> i64 {
+    f();
+    return g(3);
+}
+fn compose(f: impl Fn(i64) -> i64, g: impl Fn(i64) -> i64) -> impl Fn(i64) -> i64 {
+    return move |x| f(g(x));
+}
+fn main() {
+    let both = compose(twice, twice);
+    println!("{}", both(apply(ping, twice)));
+}"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "rattle").unwrap();
+    let params = meta.nodes("functions")[2].nodes("parameters");
+    assert_eq!(params[0].str("type"), Some("function<;nothing>"));
+    assert_eq!(params[1].str("type"), Some("function<integer;integer>"));
+    let js = translate(source, "rattle", "javascript");
+    assert!(js.contains("return (x) => f(g(x));"));
+    assert!(js.contains("both(apply(ping, twice))"));
+    let invalid = source.replace("fn(i64) -> i64", "fn(i64) ->");
+    assert!(translator.to_meta(&invalid, "rattle").is_err());
+}

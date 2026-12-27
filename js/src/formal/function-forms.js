@@ -1073,6 +1073,18 @@ function prefixLambda(parser) {
   if (parser.syntax.id === 'python' && parser.accept('lambda')) {
     return pythonLambda(parser);
   }
+  return closureExpression(parser);
+}
+
+function closureExpression(parser) {
+  if (
+    parser.syntax.id === 'rattle' &&
+    parser.is('move') &&
+    (parser.is('|', 1) || parser.is('||', 1))
+  ) {
+    parser.next();
+    return rustLambda(parser);
+  }
   if (parser.syntax.id !== 'rust') {
     return scriptLambda(parser);
   }
@@ -1158,6 +1170,7 @@ function rustClosureBlock(parser, parameters, result) {
 const callbackScalars = {
   go: ['int', 'float64', 'bool'],
   rust: ['i64', 'f64', 'bool'],
+  rattle: ['i64', 'f64', 'bool'],
   swift: ['Int', 'Double', 'Bool', 'String'],
   scala: ['Long', 'Int', 'Double', 'Boolean', 'String'],
   kotlin: ['Long', 'Int', 'Double', 'Boolean', 'String'],
@@ -1165,6 +1178,8 @@ const callbackScalars = {
 
 function callbackPrefix(parser) {
   switch (parser.syntax.id) {
+    case 'rattle':
+      return parser.is('fn') ? ['fn', '('] : ['impl', 'Fn', '('];
     case 'rust':
       return ['std', '::', 'rc', '::', 'Rc', '<', 'dyn', 'Fn', '('];
     case 'go':
@@ -1216,12 +1231,19 @@ function callbackType(parser) {
   if (!parser.is(')', index++)) {
     return undefined;
   }
+  // Go and Rattle both permit a procedure signature with no result.
+  if (
+    ['go', 'rattle'].includes(parser.syntax.id) &&
+    [',', ')', '{', '='].some((token) => parser.is(token, index))
+  ) {
+    parser.position += index;
+    return functionType(args, 'nothing');
+  }
   return callbackResult(parser, args, index, scalar);
 }
 
 const callbackUnits = { swift: 'Void', scala: 'Unit', kotlin: 'Unit' };
 
-// Go omits the result of a procedure, Rust writes the unit type.
 function callbackResult(parser, args, position, scalar) {
   const { id } = parser.syntax;
   const rust = id === 'rust';
@@ -1235,14 +1257,13 @@ function callbackResult(parser, args, position, scalar) {
     (callbackUnits[id] && parser.is(callbackUnits[id], index))
   ) {
     result = sourceType(parser.peek(index++).value);
-  } else if (rust && parser.is('(', index) && parser.is(')', index + 1)) {
-    result = 'nothing';
-    index += 2;
   } else if (
-    id === 'go' &&
-    [',', ')', '{', '='].some((token) => parser.is(token, index))
+    (rust || id === 'rattle') &&
+    parser.is('(', index) &&
+    parser.is(')', index + 1)
   ) {
     result = 'nothing';
+    index += 2;
   } else {
     return undefined;
   }
