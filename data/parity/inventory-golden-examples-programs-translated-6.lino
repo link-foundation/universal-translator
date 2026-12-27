@@ -286,7 +286,7 @@ modules:
     files
       shared
         examples/programs/translated/repeat-a-string/repeat-a-string.groovy
-          sha256 c5a112e516147002fdbf5740be122c18a4366dc540969b27ed0df1467bcee0c7
+          sha256 3c0982d836d6501acb69c7b3acfe7ca1b6dc4e6b4f21729fe18e4e1f7507448e
   'golden:examples/programs/translated/repeat-a-string/repeat-a-string.il'
     kind golden
     files
@@ -766,7 +766,7 @@ modules:
     files
       shared
         examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.groovy
-          sha256 cc2078b14ba0f9c2ef3900cc56513fd95aa7385e60a40e480ee84429f78301eb
+          sha256 c6e472175653072fff2e38864b8f9238c198e45e42b564c98b8d14e043b52f0e
   'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.il'
     kind golden
     files

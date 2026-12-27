@@ -4,11 +4,11 @@ modules:
     files
       javascript
         js/src/formal/stepped-range.js
-          sha256 2f8f7f890c6e273988477ddb5e9ab9f43d4905a1810b98c132a33600b3d2761c
+          sha256 72208902b5659893ed8b2492c9c84d4ce774283262ca63d0ced62c3c3dfcf6ff
           reexports
       rust
         rust/src/formal/stepped_range.rs
-          sha256 a26d9e6a67ec39692e864508d877b396dd4f89a89bc4fd75fd67aa3ad5281868
+          sha256 a950dfa914e69723e735d0848b4c5cf0c3c1199ec4a39a1147f07ed7fcde649b
           reexports
     api
       descendingrangeerror
@@ -18,21 +18,25 @@ modules:
       emitname
         implementations
           rust
-            rust/src/formal/stepped_range.rs function emit_name 196
+            rust/src/formal/stepped_range.rs function emit_name 199
       emitsteppedloop
         implementations
           javascript
-            js/src/formal/stepped-range.js function emitSteppedLoop 219
+            js/src/formal/stepped-range.js function emitSteppedLoop 223
       emptyrrange
         implementations
           javascript
             js/src/formal/stepped-range.js function emptyRRange 74
           rust
-            rust/src/formal/stepped_range.rs function empty_r_range 85
+            rust/src/formal/stepped_range.rs function empty_r_range 88
+      groovydynamicrange
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator groovyDynamicRange 84
       integerliteral
         implementations
           rust
-            rust/src/formal/stepped_range.rs function integer_literal 39
+            rust/src/formal/stepped_range.rs function integer_literal 42
       isintegerliteral
         implementations
           javascript
@@ -48,9 +52,9 @@ modules:
       kotlinrangebound
         implementations
           javascript
-            js/src/formal/stepped-range.js function kotlinRangeBound 124
+            js/src/formal/stepped-range.js function kotlinRangeBound 128
           rust
-            rust/src/formal/stepped_range.rs function kotlin_range_bound 106
+            rust/src/formal/stepped_range.rs function kotlin_range_bound 109
       kotlinrangeerror
         implementations
           javascript
@@ -58,13 +62,13 @@ modules:
       kotlinsteppedheader
         implementations
           javascript
-            js/src/formal/stepped-range.js function kotlinSteppedHeader 107
+            js/src/formal/stepped-range.js function kotlinSteppedHeader 111
       literalrangebound
         implementations
           javascript
             js/src/formal/stepped-range.js function literalRangeBound 54
           rust
-            rust/src/formal/stepped_range.rs function literal_range_bound 53
+            rust/src/formal/stepped_range.rs function literal_range_bound 56
       literalsteppedtarget
         implementations
           javascript
@@ -72,9 +76,9 @@ modules:
       luarangebound
         implementations
           javascript
-            js/src/formal/stepped-range.js function luaRangeBound 154
+            js/src/formal/stepped-range.js function luaRangeBound 158
           rust
-            rust/src/formal/stepped_range.rs function lua_range_bound 138
+            rust/src/formal/stepped_range.rs function lua_range_bound 141
       luarangeerror
         implementations
           javascript
@@ -82,45 +86,45 @@ modules:
       preparesource
         implementations
           rust
-            rust/src/formal/stepped_range.rs function prepare_source 222
+            rust/src/formal/stepped_range.rs function prepare_source 225
       rangeheader
         implementations
           rust
-            rust/src/formal/stepped_range.rs function range_header 260
+            rust/src/formal/stepped_range.rs function range_header 263
       rangeruntimelines
         implementations
           javascript
-            js/src/formal/stepped-range.js function rangeRuntimeLines 189
+            js/src/formal/stepped-range.js function rangeRuntimeLines 193
       rangeruntimename
         implementations
           javascript
-            js/src/formal/stepped-range.js function rangeRuntimeName 193
+            js/src/formal/stepped-range.js function rangeRuntimeName 197
       rangeruntimesource
         implementations
           javascript
-            js/src/formal/stepped-range.js function rangeRuntimeSource 314
+            js/src/formal/stepped-range.js function rangeRuntimeSource 318
       rdynamicrange
         implementations
           javascript
-            js/src/formal/stepped-range.js VariableDeclarator rDynamicRange 84
+            js/src/formal/stepped-range.js VariableDeclarator rDynamicRange 88
       recognize
         implementations
           rust
-            rust/src/formal/stepped_range.rs function recognize 336
+            rust/src/formal/stepped_range.rs function recognize 339
       recognizesteppedranges
         implementations
           javascript
-            js/src/formal/stepped-range.js function recognizeSteppedRanges 348
+            js/src/formal/stepped-range.js function recognizeSteppedRanges 352
       rloopheader
         implementations
           javascript
-            js/src/formal/stepped-range.js function rLoopHeader 89
+            js/src/formal/stepped-range.js function rLoopHeader 93
       rrangebound
         implementations
           javascript
             js/src/formal/stepped-range.js function rRangeBound 62
           rust
-            rust/src/formal/stepped_range.rs function r_range_bound 66
+            rust/src/formal/stepped_range.rs function r_range_bound 69
       rrangeerror
         implementations
           javascript
@@ -128,11 +132,11 @@ modules:
       rsteppedheader
         implementations
           javascript
-            js/src/formal/stepped-range.js function rSteppedHeader 94
+            js/src/formal/stepped-range.js function rSteppedHeader 98
       rsteppedsequence
         implementations
           rust
-            rust/src/formal/stepped_range.rs function r_stepped_sequence 93
+            rust/src/formal/stepped_range.rs function r_stepped_sequence 96
       rubyrangeerror
         implementations
           javascript
@@ -140,7 +144,7 @@ modules:
       runtime
         implementations
           rust
-            rust/src/formal/stepped_range.rs function runtime 192
+            rust/src/formal/stepped_range.rs function runtime 195
       rustrangeerror
         implementations
           javascript
@@ -152,13 +156,13 @@ modules:
       ruststride
         implementations
           rust
-            rust/src/formal/stepped_range.rs function rust_stride 48
+            rust/src/formal/stepped_range.rs function rust_stride 51
       scalarangeend
         implementations
           javascript
-            js/src/formal/stepped-range.js function scalaRangeEnd 139
+            js/src/formal/stepped-range.js function scalaRangeEnd 143
           rust
-            rust/src/formal/stepped_range.rs function scala_range_end 121
+            rust/src/formal/stepped_range.rs function scala_range_end 124
       scalarangeerror
         implementations
           javascript

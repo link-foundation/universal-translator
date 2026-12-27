@@ -1036,7 +1036,7 @@ modules:
     files
       shared
         examples/programs/translated/bubble-sort/bubble-sort.groovy
-          sha256 0ace31e2c6375d23af2add3092bba998b54c13eb1c5504bd66a8ba5e350fbbab
+          sha256 3567097ad2ab5450b8ef3bfb6cb5c11e573bd3b1d81cb9efc1e4a8ae0b537f45
   'golden:examples/programs/translated/bubble-sort/bubble-sort.il'
     kind golden
     files

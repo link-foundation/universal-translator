@@ -1222,7 +1222,7 @@ modules:
     files
       shared
         examples/programs/translated/fibonacci-sequence/fibonacci-sequence.groovy
-          sha256 7eb36112267ac1422b7d709ae21bd5e6c147635d1cd4fa16c9a425db6479a6ca
+          sha256 bc627e90790c4f3f13adf9f7e4c404d05079ece0f028c75b351f8a74b39e85e6
   'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.il'
     kind golden
     files

@@ -712,7 +712,7 @@ modules:
     files
       shared
         examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.groovy
-          sha256 596d00a16eb2d6a5c5a73a16d15db4480fc4fef8d2ebbd63ff27169ca13f4338
+          sha256 100afe3491a0bd3d5cceab222e2d8a5bddd9fa250d47957814737b504289cd1a
   'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.il'
     kind golden
     files

@@ -100,7 +100,7 @@ modules:
     files
       shared
         examples/programs/translated/palindrome-detection/palindrome-detection.groovy
-          sha256 2dd83a6d102bca3ebba74a45f7be30f0ee82b8d15f46aa67238b6659487e81bc
+          sha256 ff46646214dbebf278665e82176fb6ae013305593a103878af5b950fd8edd212
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.il'
     kind golden
     files
