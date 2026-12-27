@@ -471,8 +471,10 @@ jobs:
       - name: Test Rust
         run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked --no-fail-fast
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs
-      - run: printf '%s\n' {1..4}/4 | WASM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} bun test js/tests/rosetta-wasm.test.js
-      - run: printf '%s\n' {1..4}/4 | JVM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} bun test js/tests/rosetta-jvm.test.js
+      # These paired tests run multiple native tools per page. Keep the
+      # per-process limits in check-rosetta instead of Bun's 5s per page.
+      - run: printf '%s\n' {1..4}/4 | WASM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-wasm.test.js
+      - run: printf '%s\n' {1..4}/4 | JVM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-jvm.test.js
       - run: echo --shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired
       - name: Install the pinned IL assembler for priority inputs
         run: bash scripts/install-ilasm.sh

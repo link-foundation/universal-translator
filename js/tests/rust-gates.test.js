@@ -67,7 +67,7 @@ describe('Rust warning gates', () => {
   for (const format of ['wasm', 'jvm']) {
     it(`checks all four ${format} shards with the tested Rust CLI`, () => {
       const inputs = workflow.indexOf(
-        `printf '%s\\n' {1..4}/4 | ${format.toUpperCase()}_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} bun test js/tests/rosetta-${format}.test.js`
+        `printf '%s\\n' {1..4}/4 | ${format.toUpperCase()}_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-${format}.test.js`
       );
       expect(inputs).toBeGreaterThan(workflow.indexOf('- name: Test Rust'));
       expect(inputs).toBeLessThan(
