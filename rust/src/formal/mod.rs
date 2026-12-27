@@ -20,6 +20,7 @@ mod closure_lists;
 pub(crate) mod collection_writer;
 pub(crate) mod comment_syntax;
 pub mod common_library;
+pub(crate) mod cpp_globals;
 pub(crate) mod cpp_library;
 mod dart_async;
 pub mod dialects;

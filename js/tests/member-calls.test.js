@@ -659,3 +659,43 @@ describe('C++ integer interpolation and string vectors', () => {
     }
   });
 });
+
+it('passes a shared C++ integer through each state update in order', () => {
+  const source = `int total = 7;
+int tick() { total += 2; return total; }
+int main() {
+    std::cout << tick() << std::endl;
+    std::cout << tick() << std::endl;
+}`;
+  for (const to of ['javascript', 'python', 'rust', 'wat']) {
+    const result = checkEquivalence(translator, { source, from: 'cpp', to });
+    expect(result.differences).toEqual([]);
+    if (to === 'python') {
+      expect(result.translation.match(/total = tick\(total\)/gu)?.length).toBe(
+        2
+      );
+      const changed = result.translation.replace(
+        'total = tick(total)',
+        'total = 0'
+      );
+      expect(
+        checkEquivalence(translator, {
+          source,
+          from: 'cpp',
+          to,
+          translation: changed,
+        }).equivalent
+      ).toBe(false);
+    }
+  }
+  for (const expression of ['tick() + tick()', 'tick()']) {
+    const shadow = expression === 'tick()' ? 'int total = 100;' : '';
+    const nested = source.replace(
+      /int main[\s\S]*/u,
+      `int main() { ${shadow} std::cout << ${expression} << std::endl; }`
+    );
+    expect(
+      translator.unsupportedConcepts(nested, 'cpp', 'wat')[0]?.concept
+    ).toBe('cpp-file-scope-state');
+  }
+});

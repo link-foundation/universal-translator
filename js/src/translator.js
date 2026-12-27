@@ -104,6 +104,7 @@ import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
 import { adaptNativeCProgram } from './formal/cpp-library.js';
+import { lowerCppGlobals } from './formal/cpp-globals.js';
 import {
   pythonUtf8Declaration,
   splitVersion,
@@ -1075,7 +1076,10 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     const routed = commonLibrary
       ? useCommonLibrary(requireRouteSupport(transform(meta, settings), to))
       : transform(meta, settings);
-    const transformed = inIdentifierLanguage(routed, options);
+    const transformed = inIdentifierLanguage(
+      lowerCppGlobals(routed, settings.to),
+      options
+    );
     trace('transformed', transformed);
     if (lookupOf(transformed)) {
       return transformed;

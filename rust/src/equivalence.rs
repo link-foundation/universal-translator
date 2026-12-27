@@ -202,6 +202,7 @@ pub fn check_equivalence(
         split_version(from).0,
         split_version(to).0,
     );
+    let program = crate::formal::cpp_globals::lower_globals(program, split_version(to).0);
     let program = crate::formal::function_scope::lower_branch_locals(
         program,
         split_version(from).0,

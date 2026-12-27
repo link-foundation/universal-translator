@@ -1851,3 +1851,44 @@ fn cpp_string_vectors_preserve_other_constructors_and_ambiguous_lists() {
         );
     }
 }
+
+#[test]
+fn cpp_integer_updates_pass_the_previous_value_at_each_call() {
+    use universal_translator::check_equivalence;
+    let source = include_str!("../../examples/programs/library/cpp-file-scope.cpp");
+    let translator = Translator::new();
+    for to in ["javascript", "python", "rust", "wat"] {
+        let report =
+            check_equivalence(&translator, (source, "cpp"), (None, to), Options::default())
+                .unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        if to == "python" {
+            let call = "shared_value = advance(shared_value)";
+            assert_eq!(report.translation.matches(call).count(), 2);
+            let changed = report.translation.replacen(call, "shared_value = 0", 1);
+            assert!(
+                !check_equivalence(
+                    &translator,
+                    (source, "cpp"),
+                    (Some(&changed), to),
+                    Options::default()
+                )
+                .unwrap()
+                .equivalent
+            );
+        }
+    }
+    for body in ["advance() + advance()", "advance()"] {
+        let local = if body == "advance()" {
+            "int shared_value = 100;"
+        } else {
+            ""
+        };
+        let prefix = source.split("int main()").next().unwrap();
+        let nested = format!("{prefix}int main() {{ {local} std::cout << {body} << std::endl; }}");
+        let refusal = translator
+            .translate(&nested, "cpp", "wat", Mode::default())
+            .unwrap_err();
+        assert!(refusal.to_string().contains("cpp-file-scope-state"));
+    }
+}
