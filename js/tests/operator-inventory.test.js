@@ -135,3 +135,51 @@ it('infers a text binding from explicit meta concatenation', () => {
     assert.deepEqual(joined.value.parts, [left, right]);
   }
 });
+
+it('checks both direct and zero-tested text equality without masking changed comparisons', () => {
+  const translator = createTranslator();
+  for (const operator of ['equal', 'notEqual']) {
+    const probe = probes.find(
+      (p) => p.operator === operator && p.operands[0] === 'text'
+    );
+    const profiles = ['c', 'javascript', 'english'];
+    assert.deepEqual(
+      inventoryRow(translator, profiles, probe).passed,
+      profiles
+    );
+    const altered = {
+      fromMeta: (_tree, id) => id,
+      toMeta(id) {
+        const source = translator.fromMeta(probeProgram(probe), 'javascript');
+        const tree = translator.toMeta(source, 'javascript');
+        const { value } = tree.main.statements.at(-1);
+        assert.equal(value.left.kind, 'TextCompare');
+        if (id === 'reversed') {
+          value.left.arguments.reverse();
+        }
+        if (id === 'nonzero') {
+          value.right.value = 1;
+        }
+        if (id === 'inverted') {
+          value.operator = operator === 'equal' ? 'notEqual' : 'equal';
+        }
+        if (id === 'mistyped') {
+          value.left.arguments[0].type = 'integer';
+        }
+        if (id === 'real') {
+          value.right.type = 'real';
+        }
+        return tree;
+      },
+    };
+    const changed = inventoryRow(
+      altered,
+      ['reversed', 'nonzero', 'inverted', 'mistyped', 'real'],
+      probe
+    );
+    assert.deepEqual(
+      changed.failures.map((gap) => gap.stage),
+      ['meaning', 'meaning', 'meaning', 'types', 'types']
+    );
+  }
+});

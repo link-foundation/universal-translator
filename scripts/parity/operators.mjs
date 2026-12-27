@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { recognizeTextReceivers } from '../../js/src/formal/runtime-operations.js';
 import { concatenationOperator } from '../../js/src/formal/rules.js';
 import { createTranslator } from '../../js/src/index.js';
 import { ontology, reaches, termsUnder } from '../../js/src/meta/ontology.js';
@@ -106,6 +107,37 @@ export function operatorProfiles(translator) {
   );
 }
 
+function expectedProgram(program, probe, value) {
+  if (probe.operator === 'concatenate') {
+    return concatenationOperator(program);
+  }
+  // Some readers keep native equality. Others compare the ordered text
+  // arguments and test the integer result against zero. Match the whole tree.
+  if (
+    ['equal', 'notEqual'].includes(probe.operator) &&
+    probe.operands.every((type) => type === 'text') &&
+    value?.left?.kind === 'TextCompare'
+  ) {
+    return recognizeTextReceivers(program);
+  }
+  return program;
+}
+
+function typedOperands(value) {
+  if (value.kind === 'Interpolation') {
+    return value.parts;
+  }
+  if (value.kind === 'Unary') {
+    return [value.operand];
+  }
+  if (value.left.kind === 'TextCompare') {
+    assert.equal(value.left.type, 'integer');
+    assert.equal(value.right.type, 'integer');
+    return value.left.arguments;
+  }
+  return [value.left, value.right];
+}
+
 function roundTrip(translator, profile, probe, origin) {
   const program = probeProgram(probe);
   let stage = 'write';
@@ -119,26 +151,17 @@ function roundTrip(translator, profile, probe, origin) {
     stage = 'read';
     const actual = translator.toMeta(source, profile);
     stage = 'meaning';
-    // Source readers represent a text join as an ordered interpolation.
-    const expected =
-      probe.operator === 'concatenate'
-        ? concatenationOperator(program)
-        : program;
+    const value = actual.main?.statements?.find(
+      (node) => node.kind === 'Print'
+    )?.value;
+    const expected = expectedProgram(program, probe, value);
     const difference = meaningDifference(expected, actual);
     if (difference) {
       return { stage, reason: difference };
     }
     // meaningDifference deliberately ignores type annotations.
     stage = 'types';
-    const value = actual.main.statements.find(
-      (node) => node.kind === 'Print'
-    ).value;
-    const operands =
-      value.kind === 'Interpolation'
-        ? value.parts
-        : value.kind === 'Unary'
-          ? [value.operand]
-          : [value.left, value.right];
+    const operands = typedOperands(value);
     assert.deepEqual(
       operands.map((item) => item.type),
       probe.operands
