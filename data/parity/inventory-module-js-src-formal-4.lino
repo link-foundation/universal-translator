@@ -4,17 +4,17 @@ modules:
     files
       javascript
         js/src/formal/io.js
-          sha256 a8137845a10511967bd7349049dc04aafb52f0da79da2954fcd41a74f3b128ee
+          sha256 da6ff3b66d5a7fc2d25cf636e24ea86616459414dd73c773568ce28b14c0a9d4
           reexports
       rust
         rust/src/formal/io.rs
-          sha256 078b3e250818ee7b9b8f7a2a9d563ba1988a66a1fdbe16794b2e6461cbdaeb4b
+          sha256 a7ae438f8ab00c3321324216cac2959b08a3bd096631ffd5e8f58eebbbeca9bb
           reexports
     api
       bashlibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator bashLibrary 368
+            js/src/formal/io.js VariableDeclarator bashLibrary 371
       csharpfilebytesprefix
         implementations
           javascript
@@ -40,15 +40,15 @@ modules:
       isiofunction
         implementations
           javascript
-            js/src/formal/io.js function isIoFunction 742
+            js/src/formal/io.js function isIoFunction 746
           rust
-            rust/src/formal/io.rs function is_io_function 545
+            rust/src/formal/io.rs function is_io_function 548
       libraryarguments
         implementations
           javascript
-            js/src/formal/io.js function libraryArguments 334
+            js/src/formal/io.js function libraryArguments 337
           rust
-            rust/src/formal/io.rs function library_arguments 288
+            rust/src/formal/io.rs function library_arguments 291
       linkedioname
         implementations
           javascript
@@ -62,13 +62,13 @@ modules:
       lowersocketparameters
         implementations
           javascript
-            js/src/formal/io.js function lowerSocketParameters 1028
+            js/src/formal/io.js function lowerSocketParameters 1032
           rust
-            rust/src/formal/io.rs function lower_socket_parameters 1137
+            rust/src/formal/io.rs function lower_socket_parameters 1139
       matlablibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator matlabLibrary 369
+            js/src/formal/io.js VariableDeclarator matlabLibrary 372
       pathfunctions
         implementations
           javascript
@@ -76,7 +76,7 @@ modules:
       pathoperation
         implementations
           rust
-            rust/src/formal/io.rs function path_operation 509
+            rust/src/formal/io.rs function path_operation 512
       pathoperations
         implementations
           javascript
@@ -84,17 +84,17 @@ modules:
       raiseargumentcalls
         implementations
           javascript
-            js/src/formal/io.js function raiseArgumentCalls 663
+            js/src/formal/io.js function raiseArgumentCalls 667
           rust
-            rust/src/formal/io.rs function raise_argument_calls 370
+            rust/src/formal/io.rs function raise_argument_calls 373
       recognize
         implementations
           rust
-            rust/src/formal/io.rs function recognize 812
+            rust/src/formal/io.rs function recognize 814
       recognizeio
         implementations
           javascript
-            js/src/formal/io.js function recognizeIo 824
+            js/src/formal/io.js function recognizeIo 828
       supports
         implementations
           rust
@@ -102,7 +102,7 @@ modules:
       supportsarguments
         implementations
           rust
-            rust/src/formal/io.rs function supports_arguments 257
+            rust/src/formal/io.rs function supports_arguments 260
       supportscharacterinput
         implementations
           javascript
@@ -112,21 +112,21 @@ modules:
       supportsfileappend
         implementations
           javascript
-            js/src/formal/io.js function supportsFileAppend 250
+            js/src/formal/io.js function supportsFileAppend 251
           rust
-            rust/src/formal/io.rs function supports_file_append 174
+            rust/src/formal/io.rs function supports_file_append 175
       supportsfilebytes
         implementations
           javascript
-            js/src/formal/io.js function supportsFileBytes 286
+            js/src/formal/io.js function supportsFileBytes 289
           rust
-            rust/src/formal/io.rs function supports_file_bytes 209
+            rust/src/formal/io.rs function supports_file_bytes 212
       supportsfilesystem
         implementations
           javascript
-            js/src/formal/io.js function supportsFilesystem 255
+            js/src/formal/io.js function supportsFilesystem 256
           rust
-            rust/src/formal/io.rs function supports_filesystem 179
+            rust/src/formal/io.rs function supports_filesystem 180
       supportsio
         implementations
           javascript
@@ -134,33 +134,33 @@ modules:
       supportsprocessarguments
         implementations
           javascript
-            js/src/formal/io.js function supportsProcessArguments 323
+            js/src/formal/io.js function supportsProcessArguments 326
       supportsstandardinput
         implementations
           javascript
-            js/src/formal/io.js function supportsStandardInput 195
+            js/src/formal/io.js function supportsStandardInput 196
           rust
-            rust/src/formal/io.rs function supports_standard_input 118
+            rust/src/formal/io.rs function supports_standard_input 119
       supportssystemlibrary
         implementations
           javascript
-            js/src/formal/io.js function supportsSystemLibrary 330
+            js/src/formal/io.js function supportsSystemLibrary 333
           rust
-            rust/src/formal/io.rs function supports_system_library 284
+            rust/src/formal/io.rs function supports_system_library 287
       supportstextfiles
         implementations
           javascript
-            js/src/formal/io.js function supportsTextFiles 224
+            js/src/formal/io.js function supportsTextFiles 225
           rust
-            rust/src/formal/io.rs function supports_text_files 146
+            rust/src/formal/io.rs function supports_text_files 147
       write
         implementations
           rust
-            rust/src/formal/io.rs function write 957
+            rust/src/formal/io.rs function write 959
       writeio
         implementations
           javascript
-            js/src/formal/io.js function writeIo 915
+            js/src/formal/io.js function writeIo 919
   'module:js/src/formal/java-nio.js'
     kind module
     files
@@ -304,72 +304,68 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 b45abd0e7328541cf5be50d137bb0a203cfeba0dde7171e177e9bb56a4c7f3c9
+          sha256 2493094711b8915a17677f641466917c38f0018c4fa4e9046b95e9043f379750
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 10edf444434cda15fa43971f9426ece3ff062873de63d9911ed944740889db1a
+          sha256 69a0a5e1ed4f7fa530bd55579af558a3a288a3b2fe0094134c8e4c8d96949d21
           reexports
     api
       bashdelimiterend
         implementations
           javascript
-            js/src/formal/lexer.js function bashDelimiterEnd 23
+            js/src/formal/lexer.js function bashDelimiterEnd 25
           rust
-            rust/src/formal/lexer.rs function bash_delimiter_end 97
+            rust/src/formal/lexer.rs function bash_delimiter_end 103
       blockcommenttext
         implementations
           javascript
-            js/src/formal/lexer.js function blockCommentText 266
+            js/src/formal/lexer.js function blockCommentText 268
           rust
-            rust/src/formal/lexer.rs function block_comment_text 435
+            rust/src/formal/lexer.rs function block_comment_text 401
       commenttext
         implementations
           javascript
-            js/src/formal/lexer.js function commentText 260
+            js/src/formal/lexer.js function commentText 262
           rust
-            rust/src/formal/lexer.rs function comment_text 429
+            rust/src/formal/lexer.rs function comment_text 395
       decodeescapes
         implementations
           javascript
-            js/src/formal/lexer.js function decodeEscapes 230
+            js/src/formal/lexer.js function decodeEscapes 232
           rust
-            rust/src/formal/lexer.rs function decode_escapes 278
+            rust/src/formal/lexer.rs function decode_escapes 284
       decodeescapesfor
         implementations
           rust
-            rust/src/formal/lexer.rs function decode_escapes_for 322
+            rust/src/formal/lexer.rs function decode_escapes_for 288
       rubydelimiterend
         implementations
           javascript
-            js/src/formal/lexer.js function rubyDelimiterEnd 18
+            js/src/formal/lexer.js function rubyDelimiterEnd 20
       shown
         implementations
           rust
-            rust/src/formal/lexer.rs function shown 90
+            rust/src/formal/lexer.rs function shown 96
       sigiled
         implementations
           rust
-            rust/src/formal/lexer.rs function sigiled 82
+            rust/src/formal/lexer.rs function sigiled 88
       tokenize
         implementations
           javascript
-            js/src/formal/lexer.js function tokenize 276
+            js/src/formal/lexer.js function tokenize 278
           rust
-            rust/src/formal/lexer.rs function tokenize 477
+            rust/src/formal/lexer.rs function tokenize 443
       withsymbols
         implementations
           rust
-            rust/src/formal/lexer.rs function with_symbols 460
+            rust/src/formal/lexer.rs function with_symbols 426
       word
         implementations
           rust
-            rust/src/formal/lexer.rs function word 38
-      zigtext
-        implementations
-          rust
-            rust/src/formal/lexer.rs function zig_text 283
+            rust/src/formal/lexer.rs function word 43
   'module:js/src/formal/lexer/hex-real.js'
     kind module
     files
@@ -468,6 +464,42 @@ modules:
             js/src/formal/lexer/python.js function pythonLiteral 52
           rust
             rust/src/formal/lexer/python.rs function python_literal 7
+  'module:js/src/formal/lexer/regex.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lexer/regex.js
+          sha256 84e6050b660b80d36acb6cb14b4b67afed6565355edbc1177bb0edd176c50113
+          reexports
+      rust
+        rust/src/formal/lexer/regex.rs
+          sha256 5be949189218bba454bb0af1771b678fca7660381308dcfa69043720a85894ed
+          reexports
+    api
+      regexliteral
+        implementations
+          javascript
+            js/src/formal/lexer/regex.js function regexLiteral 32
+          rust
+            rust/src/formal/lexer/regex.rs function regex_literal 39
+  'module:js/src/formal/lexer/zig.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lexer/zig.js
+          sha256 b6e8d6838c41589acf0f19b97b750428deadea6116a5c64c2b0ab9836e149a4b
+          reexports
+      rust
+        rust/src/formal/lexer/zig.rs
+          sha256 ea56ad6b4df34dd3a09af58d1bd4785858ace1ec41d4956d4e5873d2e85b33e5
+          reexports
+    api
+      zigtext
+        implementations
+          javascript
+            js/src/formal/lexer/zig.js function zigText 3
+          rust
+            rust/src/formal/lexer/zig.rs function zig_text 2
   'module:js/src/formal/library-members.js'
     kind module
     files
@@ -1314,183 +1346,3 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator wrappingI32Opcodes 74
-  'module:js/src/formal/machine-reader-jvm-array-ops.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-jvm-array-ops.js
-          sha256 01a98455940fb60c6f499fecb9f321f95413d07f2060ea8a3382dd039a1a8704
-          reexports
-            arrayElementOpcodes
-            arrayParameterTypes
-            primitiveArray
-        js/src/formal/machine-reader-jvm-class.js
-          sha256 902fe9cd1140cfad4033e189bd593715f102f37f8d85415dd0d92be66080ebd1
-          reexports
-            jvmClassEntryPoint
-            jvmClassLaunchInfo
-        js/src/formal/machine-reader-jvm-pool.js
-          sha256 a9fb60836a7e75c7d9c584a081911662b52f496b812f9b9ea5fae87bdff16216
-          reexports
-      rust
-        rust/src/formal/machine_reader_jvm_class.rs
-          sha256 b37e37c08a6d9102013ab6b0e0844ca8f605a44fb11d30fadd6a956b099a5a73
-          reexports
-        rust/src/formal/machine_reader_jvm_methods.rs
-          sha256 8ea7b61fbf109d39b055223feca84853452d8e83860432cb1c4c543ed48e637b
-          reexports
-    api
-      arrayelement
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayElement 96
-      arrayelementopcodes
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js VariableDeclarator arrayElementOpcodes 3
-      arrayinstruction
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayInstruction 75
-      arraylocal
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayLocal 34
-      arrayparametertypes
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js VariableDeclarator arrayParameterTypes 16
-      attributes
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function attributes 256
-      binding
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_methods.rs function binding 92
-      checkarrayindex
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.checkArrayIndex 130
-      classname
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function className 160
-      constant
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function constant 151
-      constructor
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.constructor 9
-      debugattribute
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function debugAttribute 274
-      error
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.error 20
-      expect
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.expect 52
-      field
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.field 47
-      finish
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.finish 58
-      ismain
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_methods.rs function is_main 84
-      isstatichelper
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_methods.rs function is_static_helper 88
-      jvmarrayoperations
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassDeclaration JvmArrayOperations 28
-      jvmclassentrypoint
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function jvmClassEntryPoint 243
-      jvmclasslaunchinfo
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function jvmClassLaunchInfo 218
-      knownelement
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.knownElement 172
-      member
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function member 246
-      newarray
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.newArray 48
-      parameters
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_methods.rs function parameters 100
-      primitivearray
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js function primitiveArray 21
-      pusharray
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.pushArray 29
-      reader
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassDeclaration Reader 8
-      readjvmclass
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1255
-          rust
-            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1405
-      readmethods
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_methods.rs function read_methods 260
-      readpool
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function readPool 104
-      result
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_methods.rs function result 107
-      storearrayelement
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.storeArrayElement 151
-      take
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.take 26
-      text
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js function text 158
-      u1
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.u1 35
-      u2
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.u2 39
-      u4
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.u4 43

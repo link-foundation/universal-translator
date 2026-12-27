@@ -1188,7 +1188,7 @@ modules:
     files
       javascript
         js/src/meta/tree.js
-          sha256 268893f4fdde74129471649facb6a15c0d3a052f2a2cf6813e0f7636206c15d1
+          sha256 68b4f2296647eb6aae082d7c14343b667186f29e7601eadd59aa44d23b65e6ca
           reexports
       rust
         rust/src/meta/tree.rs
@@ -1198,7 +1198,7 @@ modules:
       add
         implementations
           javascript
-            js/src/meta/tree.js function add 156
+            js/src/meta/tree.js function add 158
           rust
             rust/src/meta/tree.rs function add 391
       aslist
@@ -1220,7 +1220,7 @@ modules:
       block
         implementations
           javascript
-            js/src/meta/tree.js function block 77
+            js/src/meta/tree.js function block 79
           rust
             rust/src/meta/tree.rs function block 292
       canonicaldecimaldigits
@@ -1230,7 +1230,7 @@ modules:
       decimalintegervalue
         implementations
           javascript
-            js/src/meta/tree.js function decimalIntegerValue 111
+            js/src/meta/tree.js function decimalIntegerValue 113
           rust
             rust/src/meta/tree.rs function decimal_integer_value 326
       eq
@@ -1240,7 +1240,7 @@ modules:
       essence
         implementations
           javascript
-            js/src/meta/tree.js function essence 275
+            js/src/meta/tree.js function essence 277
           rust
             rust/src/meta/tree.rs function essence 573
       flag
@@ -1272,7 +1272,7 @@ modules:
       isliteralemptyarray
         implementations
           javascript
-            js/src/meta/tree.js function isLiteralEmptyArray 101
+            js/src/meta/tree.js function isLiteralEmptyArray 103
           rust
             rust/src/meta/tree.rs function is_literal_empty_array 288
       isname
@@ -1290,25 +1290,25 @@ modules:
       latercalls
         implementations
           javascript
-            js/src/meta/tree.js function laterCalls 235
+            js/src/meta/tree.js function laterCalls 237
           rust
             rust/src/meta/tree.rs function later_calls 520
       layout
         implementations
           javascript
-            js/src/meta/tree.js function layout 81
+            js/src/meta/tree.js function layout 83
           rust
             rust/src/meta/tree.rs function layout 298
       meaningdifference
         implementations
           javascript
-            js/src/meta/tree.js function meaningDifference 287
+            js/src/meta/tree.js function meaningDifference 289
           rust
             rust/src/meta/tree.rs function meaning_difference 722
       name
         implementations
           javascript
-            js/src/meta/tree.js function name 151
+            js/src/meta/tree.js function name 153
           rust
             rust/src/meta/tree.rs function name 379
       new
@@ -1318,7 +1318,7 @@ modules:
       node
         implementations
           javascript
-            js/src/meta/tree.js function node 75
+            js/src/meta/tree.js function node 77
           rust
             rust/src/meta/tree.rs function node 226
       nodelist
@@ -1332,18 +1332,18 @@ modules:
       number
         implementations
           javascript
-            js/src/meta/tree.js function number 98
+            js/src/meta/tree.js function number 100
           rust
             rust/src/meta/tree.rs function number 235
             rust/src/meta/tree.rs function number 312
       numbertype
         implementations
           javascript
-            js/src/meta/tree.js function numberType 116
+            js/src/meta/tree.js function numberType 118
       offset
         implementations
           javascript
-            js/src/meta/tree.js function offset 126
+            js/src/meta/tree.js function offset 128
           rust
             rust/src/meta/tree.rs function offset 343
       remove
@@ -1353,7 +1353,7 @@ modules:
       rewrite
         implementations
           javascript
-            js/src/meta/tree.js function rewrite 196
+            js/src/meta/tree.js function rewrite 198
           rust
             rust/src/meta/tree.rs function rewrite 490
       rewriteopt
@@ -1363,7 +1363,7 @@ modules:
       samemeaning
         implementations
           javascript
-            js/src/meta/tree.js function sameMeaning 309
+            js/src/meta/tree.js function sameMeaning 311
           rust
             rust/src/meta/tree.rs function same_meaning 730
       set
@@ -1381,13 +1381,13 @@ modules:
       subtract
         implementations
           javascript
-            js/src/meta/tree.js function subtract 178
+            js/src/meta/tree.js function subtract 180
           rust
             rust/src/meta/tree.rs function subtract 416
       text
         implementations
           javascript
-            js/src/meta/tree.js function text 121
+            js/src/meta/tree.js function text 123
           rust
             rust/src/meta/tree.rs function text 335
       texts
@@ -1401,7 +1401,7 @@ modules:
       walk
         implementations
           javascript
-            js/src/meta/tree.js function walk 217
+            js/src/meta/tree.js function walk 219
           rust
             rust/src/meta/tree.rs function walk 498
       with
@@ -1461,17 +1461,17 @@ modules:
     files
       javascript
         js/src/meta/types.js
-          sha256 b26286c6b5bcee54982efba50cbc04f74e3d428b15709a0cb24b4418fe4a1dc3
+          sha256 323452d3da295f3a83da23835f44c9d25afe2c356c8e97f1095a1392a467d23e
           reexports
       rust
         rust/src/meta/types.rs
-          sha256 90de4a0e477b892f03c80db4feb8d3423632abc90746e9ca719ea4ee8a575e04
+          sha256 03d4baa6e5d777dd7f1c811f2de9b5654acd4363749ada8831e0bf957c9d59b5
           reexports
     api
       collectionelement
         implementations
           rust
-            rust/src/meta/types.rs function collection_element 297
+            rust/src/meta/types.rs function collection_element 298
       fromiter
         implementations
           rust
@@ -1479,6 +1479,6 @@ modules:
       infertypes
         implementations
           javascript
-            js/src/meta/types.js function inferTypes 763
+            js/src/meta/types.js function inferTypes 765
           rust
-            rust/src/meta/types.rs function infer_types 1192
+            rust/src/meta/types.rs function infer_types 1193

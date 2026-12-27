@@ -176,11 +176,11 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 1004140693f3087f2f6d2600a015df206ac45e08a11b70d8ff108b4fac308d1a
+          sha256 12dc7d0c002c6b5b69a335d77d2266d4da7ae7c99907ea318f0efc1b3b08d312
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 eb8284945f0247ca48db424fc75e836786924464b7088936d53c66c661e8ae92
+          sha256 1e707eab3623a74efb539f81167ff24fa230b9640423f2fbcb56af20d251fa30
           reexports
     api
       announcementlength
@@ -202,7 +202,7 @@ modules:
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1029
+            rust/src/formal/parser/arrays.rs function element_assignment 1031
       elementlist
         implementations
           rust
@@ -238,7 +238,7 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1072
+            js/src/formal/array-parser.js function withArrays 1075
   'module:js/src/formal/array-returns.js'
     kind module
     files
@@ -268,17 +268,17 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 d4920799e41daa0b99c12b1ef377abcffcef62374c3e19db1d5ed6c62e9e5072
+          sha256 a119b08b53da3a65e30555ea738c3581acf84ef01fb95f87761330ba89461ff5
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 84ded67a5cfc8c3ad12ae5dfe218568f321ed025a77d63b7cb4c5623a44a8d4c
+          sha256 4b1564e664beb746dccf58ba89dea395a0712297e0be1bc903908d6e78a0130a
           reexports
     api
       arraycallargument
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_call_argument 365
+            rust/src/formal/array_spellings.rs function array_call_argument 368
       arrayelementvalue
         implementations
           rust
@@ -290,11 +290,11 @@ modules:
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 683
+            rust/src/formal/array_spellings.rs function array_prelude 698
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 568
+            rust/src/formal/array_spellings.rs function array_statement 574
       arraytypename
         implementations
           rust
@@ -308,15 +308,15 @@ modules:
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 513
+            rust/src/formal/array_spellings.rs function element 519
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 727
+            js/src/formal/array-spellings.js function groupLengthCast 731
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 579
+            rust/src/formal/array_spellings.rs function index_assignment 585
       isarraydeclaration
         implementations
           rust
@@ -324,18 +324,18 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 555
+            js/src/formal/array-spellings.js function withArrays 559
   'module:js/src/formal/arrays.js'
     kind module
     files
       javascript
         js/src/formal/arrays.js
-          sha256 326ce3758a79457810c94600106bc2e3dce0dd346a15f06bd50017a746e2355a
+          sha256 a579538a9c58196082bb559fcdd68bc86061a6c37ad49f20ef9a4a5eec0c8bc9
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 48aab13c262e09df5b31162910d60a194146c42bc91c44ac98e254619a3f8792
+          sha256 305d65f385e7c1730d202e2d0870eea488d46bf9cd572bbe5c01afc38350be63
           reexports
     api
       arraybase
@@ -359,9 +359,9 @@ modules:
       expandarrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function expandArrayFills 886
+            js/src/formal/arrays.js function expandArrayFills 928
           rust
-            rust/src/formal/arrays.rs function expand_array_fills 877
+            rust/src/formal/arrays.rs function expand_array_fills 933
       gofillfunction
         implementations
           javascript
@@ -385,25 +385,25 @@ modules:
       raisearrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function raiseArrayFills 822
+            js/src/formal/arrays.js function raiseArrayFills 864
           rust
-            rust/src/formal/arrays.rs function raise_array_fills 835
+            rust/src/formal/arrays.rs function raise_array_fills 891
       recognizearrays
         implementations
           javascript
-            js/src/formal/arrays.js function recognizeArrays 536
+            js/src/formal/arrays.js function recognizeArrays 568
           rust
-            rust/src/formal/arrays.rs function recognize_arrays 477
+            rust/src/formal/arrays.rs function recognize_arrays 522
   'module:js/src/formal/c-array-growth.js'
     kind module
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 ea9c1b48e3fd8191676f629238df0cb52acd3b47fbe33cbb78309643cfd7f3e9
+          sha256 9936ba5a23596dcf794f15c20b0f4c448c0d41c03acf1daa00a820d2f9b66ffb
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 974617db0546f340fa2426c7828440f2b7d71c6e3bc0097338ea5b37c5f81311
+          sha256 955e5ddadb0397ca6ae695a6373c25a23f0686868b532124659b96b20e018bc4
           reexports
     api
       boundedgrowth
@@ -421,7 +421,7 @@ modules:
           javascript
             js/src/formal/c-array-growth.js function localGrowth 642
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 714
+            rust/src/formal/c_array_growth.rs function local_growth 712
       raiseinferred
         implementations
           rust
@@ -437,7 +437,7 @@ modules:
           javascript
             js/src/formal/c-array-growth.js function validateDAppends 461
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 493
+            rust/src/formal/c_array_growth.rs function validate_d_appends 491
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files
@@ -765,13 +765,19 @@ modules:
     files
       javascript
         js/src/formal/callbacks.js
-          sha256 6c9cfe8407bcfebc7572d12b58a1449ca2f82f9787ef4fc91684a57fdc0c375b
+          sha256 d90672d7bd470be759f11d3d4a19db1f5e7d09c3517c48fb859c410bcc112fb8
           reexports
       rust
         rust/src/formal/parser/callbacks.rs
-          sha256 83f8f91af714ff331fe46a4ab7546c7237b4f21bd762f9229f2532bee0872ecd
+          sha256 aa4065f022d69485f2e739a937b6ff6c687c19e745a2daae30f8f7267398e7ba
           reexports
     api
+      bindcrystalreferences
+        implementations
+          javascript
+            js/src/formal/callbacks.js function bindCrystalReferences 191
+          rust
+            rust/src/formal/parser/callbacks.rs function bind_crystal_references 675
       bodyparameters
         implementations
           javascript
@@ -781,37 +787,37 @@ modules:
           javascript
             js/src/formal/callbacks.js function callbackPrimary 129
           rust
-            rust/src/formal/parser/callbacks.rs function callback_primary 84
+            rust/src/formal/parser/callbacks.rs function callback_primary 90
       javaclassitems
         implementations
           javascript
-            js/src/formal/callbacks.js function javaClassItems 722
+            js/src/formal/callbacks.js function javaClassItems 762
           rust
-            rust/src/formal/parser/callbacks.rs function java_class_items 872
+            rust/src/formal/parser/callbacks.rs function java_class_items 940
       javainterface
         implementations
           javascript
-            js/src/formal/callbacks.js function javaInterface 525
+            js/src/formal/callbacks.js function javaInterface 565
           rust
-            rust/src/formal/parser/callbacks.rs function java_interface 606
+            rust/src/formal/parser/callbacks.rs function java_interface 615
       phplambda
         implementations
           javascript
             js/src/formal/callbacks.js function phpLambda 39
           rust
-            rust/src/formal/parser/callbacks.rs function php_lambda 35
+            rust/src/formal/parser/callbacks.rs function php_lambda 41
       qualifiedcallbacktype
         implementations
           javascript
             js/src/formal/callbacks.js function qualifiedCallbackType 89
           rust
-            rust/src/formal/parser/callbacks.rs function qualified_callback_type 66
+            rust/src/formal/parser/callbacks.rs function qualified_callback_type 72
       readcallbacks
         implementations
           javascript
-            js/src/formal/callbacks.js function readCallbacks 374
+            js/src/formal/callbacks.js function readCallbacks 413
           rust
-            rust/src/formal/parser/callbacks.rs function read_callbacks 467
+            rust/src/formal/parser/callbacks.rs function read_callbacks 476
       sigiled
         implementations
           javascript
@@ -819,9 +825,9 @@ modules:
       validatedreferences
         implementations
           javascript
-            js/src/formal/callbacks.js function validateDReferences 565
+            js/src/formal/callbacks.js function validateDReferences 605
           rust
-            rust/src/formal/parser/callbacks.rs function validate_d_references 654
+            rust/src/formal/parser/callbacks.rs function validate_d_references 722
   'module:js/src/formal/closure-lists.js'
     kind module
     files

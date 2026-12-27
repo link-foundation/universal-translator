@@ -1,4 +1,184 @@
 modules:
+  'module:js/src/formal/machine-reader-jvm-array-ops.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-jvm-array-ops.js
+          sha256 01a98455940fb60c6f499fecb9f321f95413d07f2060ea8a3382dd039a1a8704
+          reexports
+            arrayElementOpcodes
+            arrayParameterTypes
+            primitiveArray
+        js/src/formal/machine-reader-jvm-class.js
+          sha256 902fe9cd1140cfad4033e189bd593715f102f37f8d85415dd0d92be66080ebd1
+          reexports
+            jvmClassEntryPoint
+            jvmClassLaunchInfo
+        js/src/formal/machine-reader-jvm-pool.js
+          sha256 a9fb60836a7e75c7d9c584a081911662b52f496b812f9b9ea5fae87bdff16216
+          reexports
+      rust
+        rust/src/formal/machine_reader_jvm_class.rs
+          sha256 b37e37c08a6d9102013ab6b0e0844ca8f605a44fb11d30fadd6a956b099a5a73
+          reexports
+        rust/src/formal/machine_reader_jvm_methods.rs
+          sha256 8ea7b61fbf109d39b055223feca84853452d8e83860432cb1c4c543ed48e637b
+          reexports
+    api
+      arrayelement
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayElement 96
+      arrayelementopcodes
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js VariableDeclarator arrayElementOpcodes 3
+      arrayinstruction
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayInstruction 75
+      arraylocal
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayLocal 34
+      arrayparametertypes
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js VariableDeclarator arrayParameterTypes 16
+      attributes
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function attributes 256
+      binding
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_methods.rs function binding 92
+      checkarrayindex
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.checkArrayIndex 130
+      classname
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function className 160
+      constant
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function constant 151
+      constructor
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.constructor 9
+      debugattribute
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function debugAttribute 274
+      error
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.error 20
+      expect
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.expect 52
+      field
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.field 47
+      finish
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.finish 58
+      ismain
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_methods.rs function is_main 84
+      isstatichelper
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_methods.rs function is_static_helper 88
+      jvmarrayoperations
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassDeclaration JvmArrayOperations 28
+      jvmclassentrypoint
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function jvmClassEntryPoint 243
+      jvmclasslaunchinfo
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function jvmClassLaunchInfo 218
+      knownelement
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.knownElement 172
+      member
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function member 246
+      newarray
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.newArray 48
+      parameters
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_methods.rs function parameters 100
+      primitivearray
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js function primitiveArray 21
+      pusharray
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.pushArray 29
+      reader
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassDeclaration Reader 8
+      readjvmclass
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1255
+          rust
+            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1405
+      readmethods
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_methods.rs function read_methods 260
+      readpool
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function readPool 104
+      result
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_methods.rs function result 107
+      storearrayelement
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.storeArrayElement 151
+      take
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.take 26
+      text
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js function text 158
+      u1
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.u1 35
+      u2
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.u2 39
+      u4
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-pool.js ClassMethod Reader.u4 43
   'module:js/src/formal/machine-reader-jvm-arrays.js'
     kind module
     files
@@ -1287,199 +1467,3 @@ modules:
         implementations
           javascript
             js/src/formal/machine-shared.js function utf8 63
-  'module:js/src/formal/machine-stepped-range.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-stepped-range.js
-          sha256 341e73ad390db87ea270f3ab66361ddaa90993247fa97832a84de57567e07ae6
-          reexports
-      rust
-        rust/src/formal/machine_stepped_range.rs
-          sha256 4ddb6b879526977d56cb597adf5f124bdd9424be1bcc85bd6c002cabecacc02c
-          reexports
-    api
-      readmachinerange
-        implementations
-          javascript
-            js/src/formal/machine-stepped-range.js function readMachineRange 61
-          rust
-            rust/src/formal/machine_stepped_range.rs function read_machine_range 63
-      saferange
-        implementations
-          javascript
-            js/src/formal/machine-stepped-range.js function safeRange 4
-          rust
-            rust/src/formal/machine_stepped_range.rs function safe_range 7
-      slotmentions
-        implementations
-          javascript
-            js/src/formal/machine-stepped-range.js function slotMentions 7
-          rust
-            rust/src/formal/machine_stepped_range.rs function slot_mentions 11
-      slotspans
-        implementations
-          javascript
-            js/src/formal/machine-stepped-range.js function slotSpans 19
-          rust
-            rust/src/formal/machine_stepped_range.rs function slot_spans 31
-  'module:js/src/formal/machine-targets.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-targets.js
-          sha256 5a2f361d8ddbbdca204492fa6400c2dd52a44c8001ff1463d8888a3383ff4226
-          reexports
-      rust
-        rust/src/formal/machine_languages.rs
-          sha256 20ebdb3c113ad500a596a4fd66bd63fbd4e0faaecea7b1e7ea21675e333d8a67
-          reexports
-    api
-      machinetargetids
-        implementations
-          javascript
-            js/src/formal/machine-targets.js VariableDeclarator machineTargetIds 61
-      machinetargets
-        implementations
-          javascript
-            js/src/formal/machine-targets.js VariableDeclarator machineTargets 2
-      supportsmachinearrayparameters
-        implementations
-          javascript
-            js/src/formal/machine-targets.js function supportsMachineArrayParameters 63
-  'module:js/src/formal/machine-wasm-handles.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-wasm-handles.js
-          sha256 6e09eef369e8cf7e07048358b04e6e2ff18c88076142912cc0b8041d1c9d69b8
-          reexports
-      rust
-        rust/src/formal/machine_wasm_handles.rs
-          sha256 7919e5db294f135e487a671d8cebfde35dbfe432b2928ce147e1e5c816c38bbf
-          reexports
-    api
-      signaturelines
-        implementations
-          rust
-            rust/src/formal/machine_wasm_handles.rs function signature_lines 7
-      stripwasmsignature
-        implementations
-          javascript
-            js/src/formal/machine-wasm-handles.js function stripWasmSignature 43
-      textsignaturelines
-        implementations
-          rust
-            rust/src/formal/machine_wasm_handles.rs function text_signature_lines 39
-      wasmhandlekinds
-        implementations
-          javascript
-            js/src/formal/machine-wasm-handles.js VariableDeclarator wasmHandleKinds 10
-      wasmhandlesignaturemarker
-        implementations
-          javascript
-            js/src/formal/machine-wasm-handles.js VariableDeclarator wasmHandleSignatureMarker 8
-      wasmsignaturelines
-        implementations
-          javascript
-            js/src/formal/machine-wasm-handles.js function wasmSignatureLines 17
-  'module:js/src/formal/machine-workers.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-workers.js
-          sha256 f2a45769dad9a8bd6c8c84d1a24dac750d561a425177e784080e6ce1b95f8df2
-          reexports
-      rust
-        rust/src/formal/machine_workers.rs
-          sha256 7c3377de8ae38fbe252bb3b1fd4289950e166312c7b2e0f7b07de5452f96a758
-          reexports
-    api
-      lower
-        implementations
-          rust
-            rust/src/formal/machine_workers.rs function lower 62
-      lowerworkers
-        implementations
-          javascript
-            js/src/formal/machine-workers.js function lowerWorkers 73
-      read
-        implementations
-          rust
-            rust/src/formal/machine_workers.rs function read 111
-      readworkers
-        implementations
-          javascript
-            js/src/formal/machine-workers.js function readWorkers 106
-  'module:js/src/formal/machine.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine.js
-          sha256 57ec2131c8f0503a5c12d5ea543a732e5743f829ebdf44f363c649bab0e4538d
-          reexports
-            machineTargetIds
-            machineTargets
-      rust
-        rust/src/formal/machine.rs
-          sha256 cc1d7454238ef111c99ca04d6dc72d66db08d3eb695ac6ad90037f0fd46e2d0d
-          reexports
-    api
-      cilexit
-        implementations
-          javascript
-            js/src/formal/machine.js VariableDeclarator cilExit 457
-      emitmachine
-        implementations
-          javascript
-            js/src/formal/machine.js function emitMachine 837
-          rust
-            rust/src/formal/machine.rs function emit_machine 1099
-      isjasminword
-        implementations
-          javascript
-            js/src/formal/machine.js function isJasminWord 78
-      jasminname
-        implementations
-          javascript
-            js/src/formal/machine.js function jasminName 80
-      jasminvariable
-        implementations
-          javascript
-            js/src/formal/machine.js function jasminVariable 82
-          rust
-            rust/src/formal/machine.rs function jasmin_variable 847
-      jvmexit
-        implementations
-          javascript
-            js/src/formal/machine.js VariableDeclarator jvmExit 463
-      jvmparameterlayout
-        implementations
-          javascript
-            js/src/formal/machine.js function jvmParameterLayout 409
-          rust
-            rust/src/formal/machine.rs function jvm_parameter_layout 461
-      writemachine
-        implementations
-          rust
-            rust/src/formal/machine.rs function write_machine 1082
-  'module:js/src/formal/named-parameters.js'
-    kind module
-    files
-      javascript
-        js/src/formal/named-parameters.js
-          sha256 eb00efc6c8e0410f9a87044259ad31c6af440f9cd093e95a4e90080caa258010
-          reexports
-      rust
-        rust/src/formal/named_parameters.rs
-          sha256 59df8b7321b1ad4ce50fdddd468a3c562d13bbeaa49bb346119a0b0f37dd4238
-          reexports
-    api
-      lower
-        implementations
-          rust
-            rust/src/formal/named_parameters.rs function lower 251
-      lowernamedparameters
-        implementations
-          javascript
-            js/src/formal/named-parameters.js function lowerNamedParameters 227

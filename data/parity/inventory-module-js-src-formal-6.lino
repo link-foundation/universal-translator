@@ -1,4 +1,200 @@
 modules:
+  'module:js/src/formal/machine-stepped-range.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-stepped-range.js
+          sha256 341e73ad390db87ea270f3ab66361ddaa90993247fa97832a84de57567e07ae6
+          reexports
+      rust
+        rust/src/formal/machine_stepped_range.rs
+          sha256 4ddb6b879526977d56cb597adf5f124bdd9424be1bcc85bd6c002cabecacc02c
+          reexports
+    api
+      readmachinerange
+        implementations
+          javascript
+            js/src/formal/machine-stepped-range.js function readMachineRange 61
+          rust
+            rust/src/formal/machine_stepped_range.rs function read_machine_range 63
+      saferange
+        implementations
+          javascript
+            js/src/formal/machine-stepped-range.js function safeRange 4
+          rust
+            rust/src/formal/machine_stepped_range.rs function safe_range 7
+      slotmentions
+        implementations
+          javascript
+            js/src/formal/machine-stepped-range.js function slotMentions 7
+          rust
+            rust/src/formal/machine_stepped_range.rs function slot_mentions 11
+      slotspans
+        implementations
+          javascript
+            js/src/formal/machine-stepped-range.js function slotSpans 19
+          rust
+            rust/src/formal/machine_stepped_range.rs function slot_spans 31
+  'module:js/src/formal/machine-targets.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-targets.js
+          sha256 5a2f361d8ddbbdca204492fa6400c2dd52a44c8001ff1463d8888a3383ff4226
+          reexports
+      rust
+        rust/src/formal/machine_languages.rs
+          sha256 20ebdb3c113ad500a596a4fd66bd63fbd4e0faaecea7b1e7ea21675e333d8a67
+          reexports
+    api
+      machinetargetids
+        implementations
+          javascript
+            js/src/formal/machine-targets.js VariableDeclarator machineTargetIds 61
+      machinetargets
+        implementations
+          javascript
+            js/src/formal/machine-targets.js VariableDeclarator machineTargets 2
+      supportsmachinearrayparameters
+        implementations
+          javascript
+            js/src/formal/machine-targets.js function supportsMachineArrayParameters 63
+  'module:js/src/formal/machine-wasm-handles.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-wasm-handles.js
+          sha256 6e09eef369e8cf7e07048358b04e6e2ff18c88076142912cc0b8041d1c9d69b8
+          reexports
+      rust
+        rust/src/formal/machine_wasm_handles.rs
+          sha256 7919e5db294f135e487a671d8cebfde35dbfe432b2928ce147e1e5c816c38bbf
+          reexports
+    api
+      signaturelines
+        implementations
+          rust
+            rust/src/formal/machine_wasm_handles.rs function signature_lines 7
+      stripwasmsignature
+        implementations
+          javascript
+            js/src/formal/machine-wasm-handles.js function stripWasmSignature 43
+      textsignaturelines
+        implementations
+          rust
+            rust/src/formal/machine_wasm_handles.rs function text_signature_lines 39
+      wasmhandlekinds
+        implementations
+          javascript
+            js/src/formal/machine-wasm-handles.js VariableDeclarator wasmHandleKinds 10
+      wasmhandlesignaturemarker
+        implementations
+          javascript
+            js/src/formal/machine-wasm-handles.js VariableDeclarator wasmHandleSignatureMarker 8
+      wasmsignaturelines
+        implementations
+          javascript
+            js/src/formal/machine-wasm-handles.js function wasmSignatureLines 17
+  'module:js/src/formal/machine-workers.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-workers.js
+          sha256 f2a45769dad9a8bd6c8c84d1a24dac750d561a425177e784080e6ce1b95f8df2
+          reexports
+      rust
+        rust/src/formal/machine_workers.rs
+          sha256 7c3377de8ae38fbe252bb3b1fd4289950e166312c7b2e0f7b07de5452f96a758
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/machine_workers.rs function lower 62
+      lowerworkers
+        implementations
+          javascript
+            js/src/formal/machine-workers.js function lowerWorkers 73
+      read
+        implementations
+          rust
+            rust/src/formal/machine_workers.rs function read 111
+      readworkers
+        implementations
+          javascript
+            js/src/formal/machine-workers.js function readWorkers 106
+  'module:js/src/formal/machine.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine.js
+          sha256 57ec2131c8f0503a5c12d5ea543a732e5743f829ebdf44f363c649bab0e4538d
+          reexports
+            machineTargetIds
+            machineTargets
+      rust
+        rust/src/formal/machine.rs
+          sha256 cc1d7454238ef111c99ca04d6dc72d66db08d3eb695ac6ad90037f0fd46e2d0d
+          reexports
+    api
+      cilexit
+        implementations
+          javascript
+            js/src/formal/machine.js VariableDeclarator cilExit 457
+      emitmachine
+        implementations
+          javascript
+            js/src/formal/machine.js function emitMachine 837
+          rust
+            rust/src/formal/machine.rs function emit_machine 1099
+      isjasminword
+        implementations
+          javascript
+            js/src/formal/machine.js function isJasminWord 78
+      jasminname
+        implementations
+          javascript
+            js/src/formal/machine.js function jasminName 80
+      jasminvariable
+        implementations
+          javascript
+            js/src/formal/machine.js function jasminVariable 82
+          rust
+            rust/src/formal/machine.rs function jasmin_variable 847
+      jvmexit
+        implementations
+          javascript
+            js/src/formal/machine.js VariableDeclarator jvmExit 463
+      jvmparameterlayout
+        implementations
+          javascript
+            js/src/formal/machine.js function jvmParameterLayout 409
+          rust
+            rust/src/formal/machine.rs function jvm_parameter_layout 461
+      writemachine
+        implementations
+          rust
+            rust/src/formal/machine.rs function write_machine 1082
+  'module:js/src/formal/named-parameters.js'
+    kind module
+    files
+      javascript
+        js/src/formal/named-parameters.js
+          sha256 eb00efc6c8e0410f9a87044259ad31c6af440f9cd093e95a4e90080caa258010
+          reexports
+      rust
+        rust/src/formal/named_parameters.rs
+          sha256 59df8b7321b1ad4ce50fdddd468a3c562d13bbeaa49bb346119a0b0f37dd4238
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/named_parameters.rs function lower 251
+      lowernamedparameters
+        implementations
+          javascript
+            js/src/formal/named-parameters.js function lowerNamedParameters 227
   'module:js/src/formal/names.js'
     kind module
     files
@@ -1228,250 +1424,73 @@ modules:
         implementations
           javascript
             js/src/formal/rectangular-arrays.js function flattenRectangles 130
-  'module:js/src/formal/rocq-runtime.js'
+  'module:js/src/formal/regex-lowering.js'
     kind module
     files
       javascript
-        js/src/formal/rocq-runtime.js
-          sha256 e6745ddc6a9a87a6af873663f71b96517aec62af692ed9e722cfb391bea9d96c
+        js/src/formal/regex-lowering.js
+          sha256 7096ddd5329f4a2e53dac99d4b3e1d6cd7d1fad7c28cb643aaed02f4a3a579c0
           reexports
-            rocqReals
       rust
-        rust/src/formal/rocq_runtime.rs
-          sha256 1f402526c5467b57bd8d34e1ad10d4d47885016a2394831b16ca77a970758075
+        rust/src/formal/regex_lowering.rs
+          sha256 4844bc06532f9b5047b3795a337225603c4b0464d77a2bbdf9e5d0e9cbb1f269
           reexports
     api
-      rocqreals
+      lower
         implementations
           rust
-            rust/src/formal/rocq_runtime.rs function rocq_reals 92
-      rocqruntime
+            rust/src/formal/regex_lowering.rs function lower 301
+      lowerregex
         implementations
           javascript
-            js/src/formal/rocq-runtime.js VariableDeclarator rocqRuntime 5
-  'module:js/src/formal/runtime-operations.js'
+            js/src/formal/regex-lowering.js function lowerRegex 251
+  'module:js/src/formal/regex-operations.js'
     kind module
     files
       javascript
-        js/src/formal/runtime-operations.js
-          sha256 7f82b29dbaebacb7decb258eda7547427a1203b6795bbe6ef56b7e372dff1ec8
+        js/src/formal/regex-operations.js
+          sha256 f736ad76ce92d27ff93083bf10fd9d4851a609b0338425b721d5a00eecae520f
           reexports
       rust
-        rust/src/formal/runtime_operations.rs
-          sha256 5ba168727f9e4b9b5e48caf25b20dbd334422520a89fa7cd24f26e850eec185f
+        rust/src/formal/regex_operations.rs
+          sha256 6cfa8a267668fac1b0eff1c9b08e747d2e5b99ef510e5300b856c3203f62c77a
           reexports
     api
-      abshelper
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function abs_helper 64
-      assertcompletedraws
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function assert_complete_draws 376
-      assertcompleterandomdraws
+      emitregex
         implementations
           javascript
-            js/src/formal/runtime-operations.js function assertCompleteRandomDraws 374
-      bindingis
+            js/src/formal/regex-operations.js function emitRegex 105
+      regexliteral
         implementations
           javascript
-            js/src/formal/runtime-operations.js function bindingIs 292
-      bindingoperation
+            js/src/formal/regex-operations.js function regexLiteral 8
+      resolve
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function binding_operation 240
-      checkpythonslices
+            rust/src/formal/regex_operations.rs function resolve 17
+      resolveregextests
         implementations
           javascript
-            js/src/formal/runtime-operations.js function checkPythonSlices 993
-          rust
-            rust/src/formal/runtime_operations.rs function check_python_slices 1003
-      completedrawlanguages
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js VariableDeclarator completeDrawLanguages 305
-      definitions
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function definitions 789
-      escapetextcontrols
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function escapeTextControls 123
-      integerfragment
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function integerFragment 652
-          rust
-            rust/src/formal/runtime_operations.rs function integer_fragment 213
-      israndombinding
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function is_random_binding 258
-      israndomruntimebinding
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function isRandomRuntimeBinding 297
-      isruntimeheading
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function isRuntimeHeading 280
-          rust
-            rust/src/formal/runtime_operations.rs function is_runtime_heading 251
-      lowerequality
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function lower_equality 1094
-      lowertextequality
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function lowerTextEquality 1064
-      needsrealremainder
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function needsRealRemainder 704
-          rust
-            rust/src/formal/runtime_operations.rs function needs_real_remainder 593
-      prepare
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function prepare 600
-      prepareruntimeoperations
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function prepareRuntimeOperations 714
-      preparesource
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function prepare_source 262
-      recognize
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function recognize 443
-      recognizeabstracttextcomparisons
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1037
-          rust
-            rust/src/formal/runtime_operations.rs function recognize_abstract_text_comparisons 1061
-      recognizereceivers
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function recognize_receivers 1065
-      recognizeruntimehelpers
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function recognizeRuntimeHelpers 421
-      recognizetextreceivers
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function recognizeTextReceivers 1041
-      requirescompletedraws
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function requires_complete_draws 322
-      runtimeoperationdefinitions
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function runtimeOperationDefinitions 816
-      runtimeoperationsource
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function runtimeOperationSource 211
-      supports
-        implementations
-          rust
-            rust/src/formal/runtime_operations.rs function supports 181
-      supportsruntimeoperation
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function supportsRuntimeOperation 164
+            js/src/formal/regex-operations.js function resolveRegexTests 99
       write
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function write 820
-      writeruntimeoperation
-        implementations
-          javascript
-            js/src/formal/runtime-operations.js function writeRuntimeOperation 878
-  'module:js/src/formal/rust-maps.js'
+            rust/src/formal/regex_operations.rs function write 113
+  'module:js/src/formal/regex-pattern.js'
     kind module
     files
       javascript
-        js/src/formal/rust-maps.js
-          sha256 e855db37d90ba3dd6f136b5fea0f8c3982acc33016ca6c936152fa2550875f35
+        js/src/formal/regex-pattern.js
+          sha256 99092fcf260e86b46a90bac0639fff58ed3f3c326eca9c15fb84c9141365cd60
           reexports
       rust
-        rust/src/formal/common_library/rust_maps.rs
-          sha256 cd4adc1bf464da46e5aba1947f60912b672093726e3db8af6004835c70048bd5
+        rust/src/formal/regex_pattern.rs
+          sha256 f391a7334718bbac453d2d48d9e1fb16f540b8510202d61ba4cbeb178a8fb409
           reexports
     api
-      moduleimports
+      parseregexpattern
         implementations
           javascript
-            js/src/formal/rust-maps.js function moduleImports 55
+            js/src/formal/regex-pattern.js function parseRegexPattern 79
           rust
-            rust/src/formal/common_library/rust_maps.rs function module_imports 60
-      reader
-        implementations
-          rust
-            rust/src/formal/common_library/rust_maps.rs function reader 18
-      rustmaps
-        implementations
-          javascript
-            js/src/formal/rust-maps.js function rustMaps 15
-  'module:js/src/formal/rust-power-parser.js'
-    kind module
-    files
-      javascript
-        js/src/formal/rust-power-parser.js
-          sha256 b1b8fe987273a4657cb32175bb12e09cc42df44f58cb8137cc204dd2ca371aed
-          reexports
-      rust
-        rust/src/formal/parser/rust_power.rs
-          sha256 2a548b0694fd626de4fe92584c1a76165d355aad1b312c0b2131c235699c9c03
-          reexports
-    api
-      rustpower
-        implementations
-          javascript
-            js/src/formal/rust-power-parser.js function rustPower 67
-          rust
-            rust/src/formal/parser/rust_power.rs function rust_power 57
-  'module:js/src/formal/rust-print.js'
-    kind module
-    files
-      javascript
-        js/src/formal/rust-print.js
-          sha256 d369f94f757543af13bcdcd346a1356c636c7be9ece135ed4500e1b240d4b7be
-          reexports
-      rust
-        rust/src/formal/rust_print.rs
-          sha256 db1a7011b78cb48656c9c31dabec10a82854b99407afe356cbad4012701eec0a
-          reexports
-    api
-      isprint
-        implementations
-          rust
-            rust/src/formal/rust_print.rs function is_print 5
-      isrustprint
-        implementations
-          javascript
-            js/src/formal/rust-print.js function isRustPrint 12
-      nativecall
-        implementations
-          rust
-            rust/src/formal/rust_print.rs function native_call 101
-      nativerustprint
-        implementations
-          javascript
-            js/src/formal/rust-print.js function nativeRustPrint 61
-      parts
-        implementations
-          rust
-            rust/src/formal/rust_print.rs function parts 51
-      rustprintparts
-        implementations
-          javascript
-            js/src/formal/rust-print.js function rustPrintParts 17
+            rust/src/formal/regex_pattern.rs function parse_regex_pattern 117
