@@ -34,6 +34,45 @@ function comparesText(key, a, type) {
   );
 }
 
+function libraryOperations(helpers, emit, argument, type, word) {
+  function library(id, args) {
+    helpers.set('library', 'source "$(dirname "$0")/common_library.sh"');
+    emit([id.replaceAll('-', '_'), ...args.map(argument)].join(' '));
+  }
+
+  function read(term) {
+    const [key, a] = term;
+    if (key === 'process-arguments') {
+      library(key, [a.includeProgram]);
+      return '("${REPLY_BYTES[@]}")';
+    }
+    if (
+      ['read-file', 'read-file-lines', 'read-file-bytes', 'read-line'].includes(
+        key
+      )
+    ) {
+      library(key, key === 'read-line' ? [] : [a.path]);
+      return type(term) === 'String' ? '"$REPLY"' : '("${REPLY_BYTES[@]}")';
+    }
+  }
+  function write([id, fields]) {
+    if (!['write-file', 'write-file-bytes'].includes(id)) {
+      throw new Error(`Unsupported Bash effect ${id}`);
+    }
+    library(id, [fields.path, fields.contents]);
+  }
+  function print(key, value) {
+    const arg = word(value);
+    // The common library restores embedded NUL bytes from its text sentinel.
+    if (helpers.has('library') && type(value) === 'String') {
+      emit(`${key === 'print' ? 'write_text' : 'print_line'} ${arg}`);
+    } else {
+      emit((key === 'print' ? "printf '%s' " : "printf '%s\\n' ") + arg);
+    }
+  }
+  return { read, write, print };
+}
+
 function expressions(rows, emit, helpers) {
   const type = infer(rows);
   const vector = (term) => type(term) === 'int[]';
@@ -159,8 +198,13 @@ function expressions(rows, emit, helpers) {
     return [fn, ...(a.arguments?.[1] ?? []).map(argument)].join(' ');
   }
 
+  const io = libraryOperations(helpers, emit, argument, type, word);
   function word(term) {
     const [key, a] = term;
+    const input = io.read(term);
+    if (input) {
+      return input;
+    }
     if (key === 'call' || key === 'call-without-arguments') {
       if (printed.has(a.callee[1])) {
         return `"$(${command(a)})"`;
@@ -184,15 +228,21 @@ function expressions(rows, emit, helpers) {
     repeat = key === 'while' || key === 'for';
     lifted = false;
   }
-  return { vector, word, numeric, command, beginStatement };
+  return { vector, word, numeric, command, io, beginStatement };
 }
+
+// Preserve the Boolean sort when a binding is passed to a function.
+function binding(value, word, numeric) {
+  return value[0] === 'bool' ? `$(( !!${numeric(value)} ))` : word(value);
+}
+
 export function bashSource(rows) {
   const lines = ['#!/usr/bin/env bash'];
   const blocks = [];
   const emit = (s) => lines.push('  '.repeat(blocks.length) + s);
   const local = () => (blocks[0] === '}' ? 'local ' : '');
   const helpers = new Map();
-  const { vector, word, numeric, command, beginStatement } = expressions(
+  const { vector, word, numeric, command, io, beginStatement } = expressions(
     rows,
     emit,
     helpers
@@ -284,15 +334,16 @@ export function bashSource(rows) {
   }
   function statement(key, a) {
     switch (key) {
+      case 'evaluate':
+        io.write(a.expression);
+        break;
       case 'declare':
       case 'assign':
         if (key === 'declare' && a.value[0] === 'new-array') {
           allocate(a);
         } else {
           emit(
-            `${(key === 'declare' ? local() : '') + name(a.name)}=${word(
-              a.value
-            )}`
+            `${key === 'declare' ? local() : ''}${name(a.name)}=${binding(a.value, word, numeric)}`
           );
         }
         break;
@@ -318,9 +369,7 @@ export function bashSource(rows) {
         break;
       case 'print':
       case 'print-line':
-        emit(
-          (key === 'print' ? "printf '%s' " : "printf '%s\\n' ") + word(a.value)
-        );
+        io.print(key, a.value);
         break;
       default:
         throw new Error(`Unsupported Bash statement ${key}`);
