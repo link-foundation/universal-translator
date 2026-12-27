@@ -46,6 +46,7 @@ pub(crate) mod scalar_selections;
 pub mod source_layout;
 pub(crate) mod sql_values;
 pub(crate) mod sqlite_actions;
+mod sqlite_array_calls;
 pub(crate) mod sqlite_draw_loop;
 pub(crate) mod sqlite_files;
 mod sqlite_fixed;

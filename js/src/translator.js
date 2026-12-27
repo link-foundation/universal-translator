@@ -706,7 +706,10 @@ function adaptProgram(program, settings) {
         boundedGrowth(native, false),
         settings.to === 'java' ? settings.target : settings.to
       )
-    : lowerSqlOutput(native, settings.to);
+    : lowerSqlOutput(
+        settings.to === 'sql' ? boundedGrowth(native, false) : native,
+        settings.to
+      );
 }
 
 const listNaturalLanguages = () =>
