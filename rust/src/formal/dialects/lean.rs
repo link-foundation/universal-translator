@@ -16,6 +16,7 @@ use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::printed;
 use crate::formal::standard_error::standard_error_output;
+use crate::meta::ontology::library_spellings;
 use crate::meta::{GrammarError, Node, block, later_calls, name, number, walk};
 
 pub(crate) struct Lean;
@@ -864,6 +865,32 @@ impl EmitterDialect for Lean {
                     ));
                 }
                 return e.base_binary(expression, parent);
+            }
+            Some("power") if expression.str("type") == Some("real") => {
+                let callee = library_spellings("library-power", "call", Some("lean"))
+                    .first()
+                    .copied()
+                    .ok_or_else(|| GrammarError::new("Missing Lean power spelling"))?;
+                let promote = |operand: &Node| {
+                    (operand.str("type") == Some("integer")).then(|| {
+                        Node::new("ToReal")
+                            .with("operand", operand.clone())
+                            .with("type", "real")
+                    })
+                };
+                let left = field(expression, "left")?;
+                let right = field(expression, "right")?;
+                let base = promote(left);
+                let exponent = promote(right);
+                return call(
+                    e,
+                    callee,
+                    &[
+                        base.as_ref().unwrap_or(left),
+                        exponent.as_ref().unwrap_or(right),
+                    ],
+                    parent,
+                );
             }
             Some("divide") => "Int.tdiv",
             Some("remainder") => "Int.tmod",

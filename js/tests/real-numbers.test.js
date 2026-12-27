@@ -15,6 +15,27 @@ const translator = createTranslator();
 const halves = 'let x = 7 / 2;\nlet y = 1.5 * 2;\nconsole.log(x + y);\n';
 const python = 'x = 7 / 2\nprint(x)\n';
 
+it('preserves mixed operands and nested real powers in Lean', () => {
+  const source = `const n = 3;
+const x = 2.5;
+console.log(9 ** 0.5);
+console.log(x ** n);
+console.log(2.25 ** 0.5);
+console.log((n + 1) ** (x - 2.0));
+console.log((x ** 2) ** 0.5);`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'lean',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  assert.ok(result.translation.includes('Float.pow (Float.ofInt 9) 0.5'));
+  assert.ok(result.translation.includes('Float.pow x (Float.ofInt n)'));
+  assert.ok(
+    result.translation.includes('Float.pow (Float.pow x (Float.ofInt 2)) 0.5')
+  );
+});
+
 describe('real numbers', () => {
   it('keeps real counters and bounds out of integer ranges', () => {
     for (const source of [

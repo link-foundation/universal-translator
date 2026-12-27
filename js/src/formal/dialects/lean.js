@@ -20,6 +20,7 @@ import { SyntaxError } from '../lexer.js';
 import { loopControlAction } from '../loop-control.js';
 import { standardErrorOutput } from '../standard-error.js';
 import { commentNode, defaultValues } from './shared.js';
+import { librarySpellings } from '../../meta/ontology.js';
 import { realValue } from '../numbers.js';
 import { ioOperations } from '../../meta/io.js';
 import { usedNames } from '../../meta/for-each.js';
@@ -801,6 +802,16 @@ function ioApplication(writer, expression) {
     : `(← ${written})`;
 }
 
+function realPower(writer, expression, parent) {
+  const [callee] = librarySpellings('library-power', 'call', 'lean');
+  const values = [expression.left, expression.right].map((operand) =>
+    operand.type === 'integer'
+      ? node('ToReal', { operand, type: 'real' })
+      : operand
+  );
+  return writer.application(callee, values, parent);
+}
+
 const emitter = (Base) =>
   class LeanEmitter extends statementEmitter(Base) {
     // An array index is a natural number.
@@ -830,6 +841,13 @@ const emitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (
+        expression.kind === 'Binary' &&
+        expression.operator === 'power' &&
+        expression.type === 'real'
+      ) {
+        return realPower(this, expression, parent);
+      }
       const effect = ioApplication(this, expression);
       if (effect) {
         return effect;

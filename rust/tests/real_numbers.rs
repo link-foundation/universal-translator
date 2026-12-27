@@ -38,6 +38,22 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn preserves_mixed_operands_and_nested_real_powers_in_lean() {
+    let source = "const n = 3;
+const x = 2.5;
+console.log(9 ** 0.5);
+console.log(x ** n);
+console.log(2.25 ** 0.5);
+console.log((n + 1) ** (x - 2.0));
+console.log((x ** 2) ** 0.5);";
+    read_back(source, "lean");
+    let written = translate(source, "javascript", "lean");
+    assert!(written.contains("Float.pow (Float.ofInt 9) 0.5"));
+    assert!(written.contains("Float.pow x (Float.ofInt n)"));
+    assert!(written.contains("Float.pow (Float.pow x (Float.ofInt 2)) 0.5"));
+}
+
+#[test]
 fn rounds_go_real_products_before_subtraction_even_across_assignments() {
     let source = "const a = 3.0;
 const b = 1.0 / a;
