@@ -142,6 +142,9 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
         }),
         "Binary" => {
             let operator = expression.str("operator").unwrap_or_default();
+            if operator == "concatenate" {
+                return Some("text".into());
+            }
             if is_comparison(operator) {
                 return Some("boolean".into());
             }

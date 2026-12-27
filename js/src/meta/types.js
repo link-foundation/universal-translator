@@ -62,6 +62,9 @@ function pythonTextProduct(operator, left, right, language) {
 }
 
 function binaryType(expression, scope, signatures) {
+  if (expression.operator === 'concatenate') {
+    return 'text';
+  }
   if (comparisons.has(expression.operator)) {
     return 'boolean';
   }

@@ -97,3 +97,41 @@ it('limits surface-specific shifts to their declared grammar', () => {
     /No profiles/u
   );
 });
+
+it('reads explicit meta concatenation as ordered text parts across targets', () => {
+  const probe = probes.find((p) => p.operator === 'concatenate');
+  const profiles = ['javascript', 'lua', 'rust'];
+  const translator = createTranslator();
+  const row = inventoryRow(translator, profiles, probe, 'lua');
+  assert.deepEqual(row.passed, profiles);
+  const reversed = {
+    fromMeta: translator.fromMeta,
+    toMeta(source, profile) {
+      const result = translator.toMeta(source, profile);
+      result.main.statements.at(-1).value.parts.reverse();
+      return result;
+    },
+  };
+  assert.equal(
+    inventoryRow(reversed, ['javascript'], probe).failures[0].stage,
+    'meaning'
+  );
+});
+
+it('infers a text binding from explicit meta concatenation', () => {
+  const translator = createTranslator();
+  const source =
+    'const base = "alpha"; const joined = `${base}beta`; console.log(joined);';
+  const input = translator.toMeta(source, 'javascript');
+  const binding = input.main.statements[1];
+  const [left, right] = binding.value.parts;
+  delete binding.type;
+  binding.value = { kind: 'Binary', operator: 'concatenate', left, right };
+  for (const target of ['javascript', 'lua', 'rust']) {
+    const written = translator.fromMeta(input, target);
+    const actual = translator.toMeta(written, target);
+    const joined = actual.main.statements[1];
+    assert.equal(joined.type, 'text');
+    assert.deepEqual(joined.value.parts, [left, right]);
+  }
+});

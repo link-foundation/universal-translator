@@ -947,6 +947,13 @@ export function concatenationToInterpolation(program, { from } = {}) {
   const cpp = from && splitVersion(from).id === 'cpp';
   const calls = cpp && cppIntegerCalls(program);
   return rewrite(program, (current) => {
+    // External meta bypasses the source reader's concatenation rule.
+    if (current.kind === 'Binary' && current.operator === 'concatenate') {
+      return {
+        ...constructedText([current.left, current.right]),
+        type: 'text',
+      };
+    }
     if (cpp && current.kind === 'Call') {
       return cppDecimalText(current, calls);
     }

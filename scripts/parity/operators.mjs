@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { concatenationOperator } from '../../js/src/formal/rules.js';
 import { createTranslator } from '../../js/src/index.js';
 import { ontology, reaches, termsUnder } from '../../js/src/meta/ontology.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
@@ -118,7 +119,12 @@ function roundTrip(translator, profile, probe, origin) {
     stage = 'read';
     const actual = translator.toMeta(source, profile);
     stage = 'meaning';
-    const difference = meaningDifference(program, actual);
+    // Source readers represent a text join as an ordered interpolation.
+    const expected =
+      probe.operator === 'concatenate'
+        ? concatenationOperator(program)
+        : program;
+    const difference = meaningDifference(expected, actual);
     if (difference) {
       return { stage, reason: difference };
     }
@@ -128,7 +134,11 @@ function roundTrip(translator, profile, probe, origin) {
       (node) => node.kind === 'Print'
     ).value;
     const operands =
-      value.kind === 'Unary' ? [value.operand] : [value.left, value.right];
+      value.kind === 'Interpolation'
+        ? value.parts
+        : value.kind === 'Unary'
+          ? [value.operand]
+          : [value.left, value.right];
     assert.deepEqual(
       operands.map((item) => item.type),
       probe.operands

@@ -932,3 +932,30 @@ print(len(rows))
         .unwrap_err();
     assert!(error.to_string().contains("unknown-member"), "{error}");
 }
+
+#[test]
+fn explicit_meta_concatenation_preserves_the_joined_binding() {
+    use universal_translator::meta::{binary, rewrite};
+
+    let translator = Translator::new();
+    let source = r#"const base = "alpha"; const joined = `${base}beta`; console.log(joined);"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let input = rewrite(expected.clone(), |node| {
+        if node.is("Interpolation") {
+            let parts = node.node_list("parts");
+            return binary("concatenate", parts[0].clone(), parts[1].clone());
+        }
+        node
+    });
+    assert!(meaning_difference(&input, &expected).is_some());
+    for target in ["javascript", "lua", "rust"] {
+        let written = translator
+            .from_meta(&input, target, None, Mode::default())
+            .unwrap();
+        let actual = translator.to_meta(&written, target).unwrap();
+        assert!(
+            meaning_difference(&expected, &actual).is_none(),
+            "{written}"
+        );
+    }
+}

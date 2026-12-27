@@ -1419,6 +1419,14 @@ fn normalize_concatenation(program: Node, cpp: bool) -> Node {
         HashMap::new()
     };
     rewrite(program, |mut current| {
+        // External meta bypasses the source reader's concatenation rule.
+        if current.is("Binary")
+            && current.str("operator") == Some("concatenate")
+            && let (Some(left), Some(right)) = (current.node("left"), current.node("right"))
+        {
+            return super::text_building::constructed_text(vec![left.clone(), right.clone()])
+                .with("type", "text");
+        }
         if cpp && current.is("Call") {
             return super::cpp_library::decimal_text(current, &calls);
         }

@@ -18,6 +18,7 @@ Each row records `operator`, ordered `operands`, result `type`, optional `from`,
 
 - Python 2 truncating integer division passed structural readback in all 139 destination profiles.
 - Boolean `not` had 5 gaps in 139 profiles, including Bash recovering a number for the boolean initializer.
-- `concatenate` had 139 gaps in 139 profiles. JavaScript wrote an undefined operator spelling. Lua recovered an interpolation, which changes the tree even when the printed value might agree.
+- Before the fix, `concatenate` had 139 gaps in 139 profiles. JavaScript wrote an undefined operator spelling. Lua recovered an interpolation, the ordinary source reader representation for a text join.
+- After both engines began typing external joins as text and applying the existing text constructor, 138 of 139 profiles passed the JavaScript probe. SQL refused the program. The check compares the canonical ordered interpolation, including both operand types and the result type. A regression reverses the parts and requires a meaning failure.
 
 The full matrix remains unverified. A gap may concern the surrounding declaration or print operation. These checks cannot establish native validity, equivalence of alternate lowerings, evaluation order, or boundary behavior. They cover ontology operators in generated scalar programs. Independent handwritten sources, overloaded forms, SQL-specific nodes, Rust engine parity and runtime comparisons remain open.
