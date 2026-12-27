@@ -1,4 +1,5 @@
 // Value kinds and host signatures for the binary WebAssembly reader.
+import { collectionOperations } from '../meta/collections.js';
 import { machineTextLengths } from './machine-io.js';
 
 const integerValue = 'integer';
@@ -87,6 +88,17 @@ const hostImports = new Map([
     },
   ],
   ...[
+    // Integer collections use i64 handles. Map keys carry a text handle.
+    // A key snapshot returns an array pointer and needs a separate ABI.
+    ...[...collectionOperations]
+      .filter(([, spec]) => !spec.result.startsWith('array'))
+      .map(([op, spec]) => [
+        op.replaceAll('-', '_'),
+        Array.from({ length: spec.arity }, (_, i) =>
+          spec.key && i === 1 ? textValue : integerValue
+        ),
+        integerValue,
+      ]),
     ['text_scalar_at', [textValue, integerValue], textValue],
     ['text_scalar_slice', [textValue, integerValue, integerValue], textValue],
     ['thread_start', integerValue, integerValue],

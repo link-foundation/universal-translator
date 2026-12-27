@@ -1070,3 +1070,26 @@ it('wraps portable i64 operands to signed low words in WebAssembly binaries', as
     );
   }
 });
+
+it('lifts integer collection imports and validates map key types', async () => {
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/wasm-collections.wasm',
+      import.meta.url
+    )
+  );
+  const stdout = await runWasm(bytes);
+  assert.equal(stdout, '4294967296\n');
+  const js = createTranslator().translateWasm(bytes, 'javascript');
+  assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
+
+  // A padded LEB encodes 7 in four bytes, leaving an integer key on the stack.
+  const invalid = Buffer.from(bytes);
+  const start = invalid.indexOf(Uint8Array.of(0x42, 7, 0x10, 9));
+  assert.ok(start >= 0);
+  invalid.set([0x87, 0x80, 0], start + 1);
+  assert.throws(
+    () => readWasmBinary(invalid),
+    /expected integer and text and integer/
+  );
+});

@@ -535,15 +535,15 @@ use ValueKind::{FileBytes, Integer, Integer32, Real, Text};
 enum Operands {
     Uniform(ValueKind),
     Pair(ValueKind, ValueKind),
-    TextRange,
+    Triple(ValueKind, ValueKind, ValueKind),
 }
 
 impl Operands {
     fn validate(&self, reader: &Reader<'_>, actual: &[ValueKind]) -> Result<()> {
         let expected = match *self {
             Self::Uniform(kind) if actual.iter().any(|&item| item != kind) => kind.name().into(),
-            Self::TextRange if actual != [Text, Integer, Integer] => {
-                "text and integer and integer".to_owned()
+            Self::Triple(a, b, c) if actual != [a, b, c] => {
+                format!("{} and {} and {}", a.name(), b.name(), c.name())
             }
             Self::Pair(first, second) if actual != [first, second] => {
                 format!("{} and {}", first.name(), second.name())
@@ -584,6 +584,15 @@ impl Operation {
 
     fn host_io(operation: HostIo) -> Self {
         let (expects, result) = match operation {
+            HostIo::Collection { operation, .. } => {
+                let spec = &crate::meta::collections::OPERATIONS[operation];
+                let operands = match (spec.key, spec.arity) {
+                    (true, 3) => Operands::Triple(Integer, Text, Integer),
+                    (true, 2) => Operands::Pair(Integer, Text),
+                    _ => Operands::Uniform(Integer),
+                };
+                (operands, Integer)
+            }
             HostIo::TcpListen | HostIo::TcpConnect => (Operands::Pair(Text, Integer), Integer),
             HostIo::TcpSend => (Operands::Pair(Integer, Text), Integer),
             HostIo::TcpReceive => (Operands::Uniform(Integer), Text),
@@ -598,7 +607,7 @@ impl Operation {
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
             HostIo::WriteFile => (Operands::Uniform(Text), Integer),
             HostIo::TextScalarAt => (Operands::Pair(Text, Integer), Text),
-            HostIo::TextScalarSlice => (Operands::TextRange, Text),
+            HostIo::TextScalarSlice => (Operands::Triple(Text, Integer, Integer), Text),
             HostIo::TextUtf16Length
             | HostIo::TextUtf8Length
             | HostIo::TextScalarLength

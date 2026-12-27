@@ -87,3 +87,50 @@ fn shares_linear_memory_across_private_calls_with_mutable_globals() {
             .contains(&Instruction::Call(store.name.clone(), 4))
     );
 }
+
+#[test]
+fn lifts_integer_collections_and_checks_map_keys() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("../../examples/programs/binary/wasm-collections.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    let operations: Vec<_> = machine
+        .main
+        .code
+        .iter()
+        .filter_map(|op| match op {
+            Instruction::HostIo(io) => Some(io.name()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        operations,
+        [
+            "map_create",
+            "show_integer",
+            "map_set",
+            "stack_create",
+            "show_integer",
+            "map_get",
+            "stack_push",
+            "queue_create",
+            "stack_pop",
+            "queue_enqueue",
+            "queue_dequeue"
+        ]
+    );
+    lift_program(&machine).unwrap();
+
+    // A padded LEB encodes 7 in four bytes and leaves an integer key on the stack.
+    let mut invalid = bytes.to_vec();
+    let offset = invalid
+        .windows(4)
+        .position(|code| code == [0x42, 7, 0x10, 9])
+        .unwrap();
+    invalid[offset + 1..offset + 4].copy_from_slice(&[0x87, 0x80, 0]);
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("expected integer and text and integer")
+    );
+}

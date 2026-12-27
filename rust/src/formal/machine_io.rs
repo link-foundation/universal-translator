@@ -200,7 +200,11 @@ impl HostIo {
             "write_file_bytes" => Some(Self::WriteFileBytes),
             "random_below" => Some(Self::RandomBelow),
             "show_boolean" => Some(Self::ShowBoolean),
-            _ => Self::from_name(name),
+            // Key snapshots return an array pointer with a different ABI.
+            _ => Self::from_name(name).or_else(|| {
+                Self::from_wat_name(name)
+                    .filter(|op| matches!(op, Self::Collection { .. }) && !op.returns_array())
+            }),
         }
     }
 
