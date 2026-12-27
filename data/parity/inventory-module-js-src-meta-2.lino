@@ -656,21 +656,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 b1230202f4bcdfba9649bfc88c75e540dbb9a1d6aa236e0879ee538b0d943098
+          sha256 9a580300ca5b3806225834553768b810bb4a6f32b6da4ba7b3edcd958c4ac4a7
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 afe31473390430d4ffff4664a0cc4300c49a350cc69b38f1d30f48ce2d819e0c
+          sha256 d8a82109d71234bca78626a153385585568f6d13c6e6c9d6a008ad214fcc090e
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 178
+            rust/src/meta/sqlite_array_inputs.rs function specialize 403
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 154
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 336
   'module:js/src/meta/sqlite-draw-loop.js'
     kind module
     files
@@ -1136,21 +1136,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 d2bb029a70ce195f5f4a8ca948c091c603a80955cc28dff276bb7d8f696b0007
+          sha256 dadd578b46fd5be294312ca20164dc789fec8dc7619f644a93c9e275b83f584e
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 0532e3fc0a53cf90e826951807b6074f22a073c0d3586a5a5e598924af9f86e2
+          sha256 107057cdc482901d115060190b9a85123879b7c6a744cc5f0d5960a1349f9b71
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 578
+            rust/src/meta/sqlite_text_inputs.rs function specialize 596
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 424
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 446
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files
