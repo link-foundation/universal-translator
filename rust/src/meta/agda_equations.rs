@@ -17,6 +17,7 @@ pub(super) fn lines(key: &str) -> String {
         .map(|s| format!("{}\n", s.as_str().unwrap()))
         .collect()
 }
+pub(super) static NUMERIC: LazyLock<String> = LazyLock::new(|| lines("numeric"));
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
 pub(super) static BOOLEAN_COMPARISON: LazyLock<String> =
     LazyLock::new(|| lines("booleanComparison"));
@@ -111,15 +112,22 @@ fn boolean_inequality(x: &Node) -> bool {
             .all(|field| x.node(field).and_then(|v| v.str("type")) == Some("boolean"))
 }
 fn binary(x: &Node) -> Option<String> {
-    if boolean_inequality(x) {
+    let operator = x.str("operator")?;
+    if matches!(operator, "equal" | "notEqual")
+        && x.node("left")?.str("type") == Some("boolean")
+        && x.node("right")?.str("type") == Some("boolean")
+    {
         return Some(format!(
-            "(notEqualB {} {})",
+            "({operator}B {} {})",
             expr(x.node("left")?)?,
             expr(x.node("right")?)?
         ));
     }
-    let mut key = x.str("operator")?.to_owned();
-    let expected = if x.str("type") == Some("real") {
+    let mut key = operator.to_owned();
+    let expected = if [x, x.node("left")?, x.node("right")?]
+        .iter()
+        .any(|v| v.str("type") == Some("real"))
+    {
         if key != "realDivide" {
             key.push_str("-real");
         }
@@ -132,8 +140,11 @@ fn binary(x: &Node) -> Option<String> {
     let op = DATA["ops"][&key].as_str()?;
     let operand = |field: &str| {
         let v = x.node(field)?;
-        if expected == "real" && v.str("type") == Some("integer") && v.is("Number") {
-            return number(v.number("value")?, true);
+        if expected == "real" && v.str("type") == Some("integer") {
+            if v.is("Number") {
+                return number(v.number("value")?, true);
+            }
+            return Some(format!("(toFloat {})", expr(v)?));
         }
         if v.str("type")? != expected {
             return None;
@@ -167,6 +178,14 @@ fn expr(x: &Node) -> Option<String> {
         }
         "Boolean" => format!("(boolean {})", x.flag("value")?),
         "Name" => format!("(fetch {})", id("v", x.str("name")?)?),
+        "Unary" if x.str("operator") == Some("negate") => {
+            let op = match x.node("operand")?.str("type")? {
+                "real" => "negateF",
+                "integer" => "negateI",
+                _ => return None,
+            };
+            format!("({op} {})", get("operand")?)
+        }
         "Unary"
             if x.str("operator") == Some("not")
                 && x.node("operand")?.str("type") == Some("boolean") =>
@@ -389,8 +408,21 @@ fn needs_io(program: &Node) -> bool {
                     | "ArrayAppend"
                     | "IndexAssignment"
             )
-            || x.is("Print") && x.node("value").and_then(|v| v.str("type")) == Some("boolean")
+            || x.str("operator") == Some("equal")
+                && x.node("left").and_then(|v| v.str("type")) == Some("boolean")
             || x.str("type") == Some("real")
+            || matches!(
+                x.str("operator"),
+                Some(
+                    "not"
+                        | "notEqual"
+                        | "greater"
+                        | "greaterOrEqual"
+                        | "subtract"
+                        | "power"
+                        | "negate"
+                )
+            )
             || x.is("If") && x.node("otherwise").is_none()
             || x.is("Function")
                 && x.node("body").is_some_and(|b| {
@@ -447,6 +479,11 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     if body.encode_utf16().count() > 64000 || !super::agda_reader::within_limits(&body) {
         return None;
     }
+    let numeric = if super::agda_reader::needs_numeric(&body)? {
+        NUMERIC.as_str()
+    } else {
+        ""
+    };
     let net = if SOCKET.is_match(&body) {
         NETWORK.as_str()
     } else {
@@ -470,7 +507,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{predicates}{comparison}{stream}{random}{net}\n{body}",
+        "{}{cli}{growth}{predicates}{comparison}{stream}{random}{numeric}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

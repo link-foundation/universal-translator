@@ -257,3 +257,57 @@ it('does not discard a filter when projecting an Agda field', () => {
     )
   ).toThrow();
 });
+
+for (const [source, operators] of [
+  [
+    'const x = 7; console.log(x + 2.5); console.log(x < 2.5);',
+    ['addF', 'lessF', 'toFloat'],
+  ],
+  [
+    'const x = 7.5; console.log(x % 2.5); console.log(x ** 2.5); console.log(x === 7.5);',
+    ['remainderF', 'powerF', 'equalF'],
+  ],
+  ['const x = true; console.log(x === false);', ['equalB']],
+  [
+    'const x = 7; console.log(x ** 2); console.log(-x); console.log(x - 9);',
+    ['powerI', 'negateI', 'subtractI'],
+  ],
+]) {
+  it(`selects typed Agda actions for ${operators.join(', ')}`, () => {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'agda',
+    });
+    expect(result.equivalent).toBe(true);
+    const main = result.translation.split('main = ')[1];
+    for (const op of operators) {
+      expect(main).toContain(`(${op} `);
+    }
+    const changed = result.translation.replace(
+      'powerFOp = (**)',
+      'powerFOp = (*)'
+    );
+    expect(changed === result.translation).toBe(false);
+    expect(() => translator.toMeta(changed, 'agda')).toThrow();
+  });
+}
+it('checks Agda promotion operands and comparison semantics', () => {
+  const request = {
+    source: 'const x = 7; console.log(x < 2.5);',
+    from: 'javascript',
+    to: 'agda',
+  };
+  const { translation } = checkEquivalence(translator, request);
+  expect(() =>
+    translator.toMeta(
+      translation.replace('(toFloat (fetch v-x))', '(toFloat (decimal 7.0))'),
+      'agda'
+    )
+  ).toThrow();
+  const changed = translation.replace('(lessF (toFloat', '(greaterF (toFloat');
+  expect(
+    checkEquivalence(translator, { ...request, translation: changed })
+      .equivalent
+  ).toBe(false);
+});

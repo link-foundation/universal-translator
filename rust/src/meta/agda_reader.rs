@@ -3,8 +3,8 @@
 use super::{
     Node,
     agda_equations::{
-        BOOLEAN_COMPARISON, BYTE_STREAM, COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREDICATES,
-        PREFIX, RANDOM,
+        BOOLEAN_COMPARISON, BYTE_STREAM, COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, NUMERIC,
+        PREDICATES, PREFIX, RANDOM,
     },
     block, number, text,
 };
@@ -87,11 +87,28 @@ impl<'a> Term<'a> {
         }
         x.expression()
     }
+    fn operand(&self, real: bool) -> Option<Node> {
+        if self.head != "toFloat" {
+            return self.expression();
+        }
+        let [inner] = self.args.as_slice() else {
+            return None;
+        };
+        let value = inner.expression()?;
+        if !real
+            || value.is("Boolean")
+            || value.is("Text")
+            || value.str("type").is_some_and(|ty| ty != "integer")
+        {
+            return None;
+        }
+        Some(value.with("type", "integer"))
+    }
     fn call(&self) -> Option<Node> {
         let args = self
             .args
             .iter()
-            .map(Self::expression)
+            .map(|arg| arg.operand(self.head.ends_with('F') && reverse("ops", self.head).is_some()))
             .collect::<Option<Vec<_>>>()?;
         if self.head.starts_with("c-") {
             return Some(
@@ -107,11 +124,11 @@ impl<'a> Term<'a> {
                     .with("arguments", args),
             );
         }
-        if self.head == "notEqualB" {
+        if matches!(self.head, "notEqualB" | "equalB") {
             let [left, right]: [Node; 2] = args.try_into().ok()?;
             return Some(
                 Node::new("Binary")
-                    .with("operator", "notEqual")
+                    .with("operator", self.head.strip_suffix('B')?)
                     .with("left", left.with("type", "boolean"))
                     .with("right", right.with("type", "boolean")),
             );
@@ -172,6 +189,9 @@ impl<'a> Term<'a> {
                 number(sign * token.parse::<f64>().ok()?).with("type", "real")
             }
             ("string", [s]) => text(serde_json::from_str::<String>(s.atom()?).ok()?),
+            ("negateF" | "negateI", [x]) => Node::new("Unary")
+                .with("operator", "negate")
+                .with("operand", x.expression()?),
             ("notB", [x]) => Node::new("Unary")
                 .with("operator", "not")
                 .with("operand", x.expression()?),
@@ -312,6 +332,23 @@ fn reverse(table: &str, token: &str) -> Option<&'static str> {
         .iter()
         .find_map(|(k, v)| (v == token).then_some(k.as_str()))
 }
+pub(super) fn needs_numeric(body: &str) -> Option<bool> {
+    static HELPERS: LazyLock<Vec<&str>> = LazyLock::new(|| {
+        NUMERIC
+            .lines()
+            .filter_map(|line| line.split_once(" : IO ").map(|(name, _)| name))
+            .collect()
+    });
+    let mut rest = body.trim_start();
+    while !rest.is_empty() {
+        let token = TOKENS.find(rest)?;
+        if HELPERS.contains(&token.as_str()) {
+            return Some(true);
+        }
+        rest = rest[token.end()..].trim_start();
+    }
+    Some(false)
+}
 fn application(source: &str) -> Option<Term<'_>> {
     let mut rest = source.trim_start();
     let mut tokens = Vec::new();
@@ -401,8 +438,10 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = stream.unwrap_or(rest);
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
+    let numeric = rest.strip_prefix(NUMERIC.as_str());
+    let rest = numeric.unwrap_or(rest);
     let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
-    if rest.encode_utf16().count() > 64001 {
+    if rest.encode_utf16().count() > 64001 || needs_numeric(rest)? != numeric.is_some() {
         return None;
     }
     let mut lines = rest.trim().lines().peekable();
@@ -550,6 +589,26 @@ fn class_definition(
 #[cfg(test)]
 mod tests {
     use super::application;
+
+    #[test]
+    fn typed_numeric_actions_preserve_promoted_operands() {
+        let code = "(lessF (toFloat (fetch v-x)) (decimal 2.5))";
+        assert_eq!(super::needs_numeric(code), Some(true));
+        assert_eq!(super::needs_numeric(r#"(string "lessF")"#), Some(false));
+        let comparison = application(code).unwrap().expression().unwrap();
+        assert_eq!(comparison.str("operator"), Some("less"));
+        assert_eq!(
+            comparison.node("left").unwrap().str("type"),
+            Some("integer")
+        );
+        assert_eq!(comparison.node("right").unwrap().str("type"), Some("real"));
+        for invalid in [
+            "(lessF (toFloat (decimal 7.0)) (decimal 2.5))",
+            "(lessI (toFloat (fetch v-x)) (integer (pos 2)))",
+        ] {
+            assert!(application(invalid).unwrap().expression().is_none());
+        }
+    }
 
     #[test]
     fn quoted_agda_arguments_consume_escapes_once() {

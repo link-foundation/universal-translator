@@ -3,6 +3,8 @@ import { readSelection } from './agda-selection.js';
 import { node, block } from './tree.js';
 import {
   application,
+  numeric,
+  needsNumeric,
   commandLine,
   runtimeFeatures,
   growth,
@@ -83,6 +85,19 @@ function decimal(term) {
     type: 'real',
   });
 }
+function operand(term, real) {
+  if (term[0] === 'toFloat') {
+    arity(term, 1);
+    expect(real);
+    const value = expression(term[1]);
+    expect(
+      !['Boolean', 'Text'].includes(value.kind) &&
+        (!value.type || value.type === 'integer')
+    );
+    return { ...value, type: 'integer' };
+  }
+  return expression(term);
+}
 function call(term) {
   const [head, ...args] = term;
   if (head.startsWith('c-')) {
@@ -97,10 +112,10 @@ function call(term) {
       arguments: args.map(expression),
     });
   }
-  if (head === 'notEqualB') {
+  if (head === 'notEqualB' || head === 'equalB') {
     arity(term, 2);
     return node('Binary', {
-      operator: 'notEqual',
+      operator: head.slice(0, -1),
       left: { ...expression(args[0]), type: 'boolean' },
       right: { ...expression(args[1]), type: 'boolean' },
     });
@@ -109,8 +124,8 @@ function call(term) {
     arity(term, 2);
     return node('Binary', {
       operator: operators.get(head).replace(/-real$/u, ''),
-      left: expression(args[0]),
-      right: expression(args[1]),
+      left: operand(args[0], head.endsWith('F')),
+      right: operand(args[1], head.endsWith('F')),
     });
   }
   if (head === 'programArguments') {
@@ -144,6 +159,10 @@ function expression(term) {
       arity(term, 1);
       expect(a.startsWith('"'));
       return node('Text', { value: JSON.parse(a) });
+    case 'negateF':
+    case 'negateI':
+      arity(term, 1);
+      return node('Unary', { operator: 'negate', operand: expression(a) });
     case 'notB':
       arity(term, 1);
       return node('Unary', { operator: 'not', operand: expression(a) });
@@ -392,9 +411,14 @@ function readRuntime(source) {
       rest = rest.slice(body.length);
     }
   }
+  const hasNumeric = rest.startsWith(numeric);
+  if (hasNumeric) {
+    rest = rest.slice(numeric.length);
+  }
   if (rest.startsWith(network)) {
     rest = rest.slice(network.length);
   }
+  expect(rest.length <= 64001 && hasNumeric === needsNumeric(rest));
   return { rest, flags };
 }
 export function readAgda(source, target) {

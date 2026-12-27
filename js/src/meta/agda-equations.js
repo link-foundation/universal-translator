@@ -73,29 +73,58 @@ function booleanInequality(x) {
     x.right.type === 'boolean'
   );
 }
-function binary(x) {
-  if (booleanInequality(x)) {
-    return app('notEqualB', expr(x.left), expr(x.right));
-  }
-  const key =
-    x.type === 'real' && x.operator !== 'realDivide'
-      ? `${x.operator}-real`
-      : x.operator;
-  const op = requireValue(Object.hasOwn(ops, key) && ops[key]);
-  const expected =
-    x.type === 'real'
-      ? 'real'
-      : ['and', 'or'].includes(key)
-        ? 'boolean'
-        : 'integer';
-  const operand = (v) => {
-    if (expected === 'real' && v.type === 'integer' && v.kind === 'Number') {
-      return number({ ...v, type: 'real' });
+export const numeric = `${data.numeric.join('\n')}\n`;
+const numericHelpers = new Set(
+  data.numeric
+    .filter((line) => line.includes(' : IO '))
+    .map((line) => line.split(' ')[0])
+);
+export function needsNumeric(body) {
+  for (const token of applicationTokens(body)) {
+    if (numericHelpers.has(token)) {
+      return true;
     }
-    requireValue(v.type === expected);
-    return expr(v);
-  };
-  return app(op, operand(x.left), operand(x.right));
+  }
+  return false;
+}
+function operand(v, expected) {
+  if (expected === 'real' && v.type === 'integer') {
+    return v.kind === 'Number'
+      ? number({ ...v, type: 'real' })
+      : app('toFloat', expr(v));
+  }
+  requireValue(v.type === expected);
+  return expr(v);
+}
+function binary(x) {
+  if (
+    ['equal', 'notEqual'].includes(x.operator) &&
+    x.left.type === 'boolean' &&
+    x.right.type === 'boolean'
+  ) {
+    return app(`${x.operator}B`, expr(x.left), expr(x.right));
+  }
+  const real = [x, x.left, x.right].some((v) => v.type === 'real');
+  const key =
+    real && x.operator !== 'realDivide' ? `${x.operator}-real` : x.operator;
+  const op = requireValue(Object.hasOwn(ops, key) && ops[key]);
+  const expected = real
+    ? 'real'
+    : ['and', 'or'].includes(key)
+      ? 'boolean'
+      : 'integer';
+  return app(op, operand(x.left, expected), operand(x.right, expected));
+}
+function unary(x) {
+  if (x.operator === 'negate') {
+    requireValue(['integer', 'real'].includes(x.operand.type));
+    return app(
+      x.operand.type === 'real' ? 'negateF' : 'negateI',
+      expr(x.operand)
+    );
+  }
+  requireValue(x.operator === 'not' && x.operand.type === 'boolean');
+  return app('notB', expr(x.operand));
 }
 function expr(x) {
   switch (x.kind) {
@@ -111,8 +140,7 @@ function expr(x) {
     case 'Name':
       return app('fetch', variable(x.name));
     case 'Unary':
-      requireValue(x.operator === 'not' && x.operand.type === 'boolean');
-      return app('notB', expr(x.operand));
+      return unary(x);
     case 'Binary':
       return binary(x);
     case 'ArrayLiteral':
@@ -315,8 +343,17 @@ function needsIO(program) {
         'ArrayAppend',
         'IndexAssignment',
       ].includes(x.kind) ||
-      (x.kind === 'Print' && x.value.type === 'boolean') ||
+      (x.operator === 'equal' && x.left.type === 'boolean') ||
       x.type === 'real' ||
+      [
+        'not',
+        'notEqual',
+        'greater',
+        'greaterOrEqual',
+        'subtract',
+        'power',
+        'negate',
+      ].includes(x.operator) ||
       (x.kind === 'If' && !x.otherwise) ||
       (x.kind === 'Function' &&
         (x.body.statements.length > 1 || x.body.statements[0]?.kind === 'If'))
@@ -424,6 +461,7 @@ function actionPlan(program) {
     const body = lines.join('\n');
     const result = `${
       runtime(flags) +
+      (needsNumeric(body) ? numeric : '') +
       (/\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b/u.test(
         body
       )
