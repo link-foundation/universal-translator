@@ -218,7 +218,7 @@ class Flow {
         }
       } else if (kind === 'break-loop' && exits) {
         exits.push(this.emit({}));
-      } else if (['if', 'while', 'for'].includes(kind)) {
+      } else if (['if', 'while', 'for', 'for-stepped'].includes(kind)) {
         const result = this.control(items, i, scope, exits, term);
         if (result !== undefined) {
           return result;
@@ -1048,12 +1048,39 @@ class Flow {
     }
   }
 
+  steppedRange(item, local, term) {
+    const { variable } = item;
+    // Capture both bounds before entering the loop. A zero or unproven
+    // stride cannot safely determine a direction for this recursive query.
+    const step = item.step[0] === 'number' && Number(numeric(item.step[1]));
+    if (!Number.isSafeInteger(step) || !step) {
+      unsupported('range step');
+    }
+    if (assigns(item.body, variable[1])) {
+      unsupported('range counter assignment');
+    }
+    const counter = this.bind(term(item.start));
+    const end =
+      item.end[0] === 'number' ? term(item.end) : this.bind(term(item.end));
+    this.integers.add(counter);
+    local.set(variable[1], counter);
+    const test = `(${counter} ${step > 0 ? '<' : '>'} ${end})`;
+    const update = {
+      key: counter,
+      value: `(${counter} ${step > 0 ? '+' : '-'} ${Math.abs(step)})`,
+    };
+    return { test, update };
+  }
+
   guard(item, scope, exits, term) {
     const { kind, variable } = item;
     const local = new Map(scope);
     const loop = kind !== 'if';
     const breaks = loop ? [] : exits;
     let counter, test;
+    if (kind === 'for-stepped') {
+      return { local, loop, breaks, ...this.steppedRange(item, local, term) };
+    }
     if (kind === 'for') {
       if (
         item.step ||
@@ -1082,7 +1109,7 @@ class Flow {
   control(items, i, scope, exits, term) {
     const item = splitLoop(items[i]);
     const { kind } = item;
-    const { local, loop, breaks, counter, test } = this.guard(
+    const { local, loop, breaks, counter, test, update } = this.guard(
       item,
       scope,
       exits,
@@ -1099,6 +1126,10 @@ class Flow {
     if (loop) {
       if (yes !== undefined) {
         unsupported('loop return');
+      }
+      // A separate jump preserves an explicit update in a while loop.
+      if (update) {
+        this.emit(update);
       }
       this.emit(
         counter
