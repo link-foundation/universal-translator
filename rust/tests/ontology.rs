@@ -3322,6 +3322,7 @@ fn round_trips_bash_array_growth_and_rejects_unsafe_words_and_bindings() {
     let translator = Translator::new();
     for source in [
         "const vals=[1,2]; let j=7; if(j>1) vals.push(j+1); console.log(vals[2]);",
+        "const vals=[1]; let j=7; if(j>1) vals[0]=j; else vals.push(j); console.log(vals[0]);",
         r#"const vals=["seed"]; vals.push("two words"); console.log(vals[1]);"#,
     ] {
         let expected = translator.to_meta(source, "javascript").unwrap();
@@ -3335,6 +3336,7 @@ fn round_trips_bash_array_growth_and_rejects_unsafe_words_and_bindings() {
     for bad in [
         "v+=(3)",
         "v=1\nv+=(3)",
+        "v[0]=1\nv+=(3)",
         "v=(1)\nv+=(2 3)",
         "v=(1)\nv+=($x)",
         "v=(1)\nv+=((3))",

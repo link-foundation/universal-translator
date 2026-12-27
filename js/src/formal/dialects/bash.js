@@ -550,7 +550,7 @@ function validateAppends(items, line) {
       continue;
     }
     walk(item, (term) => {
-      if (shellUpdates.has(term.kind)) {
+      if (shellUpdates.has(term.kind) && term.kind !== 'IndexAssignment') {
         arrays.delete(term.name ?? term.variable);
       } else if (term.kind === 'ArrayAppend' && !arrays.has(term.array.name)) {
         throw new SyntaxError('Expected Bash array binding', line);

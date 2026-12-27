@@ -304,7 +304,7 @@ pub(super) fn validate_appends(items: Vec<&Node>, line: usize) -> Parsed<()> {
         }
         let mut invalid = false;
         walk(item, |term| match term.kind.as_str() {
-            "Declaration" | "Assignment" | "IndexAssignment" | "CountingLoop" => {
+            "Declaration" | "Assignment" | "CountingLoop" => {
                 if let Some(binding) = term.str("name").or_else(|| term.str("variable")) {
                     arrays.remove(binding);
                 }
