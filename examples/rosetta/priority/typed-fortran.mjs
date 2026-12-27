@@ -72,6 +72,9 @@ export function fortranExpression(term, value, type, helpers) {
     case 'length':
       return `size(${value(a.array)}, kind=8)`;
     case 'new-array':
+      if (type(term) === 'String[]') {
+        return `spread(ut_key(${value(a.fill)}), 1, ${value(a.length)})`;
+      }
       return `spread(${value(a.fill)}, 1, ${value(a.length)})`;
     case 'array': {
       const element = (t) =>

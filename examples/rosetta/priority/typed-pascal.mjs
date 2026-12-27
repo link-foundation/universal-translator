@@ -1,3 +1,4 @@
+import { defaultFill } from './typed-arrays.mjs';
 // Free Pascal ports of the independently parsed Python recipes.
 import realPrinting from '../../../data/runtime/real-printing.json' with { type: 'json' };
 import { operation } from './recipe-operations.mjs';
@@ -106,7 +107,7 @@ function block(rows, { value, types, helpers }, typeName) {
     locals.set(key, typeName(name));
     if (initial[0] === 'new-array') {
       const { fill, length } = initial[1];
-      if (fill[0] !== 'number' || Number(fill[1]) !== 0) {
+      if (!defaultFill({ length, fill })) {
         throw new Error('Expected zero-filled Pascal array');
       }
       return `${key} := nil; SetLength(${key}, ${value(length)})`;

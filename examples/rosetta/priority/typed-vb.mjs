@@ -1,3 +1,4 @@
+import { defaultFill } from './typed-arrays.mjs';
 // Independent Visual Basic .NET fixtures from the typed Python recipes.
 import { operation, symbols } from './recipe-operations.mjs';
 
@@ -125,7 +126,7 @@ export function vbProgram(rows, context) {
     }
   }
   function arrayDeclaration(name, [, { length, fill }]) {
-    if (fill[0] !== 'number' || Number(fill[1]) !== 0) {
+    if (!defaultFill({ length, fill })) {
       throw new Error('Expected zero fill');
     }
     return `Dim ${name}(${value(length)} - 1) As ${typeName(context.type(fill))}`;

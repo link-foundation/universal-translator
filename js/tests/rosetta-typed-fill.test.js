@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -7,10 +8,12 @@ import {
   attachTyped,
   fortranFile,
   typedFile,
+  typedProfiles,
 } from '../../examples/rosetta/priority/typed-inputs.mjs';
 import {
   assertBehavior,
   checkedTranslation,
+  fixtureObserver,
   javascriptEngine,
 } from '../../scripts/check-rosetta.mjs';
 
@@ -24,8 +27,7 @@ const profiles = [
   'vb',
 ];
 
-it('preserves nonzero array seeds in the typed sequence and birthday recipes', () => {
-  const pages = [7959, 7961, 12118, 13483, 14395];
+function loadPages(pages) {
   const contracts = new Map(
     pages.map((page) => [
       page,
@@ -46,6 +48,12 @@ it('preserves nonzero array seeds in the typed sequence and birthday recipes', (
     selected(typedFile).join('\n'),
     selected(fortranFile).join('\n')
   );
+  return contracts;
+}
+
+it('preserves nonzero array seeds in the typed sequence and birthday recipes', () => {
+  const pages = [7959, 7961, 12118, 13483, 14395];
+  const contracts = loadPages(pages);
   const engine = javascriptEngine();
   for (const { sources, runs } of contracts.values()) {
     for (const profile of profiles) {
@@ -88,5 +96,27 @@ it('initializes the last element with the supplied literal, even after an empty 
     const source = typedSource(rows, profile);
     const js = checkedTranslation(engine, source, profile, 'javascript');
     assertBehavior(observeProgram, js, 'javascript', [{ stdout: '7\n' }]);
+  }
+});
+
+it('types empty lists by argument position even when the empty list comes first', () => {
+  const contracts = loadPages([9746, 10551]);
+  assert.match(contracts.get(9746).sources.java, /var0\(new String\[0\]\)/u);
+  assert.match(
+    contracts.get(10551).sources.java,
+    /var0\(4, new int\[0\], new String\[0\]\)/u
+  );
+  const engine = javascriptEngine();
+  for (const { sources, runs } of contracts.values()) {
+    const observe = fixtureObserver();
+    for (const profile of [...typedProfiles, 'fortran']) {
+      const js = checkedTranslation(
+        engine,
+        sources[profile],
+        profile,
+        'javascript'
+      );
+      assertBehavior(observe, js, 'javascript', runs);
+    }
   }
 });

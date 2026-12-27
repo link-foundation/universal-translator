@@ -1,3 +1,4 @@
+import { defaultFill } from './typed-arrays.mjs';
 // C++, Pascal and Nim need declarations for functions called before their definitions.
 export function scanBindings(rows, functions) {
   const names = new Set();
@@ -45,8 +46,7 @@ export function nameTemporaries(rows, functions, bindLiteral = () => false) {
       if (kind === 'new-array') {
         if (
           !['number', 'name'].includes(data.length[0]) ||
-          data.fill[0] !== 'number' ||
-          Number(data.fill[1]) !== 0
+          !defaultFill(data)
         ) {
           throw new Error('Expected a pure zero-filled vector');
         }

@@ -1,3 +1,8 @@
+import {
+  defaultFill,
+  emptyTextArray,
+  resolveEmptyArrays,
+} from './typed-arrays.mjs';
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
@@ -296,13 +301,16 @@ function arrayExpressions(language, spelling, value) {
       return `${spelling(['new-array', a])}(${args})`;
     }
     if (kotlin) {
+      if (emptyTextArray(a)) {
+        return 'arrayOf()';
+      }
       const type = spelling(['new-array', a]);
       return `${type}(${value(a.length)}) { ${value(a.fill)} }`;
     }
     if (cpp) {
       throw new Error('expected a vector declaration');
     }
-    if (a.fill[0] !== 'number' || Number(a.fill[1]) !== 0) {
+    if (!defaultFill(a)) {
       throw new Error('nonzero fill');
     }
     return `new ${spelling(a.fill)}[${value(a.length)}]`;
@@ -543,6 +551,7 @@ function initializeArrays(rows, language) {
 }
 
 export function typedSource(rows, language) {
+  rows = resolveEmptyArrays(rows);
   if (
     ['java', 'java@1.4', 'csharp', 'csharp@5', 'd', 'pascal', 'vb'].includes(
       language

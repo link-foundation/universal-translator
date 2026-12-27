@@ -98,7 +98,8 @@ function buffers(rows) {
     padded = true;
     sizes.set(name, `(ut_heap_size(${name}) - 1)`);
     allocated.add(name);
-    const slot = type === 'double[]' ? 'real' : 'i32';
+    const slot =
+      type === 'double[]' ? 'real' : type === 'String[]' ? 'text' : 'i32';
     const i = `init${name}`;
     return `ut_heap_${slot}(${name}, ${count}, ut_empty_array);\n  for (int ${i} = 0; ${i} < ${count}; ${i}++) {\n    ${name}[${i}] = ${v(term.fill)};\n  }`;
   }
