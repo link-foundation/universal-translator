@@ -33,7 +33,7 @@ use numeric_operations::NumericHelpers;
 
 #[path = "machine_reader_wasm_signature.rs"]
 mod signatures;
-use signatures::{Signature, local_slots, read_type, signature};
+use signatures::{Signature, ValueKind, local_slots, read_numeric_type, read_type, signature};
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
@@ -198,19 +198,6 @@ fn read_vector<'a, T>(
     Ok(values)
 }
 
-fn read_numeric_type(
-    reader: &mut Reader<'_>,
-    message: &str,
-    allow_real: bool,
-) -> Result<ValueKind> {
-    match reader.byte()? {
-        0x7f => Ok(Integer32),
-        0x7e => Ok(Integer),
-        0x7c if allow_real => Ok(Real),
-        _ => Err(reader.error(message)),
-    }
-}
-
 enum HostImport {
     PrintInteger(ValueKind),
     PrintReal,
@@ -239,8 +226,6 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
         ("env", _, params, Some(Integer))
             if let Some(operation) = HostIo::from_binary_name(field)
-                // Binary lifting has no scalar-array pointer provenance.
-                && operation != HostIo::TextScalarCharacters
                 && operation.parameters() == params.len()
                 && params.iter().all(|&kind| kind == Integer) =>
         {
@@ -408,6 +393,7 @@ fn read_data<'a>(reader: &mut Reader<'a>, memory_size: Option<u64>) -> Result<Da
 struct StaticMemory<'a> {
     size: Option<u64>,
     exported: bool,
+    array_heap: bool,
     remaining_text_bytes: Cell<u64>,
     data: Vec<DataSegment<'a>>,
 }
@@ -478,6 +464,11 @@ fn function_names(
             memory.exported = true;
             return Ok(());
         }
+        if kind == 3 && name == "array_heap" && exported_index == 0 && used.insert(name.to_owned())
+        {
+            memory.array_heap = true;
+            return Ok(());
+        }
         if kind != 0 {
             return Err(entry.error("only function and memory exports are supported"));
         }
@@ -505,32 +496,7 @@ fn function_names(
     Ok((names, exported))
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ValueKind {
-    Integer,
-    Integer32,
-    Real,
-    Text,
-    FileBytes,
-}
-
-impl ValueKind {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Integer => "integer",
-            Self::Integer32 => "i32 integer",
-            Self::Real => "real",
-            Self::Text => "text",
-            Self::FileBytes => "file bytes",
-        }
-    }
-
-    fn is_handle(self) -> bool {
-        matches!(self, Self::Text | Self::FileBytes)
-    }
-}
-
-use ValueKind::{FileBytes, Integer, Integer32, Real, Text};
+use ValueKind::{FileBytes, Integer, Integer32, Real, RealBits, Text};
 
 enum Operands {
     Uniform(ValueKind),
@@ -584,6 +550,14 @@ impl Operation {
 
     fn host_io(operation: HostIo) -> Self {
         let (expects, result) = match operation {
+            HostIo::ProcessArguments
+            | HostIo::Collection {
+                operation: "map-keys",
+                ..
+            } => (Operands::Uniform(Integer), ValueKind::TextArray),
+            HostIo::ReadFileLines | HostIo::TextScalarCharacters => {
+                (Operands::Uniform(Text), ValueKind::TextArray)
+            }
             HostIo::Collection { operation, .. } => {
                 let spec = &crate::meta::collections::OPERATIONS[operation];
                 let operands = match (spec.key, spec.arity) {
@@ -625,6 +599,7 @@ impl Operation {
 }
 
 struct Calls<'a> {
+    allocator: Option<usize>,
     imports: &'a [HostImport],
     signatures: &'a [Signature],
     names: &'a [String],
@@ -809,8 +784,8 @@ fn read_operation(
             true,
         )),
         0x9a => Ok(Operation::reals(Instruction::RealNegate, 1, true)),
-        0xa0..=0xa2 => {
-            let operator = ["add", "subtract", "multiply"][usize::from(opcode - 0xa0)];
+        0xa0..=0xa3 => {
+            let operator = ["add", "subtract", "multiply", "divide"][usize::from(opcode - 0xa0)];
             Ok(Operation::reals(
                 Instruction::RealArithmetic(operator),
                 2,
@@ -1030,6 +1005,17 @@ fn read_body(
     let mut memory = None;
     for step in 0..MAX_INSTRUCTIONS {
         let opcode = reader.byte()?;
+        if let Some(allocator) = calls.allocator
+            && memory_operations::array_instruction(
+                &mut reader,
+                opcode,
+                &mut values,
+                allocator,
+                &mut code,
+            )?
+        {
+            continue;
+        }
         if let Some(dispatch) = &mut dispatch
             && dispatch.read(&mut reader, opcode, &mut values, &mut code, *result)?
         {
@@ -1069,6 +1055,20 @@ fn read_body(
             }
             0x0f if dispatch.is_none() && control.guarded_return(&reader)? => {
                 emit_return(&reader, &mut values, *result, &mut code)?;
+                continue;
+            }
+            0xbd | 0xbf => {
+                let (from, to) = if opcode == 0xbd {
+                    (Real, RealBits)
+                } else {
+                    (RealBits, Real)
+                };
+                if values.stack.pop() != Some(from) {
+                    return Err(
+                        reader.error("expected a matching WebAssembly real reinterpretation")
+                    );
+                }
+                values.stack.push(to);
                 continue;
             }
             0xac => {
@@ -1146,14 +1146,14 @@ fn read_body(
                 mark_array(&mut body, slot);
             }
             for (slot, kind) in values.locals.iter().enumerate() {
-                if let Some(kind @ (Real | Text)) = kind {
+                if let Some(kind @ (Real | RealBits | Text)) = kind {
                     if body.slot_types.len() <= slot {
                         body.slot_types.resize(body.slot_count, String::new());
                     }
                     body.slot_types[slot] = kind.name().into();
                 }
             }
-            if let Some(kind @ (Real | Text)) = result {
+            if let Some(kind @ (Real | RealBits | Text)) = result {
                 body.return_type = kind.name().into();
             }
             return Ok(body);
@@ -1264,6 +1264,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     let mut memory = StaticMemory {
         size,
         exported: false,
+        array_heap: false,
         remaining_text_bytes: Cell::new(MAX_WASM_STATIC_TEXT_BYTES),
         data: read_vector(parts[11].take(), |item| read_data(item, size))?,
     };
@@ -1281,7 +1282,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     for ((signature, &body), &exported) in signatures.iter_mut().zip(&bodies).zip(&exported) {
         signature.apply_annotation(body, exported)?;
     }
-    let main_is_only_export = exported.into_iter().filter(|exported| *exported).count() == 1;
+    let main_is_only_export = exported.iter().filter(|&&exported| exported).count() == 1;
     let needs_shared_memory = Cell::new(false);
     let needs_shared_globals = Cell::new(false);
     let required = || (needs_shared_memory.get(), needs_shared_globals.get());
@@ -1289,31 +1290,32 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     loop {
         let (share_memory, share_globals) = required();
         memory.remaining_text_bytes.set(MAX_WASM_STATIC_TEXT_BYTES);
-        let result = lift_bodies(
-            &bodies,
-            Calls {
-                imports: &imports,
-                signatures: &signatures,
-                names: &names,
-                memory: &memory,
-                globals: &globals,
-                share_globals,
-                share_memory,
-                main_only: main_is_only_export,
-                has_text_imports: imports.iter().any(|import| {
-                    matches!(
-                        import,
-                        HostImport::PrintText | HostImport::PrintErrorText | HostImport::TextValue
-                    )
-                }),
-                needs_shared_memory: &needs_shared_memory,
-                needs_shared_globals: &needs_shared_globals,
-                numeric_helpers: RefCell::new(NumericHelpers {
-                    used_names: names.iter().cloned().collect(),
-                    procedures: Vec::new(),
-                }),
-            },
-        );
+        let mut calls = Calls {
+            allocator: None,
+            imports: &imports,
+            signatures: &signatures,
+            names: &names,
+            memory: &memory,
+            globals: &globals,
+            share_globals,
+            share_memory,
+            main_only: main_is_only_export,
+            has_text_imports: imports.iter().any(|import| {
+                matches!(
+                    import,
+                    HostImport::PrintText | HostImport::PrintErrorText | HostImport::TextValue
+                )
+            }),
+            needs_shared_memory: &needs_shared_memory,
+            needs_shared_globals: &needs_shared_globals,
+            numeric_helpers: RefCell::new(NumericHelpers {
+                used_names: names.iter().cloned().collect(),
+                procedures: Vec::new(),
+            }),
+        };
+        calls.allocator = memory_operations::array_allocator(&reader, &bodies, &exported, &calls)?;
+        let count = bodies.len() - usize::from(calls.allocator.is_some());
+        let result = lift_bodies(&bodies[..count], calls);
         if (share_memory, share_globals) == required() {
             return result;
         }

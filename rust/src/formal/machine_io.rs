@@ -201,10 +201,8 @@ impl HostIo {
             "absolute_integer" => Some(Self::AbsoluteInteger),
             "random_below" => Some(Self::RandomBelow),
             "show_boolean" => Some(Self::ShowBoolean),
-            // Key snapshots return an array pointer with a different ABI.
             _ => Self::from_name(name).or_else(|| {
-                Self::from_wat_name(name)
-                    .filter(|op| matches!(op, Self::Collection { .. }) && !op.returns_array())
+                Self::from_wat_name(name).filter(|op| matches!(op, Self::Collection { .. }))
             }),
         }
     }

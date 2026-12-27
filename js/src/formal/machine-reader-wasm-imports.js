@@ -8,7 +8,15 @@ const realValue = 'real';
 const textValue = 'text';
 const fileBytesValue = 'file bytes';
 
-const isHandle = (kind) => kind === textValue || kind === fileBytesValue;
+const isHandle = (kind) =>
+  [
+    textValue,
+    fileBytesValue,
+    'text array',
+    'integer array',
+    'real array',
+    'real bits',
+  ].includes(kind);
 
 const hostImports = new Map([
   ['print_integer', { instruction: ['print-integer'], params: [integerValue] }],
@@ -89,7 +97,10 @@ const hostImports = new Map([
   ],
   ...[
     // Integer collections use i64 handles. Map keys carry a text handle.
-    // A key snapshot returns an array pointer and needs a separate ABI.
+    ['map_keys', integerValue, 'text array'],
+    ['read_file_lines', textValue, 'text array'],
+    ['process_arguments', integerValue, 'text array'],
+    ['text_scalar_characters', textValue, 'text array'],
     ...[...collectionOperations]
       .filter(([, spec]) => !spec.result.startsWith('array'))
       .map(([op, spec]) => [

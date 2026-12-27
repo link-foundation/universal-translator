@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
+import wabt from 'wabt';
 
+import { referencePrograms } from '../../examples/programs/native-programs.mjs';
 import { runWasm } from '../../examples/programs/run-wasm.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
@@ -1166,4 +1168,115 @@ it('reads forward branches crossing nested blocks without a dispatcher loop', as
     () => readWasmBinary(invalid),
     /invalid forward dispatcher branch/
   );
+});
+
+const arrayFixtures = {
+  'loops-foreach': 'array-literal',
+  'reverse-a-string': 'text-array',
+  'real-array': 'real-array',
+  'temperature-conversion': 'packed-reals',
+};
+const arrayRuns = {
+  'command-line-arguments': { args: ['one two', '', 'café', '-flag'] },
+  'read-a-file-line-by-line': {
+    files: { 'input.txt': 'first\n\ncafé\nlast line' },
+  },
+};
+const assemblerReady = wabt();
+const nativeTasks = new Set([
+  ...Object.keys(arrayFixtures),
+  ...Object.keys(arrayRuns),
+  'associative-array-iteration',
+  'bubble-sort',
+  'greatest-element-of-a-list',
+  'library-member-resolution',
+  'linear-search',
+  'sieve-of-eratosthenes',
+  'sum-and-product-of-an-array',
+  'apply-a-callback-to-an-array',
+]);
+const binaryTranslator = createTranslator();
+for (const { task, path, language } of referencePrograms()) {
+  it(`reads the assembled ${task} reference back from binary`, async () => {
+    const assembler = await assemblerReady;
+    const wat = binaryTranslator.translate(
+      readFileSync(path, 'utf8'),
+      language,
+      'wat'
+    );
+    const mod = assembler.parseWat(`${task}.wat`, wat);
+    try {
+      mod.validate();
+      const bytes = Buffer.from(mod.toBinary({}).buffer);
+      if (arrayFixtures[task]) {
+        assert.deepEqual(bytes, binaryFixture(arrayFixtures[task]));
+      }
+      const report = checkEquivalence(binaryTranslator, {
+        source: bytes,
+        from: 'wasm',
+        to: 'javascript',
+      });
+      assert.equal(report.equivalent, true, task);
+      if (nativeTasks.has(task)) {
+        const run = arrayRuns[task] ?? {};
+        assert.deepEqual(
+          observeProgram(report.translation, 'javascript', run),
+          observeProgram(bytes, 'wasm', run)
+        );
+      }
+    } finally {
+      mod.destroy();
+    }
+  });
+}
+
+function binaryFixture(name) {
+  return readFileSync(
+    new URL(`../../examples/programs/binary/wasm-${name}.wasm`, import.meta.url)
+  );
+}
+
+it('rejects changed array allocation, indexing and real conversions', () => {
+  const allocator = binaryFixture('text-array');
+  const increment = allocator.indexOf(Uint8Array.of(0x41, 8, 0x6a, 0xad, 0x0b));
+  assert.ok(increment >= 0);
+  allocator[increment + 1] = 9;
+  assert.throws(
+    () => readWasmBinary(allocator),
+    /expected the WebAssembly array allocator/
+  );
+  const index = binaryFixture('array-literal');
+  const shift = index.indexOf(Uint8Array.of(0x42, 3, 0x86));
+  assert.ok(shift >= 0);
+  index[shift + 1] = 2;
+  assert.throws(() => readWasmBinary(index), /unsupported opcode 0x86/);
+  const real = binaryFixture('packed-reals');
+  const at = real.indexOf(0xbd);
+  assert.ok(at >= 0);
+  real[at] = 0xbf;
+  assert.throws(
+    () => readWasmBinary(real),
+    /matching WebAssembly real reinterpretation/
+  );
+});
+
+it('keeps integer constants whose final bytes look like a real return', async () => {
+  // The signed LEB128 for 1981 ends in bd 0f, also reinterpret and return.
+  const assembler = await assemblerReady;
+  const mod = assembler.parseWat(
+    'integer.wat',
+    `(module
+    (import "env" "print_integer" (func $print (param i64)))
+    (func $integer (param i64) (result i64)
+      local.get 0 drop i64.const 1981)
+    (func (export "main") i64.const 3 call $integer call $print))`
+  );
+  try {
+    mod.validate();
+    const bytes = Buffer.from(mod.toBinary({}).buffer);
+    const js = binaryTranslator.translateWasm(bytes, 'javascript');
+    assert.equal(observeProgram(js, 'javascript', {}).stdout, '1981');
+  } finally {
+    mod.destroy();
+  }
 });

@@ -229,3 +229,56 @@ fn reads_forward_branches_crossing_nested_blocks_without_a_dispatcher_loop() {
             .contains("invalid forward dispatcher branch")
     );
 }
+
+#[test]
+fn recovers_typed_array_operations_and_packed_reals() {
+    use universal_translator::formal::lifting::lift_program;
+    let integers = include_bytes!("../../examples/programs/binary/wasm-array-literal.wasm");
+    let text = include_bytes!("../../examples/programs/binary/wasm-text-array.wasm");
+    let reals = include_bytes!("../../examples/programs/binary/wasm-real-array.wasm");
+    let conversion = include_bytes!("../../examples/programs/binary/wasm-packed-reals.wasm");
+    for (bytes, expected) in [
+        (integers.as_slice(), Instruction::StoreElement),
+        (text.as_slice(), Instruction::LoadElement),
+        (reals.as_slice(), Instruction::StoreRealElement),
+        (conversion.as_slice(), Instruction::PrintReal),
+    ] {
+        let machine = read_wasm_binary(bytes).unwrap();
+        assert!(machine.main.code.contains(&expected));
+        lift_program(&machine).unwrap();
+    }
+
+    let mut invalid = text.to_vec();
+    let increment = text
+        .windows(5)
+        .position(|op| op == [0x41, 8, 0x6a, 0xad, 0x0b])
+        .unwrap();
+    invalid[increment + 1] = 9;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("expected the WebAssembly array allocator")
+    );
+    let mut invalid = integers.to_vec();
+    let shift = integers
+        .windows(3)
+        .position(|op| op == [0x42, 3, 0x86])
+        .unwrap();
+    invalid[shift + 1] = 2;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("unsupported opcode 0x86")
+    );
+    let mut invalid = conversion.to_vec();
+    let at = conversion.iter().position(|&b| b == 0xbd).unwrap();
+    invalid[at] = 0xbf;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("matching WebAssembly real reinterpretation")
+    );
+}

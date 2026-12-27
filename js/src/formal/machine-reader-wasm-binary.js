@@ -17,6 +17,8 @@ import {
   i32Procedure,
 } from './machine-reader-i32.js';
 import {
+  arrayAllocator,
+  arrayInstruction,
   readWasmData,
   validateWasmMemory,
   WasmMemoryAccess,
@@ -269,6 +271,20 @@ function freshName(base, used) {
   return name;
 }
 
+function exportStorage(entry, kind, name, index, seen, memory) {
+  const isMemory = kind === 2;
+  const valid = isMemory
+    ? name === 'memory' && memory.size !== undefined
+    : name === 'array_heap';
+  if (!valid || index !== 0 || seen.has(name)) {
+    throw entry.error(
+      `unsupported or duplicate ${isMemory ? 'memory' : 'global'} export ${name}`
+    );
+  }
+  seen.add(name);
+  memory[isMemory ? 'exported' : 'arrayHeap'] = true;
+}
+
 function exportNames(reader, imports, functions, memory) {
   const names = new Map();
   const seen = new Set();
@@ -276,17 +292,8 @@ function exportNames(reader, imports, functions, memory) {
     const name = entry.name();
     const kind = entry.byte();
     const exportedIndex = entry.uint();
-    if (kind === 2) {
-      if (
-        name !== 'memory' ||
-        exportedIndex !== 0 ||
-        memory.size === undefined ||
-        seen.has(name)
-      ) {
-        throw entry.error(`unsupported or duplicate memory export ${name}`);
-      }
-      seen.add(name);
-      memory.exported = true;
+    if (kind === 2 || kind === 3) {
+      exportStorage(entry, kind, name, exportedIndex, seen, memory);
       return;
     }
     if (kind !== 0) {
@@ -483,8 +490,8 @@ function readArithmeticOperation(
   if (opcode === 0x9a) {
     return [['real-negate'], 1, realValue, realValue];
   }
-  if (opcode >= 0xa0 && opcode <= 0xa2) {
-    const operator = ['add', 'subtract', 'multiply'][opcode - 0xa0];
+  if (opcode >= 0xa0 && opcode <= 0xa3) {
+    const operator = ['add', 'subtract', 'multiply', 'divide'][opcode - 0xa0];
     return [['real-arithmetic', operator], 2, realValue, realValue];
   }
   const integerOperation =
@@ -609,6 +616,18 @@ class BodyValues {
     return index >= this.params ? index + this.stateSlots.length : index;
   }
 
+  // The writer carries f64 values through i64 slots without changing their bits.
+  // Never allow an integer operation on the encoded representation.
+  reinterpretReal(reader, opcode) {
+    const encode = opcode === 0xbd;
+    if (this.stack.at(-1) !== (encode ? realValue : 'real bits')) {
+      throw reader.error(
+        'expected a matching WebAssembly real reinterpretation'
+      );
+    }
+    this.stack[this.stack.length - 1] = encode ? 'real bits' : realValue;
+  }
+
   widenSigned(reader) {
     if (this.stack.at(-1) !== i32Value) {
       throw reader.error('i64.extend_i32_s requires an i32 operand');
@@ -665,6 +684,9 @@ class BodyValues {
     const code = [];
     for (let slot = firstLocal; slot < this.locals.length; slot += 1) {
       const kind = this.locals[slot];
+      if (kind === 'scratch') {
+        continue;
+      }
       if (isHandle(kind)) {
         if (needsZero?.(slot)) {
           throw reader.error('a dispatcher path reads an uninitialized handle');
@@ -895,7 +917,11 @@ class StructuredControl {
 
   read(opcode, step, result) {
     const frame = this.frames.at(-1);
-    if (opcode >= 0x02 && opcode <= 0x04) {
+    if (opcode === 0xac) {
+      this.values.widenSigned(this.reader);
+    } else if (opcode === 0xbd || opcode === 0xbf) {
+      this.values.reinterpretReal(this.reader, opcode);
+    } else if (opcode >= 0x02 && opcode <= 0x04) {
       this.open(opcode, step);
     } else if (opcode === 0x05) {
       this.alternate(frame);
@@ -947,12 +973,36 @@ function signatureInteger(reader) {
   return value;
 }
 
-function discoverTextSignature(body, type) {
+// A private unary routine can consume a packed real and return another.
+// Validate every call, use and return against this candidate signature.
+function packedRealSignature(prefix, type) {
+  const bytes = prefix.source;
+  const start = prefix.offset;
+  return (
+    !type.exported &&
+    type.params.length === 1 &&
+    type.params[0] === integerValue &&
+    type.result === integerValue &&
+    prefix.end - start >= 15 &&
+    bytes[start] === 0x20 &&
+    bytes[start + 1] === 0 &&
+    bytes[start + 2] === 0x44 &&
+    bytes[start + 11] === 0xbd &&
+    bytes[prefix.end - 3] === 0xbd &&
+    bytes[prefix.end - 2] === 0x0f &&
+    bytes[prefix.end - 1] === 0x0b
+  );
+}
+
+function discoverSignature(body, type) {
   const prefix = body.fork();
   prefix.vector(() => {
     prefix.uint();
     prefix.byte();
   });
+  if (packedRealSignature(prefix, type)) {
+    return { ...type, params: ['real bits'], result: 'real bits' };
+  }
   if (
     !prefix.takeIf(0x42) ||
     prefix.leb(64, true) !== wasmTextSignatureMarker
@@ -1011,8 +1061,8 @@ function finishBody(reader, opcode, type, context, body) {
   const stateSlots = values.stateSlots.length;
   const slotTypes = memoryAccess.slotTypes();
   values.locals.forEach((kind, slot) => {
-    if (kind === realValue || kind === textValue) {
-      slotTypes[slot] = kind;
+    if (kind === realValue || kind === textValue || kind === 'real bits') {
+      slotTypes[slot] = kind === 'real bits' ? realValue : kind;
     }
   });
   if (globalSlot !== undefined) {
@@ -1023,7 +1073,12 @@ function finishBody(reader, opcode, type, context, body) {
     parameterCount: params.length + (name === 'main' ? 0 : stateSlots),
     slotNames,
     slotTypes,
-    returnType: [realValue, textValue].includes(result) ? result : undefined,
+    returnType:
+      result === 'real bits'
+        ? realValue
+        : [realValue, textValue].includes(result)
+          ? result
+          : undefined,
     returns: !!result,
     comments: [],
     code: [
@@ -1154,6 +1209,7 @@ function readBody(reader, type, context) {
   for (let step = 0; step < maxInstructions; step += 1) {
     const opcode = reader.byte();
     if (
+      arrayInstruction(reader, opcode, values, context.allocator, code) ||
       dispatch?.read(opcode, integerValue, result) ||
       control.read(opcode, step, result)
     ) {
@@ -1168,10 +1224,6 @@ function readBody(reader, type, context) {
         memoryAccess,
         dispatch,
       });
-    }
-    if (opcode === 0xac) {
-      values.widenSigned(reader);
-      continue;
     }
     const operation = readOperation(
       reader,
@@ -1245,11 +1297,24 @@ export function readWasmBinary(source) {
     throw reader.error('function and code counts differ');
   }
   const named = declarations.map((type, index) =>
-    discoverTextSignature(bodies[index], type)
+    discoverSignature(bodies[index], type)
   );
+  const allocator = arrayAllocator(
+    reader,
+    bodies,
+    named,
+    imports,
+    globals,
+    memory
+  );
+  if (allocator !== undefined) {
+    bodies.pop();
+    named.pop();
+  }
   const functionNames = named.map(({ name }) => name);
   const mainOnly = named.filter(({ exported }) => exported).length === 1;
   const context = {
+    allocator,
     callable: [...imports, ...named],
     functionNames,
     memory,

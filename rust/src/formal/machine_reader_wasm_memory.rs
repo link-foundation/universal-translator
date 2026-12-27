@@ -582,3 +582,190 @@ pub(super) fn memory_initializers(
         }
     }
 }
+
+// Exact body of the writer's new_array function, including its locals.
+// A matching signature alone does not rule out other memory effects.
+const ALLOCATOR_BODY: &[u8] = &[
+    0x03, 0x01, 0x7f, 0x01, 0x7e, 0x02, 0x7f, 0x23, 0x00, 0x21, 0x02, 0x20, 0x00, 0x41, 0x7f, 0x20,
+    0x02, 0x6b, 0x41, 0x03, 0x76, 0xad, 0x5a, 0x04, 0x40, 0x00, 0x0b, 0x20, 0x02, 0x20, 0x00, 0xa7,
+    0x41, 0x03, 0x74, 0x41, 0x08, 0x6a, 0x6a, 0x22, 0x04, 0x41, 0x01, 0x6b, 0x41, 0x10, 0x76, 0x41,
+    0x01, 0x6a, 0x22, 0x05, 0x3f, 0x00, 0x4b, 0x04, 0x40, 0x20, 0x05, 0x3f, 0x00, 0x6b, 0x40, 0x00,
+    0x41, 0x7f, 0x46, 0x04, 0x40, 0x00, 0x0b, 0x0b, 0x20, 0x04, 0x24, 0x00, 0x20, 0x02, 0x20, 0x00,
+    0x37, 0x03, 0x00, 0x03, 0x40, 0x20, 0x03, 0x20, 0x00, 0x53, 0x04, 0x40, 0x20, 0x02, 0x20, 0x03,
+    0xa7, 0x41, 0x03, 0x74, 0x6a, 0x20, 0x01, 0x37, 0x03, 0x08, 0x20, 0x03, 0x42, 0x01, 0x7c, 0x21,
+    0x03, 0x0c, 0x01, 0x0b, 0x0b, 0x20, 0x02, 0x41, 0x08, 0x6a, 0xad, 0x0b,
+];
+
+pub(super) fn array_allocator(
+    reader: &Reader<'_>,
+    bodies: &[Reader<'_>],
+    exported: &[bool],
+    calls: &Calls<'_>,
+) -> Result<Option<usize>> {
+    use super::{HostImport, Integer};
+    let memory = calls.memory;
+    let host_arrays = calls.imports.iter().any(|import| {
+        matches!(import, HostImport::Io(op) if op.returns_array() && *op != HostIo::ReadFileBytes)
+    });
+    if !bodies
+        .last()
+        .is_some_and(|body| &body.source[body.offset..body.end] == ALLOCATOR_BODY)
+    {
+        if memory.array_heap || host_arrays {
+            return Err(reader.error("expected the WebAssembly array allocator"));
+        }
+        return Ok(None);
+    }
+    let [heap] = calls.globals else {
+        return Err(reader.error("invalid WebAssembly array heap"));
+    };
+    if !memory.exported
+        || memory.size.unwrap_or(0) == 0
+        || heap.kind != Integer32
+        || !heap.mutable
+        || heap.initial < 0
+        || heap.initial > i128::from(memory.size.unwrap_or(0))
+        || heap.initial % 8 != 0
+        || memory
+            .data
+            .iter()
+            .any(|segment| segment.start + segment.bytes.len() as u64 > heap.initial as u64)
+    {
+        return Err(reader.error("invalid WebAssembly array heap"));
+    }
+    let index = bodies.len() - 1;
+    let signature = &calls.signatures[index];
+    if signature.params != [Integer, Integer]
+        || signature.result != Some(Integer)
+        || (exported[index] && calls.names[index] != "allocate_array")
+        || exported[index] != memory.array_heap
+        || (host_arrays && !exported[index])
+    {
+        return Err(reader.error("invalid WebAssembly array allocator"));
+    }
+    Ok(Some(calls.imports.len() + index))
+}
+
+fn take_sequence(cursor: &mut Reader<'_>, bytes: &[u8]) -> bool {
+    bytes.iter().all(|&byte| cursor.take_if(byte))
+}
+
+fn array_local(
+    cursor: &mut Reader<'_>,
+    opcode: u8,
+    values: &mut super::BodyValues,
+) -> Result<Option<Instruction>> {
+    use super::ValueKind::{ElementIndex, Integer, IntegerArray, RealArray, RealBits, Scratch};
+    let slot = cursor.uint()?;
+    let instruction = match opcode {
+        0x22 if matches!(values.stack.last(), Some(IntegerArray | RealArray))
+            && cursor.take_if(0x20)
+            && cursor.uint()? == slot =>
+        {
+            Instruction::Dup
+        }
+        0x21 if matches!(
+            values.stack.as_slice(),
+            [.., IntegerArray, ElementIndex, Integer] | [.., RealArray, ElementIndex, RealBits]
+        ) && take_sequence(cursor, &[0x7c, 0xa7, 0x20])
+            && cursor.uint()? == slot
+            && take_sequence(
+                cursor,
+                if values.stack.last() == Some(&RealBits) {
+                    &[0xbf, 0x39, 3, 0]
+                } else {
+                    &[0x37, 3, 0]
+                },
+            ) =>
+        {
+            if values.stack.last() == Some(&RealBits) {
+                Instruction::StoreRealElement
+            } else {
+                Instruction::StoreElement
+            }
+        }
+        _ => {
+            if values.locals.get(slot) == Some(&Some(Scratch))
+                || (opcode != 0x20 && values.stack.last() == Some(&ElementIndex))
+            {
+                return Err(cursor.error("unexpected use of WebAssembly array temporary"));
+            }
+            return Ok(None);
+        }
+    };
+    let Some(temp) = values
+        .locals
+        .get_mut(slot)
+        .filter(|t| t.is_none() || **t == Some(Scratch))
+    else {
+        return Err(cursor.error("invalid WebAssembly array temporary"));
+    };
+    *temp = Some(Scratch);
+    Ok(Some(instruction))
+}
+
+// Only consume complete address calculations on proven array pointers.
+// The length is stored eight bytes before the first element. Text arrays
+// contain opaque i64 handles and are read-only in this subset.
+pub(super) fn array_instruction(
+    reader: &mut Reader<'_>,
+    opcode: u8,
+    values: &mut super::BodyValues,
+    allocator: usize,
+    code: &mut Vec<Instruction>,
+) -> Result<bool> {
+    use super::ValueKind::{
+        ElementIndex, Integer, IntegerArray, RealArray, RealBits, Text, TextArray,
+    };
+    let mut cursor = *reader;
+    let stack = values.stack.as_slice();
+    let (instruction, consumed, result) = match opcode {
+        0x10 if cursor.uint()? == allocator => {
+            let result = match stack {
+                [.., Integer, Integer] => IntegerArray,
+                [.., Integer, RealBits] => RealArray,
+                _ => return Err(cursor.error("invalid new_array operands")),
+            };
+            (Instruction::NewArray, 2, Some(result))
+        }
+        0x42 if matches!(stack, [.., IntegerArray | RealArray | TextArray])
+            && take_sequence(&mut cursor, &[8, 0x7d, 0xa7, 0x29, 3, 0]) =>
+        {
+            (Instruction::ArrayLength, 1, Some(Integer))
+        }
+        0x42 if matches!(stack, [.., IntegerArray | RealArray | TextArray, Integer])
+            && take_sequence(&mut cursor, &[3, 0x86]) =>
+        {
+            (Instruction::ElementIndex, 1, Some(ElementIndex))
+        }
+        0x7c if matches!(stack, [.., RealArray, ElementIndex])
+            && take_sequence(&mut cursor, &[0xa7, 0x2b, 3, 0]) =>
+        {
+            (Instruction::LoadRealElement, 2, Some(Real))
+        }
+        0x7c if matches!(stack, [.., IntegerArray | TextArray, ElementIndex])
+            && take_sequence(&mut cursor, &[0xa7, 0x29, 3, 0]) =>
+        {
+            let result = if stack[stack.len() - 2] == TextArray {
+                Text
+            } else {
+                Integer
+            };
+            (Instruction::LoadElement, 2, Some(result))
+        }
+        0x20..=0x22 => match array_local(&mut cursor, opcode, values)? {
+            Some(Instruction::Dup) => (Instruction::Dup, 0, values.stack.last().copied()),
+            Some(instruction) => (instruction, 3, None),
+            None => return Ok(false),
+        },
+        0x23 | 0x24 | 0x28 | 0x2b | 0x2d | 0x36 | 0x39 | 0xfc => {
+            return Err(reader.error("cannot alias the WebAssembly array heap"));
+        }
+        _ => return Ok(false),
+    };
+    *reader = cursor;
+    values.stack.truncate(values.stack.len() - consumed);
+    values.stack.extend(result);
+    code.push(instruction);
+    Ok(true)
+}
