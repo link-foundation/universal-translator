@@ -8,6 +8,26 @@ use std::collections::{BTreeMap, BTreeSet};
 const CURSOR: &str = "utinputrow";
 const ALPHABET: &str = "utinputchars";
 
+const DONE: &str = "utinputdone";
+
+fn assign(key: &str, value: Node) -> Node {
+    Node::new("Assignment")
+        .with("name", key)
+        .with("operator", "=")
+        .with("value", value)
+}
+
+fn branch(condition: Node, yes: Vec<Node>, no: Option<Vec<Node>>) -> Node {
+    Node::new("If")
+        .with("condition", condition)
+        .with("then", block(yes))
+        .with_opt("otherwise", no.map(block))
+}
+
+fn jump(depth: usize) -> Node {
+    Node::new("LoopControl").with("action", if depth == 0 { "continue" } else { "break" })
+}
+
 fn at(key: &str, index: Node) -> Node {
     Node::new("Index")
         .with("array", name(key))
@@ -151,6 +171,8 @@ struct Tables {
     plain: BTreeMap<String, Node>,
     chars: Vec<String>,
     lookup: bool,
+    slices: usize,
+    exits: usize,
 }
 
 impl Tables {
@@ -218,7 +240,7 @@ impl Tables {
         let mut data = Vec::new();
         for row in rows {
             data.extend(self.codes(row[i])?);
-            if data.len() > 64 {
+            if data.len() > 128 {
                 return None;
             }
             starts.push(number(data.len() as f64));
@@ -228,6 +250,12 @@ impl Tables {
         let size = format!("{key}size");
         let j = format!("{key}j");
         let slot = format!("{key}slot");
+        // Keep each json_array call within the vector arity limit.
+        let tail = if data.len() > 64 {
+            data.split_off(64)
+        } else {
+            Vec::new()
+        };
         self.outer.push(vector(key, "array", data));
         self.outer.push(vector(&pos, "array", starts));
         self.inner
@@ -243,12 +271,28 @@ impl Tables {
             .with("fill", number(0.0));
         self.inner
             .push(declare(&slot, "array", array).with("elementsAssigned", true));
-        let copy = Node::new("IndexAssignment")
-            .with("name", slot.as_str())
-            .with("index", name(&j))
-            .with("value", at(key, binary("add", name(&off), name(&j))));
+        let index = binary("add", name(&off), name(&j));
+        let copy = |value: Node| {
+            Node::new("IndexAssignment")
+                .with("name", slot.as_str())
+                .with("index", name(&j))
+                .with("value", value)
+        };
+        let mut read = copy(at(key, index.clone()));
+        if !tail.is_empty() {
+            let second = format!("{key}tail");
+            self.outer.push(vector(&second, "array", tail));
+            read = branch(
+                binary("less", index.clone(), number(64.0)),
+                vec![read],
+                Some(vec![copy(at(
+                    &second,
+                    binary("subtract", index, number(64.0)),
+                ))]),
+            );
+        }
         self.inner
-            .push(counted(&j, number(0.0), name(&size), vec![copy]));
+            .push(counted(&j, number(0.0), name(&size), vec![read]));
         self.inputs.insert(
             param.to_owned(),
             Source {
@@ -338,21 +382,87 @@ impl Tables {
         }
     }
 
-    fn slice(&mut self, v: &Node) -> Option<Node> {
-        let [source, start, end]: [&Node; 3] = v.nodes("arguments").try_into().ok()?;
-        let key = "utinputout";
-        let i = "utinputi";
-        let rank = at(&self.source(source)?.slot, name(i));
-        self.lookup = true;
-        self.inner
-            .push(declare(key, "text", text("")).with("mutable", true));
-        let append = Node::new("Assignment")
-            .with("name", key)
-            .with("operator", "=")
-            .with("value", format(vec![name(key), at(ALPHABET, rank)]));
-        self.inner
-            .push(counted(i, start.clone(), end.clone(), vec![append]));
-        Some(name(key))
+    fn output(&mut self, expr: &Node) -> Option<Vec<Node>> {
+        let mut statements = Vec::new();
+        let mut value = self.project(expr.clone())?;
+        if value.is("TextSlice")
+            || (value.is("Name") && self.inputs.contains_key(value.str("name")?))
+        {
+            let (source, start, end) = if value.is("TextSlice") {
+                let [source, start, end]: [&Node; 3] = value.nodes("arguments").try_into().ok()?;
+                (self.source(source)?, start.clone(), end.clone())
+            } else {
+                let source = self.source(&value)?;
+                (source, number(0.0), source.size.clone())
+            };
+            let suffix = if self.slices == 0 {
+                String::new()
+            } else {
+                self.slices.to_string()
+            };
+            let key = format!("utinputout{suffix}");
+            let i = format!("utinputi{suffix}");
+            let rank = at(&source.slot, name(&i));
+            self.slices += 1;
+            self.lookup = true;
+            statements.push(declare(&key, "text", text("")).with("mutable", true));
+            let append = assign(&key, format(vec![name(&key), at(ALPHABET, rank)]));
+            statements.push(counted(&i, start, end, vec![append]));
+            value = name(key);
+        }
+        statements.push(
+            Node::new("Print")
+                .with("value", value)
+                .with("newline", true),
+        );
+        Some(statements)
+    }
+
+    // A return ends one invocation. Unwind one loop at a time, then
+    // continue the outer input loop without evaluating the suffix.
+    fn lower(&mut self, body: Vec<Node>, depth: usize) -> Option<Vec<Node>> {
+        let mut statements = Vec::new();
+        for item in body {
+            match item.kind.as_str() {
+                "Return" => {
+                    statements.extend(self.output(item.node("value")?)?);
+                    if depth != 0 {
+                        self.exits += 1;
+                        statements.push(assign(DONE, number(1.0)));
+                    }
+                    statements.push(jump(depth));
+                }
+                "If" => {
+                    let yes = self.lower(item.node("then")?.node_list("statements"), depth)?;
+                    let no = if let Some(arm) = item.node("otherwise") {
+                        let items = if arm.is("If") {
+                            vec![arm.clone()]
+                        } else {
+                            arm.node_list("statements")
+                        };
+                        Some(self.lower(items, depth)?)
+                    } else {
+                        None
+                    };
+                    statements.push(branch(item.node("condition")?.clone(), yes, no));
+                }
+                "While" | "CountingLoop" => {
+                    let before = self.exits;
+                    let items =
+                        self.lower(item.node("body")?.node_list("statements"), depth + 1)?;
+                    statements.push(item.with("body", block(items)));
+                    if self.exits != before {
+                        statements.push(branch(
+                            binary("equal", name(DONE), number(1.0)),
+                            vec![jump(depth)],
+                            None,
+                        ));
+                    }
+                }
+                _ => statements.push(item),
+            }
+        }
+        Some(statements)
     }
 
     fn specialize(mut self, body: &Node, info: &Info, count: usize) -> Option<Vec<Node>> {
@@ -371,16 +481,14 @@ impl Tables {
         if !last.is("Return") {
             return None;
         }
-        self.inner.extend(items);
-        let mut value = self.project(last.node("value")?.clone())?;
-        if value.is("TextSlice") {
-            value = self.slice(&value)?;
+        let lowered = self.lower(items, 0)?;
+        if self.exits != 0 {
+            self.inner
+                .push(declare(DONE, "integer", number(0.0)).with("mutable", true));
         }
-        self.inner.push(
-            Node::new("Print")
-                .with("value", value)
-                .with("newline", true),
-        );
+        self.inner.extend(lowered);
+        let output = self.output(last.node("value")?)?;
+        self.inner.extend(output);
         for item in &self.inner {
             walk(item, |v| {
                 if matches!(
