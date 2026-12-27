@@ -596,6 +596,10 @@ const arrayElements = new Map([
   ['text array', 'text'],
 ]);
 
+const arrayKinds = new Map(
+  [...arrayElements].map(([kind, value]) => [value, kind])
+);
+
 function reserveTemp(reader, values, index) {
   if (
     index >= values.locals.length ||
@@ -627,14 +631,10 @@ export function arrayInstruction(reader, opcode, values, allocator, code) {
     return true;
   }
   if (opcode === 0x10 && cursor.uint() === allocator) {
-    if (!['integer', 'real bits'].includes(top) || stack.at(-2) !== 'integer') {
+    if (!arrayKinds.has(top) || stack.at(-2) !== 'integer') {
       throw reader.error('invalid new_array operands');
     }
-    return emit(
-      'new-array',
-      2,
-      top === 'integer' ? 'integer array' : 'real array'
-    );
+    return emit('new-array', 2, arrayKinds.get(top));
   }
   if (opcode >= 0x20 && opcode <= 0x22) {
     return arrayLocal(reader, cursor, opcode, values, take, emit);
@@ -685,7 +685,7 @@ function arrayLocal(reader, cursor, opcode, values, take, emit) {
   const { stack, locals } = values;
   if (
     opcode === 0x22 &&
-    ['integer array', 'real array'].includes(stack.at(-1)) &&
+    arrayElements.has(stack.at(-1)) &&
     take(0x20) &&
     cursor.uint() === slot
   ) {
@@ -694,7 +694,7 @@ function arrayLocal(reader, cursor, opcode, values, take, emit) {
   }
   if (
     opcode === 0x21 &&
-    ['integer array', 'real array'].includes(stack.at(-3)) &&
+    arrayElements.has(stack.at(-3)) &&
     stack.at(-2) === 'element index' &&
     stack.at(-1) === arrayElements.get(stack.at(-3)) &&
     take(0x7c, 0xa7, 0x20) &&

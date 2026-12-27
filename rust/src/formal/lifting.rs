@@ -353,7 +353,10 @@ impl BlockLifting {
         let length = top.node("length");
         let length = match (length, top.node("fill")) {
             (Some(length), Some(fill))
-                if top.is("NewArray") && length.is("Number") && fill.is_number(0.0) =>
+                if top.is("NewArray")
+                    && length.is("Number")
+                    && (fill.is_number(0.0)
+                        || (fill.is("Text") && fill.str("value") == Some(""))) =>
             {
                 length.number("value").unwrap_or_default()
             }

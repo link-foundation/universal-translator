@@ -655,18 +655,24 @@ fn array_local(
     opcode: u8,
     values: &mut super::BodyValues,
 ) -> Result<Option<Instruction>> {
-    use super::ValueKind::{ElementIndex, Integer, IntegerArray, RealArray, RealBits, Scratch};
+    use super::ValueKind::{
+        ElementIndex, Integer, IntegerArray, RealArray, RealBits, Scratch, Text, TextArray,
+    };
     let slot = cursor.uint()?;
     let instruction = match opcode {
-        0x22 if matches!(values.stack.last(), Some(IntegerArray | RealArray))
-            && cursor.take_if(0x20)
+        0x22 if matches!(
+            values.stack.last(),
+            Some(IntegerArray | RealArray | TextArray)
+        ) && cursor.take_if(0x20)
             && cursor.uint()? == slot =>
         {
             Instruction::Dup
         }
         0x21 if matches!(
             values.stack.as_slice(),
-            [.., IntegerArray, ElementIndex, Integer] | [.., RealArray, ElementIndex, RealBits]
+            [.., IntegerArray, ElementIndex, Integer]
+                | [.., RealArray, ElementIndex, RealBits]
+                | [.., TextArray, ElementIndex, Text]
         ) && take_sequence(cursor, &[0x7c, 0xa7, 0x20])
             && cursor.uint()? == slot
             && take_sequence(
@@ -724,6 +730,7 @@ pub(super) fn array_instruction(
             let result = match stack {
                 [.., Integer, Integer] => IntegerArray,
                 [.., Integer, RealBits] => RealArray,
+                [.., Integer, Text] => TextArray,
                 _ => return Err(cursor.error("invalid new_array operands")),
             };
             (Instruction::NewArray, 2, Some(result))
