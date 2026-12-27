@@ -683,6 +683,8 @@ impl EmitterDialect for Scalar {
                             | "ReadFile"
                             | "ReadFileLines"
                             | "WriteFile"
+                            | "ReadByte"
+                            | "WriteByte"
                             | "ReadFileBytes"
                             | "WriteFileBytes"
                     )
@@ -759,7 +761,14 @@ impl EmitterDialect for Scalar {
                     } else {
                         ""
                     };
-                    e.line(&format!("fn main({args}io: std::Io) !std::IoError {{"));
+                    let result = if body.str("returnType") == Some("integer") {
+                        "u8"
+                    } else {
+                        ""
+                    };
+                    e.line(&format!(
+                        "fn main({args}io: std::Io) {result}!std::IoError {{"
+                    ));
                     e.depth += 1;
                 }
                 "elixir" if wrapped => {

@@ -389,3 +389,42 @@ fn elixir_byte_operations_round_trip_c_and_cpp_streams() {
         }
     }
 }
+
+#[test]
+fn binary_streams_and_guarded_c_arguments_preserve_exit_and_eof() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    for (source, blood, kova) in [
+        (
+            include_str!("../../examples/programs/library/c-command-line.c"),
+            "std.sys.Process.exit(7)",
+            "return 7",
+        ),
+        (
+            include_str!("../../examples/programs/library/c-stdio-stream.c"),
+            "byte != -1",
+            "byte != -1",
+        ),
+    ] {
+        for (id, marker) in [("blood", blood), ("kova", kova)] {
+            let code = translator
+                .translate(source, "c", id, Mode::default())
+                .unwrap();
+            let check = |translation: &str| {
+                check_equivalence(
+                    &translator,
+                    (source, "c"),
+                    (Some(translation), id),
+                    Options::default(),
+                )
+                .unwrap()
+                .equivalent
+            };
+            assert!(code.contains(marker), "{id}: {code}");
+            assert!(check(&code));
+            assert!(!check(
+                &code.replace(marker, &marker.replace('7', "8").replace("-1", "8"))
+            ));
+        }
+    }
+}

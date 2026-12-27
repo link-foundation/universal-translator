@@ -1,5 +1,5 @@
 import { isNaturalTarget } from '../meta/ontology.js';
-import { name, node, number, rewrite, text } from '../meta/tree.js';
+import { name, node, number, rewrite, text, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
 // Managed machine targets convert main's integer return into a process exit.
@@ -17,7 +17,7 @@ const nativeStatus = new Set([
 ]);
 // Returning a status from main runs Zig's deferred stdout flush and
 // lets Lean finish its IO action before the runtime exits.
-const typedStatus = new Set(['zig', 'lean', 'wat']);
+const typedStatus = new Set(['zig', 'lean', 'wat', 'kova']);
 const exits = new Map(
   Object.entries({
     ada: 'Ada.Command_Line.Set_Exit_Status',
@@ -32,6 +32,7 @@ const exits = new Map(
     bash: 'exit',
     r: 'quit',
     crystal: 'exit',
+    blood: 'std.sys.Process.exit',
     python: 'sys.exit',
     javascript: 'process.exit',
     typescript: 'process.exit',
@@ -222,6 +223,7 @@ function declaration(parameter, value) {
 
 const localBindings = {
   pascal: ['halt'],
+  kova: ['ut-args', 'io', 'stdout'],
   bash: ['reply', 'reply-bytes', 'ut-script-arguments'],
   zig: ['out', 'buffer', 'writer'],
   ada: ['ada'],
@@ -235,6 +237,17 @@ const localBindings = {
   ],
 };
 
+// Kova rejects unused I/O parameters and unused local argument counts.
+function usesEntry(program, count) {
+  let prints = false;
+  let readsCount = false;
+  walk(program.main, (item) => {
+    prints ||= item.kind === 'Print';
+    readsCount ||= named(item, count);
+  });
+  return prints && readsCount;
+}
+
 function valid(program, count, vector, target) {
   return (
     program.mainParameters?.length === 2 &&
@@ -246,6 +259,7 @@ function valid(program, count, vector, target) {
     !program.functions?.length &&
     !program.definitions?.length &&
     program.main &&
+    (target !== 'kova' || usesEntry(program, count.name)) &&
     ![count, vector].some((p) => {
       const name = p.name.toLowerCase();
       return reserved.has(name) || localBindings[target]?.includes(name);

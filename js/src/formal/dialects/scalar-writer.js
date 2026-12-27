@@ -162,7 +162,8 @@ function writeMain(emitter, program, wrapped) {
     const args = emitter.runtimeOperations.has('ProcessArguments')
       ? 'ut_args: []String, '
       : '';
-    emitter.line(`fn main(${args}io: std::Io) !std::IoError {`);
+    const result = program.main.returnType === 'integer' ? 'u8' : '';
+    emitter.line(`fn main(${args}io: std::Io) ${result}!std::IoError {`);
     emitter.depth += 1;
   }
   if (wrapped) {
@@ -357,6 +358,8 @@ function kovaImports(emitter, program) {
   }
   if (
     [
+      'ReadByte',
+      'WriteByte',
       'ReadLine',
       'ReadFile',
       'ReadFileLines',

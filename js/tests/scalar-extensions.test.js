@@ -392,3 +392,45 @@ it('round trips C and C++ streams through verified Elixir byte operations', () =
     }
   }
 });
+
+it('uses binary streams and preserves guarded C argument access and exit status', () => {
+  for (const [task, blood, kova] of [
+    ['c-command-line', 'std.sys.Process.exit(7)', 'return 7'],
+    ['c-stdio-stream', 'byte != -1', 'byte != -1'],
+  ]) {
+    const source = readFileSync(
+      new URL(`../../examples/programs/library/${task}.c`, import.meta.url),
+      'utf8'
+    );
+    for (const [to, marker] of [
+      ['blood', blood],
+      ['kova', kova],
+    ]) {
+      const code = translator.translate(source, 'c', to);
+      const check = (translation) =>
+        checkEquivalence(translator, { source, from: 'c', to, translation })
+          .equivalent;
+      expect(code.includes(marker)).toBe(true);
+      expect(check(code)).toBe(true);
+      expect(check(code.replace(marker, marker.replace(/7|-1/u, '8')))).toBe(
+        false
+      );
+      if (task === 'c-stdio-stream') {
+        expect(
+          code.includes(
+            to === 'kova'
+              ? 'fs::FileReader.stdin(io)'
+              : 'std.sys.Stdio.read_in_max(mut buf, 1u64)'
+          )
+        ).toBe(true);
+        expect(
+          code.includes(
+            to === 'kova'
+              ? 'fs::FileWriter.stdout(io)'
+              : 'std.sys.Stdio.write_out(data)'
+          )
+        ).toBe(true);
+      }
+    }
+  }
+});

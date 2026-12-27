@@ -608,6 +608,8 @@
     "RandomBelow": "def @NAME@(bound), do: :rand.uniform(bound) - 1"
   },
   "blood": {
+    "ReadByte": "priv fn @NAME@() -> i64 needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let buf: std.bytes.Bytes = std.bytes.Bytes.new()\n    if std.sys.Stdio.read_in_max(mut buf, 1u64)? == 0u64 { return -1 }\n    return buf.view_of()[0].to_i64()\n}",
+    "WriteByte": "priv fn @NAME@(value: i64) needs { std.sys.Stdio } fails { std.sys.IoError } {\n    let data: Vec<u8> = []\n    data.push(((value % 256 + 256) % 256).to_u8())\n    std.sys.Stdio.write_out(data)?\n}",
     "TextLength": "priv fn @NAME@(text: str) -> i64 {\n    let count: i64 = 0\n    for _ in text.chars() { count += 1 }\n    count\n}",
     "TextItem": "priv fn @NAME@(text: str, index: i64) -> str {\n    let position: i64 = 0\n    for scalar in text.chars() {\n        if position == index { return std.text.from_scalar(scalar) }\n        position += 1\n    }\n    \"\"\n}",
     "TextSlice": "priv fn @NAME@(text: str, first: i64, limit: i64) -> str {\n    let result = \"\"\n    let position: i64 = 0\n    for scalar in text.chars() {\n        if position >= limit { break }\n        if position >= first { std.text.push_scalar(mut result, scalar) }\n        position += 1\n    }\n    result\n}",
@@ -637,6 +639,8 @@
     "RandomBelow": "priv fn @NAME@(bound: i64) -> i64 needs { std.sys.Random } fails { std.sys.IoError } {\n    let draw = try { std.rand.below(bound.to_u64())? } catch {\n        std.os.Errno { code } => fail std.sys.io_of(code, \"\"),\n    }\n    draw.to_i64()\n}"
   },
   "kova": {
+    "ReadByte": "fn @NAME@(io: std::Io) i64!std::IoError {\n    var input = fs::FileReader.stdin(io)\n    var buf = [1]u8.filled(0)\n    for let piece = try input->read(mut buf, io) {\n        return i64(piece[0])\n    }\n    return -1\n}",
+    "WriteByte": "fn @NAME@(io: std::Io, value: i64) !std::IoError {\n    var output = fs::FileWriter.stdout(io)\n    var data = List<u8>.new()\n    data->push(u8((value % 256 + 256) % 256))\n    try output->write(data, io)\n}",
     "ThreadStart": "type UtThreadHandle = i64\nfn @NAME@(worker: fn() i64) UtThreadHandle {\n    return worker()\n}",
     "ThreadJoin": "fn @NAME@(worker: UtThreadHandle) i64 {\n    return worker\n}",
     "TextLength": "fn @NAME@(text: String) i64 {\n    return i64(std::utf8::count(text))\n}",

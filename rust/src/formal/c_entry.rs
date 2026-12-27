@@ -19,7 +19,8 @@ fn status(target: &str) -> Option<Status> {
     Some(match target {
         "agda" | "rocq" | "fortran" | "objc" | "jvm" | "cil" | "llvm" | "arm64" | "gas"
         | "nasm" => Status::Native,
-        "zig" | "lean" | "wat" => Status::Typed,
+        "blood" => Status::Exit("std.sys.Process.exit"),
+        "zig" | "lean" | "wat" | "kova" => Status::Typed,
         "ada" => Status::Exit("Ada.Command_Line.Set_Exit_Status"),
         "gml" => Status::Exit("external_call"),
         "elixir" => Status::Exit("System.halt"),
@@ -46,6 +47,7 @@ fn reserved(id: &str, target: &str) -> bool {
     matches!(
         (target, lower.as_str()),
         ("pascal", "halt")
+            | ("kova", "ut-args" | "io" | "stdout")
             | ("bash", "reply" | "reply-bytes" | "ut-script-arguments")
             | ("zig", "out" | "buffer" | "writer")
             | ("ada", "ada")
@@ -185,6 +187,18 @@ fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option
     }
     let body = program.node("main")?;
     let minimum = safe_block(body, &entry, 0)?;
+    // Kova rejects unused I/O parameters and unused local argument counts.
+    if to == "kova" {
+        let mut prints = false;
+        let mut reads_count = false;
+        crate::meta::walk(body, |item| {
+            prints |= item.is("Print");
+            reads_count |= item.is_name(entry.count);
+        });
+        if !prints || !reads_count {
+            return None;
+        }
+    }
     let args = Node::new("ProcessArguments")
         .with("includeProgram", true)
         .with("type", "array<text>");

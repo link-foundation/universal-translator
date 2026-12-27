@@ -487,6 +487,8 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                     | "ut_read_line"
                     | "ut_read_file_lines"
                     | "ut_write_file"
+                    | "ut_read_byte"
+                    | "ut_write_byte"
                     | "ut_read_file_bytes"
                     | "ut_write_file_bytes"
                     | "ut_random_below"
@@ -522,6 +524,17 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             continue;
         }
         if id == "blood"
+            && at(
+                ts,
+                i,
+                &["std", ".", "sys", ".", "Process", ".", "exit", "("],
+            )
+        {
+            out.push(word(t, "std.sys.Process.exit"));
+            i += 7;
+            continue;
+        }
+        if id == "blood"
             && at(ts, i, &["std", ".", "sys", ".", "Stdio", "."])
             && (at(ts, i + 6, &["write_out", "("]) || at(ts, i + 6, &["write_err_bytes", "("]))
         {
@@ -552,6 +565,8 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                             | "ut_read_file"
                             | "ut_read_file_lines"
                             | "ut_write_file"
+                            | "ut_read_byte"
+                            | "ut_write_byte"
                             | "ut_read_file_bytes"
                             | "ut_write_file_bytes"
                             | "ut_random_below"
@@ -625,7 +640,12 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                 out.extend_from_slice(&ts[i..i + 3]);
                 out.push(ts[end].clone());
                 i = end + 1;
-                if at(ts, i, &["!", "std", "::", "IoError"]) {
+                if at(ts, i, &["u8"]) {
+                    i += 1;
+                }
+                if at(ts, i, &["!", "std", "::", "IoError"])
+                    || at(ts, i, &["u8!", "std", "::", "IoError"])
+                {
                     i += 4;
                 }
                 continue;

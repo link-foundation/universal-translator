@@ -896,7 +896,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     }
     if emitter.id() == "kova"
         && (crate::meta::io::OPERATIONS.contains_key(&expression.kind)
-            || expression.is("RandomBelow"))
+            || matches!(
+                expression.kind.as_str(),
+                "RandomBelow" | "ReadByte" | "WriteByte"
+            ))
     {
         args.insert(0, "io".to_owned());
         return Ok(format!("try {binding}({})", args.join(", ")));
@@ -904,7 +907,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     let call = format!("{binding}({})", args.join(", "));
     if emitter.id() == "blood"
         && (crate::meta::io::OPERATIONS.contains_key(&expression.kind)
-            || expression.is("RandomBelow"))
+            || matches!(
+                expression.kind.as_str(),
+                "RandomBelow" | "ReadByte" | "WriteByte"
+            ))
     {
         return Ok(format!("{call}?"));
     }

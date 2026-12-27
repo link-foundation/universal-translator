@@ -912,7 +912,8 @@ function writeNativeCall(emitter, expression, binding, arguments_) {
     return `${binding}(${arguments_.join(', ')})`;
   }
   const usesIO =
-    ioOperations.has(expression.kind) || expression.kind === 'RandomBelow';
+    ioOperations.has(expression.kind) ||
+    ['RandomBelow', 'ReadByte', 'WriteByte'].includes(expression.kind);
   if (emitter.id === 'kova' && usesIO) {
     return `try ${binding}(${['io', ...arguments_].join(', ')})`;
   }

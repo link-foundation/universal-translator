@@ -461,15 +461,10 @@ function bloodArray(tokens, i, out, skip) {
   }
   return undefined;
 }
-function blood(tokens, i, out, skip) {
+function bloodRuntime(tokens, i, skip) {
   const t = tokens[i];
-  const at = (...v) => matches(tokens, i, ...v);
-  const array = bloodArray(tokens, i, out, skip);
-  if (array !== undefined) {
-    return array;
-  }
   if (
-    /^ut_(?:process_arguments|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
+    /^ut_(?:process_arguments|read_byte|write_byte|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       t.value
     ) &&
     matches(tokens, i + 1, '(')
@@ -478,6 +473,19 @@ function blood(tokens, i, out, skip) {
     if (matches(tokens, after, '?')) {
       skip.add(after);
     }
+  }
+}
+function blood(tokens, i, out, skip) {
+  const t = tokens[i];
+  const at = (...v) => matches(tokens, i, ...v);
+  const array = bloodArray(tokens, i, out, skip);
+  if (array !== undefined) {
+    return array;
+  }
+  bloodRuntime(tokens, i, skip);
+  if (at('std', '.', 'sys', '.', 'Process', '.', 'exit', '(')) {
+    out.push(word(t, 'std.sys.Process.exit'));
+    return i + 6;
   }
   if (at('fails', '{') || at('provide', '{') || at('needs', '{')) {
     const end = closing(tokens, i + 1, '{', '}');
@@ -551,6 +559,18 @@ function kovaIo(tokens, i, out) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
 
+  if (at('fn', 'main', '(')) {
+    const end = closing(tokens, i + 2);
+    out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);
+    if (matches(tokens, end + 1, 'u8!', 'std', '::', 'IoError')) {
+      return end + 4;
+    }
+    const result = end + (matches(tokens, end + 1, 'u8') ? 1 : 0);
+    i =
+      result +
+      (matches(tokens, result + 1, '!', 'std', '::', 'IoError') ? 4 : 0);
+    return i;
+  }
   if (
     /^ut_process_arguments[0-9]*$/u.test(t.value) &&
     matches(tokens, i + 1, '(', 'ut_args', ',')
@@ -560,7 +580,7 @@ function kovaIo(tokens, i, out) {
   }
   if (
     at('try') &&
-    /^ut_(?:read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
+    /^ut_(?:read_byte|write_byte|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       tokens[i + 1]?.value
     ) &&
     matches(tokens, i + 2, '(', 'io')
@@ -576,12 +596,6 @@ function kova(tokens, i, out, skip) {
   const list = kovaIo(tokens, i, out) ?? listOperation(tokens, i, out, skip);
   if (list !== undefined) {
     return list;
-  }
-  if (at('fn', 'main', '(')) {
-    const end = closing(tokens, i + 2);
-    out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);
-    i = end + (matches(tokens, end + 1, '!', 'std', '::', 'IoError') ? 4 : 0);
-    return i;
   }
   if (at('stderr', '::', 'print', '(')) {
     const end = closing(tokens, i + 3);

@@ -11,6 +11,8 @@ const effects = {
   RandomBelow: ['random'],
   Print: ['stdio'],
   PrintError: ['stdio'],
+  ReadByte: ['stdio'],
+  WriteByte: ['stdio'],
   ReadLine: ['stdio', 'decode'],
   ReadFile: ['fs', 'decode'],
   ReadFileLines: ['fs', 'decode'],
