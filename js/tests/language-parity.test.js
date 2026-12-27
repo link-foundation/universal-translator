@@ -3,7 +3,11 @@ import { it } from 'test-anywhere';
 import contract from '../../data/conformance/reference.json' with { type: 'json' };
 import { referencePrograms } from '../../examples/programs/native-programs.mjs';
 import programs from '../../data/conformance/portable.json' with { type: 'json' };
-import { createTranslator, checkEquivalence } from '../src/index.js';
+import {
+  createTranslator,
+  checkEquivalence,
+  reconstructConcrete,
+} from '../src/index.js';
 
 const t = createTranslator();
 const profiles = [...t.languages(), ...t.naturalLanguages()].flatMap(
@@ -78,4 +82,21 @@ it('preserves the case of printed booleans in Ada', () => {
   });
   assert.match(result.translation, /To_Lower \(Boolean'Image/u);
   assert.ok(result.equivalent);
+});
+
+it('preserves the specialized CST through shared forms on every profile', () => {
+  for (const language of profiles) {
+    const text = t.translate(programs.output, 'javascript', language);
+    const specialized = t.toMeta(text, language, { form: 'specialized' });
+    const generalized = t.generalizeMeta(specialized);
+    for (const view of [specialized, generalized]) {
+      assert.equal(reconstructConcrete(view.layout.syntax), text, language);
+    }
+    const target = t.specializeMeta(generalized, 'python', { from: language });
+    assert.equal(
+      t.emitMeta(target, 'python', { from: language }),
+      t.translate(text, language, 'python'),
+      language
+    );
+  }
 });

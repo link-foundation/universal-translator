@@ -178,3 +178,45 @@ fn positional_members_require_an_explicit_library_and_exact_arity() {
         .with("arguments", Vec::<Node>::new());
     assert_eq!(specialize(invalid.clone()), invalid);
 }
+
+#[test]
+fn both_forms_preserve_concrete_text_across_all_registered_profiles() {
+    use universal_translator::{Mode, reconstruct_concrete};
+    let translator = Translator::new();
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/conformance/reference.json")).unwrap();
+    let programs: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/conformance/portable.json")).unwrap();
+    for profile in contract["profiles"].as_array().unwrap() {
+        let language = profile.as_str().unwrap();
+        let source = translator
+            .translate(
+                programs["output"].as_str().unwrap(),
+                "javascript",
+                language,
+                Mode::default(),
+            )
+            .unwrap();
+        let parsed = translator.parse_meta(&source, language).unwrap();
+        let shared = translator.generalize_meta(&parsed).unwrap();
+        for form in [&parsed, &shared] {
+            assert_eq!(
+                reconstruct_concrete(form.concrete().unwrap()).unwrap(),
+                source,
+                "{language}"
+            );
+        }
+        let target = translator
+            .specialize_meta(&shared, "python", Some(language), Default::default())
+            .unwrap();
+        assert_eq!(
+            translator
+                .write_from(&target, "python", Some(language))
+                .unwrap(),
+            translator
+                .translate(&source, language, "python", Mode::default())
+                .unwrap(),
+            "{language}"
+        );
+    }
+}
