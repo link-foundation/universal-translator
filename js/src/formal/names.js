@@ -188,10 +188,6 @@ const reservedLists = {
   java: 'abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while true false null var',
   go: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil main',
   rust: 'abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main',
-  perl: 'if elsif else unless while until for foreach last next redo return my our local sub package use no require and or not xor eq ne lt gt le ge cmp print',
-  dart: 'abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield main print',
-  scala:
-    'abstract case catch class def do else extends false final finally for forsome if implicit import lazy match new null object override package private protected return sealed super this throw trait try true type val var while with yield',
   julia:
     'baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length',
   r: 'if else repeat while function for next break true false null inf nan na in',
@@ -218,8 +214,6 @@ const reservedLists = {
   jvm: 'printreal newrealarray',
   gml: 'all and array_create array_length begin break case catch constructor continue default delete depth direction div do else end enum exit false finally for friction function global globalvar gravity health hspeed id if image_index lives local mod new noone not or other persistent repeat return score self show_debug_message solid speed sprite_index static string switch then throw true try until var visible vspeed while with x xor y',
   bash: 'case coproc dirname do done echo elif else esac fi for function if in local printf return select then time until while',
-  groovy:
-    'abstract as assert boolean break byte case catch char class const continue def default do double else enum extends false final finally float for goto if implements import in instanceof int interface long native new null package private protected public return short static super switch synchronized this threadsafe throw throws transient true try var void volatile while print println',
 };
 
 export const reservedWords = Object.fromEntries(

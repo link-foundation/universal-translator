@@ -198,9 +198,9 @@ function expectTokens(parser, ...tokens) {
   }
 }
 
-function phpName(parser) {
+function sigiledName(parser) {
   if (!sigiled(parser.peek())) {
-    throw new Error('Expected a PHP variable');
+    throw new Error('Expected a sigiled variable');
   }
   return parser.expectName();
 }
@@ -218,16 +218,16 @@ function phpMap(parser, eager) {
     );
   } else {
     expectTokens(parser, '(', 'function', '(');
-    if (phpName(parser) !== '_values') {
+    if (sigiledName(parser) !== '_values') {
       throw new Error('Expected the generator input');
     }
     expectTokens(parser, ')', '{', 'foreach', '(');
-    if (phpName(parser) !== '_values') {
+    if (sigiledName(parser) !== '_values') {
       throw new Error('Expected the captured input');
     }
     parser.expect('as');
   }
-  const variable = phpName(parser);
+  const variable = sigiledName(parser);
   expectTokens(parser, ')', '{', eager ? 'return' : 'yield');
   const start = parser.position;
   const projection = parser.expression();
@@ -236,7 +236,7 @@ function phpMap(parser, eager) {
       .slice(start, parser.position)
       .some((token) => token.type === 'name' && !sigiled(token))
   ) {
-    throw new Error('Expected a PHP variable');
+    throw new Error('Expected a sigiled variable');
   }
   expectTokens(parser, ';', '}');
   if (eager) {
@@ -244,7 +244,7 @@ function phpMap(parser, eager) {
   } else {
     expectTokens(parser, '}', ')', '(');
   }
-  const source = name(phpName(parser));
+  const source = name(sigiledName(parser));
   parser.expect(')');
   if (eager) {
     parser.expect(')');
@@ -327,12 +327,16 @@ function luaProjection(parser, variable) {
   return node('Index', { array, index });
 }
 
-function luaTokens(parser, syntax) {
+function mapTokens(parser, syntax) {
   for (const part of syntax.split(' ')) {
-    if (part === '1' || part === '0') {
+    if (part.startsWith('$')) {
+      if (sigiledName(parser) !== part.slice(1)) {
+        throw new Error('Expected the bound iterator variable');
+      }
+    } else if (part === '1' || part === '0') {
       const token = parser.next();
       if (token.type !== 'number' || token.value !== part) {
-        throw new Error('Invalid Lua projection index');
+        throw new Error('Invalid projection index');
       }
     } else {
       parser.expect(part);
@@ -351,7 +355,7 @@ function luaMap(parser) {
   }
   parser.position += 6;
   const eager = parser.is('_result');
-  luaTokens(
+  mapTokens(
     parser,
     eager
       ? '_result = { n = # _values } ; for _index = 1 , # _values do'
@@ -378,6 +382,128 @@ function luaMap(parser) {
   const source = parser.expectName();
   parser.expect(')');
   return query(name(source), variable, projection, undefined, eager);
+}
+
+function keyedProjection(parser, variable) {
+  const perl = parser.syntax.id === 'perl';
+  if (parser.accept(perl ? '[' : 'List')) {
+    if (!perl) {
+      parser.expect('(');
+    }
+    const elements = [];
+    do {
+      elements.push(keyedProjection(parser, variable));
+    } while (parser.accept(','));
+    parser.expect(perl ? ']' : ')');
+    return node('ArrayLiteral', { elements });
+  }
+  const row = perl ? sigiledName(parser) : parser.expectName();
+  if (row !== variable) {
+    throw new Error('Expected the bound query variable');
+  }
+  const array = name(row);
+  if (!parser.accept(perl ? '->' : '(')) {
+    return array;
+  }
+  if (perl) {
+    parser.expect('{');
+  }
+  const index = parser.expression();
+  parser.expect(perl ? '}' : ')');
+  return node('Index', { array, index });
+}
+
+function perlMap(parser) {
+  const eager =
+    parser.is('[') &&
+    parser.is('map', 1) &&
+    parser.is('{', 2) &&
+    parser.is('my', 3);
+  if (
+    !eager &&
+    !(
+      parser.is('do') &&
+      parser.is('{', 1) &&
+      parser.is('my', 2) &&
+      parser.peek(3).value === '_values'
+    )
+  ) {
+    return undefined;
+  }
+  let source;
+  if (eager) {
+    mapTokens(parser, '[ map { my');
+  } else {
+    mapTokens(parser, 'do { my $_values =');
+    source = sigiledName(parser);
+    mapTokens(
+      parser,
+      '; my $_index = 0 ; sub { return if $_index >= @ { $_values } ; my'
+    );
+  }
+  const variable = sigiledName(parser);
+  mapTokens(
+    parser,
+    eager ? '= $_ ;' : '= $_values -> [ $_index ++ ] ; return ('
+  );
+  const projection = keyedProjection(parser, variable);
+  if (eager) {
+    mapTokens(parser, '} @ {');
+    source = sigiledName(parser);
+    mapTokens(parser, '} ]');
+  } else {
+    mapTokens(parser, ') ; } }');
+  }
+  if (
+    variable.startsWith('_') ||
+    !mapProjection(projection, variable, 'perl')
+  ) {
+    throw new Error('Expected a direct collection projection');
+  }
+  return query(name(source), variable, projection, undefined, eager);
+}
+
+const methodPatterns = {
+  dart: [['map ( (', ') =>', ')']],
+  scala: [['iterator . map {', '=>', '}']],
+  groovy: [
+    ['collect {', '->', '}'],
+    ['stream ( ) . map {', '->', '}'],
+  ],
+};
+
+function methodMap(parser) {
+  const { id } = parser.syntax;
+  if (id === 'perl') {
+    return perlMap(parser);
+  }
+  if (parser.peek().type !== 'name' || !parser.is('.', 1)) {
+    return undefined;
+  }
+  const syntax = methodPatterns[id]?.find(([prefix]) =>
+    prefix.split(' ').every((part, i) => parser.is(part, i + 2))
+  );
+  if (!syntax) {
+    return undefined;
+  }
+  const [prefix, binding, end] = syntax;
+  const source = name(parser.expectName());
+  parser.expect('.');
+  mapTokens(parser, prefix);
+  const variable = parser.expectName();
+  mapTokens(parser, binding);
+  const projection =
+    id === 'scala' ? keyedProjection(parser, variable) : parser.expression();
+  parser.expect(end);
+  let eager = prefix === 'collect {';
+  if (id !== 'groovy' && parser.is('.') && parser.is('toList', 1)) {
+    mapTokens(parser, id === 'dart' ? '. toList ( )' : '. toList');
+    eager = true;
+  }
+  if (!mapProjection(projection, variable, id)) {
+    throw new Error('Expected a direct collection projection');
+  }
+  return query(source, variable, projection, undefined, eager);
 }
 
 function collectionMap(parser) {
@@ -424,7 +550,11 @@ export const withQueryParser = (Base) =>
     }
 
     primary() {
-      const mapped = luaMap(this) ?? callbackMap(this) ?? collectionMap(this);
+      const mapped =
+        methodMap(this) ??
+        luaMap(this) ??
+        callbackMap(this) ??
+        collectionMap(this);
       if (mapped) {
         return mapped;
       }

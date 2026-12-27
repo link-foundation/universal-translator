@@ -123,6 +123,7 @@ fn map_input(expression: &Node, id: &str, reserved: &str) -> bool {
         "javascript" | "typescript" => {
             "enum implements interface package private protected public static"
         }
+        "scala" | "groovy" => "args",
         "php" => "this",
         _ => "",
     };
@@ -150,6 +151,10 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
         "typescript" => ("typescript", super::names::TYPESCRIPT_KEYWORDS),
         "php" | "php@7" => ("php", super::names::PHP_KEYWORDS),
         "lua" | "lua@5.1" | "lua@5.3" => ("lua", super::names::LUA_KEYWORDS),
+        "scala" | "scala@2.9" | "scala@2.10" => ("scala", super::names::SCALA_KEYWORDS),
+        "dart" => ("dart", super::names::DART_KEYWORDS),
+        "perl" => ("perl", super::names::PERL_KEYWORDS),
+        "groovy" => ("groovy", super::names::GROOVY_KEYWORDS),
         "ruby" => ("ruby", super::names::RUBY_KEYWORDS),
         "kotlin" => ("kotlin", super::names::KOTLIN_KEYWORDS),
         "swift" | "swift@2" => ("swift", super::names::SWIFT_KEYWORDS),

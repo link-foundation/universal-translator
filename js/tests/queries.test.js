@@ -605,3 +605,77 @@ it('packs Lua projections with explicit widths and keeps nil separate from itera
     );
   }
 });
+
+it('round trips eager and deferred keyed maps with ordered columns', () => {
+  for (const id of [
+    'scala',
+    'scala@2.9',
+    'scala@2.10',
+    'perl',
+    'dart',
+    'groovy',
+  ]) {
+    for (const [source, from] of [
+      ['SELECT y, x FROM points AS pt;', 'sql'],
+      ['from person in people select person.Name;', 'csharp'],
+      ['[row for row in rows]', 'python'],
+    ]) {
+      const original = translator.toMeta(source, from);
+      const output = translator.fromMeta(original, id);
+      assert.ok(sameMeaning(original, translator.toMeta(output, id)), output);
+    }
+    assert.throws(() =>
+      translator.translate('SELECT x + 1 FROM points;', 'sql', id)
+    );
+    assert.throws(() =>
+      translator.translate('SELECT x FROM points WHERE y = 2;', 'sql', id)
+    );
+  }
+  const lazy = translator.translate(
+    'from person in people select person.Name;',
+    'csharp',
+    'perl'
+  );
+  assert.throws(() =>
+    translator.toMeta(lazy.replace('$_index++', '$_index'), 'perl')
+  );
+});
+
+it('distinguishes a Perl iterator yielding undef from list-context exhaustion', () => {
+  const expression = (source, from) =>
+    nativeExpression(translator.translate(source, from, 'perl')).expression;
+  const eager = expression('SELECT x,y FROM points AS p;', 'sql');
+  const lazy = expression('from p in points select p.x;', 'csharp');
+  const script = String.raw`
+    use strict;
+    use warnings;
+    use JSON::PP;
+    my $points = [{x => undef, y => 2}, {x => 3, y => 4}];
+    my $rows = ${eager};
+    my $next = ${lazy};
+    $points->[1]->{x} = 7;
+    $points = [];
+    my @one = $next->();
+    my @two = $next->();
+    my @end = $next->();
+    print encode_json([$rows, \@one, \@two, \@end]);
+  `;
+  let result;
+  try {
+    result = execFileSync('perl', ['-e', script], { encoding: 'utf8' });
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return;
+    }
+    throw error;
+  }
+  assert.deepEqual(JSON.parse(result), [
+    [
+      [null, 2],
+      [3, 4],
+    ],
+    [null],
+    [7],
+    [],
+  ]);
+});

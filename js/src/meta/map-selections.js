@@ -35,6 +35,9 @@ function mapInput(expression, id) {
       'static'
     );
   }
+  if (id === 'scala' || id === 'groovy') {
+    reserved.push('args');
+  }
   if (id === 'php') {
     reserved.push('this');
   }

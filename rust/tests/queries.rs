@@ -643,3 +643,40 @@ fn lua_packed_projections_keep_nil_distinct_from_exhaustion() {
         );
     }
 }
+
+#[test]
+fn keyed_maps_keep_ordered_columns_and_evaluation_strategy() {
+    let t = Translator::new();
+    for id in ["scala", "scala@2.9", "scala@2.10", "perl", "dart", "groovy"] {
+        for (source, from) in [
+            ("SELECT y, x FROM points AS pt;", "sql"),
+            ("from person in people select person.Name;", "csharp"),
+            ("[row for row in rows]", "python"),
+        ] {
+            let original = t.to_meta(source, from).unwrap();
+            let output = t.from_meta(&original, id, None, Mode::default()).unwrap();
+            assert!(
+                same_meaning(&original, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+        }
+        for source in [
+            "SELECT x + 1 FROM points;",
+            "SELECT x FROM points WHERE y = 2;",
+        ] {
+            assert!(t.translate(source, "sql", id, Mode::default()).is_err());
+        }
+    }
+    let lazy = t
+        .translate(
+            "from person in people select person.Name;",
+            "csharp",
+            "perl",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(
+        t.to_meta(&lazy.replace("$_index++", "$_index"), "perl")
+            .is_err()
+    );
+}

@@ -226,18 +226,9 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     ("kotlin", crate::meta::names::KOTLIN_KEYWORDS),
     ("swift", crate::meta::names::SWIFT_KEYWORDS),
-    (
-        "perl",
-        "if elsif else unless while until for foreach last next redo return my our local sub package use no require and or not xor eq ne lt gt le ge cmp print",
-    ),
-    (
-        "dart",
-        "abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield main print",
-    ),
-    (
-        "scala",
-        "abstract case catch class def do else extends false final finally for forsome if implicit import lazy match new null object override package private protected return sealed super this throw trait try true type val var while with yield",
-    ),
+    ("perl", crate::meta::names::PERL_KEYWORDS),
+    ("dart", crate::meta::names::DART_KEYWORDS),
+    ("scala", crate::meta::names::SCALA_KEYWORDS),
     (
         "julia",
         "baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length",
@@ -305,10 +296,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
         "bash",
         "case coproc dirname do done echo elif else esac fi for function if in local printf return select then time until while",
     ),
-    (
-        "groovy",
-        "abstract as assert boolean break byte case catch char class const continue def default do double else enum extends false final finally float for goto if implements import in instanceof int interface long native new null package private protected public return short static super switch synchronized this threadsafe throw throws transient true try var void volatile while print println",
-    ),
+    ("groovy", crate::meta::names::GROOVY_KEYWORDS),
 ];
 
 /// A spelled name that does not collide with a reserved word of the language.

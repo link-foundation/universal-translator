@@ -88,29 +88,61 @@ function querySource(emitter, source) {
 
 // String keys do not take Lua's one-based numeric offset. A packed table
 // keeps its arity even when the last field or an entire result is nil.
-function luaProjection(emitter, projection, row) {
+function keyedProjection(emitter, projection, row) {
   if (projection.kind === 'ArrayLiteral') {
     const parts = projection.elements.map((item) =>
-      luaProjection(emitter, item, row)
+      keyedProjection(emitter, item, row)
     );
-    return `{ n = ${parts.length}, ${parts.join(', ')} }`;
+    const values = parts.join(', ');
+    if (emitter.id === 'scala') {
+      return `List(${values})`;
+    }
+
+    return emitter.id === 'lua'
+      ? `{ n = ${parts.length}, ${values} }`
+      : `[${values}]`;
   }
-  return projection.kind === 'Name'
-    ? row
-    : `${row}[${emitter.expression(projection.index)}]`;
+  if (projection.kind === 'Name') {
+    return row;
+  }
+  const key = emitter.expression(projection.index);
+  if (emitter.id === 'scala') {
+    return `${row}(${key})`;
+  }
+  if (emitter.id === 'perl') {
+    return `${row}->{${key}}`;
+  }
+  return `${row}[${key}]`;
 }
 
-function luaMap(emitter, expression, from, row) {
+function keyedMap(emitter, expression, from, row) {
   const { source, projection, variable, condition, eager } = expression;
   if (
     source.kind !== 'Name' ||
     condition.kind !== 'Boolean' ||
     !condition.value ||
-    !mapProjection(projection, variable, 'lua')
+    !mapProjection(projection, variable, emitter.id)
   ) {
     throw new Error('Expected a direct collection projection');
   }
-  const selected = luaProjection(emitter, projection, row);
+  const selected = keyedProjection(emitter, projection, row);
+  switch (emitter.id) {
+    case 'scala':
+      return `${from}.iterator.map { ${row} => ${selected} }${eager === false ? '' : '.toList'}`;
+    case 'dart':
+      return `${from}.map((${row}) => ${selected})${eager === false ? '' : '.toList()'}`;
+    case 'groovy':
+      return `${from}.${eager === false ? 'stream().map' : 'collect'} { ${row} -> ${selected} }`;
+    case 'perl':
+      return eager === false
+        ? `do { my $_values = ${from}; my $_index = 0; sub { return if $_index >= @{$_values}; my ${row} = $_values->[$_index++]; return (${selected}); } }`
+        : `[map { my ${row} = $_; ${selected} } @{${from}}]`;
+    default:
+      return luaMap(from, row, selected, eager);
+  }
+}
+
+function luaMap(from, row, selected, eager) {
   const bind = `local ${row} = _values[_index];`;
   const body =
     eager === false
@@ -186,8 +218,8 @@ export function writeQuery(emitter, expression) {
   const eager = expression.eager !== false;
   const row = emitter.variable(variable);
   const from = querySource(emitter, source);
-  if (emitter.id === 'lua') {
-    return luaMap(emitter, expression, from, row);
+  if (['lua', 'scala', 'perl', 'dart', 'groovy'].includes(emitter.id)) {
+    return keyedMap(emitter, expression, from, row);
   }
   const selected = queryProjection(emitter, projection);
   const filtered = !(condition.kind === 'Boolean' && condition.value);

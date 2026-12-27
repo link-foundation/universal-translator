@@ -106,9 +106,9 @@ impl Parser {
         Ok(())
     }
 
-    fn php_query_name(&mut self) -> Parsed<String> {
+    fn sigiled_query_name(&mut self) -> Parsed<String> {
         if !self.peek(0).sigiled() {
-            return Err(GrammarError::new("Expected a PHP variable"));
+            return Err(GrammarError::new("Expected a sigiled variable"));
         }
         self.expect_name()
     }
@@ -118,16 +118,16 @@ impl Parser {
             self.query_tokens(&["array_values", "(", "array_map", "(", "function", "("])?;
         } else {
             self.query_tokens(&["(", "function", "("])?;
-            if self.php_query_name()? != "_values" {
+            if self.sigiled_query_name()? != "_values" {
                 return Err(GrammarError::new("Expected the generator input"));
             }
             self.query_tokens(&[")", "{", "foreach", "("])?;
-            if self.php_query_name()? != "_values" {
+            if self.sigiled_query_name()? != "_values" {
                 return Err(GrammarError::new("Expected the captured input"));
             }
             self.expect("as")?;
         }
-        let variable = self.php_query_name()?;
+        let variable = self.sigiled_query_name()?;
         self.query_tokens(&[")", "{", if eager { "return" } else { "yield" }])?;
         let start = self.position;
         let projection = self.expression()?;
@@ -135,7 +135,7 @@ impl Parser {
             .iter()
             .any(|token| token.kind == TokenType::Name && !token.sigiled())
         {
-            return Err(GrammarError::new("Expected a PHP variable"));
+            return Err(GrammarError::new("Expected a sigiled variable"));
         }
         self.query_tokens(&[";", "}"])?;
         if eager {
@@ -143,7 +143,7 @@ impl Parser {
         } else {
             self.query_tokens(&["}", ")", "("])?;
         }
-        let source = name(self.php_query_name()?);
+        let source = name(self.sigiled_query_name()?);
         self.expect(")")?;
         if eager {
             self.expect(")")?;
@@ -227,12 +227,16 @@ impl Parser {
             .with("index", index))
     }
 
-    fn lua_tokens(&mut self, syntax: &str) -> Parsed<()> {
+    fn map_tokens(&mut self, syntax: &str) -> Parsed<()> {
         for part in syntax.split_whitespace() {
-            if matches!(part, "0" | "1") {
+            if let Some(expected) = part.strip_prefix('$') {
+                if self.sigiled_query_name()? != expected {
+                    return Err(GrammarError::new("Unexpected projection variable"));
+                }
+            } else if matches!(part, "0" | "1") {
                 let token = self.next()?;
                 if token.kind != TokenType::Number || token.value != part {
-                    return Err(GrammarError::new("Invalid Lua projection index"));
+                    return Err(GrammarError::new("Invalid projection index"));
                 }
             } else {
                 self.expect(part)?;
@@ -252,15 +256,15 @@ impl Parser {
         }
         self.position += 6;
         let eager = self.is("_result");
-        self.lua_tokens(if eager {
+        self.map_tokens(if eager {
             "_result = { n = # _values } ; for _index = 1 , # _values do"
         } else {
             "_index = 0 ; return function ( ) if _index < # _values then _index = _index + 1 ;"
         })?;
         self.expect("local")?;
         let variable = self.expect_name()?;
-        self.lua_tokens("= _values [ _index ] ;")?;
-        self.lua_tokens(if eager {
+        self.map_tokens("= _values [ _index ] ;")?;
+        self.map_tokens(if eager {
             "_result [ _index ] ="
         } else {
             "return _index ,"
@@ -269,12 +273,12 @@ impl Parser {
         if variable.starts_with('_') || !map_projection(&projection, &variable, "lua") {
             return Err(GrammarError::new("Expected a direct collection projection"));
         }
-        self.lua_tokens(if eager {
+        self.map_tokens(if eager {
             "end ; return _result"
         } else {
             "end end"
         })?;
-        self.lua_tokens("end ) (")?;
+        self.map_tokens("end ) (")?;
         let source = self.expect_name()?;
         self.expect(")")?;
         Ok(Some(query(
@@ -284,6 +288,137 @@ impl Parser {
             None,
             eager,
         )))
+    }
+
+    fn keyed_projection(&mut self, variable: &str) -> Parsed<Node> {
+        let perl = self.syntax.id == "perl";
+        if self.accept(if perl { "[" } else { "List" }) {
+            if !perl {
+                self.expect("(")?;
+            }
+            let mut elements = Vec::new();
+            loop {
+                elements.push(self.keyed_projection(variable)?);
+                if !self.accept(",") {
+                    break;
+                }
+            }
+            self.expect(if perl { "]" } else { ")" })?;
+            return Ok(Node::new("ArrayLiteral").with("elements", elements));
+        }
+        let row = if perl {
+            self.sigiled_query_name()?
+        } else {
+            self.expect_name()?
+        };
+        if row != variable {
+            return Err(GrammarError::new("Expected the bound query variable"));
+        }
+        if !self.accept(if perl { "->" } else { "(" }) {
+            return Ok(name(variable));
+        }
+        if perl {
+            self.expect("{")?;
+        }
+        let index = self.expression()?;
+        self.expect(if perl { "}" } else { ")" })?;
+        Ok(Node::new("Index")
+            .with("array", name(variable))
+            .with("index", index))
+    }
+
+    fn perl_map(&mut self) -> Parsed<Option<Node>> {
+        let eager =
+            self.is("[") && self.is_at("map", 1) && self.is_at("{", 2) && self.is_at("my", 3);
+        let lazy = self.is("do")
+            && self.is_at("{", 1)
+            && self.is_at("my", 2)
+            && self.peek(3).value == "_values";
+        if !eager && !lazy {
+            return Ok(None);
+        }
+        let source = if eager {
+            self.map_tokens("[ map { my")?;
+            None
+        } else {
+            self.map_tokens("do { my $_values =")?;
+            let input = self.sigiled_query_name()?;
+            self.map_tokens("; my $_index = 0 ; sub { return if $_index >= @ { $_values } ; my")?;
+            Some(input)
+        };
+        let variable = self.sigiled_query_name()?;
+        self.map_tokens(if eager {
+            "= $_ ;"
+        } else {
+            "= $_values -> [ $_index ++ ] ; return ("
+        })?;
+        let projection = self.keyed_projection(&variable)?;
+        let source = if let Some(input) = source {
+            self.map_tokens(") ; } }")?;
+            input
+        } else {
+            self.map_tokens("} @ {")?;
+            let input = self.sigiled_query_name()?;
+            self.map_tokens("} ]")?;
+            input
+        };
+        if variable.starts_with('_') || !map_projection(&projection, &variable, "perl") {
+            return Err(GrammarError::new("Expected a direct collection projection"));
+        }
+        Ok(Some(query(
+            name(source),
+            &variable,
+            projection,
+            None,
+            eager,
+        )))
+    }
+
+    fn method_map(&mut self) -> Parsed<Option<Node>> {
+        let id = self.syntax.id;
+        if id == "perl" {
+            return self.perl_map();
+        }
+        if self.kind(0) != TokenType::Name || !self.is_at(".", 1) {
+            return Ok(None);
+        }
+        let starts = |pattern: &str| {
+            pattern
+                .split_whitespace()
+                .enumerate()
+                .all(|(index, t)| self.is_at(t, index + 2))
+        };
+        let (prefix, binding, end) = match id {
+            "dart" if starts("map ( (") => ("map ( (", ") =>", ")"),
+            "scala" if starts("iterator . map {") => ("iterator . map {", "=>", "}"),
+            "groovy" if starts("collect {") => ("collect {", "->", "}"),
+            "groovy" if starts("stream ( ) . map {") => ("stream ( ) . map {", "->", "}"),
+            _ => return Ok(None),
+        };
+        let source = name(self.expect_name()?);
+        self.expect(".")?;
+        self.map_tokens(prefix)?;
+        let variable = self.expect_name()?;
+        self.map_tokens(binding)?;
+        let projection = if id == "scala" {
+            self.keyed_projection(&variable)?
+        } else {
+            self.expression()?
+        };
+        self.expect(end)?;
+        let mut eager = prefix == "collect {";
+        if id != "groovy" && self.is(".") && self.is_at("toList", 1) {
+            self.map_tokens(if id == "dart" {
+                ". toList ( )"
+            } else {
+                ". toList"
+            })?;
+            eager = true;
+        }
+        if !map_projection(&projection, &variable, id) {
+            return Err(GrammarError::new("Expected a direct collection projection"));
+        }
+        Ok(Some(query(source, &variable, projection, None, eager)))
     }
 
     fn collection_map(&mut self) -> Parsed<Option<Node>> {
@@ -327,6 +462,9 @@ impl Parser {
     }
 
     pub(super) fn query_primary(&mut self) -> Parsed<Option<Node>> {
+        if let Some(mapped) = self.method_map()? {
+            return Ok(Some(mapped));
+        }
         if let Some(mapped) = self.lua_map()? {
             return Ok(Some(mapped));
         }

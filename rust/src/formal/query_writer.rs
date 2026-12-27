@@ -199,23 +199,32 @@ pub(crate) fn type_name(e: &mut Emitter, meta: &str) -> Option<String> {
 
 // String keys do not use the numeric array offset. Packed tables retain
 // their arity when the final column or an entire result is nil.
-fn lua_projection(e: &mut Emitter, projection: &Node, row: &str) -> Result<String> {
+fn keyed_projection(e: &mut Emitter, projection: &Node, row: &str) -> Result<String> {
     if projection.is("ArrayLiteral") {
         let parts = projection
             .nodes("elements")
             .into_iter()
-            .map(|part| lua_projection(e, part, row))
+            .map(|part| keyed_projection(e, part, row))
             .collect::<Result<Vec<_>>>()?;
-        return Ok(format!("{{ n = {}, {} }}", parts.len(), parts.join(", ")));
+        let values = parts.join(", ");
+        return Ok(match e.id() {
+            "scala" => format!("List({values})"),
+            "lua" => format!("{{ n = {}, {values} }}", parts.len()),
+            _ => format!("[{values}]"),
+        });
     }
     if projection.is("Name") {
         return Ok(row.to_owned());
     }
     let key = e.expression(field(projection, "index")?)?;
-    Ok(format!("{row}[{key}]"))
+    Ok(match e.id() {
+        "scala" => format!("{row}({key})"),
+        "perl" => format!("{row}->{{{key}}}"),
+        _ => format!("{row}[{key}]"),
+    })
 }
 
-fn lua_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Result<String> {
+fn keyed_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Result<String> {
     let projection = field(expression, "projection")?;
     let condition = field(expression, "condition")?;
     if !field(expression, "source")?.is("Name")
@@ -224,14 +233,45 @@ fn lua_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Result<
         || !map_projection(
             projection,
             expression.str("variable").unwrap_or_default(),
-            "lua",
+            e.id(),
         )
     {
         return Err(GrammarError::new("Expected a direct collection projection"));
     }
-    let selected = lua_projection(e, projection, row)?;
+    let selected = keyed_projection(e, projection, row)?;
+    let lazy = expression.flag("eager") == Some(false);
+    match e.id() {
+        "scala" => {
+            return Ok(format!(
+                "{from}.iterator.map {{ {row} => {selected} }}{}",
+                if lazy { "" } else { ".toList" }
+            ));
+        }
+        "dart" => {
+            return Ok(format!(
+                "{from}.map(({row}) => {selected}){}",
+                if lazy { "" } else { ".toList()" }
+            ));
+        }
+        "groovy" => {
+            return Ok(format!(
+                "{from}.{} {{ {row} -> {selected} }}",
+                if lazy { "stream().map" } else { "collect" }
+            ));
+        }
+        "perl" => {
+            return Ok(if lazy {
+                format!(
+                    "do {{ my $_values = {from}; my $_index = 0; sub {{ return if $_index >= @{{$_values}}; my {row} = $_values->[$_index++]; return ({selected}); }} }}"
+                )
+            } else {
+                format!("[map {{ my {row} = $_; {selected} }} @{{{from}}}]")
+            });
+        }
+        _ => {}
+    }
     let bind = format!("local {row} = _values[_index];");
-    let body = if expression.flag("eager") == Some(false) {
+    let body = if lazy {
         format!(
             "local _index = 0; return function() if _index < #_values then _index = _index + 1; {bind} return _index, {selected} end end"
         )
@@ -256,8 +296,8 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
         e.expression(source)?
     };
     let projection = field(expression, "projection")?;
-    if e.id() == "lua" {
-        return lua_map(e, expression, &from, &row);
+    if matches!(e.id(), "lua" | "dart" | "scala" | "groovy" | "perl") {
+        return keyed_map(e, expression, &from, &row);
     }
     let mut selected = e.expression(projection)?;
     if e.id() == "csharp" && projection.is("ArrayLiteral") {
