@@ -231,6 +231,7 @@ enum Line {
     Puts,
     Branch,
     ConditionalBranch,
+    MainStatus,
     ReturnNothing,
     ReturnValue,
     Unreachable,
@@ -282,6 +283,7 @@ fn line_rules() -> Vec<(Line, Regex)> {
         ),
         (Line::Branch, pattern_regex(JUMP)),
         (Line::ConditionalBranch, pattern_regex(CONDITIONAL_JUMP)),
+        (Line::MainStatus, named(r"trunc i64 (\S+) to i32")),
         (Line::ReturnNothing, pattern_regex(r"^ret (?:void|i32 0)$")),
         (
             Line::ReturnValue,
@@ -356,6 +358,7 @@ struct Initializer {
 }
 
 struct LlvmBody<'a> {
+    main: bool,
     lines: &'a [String],
     constants: &'a LlvmConstants,
     slots: &'a HashMap<String, usize>,
@@ -381,8 +384,10 @@ impl<'a> LlvmBody<'a> {
         constants: &'a LlvmConstants,
         slots: &'a HashMap<String, usize>,
         parameters: &'a HashSet<String>,
+        main: bool,
     ) -> Result<Self> {
         Ok(LlvmBody {
+            main,
             lines,
             constants,
             slots,
@@ -979,6 +984,19 @@ impl<'a> LlvmBody<'a> {
             }
             Line::Branch => self.branch()?,
             Line::ConditionalBranch => self.conditional_branch(at(1))?,
+            Line::MainStatus => {
+                let expected = format!("ret i32 {}", at(1));
+                if !self.main || self.lines.get(self.index + 1) != Some(&expected) {
+                    return Err(read_error("llvm", at(0), "expected a main status return"));
+                }
+                self.index += 1;
+                let mut origins = current();
+                origins.extend(line_origins(&self.lines[self.index]));
+                let _origin = active_origins(origins);
+                let operand = self.operand(at(2))?;
+                self.emit_operand(&operand)?;
+                self.push(Instruction::Return);
+            }
             Line::ReturnNothing => self.push(Instruction::ReturnNothing),
             Line::ReturnValue => {
                 let operand = self.operand(at(1))?;
@@ -1078,7 +1096,14 @@ fn read_llvm_function(
             _ => String::new(),
         };
     }
-    let code = LlvmBody::new(&body, constants, &slots, &parameters)?.read()?;
+    let code = LlvmBody::new(
+        &body,
+        constants,
+        &slots,
+        &parameters,
+        name == "main" && result == "i32",
+    )?
+    .read()?;
     Ok(typed_procedure(
         procedure(
             name.to_owned(),

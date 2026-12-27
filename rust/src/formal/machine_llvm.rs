@@ -413,8 +413,15 @@ impl<'a> LlvmFunction<'a> {
             Instruction::Call(name, count) => self.call(name, *count),
             Instruction::Return => {
                 let value = self.pop();
-                let kind = Self::llvm_type(&self.item.return_type);
-                self.emit(&format!("ret {kind} {value}"), true);
+                if self.item.name == "main" {
+                    // The integer stack is i64, but the host calls i32 main.
+                    let status = self.temporary();
+                    self.emit(&format!("{status} = trunc i64 {value} to i32"), false);
+                    self.emit(&format!("ret i32 {status}"), true);
+                } else {
+                    let kind = Self::llvm_type(&self.item.return_type);
+                    self.emit(&format!("ret {kind} {value}"), true);
+                }
             }
             Instruction::ReturnNothing => {
                 let line = if self.item.name == "main" {

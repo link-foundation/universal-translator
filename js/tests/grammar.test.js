@@ -40,6 +40,17 @@ it('reads fixed-width Unicode escapes in JavaScript and TypeScript text', () => 
 });
 
 describe('C-family entry point', () => {
+  it('returns the converted LLVM main status', () => {
+    const ir = translator.translate('int main(){return 7;}', 'c', 'llvm');
+    assert.ok(ir.includes('trunc i64 7 to i32'));
+    assert.ok(ir.includes('ret i32 %t.'));
+    const broken = ir.replace('ret i32 %t.', 'ret i32 %other.');
+    assert.throws(
+      () => translator.toMeta(broken, 'llvm'),
+      /expected a main status return/u
+    );
+  });
+
   it('retains argument bindings and text element types in C and C++', () => {
     const input = readFileSync(
       new URL(
@@ -84,6 +95,7 @@ describe('C-family entry point', () => {
       'nim',
       'perl',
       'lua',
+      'llvm',
       'arm64',
       'gas',
       'nasm',

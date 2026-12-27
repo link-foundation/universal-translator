@@ -290,8 +290,17 @@ class LlvmFunction {
       'compare-real-jump': ([relation, name, when]) =>
         this.compareJump(relation, name, when),
       call: ([name, count]) => this.call(name, count),
-      return: () =>
-        this.emit(`ret ${llvmType(this.item.returnType)} ${this.pop()}`, true),
+      return: () => {
+        const value = this.pop();
+        if (this.item.name === 'main') {
+          // The internal integer stack is i64, but the host calls i32 main.
+          const status = this.temporary();
+          this.emit(`${status} = trunc i64 ${value} to i32`);
+          this.emit(`ret i32 ${status}`, true);
+        } else {
+          this.emit(`ret ${llvmType(this.item.returnType)} ${value}`, true);
+        }
+      },
       'return-nothing': () =>
         this.emit(this.item.name === 'main' ? 'ret i32 0' : 'ret void', true),
       trap: () => {

@@ -233,7 +233,8 @@ function branchLayout(lines) {
 }
 
 class LlvmBody {
-  constructor(lines, constants, slots, parameters) {
+  constructor(lines, constants, slots, parameters, main) {
+    this.main = main;
     this.lines = lines;
     this.constants = constants;
     this.slots = slots;
@@ -682,6 +683,34 @@ class LlvmBody {
     this.code.push(['print-text', text], ['print-newline']);
   }
 
+  returnRules(named) {
+    return [
+      [
+        named('trunc i64 (\\S+) to i32'),
+        ([line, result, operand]) => {
+          if (
+            !this.main ||
+            this.lines[this.index + 1] !== `ret i32 ${result}`
+          ) {
+            throw readError('llvm', line, 'expected a main status return');
+          }
+          this.pendingOrigins.push(linesOrigin(this.lines, this.index));
+          this.index++;
+          this.emit(this.operand(operand));
+          this.code.push(['return']);
+        },
+      ],
+      [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
+      [
+        /^ret (?:i64|double|ptr) (\S+)$/,
+        ([, returned]) => {
+          this.emit(this.operand(returned));
+          this.code.push(['return']);
+        },
+      ],
+    ];
+  }
+
   rules() {
     const value = '(\\S+)';
     const named = (pattern) => new RegExp(`^(${localName}) = ${pattern}$`);
@@ -802,14 +831,7 @@ class LlvmBody {
       [putsCall, ([line, name]) => this.printPuts(line, name)],
       [jump, () => this.branch()],
       [conditionalJump, ([, condition]) => this.conditionalBranch(condition)],
-      [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
-      [
-        /^ret (?:i64|double|ptr) (\S+)$/,
-        ([, returned]) => {
-          this.emit(this.operand(returned));
-          this.code.push(['return']);
-        },
-      ],
+      ...this.returnRules(named),
       [/^unreachable$/, () => {}],
       [
         blockLabel,
@@ -889,7 +911,13 @@ function readLlvmFunction(header, comments, lines, constants) {
       !(hostEntry && line === 'call void @ut_host_start(i32 %argc, ptr %argv)')
     );
   });
-  const code = new LlvmBody(body, constants, slots, parameters).read();
+  const code = new LlvmBody(
+    body,
+    constants,
+    slots,
+    parameters,
+    name === 'main' && result === 'i32'
+  ).read();
   return {
     name,
     parameterCount: declarations.length,

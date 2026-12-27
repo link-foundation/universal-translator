@@ -112,6 +112,19 @@ fn c_entry_point_retains_argument_bindings_and_types() {
 }
 
 #[test]
+fn llvm_main_returns_the_converted_status() {
+    let translator = Translator::new();
+    let ir = translator
+        .translate("int main(){return 7;}", "c", "llvm", Mode::default())
+        .unwrap();
+    assert!(ir.contains("trunc i64 7 to i32"));
+    assert!(ir.contains("ret i32 %t."));
+    let broken = ir.replace("ret i32 %t.", "ret i32 %other.");
+    let error = translator.to_meta(&broken, "llvm").unwrap_err();
+    assert!(error.to_string().contains("expected a main status return"));
+}
+
+#[test]
 fn requires_positive_in_range_argument_indexes_on_every_path() {
     let translator = Translator::new();
     let program =

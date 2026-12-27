@@ -3,7 +3,7 @@ import { inheritOrigin } from '../translation/source-origins.js';
 
 // Only C-ABI machine entries can return an integer directly. JVM, CIL and
 // WebAssembly main functions are void and must not receive a value return.
-const nativeStatus = new Set(['arm64', 'gas', 'nasm']);
+const nativeStatus = new Set(['llvm', 'arm64', 'gas', 'nasm']);
 const exits = new Map(
   Object.entries({
     python: 'sys.exit',

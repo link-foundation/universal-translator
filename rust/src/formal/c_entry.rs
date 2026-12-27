@@ -15,7 +15,7 @@ enum Status {
 fn status(target: &str) -> Option<Status> {
     // Only the C-ABI machine entries have an integer return slot.
     Some(match target {
-        "arm64" | "gas" | "nasm" => Status::Native,
+        "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
         "python" => Status::Exit("sys.exit"),
         "javascript" | "typescript" => Status::Exit("process.exit"),
         "rust" => Status::Exit("std::process::exit"),
