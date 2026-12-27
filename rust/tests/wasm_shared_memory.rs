@@ -201,3 +201,31 @@ fn preserves_the_accumulator_during_dispatcher_division_and_remainder() {
             .contains("live operands across dispatcher effects")
     );
 }
+
+#[test]
+fn reads_forward_branches_crossing_nested_blocks_without_a_dispatcher_loop() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("../../examples/programs/binary/wasm-forward-branches.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    lift_program(&machine).unwrap();
+    assert_eq!(
+        machine.functions[0]
+            .code
+            .iter()
+            .filter(|op| matches!(op, Instruction::CompareJump(..)))
+            .count(),
+        3
+    );
+    let mut invalid = bytes.to_vec();
+    let offset = invalid
+        .windows(4)
+        .position(|code| code == [0x52, 0x0d, 1, 0x0b])
+        .unwrap();
+    invalid[offset + 2] = 5;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("invalid forward dispatcher branch")
+    );
+}

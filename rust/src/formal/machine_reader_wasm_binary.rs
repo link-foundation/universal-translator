@@ -1078,9 +1078,12 @@ fn read_body(
             _ => {}
         }
         if matches!(opcode, 0x0f | 0x0b)
-            || (opcode == 0x00 && dispatch.is_some() && result.is_some())
+            || (opcode == 0x00
+                && dispatch.as_ref().is_some_and(Dispatch::is_loop)
+                && result.is_some())
         {
             if let Some(dispatch) = &dispatch
+                && dispatch.is_loop()
                 && result.is_some()
             {
                 dispatch.finish_result(&mut reader, opcode, &code)?;

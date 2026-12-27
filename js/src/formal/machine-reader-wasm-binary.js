@@ -994,7 +994,7 @@ function emitReturn(reader, values, result, code) {
 function finishBody(reader, opcode, type, context, body) {
   const { name, params, result } = type;
   const { values, control, code, slotNames, memoryAccess, dispatch } = body;
-  if (dispatch && result) {
+  if (dispatch?.loop && result) {
     dispatch.finishResult(opcode);
   } else {
     if (opcode === 0x0f) {
@@ -1057,7 +1057,7 @@ function endsFunction(opcode, dispatch, result) {
   return (
     opcode === 0x0f ||
     opcode === 0x0b ||
-    (opcode === 0x00 && dispatch && result)
+    (opcode === 0x00 && dispatch?.loop && result)
   );
 }
 
@@ -1107,7 +1107,8 @@ function readBody(reader, type, context) {
     values,
     code,
     i32Value,
-    maxControlDepth
+    maxControlDepth,
+    maxInstructions
   );
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
   const memoryAccess = new WasmMemoryAccess(context.memory, {

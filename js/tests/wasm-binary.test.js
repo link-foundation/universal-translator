@@ -1139,3 +1139,31 @@ it('preserves the accumulator during dispatcher division and remainder', async (
     /live operands across dispatcher effects/
   );
 });
+
+it('reads forward branches crossing nested blocks without a dispatcher loop', async () => {
+  // Assembled with wat2wasm from translated/leap-year/leap-year.wat.
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/wasm-forward-branches.wasm',
+      import.meta.url
+    )
+  );
+  const stdout = await runWasm(bytes);
+  assert.equal(
+    stdout,
+    Array.from({ length: 17 }, (_, i) => {
+      const year = 1896 + i;
+      return `${year} is ${[1896, 1904, 1908, 1912].includes(year) ? '' : 'not '}a leap year\n`;
+    }).join('')
+  );
+  const js = createTranslator().translateWasm(bytes, 'javascript');
+  assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
+  const invalid = Buffer.from(bytes);
+  const at = invalid.indexOf(Uint8Array.of(0x52, 0x0d, 1, 0x0b));
+  assert.ok(at >= 0);
+  invalid[at + 2] = 5;
+  assert.throws(
+    () => readWasmBinary(invalid),
+    /invalid forward dispatcher branch/
+  );
+});
