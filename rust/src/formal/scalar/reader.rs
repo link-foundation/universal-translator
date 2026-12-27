@@ -594,7 +594,9 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                 i += if at(ts, i + 4, &[","]) { 5 } else { 4 };
                 continue;
             }
-            let element = if at(ts, i + 2, &["f64"]) {
+            let element = if at(ts, i + 2, &["String"]) {
+                "String"
+            } else if at(ts, i + 2, &["f64"]) {
                 "f64"
             } else {
                 "i64"
@@ -678,7 +680,13 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                 i += 4;
                 continue;
             }
-            if at(ts, i, &[")"]) && at(ts, i + 2, &["{"]) && ts[i + 1].kind == TokenType::Name {
+            if at(ts, i, &[")"])
+                && (at(ts, i + 2, &["{"])
+                    || ["i64", "f64", "String"]
+                        .iter()
+                        .any(|element| at(ts, i + 1, &["List", "<", element, ">", "{"])))
+                && ts[i + 1].kind == TokenType::Name
+            {
                 out.extend([t.clone(), symbol(t, "->")]);
                 i += 1;
                 continue;

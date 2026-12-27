@@ -826,3 +826,27 @@ fn zig_quoted_identifiers_preserve_names_in_assignments_and_expressions() {
     assert!(same_meaning(&read("Δ", "Δ").unwrap(), &escaped));
     assert!(read(r"\xff", "x").is_err());
 }
+
+#[test]
+fn kova_reads_string_list_results_and_constructors() {
+    let translator = Translator::new();
+    let source = r#"import std
+import std::stdout
+
+fn words() List<String> {
+    return List<String>.from(["a", "b"])
+}
+fn main(io: std::Io) !std::IoError {
+    let items = words()
+    let copies = List<String>.filled(usize(2), "c")
+    try stdout::print("${items[usize(0)]}${copies[usize(1)]}\n", io)
+}
+"#;
+    let meta = translator.to_meta(source, "kova").unwrap();
+    let js = translator
+        .from_meta(&meta, "javascript", Some("kova"), Mode::default())
+        .unwrap();
+    assert!(js.contains(r#"return ["a", "b"]"#));
+    assert!(js.contains("items[0]"));
+    assert!(js.contains("copies[1]"));
+}

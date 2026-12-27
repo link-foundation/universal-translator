@@ -1,0 +1,391 @@
+// Blood and Kova adaptations of the controlled rows. Helpers are the checked
+// runtime snippets, as in the classic text and array adaptations.
+import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
+import { files, operation, symbols } from './recipe-operations.mjs';
+import { recipeTree } from './recipe-range.mjs';
+import {
+  callbackTypes,
+  id,
+  scopedRows,
+  specializeEmptyArrays,
+} from './recipe-signatures.mjs';
+import { expandSteps } from './typed-braces.mjs';
+
+const operators = {
+  ...symbols,
+  equal: '==',
+  'not-equal': '!=',
+  'integer-divide': '/',
+};
+const io = {
+  'read-line': ['ReadLine', 'Stdio', 'decode'],
+  'read-file': ['ReadFile', 'Fs', 'decode'],
+  'read-file-lines': ['ReadFileLines', 'Fs', 'decode'],
+  'write-file': ['WriteFile', 'Fs'],
+  'read-file-bytes': ['ReadFileBytes', 'Fs'],
+  'write-file-bytes': ['WriteFileBytes', 'Fs'],
+  'process-arguments': ['ProcessArguments', 'Env', 'decode'],
+};
+const isFunction = (k) =>
+  k === 'function' || k === 'function-without-parameters';
+const escape = (s) => JSON.stringify(s).slice(1, -1).replaceAll('${', '\\${');
+
+// Effects travel through calls, including mutually recursive procedures.
+function analyze(rows) {
+  const mutable = new Set();
+  const effects = new Map([['main', new Set()]]);
+  const calls = [];
+  let current;
+  function scan(term) {
+    if (!term || typeof term !== 'object') {
+      return;
+    }
+    const [key, a] = Array.isArray(term) ? term : [];
+    if (key === 'call' || key === 'call-without-arguments') {
+      const target = a.callee[1];
+      if (target === 'random-below') {
+        current.add('Random');
+      } else {
+        calls.push([current, target]);
+      }
+    }
+    if (typeof key === 'string' && Object.hasOwn(io, key)) {
+      io[key].slice(1).forEach((effect) => current.add(effect));
+    }
+    Object.values(term).forEach(scan);
+  }
+  for (const [level, key, a] of rows) {
+    if (!level) {
+      current = effects.get('main');
+    }
+    if (isFunction(key)) {
+      current = new Set();
+      effects.set(id(a.name), current);
+    }
+    if (key === 'print' || key === 'print-line') {
+      current.add('Stdio');
+    }
+    if (['assign', 'set-element', 'array-append'].includes(key)) {
+      mutable.add(id(a.name ?? a.array));
+    }
+    scan(a);
+  }
+  let changed;
+  do {
+    changed = false;
+    for (const [caller, callee] of calls) {
+      const before = caller.size;
+      for (const effect of effects.get(callee) ?? []) {
+        caller.add(effect);
+      }
+      changed ||= before !== caller.size;
+    }
+  } while (changed);
+  return { mutable, effects };
+}
+
+const requiresIo = (needs) =>
+  [...needs].some((e) => !['Env', 'decode'].includes(e));
+
+function expressions(language, name, type, effects, helpers) {
+  const blood = language === 'blood';
+  const scalar = {
+    int: 'i64',
+    double: 'f64',
+    String: blood ? 'str' : 'String',
+    boolean: 'bool',
+  };
+  function spelling(t) {
+    if (t?.endsWith('[]')) {
+      return `${blood ? 'Vec' : 'List'}<${spelling(t.slice(0, -2))}>`;
+    }
+    if (!Object.hasOwn(scalar, t)) {
+      throw new Error(`Unsupported ${language} type ${t}`);
+    }
+    return scalar[t];
+  }
+  function invoke(fn, args, needs = new Set()) {
+    if (blood) {
+      return `${fn}(${args.join(', ')})${needs.size ? '?' : ''}`;
+    }
+    const host = requiresIo(needs);
+    if (needs.has('Env')) {
+      args.unshift('ut_args');
+    }
+    if (host) {
+      args.unshift('io');
+    }
+    return `${host ? 'try ' : ''}${fn}(${args.join(', ')})`;
+  }
+  function system(key, a) {
+    if (!Object.hasOwn(io, key)) {
+      throw new Error(`Unsupported ${language} operation ${key}`);
+    }
+    const [kind, effect] = io[key];
+    const fn = `ut_${key.replaceAll('-', '_')}`;
+    const body = runtime[language][kind].replaceAll('@NAME@', fn);
+    helpers.set(fn, `// Universal Translator I/O operation: ${fn}\n${body}`);
+    const args =
+      key === 'process-arguments'
+        ? [a.includeProgram]
+        : [a.path, a.contents].filter(Boolean);
+    return invoke(fn, args.map(value), new Set([effect]));
+  }
+  function call(a) {
+    const target = a.callee[1];
+    const args = (a.arguments?.[1] ?? []).map(value);
+    if (target.startsWith('scalar-') || target === 'random-below') {
+      const fn = operation(target, language, helpers, '//');
+      if (fn !== target) {
+        return invoke(
+          fn,
+          args,
+          target === 'random-below' ? new Set(['Random']) : undefined
+        );
+      }
+    }
+    if (!effects.has(target)) {
+      throw new Error(`Unsupported ${language} callee ${target}`);
+    }
+    return invoke(id(a.callee), args, effects.get(target));
+  }
+  function fragment(term) {
+    const [key, a] = term;
+    if (key === 'text') {
+      return escape(a);
+    }
+    if (key === 'join' || (key === 'add' && type(term) === 'String')) {
+      return fragment(a.left) + fragment(a.right);
+    }
+    return `\${${value(key === 'format-text' ? a.value : term)}}`;
+  }
+  function index(array, offset) {
+    const i = value(offset);
+    return `${value(array)}[${blood ? `(${i}).to_u64()` : `usize(${i})`}]`;
+  }
+  function binary(key, a) {
+    const types = [type(a.left), type(a.right)];
+    const real = key === 'divide' || types.includes('double');
+    const operand = (term, t) => {
+      const v = value(term);
+      if (!real || t !== 'int') {
+        return v;
+      }
+      return blood ? `(${v}).to_f64()` : `f64(${v})`;
+    };
+    return `(${operand(a.left, types[0])} ${operators[key]} ${operand(a.right, types[1])})`;
+  }
+  function value(term) {
+    const [key, a] = term;
+    if (
+      key === 'join' ||
+      key === 'format-text' ||
+      (key === 'add' && type(term) === 'String')
+    ) {
+      return `"${fragment(term)}"`;
+    }
+    if (Object.hasOwn(operators, key)) {
+      return binary(key, a);
+    }
+    if (files.has(key) || key === 'process-arguments') {
+      return system(key, a);
+    }
+    return atom(term);
+  }
+  function arrayLiteral(term) {
+    const literal = `[${term[1].elements[1].map(value).join(', ')}]`;
+    return blood ? literal : `${spelling(type(term))}.from(${literal})`;
+  }
+  function atom(term) {
+    const [key, a] = term;
+    switch (key) {
+      case 'name':
+        return name(term);
+      case 'number':
+        // Validate the signed 64-bit range without converting digits to a double.
+        type(term);
+        return a;
+      case 'bool':
+        return JSON.stringify(a);
+      case 'text':
+        return `"${escape(a)}"`;
+      case 'call':
+      case 'call-without-arguments':
+        return call(a);
+      case 'not':
+        return `(!(${value(a.operand)}))`;
+      case 'negate':
+        return `(-(${value(a.operand)}))`;
+      case 'element':
+        return index(a.array, a.index);
+      case 'length':
+        return blood
+          ? `${value(a.array)}.len().to_i64()`
+          : `i64(${value(a.array)}.len())`;
+      case 'array':
+        return arrayLiteral(term);
+      case 'new-array':
+        return blood
+          ? `Vec.filled(${value(a.length)}, ${value(a.fill)})`
+          : `${spelling(type(term))}.filled(usize(${value(a.length)}), ${value(a.fill)})`;
+      default:
+        throw new Error(`Unsupported ${language} expression ${key}`);
+    }
+  }
+
+  return { spelling, value, index, fragment };
+}
+
+function source(input, language) {
+  const blood = language === 'blood';
+  const literals = new Map();
+  // Private counters retain the single evaluation of range arguments and
+  // keep a loop's induction variable local to its body.
+  const rows = scopedRows(expandSteps(input, 'machine'), (name, literal) =>
+    literals.set(name, literal)
+  );
+  const name = (term) => literals.get(id(term)) ?? id(term);
+  specializeEmptyArrays(rows);
+  const { type, inputs } = callbackTypes(rows);
+  if (inputs.size) {
+    throw new Error(`Unsupported ${language} callback parameter`);
+  }
+  const { mutable, effects } = analyze(rows);
+  const helpers = new Map();
+  const { spelling, value, index, fragment } = expressions(
+    language,
+    name,
+    type,
+    effects,
+    helpers
+  );
+  const binding = (n) => (!blood && mutable.has(id(n)) ? 'var' : 'let');
+  function statement(a) {
+    switch (a.kind) {
+      case 'declare':
+        return `${binding(a.name)} ${name(a.name)} = ${value(a.value)}`;
+      case 'assign':
+        return `${name(a.name)} = ${value(a.value)}`;
+      case 'array-append':
+        return `${value(a.array)}${blood ? '.' : '->'}push(${value(a.value)})`;
+      case 'set-element':
+        return `${index(a.name, a.index)} = ${value(a.value)}`;
+      case 'return-value':
+        return `return ${value(a.value)}`;
+      case 'break-loop':
+        return 'break';
+      case 'evaluate':
+        return value(a.expression);
+      case 'print':
+      case 'print-line': {
+        const text = `"${fragment(a.value)}${a.kind === 'print-line' ? '\\n' : ''}"`;
+        return blood
+          ? `std.sys.Stdio.write_out(${text})?`
+          : `try stdout::print(${text}, io)`;
+      }
+      default:
+        throw new Error(`Unsupported ${language} statement ${a.kind}`);
+    }
+  }
+  function block(items, depth) {
+    const indent = '    '.repeat(depth);
+    return items.flatMap((a) => {
+      if (!['if', 'while', 'else'].includes(a.kind)) {
+        return [indent + statement(a)];
+      }
+      const keyword = a.kind === 'while' && !blood ? 'for' : a.kind;
+      const condition = a.condition ? ` ${value(a.condition)}` : '';
+      return [
+        `${indent + keyword + condition} {`,
+        ...block(a.body, depth + 1),
+        `${indent}}`,
+      ];
+    });
+  }
+  function procedure(a) {
+    const fn = id(a.name);
+    const needs = effects.get(fn);
+    const host = requiresIo(needs);
+    const locals = [];
+    const args = a.parameters[1].map((p) => {
+      const t = type(p);
+      let n = name(p);
+      if (mutable.has(id(p)) && !t?.endsWith('[]')) {
+        locals.push(`    ${binding(p)} ${n} = input_${n}`);
+        n = `input_${n}`;
+      }
+      return `${n}: ${spelling(t)}`;
+    });
+    const t = type(a.name);
+    let result = t ? (blood ? ' -> ' : ' ') + spelling(t) : '';
+    if (blood && needs.size) {
+      const capabilities = [...needs]
+        .filter((e) => e !== 'decode')
+        .map((e) => `std.sys.${e}`);
+      const errors = [
+        host && 'std.sys.IoError',
+        needs.has('decode') && 'std.Malformed',
+      ].filter(Boolean);
+      result += ` needs { ${capabilities.join(', ')} } fails { ${errors.join(', ')} }`;
+    } else if (!blood) {
+      if (needs.has('Env')) {
+        args.unshift('ut_args: []String');
+      }
+      if (host) {
+        args.unshift('io: std::Io');
+        result += ' !std::IoError';
+      }
+    }
+    return [
+      `fn ${fn}(${args.join(', ')})${result} {`,
+      ...locals,
+      ...block(a.body, 1),
+      '}',
+      '',
+    ];
+  }
+  return program(
+    recipeTree(rows),
+    blood,
+    effects.get('main'),
+    helpers,
+    procedure,
+    block
+  );
+}
+
+function program(tree, blood, needs, helpers, procedure, block) {
+  const functions = tree.filter((a) => isFunction(a.kind)).flatMap(procedure);
+  const body = block(
+    tree.filter((a) => !isFunction(a.kind)),
+    blood ? 2 : 1
+  );
+
+  const header = blood
+    ? ['namespace recipe']
+    : ['import std', 'import std::stdout'];
+  if (!blood && needs.has('Random')) {
+    header.push('import std::random');
+  }
+  if (!blood && (needs.has('Fs') || helpers.has('ut_read_line'))) {
+    header.push('import std::fs');
+  }
+  const main = blood
+    ? [
+        `pub fn main() fails { std.sys.IoError${needs.has('decode') ? ', std.Malformed' : ''} } {`,
+        '    provide { std.sys.Host } {',
+        ...body,
+        '    }',
+        '}',
+      ]
+    : [
+        `fn main(${needs.has('Env') ? 'ut_args: []String, ' : ''}io: std::Io) !std::IoError {`,
+        ...body,
+        '}',
+      ];
+  return [...header, '', ...helpers.values(), ...functions, ...main, ''].join(
+    '\n'
+  );
+}
+export const bloodSource = (rows) => source(rows, 'blood');
+export const kovaSource = (rows) => source(rows, 'kova');

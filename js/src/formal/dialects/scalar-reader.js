@@ -519,11 +519,15 @@ function blood(tokens, i, out, skip) {
   out.push(t);
   return i;
 }
+const listElements = ['i64', 'f64', 'String'];
 function listOperation(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
 
-  const element = tokens[i + 2]?.value === 'f64' ? 'f64' : 'i64';
+  const element = tokens[i + 2]?.value;
+  if (at('List') && !listElements.includes(element)) {
+    return undefined;
+  }
   if (at('->', 'push', '(')) {
     out.push(token(t, '.'));
     return i;
@@ -624,7 +628,8 @@ function kova(tokens, i, out, skip) {
   if (
     at(')') &&
     tokens[i + 1]?.type === 'name' &&
-    matches(tokens, i + 2, '{')
+    (matches(tokens, i + 2, '{') ||
+      listElements.some((element) => at(')', 'List', '<', element, '>', '{')))
   ) {
     out.push(t, token(t, '->'));
     return i;
