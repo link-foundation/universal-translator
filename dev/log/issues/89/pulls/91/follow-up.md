@@ -198,3 +198,44 @@ bun test js/tests/{sync,parity-inventory,translation,io}.test.js
 node experiments/issue-89/native-regressions.mjs cppExtraction
 node experiments/issue-89/native-regressions.mjs javaGrowth
 ```
+
+### Managed runtimes and the next program matrix
+
+On `aa5cd9c6b` the
+[program matrix](https://github.com/link-foundation/universal-translator/actions/runs/52106571819/job/161119612832)
+recorded 161 failing translations at line 291, down from 180. Line 366
+still lists ten open groups. The
+[inventory](https://github.com/link-foundation/universal-translator/actions/runs/52106571819/job/161119612764)
+counted 586 absent and 567 partial contracts at line 314. The live
+membership request received HTTP 403 at line 470. Lines 1411 and 1435 of
+[the Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52106571819/job/161120548226)
+exposed a stale Crystal grammar digest. Repinning also exposed a missing
+classification for the append production. The grammar now classifies this
+operation as `ArrayAppend`.
+
+The next changes cover list growth and numeric parameters in Elixir,
+Blood, Kova and Rattle, real values in Bash, and standard streams in Agda.
+All 83 programs round-tripped through the Agda target in JavaScript.
+Single unfiltered field projections now preserve deferred and eager
+evaluation on these scalar profiles and Crystal. The ES5 and PHP 5
+callback checks include missing and nullable fields and sparse keys.
+They ran under Node, Bun and PHP 8.6. The old PHP runtime, native Agda,
+Blood and Kova remain unverified.
+
+Each of 377 independent Jasmin and 377 CIL programs assembled and
+executed against pinned observations. Both readers accepted the programs
+using the working JavaScript engine and the hosted Rust executable from
+`fdaa5c598`. The CI check builds the two host libraries once in a fresh
+directory and assembles each candidate separately. Building .NET outputs
+into the project parent excluded its source files, resulting in a
+`TypeLoadException`. The corrected subdirectory build passed six smoke
+cases per runtime. CI checks the current Rust revision. These additions
+supply more inputs to existing drafts. They leave the number of complete
+contracts unchanged.
+
+```sh
+bun test js/tests/{queries,rosetta-priority-inputs,grammar-compositions,rust-gates}.test.js
+node examples/queries/verify-callbacks.mjs
+UT_RUST=target/debug/universal-translator node experiments/issue-89/priority-inputs.mjs jvm
+UT_RUST=target/debug/universal-translator node experiments/issue-89/priority-inputs.mjs cil
+```
