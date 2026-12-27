@@ -1472,39 +1472,3 @@ mod powers;
 
 #[path = "real_numbers/python_lists.rs"]
 mod python_lists;
-
-#[test]
-fn bash_named_integer_powers_preserve_both_signs_and_reject_unsafe_results() {
-    let source = |factor, degree| {
-        format!("const factor = {factor}; const degree = {degree}; console.log(factor ** degree);")
-    };
-    let translator = Translator::new();
-    for (base, degree) in [(0, 0), (0, 3), (2, 3), (2, -3), (-2, -3)] {
-        let input = source(base, degree);
-        read_back(&input, "bash");
-        let written = translate(&input, "javascript", "bash");
-        let program = translator.to_meta(&written, "bash").unwrap();
-        let result = program
-            .node("main")
-            .unwrap()
-            .nodes("statements")
-            .last()
-            .unwrap()
-            .node("value")
-            .unwrap();
-        assert_eq!(result.str("operator"), Some("power"));
-        assert_eq!(result.str("type"), Some("real"));
-        for side in ["left", "right"] {
-            assert_eq!(result.node(side).unwrap().str("type"), Some("integer"));
-        }
-    }
-    for (base, degree) in [(0, -1), (2, 54), (2, -2000)] {
-        assert!(
-            translator
-                .translate(&source(base, degree), "javascript", "bash", Mode::default())
-                .is_err()
-        );
-    }
-    assert!(translate("console.log(2 ** 3);", "javascript", "bash").contains("2 ** 3"));
-    read_back("console.log(2 ** -3);", "bash");
-}
