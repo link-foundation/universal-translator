@@ -72,7 +72,8 @@ pub fn declared_names(program: &Node) -> HashSet<String> {
 pub(crate) const RUBY_KEYWORDS: &str = "alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield";
 pub(crate) const KOTLIN_KEYWORDS: &str = "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while";
 pub(crate) const JULIA_KEYWORDS: &str = "baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length";
-pub(crate) const R_KEYWORDS: &str = "if else repeat while function for next break true false null inf nan na in";
+pub(crate) const R_KEYWORDS: &str =
+    "if else repeat while function for next break true false null inf nan na in";
 pub(crate) const SWIFT_KEYWORDS: &str = "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch false is nil super self throw throws true try";
 pub(crate) const JAVASCRIPT_KEYWORDS: &str = "arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await";
 pub(crate) const TYPESCRIPT_KEYWORDS: &str = "arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum";
