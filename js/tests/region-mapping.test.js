@@ -206,3 +206,41 @@ it('provides valid semantic regions for all current reader and writer families',
     }
   }
 });
+
+it('keeps equal operands separate when SQL inlines a literal elsewhere', () => {
+  const source = [
+    'function delta(a, b) {',
+    '    return a - b + 17;',
+    '}',
+    'const alpha = 17;',
+    'const beta = 23;',
+    'console.log(delta(alpha, beta));',
+    'console.log(delta(beta, alpha));',
+    'console.log(17 - 17);',
+    '',
+  ].join('\n');
+  const result = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  expect(result.complete).toBe(true);
+  const inputs = [...source.matchAll(/\b17\b/gu)].map((m) => m.index);
+  const outputs = [...result.text.matchAll(/\b17\b/gu)].map((m) => m.index);
+  expect(outputs.length).toBe(5);
+  const links = result.regionMap
+    .filter(
+      (p) =>
+        spelling(source, p.source) === '17' &&
+        spelling(result.text, p.target) === '17'
+    )
+    .map((p) => [
+      inputs.indexOf(p.source.start),
+      outputs.indexOf(p.target.start),
+    ]);
+  expect(links).toEqual([
+    [0, 1],
+    [0, 2],
+    [1, 0],
+    [2, 3],
+    [3, 4],
+  ]);
+});

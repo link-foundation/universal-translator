@@ -151,32 +151,73 @@ function rowAt(lines, byte) {
   return low;
 }
 
-function matchEntries(before, after, related, sourceLines, targetLines, add) {
-  const match = (spans, candidates) => {
+function append(rows, row, value) {
+  if (!rows.has(row)) {
+    rows.set(row, []);
+  }
+  rows.get(row).push(value);
+}
+
+// Keep the spans of one occurrence together on each instruction row.
+function occurrencesByRow(groups, lines) {
+  const rows = new Map();
+  for (const spans of groups) {
+    const current = new Map();
+    for (const span of spans) {
+      append(current, rowAt(lines, span[0]), span);
+    }
+    for (const [row, group] of current) {
+      append(rows, row, group);
+    }
+  }
+  return rows;
+}
+
+function matchRow(sources, targets, add) {
+  sources.forEach((spans, i) => {
+    const candidates =
+      sources.length === targets.length ? [targets[i]] : targets;
     for (const other of candidates) {
       for (const left of spans) {
         for (const right of other) {
-          if (
-            related.has(
-              `${rowAt(sourceLines, left[0])}:${rowAt(targetLines, right[0])}`
-            )
-          ) {
-            add(left, right);
-          }
+          add(left, right);
+        }
+      }
+    }
+  });
+}
+
+function matchEntries(before, after, related, sourceLines, targetLines, add) {
+  const match = (spans, other) => {
+    for (const left of spans) {
+      const rows = related.get(rowAt(sourceLines, left[0]));
+      for (const right of other) {
+        if (rows?.has(rowAt(targetLines, right[0]))) {
+          add(left, right);
         }
       }
     }
   };
   for (const [key, sources] of before) {
-    const targets = after.get(key) ?? [];
-    // Equal repeated subtrees pair in semantic order. Unequal occurrences
-    // may expand or contract, but only within established line ownership.
-    sources.forEach((spans, index) =>
-      match(
-        spans,
-        sources.length === targets.length ? [targets[index]] : targets
-      )
-    );
+    const targets = after.get(key);
+    if (!targets) {
+      continue;
+    }
+    if (sources.length === targets.length) {
+      sources.forEach((spans, i) => match(spans, targets[i]));
+      continue;
+    }
+    // Inlining can change global counts. Pair equal repetitions in semantic
+    // order within each linked row pair, retaining genuine expansions.
+    const right = occurrencesByRow(targets, targetLines);
+    for (const [a, left] of occurrencesByRow(sources, sourceLines)) {
+      for (const b of related.get(a) ?? []) {
+        const candidates = right.get(b);
+        if (candidates) {
+          matchRow(left, candidates, add);
+        }
+      }
+    }
   }
 }
 
@@ -191,7 +232,13 @@ export function createRegionMapper({ parseFragment, parsePartial }) {
     });
     const sourceLines = spanLines(source);
     const targetLines = spanLines(target);
-    const related = new Set(lineMap.map(([a, b]) => `${a}:${b}`));
+    const related = new Map();
+    for (const [a, b] of lineMap) {
+      if (!related.has(a)) {
+        related.set(a, new Set());
+      }
+      related.get(a).add(b);
+    }
     const result = new Map();
     const covered = new Set();
     const add = (left, right) => {

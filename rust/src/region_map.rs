@@ -166,6 +166,21 @@ fn row_at(lines: &[Line], byte: usize) -> usize {
         .saturating_sub(1)
 }
 
+// Keep the spans of one occurrence together on each instruction row.
+fn occurrences_by_row(groups: &[Vec<Span>], lines: &[Line]) -> BTreeMap<usize, Vec<Vec<Span>>> {
+    let mut rows = BTreeMap::<usize, Vec<Vec<Span>>>::new();
+    for spans in groups {
+        let mut current = BTreeMap::<usize, Vec<Span>>::new();
+        for &span in spans {
+            current.entry(row_at(lines, span.0)).or_default().push(span);
+        }
+        for (row, group) in current {
+            rows.entry(row).or_default().push(group);
+        }
+    }
+    rows
+}
+
 struct Regions {
     source: Vec<Line>,
     target: Vec<Line>,
@@ -196,13 +211,8 @@ impl Regions {
             let Some(targets) = after.get(&key) else {
                 continue;
             };
-            for (index, spans) in sources.iter().enumerate() {
-                let candidates = if sources.len() == targets.len() {
-                    &targets[index..=index]
-                } else {
-                    targets.as_slice()
-                };
-                for other in candidates {
+            if sources.len() == targets.len() {
+                for (spans, other) in sources.iter().zip(targets) {
                     for &left in spans {
                         for &right in other {
                             if related.contains(&(
@@ -212,6 +222,34 @@ impl Regions {
                                 self.add(left, right);
                             }
                         }
+                    }
+                }
+                continue;
+            }
+            // Inlining changes global counts. Preserve semantic order where
+            // the repetitions still balance within a linked row pair.
+            let right = occurrences_by_row(targets, &self.target);
+            for (a, left) in occurrences_by_row(&sources, &self.source) {
+                for &(_, b) in related.range((a, 0)..=(a, usize::MAX)) {
+                    if let Some(candidates) = right.get(&b) {
+                        self.match_row(&left, candidates);
+                    }
+                }
+            }
+        }
+    }
+
+    fn match_row(&mut self, sources: &[Vec<Span>], targets: &[Vec<Span>]) {
+        for (index, spans) in sources.iter().enumerate() {
+            let candidates = if sources.len() == targets.len() {
+                &targets[index..=index]
+            } else {
+                targets
+            };
+            for other in candidates {
+                for &left in spans {
+                    for &right in other {
+                        self.add(left, right);
                     }
                 }
             }

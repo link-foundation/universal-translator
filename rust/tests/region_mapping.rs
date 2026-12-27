@@ -211,3 +211,38 @@ fn supplies_valid_regions_for_all_reader_and_writer_families() {
         }
     }
 }
+
+#[test]
+fn keeps_equal_operands_separate_when_sql_inlines_a_literal_elsewhere() {
+    let source = "function delta(a, b) {\n    return a - b + 17;\n}\n\
+                  const alpha = 17;\nconst beta = 23;\n\
+                  console.log(delta(alpha, beta));\nconsole.log(delta(beta, alpha));\n\
+                  console.log(17 - 17);\n";
+    let result = Translator::new()
+        .translate_partial(
+            source,
+            "javascript",
+            "sql",
+            Options {
+                layout: TextLayout::Target,
+                ..Options::default()
+            },
+            false,
+        )
+        .unwrap();
+    assert!(result.complete);
+    let inputs: Vec<_> = source.match_indices("17").map(|(i, _)| i).collect();
+    let outputs: Vec<_> = result.text.match_indices("17").map(|(i, _)| i).collect();
+    assert_eq!(outputs.len(), 5);
+    let links: Vec<_> = matching(&result.region_map, source, "17")
+        .into_iter()
+        .filter(|pair| spelling(&result.text, pair.target) == "17")
+        .map(|pair| {
+            (
+                inputs.binary_search(&pair.source.start).unwrap(),
+                outputs.binary_search(&pair.target.start).unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(links, [(0, 1), (0, 2), (1, 0), (2, 3), (3, 4)]);
+}

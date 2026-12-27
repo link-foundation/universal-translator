@@ -3,14 +3,14 @@
 Run from the repository root.
 
 ```sh
-bun experiments/issue-89/regions.mjs > /tmp/regions.jsonl
-node --test --test-concurrency=1 js/tests/{comment-mapping,region-mapping,semantic-mapping,issue-67-recovery}.test.js
+bun --smol experiments/issue-89/regions.mjs > /tmp/regions.jsonl
+bun --smol test js/tests/{comment-mapping,region-mapping,semantic-mapping,issue-67-recovery}.test.js
 ```
 
 The audit enumerates profiles from the language, edition, natural-language,
 machine and query registries. It prints one JSON object per case and exits
 with a failure status if any assertion fails. The JavaScript run produced
-417 rows for 139 profiles. The four focused test files passed 33 tests.
+418 rows for 139 profiles. The four focused test files passed 35 tests.
 
 ## What the checks establish
 
@@ -56,7 +56,16 @@ inert arguments. The SQL check expects subtraction in the returned
 JavaScript while retaining the original argument order and source lines.
 The separate single-call test follows parameter bindings instead.
 
-The programs job runs all 417 checks. It now fails on missing references,
+The additional SQL case uses a helper containing `17`, a declaration with
+the same literal and a separate `17 - 17` subtraction. Inlining adds an
+occurrence. Previously, each operand mapped to both output positions.
+When global counts differ, both mappers now compare the occurrence counts
+within each linked row pair. Equal counts follow semantic order. Unequal
+local counts still allow multiple matches. Joining the exact literal ranges
+through SQL gives zero-based output positions `[[1, 2], [0], [3], [4]]`.
+The Rust regression still needs hosted verification.
+
+The programs job runs all 418 checks. It now fails on missing references,
 even when an entire sample has lost its detailed regions. This covers
 the tested programs and does not establish precision for every production
 or source-target pair.

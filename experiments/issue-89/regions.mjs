@@ -162,6 +162,52 @@ function check(id, call) {
   };
 }
 
+// Inlining duplicates the helper literal. An independent subtraction must
+// still compose to two distinct operands, even though both spell "17".
+function inlinedLiterals(id) {
+  const source = [
+    'function delta(a, b) {',
+    '    return a - b + 17;',
+    '}',
+    'const alpha = 17;',
+    'const beta = 23;',
+    'console.log(delta(alpha, beta));',
+    'console.log(delta(beta, alpha));',
+    'console.log(17 - 17);',
+    '',
+  ].join('\n');
+  const forward = verify(source, translate(source, 'javascript', id));
+  const inverse = verify(
+    forward.text,
+    translate(forward.text, id, 'javascript')
+  );
+  assert.ok(forward.complete && inverse.complete);
+  const literals = (text) =>
+    [...text.matchAll(/\b17\b/gu)].map((m) => ({
+      start: m.index,
+      end: m.index + 2,
+    }));
+  const intermediate = literals(forward.text);
+  const outputs = literals(inverse.text);
+  assert.equal(outputs.length, 5);
+  const links = literals(source).map((ref) =>
+    forward.regionMap
+      .filter(
+        (p) =>
+          equal(p.source, ref) && intermediate.some((r) => equal(r, p.target))
+      )
+      .flatMap((p) =>
+        inverse.regionMap
+          .filter((q) => equal(q.source, p.target))
+          .map((q) => outputs.findIndex((r) => equal(r, q.target)))
+          // Broader expressions can share the literal’s instruction origin.
+          .filter((i) => i >= 0)
+      )
+  );
+  assert.deepEqual(links, [[1, 2], [0], [3], [4]]);
+  return { links };
+}
+
 function partial(id, group) {
   const source = 'console.log(17);\r\nconst broken = ;\r\nconsole.log(17);\r\n';
   const run = () => translate(source, 'javascript', id);
@@ -206,6 +252,9 @@ for (const [group, ids] of Object.entries(groups)) {
       partial: () => partial(id, group),
       call: () => check(id, true),
     };
+    if (id === 'sql') {
+      cases.inlinedLiterals = () => inlinedLiterals(id);
+    }
     for (const [sample, run] of Object.entries(cases)) {
       const key = { group, id, sample };
       try {
