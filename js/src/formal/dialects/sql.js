@@ -34,6 +34,7 @@ import { renderLines } from '../../translation/emission-map.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
+import { tableAlias } from './sql-aliases.js';
 import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
@@ -716,10 +717,7 @@ const parser = (Base) =>
       if (relation.kind !== 'Name') {
         throw new SyntaxError('Expected a named SQL relation', line);
       }
-      const alias =
-        this.accept('as') || (this.peek().type === 'name' && this.peek().quote)
-          ? this.expectName()
-          : undefined;
+      const alias = tableAlias(this);
       const variable =
         alias && /^[A-Za-z_][A-Za-z0-9_]*$/u.test(alias) ? alias : 'row';
       const parts = identifierParts(relation);

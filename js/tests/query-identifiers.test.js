@@ -8,6 +8,8 @@ const translator = createTranslator();
 
 it('reads delimited SQLite names and emits equivalent quoted selections', () => {
   const cases = [
+    ['SELECT p."*" FROM [where] p WHERE p.[null] IS NULL;', [[7]]],
+    ['SELECT key.* FROM [where] key WHERE key.[*] > 2;', [[7, 8, null]]],
     [
       'SELECT [from].[*] FROM [where] [from] WHERE [from].[null] IS NULL;',
       [[7]],
@@ -46,10 +48,29 @@ print(json.dumps([db.execute(sql).fetchall() for sql in json.load(sys.stdin)]))`
 it('rejects hidden qualifiers and incomplete SQLite delimiters', () => {
   for (const source of [
     'SELECT [where].[*] FROM [where] [from];',
+    'SELECT [where].* FROM [where] p;',
+    'SELECT * FROM people JOIN;',
+    'SELECT * FROM people LIMIT;',
+    'SELECT * FROM people WHERE;',
     'SELECT `where`.* FROM [where] AS `from`;',
     'SELECT [*] FROM [where] AS [missing;',
     'SELECT [*] FROM `missing;',
   ]) {
     assert.throws(() => translator.toMeta(source, 'sql'), source);
+  }
+});
+
+it('treats a bare relation alias like AS through SQL and host queries', () => {
+  const source = 'SELECT p.age FROM people p WHERE p.age > 1;';
+  const meta = translator.toMeta(source, 'sql');
+  assert.ok(
+    sameMeaning(
+      meta,
+      translator.toMeta(source.replace('people p', 'people AS p'), 'sql')
+    )
+  );
+  for (const target of ['sql', 'python', 'javascript', 'csharp', 'english']) {
+    const written = translator.fromMeta(meta, target);
+    assert.ok(sameMeaning(meta, translator.toMeta(written, target)), written);
   }
 });

@@ -14,6 +14,8 @@ use crate::meta::sql_values::{
 };
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
+mod aliases;
+
 pub(super) struct Sql;
 
 const FRAGMENT_SEPARATOR: &str = r#".separator "|" """#;
@@ -625,12 +627,7 @@ impl ParserDialect for Sql {
         if !source.is("Name") {
             return Err(GrammarError::syntax("Expected a named SQL relation", line));
         }
-        let alias =
-            if p.accept("as") || (p.kind(0) == TokenType::Name && p.current().quote.is_some()) {
-                Some(p.expect_name()?)
-            } else {
-                None
-            };
+        let alias = aliases::table_alias(p)?;
         let variable = range_variable(alias.as_deref());
         let parts = identifier_parts(&source);
         let qualifiers = alias.as_ref().map_or_else(
