@@ -231,7 +231,12 @@ console.log(total(), scalar());
     expect(
       translator.unsupportedConcepts(source, 'javascript', 'agda')
     ).toEqual([]);
-    const unsupported = `${source}\nconsole.log(2 ** 3);`;
+    const withPower = `${source}\nconsole.log(2 ** 3);`;
+    expect(
+      translator.unsupportedConcepts(withPower, 'javascript', 'agda')
+    ).toEqual([]);
+    // The equation runtime cannot preserve a signed zero.
+    const unsupported = `${source}\nconsole.log(-0.0);`;
     expect(
       translator
         .unsupportedConcepts(unsupported, 'javascript', 'agda')

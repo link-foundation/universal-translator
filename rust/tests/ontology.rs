@@ -2327,7 +2327,14 @@ fn reports_the_declared_collection_capability_on_the_common_library_route() {
             .unwrap()
             .is_empty()
     );
-    let unsupported = format!("{source}\nconsole.log(2 ** 3);");
+    let with_power = format!("{source}\nconsole.log(2 ** 3);");
+    assert!(
+        translator
+            .unsupported_concepts(&with_power, "javascript", "agda", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    let unsupported = format!("{source}\nconsole.log(-0.0);");
     let reported = translator
         .unsupported_concepts(&unsupported, "javascript", "agda", Options::default())
         .unwrap()
