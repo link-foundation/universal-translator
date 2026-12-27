@@ -1,5 +1,5 @@
 import patterns from '../../../data/runtime/scalar-selections.json' with { type: 'json' };
-import { scalarKeywords } from '../formal/scalar-keywords.js';
+import { scalarKeywords } from './scalar-keywords.js';
 import { name, node, text } from './tree.js';
 import { sourceTree } from '../translation/source-syntax.js';
 

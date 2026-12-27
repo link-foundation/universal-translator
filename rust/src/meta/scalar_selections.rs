@@ -17,7 +17,7 @@ fn valid(id: &str, input: &str, row: &str, key: &str) -> bool {
         && [input, row].into_iter().all(|x| {
             IDENT.is_match(x)
                 && !x.starts_with("ut_")
-                && crate::formal::names::avoid_reserved(x.to_owned(), id) == x
+                && !super::scalar_keywords::is_reserved(x, id)
         })
 }
 

@@ -10,7 +10,7 @@ import {
   neutralName,
   collectionKeywords,
 } from '../meta/names.js';
-import { scalarKeywords } from './scalar-keywords.js';
+import { scalarKeywords } from '../meta/scalar-keywords.js';
 import { rewrite, walk } from '../meta/tree.js';
 
 export { declaredNames, nameWords, neutralName } from '../meta/names.js';

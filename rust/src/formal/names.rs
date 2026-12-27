@@ -167,30 +167,6 @@ pub(super) fn rename_declared_with_member_spelling(
 /// Words each language reserves. A declared name spelled as one of them gets
 /// a trailing underscore, which `name_words` drops again when reading it back.
 const RESERVED_WORDS: &[(&str, &str)] = &[
-    (
-        "agda",
-        include_str!("../../../data/grammars/scalar/agda.keywords"),
-    ),
-    (
-        "blood",
-        include_str!("../../../data/grammars/scalar/blood.keywords"),
-    ),
-    (
-        "crystal",
-        include_str!("../../../data/grammars/scalar/crystal.keywords"),
-    ),
-    (
-        "elixir",
-        include_str!("../../../data/grammars/scalar/elixir.keywords"),
-    ),
-    (
-        "kova",
-        include_str!("../../../data/grammars/scalar/kova.keywords"),
-    ),
-    (
-        "rattle",
-        include_str!("../../../data/grammars/scalar/rattle.keywords"),
-    ),
     ("javascript", crate::meta::names::JAVASCRIPT_KEYWORDS),
     ("typescript", crate::meta::names::TYPESCRIPT_KEYWORDS),
     (
@@ -348,12 +324,13 @@ fn is_declarable(spelled: &str, language: &str) -> bool {
 
 pub(super) fn is_reserved(spelled: &str, language: &str) -> bool {
     let lower = spelled.to_lowercase();
-    RESERVED_WORDS.iter().any(|(id, words)| {
-        *id == language
-            && words
-                .split_whitespace()
-                .any(|word| word.eq_ignore_ascii_case(&lower))
-    })
+    crate::meta::scalar_keywords::is_reserved(&lower, language)
+        || RESERVED_WORDS.iter().any(|(id, words)| {
+            *id == language
+                && words
+                    .split_whitespace()
+                    .any(|word| word.eq_ignore_ascii_case(&lower))
+        })
 }
 
 /// Ada and Nim names cannot end with an underscore.
