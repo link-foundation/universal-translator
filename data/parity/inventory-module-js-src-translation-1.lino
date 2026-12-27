@@ -510,27 +510,27 @@ modules:
     files
       javascript
         js/src/translation/equivalence.js
-          sha256 0248482fe70bf7e06aa5c949802161ae811b5f20eeec5064bc6b06ac6cc5418b
+          sha256 222f1f4ff2259f8a3a2069273e5659624fc009ec9054696cc88e0250600db87f
           reexports
       rust
         rust/src/equivalence.rs
-          sha256 3802103b592f4656b3b5b5d1899adc063aad884a796070db99bdb90b0f8f89bd
+          sha256 4782efe62c1a6116c8d069102a3ef7c2a8908d36870cd61ce2ffb6c271592574
           reexports
     api
       checkbinaryequivalence
         implementations
           rust
-            rust/src/equivalence.rs function check_binary_equivalence 228
+            rust/src/equivalence.rs function check_binary_equivalence 230
       checkequivalence
         implementations
           javascript
-            js/src/translation/equivalence.js function checkEquivalence 162
+            js/src/translation/equivalence.js function checkEquivalence 164
           rust
             rust/src/equivalence.rs function check_equivalence 190
       effectof
         implementations
           javascript
-            js/src/translation/equivalence.js function effectOf 94
+            js/src/translation/equivalence.js function effectOf 96
           rust
             rust/src/equivalence.rs function effect_of 104
   'module:js/src/translation/fragments.js'

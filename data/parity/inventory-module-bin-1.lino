@@ -13,7 +13,7 @@ modules:
           sha256 20ec95609614e29aaed88869435c83c85e4f752bc7e68d71748f2ce6bc99a638
           reexports
         js/src/formal/wasm-host.js
-          sha256 0e6836f421d17ceb75b4794cc4f6a1b618c995072d1e90a2bd206d64200c351d
+          sha256 4e77a1acb63ec0ec4fea49707500a8e40f5d79ec472c0bcee34b5d7616daa962
           reexports
         js/src/formal/wasm-loopback.js
           sha256 2521f0d4eab3fc615a0b0a5a7b5c5768efb4eff2abe18dd3e1907e0edf43e9a8
@@ -25,7 +25,7 @@ modules:
           sha256 613d6b3a00050ec459dc4c1fd2d6c687e4a2583007bd585bbbe0ce9a40522236
           reexports
         js/src/live/demo-input.js
-          sha256 7d3742de89e84cd1af6472e50bb49c850ef51f3e70760a51bd4ccb36ecbbd319
+          sha256 b92627ec0af0f9e831a9ecec166b71e342f4ba3a896192d303ad8b141fa0f00b
           reexports
         js/src/live/direction.js
           sha256 918102fc07a79bf0271cb8d6824421dbfb649d5077f72cc0fda9a736959a66d5
@@ -34,7 +34,7 @@ modules:
           sha256 f89a741a55a576bf5d9545c7d81d7aedc21392c9d8c6b21cb753767dada9e787
           reexports
         js/src/live/execution-runtime.js
-          sha256 db59fd0fad137864fa8fd0b5977a7b7c93b4c5f89e98ae02ffdaa8191650004a
+          sha256 423caa4348cc9a75a74364278e47a48c28c8119ce0de99b1f8aa47a9b3940dce
           reexports
         js/src/live/line-map.js
           sha256 257a9864c8dd448549b0c951974ef2fc424ca992038f22b8e0d3d28c02c6f043
@@ -140,7 +140,7 @@ modules:
       drawbelow
         implementations
           javascript
-            js/src/formal/wasm-host.js function drawBelow 94
+            js/src/formal/wasm-host.js function drawBelow 130
       editrules
         implementations
           javascript
@@ -168,7 +168,7 @@ modules:
       execute
         implementations
           javascript
-            js/src/live/execution-runtime.js function execute 122
+            js/src/live/execution-runtime.js function execute 126
       executejson
         implementations
           rust
@@ -433,10 +433,14 @@ modules:
         implementations
           javascript
             js/src/formal/wasm-loopback.js function wasmLoopback 4
+      wasmoutput
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function wasmOutput 21
       wasmvalueoperations
         implementations
           javascript
-            js/src/formal/wasm-host.js function wasmValueOperations 21
+            js/src/formal/wasm-host.js function wasmValueOperations 57
       wordstandardskey
         implementations
           javascript

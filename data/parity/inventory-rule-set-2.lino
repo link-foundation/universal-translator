@@ -1,4 +1,10 @@
 modules:
+  'rule-set:data/runtime/c-array-replace.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array-replace.json
+          sha256 8b11877fe92c72a561506e501af6eefeb027f76c34dba499cff32afabaf91a80
   'rule-set:data/runtime/c-array-results.json'
     kind rule-set
     files
@@ -82,7 +88,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 84ad46638cb5dc01416834c9d646f507bff090ce6439cb340e9b853b94e6ba6c
+          sha256 174145d564c456df5372b15dbf298effc0a487e170a0a6b13b6dea9a03292da5
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files

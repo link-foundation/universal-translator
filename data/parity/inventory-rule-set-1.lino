@@ -1450,19 +1450,25 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 347f3c3f96846cd2d36353839d16856aa172430678d5caf8969227185a148d4a
+          sha256 21601a07e292a72800c23e123ef94647784fa671ca9c6ef4e529e9612379b853
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
       shared
         data/ontology/definitions.lino
-          sha256 9a6f38a43bf3e57d29eb54ab85cf306edf1342ce39f648925736f44cbdbafabe
+          sha256 3b499d179874c9b6d59716a9057bc6b4170c56b00f46c444f0d3b2e0637b12b7
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files
       shared
         data/ontology/natural-syntax.lino
           sha256 780fb42ca5cf38f3eca197e7ff40cd10163707073a1ecbbe6b0cd5379faa6131
+  'rule-set:data/ontology/stream-operations.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/stream-operations.lino
+          sha256 aa4330ea78b2b5c447dc7873ce1fac3771cf7c5ce5c99ea1c5da0f3a723ffebc
   'rule-set:data/real-reductions.json'
     kind rule-set
     files
@@ -1487,9 +1493,3 @@ modules:
       shared
         data/runtime/c-array-grow.json
           sha256 097c26d241b0df2a0a692dbe6dcafe8cace6d5c5ebfe6c1e52025c492f15a70c
-  'rule-set:data/runtime/c-array-replace.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/c-array-replace.json
-          sha256 8b11877fe92c72a561506e501af6eefeb027f76c34dba499cff32afabaf91a80

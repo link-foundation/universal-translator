@@ -631,6 +631,24 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_vector.rs function write 286
+  'module:js/src/meta/stream-operations.js'
+    kind module
+    files
+      javascript
+        js/src/meta/stream-operations.js
+          sha256 7be15c5f0dea462822f96414fab52c99e132365dd926422e032752d0855c25c2
+          reexports
+      rust
+        rust/src/meta/stream_operations.rs
+          sha256 d803e171f92a3acc370932252ec509571b3018008f53c4004e8cdeee69ccd796
+          reexports
+    api
+      streamoperation
+        implementations
+          javascript
+            js/src/meta/stream-operations.js function streamOperation 49
+          rust
+            rust/src/meta/stream_operations.rs function stream_operation 73
   'module:js/src/meta/text-repetition.js'
     kind module
     files

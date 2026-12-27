@@ -80,19 +80,19 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-llvm.js
-          sha256 beca740f697bf39e976fbb53788f75e0d1bc5ea0fd2c342058d4a5b8ba982ca7
+          sha256 0f7ced94f31d5a988249abc3b84444501b00aef0d301a27d10ae8f782580053b
           reexports
       rust
         rust/src/formal/machine_reader_llvm.rs
-          sha256 2c9db12f510fc9819b08b93a67e8b0225aedc40ff7d1cc1f3ff7cc46eb9a1c88
+          sha256 945189126b5d9c52aa747a7a184bbe8d80c5110ab8d7497c53132309998580a0
           reexports
     api
       readllvm
         implementations
           javascript
-            js/src/formal/machine-reader-llvm.js function readLlvm 909
+            js/src/formal/machine-reader-llvm.js function readLlvm 937
           rust
-            rust/src/formal/machine_reader_llvm.rs function read_llvm 1097
+            rust/src/formal/machine_reader_llvm.rs function read_llvm 1122
   'module:js/src/formal/machine-reader-shared.js'
     kind module
     files
@@ -251,10 +251,10 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 c5af1c0d6f2312b44b1dc70c12c2c849b898b8d0cafb6c3123e468e53d207711
+          sha256 69f92e077f699ee42dfd1711512c43cd99bde5b7a508c32bac62fad825d7b0f3
           reexports
         js/src/formal/machine-reader-wasm-imports.js
-          sha256 80853e83fc7d6ae904d2b5a18d06603a7b03e4c82fffea647d8ee641455f225f
+          sha256 e0770273a3e0e8fc4ecc3a16d08cba3f260d146bde3b4f8c985f473d2fff6316
           reexports
             integerValue
             i32Value
@@ -272,7 +272,7 @@ modules:
             readVector
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 266a09a49d5b4227fbfdd4599fd38a9aba1882fac2544725675257457aa84757
+          sha256 a2eb67446cd0971e61f9e0f917d9c345409f8c327f7c896c95b052b349e913a3
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
@@ -356,7 +356,7 @@ modules:
       narrowprint
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator narrowPrint 154
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator narrowPrint 156
       operation
         implementations
           rust
@@ -376,9 +376,9 @@ modules:
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1268
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1273
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1240
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1244
       real
         implementations
           javascript
@@ -686,14 +686,14 @@ modules:
           sha256 9b7ebc1898af641cdaa6bf85c8d885087f6c1e2dfc5695b1d1d9b03e5978f3e5
           reexports
         js/src/formal/machine-wasm.js
-          sha256 99cd5ee817977693bada29b6424934b769c1f3eb8cd5861fcee283d8731b015f
+          sha256 81e2258c665e98205f802411ea4612d5e0a95e7f0a78248a60adf730563a356b
           reexports
       rust
         rust/src/formal/machine_reader_wasm.rs
           sha256 1ca93591e5f953ddb6ef4b2b40a29592272bfabd54ad9172b2505543d3c6e947
           reexports
         rust/src/formal/machine_wasm.rs
-          sha256 280c06352a64e533dda66725a86938384cfb57b90f296bb7f21813a3c8f4922b
+          sha256 d54ea1a3912b72a53b24383851e58a8dcc21e11acdc67e206b04b6e89b1ed141
           reexports
     api
       readwat
@@ -727,45 +727,45 @@ modules:
       writewat
         implementations
           javascript
-            js/src/formal/machine-wasm.js function writeWat 401
+            js/src/formal/machine-wasm.js function writeWat 422
           rust
-            rust/src/formal/machine_wasm.rs function write_wat 577
+            rust/src/formal/machine_wasm.rs function write_wat 593
   'module:js/src/formal/machine-reader.js'
     kind module
     files
       javascript
         js/src/formal/machine-reader.js
-          sha256 e2f9d858f1ec02c6c4758e43978e987eb530f53863648fd51921ff7c5079ae07
+          sha256 4cdfe46c00b70ee602ce75ff9ca260848039e0bf1c3c073ba4d4a7dedce8d630
           reexports
       rust
         rust/src/formal/machine_reader.rs
-          sha256 332d470a01f62724a64ebe2761ab521eb6dbdbfae6eeccbcd5bc971549a1a3e0
+          sha256 196c601d29882c39f98de280b8404e96909e3b5242e9157996399546499b41e1
           reexports
     api
       machinereaders
         implementations
           javascript
-            js/src/formal/machine-reader.js VariableDeclarator machineReaders 971
+            js/src/formal/machine-reader.js VariableDeclarator machineReaders 994
       readcil
         implementations
           javascript
-            js/src/formal/machine-reader.js function readCil 613
+            js/src/formal/machine-reader.js function readCil 628
           rust
-            rust/src/formal/machine_reader.rs function read_cil 757
+            rust/src/formal/machine_reader.rs function read_cil 760
       readjvm
         implementations
           javascript
-            js/src/formal/machine-reader.js function readJvm 918
+            js/src/formal/machine-reader.js function readJvm 934
           rust
-            rust/src/formal/machine_reader.rs function read_jvm 1130
+            rust/src/formal/machine_reader.rs function read_jvm 1142
       readmachine
         implementations
           rust
-            rust/src/formal/machine_reader.rs function read_machine 1241
+            rust/src/formal/machine_reader.rs function read_machine 1260
       readnasm
         implementations
           javascript
-            js/src/formal/machine-reader.js function readNasm 423
+            js/src/formal/machine-reader.js function readNasm 428
           rust
             rust/src/formal/machine_reader.rs function read_nasm 481
   'module:js/src/formal/machine-reals.js'
@@ -1045,21 +1045,25 @@ modules:
     files
       javascript
         js/src/formal/machine.js
-          sha256 15ec6c8826e7ae2660330bcb9c5ae896df4c43681e441e0e865a252a15502b59
+          sha256 ac29fd5ff65da1dcdce3ca5b8ac44bb860df8d22282aec0c03eaf9b9161a72ef
           reexports
             machineTargetIds
             machineTargets
       rust
         rust/src/formal/machine.rs
-          sha256 1902118920141034c37fe29d85d658aaf797629d412421a77138e9cd332fccbc
+          sha256 f174896b536df9abb252e5c68e43156784fa2bfc7e9d2629a973bd6e55b38124
           reexports
     api
+      cilexit
+        implementations
+          javascript
+            js/src/formal/machine.js VariableDeclarator cilExit 456
       emitmachine
         implementations
           javascript
-            js/src/formal/machine.js function emitMachine 821
+            js/src/formal/machine.js function emitMachine 836
           rust
-            rust/src/formal/machine.rs function emit_machine 1087
+            rust/src/formal/machine.rs function emit_machine 1099
       isjasminword
         implementations
           javascript
@@ -1073,7 +1077,11 @@ modules:
           javascript
             js/src/formal/machine.js function jasminVariable 81
           rust
-            rust/src/formal/machine.rs function jasmin_variable 836
+            rust/src/formal/machine.rs function jasmin_variable 847
+      jvmexit
+        implementations
+          javascript
+            js/src/formal/machine.js VariableDeclarator jvmExit 462
       jvmparameterlayout
         implementations
           javascript
@@ -1083,7 +1091,7 @@ modules:
       writemachine
         implementations
           rust
-            rust/src/formal/machine.rs function write_machine 1070
+            rust/src/formal/machine.rs function write_machine 1082
   'module:js/src/formal/named-parameters.js'
     kind module
     files
@@ -1109,7 +1117,7 @@ modules:
     files
       javascript
         js/src/formal/names.js
-          sha256 87210fc516eedd33011c9b5ddd1216b42016313ccc9be44cad6b08524fd36c17
+          sha256 d03efb51b0a36a41a2abbc49fd5439af3ab0280182f50d880fc082f3e7618ef9
           reexports
             declaredNames
             nameWords
@@ -1119,63 +1127,63 @@ modules:
           reexports
       rust
         rust/src/formal/names.rs
-          sha256 c5445ed88ffc1fb953d8ae1e47cdf232445d790ffa394f0f87a098666cebac9f
+          sha256 d7c8c195bc3ae34e90e4ea3d16b6bc3eb332d6f9df8dc93504912aee897e123f
           reexports
     api
       asciiname
         implementations
           javascript
-            js/src/formal/names.js function asciiName 336
+            js/src/formal/names.js function asciiName 326
           rust
-            rust/src/formal/names.rs function ascii_name 462
+            rust/src/formal/names.rs function ascii_name 431
       asciinames
         implementations
           javascript
-            js/src/formal/names.js function asciiNames 299
+            js/src/formal/names.js function asciiNames 289
           rust
-            rust/src/formal/names.rs function ascii_names 409
+            rust/src/formal/names.rs function ascii_names 378
       avoidreserved
         implementations
           javascript
-            js/src/formal/names.js function avoidReserved 242
+            js/src/formal/names.js function avoidReserved 230
           rust
-            rust/src/formal/names.rs function avoid_reserved 336
+            rust/src/formal/names.rs function avoid_reserved 303
       conventions
         implementations
           javascript
-            js/src/formal/names.js VariableDeclarator conventions 19
+            js/src/formal/names.js VariableDeclarator conventions 23
       encodedsymbol
         implementations
           javascript
-            js/src/formal/names.js function encodedSymbol 50
+            js/src/formal/names.js function encodedSymbol 54
           rust
-            rust/src/formal/names.rs function encoded_symbol 487
+            rust/src/formal/names.rs function encoded_symbol 456
       foreachnamepart
         implementations
           javascript
-            js/src/formal/names.js function forEachNamePart 346
+            js/src/formal/names.js function forEachNamePart 336
           rust
-            rust/src/formal/names.rs function for_each_name_part 523
+            rust/src/formal/names.rs function for_each_name_part 492
       isreserved
         implementations
           rust
-            rust/src/formal/names.rs function is_reserved 380
+            rust/src/formal/names.rs function is_reserved 349
       machinesymbol
         implementations
           javascript
-            js/src/formal/names.js function machineSymbol 39
+            js/src/formal/names.js function machineSymbol 43
           rust
-            rust/src/formal/names.rs function machine_symbol 480
+            rust/src/formal/names.rs function machine_symbol 449
       readmachinesymbol
         implementations
           javascript
-            js/src/formal/names.js function readMachineSymbol 54
+            js/src/formal/names.js function readMachineSymbol 58
           rust
-            rust/src/formal/names.rs function read_machine_symbol 496
+            rust/src/formal/names.rs function read_machine_symbol 465
       renamedeclared
         implementations
           javascript
-            js/src/formal/names.js function renameDeclared 74
+            js/src/formal/names.js function renameDeclared 78
           rust
             rust/src/formal/names.rs function rename_declared 54
       renamedeclaredwithmemberspelling
@@ -1185,13 +1193,13 @@ modules:
       reservedwords
         implementations
           javascript
-            js/src/formal/names.js VariableDeclarator reservedWords 231
+            js/src/formal/names.js VariableDeclarator reservedWords 219
       restorereserved
         implementations
           javascript
-            js/src/formal/names.js function restoreReserved 268
+            js/src/formal/names.js function restoreReserved 258
           rust
-            rust/src/formal/names.rs function restore_reserved 362
+            rust/src/formal/names.rs function restore_reserved 331
       scalarkeywords
         implementations
           javascript
@@ -1199,7 +1207,7 @@ modules:
       spellname
         implementations
           javascript
-            js/src/formal/names.js function spellName 29
+            js/src/formal/names.js function spellName 33
           rust
             rust/src/formal/names.rs function spell_name 47
       spellwords

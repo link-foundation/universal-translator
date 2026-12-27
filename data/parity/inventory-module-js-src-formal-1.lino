@@ -122,11 +122,11 @@ modules:
     files
       javascript
         js/src/formal/array-growth.js
-          sha256 09485b71b59353235273427e906e47567c355f3eb7b35ff370c0aa48807d7c5d
+          sha256 16fea9ed87b9100b61e0a3e4bd15dbc4128ac9e993684d3bdd691bf412814d46
           reexports
       rust
         rust/src/formal/array_growth.rs
-          sha256 9e205be86ba2b7c38e614f6f9d847594077c2787220fa404bcff5db873c2654e
+          sha256 ad5ebca433ddb416128588adaaa599d0978ee7824279443d642dbceee3272264
           reexports
     api
       recognize
@@ -226,23 +226,23 @@ modules:
     files
       javascript
         js/src/formal/array-returns.js
-          sha256 26b98749f74d0985d557bc534cfa5d4d980b62abe138011ba508e1bd7d1d7288
+          sha256 81cd4fa9e73df8f5c71510b3214a897755df6bfacef5e94718b0772d652d18f1
           reexports
       rust
         rust/src/formal/array_returns.rs
-          sha256 26909ace3f9ea248981ec1eb5d3fdab41e3191fcf3b0c4464d695287c7c4f4d6
+          sha256 82ce67310ba2c2d82c89e634496ed670c10ceaaf3cb904d15cd974906e34621e
           reexports
     api
       lowerarrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function lowerArrayReturns 19
+            js/src/formal/array-returns.js function lowerArrayReturns 20
           rust
             rust/src/formal/array_returns.rs function lower_array_returns 23
       raisearrayreturns
         implementations
           javascript
-            js/src/formal/array-returns.js function raiseArrayReturns 65
+            js/src/formal/array-returns.js function raiseArrayReturns 66
           rust
             rust/src/formal/array_returns.rs function raise_array_returns 66
   'module:js/src/formal/array-spellings.js'
@@ -250,11 +250,11 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 810f2135a7ba623d4194c58d2132553e2e20b2d58464b8dfbd83f07bf7f8b700
+          sha256 8bfd44e3f361ca84bf21d7ff487bf54f97b23ebd27dc03a6de6d43ff9b5e8cb5
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 daa364af741b830d082ed1c5ae4ac51a947449cb14490f859b114c4c0d23996f
+          sha256 3b4d2e3f8e1fdc9c06c8126df291672e6bac1a66f999a413fef0326a91107594
           reexports
     api
       arraycallargument
@@ -272,11 +272,11 @@ modules:
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 656
+            rust/src/formal/array_spellings.rs function array_prelude 661
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 541
+            rust/src/formal/array_spellings.rs function array_statement 546
       arraytypename
         implementations
           rust
@@ -294,11 +294,11 @@ modules:
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 705
+            js/src/formal/array-spellings.js function groupLengthCast 709
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 552
+            rust/src/formal/array_spellings.rs function index_assignment 557
       isarraydeclaration
         implementations
           rust
@@ -381,11 +381,11 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 4b6a6834bc429cb3539aa366995b2b08f82b8f17bca40f5b51199f4cf74c8f6d
+          sha256 780e768a17aed706f1965e79a17ad8ee71c60d0ecc04e194111bcbcbb3506994
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 f9dd8edfc30dc0bc052cc86c55dc16af6c232c331b39b4f46f516a4ed393a9a6
+          sha256 358edace10008fb769eb9043ca77a1421cc009064c5d9b191e87228a1daeda69
           reexports
     api
       boundedgrowth
@@ -397,13 +397,13 @@ modules:
       linkedappend
         implementations
           javascript
-            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 476
+            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 486
       localgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function localGrowth 593
+            js/src/formal/c-array-growth.js function localGrowth 642
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 656
+            rust/src/formal/c_array_growth.rs function local_growth 716
       raiseinferred
         implementations
           rust
@@ -417,25 +417,25 @@ modules:
       validatedappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function validateDAppends 451
+            js/src/formal/c-array-growth.js function validateDAppends 461
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 489
+            rust/src/formal/c_array_growth.rs function validate_d_appends 495
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files
       javascript
         js/src/formal/c-array-lengths.js
-          sha256 43b1d43907062f9d435c6975ef62f5ac05de7629f9defd0c2c1f4444207aa095
+          sha256 467e9751107128aed9e43da661b041c82d9734c5bb7d9d655201084599ee018f
           reexports
       rust
         rust/src/formal/c_array_lengths.rs
-          sha256 0d923816a90afc07123a1e51e3529ac0d07bea70c85597d4173ae7e036ed0922
+          sha256 2de0da529a127cbf580e17fd957a31a494e471a40008028bab0af54939c461b7
           reexports
     api
       carraylengthsource
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function cArrayLengthSource 520
+            js/src/formal/c-array-lengths.js function cArrayLengthSource 514
       carry
         implementations
           rust
@@ -447,7 +447,7 @@ modules:
       numberedname
         implementations
           rust
-            rust/src/formal/c_array_lengths.rs function numbered_name 820
+            rust/src/formal/c_array_lengths.rs function numbered_name 816
       preparefilebytes
         implementations
           javascript
@@ -457,19 +457,19 @@ modules:
       preparesource
         implementations
           rust
-            rust/src/formal/c_array_lengths.rs function prepare_source 787
+            rust/src/formal/c_array_lengths.rs function prepare_source 783
       preparestorage
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function prepareStorage 832
+            js/src/formal/c-array-lengths.js function prepareStorage 826
       read
         implementations
           rust
-            rust/src/formal/c_array_lengths.rs function read 1131
+            rust/src/formal/c_array_lengths.rs function read 1127
       readcarraylengths
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function readCArrayLengths 687
+            js/src/formal/c-array-lengths.js function readCArrayLengths 681
       rewritechecked
         implementations
           rust
@@ -479,11 +479,11 @@ modules:
     files
       javascript
         js/src/formal/c-array-results.js
-          sha256 e4a452500c7c652d4100df8e629d077cb6c50b1cb3d2628db0cc33e4d9bbcaf0
+          sha256 25ac6b633a295a56b30d970e61c6f4136d501cf8643c35d45b70592beb3e05af
           reexports
       rust
         rust/src/formal/c_array_results.rs
-          sha256 a5f9602353a896aaac4e1e0e116d327578cdd58bee190642b2cc13854b932691
+          sha256 f16e3e61eb3119b22ca658b49a77c44c375e340f0dbb1d03b18589396d77bfe7
           reexports
     api
       lowercarrayresults
@@ -507,29 +507,29 @@ modules:
     files
       javascript
         js/src/formal/c-array-storage.js
-          sha256 74f5d199eea6b1c4f5b2acefcba9a07fb03acd5d191f6b2e608bb6140a57a8df
+          sha256 a8f04e0e1bf82cc5b3498eee0aaad4c6e5e40be98e11156373eaa62b9816e174
           reexports
       rust
         rust/src/formal/c_array_storage.rs
-          sha256 223fc836af92f4d3637b0fcb03e5336a4ab98c7ae302b6588d9f077c96a5103f
+          sha256 eeb74e49693895a92faf4ebb516434734e3bb10cb6a4342549ab469df7a217cc
           reexports
     api
       heapsource
         implementations
           javascript
-            js/src/formal/c-array-storage.js function heapSource 322
+            js/src/formal/c-array-storage.js function heapSource 319
       prepare
         implementations
           rust
-            rust/src/formal/c_array_storage.rs function prepare 501
+            rust/src/formal/c_array_storage.rs function prepare 499
       read
         implementations
           rust
-            rust/src/formal/c_array_storage.rs function read 873
+            rust/src/formal/c_array_storage.rs function read 871
       readheaparrays
         implementations
           javascript
-            js/src/formal/c-array-storage.js function readHeapArrays 542
+            js/src/formal/c-array-storage.js function readHeapArrays 539
       store
         implementations
           rust
@@ -590,6 +590,26 @@ modules:
         implementations
           rust
             rust/src/formal/c_closures.rs function restore_values 332
+  'module:js/src/formal/c-entry.js'
+    kind module
+    files
+      javascript
+        js/src/formal/c-entry.js
+          sha256 133954381c919c5c21868b684cb04fe414384a70fab7f8e9530b31fefbf405dc
+          reexports
+      rust
+        rust/src/formal/c_entry.rs
+          sha256 55022bc1677cdc94b8f54864d9119bbd81285c82b4899ec68665b19f591b0d79
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/c_entry.rs function lower 236
+      lowercentry
+        implementations
+          javascript
+            js/src/formal/c-entry.js function lowerCEntry 226
   'module:js/src/formal/c-exceptions.js'
     kind module
     files
@@ -638,6 +658,26 @@ modules:
         implementations
           javascript
             js/src/formal/c-pointers.js function writePointerUnit 274
+  'module:js/src/formal/c-stdio.js'
+    kind module
+    files
+      javascript
+        js/src/formal/c-stdio.js
+          sha256 218650344dbaf7fdac80de5288bf74098038df5a9dcccdc0fc21095c36f4f8c5
+          reexports
+      rust
+        rust/src/formal/c_stdio.rs
+          sha256 2250f95a457fdf24fa7e0219ad3c8671daf8e4c66312600ab02a3311674cf7e4
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/c_stdio.rs function lower 178
+      lowercstdio
+        implementations
+          javascript
+            js/src/formal/c-stdio.js function lowerCStdio 183
   'module:js/src/formal/callable-writer.js'
     kind module
     files
@@ -849,11 +889,11 @@ modules:
     files
       javascript
         js/src/formal/common-library.js
-          sha256 a754f0089cbb745ba62423ed6d54ea0087a73102ca56783688471a36e722a0fc
+          sha256 49552ab44b90c1f47a4d63d4f74358df9f148431adc9c85001ab94445abf375f
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 1bba3d703bf2649734816a9adcba15b815869139bb7a55946e398e3410a81a07
+          sha256 6e0b6dc4a4593c90013da29cd696ec7ec8a0ae5fefb3542b10f83ae7d0a01800
           reexports
     api
       commonlibraryaccess
@@ -885,7 +925,7 @@ modules:
       spellcommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function spellCommonLibrary 461
+            js/src/formal/common-library.js function spellCommonLibrary 464
           rust
             rust/src/formal/common_library.rs function spell_common_library 545
       usecommonlibrary
@@ -927,27 +967,27 @@ modules:
     files
       javascript
         js/src/formal/cpp-characters.js
-          sha256 42ecd95daf400d7f9e6aabe1aae85625d95b1e1b21ccd93dd5733db64f5c26c1
+          sha256 28b32113d40d07f8e36c3fe2eb98a2facbe8e9b0f76b830892326208284a268e
           reexports
       rust
         rust/src/formal/cpp_characters.rs
-          sha256 182b16f7eb85b897823ab8f974e843af4f3c375b8f87a32f55a07b2239c612e1
+          sha256 1440061e1a95a3ad01ef56ab5b2e09eaf41ff0d263fb2f8135671e860dae8ff6
           reexports
     api
       charactercode
         implementations
           javascript
-            js/src/formal/cpp-characters.js function characterCode 23
+            js/src/formal/cpp-characters.js function characterCode 24
           rust
-            rust/src/formal/cpp_characters.rs function character_code 8
+            rust/src/formal/cpp_characters.rs function character_code 9
       lower
         implementations
           rust
-            rust/src/formal/cpp_characters.rs function lower 127
+            rust/src/formal/cpp_characters.rs function lower 261
       lowercppcharacters
         implementations
           javascript
-            js/src/formal/cpp-characters.js function lowerCppCharacters 130
+            js/src/formal/cpp-characters.js function lowerCppCharacters 154
   'module:js/src/formal/cpp-constants.js'
     kind module
     files
@@ -968,26 +1008,46 @@ modules:
         implementations
           javascript
             js/src/formal/cpp-constants.js function lowerCppConstants 90
-  'module:js/src/formal/cpp-fixed-arrays.js'
+  'module:js/src/formal/cpp-extraction.js'
     kind module
     files
       javascript
-        js/src/formal/cpp-fixed-arrays.js
-          sha256 3909e2c13dcf304b519a6b207f09b6fbeb1b2e8c017866e288168d57f78061d4
+        js/src/formal/cpp-extraction.js
+          sha256 2fc789bddff8999f520ed63363c53e6fe4141816f7572c023afa59cb833b6baf
           reexports
       rust
-        rust/src/formal/cpp_fixed_arrays.rs
-          sha256 8721753eb7c197126ca4346fe2569d2a9a4dde44258dfbacab827d956d95f9eb
+        rust/src/formal/cpp_extraction.rs
+          sha256 41256dbdd82043710f9053623bfd7a51eede8cadd6a2c488da32d808f3b37b7d
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/cpp_fixed_arrays.rs function lower 199
+            rust/src/formal/cpp_extraction.rs function lower 287
+      lowercppextraction
+        implementations
+          javascript
+            js/src/formal/cpp-extraction.js function lowerCppExtraction 330
+  'module:js/src/formal/cpp-fixed-arrays.js'
+    kind module
+    files
+      javascript
+        js/src/formal/cpp-fixed-arrays.js
+          sha256 444a200b36d5bed2963993403876fb0b1b066baa2e38f063680e567968ce6ebd
+          reexports
+      rust
+        rust/src/formal/cpp_fixed_arrays.rs
+          sha256 8a6c24377d24620ac24f15c0081e88433e848f1910a14886e056105ba46d6b5b
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/cpp_fixed_arrays.rs function lower 196
       lowercppfixedarrays
         implementations
           javascript
-            js/src/formal/cpp-fixed-arrays.js function lowerCppFixedArrays 139
+            js/src/formal/cpp-fixed-arrays.js function lowerCppFixedArrays 134
   'module:js/src/formal/cpp-globals.js'
     kind module
     files
@@ -1013,11 +1073,11 @@ modules:
     files
       javascript
         js/src/formal/cpp-library.js
-          sha256 e745f811dd4237d6661f81b788f1e3ac17a2763e1f91b3a48fed27ecc14be0fa
+          sha256 06c79ab1816b6b249cc98dc98276e40b8d3d86da2f3ed013e6061962eeeee730
           reexports
       rust
         rust/src/formal/cpp_library.rs
-          sha256 54b0a8b345954cbbdbdf78190396f667f6128ba49de259726aebeb7824bb1c9a
+          sha256 235828f8a56beed7d0d86e925165b35fe57dc38c9aabdebfddab2d83eedf4ba3
           reexports
         rust/src/formal/parser/cpp_template.rs
           sha256 8e134112a8c017044072233cc003b406e4c372e0ad7b493e5f47cb61ff1aeaf1
@@ -1026,7 +1086,7 @@ modules:
       adaptnativecprogram
         implementations
           javascript
-            js/src/formal/cpp-library.js function adaptNativeCProgram 699
+            js/src/formal/cpp-library.js function adaptNativeCProgram 701
           rust
             rust/src/formal/cpp_library.rs function adapt_native_c_program 210
       copyinitializer
@@ -1036,7 +1096,7 @@ modules:
       cppdecimaltext
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppDecimalText 92
+            js/src/formal/cpp-library.js function cppDecimalText 94
       cppdeclarationtype
         implementations
           rust
@@ -1044,49 +1104,49 @@ modules:
       cppdirectinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppDirectInitializer 273
+            js/src/formal/cpp-library.js function cppDirectInitializer 275
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_direct_initializer 222
       cppfileitems
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppFileItems 752
+            js/src/formal/cpp-library.js function cppFileItems 754
           rust
             rust/src/formal/cpp_library.rs function cpp_file_items 255
       cppfirstargumentisexpression
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppFirstArgumentIsExpression 249
+            js/src/formal/cpp-library.js function cppFirstArgumentIsExpression 251
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_first_argument_is_expression 194
       cppintegercalls
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppIntegerCalls 55
+            js/src/formal/cpp-library.js function cppIntegerCalls 57
       cpplistinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppListInitializer 182
+            js/src/formal/cpp-library.js function cppListInitializer 184
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_list_initializer 164
       cppqualifiedparameter
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppQualifiedParameter 610
+            js/src/formal/cpp-library.js function cppQualifiedParameter 612
       cppstringinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppStringInitializer 315
+            js/src/formal/cpp-library.js function cppStringInitializer 317
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_string_initializer 260
       cppstringparts
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppStringParts 104
+            js/src/formal/cpp-library.js function cppStringParts 106
       cppstringpointerargument
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppStringPointerArgument 393
+            js/src/formal/cpp-library.js function cppStringPointerArgument 395
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_string_pointer_argument 336
       cppstringvector
@@ -1096,13 +1156,13 @@ modules:
       cpptemplatearguments
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppTemplateArguments 463
+            js/src/formal/cpp-library.js function cppTemplateArguments 465
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_template_arguments 389
       cppusingstatement
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppUsingStatement 560
+            js/src/formal/cpp-library.js function cppUsingStatement 562
           rust
             rust/src/formal/cpp_library.rs function cpp_using_statement 138
       decimaltext
@@ -1112,11 +1172,11 @@ modules:
       declarationtypefields
         implementations
           javascript
-            js/src/formal/cpp-library.js function declarationTypeFields 548
+            js/src/formal/cpp-library.js function declarationTypeFields 550
       defaultcppstring
         implementations
           javascript
-            js/src/formal/cpp-library.js function defaultCppString 428
+            js/src/formal/cpp-library.js function defaultCppString 430
       integercalls
         implementations
           rust
@@ -1128,67 +1188,67 @@ modules:
       iscppcharacterconcat
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppCharacterConcat 115
+            js/src/formal/cpp-library.js function isCppCharacterConcat 117
       iscppfixedarray
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppFixedArray 165
+            js/src/formal/cpp-library.js function isCppFixedArray 167
           rust
             rust/src/formal/parser/cpp_template.rs function is_cpp_fixed_array 150
       iscppstringvector
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppStringVector 124
+            js/src/formal/cpp-library.js function isCppStringVector 126
       iscpptemplatedeclaration
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppTemplateDeclaration 178
+            js/src/formal/cpp-library.js function isCppTemplateDeclaration 180
           rust
             rust/src/formal/parser/cpp_template.rs function is_cpp_template_declaration 28
       lowercppprogram
         implementations
           javascript
-            js/src/formal/cpp-library.js function lowerCppProgram 765
+            js/src/formal/cpp-library.js function lowerCppProgram 767
           rust
             rust/src/formal/cpp_library.rs function lower_cpp_program 266
       markcppfileitems
         implementations
           javascript
-            js/src/formal/cpp-library.js function markCppFileItems 659
+            js/src/formal/cpp-library.js function markCppFileItems 661
           rust
             rust/src/formal/cpp_library.rs function mark_cpp_file_items 176
       nativeimportkey
         implementations
           javascript
-            js/src/formal/cpp-library.js function nativeImportKey 628
+            js/src/formal/cpp-library.js function nativeImportKey 630
           rust
             rust/src/formal/cpp_library.rs function native_import_key 142
       readcppdirectinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppDirectInitializer 287
+            js/src/formal/cpp-library.js function readCppDirectInitializer 289
           rust
             rust/src/formal/parser/cpp_template.rs function read_cpp_direct_initializer 235
       readcppinitializerlist
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppInitializerList 193
+            js/src/formal/cpp-library.js function readCppInitializerList 195
           rust
             rust/src/formal/parser/cpp_template.rs function read_cpp_initializer_list 170
       readcppstringcopy
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppStringCopy 364
+            js/src/formal/cpp-library.js function readCppStringCopy 366
       readcppstringinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppStringInitializer 346
+            js/src/formal/cpp-library.js function readCppStringInitializer 348
           rust
             rust/src/formal/parser/cpp_template.rs function read_cpp_string_initializer 289
       recordcppbinding
         implementations
           javascript
-            js/src/formal/cpp-library.js function recordCppBinding 221
+            js/src/formal/cpp-library.js function recordCppBinding 223
           rust
             rust/src/formal/parser/cpp_template.rs function record_cpp_binding 116
       stringpart
@@ -1198,11 +1258,11 @@ modules:
       withcpplibrary
         implementations
           javascript
-            js/src/formal/cpp-library.js function withCppLibrary 571
+            js/src/formal/cpp-library.js function withCppLibrary 573
       withcppvaluescope
         implementations
           javascript
-            js/src/formal/cpp-library.js function withCppValueScope 208
+            js/src/formal/cpp-library.js function withCppValueScope 210
           rust
             rust/src/formal/parser/cpp_template.rs function with_cpp_value_scope 97
       writecharacterexpression
@@ -1274,21 +1334,21 @@ modules:
     files
       javascript
         js/src/formal/cpp-streams.js
-          sha256 db7b1d8c345508ac0d7b1e66faa04992dc903b28577c31d2eb2ef89b9e2edf8b
+          sha256 6004d30fe5bac7a24d6bd753a96d347719745e62b536f8daf88523fe894a13c9
           reexports
       rust
         rust/src/formal/cpp_streams.rs
-          sha256 4194c9309c1c83e99fe2e39af39fc9d686cec16ebd5e51d30225b9c02570699a
+          sha256 b903d02215718396b3cd86404440d9e8ec6fa89e8fd47f3d8800852a10e6ddf5
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/cpp_streams.rs function lower 79
+            rust/src/formal/cpp_streams.rs function lower 71
       lowercppstreams
         implementations
           javascript
-            js/src/formal/cpp-streams.js function lowerCppStreams 66
+            js/src/formal/cpp-streams.js function lowerCppStreams 57
   'module:js/src/formal/cpp-string-views.js'
     kind module
     files
