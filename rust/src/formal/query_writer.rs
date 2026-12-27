@@ -197,6 +197,52 @@ pub(crate) fn type_name(e: &mut Emitter, meta: &str) -> Option<String> {
     })
 }
 
+// String keys do not use the numeric array offset. Packed tables retain
+// their arity when the final column or an entire result is nil.
+fn lua_projection(e: &mut Emitter, projection: &Node, row: &str) -> Result<String> {
+    if projection.is("ArrayLiteral") {
+        let parts = projection
+            .nodes("elements")
+            .into_iter()
+            .map(|part| lua_projection(e, part, row))
+            .collect::<Result<Vec<_>>>()?;
+        return Ok(format!("{{ n = {}, {} }}", parts.len(), parts.join(", ")));
+    }
+    if projection.is("Name") {
+        return Ok(row.to_owned());
+    }
+    let key = e.expression(field(projection, "index")?)?;
+    Ok(format!("{row}[{key}]"))
+}
+
+fn lua_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Result<String> {
+    let projection = field(expression, "projection")?;
+    let condition = field(expression, "condition")?;
+    if !field(expression, "source")?.is("Name")
+        || !condition.is("Boolean")
+        || condition.flag("value") != Some(true)
+        || !map_projection(
+            projection,
+            expression.str("variable").unwrap_or_default(),
+            "lua",
+        )
+    {
+        return Err(GrammarError::new("Expected a direct collection projection"));
+    }
+    let selected = lua_projection(e, projection, row)?;
+    let bind = format!("local {row} = _values[_index];");
+    let body = if expression.flag("eager") == Some(false) {
+        format!(
+            "local _index = 0; return function() if _index < #_values then _index = _index + 1; {bind} return _index, {selected} end end"
+        )
+    } else {
+        format!(
+            "local _result = {{ n = #_values }}; for _index = 1, #_values do {bind} _result[_index] = {selected} end; return _result"
+        )
+    };
+    Ok(format!("(function(_values) {body} end)({from})"))
+}
+
 pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> {
     let row = e.variable(expression.str("variable").unwrap_or_default());
     let source = field(expression, "source")?;
@@ -210,6 +256,9 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
         e.expression(source)?
     };
     let projection = field(expression, "projection")?;
+    if e.id() == "lua" {
+        return lua_map(e, expression, &from, &row);
+    }
     let mut selected = e.expression(projection)?;
     if e.id() == "csharp" && projection.is("ArrayLiteral") {
         selected = format!("new object[] {selected}");

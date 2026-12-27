@@ -53,6 +53,9 @@ export function mapSelections(meta, target) {
   return (
     Object.hasOwn(collectionKeywords, id) &&
     !['swift@1', 'php@5'].includes(target) &&
+    (id !== 'lua' ||
+      meta.main?.statements.filter((item) => item.kind === 'Evaluate')
+        .length === 1) &&
     !meta.functions?.length &&
     !meta.definitions?.length &&
     !meta.imports?.length &&

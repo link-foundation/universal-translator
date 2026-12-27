@@ -581,3 +581,27 @@ describe('direct callback projections', () => {
     );
   });
 });
+
+it('packs Lua projections with explicit widths and keeps nil separate from iterator exhaustion', () => {
+  const eager = translator.toMeta('SELECT y, x FROM points AS pt;', 'sql');
+  const lazy = translator.toMeta(
+    'from person in people select person.Name;',
+    'csharp'
+  );
+  for (const id of ['lua', 'lua@5.1', 'lua@5.3']) {
+    const table = translator.fromMeta(eager, id);
+    const iterator = translator.fromMeta(lazy, id);
+    assert.ok(table.includes('{ n = #_values }'), table);
+    assert.ok(table.includes('{ n = 2, pt["y"], pt["x"] }'), table);
+    assert.ok(iterator.includes('return _index, person["Name"]'), iterator);
+    assert.ok(sameMeaning(eager, translator.toMeta(table, id)), table);
+    assert.ok(sameMeaning(lazy, translator.toMeta(iterator, id)), iterator);
+    assert.throws(() => translator.toMeta(table.replace('n = 2', 'n = 1'), id));
+    assert.throws(() =>
+      translator.toMeta(iterator.replace('_index + 1', '_index + 2'), id)
+    );
+    assert.throws(() =>
+      translator.translate('SELECT x + 1 FROM points;', 'sql', id)
+    );
+  }
+});

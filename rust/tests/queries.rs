@@ -613,3 +613,33 @@ fn direct_callbacks_reject_unsupported_strategies_computed_selectors_and_invalid
             .is_err()
     );
 }
+
+#[test]
+fn lua_packed_projections_keep_nil_distinct_from_exhaustion() {
+    let t = Translator::new();
+    let eager = t.to_meta("SELECT y, x FROM points AS pt;", "sql").unwrap();
+    let lazy = t
+        .to_meta("from person in people select person.Name;", "csharp")
+        .unwrap();
+    for id in ["lua", "lua@5.1", "lua@5.3"] {
+        let table = t.from_meta(&eager, id, None, Mode::default()).unwrap();
+        let iterator = t.from_meta(&lazy, id, None, Mode::default()).unwrap();
+        assert!(table.contains("{ n = #_values }"));
+        assert!(table.contains(r#"{ n = 2, pt["y"], pt["x"] }"#), "{table}");
+        assert!(
+            iterator.contains(r#"return _index, person["Name"]"#),
+            "{iterator}"
+        );
+        assert!(same_meaning(&eager, &t.to_meta(&table, id).unwrap()));
+        assert!(same_meaning(&lazy, &t.to_meta(&iterator, id).unwrap()));
+        assert!(t.to_meta(&table.replace("n = 2", "n = 1"), id).is_err());
+        assert!(
+            t.to_meta(&iterator.replace("_index + 1", "_index + 2"), id)
+                .is_err()
+        );
+        assert!(
+            t.translate("SELECT x + 1 FROM points;", "sql", id, Mode::default())
+                .is_err()
+        );
+    }
+}

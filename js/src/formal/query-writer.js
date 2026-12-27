@@ -86,6 +86,39 @@ function querySource(emitter, source) {
   return emitter.expression(source);
 }
 
+// String keys do not take Lua's one-based numeric offset. A packed table
+// keeps its arity even when the last field or an entire result is nil.
+function luaProjection(emitter, projection, row) {
+  if (projection.kind === 'ArrayLiteral') {
+    const parts = projection.elements.map((item) =>
+      luaProjection(emitter, item, row)
+    );
+    return `{ n = ${parts.length}, ${parts.join(', ')} }`;
+  }
+  return projection.kind === 'Name'
+    ? row
+    : `${row}[${emitter.expression(projection.index)}]`;
+}
+
+function luaMap(emitter, expression, from, row) {
+  const { source, projection, variable, condition, eager } = expression;
+  if (
+    source.kind !== 'Name' ||
+    condition.kind !== 'Boolean' ||
+    !condition.value ||
+    !mapProjection(projection, variable, 'lua')
+  ) {
+    throw new Error('Expected a direct collection projection');
+  }
+  const selected = luaProjection(emitter, projection, row);
+  const bind = `local ${row} = _values[_index];`;
+  const body =
+    eager === false
+      ? `local _index = 0; return function() if _index < #_values then _index = _index + 1; ${bind} return _index, ${selected} end end`
+      : `local _result = { n = #_values }; for _index = 1, #_values do ${bind} _result[_index] = ${selected} end; return _result`;
+  return `(function(_values) ${body} end)(${from})`;
+}
+
 function queryProjection(emitter, projection) {
   const written = emitter.expression(projection);
   return emitter.id === 'csharp' && projection.kind === 'ArrayLiteral'
@@ -137,11 +170,25 @@ function callbackMap(emitter, expression, from, selected, row) {
   return `(function* (_values${annotation}) { for (const ${row} of _values) { yield ${selected}; } })(${from})`;
 }
 
+function scriptMap(emitter, expression, from, selected, row, predicate) {
+  if (
+    expression.eager === false ||
+    emitter.syntax.declarationKeyword === 'var'
+  ) {
+    return callbackMap(emitter, expression, from, selected, row);
+  }
+  const base = `(${from})${predicate ? `.filter(${row} => ${predicate})` : ''}`;
+  return `${base}.map(${row} => ${selected})`;
+}
+
 export function writeQuery(emitter, expression) {
   const { source, variable, condition, projection } = expression;
   const eager = expression.eager !== false;
   const row = emitter.variable(variable);
   const from = querySource(emitter, source);
+  if (emitter.id === 'lua') {
+    return luaMap(emitter, expression, from, row);
+  }
   const selected = queryProjection(emitter, projection);
   const filtered = !(condition.kind === 'Boolean' && condition.value);
   const predicate = filtered ? emitter.expression(condition) : '';
@@ -153,13 +200,8 @@ export function writeQuery(emitter, expression) {
     case 'php':
       return callbackMap(emitter, expression, from, selected, row);
     case 'javascript':
-    case 'typescript': {
-      if (!eager || emitter.syntax.declarationKeyword === 'var') {
-        return callbackMap(emitter, expression, from, selected, row);
-      }
-      const base = `(${from})${filtered ? `.filter(${row} => ${predicate})` : ''}`;
-      return `${base}.map(${row} => ${selected})`;
-    }
+    case 'typescript':
+      return scriptMap(emitter, expression, from, selected, row, predicate);
     case 'csharp': {
       emitter.uses.add('System.Linq');
       const body = `from ${row} in ${from}${filtered ? ` where ${predicate}` : ''} select ${selected}`;

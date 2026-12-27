@@ -198,10 +198,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
         "and as assert async await break class continue def del elif else except false finally for from global if import in is lambda none nonlocal not or pass raise return true try while with yield print",
     ),
     ("ruby", crate::meta::names::RUBY_KEYWORDS),
-    (
-        "lua",
-        "and break do else elseif end false for function goto if in local nil not or repeat return then true until while",
-    ),
+    ("lua", crate::meta::names::LUA_KEYWORDS),
     ("php", crate::meta::names::PHP_KEYWORDS),
     (
         "c",

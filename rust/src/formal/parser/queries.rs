@@ -202,6 +202,90 @@ impl Parser {
         Ok(Some(mapped))
     }
 
+    fn lua_projection(&mut self, variable: &str) -> Parsed<Node> {
+        if self.accept("{") {
+            self.query_tokens(&["n", "="])?;
+            let width = self.next()?;
+            let mut elements = Vec::new();
+            while self.accept(",") {
+                elements.push(self.lua_projection(variable)?);
+            }
+            self.expect("}")?;
+            if width.kind != TokenType::Number || width.value != elements.len().to_string() {
+                return Err(GrammarError::new("Expected the packed projection width"));
+            }
+            return Ok(Node::new("ArrayLiteral").with("elements", elements));
+        }
+        self.expect(variable)?;
+        if !self.accept("[") {
+            return Ok(name(variable));
+        }
+        let index = self.expression()?;
+        self.expect("]")?;
+        Ok(Node::new("Index")
+            .with("array", name(variable))
+            .with("index", index))
+    }
+
+    fn lua_tokens(&mut self, syntax: &str) -> Parsed<()> {
+        for part in syntax.split_whitespace() {
+            if matches!(part, "0" | "1") {
+                let token = self.next()?;
+                if token.kind != TokenType::Number || token.value != part {
+                    return Err(GrammarError::new("Invalid Lua projection index"));
+                }
+            } else {
+                self.expect(part)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn lua_map(&mut self) -> Parsed<Option<Node>> {
+        if self.syntax.id != "lua"
+            || !["(", "function", "(", "_values", ")", "local"]
+                .iter()
+                .enumerate()
+                .all(|(i, word)| self.is_at(word, i))
+        {
+            return Ok(None);
+        }
+        self.position += 6;
+        let eager = self.is("_result");
+        self.lua_tokens(if eager {
+            "_result = { n = # _values } ; for _index = 1 , # _values do"
+        } else {
+            "_index = 0 ; return function ( ) if _index < # _values then _index = _index + 1 ;"
+        })?;
+        self.expect("local")?;
+        let variable = self.expect_name()?;
+        self.lua_tokens("= _values [ _index ] ;")?;
+        self.lua_tokens(if eager {
+            "_result [ _index ] ="
+        } else {
+            "return _index ,"
+        })?;
+        let projection = self.lua_projection(&variable)?;
+        if variable.starts_with('_') || !map_projection(&projection, &variable, "lua") {
+            return Err(GrammarError::new("Expected a direct collection projection"));
+        }
+        self.lua_tokens(if eager {
+            "end ; return _result"
+        } else {
+            "end end"
+        })?;
+        self.lua_tokens("end ) (")?;
+        let source = self.expect_name()?;
+        self.expect(")")?;
+        Ok(Some(query(
+            name(source),
+            &variable,
+            projection,
+            None,
+            eager,
+        )))
+    }
+
     fn collection_map(&mut self) -> Parsed<Option<Node>> {
         let id = self.syntax.id;
         if !matches!(id, "ruby" | "kotlin" | "swift") || self.kind(0) != TokenType::Name {
@@ -243,6 +327,9 @@ impl Parser {
     }
 
     pub(super) fn query_primary(&mut self) -> Parsed<Option<Node>> {
+        if let Some(mapped) = self.lua_map()? {
+            return Ok(Some(mapped));
+        }
         if let Some(mapped) = self.callback_map()? {
             return Ok(Some(mapped));
         }

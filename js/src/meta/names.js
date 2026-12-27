@@ -47,6 +47,7 @@ export function declaredNames(program) {
 
 // Shared by name spelling and the validation of external collection names.
 export const collectionKeywords = {
+  lua: 'and break do else elseif end false for function goto if in local nil not or repeat return then true until while',
   javascript:
     'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
   typescript:

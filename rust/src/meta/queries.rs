@@ -149,6 +149,7 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
         }
         "typescript" => ("typescript", super::names::TYPESCRIPT_KEYWORDS),
         "php" | "php@7" => ("php", super::names::PHP_KEYWORDS),
+        "lua" | "lua@5.1" | "lua@5.3" => ("lua", super::names::LUA_KEYWORDS),
         "ruby" => ("ruby", super::names::RUBY_KEYWORDS),
         "kotlin" => ("kotlin", super::names::KOTLIN_KEYWORDS),
         "swift" | "swift@2" => ("swift", super::names::SWIFT_KEYWORDS),
@@ -159,7 +160,11 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
         && meta.nodes("imports").is_empty()
         && meta.texts("imports").is_empty()
         && meta.node("main").is_some_and(|main| {
-            main.nodes("statements").iter().all(|statement| {
+            let statements = main.nodes("statements");
+            if id == "lua" && statements.iter().filter(|item| item.is("Evaluate")).count() != 1 {
+                return false;
+            }
+            statements.iter().all(|statement| {
                 statement.is("Blank")
                     || statement.is("Comment")
                     || (statement.is("Evaluate")

@@ -303,6 +303,83 @@ function callbackMap(parser) {
   return mapped;
 }
 
+function luaProjection(parser, variable) {
+  if (parser.accept('{')) {
+    expectTokens(parser, 'n', '=');
+    const width = parser.next();
+    const elements = [];
+    while (parser.accept(',')) {
+      elements.push(luaProjection(parser, variable));
+    }
+    parser.expect('}');
+    if (width.type !== 'number' || width.value !== String(elements.length)) {
+      throw new Error('Expected the packed projection width');
+    }
+    return node('ArrayLiteral', { elements });
+  }
+  parser.expect(variable);
+  const array = name(variable);
+  if (!parser.accept('[')) {
+    return array;
+  }
+  const index = parser.expression();
+  parser.expect(']');
+  return node('Index', { array, index });
+}
+
+function luaTokens(parser, syntax) {
+  for (const part of syntax.split(' ')) {
+    if (part === '1' || part === '0') {
+      const token = parser.next();
+      if (token.type !== 'number' || token.value !== part) {
+        throw new Error('Invalid Lua projection index');
+      }
+    } else {
+      parser.expect(part);
+    }
+  }
+}
+
+function luaMap(parser) {
+  if (
+    parser.syntax.id !== 'lua' ||
+    !['(', 'function', '(', '_values', ')', 'local'].every((token, i) =>
+      parser.is(token, i)
+    )
+  ) {
+    return undefined;
+  }
+  parser.position += 6;
+  const eager = parser.is('_result');
+  luaTokens(
+    parser,
+    eager
+      ? '_result = { n = # _values } ; for _index = 1 , # _values do'
+      : '_index = 0 ; return function ( ) if _index < # _values then _index = _index + 1 ;'
+  );
+  parser.expect('local');
+  const variable = parser.expectName();
+  expectTokens(parser, '=', '_values', '[', '_index', ']', ';');
+  if (eager) {
+    expectTokens(parser, '_result', '[', '_index', ']', '=');
+  } else {
+    expectTokens(parser, 'return', '_index', ',');
+  }
+  const projection = luaProjection(parser, variable);
+  if (variable.startsWith('_') || !mapProjection(projection, variable, 'lua')) {
+    throw new Error('Expected a direct collection projection');
+  }
+  if (eager) {
+    expectTokens(parser, 'end', ';', 'return', '_result');
+  } else {
+    expectTokens(parser, 'end', 'end');
+  }
+  expectTokens(parser, 'end', ')', '(');
+  const source = parser.expectName();
+  parser.expect(')');
+  return query(name(source), variable, projection, undefined, eager);
+}
+
 function collectionMap(parser) {
   const { id } = parser.syntax;
   if (
@@ -347,7 +424,7 @@ export const withQueryParser = (Base) =>
     }
 
     primary() {
-      const mapped = callbackMap(this) ?? collectionMap(this);
+      const mapped = luaMap(this) ?? callbackMap(this) ?? collectionMap(this);
       if (mapped) {
         return mapped;
       }
