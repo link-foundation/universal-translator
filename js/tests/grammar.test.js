@@ -41,6 +41,7 @@ it('reads fixed-width Unicode escapes in JavaScript and TypeScript text', () => 
 
 function assertNativeStatuses(main) {
   for (const [to, required] of [
+    ['gml', '"ut_gml_exit", dll_cdecl, ty_real, 1, ty_real), 7);'],
     ['swift', 'import Foundation'],
     ['dart', "import 'dart:io';"],
     ['d', 'import core.stdc.stdlib : exit;'],
@@ -156,6 +157,7 @@ describe('C-family entry point', () => {
       'bash',
       'lean',
       'zig',
+      'gml',
       'wat',
       'jvm',
       'cil',

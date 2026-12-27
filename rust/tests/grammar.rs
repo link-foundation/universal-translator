@@ -106,6 +106,7 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         "bash",
         "lean",
         "zig",
+        "gml",
         "wat",
         "jvm",
         "cil",
@@ -125,6 +126,10 @@ fn c_entry_point_retains_argument_bindings_and_types() {
     }
     for (to, required) in [
         ("wat", r#"(func $main (export "main") (result i64)"#),
+        (
+            "gml",
+            r#""ut_gml_exit", dll_cdecl, ty_real, 1, ty_real), 7);"#,
+        ),
         ("swift", "import Foundation"),
         ("dart", "import 'dart:io';"),
         ("d", "import core.stdc.stdlib : exit;"),

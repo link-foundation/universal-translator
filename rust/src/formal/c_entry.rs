@@ -20,6 +20,7 @@ fn status(target: &str) -> Option<Status> {
         "fortran" | "objc" | "jvm" | "cil" | "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
         "zig" | "lean" | "wat" => Status::Typed,
         "ada" => Status::Exit("Ada.Command_Line.Set_Exit_Status"),
+        "gml" => Status::Exit("external_call"),
         "elixir" => Status::Exit("System.halt"),
         "pascal" => Status::Exit("Halt"),
         "python" => Status::Exit("sys.exit"),
@@ -47,6 +48,15 @@ fn reserved(id: &str, target: &str) -> bool {
             | ("bash", "reply" | "reply-bytes" | "ut-script-arguments")
             | ("zig", "out" | "buffer" | "writer")
             | ("ada", "ada")
+            | (
+                "gml",
+                "external-call"
+                    | "external-define"
+                    | "dll-cdecl"
+                    | "ty-real"
+                    | "array-length"
+                    | "show-debug-message"
+            )
     ) || matches!(
         lower.as_str(),
         "process"
@@ -195,7 +205,23 @@ fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option
                 continue;
             }
             let value = statement.node("value").unwrap().clone();
-            let arguments = if to == "r" {
+            let arguments = if to == "gml" {
+                let handle = Node::new("Call")
+                    .with("callee", "external_define")
+                    .with(
+                        "arguments",
+                        vec![
+                            text("./ut_gml_system.so"),
+                            text("ut_gml_exit"),
+                            name("dll_cdecl"),
+                            name("ty_real"),
+                            number(1.0),
+                            name("ty_real"),
+                        ],
+                    )
+                    .with_opt("library", writing.then_some("standard"));
+                vec![handle, value]
+            } else if to == "r" {
                 vec![
                     text("no"),
                     value,

@@ -1,5 +1,5 @@
 import { isNaturalTarget } from '../meta/ontology.js';
-import { node, number, rewrite, text } from '../meta/tree.js';
+import { name, node, number, rewrite, text } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
 // Managed machine targets convert main's integer return into a process exit.
@@ -20,6 +20,7 @@ const exits = new Map(
   Object.entries({
     ada: 'Ada.Command_Line.Set_Exit_Status',
     elixir: 'System.halt',
+    gml: 'external_call',
     groovy: 'System.exit',
     vb: 'System.Environment.Exit',
     pascal: 'Halt',
@@ -159,6 +160,32 @@ function safeBlock(block, entry, minimum) {
   return minimum;
 }
 
+function exitArguments(target, value, writing) {
+  if (target === 'gml') {
+    const handle = node('Call', {
+      callee: 'external_define',
+      arguments: [
+        text('./ut_gml_system.so'),
+        text('ut_gml_exit'),
+        name('dll_cdecl'),
+        name('ty_real'),
+        number(1),
+        name('ty_real'),
+      ],
+      ...(writing && { library: 'standard' }),
+    });
+    return [handle, value];
+  }
+  if (target === 'r') {
+    return [
+      text('no'),
+      value,
+      node('Boolean', { value: false, type: 'boolean' }),
+    ];
+  }
+  return [value];
+}
+
 function status(item, callee, writing, target) {
   if (item.kind !== 'Return' || !callee) {
     return item;
@@ -169,14 +196,7 @@ function status(item, callee, writing, target) {
     node('Evaluate', {
       expression: node('Call', {
         callee,
-        arguments:
-          target === 'r'
-            ? [
-                text('no'),
-                item.value,
-                node('Boolean', { value: false, type: 'boolean' }),
-              ]
-            : [item.value],
+        arguments: exitArguments(target, item.value, writing),
         ...(writing && { library: 'standard' }),
       }),
     }),
@@ -203,6 +223,14 @@ const localBindings = {
   bash: ['reply', 'reply-bytes', 'ut-script-arguments'],
   zig: ['out', 'buffer', 'writer'],
   ada: ['ada'],
+  gml: [
+    'external-call',
+    'external-define',
+    'dll-cdecl',
+    'ty-real',
+    'array-length',
+    'show-debug-message',
+  ],
 };
 
 function valid(program, count, vector, target) {

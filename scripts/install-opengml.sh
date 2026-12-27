@@ -67,3 +67,17 @@ if ! worker_output=$(cd "$work" && "$runner" worker.gml); then
   exit 1
 fi
 diff -u <(printf '42\n') <(printf '%s\n' "$worker_output")
+
+# Ensure the external process exit both flushes pending output and returns
+# the requested status through the interpreter.
+cat > "$work/status.gml" <<'GML'
+show_debug_message("before");
+external_call(external_define("./ut_gml_system.so", "ut_gml_exit", dll_cdecl, ty_real, 1, ty_real), 7);
+show_debug_message("after");
+GML
+status=0
+output=$(cd "$work" && "$runner" status.gml) || status=$?
+if [[ "$status" != 7 || "$output" != before ]]; then
+  printf 'OpenGML expected status 7 and output before, got %s and %s\n' "$status" "$output" >&2
+  exit 1
+fi

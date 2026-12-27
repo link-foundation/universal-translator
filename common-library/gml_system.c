@@ -26,6 +26,12 @@ static int natural(double value) {
     return (int)value;
 }
 
+/* Process status is an unsigned byte in the portable C entry subset. */
+double ut_gml_exit(double status) {
+    if (status > 255) exit(EXIT_FAILURE);
+    exit(natural(status));
+}
+
 /* Binary reads, like C getchar, use a single sentinel for EOF and errors. */
 double ut_gml_read_octet(void) {
     int byte = getchar();
