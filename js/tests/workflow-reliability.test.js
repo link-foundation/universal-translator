@@ -880,6 +880,9 @@ describe('Rosetta Code workflow checks', () => {
     context.needs.lint.result = 'success';
     context.needs['rosetta-inventory'].result = 'failure';
     expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    context.needs['detect-changes'].outputs['native-changed'] = 'true';
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    context.needs['detect-changes'].outputs['native-changed'] = 'false';
     context.needs['native-translation'].result = 'skipped';
     expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
 
@@ -1163,6 +1166,9 @@ describe('native translation tool setup', () => {
       './.github/actions/setup-native-toolchains',
       'name: Run every translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all',
+      'name: Execute the translated regex validator in every native target group',
+      'NATIVE_TARGET_GROUP: ${{ matrix.target-group }}',
+      'bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"',
       'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
       'bun experiments/issue-57-session/verify-file-input-output.mjs',
     ]);
@@ -1230,7 +1236,6 @@ describe('native translation tool setup', () => {
     ]);
     expectOrdered(examples, [
       'sources)',
-      'bun experiments/issue-89/regex-native.mjs typescript javascript python ruby php perl bash r c cpp rocq fortran llvm arm64 wat',
       'bun experiments/issue-89/rocq-recipes.mjs --native',
       'bun examples/translation/verify-portable-programs.mjs --native-logic',
       'binaries)',

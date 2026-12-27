@@ -3,6 +3,7 @@
 import { createTranslator } from '../../js/src/index.js';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { selectTargets } from '../../examples/programs/native-programs.mjs';
 
 const inputs = ['abc_X-7', '', 'abc!', 'abc\n', 'é'];
 const source = `function valid(value: string): boolean {
@@ -18,7 +19,12 @@ ${inputs
 }`
   )
   .join('\n')}`;
-const targets = process.argv.slice(2);
+const args = process.argv.slice(2);
+const flag = '--target-group=';
+const targets =
+  args.length === 1 && args[0].startsWith(flag)
+    ? selectTargets({ group: args[0].slice(flag.length) })
+    : selectTargets({ targets: args });
 if (!targets.length) {
   throw new Error('Expected one or more native target names');
 }

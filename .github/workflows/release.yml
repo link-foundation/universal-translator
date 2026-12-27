@@ -551,13 +551,8 @@ jobs:
           (
             needs.rosetta-inventory.result == 'success' ||
             github.event.action == 'ready_for_review' ||
-            (
-              github.event_name != 'pull_request' &&
-              (
-                needs.detect-changes.outputs.native-changed == 'true' ||
-                needs.detect-changes.outputs.should-release == 'true'
-              )
-            )
+            needs.detect-changes.outputs.native-changed == 'true' ||
+            (github.event_name != 'pull_request' && needs.detect-changes.outputs.should-release == 'true')
           )
         )
       ) &&
@@ -589,6 +584,13 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Native translations" \
             bun examples/programs/verify-native.mjs --require-all --target-group="$NATIVE_TARGET_GROUP"
+      - name: Execute the translated regex validator in every native target group
+        if: ${{ !cancelled() }}
+        env:
+          LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        run: bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"
       - name: Verify native Rosetta Code greeting, empty programs and file I/O
         if: matrix.target-group == 'other'
         env:

@@ -4,7 +4,6 @@ set -euo pipefail
 case "${1:-}" in
   sources)
     bun experiments/issue-89/native-regressions.mjs
-    bun experiments/issue-89/regex-native.mjs typescript javascript python ruby php perl bash r c cpp rocq fortran llvm arm64 wat
     bun experiments/issue-89/rocq-recipes.mjs --native
     bun examples/programs/collections/verify-native.mjs --extended-arrays
     bun examples/queries/verify-native.mjs
