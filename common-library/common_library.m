@@ -64,14 +64,29 @@ function text = read_line()
     text = char(bytes(1:count));
 end
 
+function name = ut_data_path(name)
+    % Octave expands a leading tilde and fopen can search the load path.
+    % Prefix relative paths without collapsing .. across symbolic links.
+    if any(name == 0)
+        error('Invalid NUL in path');
+    end
+    if ~isempty(name) && ~is_absolute_filename(name)
+        name = [pwd(), filesep(), name];
+    end
+end
+
 function bytes = read_file_bytes(path)
-    [file, message] = fopen(path, 'rb');
+    [file, message] = fopen(ut_data_path(path), 'rb');
     if file < 0
         error('%s', message);
     end
-    bytes = fread(file, Inf, 'uint8')';
-    [message, status] = ferror(file);
-    if fclose(file) ~= 0 || status ~= 0
+    unwind_protect
+        bytes = fread(file, Inf, 'uint8')';
+        [message, status] = ferror(file);
+    unwind_protect_cleanup
+        closed = fclose(file);
+    end_unwind_protect
+    if closed ~= 0 || status ~= 0
         error('Cannot read %s: %s', path, message);
     end
 end
@@ -84,12 +99,18 @@ function write_file_bytes(path, bytes)
 end
 
 function ut_store_bytes(path, bytes, mode)
-    [file, message] = fopen(path, mode);
+    [file, message] = fopen(ut_data_path(path), mode);
     if file < 0
         error('%s', message);
     end
-    count = fwrite(file, bytes, 'uint8');
-    if fclose(file) ~= 0 || count ~= numel(bytes)
+    unwind_protect
+        count = fwrite(file, bytes, 'uint8');
+        % fclose alone may discard a buffered write error.
+        flushed = fflush(file);
+    unwind_protect_cleanup
+        closed = fclose(file);
+    end_unwind_protect
+    if closed ~= 0 || flushed ~= 0 || count ~= numel(bytes)
         error('Cannot write %s', path);
     end
 end
@@ -114,22 +135,22 @@ function append_file(path, text)
 end
 
 function present = is_file(path)
-    [info, status] = stat(path);
+    [info, status] = stat(ut_data_path(path));
     present = status == 0 && S_ISREG(info.mode);
 end
 
 function present = is_directory(path)
-    [info, status] = stat(path);
+    [info, status] = stat(ut_data_path(path));
     present = status == 0 && S_ISDIR(info.mode);
 end
 
 function present = is_symlink(path)
-    [info, status] = lstat(path);
+    [info, status] = lstat(ut_data_path(path));
     present = status == 0 && S_ISLNK(info.mode);
 end
 
 function names = list_directory(path)
-    [entries, status, message] = readdir(path);
+    [entries, status, message] = readdir(ut_data_path(path));
     if status ~= 0
         error('%s', message);
     end
@@ -137,14 +158,14 @@ function names = list_directory(path)
 end
 
 function resolved = real_path(path)
-    [resolved, status, message] = canonicalize_file_name(path);
+    [resolved, status, message] = canonicalize_file_name(ut_data_path(path));
     if status ~= 0
         error('%s', message);
     end
 end
 
 function count = file_size(path)
-    [info, status, message] = stat(path);
+    [info, status, message] = stat(ut_data_path(path));
     if status ~= 0
         error('%s', message);
     end
@@ -152,6 +173,7 @@ function count = file_size(path)
 end
 
 function make_directory(path)
+    path = ut_data_path(path);
     if is_directory(path)
         return;
     end
@@ -166,21 +188,21 @@ function make_directory(path)
 end
 
 function remove_directory(path)
-    [success, message] = rmdir(path);
+    [success, message] = rmdir(ut_data_path(path));
     if ~success
         error('%s', message);
     end
 end
 
 function remove_file(path)
-    [status, message] = unlink(path);
+    [status, message] = unlink(ut_data_path(path));
     if status ~= 0
         error('%s', message);
     end
 end
 
 function rename_path(path, destination)
-    [status, message] = rename(path, destination);
+    [status, message] = rename(ut_data_path(path), ut_data_path(destination));
     if status ~= 0
         error('%s', message);
     end
@@ -188,12 +210,12 @@ end
 
 function changed = try_truncate_file(path, count)
     changed = false;
-    if count < 0 || count ~= fix(count) || ~is_file(path)
+    if count < 0 || count ~= fix(count) || any(path == 0) || ~is_file(path)
         return;
     end
     % Use the JVM bridge to open an existing file without creating it.
     try
-        file = javaObject('java.io.File', path);
+        file = javaObject('java.io.File', ut_data_path(path));
         options = javaArray('java.nio.file.OpenOption', 1);
         options(1) = javaMethod('valueOf', 'java.nio.file.StandardOpenOption', 'WRITE');
         channel = javaMethod('open', 'java.nio.channels.FileChannel', file.toPath(), options);
