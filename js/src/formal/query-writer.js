@@ -274,10 +274,8 @@ function scriptMap(emitter, expression, from, selected, row, predicate) {
     (!pure(expression.condition) || !pure(expression.projection))
   ) {
     const callback = `${row} => (${predicate}) ? [${selected}] : []`;
-    return emitter.syntax.id === 'typescript' ||
-      emitter.syntax.version === 'es6'
-      ? `(${from}).map(${callback}).filter(chunk => chunk.length).map(chunk => chunk[0])`
-      : `(${from}).flatMap(${callback})`;
+    // Both JavaScript profiles using arrows must also run on ES2015.
+    return `(${from}).map(${callback}).filter(chunk => chunk.length).map(chunk => chunk[0])`;
   }
   const base = `(${from})${predicate ? `.filter(${row} => ${predicate})` : ''}`;
   return `${base}.map(${row} => ${selected})`;

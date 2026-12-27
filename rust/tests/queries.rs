@@ -884,6 +884,10 @@ fn reflection_inside_queries_stays_distinct_from_string_keys() {
     let meta = t.to_meta(source, "python").unwrap();
     for target in ["python", "javascript", "javascript@es6", "typescript"] {
         scoped_round_trip(&t, &meta, target);
+        let written = t
+            .from_meta(&meta, target, None, Mode::ContextDependent)
+            .unwrap();
+        assert!(!written.contains(".flatMap("), "{target}: {written}");
     }
     for target in natural_language_ids() {
         scoped_round_trip(&t, &meta, target);

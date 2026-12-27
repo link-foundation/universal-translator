@@ -924,7 +924,7 @@ describe('scoped questions and successive filters', () => {
     const source = '[p.__doc__ for p in people if p.age > 2]';
     for (const target of ['javascript', 'javascript@es6', 'typescript']) {
       const written = translator.translate(source, 'python', target);
-      assert.equal(written.includes('.flatMap('), target === 'javascript');
+      assert.ok(!written.includes('.flatMap('));
       const script = `
         const events = [];
         const people = [null, false, [7]].map((value, index) => ({
