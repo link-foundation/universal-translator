@@ -469,7 +469,7 @@ struct MainBody<'source, 'pool, 'methods> {
     uses_i32_multiply: bool,
     uses_i32_divide: bool,
     uses_i32_remainder: bool,
-    uses_array_index: bool,
+    array_checks: arrays::ArrayChecks,
     branch_depth: usize,
     text_revision: usize,
     branch_locals: BTreeSet<usize>,
@@ -1393,9 +1393,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if self.uses_i32_remainder {
             functions.push(signed_remainder_procedure(REMAINDER_HELPER.into()));
         }
-        if self.uses_array_index {
-            functions.push(arrays::array_index_procedure());
-        }
+        self.array_checks.append(&mut functions);
         Ok(functions)
     }
 }

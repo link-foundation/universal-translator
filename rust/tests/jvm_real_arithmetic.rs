@@ -68,3 +68,30 @@ fn lifts_double_array_parameters_and_checks_the_real_index_against_its_length() 
     );
     assert!(machine.main.code.contains(&Instruction::StoreRealElement));
 }
+
+#[test]
+fn checks_dynamic_primitive_array_lengths_before_allocating() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("../../examples/programs/binary/ArraySizes.class");
+    let machine = read_jvm_class(bytes).unwrap();
+    let sizes = machine
+        .functions
+        .iter()
+        .find(|f| f.name == "jvm_method1")
+        .unwrap();
+    assert_eq!(
+        sizes
+            .code
+            .iter()
+            .filter(|op| matches!(op, Instruction::Call(name, 1) if name == "jvm_array_length"))
+            .count(),
+        3
+    );
+    let guard = machine
+        .functions
+        .iter()
+        .find(|f| f.name == "jvm_array_length")
+        .unwrap();
+    assert!(guard.code.contains(&Instruction::Trap));
+    lift_program(&machine).unwrap();
+}

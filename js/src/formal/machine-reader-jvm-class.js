@@ -6,7 +6,10 @@ import {
   signedRemainderProcedure,
 } from './machine-reader-shared.js';
 import { i32MultiplyProcedure, i32Procedure } from './machine-reader-i32.js';
-import { jvmArrayIndexProcedure } from './machine-reader-jvm-arrays.js';
+import {
+  jvmArrayIndexProcedure,
+  jvmArrayLengthProcedure,
+} from './machine-reader-jvm-arrays.js';
 import {
   invokeJvmFileMethod,
   jvmFileLocal,
@@ -864,6 +867,9 @@ class MethodBody extends JvmArrayOperations {
     }
     if (this.usesI32Remainder) {
       procedures.push(signedRemainderProcedure(remainderHelper));
+    }
+    if (this.usesArrayLength) {
+      procedures.push(jvmArrayLengthProcedure());
     }
     if (this.usesArrayIndex) {
       procedures.push(jvmArrayIndexProcedure());

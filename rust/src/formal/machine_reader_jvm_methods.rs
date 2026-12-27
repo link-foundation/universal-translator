@@ -247,7 +247,7 @@ fn read_code<'source, 'pool>(
         uses_i32_multiply: false,
         uses_i32_divide: false,
         uses_i32_remainder: false,
-        uses_array_index: false,
+        array_checks: Default::default(),
         branch_depth: 0,
         text_revision: 0,
         branch_locals: BTreeSet::new(),

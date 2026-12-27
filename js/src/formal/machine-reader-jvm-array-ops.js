@@ -1,4 +1,4 @@
-import { jvmArrayIndex } from './machine-reader-jvm-arrays.js';
+import { jvmArrayIndex, jvmArrayLength } from './machine-reader-jvm-arrays.js';
 
 const arrayElementOpcodes = new Map([
   [0x2e, ['[I', false]],
@@ -52,9 +52,12 @@ export class JvmArrayOperations {
       throw this.reader.error(`unsupported primitive array type ${tag}`);
     }
     const { value: length } = this.pop('int');
-    if (length === undefined || length < 0n) {
+    if (length === undefined) {
+      this.usesArrayLength = true;
+      this.code.push(['call', jvmArrayLength, 1]);
+    } else if (length < 0n) {
       throw this.reader.error(
-        'variable or negative array length is outside the supported subset'
+        'negative array length is outside the supported subset'
       );
     }
     const slot = this.slotNames.length;

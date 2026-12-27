@@ -1176,3 +1176,24 @@ it('separates the enclosing if from a javac loop guard sharing its exit', () => 
     expect(() => readJvmClass(broken)).toThrow();
   }
 });
+
+it('checks dynamic primitive array lengths before allocating', () => {
+  const bytes = readFileSync(
+    new URL('../../examples/programs/binary/ArraySizes.class', import.meta.url)
+  );
+  const translator = createTranslator();
+  const execute = (source) =>
+    spawnSync(process.execPath, ['-'], {
+      input: translator.translateJvmClass(source, 'javascript'),
+      encoding: 'utf8',
+    });
+  const result = execute(bytes);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '0\n9\n');
+
+  // Change the argument of the second invokestatic from three to minus one.
+  const invalid = replaceBytes([0x06, 0xb8], [0x02], bytes);
+  const failure = execute(invalid);
+  assert.equal(failure.stdout, '0\n');
+  assert.equal(failure.status, 1);
+});
