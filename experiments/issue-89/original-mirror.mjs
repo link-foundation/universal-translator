@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { translate } from '../../js/src/index.js';
+
+const [baselineModule, rust, directory] = process.argv.slice(2);
+const baseline = await import(pathToFileURL(baselineModule).href);
+const cases = JSON.parse(
+  readFileSync(new URL('./original-mirror.json', import.meta.url), 'utf8')
+);
+const commit = '1d475861d7141ef2fafff293d9339f56e4b0f5db';
+const mirror = 'https://raw.githubusercontent.com/acmeism/RosettaCodeData/';
+function load(path) {
+  const raw = directory
+    ? readFileSync(join(directory, basename(path)), 'utf8')
+    : execFileSync(
+        'curl',
+        [
+          '-qfsS',
+          '--max-time',
+          '12',
+          '--max-filesize',
+          '4096',
+          `${mirror + commit}/${path}`,
+        ],
+        { encoding: 'utf8', maxBuffer: 4096 }
+      );
+  return raw.trim();
+}
+function checkDigest(program, expected) {
+  assert.equal(
+    createHash('sha256').update(program).digest('hex'),
+    expected.sha256
+  );
+}
+// The harness is attached after translation, leaving published bytes unchanged.
+const calls = {
+  5330: '[1900, 2000, 2024, 2025, 2100, 2400].map(isLeapYear).join(",")',
+  1182: '["", "a", "aBC", "Rosetta code"].map(reverseStr).join("|")',
+};
+function observe(program, expected, pageid) {
+  checkDigest(program, expected);
+  // Capture the exact characters sent to the shell console or document stream.
+  const bindings =
+    'globalThis.print = console.log; globalThis.document = { write: text => process.stdout.write(text) };';
+  const option =
+    [780, 977, 1331].includes(pageid) || calls[pageid] ? '-p' : '-e';
+  const source = [bindings, program, calls[pageid]]
+    .filter(Boolean)
+    .join('\n;\n');
+  const result = spawnSync(
+    process.execPath,
+    ['--permission', '--no-addons', '--disable-proto=throw', option, source],
+    { input: '', env: {}, encoding: 'utf8', timeout: 2500, maxBuffer: 4096 }
+  );
+  if (result.error) {
+    throw result.error;
+  }
+  const { status, stdout, stderr } = result;
+  assert.deepEqual(
+    { status, stdout, stderr },
+    { status: 0, stdout: expected.stdout, stderr: '' }
+  );
+}
+for (const row of cases) {
+  const source = load(row.path);
+  checkDigest(source, row.original);
+  assert.throws(() => baseline.translate(source, 'javascript', 'javascript'), {
+    message: row.baselineError,
+  });
+  const programs = {
+    original: source,
+    javascript: translate(source, 'javascript', 'javascript'),
+    rust: execFileSync(
+      rust,
+      ['translate', 'javascript', 'javascript', '-', '--all-or-nothing'],
+      { input: source, encoding: 'utf8', timeout: 10000 }
+    ),
+  };
+  for (const [engine, program] of Object.entries(programs)) {
+    observe(program, row[engine], row.pageid);
+    assert.equal(row[engine].stdout, row.original.stdout);
+  }
+  console.log(
+    JSON.stringify({
+      pageid: row.pageid,
+      revision: row.revision,
+      stdout: row.original.stdout,
+    })
+  );
+}

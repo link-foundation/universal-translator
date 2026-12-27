@@ -1,9 +1,9 @@
 # Counting original Rosetta Code tasks for UT-16.18
 
 The [Issue 16 native evidence](../../../../../../docs/case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
-supports 39 distinct tasks beyond the historical baseline. Six new native
-comparisons below bring the total to **45 distinct tasks**.
-More than 100 requires at least 101, leaving 56 more to document.
+supports 39 distinct tasks beyond the historical baseline. The native comparisons
+below add 13 pages for a total of **52 distinct tasks**.
+More than 100 requires at least 101, leaving 49 more to document.
 
 The [focused test](../../../../../../js/tests/rosetta-originals.test.js)
 compares the JavaScript and Rust summaries in five archived logs, including
@@ -96,6 +96,62 @@ SHA-256 entries. Each program ran with empty stdin, zero exit and empty stderr.
 Run `node experiments/issue-89/original-identifiers.mjs "$base/js/src/index.js" "$RUST_CLI"`
 with the same baseline and CLI as above. Compare its JSON output to the
 recorded outputs. The focused test checks both page IDs for uniqueness.
+
+## Native JavaScript comparisons from published solution digests
+
+The [replay](../../../../../../experiments/issue-89/original-mirror.mjs)
+uses the [RosettaCodeData mirror](https://github.com/acmeism/RosettaCodeData/tree/1d475861d7141ef2fafff293d9339f56e4b0f5db)
+to retrieve ten short JavaScript solutions credited to the Rosetta Code
+contributors on the pages below. No solution files are redistributed.
+The [recorded observations](../../../../../../experiments/issue-89/original-mirror.json)
+identify each mirrored file and the corresponding wiki revision. After
+trimming surrounding whitespace the file must match the published SHA-256
+for a JavaScript block at that revision. The offline test checks this link
+against the [published directions archive](../../../../../../docs/case-studies/issue-57/data/2026-12-20/published-directions.jsonl.gz)
+and compares page IDs against all previous results.
+
+| Published solution | Observed value or output |
+| --- | --- |
+| [Sum of a series](https://rosettacode.org/w/index.php?oldid=418122) | 1.6439345666815615 for 1,000 terms |
+| [Loops/For](https://rosettacode.org/w/index.php?oldid=420054) | Five rows of one through five stars with literal `<br>` endings |
+| [Loops/While](https://rosettacode.org/w/index.php?oldid=420049) | Ten successive halvings from 512 through 1 |
+| [Loops/Foreach](https://rosettacode.org/w/index.php?oldid=420035) | alpha, beta, gamma and delta on separate lines |
+| [Loops/Downward for](https://rosettacode.org/w/index.php?oldid=420055) | Eleven lines from 10 down to 0 |
+| [Leap year](https://rosettacode.org/w/index.php?oldid=420268) | False, true, true, false, false and true for 1900, 2000, 2024, 2025, 2100 and 2400 |
+| [Map range](https://rosettacode.org/w/index.php?oldid=420310) | The block's eleven-element array from −1 through 0, including binary64 rounding |
+
+Three more comparisons overlap earlier pages and add no tasks.
+[Sum of squares](https://rosettacode.org/w/index.php?oldid=419113)
+returned 133. [Factorial](https://rosettacode.org/w/index.php?oldid=420406)
+returned 6402373705728000 for 18.
+[Reverse a string](https://rosettacode.org/w/index.php?oldid=420276)
+reversed the empty string, a single character, mixed case and two words.
+Only the final binding of the repeated function name is called.
+
+The JavaScript baseline at `16f5217` rejected each original on the JavaScript
+to JavaScript route. The replay checks each exact error. It ran the original,
+JavaScript working tree translation based on `273ba3ecc` and hosted Rust
+translation at `fdaa5c598` separately under Node 26.15.1 with restricted
+permissions, empty stdin and a timeout. All 30 reviewed programs are
+digest-checked before execution. All exited successfully with matching
+stdout and empty stderr. The harness captures `document.write` as raw
+stdout and binds shell `print` to console logging. Node's print mode
+observes expression results. Identical calls are appended after translation
+for the two function-only examples, Reverse a string and Leap year.
+
+Run `node experiments/issue-89/original-mirror.mjs "$base/js/src/index.js" "$RUST_CLI"`
+with the baseline and CLI above. Supply a third argument naming a local
+directory of the ten files by basename for offline replay. Otherwise curl
+retrieves each from the pinned mirror. Output formatting can depend on
+the Node version, especially for arrays.
+
+Three further mirror candidates need a newer Rust binary for paired
+verification. They are excluded from the total. In the same mirror, check
+`count-occurrences-of-a-substring-1.js` on a missing substring,
+`count-the-coins-1.js` on 100 cents with denominations 1, 5, 10 and 25,
+and `sum-multiples-of-3-and-5-5.js` below 1,000. The respective expected
+results are 0, 242 and 233168. These exercise truth tests for absent values
+and calls to a nested function before its declaration.
 
 ## Checking published source
 

@@ -202,6 +202,86 @@ function checkNativeRegressions(verified) {
   }
 }
 
+function checkPublishedMirror(verified) {
+  const rows = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../experiments/issue-89/original-mirror.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  const archive = new URL(
+    // eslint-disable-next-line local/no-changelog-comments -- literal archive path
+    'issue-57/data/2026-12-20/published-directions.jsonl.gz',
+    studies
+  );
+  const published = new Map(
+    gunzipSync(readFileSync(archive), { maxOutputLength: 2000000 })
+      .toString('utf8')
+      .trim()
+      .split('\n')
+      .map((line) => {
+        const record = JSON.parse(line);
+        return [record.pageid, record];
+      })
+  );
+  const outputs = new Map([
+    [780, '133\n'],
+    [977, '1.6439345666815615\n'],
+    [1170, '*<br>**<br>***<br>****<br>*****<br>'],
+    [1172, '512\n256\n128\n64\n32\n16\n8\n4\n2\n1\n'],
+    [1173, 'alpha\nbeta\ngamma\ndelta\n'],
+    [1181, '10\n9\n8\n7\n6\n5\n4\n3\n2\n1\n0\n'],
+    [1182, '|a|CBa|edoc attesoR\n'],
+    [1331, '6402373705728000\n'],
+    [5330, 'false,true,true,false,false,true\n'],
+    [
+      6328,
+      `[\n  ${Array.from({ length: 11 }, (_, i) => -1 + i / 10).join(
+        ',\n  '
+      )}\n]\n`,
+    ],
+  ]);
+  assert.deepEqual(
+    rows.map((row) => row.pageid),
+    [...outputs.keys()]
+  );
+  for (const row of rows) {
+    const { pageid, revision, title, original } = row;
+    assert.equal(
+      verified.has(pageid),
+      [780, 1182, 1331].includes(pageid),
+      title
+    );
+    const page = catalog.find((entry) => entry.pageid === pageid);
+    assert.equal(page.title, title);
+    assert.equal(page.revision, revision);
+    assert.ok(page.categories.includes('Programming_Tasks'));
+    const record = published.get(pageid);
+    assert.equal(record.revision, revision);
+    assert.ok(
+      record.groups.some((group) =>
+        group.programs.some(
+          (p) => p.from === 'javascript' && p.sha256 === original.sha256
+        )
+      ),
+      title
+    );
+    assert.match(row.baselineError, /^(Expected|Unexpected) .+ \(line \d+\)$/);
+    for (const { sha256, ...streams } of [original, row.javascript, row.rust]) {
+      assert.match(sha256, /^[a-f0-9]{64}$/);
+      assert.deepEqual(streams, {
+        status: 0,
+        stdout: outputs.get(pageid),
+        stderr: '',
+      });
+    }
+    verified.add(pageid);
+  }
+}
+
 describe('Original Rosetta Code evidence', () => {
   it('counts historical native results once per page across engines, sources and routes', () => {
     const pages = new Map(catalog.map(({ title, pageid }) => [title, pageid]));
@@ -273,6 +353,8 @@ describe('Original Rosetta Code evidence', () => {
     assert.equal(verified.size, 43);
     checkNativeRegressions(verified);
     assert.equal(verified.size, 45);
+    checkPublishedMirror(verified);
+    assert.equal(verified.size, 52);
   });
 
   it('checks Hello world/Text, Standard error and Newline omission independently', () => {
