@@ -76,6 +76,7 @@ import {
   lowerConditionalRestarts,
   usesConditionalRestart,
 } from './meta/loop-control.js';
+import { lowerScalarImports } from './meta/scalar-imports.js';
 import { lowerSqlOutput } from './meta/sql-values.js';
 import {
   lowerIntegerArithmetic,
@@ -1132,7 +1133,8 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     const ordered = ['python', 'javascript', 'typescript'].includes(settings.to)
       ? raiseEvaluationOrder(transformed)
       : transformed;
-    const rounded = lowerIntegerArithmetic(ordered, settings);
+    const scalar = lowerScalarImports(ordered, settings);
+    const rounded = lowerIntegerArithmetic(scalar, settings);
     if (natural) {
       return inCommentLanguage(rounded, options);
     }

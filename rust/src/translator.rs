@@ -682,6 +682,7 @@ impl Translator {
         } else {
             transformed
         };
+        let transformed = crate::meta::scalar_imports::lower(transformed, &settings);
         let transformed = crate::meta::integer_arithmetic::lower(transformed, &settings)?;
         if natural {
             return self.in_comment_language(transformed, options);
