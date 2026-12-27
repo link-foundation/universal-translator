@@ -21,18 +21,23 @@ const shared = new Set([
   'wat',
   'c',
   'objc',
+  'pascal',
   'd',
   'vb',
   'gml',
 ]);
 
-function effects(body, signatures) {
+function effects(body, signatures, sharedResize = true) {
   const names = new Set();
   walk(body, (item) => {
     if (item.kind === 'IndexAssignment') {
       names.add(item.name);
     }
-    if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+    if (
+      sharedResize &&
+      item.kind === 'ArrayAppend' &&
+      item.array.kind === 'Name'
+    ) {
       names.add(item.array.name);
     }
     if (item.kind === 'Call') {
@@ -51,7 +56,8 @@ function effects(body, signatures) {
 }
 
 export function argumentPassing(program, { from } = {}) {
-  if (!program.functions?.length || !shared.has(from?.split('@')[0])) {
+  const language = from?.split('@')[0];
+  if (!program.functions?.length || !shared.has(language)) {
     return program;
   }
   const signatures = new Map();
@@ -83,7 +89,8 @@ export function argumentPassing(program, { from } = {}) {
   do {
     changed = false;
     for (const fn of program.functions) {
-      const written = effects(fn.body, signatures);
+      // SetLength detaches a Pascal dynamic array, but indexed writes are shared.
+      const written = effects(fn.body, signatures, language !== 'pascal');
       const parameters = signatures.get(fn.name) ?? fn.parameters;
       signatures.set(
         fn.name,

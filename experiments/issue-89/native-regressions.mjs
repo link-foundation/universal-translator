@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createTranslator, checkEquivalence } from '../../js/src/index.js';
 
+import { compilePascal } from './pascal-compiler.mjs';
+
 const translator = createTranslator();
 const cwd = mkdtempSync(join(tmpdir(), 'ut-native-'));
 const libraries = resolve('common-library');
@@ -20,6 +22,9 @@ function compiled(source, to) {
     to,
   });
   assert.deepEqual(result.differences, []);
+  if (to === 'pascal') {
+    return run(compilePascal(result.translation, cwd));
+  }
   if (to === 'd') {
     writeFileSync(join(cwd, 'program.d'), result.translation);
     run(
@@ -56,6 +61,12 @@ function compiled(source, to) {
   writeFileSync(join(cwd, file), result.translation);
   run('clang', '-I', libraries, file, '-o', 'main', '-lm');
   return run('./main');
+}
+
+function pascalArrayWrites() {
+  const source =
+    'function zeroFirst(list) { list[0] = 0; } const values = [5, 6]; zeroFirst(values); console.log(values[0]);';
+  assert.equal(compiled(source, 'pascal'), '0\n');
 }
 
 function dArrayReturns() {
@@ -195,6 +206,7 @@ try {
     absolute,
     collections,
     dArrayReturns,
+    pascalArrayWrites,
     swiftRanges,
     groovyRanges,
   ]) {

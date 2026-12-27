@@ -4,12 +4,14 @@ use super::{HashMap, HashSet, Node, Settings, rewrite, split_version, walk};
 const MUTABLE: &str = "mutable-reference";
 type Signatures = HashMap<String, HashSet<usize>>;
 
-fn writes(body: &Node, signatures: &Signatures) -> HashSet<String> {
+fn writes(body: &Node, signatures: &Signatures, shared_resize: bool) -> HashSet<String> {
     let mut names = HashSet::new();
     walk(body, |item| {
         let target = match item.kind.as_str() {
             "IndexAssignment" => item.str("name"),
-            "ArrayAppend" => item.node("array").and_then(|array| array.str("name")),
+            "ArrayAppend" if shared_resize => {
+                item.node("array").and_then(|array| array.str("name"))
+            }
             _ => None,
         };
         if let Some(name) = target {
@@ -32,8 +34,9 @@ fn writes(body: &Node, signatures: &Signatures) -> HashSet<String> {
 }
 
 pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
+    let language = split_version(&settings.from).0;
     if !matches!(
-        split_version(&settings.from).0,
+        language,
         "javascript"
             | "typescript"
             | "python"
@@ -51,6 +54,7 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
             | "wat"
             | "c"
             | "objc"
+            | "pascal"
             | "d"
             | "vb"
             | "gml"
@@ -94,7 +98,8 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
             let Some(body) = function.node("body") else {
                 continue;
             };
-            let names = writes(body, &signatures);
+            // SetLength detaches Pascal arrays, indexed writes remain shared.
+            let names = writes(body, &signatures, language != "pascal");
             let name = function.str("name").unwrap_or_default();
             let mut params = function.node_list("parameters");
             for (i, p) in params.iter_mut().enumerate() {
@@ -137,7 +142,7 @@ pub(super) fn borrow(mut program: Node, to: &str) -> Node {
         return program;
     }
     let scope = |body: &Node, params: Vec<&Node>| {
-        let written = writes(body, &signatures);
+        let written = writes(body, &signatures, true);
         rewrite(body.clone(), |mut item| {
             if to == "rust"
                 && item.is("Return")
