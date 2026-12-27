@@ -918,13 +918,13 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-jvm-array-ops.js
-          sha256 5c3af432dcec890e56aecef5ab88150b9dd9c3cccedc165d82e755bbb537d109
+          sha256 01a98455940fb60c6f499fecb9f321f95413d07f2060ea8a3382dd039a1a8704
           reexports
             arrayElementOpcodes
             arrayParameterTypes
             primitiveArray
         js/src/formal/machine-reader-jvm-class.js
-          sha256 1208ede0513df35c451948a9ac14bbe3c41c48ddcd90cfa10820b63e89bc8618
+          sha256 6806ad5196f5b94ff86eae4c38edd17b9cb39eaa673314c66aa53213b4dc5a9a
           reexports
             jvmClassEntryPoint
             jvmClassLaunchInfo
@@ -933,16 +933,16 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_jvm_class.rs
-          sha256 645febcaf2f7655b0f50248e30cb396ff61b6ca7e106fbb842a749e40465a512
+          sha256 569049a935a61d83074a131eec3ec370977f16f46479f7296373fd3ce44c15fa
           reexports
         rust/src/formal/machine_reader_jvm_methods.rs
-          sha256 8ea4d889acff45936612c9b54c2a22a74a15e514c02d8a8106263645afe53e4a
+          sha256 91a7fddb4a6968e3045832ad3c2e45b5700c725e796b59046e746f3922eb5bde
           reexports
     api
       arrayelement
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayElement 93
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayElement 96
       arrayelementopcodes
         implementations
           javascript
@@ -950,7 +950,7 @@ modules:
       arrayinstruction
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayInstruction 72
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayInstruction 75
       arraylocal
         implementations
           javascript
@@ -970,7 +970,7 @@ modules:
       checkarrayindex
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.checkArrayIndex 127
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.checkArrayIndex 130
       classname
         implementations
           javascript
@@ -1026,7 +1026,7 @@ modules:
       knownelement
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.knownElement 169
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.knownElement 172
       member
         implementations
           javascript
@@ -1054,13 +1054,13 @@ modules:
       readjvmclass
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1297
+            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1319
           rust
-            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1404
+            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1403
       readmethods
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_methods.rs function read_methods 259
+            rust/src/formal/machine_reader_jvm_methods.rs function read_methods 260
       readpool
         implementations
           javascript
@@ -1072,7 +1072,7 @@ modules:
       storearrayelement
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.storeArrayElement 148
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.storeArrayElement 151
       take
         implementations
           javascript
@@ -1098,25 +1098,25 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-jvm-arrays.js
-          sha256 5b410b5fbc8398de5f6ee423de11b4f6c66ee9805c3c07033aaf883fccef9e72
+          sha256 1a3a32cec47ae40129b9a27e0809b57bb29941b348175ab73f84ab7b2dc2c0cf
           reexports
       rust
         rust/src/formal/machine_reader_jvm_arrays.rs
-          sha256 c9e279945fb43be17d2a80028dcaca26c39e76c2e630c538e9e2d59f81f4e5c2
+          sha256 2f896197b9c959c5e22b5d0233d23462cafb9fe48f9e3a026a2e098cb18971f1
           reexports
     api
+      append
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arrays.rs function append 200
       arrayelement
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function array_element 89
-      arrayindexprocedure
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function array_index_procedure 189
+            rust/src/formal/machine_reader_jvm_arrays.rs function array_element 93
       arraylocal
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function array_local 38
+            rust/src/formal/machine_reader_jvm_arrays.rs function array_local 39
       jvmarrayindex
         implementations
           javascript
@@ -1124,23 +1124,31 @@ modules:
       jvmarrayindexprocedure
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayIndexProcedure 3
+            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayIndexProcedure 28
+      jvmarraylength
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arrays.js VariableDeclarator jvmArrayLength 3
+      jvmarraylengthprocedure
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arrays.js function jvmArrayLengthProcedure 17
       new
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function new 10
+            rust/src/formal/machine_reader_jvm_arrays.rs function new 11
       newarray
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function new_array 52
+            rust/src/formal/machine_reader_jvm_arrays.rs function new_array 53
       poparray
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function pop_array 31
+            rust/src/formal/machine_reader_jvm_arrays.rs function pop_array 32
       pusharray
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function push_array 22
+            rust/src/formal/machine_reader_jvm_arrays.rs function push_array 23
   'module:js/src/formal/machine-reader-jvm-files.js'
     kind module
     files
@@ -1286,17 +1294,17 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_jvm_text.rs
-          sha256 9d42312e9050fa0ea793da3e4a16dc0b48624f6f03256da37ec009eddc832bc4
+          sha256 250eeb382d2adede34cbcc4b68a0d33d283cd9269d7557d77a7c0826ad7ce194
           reexports
     api
       buildercall
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_text.rs function builder_call 114
+            rust/src/formal/machine_reader_jvm_text.rs function builder_call 124
       builderlocal
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_text.rs function builder_local 98
+            rust/src/formal/machine_reader_jvm_text.rs function builder_local 103
       builderverification
         implementations
           rust
@@ -1304,7 +1312,7 @@ modules:
       initializebuilder
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_text.rs function initialize_builder 82
+            rust/src/formal/machine_reader_jvm_text.rs function initialize_builder 87
       invokejvmstringmethod
         implementations
           javascript
