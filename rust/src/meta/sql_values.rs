@@ -308,6 +308,7 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
         return specialized;
     }
     let Some(statements) = super::sqlite_text_inputs::specialize(&program)
+        .or_else(|| super::sqlite_array_inputs::specialize(&program))
         .or_else(|| super::sqlite_helper::inline(&program))
         .or_else(|| output_statements(&program))
     else {

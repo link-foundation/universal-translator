@@ -566,3 +566,7 @@ path = "rust/tests/sqlite_text_calls.rs"
 [[test]]
 name = "sqlite_text_inputs"
 path = "rust/tests/sqlite_text_inputs.rs"
+
+[[test]]
+name = "sqlite_array_inputs"
+path = "rust/tests/sqlite_array_inputs.rs"
