@@ -144,3 +144,6 @@ fn empty_and_whitespace_input_have_lossless_records() {
         assert!(reading.syntax.nodes("productions").is_empty());
     }
 }
+
+#[path = "concrete_syntax/formal_readings.rs"]
+mod formal_readings;
