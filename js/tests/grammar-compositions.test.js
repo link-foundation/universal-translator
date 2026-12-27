@@ -289,6 +289,7 @@ it('converts every scalar grammar offline and replays handwritten and generated 
           branch,
           counting,
           'print(1 == 2)\n',
+          ...(language === 'agda' ? ['print(1 < 2)\n', 'print(False)\n'] : []),
           ...loops,
           'print("שלום")\n',
           'print(True)\n',
@@ -300,13 +301,13 @@ it('converts every scalar grammar offline and replays handwritten and generated 
       }
       for (const program of examples) {
         const parsed = workspace.parse(program, { sourceId: id, mapping });
+        assert.ok(parsed.ok, `${language}: ${program}`);
         assert.ok(
           parsed.syntax.productions.some(
             ({ rule, concept }) => rule === 'output' && concept === 'Print'
           ),
-          id
+          `Missing output production for ${language}: ${program}`
         );
-        assert.ok(parsed.ok, `${language}: ${program}`);
         assert.equal(reconstructConcrete(parsed.syntax), program);
         assert.equal(
           meaningDifference(

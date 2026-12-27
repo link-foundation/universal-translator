@@ -243,9 +243,6 @@
     "asDecimal : IO Float → IO String",
     "asDecimal = lift₁ showDecimal",
     "",
-    "asBool : IO Bool → IO String",
-    "asBool = lift₁ (λ b → choose b \"true\" \"false\")",
-    "",
     "asText : IO String → IO String",
     "asText x = x",
     "",
@@ -528,6 +525,9 @@
     "class-instance": "Object"
   },
   "numeric": [
+    "asBool : IO Bool → IO String",
+    "asBool = lift₁ (λ b → choose b \"true\" \"false\")",
+    "",
     "postulate toFloatOp : Int → Float",
     "{-# COMPILE GHC toFloatOp = fromInteger #-}",
     "toFloat : IO Int → IO Float",
