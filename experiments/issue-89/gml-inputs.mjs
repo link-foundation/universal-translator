@@ -1,6 +1,5 @@
 // Run with OGM set to the executable from scripts/install-opengml.sh.
 import { readFileSync } from 'node:fs';
-import { gmlPages } from '../../examples/rosetta/priority/gml-pages.mjs';
 import { gmlSource } from '../../examples/rosetta/priority/gml.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
@@ -12,8 +11,8 @@ import { observeProgram } from '../../examples/programs/verify-native.mjs';
 
 const engine = javascriptEngine();
 const args = process.argv.slice(2);
-const selected = new Set(args.length ? args.map(Number) : gmlPages);
-const probe = args.includes('--all');
+const selected = new Set(args.map(Number));
+const probe = !args.length || args.includes('--all');
 for (const line of readFileSync(controlledFile, 'utf8').trimEnd().split('\n')) {
   const { pageid, rows } = JSON.parse(line);
   if (!probe && !selected.delete(pageid)) {
@@ -24,7 +23,7 @@ for (const line of readFileSync(controlledFile, 'utf8').trimEnd().split('\n')) {
     const { runs } = JSON.parse(
       readFileSync(new URL(`../${pageid}.json`, controlledFile), 'utf8')
     );
-    const source = gmlSource(rows);
+    const source = gmlSource(rows, pageid);
     stage = 'translate';
     const js = checkedTranslation(engine, source, 'gml', 'javascript');
     stage = 'javascript';

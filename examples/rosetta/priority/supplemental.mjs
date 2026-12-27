@@ -15,7 +15,6 @@ import { elixirInteger } from './elixir.mjs';
 import { classicIntegers } from './classic-integers.mjs';
 import { agdaInteger } from './agda-integers.mjs';
 import { gmlSource } from './gml.mjs';
-import { gmlPages } from './gml-pages.mjs';
 import { renderer } from './controlled.mjs';
 
 export const additionalControlled = ['hebrew', 'minimal-hebrew'];
@@ -148,8 +147,8 @@ export function priorityInputs(rows, pageid) {
   const inputs = Object.fromEntries(
     renderers.map(([id, render]) => [id, render(rows)])
   );
-  if (gmlPages.has(pageid)) {
-    inputs.gml = gmlSource(rows);
+  if (pageid !== undefined) {
+    inputs.gml = gmlSource(rows, pageid);
   }
   return inputs;
 }

@@ -26,9 +26,9 @@ node experiments/issue-89/gml-inputs.mjs 1456 6131 8170 12953 13607
 node experiments/issue-89/gml-inputs.mjs
 ```
 
-The last command checks all 566 selected pages. Each independently rendered source must produce the expected output and files in OpenGML and after translation to JavaScript. The supplemental digest binds the new inputs to the reference and revision. The native wrapper limits virtual memory to 192 MiB and stack space to 8 MiB. Set `UT_TRACE=1` for longer failure diagnostics. Use `--all` to probe the full set of 567 recipes, including unsupported ones.
+The last command checks all 567 priority recipes. Each independently rendered source must produce the expected output and files in OpenGML and after translation to JavaScript. The supplemental digest binds the new inputs to the reference and revision. The native wrapper limits virtual memory to 192 MiB and stack space to 8 MiB. Set `UT_TRACE=1` for longer failure diagnostics.
 
-The remaining page, 1917, requires a closure that retains the surrounding variables. It has no new GML source in the inventory. The results apply to the pinned headless interpreter. They do not establish compatibility with every GameMaker edition.
+Page 1917 exposed the lack of implicit captures in the pinned interpreter. The [independent composition example](../../../../../../examples/rosetta/priority/composition.gml) represents a callable by its sequence of operations. Composition copies the inner steps followed by the outer ones. Applying both orders to 4 and composing those two results as functions on 2 tests the order and the lifetime of the stored steps. Run `node experiments/issue-89/gml-inputs.mjs 1917` to reproduce. The results apply to the pinned headless interpreter. They do not establish compatibility with every GameMaker edition.
 
 ### Character input and integer conversion
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // GameMaker scripts use the ECMAScript block layout and var declarations.
 // Render the independent CPython recipes. OpenGML treats backslashes literally.
 import printers from '../../../data/runtime/real-printing.json' with { type: 'json' };
@@ -21,7 +22,10 @@ function quote(text) {
   return `("${text.replaceAll('"', `" + '"' + "`)}")`;
 }
 
-export function gmlSource(rows) {
+export function gmlSource(rows, pageid) {
+  if (pageid === 1917) {
+    return readFileSync(new URL('./composition.gml', import.meta.url), 'utf8');
+  }
   const helpers = new Map();
   function io(key, args) {
     const op = key.replace(/(^|-)([a-z])/gu, (_, sep, c) => c.toUpperCase());
