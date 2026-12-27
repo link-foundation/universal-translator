@@ -53,6 +53,8 @@ The [scalar matrix](profile-after.tsv) measures the same 48 reference programs a
 
 ### Review regressions
 
+The base comparison also used to credit a copy of a reference as a new portable program. The reverse move had the same effect. Run `bun test js/tests/parity-guard.test.js -t 'renamed or reformatted'` to check both directions. The regression failed before the change. The guard now compares the parsed meaning of additions with the union of both suites and still credits an existing reference when its last refusal disappears.
+
 The [review](pulls-91-reviews.json) and [inline comments](pulls-91-comments.json) cover seven defects. The review's 419 refusals were from an earlier revision of the shared contract. The current contract has none. The native check below exercises small and wide Java collection values, encoded NUL key ordering in C, and integer and floating absolute values in C and Objective-C. C# fields and methods sharing the class name are refused before writing invalid C#. Declaration import and export now preserve the third grammar mapping variant. Substituting a greeting for the recursion example fails the parity guard. The workflow tests check the grammar trigger.
 
 ```sh

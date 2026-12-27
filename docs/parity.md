@@ -28,9 +28,11 @@ so a simpler replacement cannot hide a regression.
 
 For a change under `js/src`, `rust/src`, `data` or `common-library`, add a
 small example to [portable programs](../data/conformance/portable.json)
-that exercises the change across all profiles. The check compares parsed
-programs and ignores comments. It also credits bringing a previously
-incomplete reference to full coverage or adding a fully covered reference.
+that exercises the change across all profiles. The check compares new
+programs against both the portable and reference suites on the base branch.
+Copying a program between suites, reformatting it or changing its comments
+does not add coverage. A distinct new reference with full coverage or
+closing the last support gap in an existing reference also qualifies.
 Run the following from the repository root, with the PR base fetched.
 
 ```sh

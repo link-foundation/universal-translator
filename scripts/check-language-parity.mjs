@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { referencePrograms } from '../examples/programs/native-programs.mjs';
 import { createTranslator } from '../js/src/index.js';
+import { essence } from '../js/src/meta/tree.js';
 
 const affectsTranslation = /^(?:(?:js|rust)\/src\/|data\/|common-library\/)/u;
 const contractFolder = 'data/conformance/';
@@ -20,10 +22,40 @@ function refusalMap({ refusals = {} } = {}) {
   return map;
 }
 
-function signature(source) {
-  const meta = createTranslator().toMeta(source, 'javascript');
-  return JSON.stringify(meta, (key, value) =>
-    key === 'comments' ? undefined : value
+// Compare both suites together. A reference copied into the portable set
+// (or the reverse) does not exercise a new program.
+function addsCoverage(base, next) {
+  const translator = createTranslator();
+  const signature = (source, language) =>
+    JSON.stringify(essence(translator.toMeta(source, language)));
+  const programs = new Map(
+    referencePrograms().map((program) => [
+      program.file.replaceAll('\\', '/'),
+      program,
+    ])
+  );
+  function reference(file) {
+    const program = programs.get(file);
+    assert.ok(program, `Unknown reference program ${file}`);
+    return signature(readFileSync(program.path, 'utf8'), program.language);
+  }
+  const seen = new Set([
+    ...Object.values(base.portable).map((source) =>
+      signature(source, 'javascript')
+    ),
+    ...Object.keys(base.reference.programs).map(reference),
+  ]);
+  return (
+    Object.entries(next.portable).some(
+      ([name, source]) =>
+        !Object.hasOwn(base.portable, name) &&
+        !seen.has(signature(source, 'javascript'))
+    ) ||
+    Object.keys(next.reference.programs).some(
+      (file) =>
+        !Object.hasOwn(base.reference.programs, file) &&
+        !seen.has(reference(file))
+    )
   );
 }
 
@@ -43,7 +75,7 @@ export function checkParity(base, next, changed, initial = false) {
       `Changed or removed reference ${file}`
     );
   }
-  let universalReference = false;
+  let closedGap = false;
   for (const [file, entry] of Object.entries(next.reference.programs)) {
     const previous = base.reference.programs[file];
     const before = refusalMap(previous);
@@ -55,8 +87,8 @@ export function checkParity(base, next, changed, initial = false) {
         `New or changed refusal for ${file} → ${id}: ${concept}`
       );
     }
-    if (!after.size && (!previous || before.size)) {
-      universalReference = true;
+    if (!after.size && before.size) {
+      closedGap = true;
     }
   }
   for (const [name, source] of Object.entries(base.portable)) {
@@ -67,20 +99,15 @@ export function checkParity(base, next, changed, initial = false) {
     );
   }
   if (
-    !universalReference &&
+    !closedGap &&
     changed.some(
       (path) =>
         affectsTranslation.test(path) && !path.startsWith(contractFolder)
     )
   ) {
-    const seen = new Set(Object.values(base.portable).map(signature));
-    const added = Object.entries(next.portable).some(
-      ([name, source]) =>
-        !Object.hasOwn(base.portable, name) && !seen.has(signature(source))
-    );
     assert.ok(
-      added,
-      'Add a distinct cross-language regression to data/conformance/portable.json or bring a reference to full coverage.'
+      addsCoverage(base, next),
+      'Add a distinct portable or reference program for cross-language regression testing, or bring a reference to full coverage.'
     );
   }
 }
