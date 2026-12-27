@@ -348,7 +348,7 @@ it('keeps equal argument occurrences distinct in every registered profile', () =
     ...translator.naturalLanguages(),
   ].flatMap(({ id, versions = [] }) => [
     id,
-    ...versions.map(({ version }) => id + '@' + version),
+    ...versions.map(({ version }) => `${id}@${version}`),
   ]);
   for (const language of profiles) {
     const forward = translator.translatePartial(
