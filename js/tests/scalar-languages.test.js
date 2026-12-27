@@ -127,6 +127,7 @@ it('preserves scalar branches, loop exits, reserved words and nested quotes', ()
 
 it('passes Elixir rebinding through both branches and nested reductions', () => {
   for (const source of [
+    'let x = 1; if (x > 3) { x = 0; } else if (x > 0) { x = 8; } else { x = 2; } console.log(x);',
     'let x = 1; for(let i=0;i<3;i++){ x = x + i; } console.log(x);',
     'let x=1; if (x > 0) { x = 2; } console.log(x);',
     'let x = 7; while (x > 0) { if (x % 2 === 1) { x = x - 1; } x = Math.trunc(x / 2); } console.log(x);',

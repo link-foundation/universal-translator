@@ -335,3 +335,14 @@ fn scalar_random_draws_round_trip_with_loop_transfers_and_array_reads() {
         }
     }
 }
+
+#[test]
+fn elixir_else_if_preserves_the_conditional_tree() {
+    let t = Translator::new();
+    let source = "let x = 1; if (x > 3) { x = 0; } else if (x > 0) { x = 8; } else { x = 2; } console.log(x);";
+    let meta = t.to_meta(source, "javascript").unwrap();
+    let code = t
+        .from_meta(&meta, "elixir", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(same_meaning(&meta, &t.to_meta(&code, "elixir").unwrap()));
+}

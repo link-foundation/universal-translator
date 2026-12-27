@@ -1498,7 +1498,18 @@ impl Parser {
             if self.is("if") {
                 return Ok(result(Some(self.if_statement()?)));
             }
-            otherwise = Some(self.control_body()?);
+            let arm = self.control_body()?;
+            // In Elixir the else-if spelling is a single nested conditional.
+            otherwise = Some(
+                if self.syntax.id == "elixir"
+                    && let [nested] = arm.nodes("statements").as_slice()
+                    && nested.is("If")
+                {
+                    (*nested).clone()
+                } else {
+                    arm
+                },
+            );
         }
         self.close_keyword_block()?;
         Ok(result(otherwise))

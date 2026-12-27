@@ -988,6 +988,14 @@ class BaseParser extends FunctionParser {
         return node('If', { condition, then, otherwise });
       }
       otherwise = controlBody(this);
+      // Elixir nests an if inside else in place of an else-if keyword.
+      if (
+        this.syntax.id === 'elixir' &&
+        otherwise.statements?.length === 1 &&
+        otherwise.statements[0].kind === 'If'
+      ) {
+        [otherwise] = otherwise.statements;
+      }
     }
     this.closeKeywordBlock();
     return node('If', { condition, then, otherwise });
