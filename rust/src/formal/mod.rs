@@ -16,6 +16,7 @@ pub(crate) mod c_closures;
 pub(crate) mod c_entry;
 mod c_exceptions;
 mod c_pointers;
+mod c_stdio;
 mod callable_writer;
 mod closure_lists;
 pub(crate) mod collection_writer;

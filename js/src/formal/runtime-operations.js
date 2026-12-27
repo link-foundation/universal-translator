@@ -85,6 +85,8 @@ const markerFor = (kind) =>
     IntegerText: ioMarker,
     ParseIntegerRadix: radixMarker,
     FormatIntegerRadix: radixMarker,
+    ReadByte: ioMarker,
+    WriteByte: ioMarker,
     RandomBelow: randomMarker,
     TextUtf16Length: utf16Marker,
     TextUtf8Length: utf8Marker,
@@ -567,6 +569,8 @@ const operationImports = [
   ['c', 'TextCharacters', 'common_library.h'],
   ['go', 'ParseIntegerRadix', 'strconv'],
   ['go', 'FormatIntegerRadix', 'strconv'],
+  ['go', 'ReadByte', 'os'],
+  ['go', 'WriteByte', 'os'],
   ['go', 'RandomBelow', 'math/rand'],
 ];
 
@@ -852,9 +856,12 @@ export function writeRuntimeOperation(emitter, expression) {
     }
     const written = emitter.expression(
       emitter.id === 'rust' &&
-        expression.kind !== 'AbsoluteValue' &&
-        expression.kind !== 'RandomBelow' &&
-        expression.kind !== 'FormatIntegerRadix' &&
+        ![
+          'AbsoluteValue',
+          'WriteByte',
+          'RandomBelow',
+          'FormatIntegerRadix',
+        ].includes(expression.kind) &&
         (index === 0 || ['TextCompare', 'WriteFile'].includes(expression.kind))
         ? emitter.borrowed(value)
         : value

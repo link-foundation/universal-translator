@@ -72,6 +72,7 @@ fn marker_for(kind: &str) -> &'static str {
     match kind {
         "IntegerAbs" | "RealAbs" | "Truncate" => ROUNDING_MARKER,
         "ParseIntegerRadix" | "FormatIntegerRadix" => RADIX_MARKER,
+        "ReadByte" | "WriteByte" => IO_MARKER,
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
@@ -661,6 +662,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "c" && used.contains("TextCharacters") {
         emitter.uses.insert("common_library.h");
     }
+    if emitter.id() == "go" && (used.contains("ReadByte") || used.contains("WriteByte")) {
+        emitter.uses.insert("os");
+    }
     if emitter.id() == "go" && used.contains("RandomBelow") {
         emitter.uses.insert("math/rand");
     }
@@ -834,6 +838,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             emitter.expression(&Node::new("RustBorrow").with("operand", value.clone()))?
         } else if emitter.id() == "rust"
             && !expression.is("AbsoluteValue")
+            && !expression.is("WriteByte")
             && !expression.is("RandomBelow")
             && !expression.is("FormatIntegerRadix")
             && (index == 0 || expression.is("TextCompare") || expression.is("WriteFile"))

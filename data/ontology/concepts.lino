@@ -1010,6 +1010,12 @@ ontology:
   library-format-integer-radix:
     is library-member
     means FormatIntegerRadix
+  library-read-byte:
+    is library-member
+    means ReadByte
+  library-write-byte:
+    is library-member
+    means WriteByte
   library-random-below:
     is library-member
     means RandomBelow
@@ -2124,6 +2130,19 @@ ontology:
     type integer
     yields integer
     gloss 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
+  ReadByte:
+    is IOOperation
+    carries type
+    type integer
+    yields integer
+    gloss 'read one unsigned byte from standard input or return minus one on EOF or input failure'
+  WriteByte:
+    is IOOperation
+    signatureParameters integer
+    carries type
+    type nothing
+    yields nothing
+    gloss 'write the low eight bits of an integer to standard output without text encoding'
   RandomBelow:
     is expression
     signatureParameters integer
@@ -2678,6 +2697,12 @@ ontology:
   text-utf8-byte:
     is capability
     means TextUtf8Byte
+  byte-input:
+    is capability
+    means ReadByte
+  byte-output:
+    is capability
+    means WriteByte
   random-below:
     is capability
     means RandomBelow

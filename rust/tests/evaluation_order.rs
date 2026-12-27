@@ -1,6 +1,6 @@
 //! C-family evaluation ordering and guarded temporary recognition.
 use universal_translator::meta::{Node, same_meaning, walk};
-use universal_translator::{Mode, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 const SOURCE: &str = include_str!("../../examples/arithmetic/evaluation.py");
 fn contains(tree: &Node, kind: &str) -> bool {
     let mut found = false;
@@ -118,7 +118,7 @@ fn preserves_stream_assignment_declaration_and_header() {
     );
     assert!(
         t.from_meta(
-            &t.to_meta(stream, "c").unwrap(),
+            &t.to_meta(&local, "c").unwrap(),
             "rust",
             Some("c"),
             Mode::default()
@@ -127,4 +127,88 @@ fn preserves_stream_assignment_declaration_and_header() {
         .message
         .contains("native-c-expression")
     );
+}
+
+#[test]
+fn lowers_standard_byte_streams_to_explicit_reads_and_writes() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    for to in [
+        "javascript",
+        "javascript@es5",
+        "typescript",
+        "python",
+        "python@2",
+        "rust",
+        "ruby",
+        "java",
+        "java@1.4",
+        "php",
+        "perl",
+        "lua",
+        "kotlin",
+        "scala",
+        "groovy",
+        "csharp",
+        "go",
+        "vb",
+        "julia",
+        "nim",
+        "d",
+        "crystal",
+        "english",
+        "minimal-arabic",
+        "chinese",
+    ] {
+        let check = check_equivalence(&t, (stream, "c"), (None, to), Options::default()).unwrap();
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+    }
+    let python = t.translate(stream, "c", "python", Mode::default()).unwrap();
+    let changed = python.replace("    byte = ut_read_byte()", "    byte = -1");
+    assert!(
+        !check_equivalence(
+            &t,
+            (stream, "c"),
+            (Some(&changed), "python"),
+            Options::default()
+        )
+        .unwrap()
+        .equivalent
+    );
+    let filtered = stream
+        .replace("byte", "octet")
+        .replace("getchar()", "fgetc(stdin)")
+        .replace(
+            "putchar(octet);",
+            "if (octet != 13) { fputc(octet + 1, stdout); }",
+        );
+    let js = t
+        .translate(&filtered, "c", "javascript", Mode::default())
+        .unwrap();
+    assert!(js.contains("ut_write_byte(octet + 1)"));
+    assert_eq!(js.matches("octet = ut_read_byte()").count(), 2);
+}
+
+#[test]
+fn refuses_unproven_byte_streams() {
+    let t = Translator::new();
+    let stream = include_str!("../../examples/programs/library/c-stdio-stream.c");
+    for source in [
+        stream.replace("<stdio.h>", "<stdio.h>\n#include \"other.h\""),
+        stream.replace("int byte;", "unsigned int byte;"),
+        stream.replace("int byte;", "int byte = setup();"),
+        stream.replace("putchar(byte);", "continue;"),
+        stream.replace("putchar(byte);", "putc(byte, stderr);"),
+        stream.replace("getchar()", "getc(other)"),
+        stream.replace("putchar(byte);", "consume(byte);"),
+        stream.replace("!= EOF", "== EOF"),
+    ] {
+        assert!(
+            t.translate(&source, "c", "python", Mode::default())
+                .unwrap_err()
+                .message
+                .contains("native-c-expression"),
+            "{source}"
+        );
+    }
 }

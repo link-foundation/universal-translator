@@ -1,7 +1,8 @@
 import { describe, it } from 'test-anywhere';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { createTranslator } from '../src/index.js';
+import { execFileSync } from 'node:child_process';
+import { checkEquivalence, createTranslator } from '../src/index.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
 const t = createTranslator();
 const source = `def first():
@@ -123,7 +124,104 @@ it('preserves the C stream assignment, its declaration and its header', () => {
   const local = stream.replace('<stdio.h>', '"stdio.h"');
   assert.ok(!t.translate(local, 'c', 'cpp').includes('stdio.h'));
   assert.throws(
-    () => t.fromMeta(t.toMeta(stream, 'c'), 'rust', { from: 'c' }),
+    () => t.fromMeta(t.toMeta(local, 'c'), 'rust', { from: 'c' }),
     /native-c-expression/u
   );
+});
+
+describe('C standard byte streams', () => {
+  const stream = readFileSync(
+    new URL(
+      '../../examples/programs/library/c-stdio-stream.c',
+      import.meta.url
+    ),
+    'utf8'
+  );
+
+  it('uses verified binary operations in a loop with two distinct reads', () => {
+    for (const to of [
+      'javascript',
+      'javascript@es5',
+      'typescript',
+      'python',
+      'python@2',
+      'rust',
+      'ruby',
+      'java',
+      'java@1.4',
+      'php',
+      'perl',
+      'lua',
+      'kotlin',
+      'scala',
+      'groovy',
+      'csharp',
+      'go',
+      'vb',
+      'julia',
+      'nim',
+      'd',
+      'crystal',
+      'english',
+      'minimal-arabic',
+      'chinese',
+    ]) {
+      const check = checkEquivalence(t, { source: stream, from: 'c', to });
+      assert.ok(check.equivalent, to);
+    }
+    const python = t.translate(stream, 'c', 'python');
+    const changed = python.replace(
+      '    byte = ut_read_byte()',
+      '    byte = -1'
+    );
+    assert.ok(
+      !checkEquivalence(t, {
+        source: stream,
+        from: 'c',
+        to: 'python',
+        translation: changed,
+      }).equivalent
+    );
+  });
+
+  it('preserves EOF, NUL, invalid UTF-8, filtering and unsigned byte conversion', () => {
+    const run = (source, input) =>
+      execFileSync(
+        process.execPath,
+        ['-e', t.translate(source, 'c', 'javascript')],
+        { input }
+      );
+    const input = Buffer.from([0, 13, 255, 128, 10, 192, 175, 65]);
+    assert.deepEqual(run(stream, Buffer.alloc(0)), Buffer.alloc(0));
+    assert.deepEqual(run(stream, input), input);
+    const filter = stream
+      .replaceAll('byte', 'octet')
+      .replace('getchar()', 'fgetc(stdin)')
+      .replace(
+        'putchar(octet);',
+        'if (octet != 13) { fputc(octet + 1, stdout); }'
+      );
+    assert.deepEqual(
+      run(filter, input),
+      Buffer.from([1, 0, 129, 11, 193, 176, 66])
+    );
+  });
+
+  it('refuses lossy storage, skipped updates, alternate destinations and unrelated calls', () => {
+    for (const source of [
+      stream.replace('<stdio.h>', '<stdio.h>\n#include "other.h"'),
+      stream.replace('int byte;', 'unsigned int byte;'),
+      stream.replace('int byte;', 'int byte = setup();'),
+      stream.replace('putchar(byte);', 'continue;'),
+      stream.replace('putchar(byte);', 'putc(byte, stderr);'),
+      stream.replace('getchar()', 'getc(other)'),
+      stream.replace('putchar(byte);', 'consume(byte);'),
+      stream.replace('!= EOF', '== EOF'),
+    ]) {
+      assert.throws(
+        () => t.translate(source, 'c', 'python'),
+        /native-c-expression/u
+      );
+    }
+  });
 });

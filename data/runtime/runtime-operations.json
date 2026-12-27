@@ -1,5 +1,7 @@
 {
   "javascript": {
+    "ReadByte": "function @NAME@() {\n    var data = new Uint8Array(1);\n    try {\n        return (typeof require === \"function\" ? require(\"fs\") : process.getBuiltinModule(\"fs\")).readSync(0, data, 0, 1, null) === 1 ? data[0] : -1;\n    } catch (error) {\n        return -1;\n    }\n}",
+    "WriteByte": "function @NAME@(value) {\n    (typeof require === \"function\" ? require(\"fs\") : process.getBuiltinModule(\"fs\")).writeSync(1, new Uint8Array([value]));\n}",
     "Truncate": "function @NAME@(value) {\n    return value < 0 ? Math.ceil(value) : Math.floor(value);\n}",
     "RandomBelow": "function @NAME@(limit) {\n    return Math.floor(Math.random() * limit);\n}",
     "TextUtf8Byte": "function @NAME@(text, index) {\n    return new globalThis.TextEncoder().encode(text)[index] ?? 0;\n}",
@@ -17,6 +19,8 @@
     "FormatIntegerRadix": "function @NAME@(value, radix) {\n    return radix >= 2 && radix <= 36 && Math.abs(value) <= 9007199254740991 ? value.toString(radix) : \"\";\n}"
   },
   "python": {
+    "ReadByte": "def @NAME@():\n    import os\n    try:\n        data = os.read(0, 1)\n    except OSError:\n        return -1\n    return ord(data) if data else -1",
+    "WriteByte": "def @NAME@(value):\n    import os\n    os.write(1, bytearray([value & 255]))",
     "RandomBelow": "def @NAME@(limit):\n    from random import randrange\n    return randrange(limit)",
     "TextUtf8Byte": "def @NAME@(text, index):\n    encoded = text.encode('utf-8')\n    return encoded[index] if 0 <= index < len(encoded) else 0",
     "TextUtf8Length": "def @NAME@(text):\n    return len(text.encode(\"utf-8\"))",
@@ -33,6 +37,8 @@
     "FormatIntegerRadix": "def @NAME@(value, radix):\n    if not 2 <= radix <= 36 or abs(value) > 9007199254740991:\n        return \"\"\n    formats = {2: \"b\", 8: \"o\", 10: \"d\", 16: \"x\"}\n    if radix in formats:\n        return format(value, formats[radix])\n    digits = \"\"\n    n = abs(value)\n    while n:\n        n, index = divmod(n, radix)\n        digits = \"0123456789abcdefghijklmnopqrstuvwxyz\"[index] + digits\n    return (\"-\" if value < 0 else \"\") + (digits or \"0\")"
   },
   "python@2": {
+    "ReadByte": "def @NAME@():\n    import os\n    try:\n        data = os.read(0, 1)\n    except OSError:\n        return -1\n    return ord(data) if data else -1",
+    "WriteByte": "def @NAME@(value):\n    import os\n    os.write(1, bytearray([value & 255]))",
     "RandomBelow": "def @NAME@(limit):\n    from random import randrange\n    return randrange(limit)",
     "TextUtf8Length": "def @NAME@(text):\n    return len(text)",
     "TextLength": "def @NAME@(text):\n    return len(text.decode(\"utf-8\").encode(\"utf-32-le\")) // 4",
@@ -46,6 +52,8 @@
     "FormatIntegerRadix": "def @NAME@(value, radix):\n    if not 2 <= radix <= 36 or abs(value) > 9007199254740991:\n        return \"\"\n    formats = {2: \"b\", 8: \"o\", 10: \"d\", 16: \"x\"}\n    if radix in formats:\n        return format(value, formats[radix])\n    digits = \"\"\n    n = abs(value)\n    while n:\n        n, index = divmod(n, radix)\n        digits = \"0123456789abcdefghijklmnopqrstuvwxyz\"[index] + digits\n    return (\"-\" if value < 0 else \"\") + (digits or \"0\")"
   },
   "ruby": {
+    "ReadByte": "def @NAME@()\n    STDIN.binmode.getbyte || -1\nrescue IOError, SystemCallError\n    -1\nend",
+    "WriteByte": "def @NAME@(value)\n    STDOUT.binmode.write((value & 255).chr)\nend",
     "RandomBelow": "def @NAME@(limit)\n    Kernel.rand(limit)\nend",
     "TextUtf8Length": "def @NAME@(text)\n    text.encode(\"UTF-8\").bytesize\nend",
     "TextUtf16Length": "def @NAME@(text)\n    text.encode(\"UTF-16LE\").bytesize / 2\nend",
@@ -58,6 +66,8 @@
     "FormatIntegerRadix": "def @NAME@(value, radix)\n    radix.between?(2, 36) && value.abs <= 9007199254740991 ? value.to_s(radix) : \"\"\nend"
   },
   "rust": {
+    "ReadByte": "fn @NAME@() -> i64 {\n    let mut data = [0u8];\n    match std::io::Read::read_exact(&mut std::io::stdin(), &mut data) {\n        Ok(()) => i64::from(data[0]),\n        Err(_) => -1,\n    }\n}",
+    "WriteByte": "fn @NAME@(value: i64) {\n    let _ = std::io::Write::write_all(&mut std::io::stdout(), &[value as u8]);\n}",
     "RandomBelow": "#[cfg(ut_replay_random)]\nfn @NAME@(limit: i64) -> i64 {\n    unsafe extern \"C\" {\n        fn ut_host_random_below(bound: u64) -> u64;\n    }\n    // The replay host takes and returns integers of this width.\n    unsafe { ut_host_random_below(limit as u64) as i64 }\n}\n\n#[cfg(not(ut_replay_random))]\nfn @NAME@(limit: i64) -> i64 {\n    use std::collections::hash_map::RandomState;\n    use std::hash::{BuildHasher, Hasher};\n    use std::sync::OnceLock;\n    use std::sync::atomic::{AtomicU64, Ordering};\n\n    static STATE: OnceLock<AtomicU64> = OnceLock::new();\n    assert!((1..=2147483647).contains(&limit), \"invalid bounded random draw\");\n    let bound = limit as u64;\n    let threshold = bound.wrapping_neg() % bound;\n    let state = STATE.get_or_init(|| AtomicU64::new(RandomState::new().build_hasher().finish()));\n    loop {\n        // SplitMix64 produces a full-width word before rejection sampling.\n        let step = 0x9e3779b97f4a7c15;\n        let mut word = state.fetch_add(step, Ordering::Relaxed).wrapping_add(step);\n        word = (word ^ (word >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);\n        word = (word ^ (word >> 27)).wrapping_mul(0x94d049bb133111eb);\n        word ^= word >> 31;\n        if word >= threshold {\n            return (word % bound) as i64;\n        }\n    }\n}",
     "TextUtf8Byte": "fn @NAME@(text: &str, index: i64) -> i64 {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.as_bytes().get(index))\n        .map_or(0, |byte| *byte as i64)\n}",
     "TextUtf8Length": "fn @NAME@(text: &str) -> i64 {\n    text.len() as i64\n}",
@@ -97,6 +107,8 @@
     "TextCharacters": "function @NAME@(text) result(items)\n    character(len=*), intent(in) :: text\n    type(ut_key), allocatable :: items(:)\n    integer(8) :: n, i, count, octet, start\n    n = len(text, kind=8)\n    count = 0\n    do i = 1, n\n        octet = iachar(text(i:i), kind=8)\n        if (octet < 128 .or. octet >= 192) count = count + 1\n    end do\n    allocate(items(count))\n    count = 0\n    start = 1\n    do i = 1, n\n        octet = iachar(text(i:i), kind=8)\n        if (octet >= 128 .and. octet < 192) cycle\n        if (count > 0) items(count)%text = text(start:i-1)\n        start = i\n        count = count + 1\n    end do\n    if (count > 0) items(count)%text = text(start:n)\nend function @NAME@"
   },
   "go": {
+    "ReadByte": "func @NAME@() int {\n    var data [1]byte\n    if n, _ := os.Stdin.Read(data[:]); n == 1 {\n        return int(data[0])\n    }\n    return -1\n}",
+    "WriteByte": "func @NAME@(value int) {\n    os.Stdout.Write([]byte{byte(value)})\n}",
     "IntegerAbs": "func @NAME@(value int) int {\n    if value < 0 {\n        return -value\n    }\n    return value\n}",
     "RandomBelow": "var @NAME@ = rand.Intn",
     "TextUtf8Length": "func @NAME@(text string) int {\n    return len(text)\n}",
@@ -134,6 +146,8 @@
     "FormatIntegerRadix": "static std::string @NAME@(long long value, long long radix) {\n    if (radix < 2 || radix > 36 || value < -9007199254740991LL || value > 9007199254740991LL) return \"\";\n    char buf[56];\n    int i = 55;\n    buf[i] = 0;\n    int negative = value < 0;\n    if (negative) value = -value;\n    do {\n        buf[--i] = \"0123456789abcdefghijklmnopqrstuvwxyz\"[value % radix];\n        value /= radix;\n    } while (value);\n    if (negative) buf[--i] = '-';\n    return std::string(buf + i);\n}"
   },
   "java": {
+    "ReadByte": "static int @NAME@() {\n    try {\n        return System.in.read();\n    } catch (java.io.IOException error) {\n        return -1;\n    }\n}",
+    "WriteByte": "static void @NAME@(long value) {\n    System.out.write((int) value);\n    System.out.flush();\n}",
     "RandomBelow": "private static java.util.Random @NAME@_source = new java.util.Random();\nprivate static int @NAME@(int limit) {\n    return @NAME@_source.nextInt(limit);\n}",
     "TextUtf8Length": "static int @NAME@(String text) {\n    try {\n        return text.getBytes(\"UTF-8\").length;\n    } catch (java.io.UnsupportedEncodingException error) {\n        throw new RuntimeException(error);\n    }\n}",
     "TextUtf16Length": "static int @NAME@(String text) {\n    return text.length();\n}",
@@ -146,6 +160,8 @@
     "FormatIntegerRadix": "static String @NAME@(long value, long radix) {\n    if (radix < 2 || radix > 36 || value < -9007199254740991L || value > 9007199254740991L) return \"\";\n    return Long.toString(value, (int)radix);\n}"
   },
   "java@1.4": {
+    "ReadByte": "static int @NAME@() {\n    try {\n        return System.in.read();\n    } catch (java.io.IOException error) {\n        return -1;\n    }\n}",
+    "WriteByte": "static void @NAME@(long value) {\n    System.out.write((int) value);\n    System.out.flush();\n}",
     "RandomBelow": "private static java.util.Random @NAME@_source = new java.util.Random();\nprivate static int @NAME@(int limit) {\n    return @NAME@_source.nextInt(limit);\n}",
     "TextUtf8Length": "static int @NAME@(String text) {\n    try {\n        return text.getBytes(\"UTF-8\").length;\n    } catch (java.io.UnsupportedEncodingException error) {\n        throw new RuntimeException(error);\n    }\n}",
     "TextUtf16Length": "static int @NAME@(String text) {\n    return text.length();\n}",
@@ -182,6 +198,8 @@
     "FormatIntegerRadix": "func @NAME@(_ value: Int, _ radix: Int) -> String {\n    if radix < 2 || radix > 36 || value < -9007199254740991 || value > 9007199254740991 { return \"\" }\n    return String(value, radix: radix)\n}"
   },
   "php": {
+    "ReadByte": "function @NAME@() {\n    $data = fgetc(STDIN);\n    return $data === false ? -1 : ord($data);\n}",
+    "WriteByte": "function @NAME@($value) {\n    fwrite(STDOUT, chr($value & 255));\n}",
     "RandomBelow": "function @NAME@($limit) {\n    if ($limit < 1) {\n        throw new \\InvalidArgumentException(\"Invalid bounded random draw\");\n    }\n    if (\\defined('UT_RANDOM_REPLAY') && UT_RANDOM_REPLAY) {\n        return \\ut_host_random_below($limit);\n    }\n    $space = \\mt_getrandmax() + 1.0;\n    $accepted = $space - \\fmod($space, $limit);\n    do {\n        $draw = \\mt_rand();\n    } while ($draw >= $accepted);\n    return $draw % $limit;\n}",
     "TextUtf8Length": "function @NAME@($text) {\n    return strlen($text);\n}",
     "TextLength": "function @NAME@($text) {\n    return count(preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY));\n}",
@@ -194,6 +212,8 @@
     "TextUtf16Length": "function @NAME@($text) {\n    return strlen($text) - preg_match_all('/[\\x80-\\xbf]/', $text, $trailing)\n        + preg_match_all('/[\\xf0-\\xf4]/', $text, $pairs);\n}"
   },
   "kotlin": {
+    "ReadByte": "fun @NAME@(): Int = try {\n    System.`in`.read()\n} catch (error: java.io.IOException) {\n    -1\n}",
+    "WriteByte": "fun @NAME@(value: Int) {\n    System.out.write(value)\n    System.out.flush()\n}",
     "RandomBelow": "private var @NAME@_source: java.util.Random = java.util.Random()\nfun @NAME@(limit: Int): Int = @NAME@_source.nextInt(limit)",
     "TextUtf8Length": "fun @NAME@(text: String): Int = text.toByteArray(Charsets.UTF_8).size",
     "TextUtf16Length": "fun @NAME@(text: String): Int {\n    return text.length\n}",
@@ -206,6 +226,8 @@
     "FormatIntegerRadix": "fun @NAME@(value: Number, radix: Number): String {\n    val n = value.toLong()\n    val base = radix.toLong()\n    if (base < 2 || base > 36 || n < -9007199254740991L || n > 9007199254740991L) return \"\"\n    return java.lang.Long.toString(n, base.toInt())\n}"
   },
   "csharp": {
+    "ReadByte": "static int @NAME@() {\n    try {\n        return System.Console.OpenStandardInput().ReadByte();\n    } catch (System.IO.IOException) {\n        return -1;\n    }\n}",
+    "WriteByte": "static void @NAME@(long value) {\n    System.Console.OpenStandardOutput().WriteByte(unchecked((byte)value));\n}",
     "RandomBelow": "private static System.Random @NAME@_source = new System.Random();\nprivate static int @NAME@(int limit) {\n    if (limit <= 0) throw new System.ArgumentOutOfRangeException(\"limit\");\n    return @NAME@_source.Next(limit);\n}",
     "TextUtf8Length": "static int @NAME@(string text) {\n    return System.Text.Encoding.UTF8.GetByteCount(text);\n}",
     "TextUtf16Length": "static int @NAME@(string text) {\n    return text.Length;\n}",
@@ -218,6 +240,8 @@
     "FormatIntegerRadix": "static string @NAME@(long value, long radix) {\n    if (radix < 2 || radix > 36 || value < -9007199254740991L || value > 9007199254740991L) return \"\";\n    const string digits = \"0123456789abcdefghijklmnopqrstuvwxyz\";\n    char[] buffer = new char[54];\n    int i = buffer.Length;\n    bool negative = value < 0;\n    if (negative) value = -value;\n    do {\n        buffer[--i] = digits[(int)(value % radix)];\n        value /= radix;\n    } while (value != 0);\n    if (negative) buffer[--i] = '-';\n    return new string(buffer, i, buffer.Length - i);\n}"
   },
   "vb": {
+    "ReadByte": "Function @NAME@() As Long\n    Try\n        Return Global.System.Console.OpenStandardInput().ReadByte()\n    Catch ex As Global.System.IO.IOException\n        Return -1\n    End Try\nEnd Function",
+    "WriteByte": "Sub @NAME@(value As Long)\n    Global.System.Console.OpenStandardOutput().WriteByte(CByte(value And 255))\nEnd Sub",
     "RandomBelow": "Private @NAME@_source As New Global.System.Random()\nPrivate Function @NAME@(limit As Long) As Long\n    If limit <= 0 Then Throw New Global.System.ArgumentOutOfRangeException(\"limit\")\n    Return @NAME@_source.Next(Global.System.Convert.ToInt32(limit))\nEnd Function",
     "TextLength": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF32.GetByteCount(text) \\ 4\nEnd Function",
     "TextUtf8Length": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF8.GetByteCount(text)\nEnd Function",
@@ -230,6 +254,8 @@
     "TextUtf16Length": "Function @NAME@(text As String) As Long\n    Return text.Length\nEnd Function"
   },
   "scala": {
+    "ReadByte": "def @NAME@(): Long = {\n    try { System.in.read().toLong }\n    catch { case _: java.io.IOException => -1L }\n}",
+    "WriteByte": "def @NAME@(value: Long): Unit = {\n    System.out.write(value.toInt)\n    System.out.flush()\n}",
     "RandomBelow": "private var @NAME@_source: java.util.Random = new java.util.Random()\n\ndef @NAME@(limit: Long): Long = {\n    require(limit > 0 && limit <= Int.MaxValue)\n    return @NAME@_source.nextInt(limit.toInt).toLong\n}",
     "TextLength": "def @NAME@(text: String): Long = {\n    return text.codePointCount(0, text.length).toLong\n}",
     "TextUtf8Length": "def @NAME@(text: String): Long = {\n    return text.getBytes(\"UTF-8\").length.toLong\n}",
@@ -242,6 +268,8 @@
     "FormatIntegerRadix": "def @NAME@(value: Long, radix: Long): String = {\n    if (radix < 2 || radix > 36 || value < -9007199254740991L || value > 9007199254740991L) return \"\"\n    return java.lang.Long.toString(value, radix.toInt)\n}"
   },
   "groovy": {
+    "ReadByte": "long @NAME@() {\n    try { return System.in.read() }\n    catch (java.io.IOException error) { return -1 }\n}",
+    "WriteByte": "void @NAME@(long value) {\n    System.out.write((int) value)\n    System.out.flush()\n}",
     "RandomBelow": "@groovy.transform.Field private static java.util.Random @NAME@_source = new java.util.Random()\nlong @NAME@(long limit) {\n    if (limit < 1 || limit > Integer.MAX_VALUE) {\n        throw new IllegalArgumentException(\"Invalid bounded random draw\")\n    }\n    return @NAME@_source.nextInt((int) limit)\n}",
     "TextLength": "long @NAME@(String text) {\n    return text.codePointCount(0, text.length())\n}",
     "TextUtf8Length": "long @NAME@(String text) {\n    return text.getBytes(\"UTF-8\").length\n}",
@@ -254,6 +282,8 @@
     "FormatIntegerRadix": "String @NAME@(long value, long radix) {\n    if (radix < 2 || radix > 36 || value < -9007199254740991L || value > 9007199254740991L) return \"\"\n    return Long.toString(value, (int) radix)\n}"
   },
   "nim": {
+    "ReadByte": "proc @NAME@(): int =\n    try:\n        return ord(stdin.readChar())\n    except IOError:\n        return -1",
+    "WriteByte": "proc @NAME@(value: int) =\n    stdout.write(chr(value and 255))",
     "RandomBelow": "when defined(utReplayRandom):\n    proc @NAME@_replay(limit: uint64): uint64 {.importc: \"ut_host_random_below\".}\nelse:\n    import std/random as @NAME@_random\n    var @NAME@_state = @NAME@_random.initRand()\nproc @NAME@(limit: int): int =\n    when defined(utReplayRandom):\n        return int(@NAME@_replay(uint64(limit)))\n    else:\n        return @NAME@_random.rand(@NAME@_state, limit - 1)",
     "TextLength": "import std/unicode\nproc @NAME@(text: string): int =\n    return unicode.runeLen(text)",
     "TextUtf8Length": "proc @NAME@(text: string): int =\n    return system.len(text)",
@@ -266,6 +296,8 @@
     "TextUtf16Length": "import std/unicode\nproc @NAME@(text: string): int =\n    for point in text.runes:\n        inc result\n        if int(point) > 65535:\n            inc result"
   },
   "d": {
+    "ReadByte": "long @NAME@() {\n    import core.stdc.stdio : getchar;\n    int value = getchar();\n    return value < 0 ? -1 : value;\n}",
+    "WriteByte": "void @NAME@(long value) {\n    import core.stdc.stdio : putchar;\n    putchar(cast(ubyte) value);\n}",
     "RandomBelow": "version (UT_REPLAY_RANDOM) {\n    extern(C) ulong ut_host_random_below(ulong limit);\n}\nlong @NAME@(long limit) {\n    version (UT_REPLAY_RANDOM) {\n        return cast(long) ut_host_random_below(cast(ulong) limit);\n    } else {\n        import std.random : uniform;\n        return uniform(0L, limit);\n    }\n}",
     "TextLength": "long @NAME@(string text) {\n    import std.utf;\n    return cast(long) std.utf.count(text);\n}",
     "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}",
@@ -393,6 +425,8 @@
     "TextCharacters": "function @NAME@(text) {\n    var result = array_create(0);\n    var size = string_byte_length(text);\n    var start = 1;\n    for (var i = 2; i <= size; i++) {\n        var octet = ord(string_char_at(text, i));\n        if (octet < 128 || octet >= 192) {\n            result[array_length(result)] = string_copy(text, start, i - start);\n            start = i;\n        }\n    }\n    if (size > 0) {\n        result[array_length(result)] = string_copy(text, start, size - start + 1);\n    }\n    return result;\n}"
   },
   "julia": {
+    "ReadByte": "function @NAME@()\n    try\n        return Int(read(stdin, UInt8))\n    catch\n        return -1\n    end\nend",
+    "WriteByte": "function @NAME@(value)\n    write(stdout, UInt8(value & 255))\nend",
     "RandomBelow": "const @NAME@_source = rand\nfunction @NAME@(limit)\n    return @NAME@_source(0:(limit - 1))\nend",
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend",
@@ -405,6 +439,8 @@
     "TextUtf16Length": "function @NAME@(text)\n    return length(transcode(UInt16, text))\nend"
   },
   "lua": {
+    "ReadByte": "local function @NAME@()\n    local data = io.stdin:read(1)\n    return data and string.byte(data) or -1\nend",
+    "WriteByte": "local function @NAME@(value)\n    io.stdout:write(string.char(value % 256))\nend",
     "IntegerText": "local function @NAME@(value)\n    if value == 0 then return \"0\" end\n    return string.format(\"%.0f\", value)\nend",
     "ParseIntegerRadix": "local function @NAME@(text, radix)\n    local first = text:sub(1, 1)\n    local start = (first == \"+\" or first == \"-\") and 2 or 1\n    if radix == 0 then\n        local bases = {[\"0x\"]=16, [\"0X\"]=16, [\"0b\"]=2, [\"0B\"]=2, [\"0o\"]=8, [\"0O\"]=8}\n        radix = bases[text:sub(start, start+1)] or 10\n        if radix ~= 10 then start = start+2 end\n    end\n    if radix < 2 or radix > 36 then return 0 end\n    local value = 0\n    for i = start, #text do\n        local c = text:byte(i)\n        local d\n        if c >= 48 and c <= 57 then d = c-48\n        elseif c >= 65 and c <= 90 then d = c-55\n        elseif c >= 97 and c <= 122 then d = c-87\n        else return 0 end\n        if d >= radix then return 0 end\n        value = value * radix + d\n        if value > 9007199254740991 then return 0 end\n    end\n    if first == \"-\" and value ~= 0 then return -value end\n    return value\nend",
     "FormatIntegerRadix": "local function @NAME@(value, radix)\n    if radix < 2 or radix > 36 or value > 9007199254740991 or value < -9007199254740991 then return \"\" end\n    local digits = \"0123456789abcdefghijklmnopqrstuvwxyz\"\n    local result = \"\"\n    local n = math.abs(value)\n    repeat\n        local index = n % radix + 1\n        result = digits:sub(index, index) .. result\n        n = math.floor(n / radix)\n    until n == 0\n    if value < 0 then return \"-\" .. result end\n    return result\nend",
@@ -431,6 +467,8 @@
     "IntegerText": "@NAME@ <- function(value) {\n    if (value == 0) return(\"0\")\n    base::sprintf(\"%.0f\", value)\n}"
   },
   "perl": {
+    "ReadByte": "sub @NAME@ {\n    binmode STDIN;\n    my $data = getc(STDIN);\n    return defined($data) ? ord($data) : -1;\n}",
+    "WriteByte": "sub @NAME@ {\n    binmode STDOUT;\n    print STDOUT chr($_[0] & 255);\n}",
     "RandomBelow": "sub @NAME@ {\n    return int(rand($_[0]));\n}",
     "TextUtf8Length": "use utf8;\nuse Encode ();\nsub @NAME@ {\n    return length(Encode::encode(\"UTF-8\", $_[0]));\n}",
     "TextLength": "use utf8;\nbinmode STDOUT, ':encoding(UTF-8)';\nsub @NAME@ {\n    return length($_[0]);\n}",
@@ -455,6 +493,8 @@
     "FormatIntegerRadix": "String @NAME@(int value, int radix) {\n    if (radix < 2 || radix > 36 || value < -9007199254740991 || value > 9007199254740991) return '';\n    return value.toRadixString(radix);\n}"
   },
   "typescript": {
+    "ReadByte": "function @NAME@(): number {\n    const data = new Uint8Array(1);\n    try {\n        return (typeof require === \"function\" ? require(\"fs\") : process.getBuiltinModule(\"fs\")).readSync(0, data, 0, 1, null) === 1 ? data[0] : -1;\n    } catch {\n        return -1;\n    }\n}",
+    "WriteByte": "function @NAME@(value: number): void {\n    (typeof require === \"function\" ? require(\"fs\") : process.getBuiltinModule(\"fs\")).writeSync(1, new Uint8Array([value]));\n}",
     "RandomBelow": "function @NAME@(limit: number): number {\n    return Math.floor(Math.random() * limit);\n}",
     "TextUtf8Length": "// prettier-ignore\nfunction @NAME@(text: string): number {\n    let count = 0;\n    for (let index = 0; index < text.length; index++) {\n        const unit = text.charCodeAt(index);\n        const next = text.charCodeAt(index + 1);\n        if (unit >= 0xD800 && unit <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {\n            count += 4;\n            index++;\n        } else {\n            count += unit <= 0x7F ? 1 : unit <= 0x7FF ? 2 : 3;\n        }\n    }\n    return count;\n}",
     "DecodeFloat64LE": "function @NAME@(bytes: number[], start: number): number {\n    if (!Number.isInteger(start) || start < 0 || start > bytes.length - 8) {\n        throw new RangeError(\"binary64 read is outside the byte array\");\n    }\n    const octets = Uint8Array.from(bytes.slice(start, start + 8));\n    return new DataView(octets.buffer).getFloat64(0, true);\n}",
@@ -483,6 +523,8 @@
     "TextUtf16Length": "@NAME@ <- function(text) {\n    values <- ut_input_codes(text)\n    length(values) + sum(values > 65535L)\n}"
   },
   "crystal": {
+    "ReadByte": "def @NAME@() : Int64\n  STDIN.read_byte.try(&.to_i64) || -1_i64\nrescue IO::Error\n  -1_i64\nend",
+    "WriteByte": "def @NAME@(value)\n  STDOUT.write_byte((value & 255).to_u8)\nend",
     "TextLength": "def @NAME@(text)\n  text.size.to_i64\nend",
     "TextItem": "def @NAME@(text, index)\n  index < 0 ? \"\" : text[index]?.to_s\nend",
     "TextSlice": "def @NAME@(text, first, limit)\n  start = first.clamp(0, text.size)\n  stop = limit.clamp(start, text.size)\n  text[start...stop]\nend",
