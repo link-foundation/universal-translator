@@ -13,6 +13,12 @@ const wideBytes = '#define UT_WIDE_FILE_BYTES 1';
 const routine = (prefix) => lines.join('\n').replaceAll('$HEAP$', prefix);
 const appendRoutine = (prefix, template = append) =>
   template.join('\n').replaceAll('$HEAP$', prefix);
+// Mixed programs share the ownership transfer between two element types.
+const mixedReplacement = replacement.map((line) =>
+  line.replace('$HEAP$_element *$HEAP$_adopt', 'void *$HEAP$_adopt')
+);
+const replacementRoutine = (prefix, mixed) =>
+  appendRoutine(prefix, mixed ? mixedReplacement : replacement);
 const typedArrays = new Map([
   ['array<text>', 'strings'],
   ['array<real>', 'reals'],
@@ -335,7 +341,7 @@ export function storeCArrays(program, syntax, files) {
           : fn
       ),
     },
-    prelude: `${bytes}${routine(prefix)}${producers.size || growth ? `\n${resultRoutine(prefix, element)}` : ''}${mixed ? `\n${realRoutine(prefix)}` : ''}${replacing ? `\n${appendRoutine(prefix, replacement)}` : ''}${growth ? `\n${appendRoutine(prefix)}` : ''}\n\n`,
+    prelude: `${bytes}${routine(prefix)}${producers.size || growth ? `\n${resultRoutine(prefix, element)}` : ''}${mixed ? `\n${realRoutine(prefix)}` : ''}${replacing ? `\n${replacementRoutine(prefix, mixed)}` : ''}${growth ? `\n${appendRoutine(prefix)}` : ''}\n\n`,
   };
 }
 
@@ -391,15 +397,8 @@ export function heapSource(source, syntax, start) {
     header: extended,
   } = readResultHeader(tail, prefix, newline, header);
   header = extended;
-  let extension =
-    newline + appendRoutine(prefix, replacement).replaceAll('\n', newline);
-  if (!tail.startsWith(extension, header.length)) {
-    // Older runtimes returned a typed pointer.
-    extension = extension.replace(
-      `void *${prefix}_adopt`,
-      `${prefix}_element *${prefix}_adopt`
-    );
-  }
+  const extension =
+    newline + replacementRoutine(prefix, mixed).replaceAll('\n', newline);
   const replacing = tail.startsWith(extension, header.length);
   if (replacing) {
     header += extension;

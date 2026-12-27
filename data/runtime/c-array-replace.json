@@ -5,7 +5,7 @@
   "    $HEAP$_element *a = (input)",
   "",
   "/* Evaluate the producer with the previous elements still alive. */",
-  "static inline void *$HEAP$_adopt($HEAP$_result *dest, $HEAP$_result next) {",
+  "static inline $HEAP$_element *$HEAP$_adopt($HEAP$_result *dest, $HEAP$_result next) {",
   "#if !defined(__GNUC__) && !defined(__clang__)",
   "    if (dest->data != NULL) {",
   "        struct $HEAP$_entry **slot = &$HEAP$_head;",

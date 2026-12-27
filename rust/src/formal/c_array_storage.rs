@@ -27,6 +27,9 @@ static REPLACEMENT: LazyLock<String> = LazyLock::new(|| {
         .expect("C array replacement runtime")
         .join("\n")
 });
+// Mixed programs share the ownership transfer between two element types.
+static MIXED_REPLACEMENT: LazyLock<String> =
+    LazyLock::new(|| REPLACEMENT.replace("$HEAP$_element *$HEAP$_adopt", "void *$HEAP$_adopt"));
 static APPEND: LazyLock<String> = LazyLock::new(|| {
     serde_json::from_str::<Vec<String>>(include_str!("../../../data/runtime/c-array-grow.json"))
         .expect("C typed array append runtime")
@@ -531,7 +534,12 @@ pub(super) fn store(
     }
     if replacing {
         header.push('\n');
-        header.push_str(&REPLACEMENT.replace("$HEAP$", &prefix));
+        let template = if mixed {
+            &MIXED_REPLACEMENT
+        } else {
+            &REPLACEMENT
+        };
+        header.push_str(&template.replace("$HEAP$", &prefix));
     }
     if growth {
         header.push('\n');
@@ -593,21 +601,20 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
                     binding.push_str("-mixed");
                 }
             }
+            let replacement = if binding.ends_with("-mixed") {
+                &MIXED_REPLACEMENT
+            } else {
+                &REPLACEMENT
+            };
             binding.push_str("-results");
             for (template, marker) in [
-                (&REPLACEMENT, "-replace"),
+                (replacement, "-replace"),
                 (&APPEND, "-typed-grow"),
                 (&LEGACY_APPEND, "-grow"),
             ] {
                 let mut append = format!("\n{}", template.replace("$HEAP$", &prefix));
                 if tail.contains("\r\n") {
                     append = append.replace('\n', "\r\n");
-                }
-                if marker == "-replace" && !tail[header.len()..].starts_with(&append) {
-                    append = append.replace(
-                        &format!("void *{prefix}_adopt"),
-                        &format!("{prefix}_element *{prefix}_adopt"),
-                    );
                 }
                 if tail[header.len()..].starts_with(&append) {
                     header.push_str(&append);

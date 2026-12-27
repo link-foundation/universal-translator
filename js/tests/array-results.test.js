@@ -335,6 +335,9 @@ it('owns C array results and checks the length of file arguments', () => {
   ]) {
     const written = translate(source, 'javascript', 'c');
     assert.ok(written.includes(expected), written);
+    if (expected.startsWith('ut_heap_replace(')) {
+      assert.ok(written.includes('ut_heap_element *ut_heap_adopt'));
+    }
     assert.ok(
       sameMeaning(
         translator.toMeta(source, 'javascript'),

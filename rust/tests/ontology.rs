@@ -3280,6 +3280,9 @@ function make(n) { const data = new Array(n).fill(1); return data; } const a = m
             .from_meta(&meta, "c", Some("javascript"), Mode::default())
             .unwrap();
         assert!(written.contains(expected), "{written}");
+        if expected.starts_with("ut_heap_replace(") {
+            assert!(written.contains("ut_heap_element *ut_heap_adopt"));
+        }
         let back = translator.to_meta(&written, "c").unwrap();
         assert_eq!(meaning_difference(&meta, &back), None, "{written}");
         assert!(
