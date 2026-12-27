@@ -41,6 +41,7 @@ it('reads the independent array function in all typed profiles and javac bytecod
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
     const signatures = {
+      nim: /proc var0\(var1: seq\[int\]\): int =/u,
       d: /long var0\(long\[\] var1\)/u,
       cpp: /int var0\(std::vector<int> var1\)/u,
       vb: /Function var0\(var1 As Long\(\)\) As Long/u,
@@ -104,8 +105,8 @@ it('reads typed fixtures for command-line loops and file appends', () => {
           ? /ut(?:ProcessArguments|AppendFile)\(/u
           : profile === 'cpp'
             ? /#include "common_library.hpp"/u
-            : profile === 'd'
-              ? /import common_library;/u
+            : profile === 'd' || profile === 'nim'
+              ? /import common_library[;\n]/u
               : /CommonLibrary/u
       );
       assert.ok(

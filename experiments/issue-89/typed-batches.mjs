@@ -95,3 +95,31 @@ export function checkBatches(profiles, size, checkBatch) {
     );
   }
 }
+
+// Dispatch compiled entry points outside argv so CLI fixtures see their own
+// arguments. Each process has a fresh working directory and file observation.
+export function checkNativeBatch(
+  batch,
+  profile,
+  command,
+  prefix = [],
+  env = process.env
+) {
+  for (const {
+    entry: { pageid },
+    runs,
+    source,
+  } of batch) {
+    const observe = (code, id, fixture) =>
+      native(fixture, command, prefix, {
+        ...env,
+        UT_PAGE_ID: String(pageid),
+      });
+    try {
+      assertBehavior(observe, source, profile, runs);
+    } catch (cause) {
+      throw new Error(`${profile} page ${pageid}`, { cause });
+    }
+  }
+  return batch.length;
+}

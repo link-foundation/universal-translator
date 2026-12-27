@@ -65,3 +65,9 @@ All 401 D programs passed the JavaScript equivalence and behavior checks and ran
 Page 2257, a running standard deviation, produced only zeroes in the initial native run. A D array of doubles starts with NaN. The independent recipe now fills it before use. The same discrepancy appeared in generated D when a function returned a new array directly. The existing loop only initialized declarations. The JavaScript and Rust writers now allocate the array at the return site and apply the loop there. Both readers recognize the temporary binding when it has only the declaration and return as uses.
 
 Run `node experiments/issue-89/native-regressions.mjs dArrayReturns` with `gdc` on the path or set `GDC` to its executable. The before case returned `new double[n]` for a request to fill the array with 0.0. The native regression checks 0.0, 1.5 and 7. The array growth suites check that reading the generated code preserves the original meaning.
+
+## Nim inputs
+
+All 401 Nim programs passed the JavaScript equivalence and behavior checks and ran with Nim 1.6.14. The recipe compiler declares procedures used before their definitions and copies immutable parameters before mutation. It uses Nim sequences for arrays and preserves integer division, remainder and string interpolation. Page 1975 exercises mutual recursion. Page 2337 sorts a copy of its argument.
+
+Run `node experiments/issue-89/nim-inputs.mjs 1975 2337 403 7796` to include command-line arguments and a file append. Omit the page numbers to check all 401 programs. The runner compiles batches of 32 modules with one compiler job and runtime checks enabled. The C++, D, Visual Basic and Nim runners use the same process harness. An environment variable selects the page so each program receives its original arguments.

@@ -4,8 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { run } from '../../examples/programs/native-process.mjs';
-import { assertBehavior } from '../../scripts/check-rosetta.mjs';
-import { checkBatches, native } from './typed-batches.mjs';
+import { checkBatches, checkNativeBatch } from './typed-batches.mjs';
 
 const cwd = mkdtempSync(join(tmpdir(), 'ut-d-'));
 const compiler = process.env.GDC ?? 'gdc';
@@ -46,23 +45,7 @@ try {
       [...flags, '-I', library, 'batch.d', 'common_library.o', '-o', exe],
       { cwd }
     );
-    for (const {
-      entry: { pageid },
-      runs,
-      source,
-    } of batch) {
-      const observe = (code, id, fixture) =>
-        native(fixture, exe, [], {
-          ...process.env,
-          UT_PAGE_ID: String(pageid),
-        });
-      try {
-        assertBehavior(observe, source, 'd', runs);
-      } catch (cause) {
-        throw new Error(`D page ${pageid}`, { cause });
-      }
-      verified++;
-    }
+    verified += checkNativeBatch(batch, 'd', exe);
     console.log('Verified', verified);
   });
 } finally {

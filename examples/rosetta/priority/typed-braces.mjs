@@ -1,8 +1,9 @@
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
-import { prepareCpp } from './typed-cpp.mjs';
+import { prepareCpp, scanBindings } from './typed-cpp.mjs';
 import { vbProgram } from './typed-vb.mjs';
+import { nimProgram, nimExpression } from './typed-nim.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
@@ -30,15 +31,28 @@ const system = {
   'rename-path': ['void', 'FileSystem'],
   'try-truncate-file': ['boolean', 'FileSystem'],
 };
-function linked(key, a, language, value) {
+function linked(key, a, language, value, helpers) {
+  if (language === 'nim') {
+    helpers.set('header', 'import common_library');
+  }
+  if (language === 'd') {
+    helpers.set('header', 'import common_library;');
+  }
+  if (language === 'cpp') {
+    helpers.set('header', '#include "common_library.hpp"');
+    return `${key.replaceAll('-', '_')}(${Object.values(a).map(value).join(', ')})`;
+  }
+
   const method = key.replace(/(^|-)([a-z])/gu, (_, sep, l) => l.toUpperCase());
   const name = method[0].toLowerCase() + method.slice(1);
   const prefix =
-    language === 'kotlin' || isSwift(language)
+    language === 'kotlin' ||
+    isSwift(language) ||
+    (language === 'nim' && ['read-file', 'write-file'].includes(key))
       ? `ut${method}`
       : language === 'csharp'
         ? `global::UniversalTranslator.CommonLibrary.${system[key][1]}.${method}`
-        : language === 'd'
+        : language === 'd' || language === 'nim'
           ? name
           : `CommonLibrary.${name}`;
   return `${prefix}(${Object.values(a).map(value).join(', ')})`;
@@ -319,6 +333,7 @@ function expressions(rows, language) {
   const types = infer(rows);
   const joinText = cpp || swift || language === 'scala' || language === 'd';
   const helpers = new Map();
+  const comment = language === 'nim' ? '#' : '//';
   const spelling = (term) => typeName(types(term), language);
   function stringAddition(key, a) {
     return key === 'join' || (key === 'add' && types(a.left) === 'String');
@@ -356,7 +371,7 @@ function expressions(rows, language) {
       comparison.has(key) &&
       types(a.left) === 'String'
     ) {
-      return `(${operation('scalar-compare', language, helpers, '//')}(${
+      return `(${operation('scalar-compare', language, helpers, comment)}(${
         left
       }, ${right}) ${op} 0)`;
     }
@@ -389,6 +404,12 @@ function expressions(rows, language) {
     return `("" + ${value(term)})`;
   }
   function value(term) {
+    if (language === 'nim') {
+      return nimExpression(term, value, types, helpers) ?? basic(term);
+    }
+    return basic(term);
+  }
+  function basic(term) {
     const [key, a] = term;
     if (
       Object.hasOwn(symbols, key) ||
@@ -426,14 +447,7 @@ function expressions(rows, language) {
   function complex(term) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
-      if (language === 'd') {
-        helpers.set('header', 'import common_library;');
-      }
-      if (cpp) {
-        helpers.set('header', '#include "common_library.hpp"');
-        return `${key.replaceAll('-', '_')}(${Object.values(a).map(value).join(', ')})`;
-      }
-      return linked(key, a, language, value);
+      return linked(key, a, language, value, helpers);
     }
     switch (key) {
       case 'array':
@@ -449,7 +463,7 @@ function expressions(rows, language) {
         return `${value(a.array)}[${value(a.index)}]`;
       case 'call':
       case 'call-without-arguments': {
-        const fn = operation(a.callee[1], language, helpers, '//');
+        const fn = operation(a.callee[1], language, helpers, comment);
         if (!/^\w+$/u.test(fn)) {
           throw new Error('unsupported operation');
         }
@@ -459,7 +473,7 @@ function expressions(rows, language) {
         throw new Error(`unsupported expression ${key}`);
     }
   }
-  return { spelling, value, helpers, cs };
+  return { spelling, value, helpers, cs, types };
 }
 // D initializes new double arrays with NaN. Fill real allocations explicitly,
 // including those returned by a function, before reading the first element.
@@ -492,6 +506,11 @@ function initializeD(rows) {
 }
 
 export function typedSource(rows, language) {
+  if (language === 'nim') {
+    const expanded = expandSteps(rows, true, true);
+    const { prototypes } = scanBindings(expanded, functions);
+    return nimProgram(expanded, expressions(expanded, language), prototypes);
+  }
   if (language === 'd') {
     return otherSource(initializeD(rows), language);
   }

@@ -4,8 +4,7 @@ import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { run } from '../../examples/programs/native-process.mjs';
-import { assertBehavior } from '../../scripts/check-rosetta.mjs';
-import { checkBatches, native } from './typed-batches.mjs';
+import { checkBatches, checkNativeBatch } from './typed-batches.mjs';
 
 const env = {
   ...process.env,
@@ -68,23 +67,13 @@ End Module
       ],
       { cwd, env }
     );
-    for (const {
-      entry: { pageid },
-      runs,
-      source,
-    } of batch) {
-      const observe = (code, id, fixture) =>
-        native(fixture, 'dotnet', [join(cwd, 'out', 'Batch.dll')], {
-          ...env,
-          UT_PAGE_ID: String(pageid),
-        });
-      try {
-        assertBehavior(observe, source, 'vb', runs);
-      } catch (cause) {
-        throw new Error(`VB page ${pageid}`, { cause });
-      }
-      verified++;
-    }
+    verified += checkNativeBatch(
+      batch,
+      'vb',
+      'dotnet',
+      [join(cwd, 'out', 'Batch.dll')],
+      env
+    );
     console.log('Verified', verified);
   } finally {
     rmSync(cwd, { recursive: true, force: true });

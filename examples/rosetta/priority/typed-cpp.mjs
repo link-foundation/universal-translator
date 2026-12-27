@@ -1,6 +1,5 @@
-// The C++ reader recognizes counted allocations in vector declarations.
-// Only lift pure, zero-filled arrays passed to a function or returned.
-export function prepareCpp(rows, functions) {
+// Both C++ and Nim need declarations for functions called before their definitions.
+export function scanBindings(rows, functions) {
   const names = new Set();
   const calls = new Set();
   const prototypes = [];
@@ -28,6 +27,16 @@ export function prepareCpp(rows, functions) {
     Object.values(args).forEach(scan);
   }
 
+  return { names, prototypes, writes, argumentsUsed };
+}
+
+// The C++ reader recognizes counted allocations in vector declarations.
+// Only lift pure, zero-filled arrays passed to a function or returned.
+export function prepareCpp(rows, functions) {
+  const { names, prototypes, writes, argumentsUsed } = scanBindings(
+    rows,
+    functions
+  );
   let index = 0;
   const statements = rows.flatMap(([depth, key, args]) => {
     const before = [];
