@@ -32,12 +32,15 @@ const system = {
 };
 function linked(key, a, language, value) {
   const method = key.replace(/(^|-)([a-z])/gu, (_, sep, l) => l.toUpperCase());
+  const name = method[0].toLowerCase() + method.slice(1);
   const prefix =
     language === 'kotlin' || isSwift(language)
       ? `ut${method}`
       : language === 'csharp'
         ? `global::UniversalTranslator.CommonLibrary.${system[key][1]}.${method}`
-        : `CommonLibrary.${method[0].toLowerCase()}${method.slice(1)}`;
+        : language === 'd'
+          ? name
+          : `CommonLibrary.${name}`;
   return `${prefix}(${Object.values(a).map(value).join(', ')})`;
 }
 
@@ -201,6 +204,12 @@ function typeName(type, language) {
   if (!type) {
     throw new Error('unknown type');
   }
+  if (language === 'd') {
+    return type
+      .replace('int', 'long')
+      .replace('boolean', 'bool')
+      .replace('String', 'string');
+  }
   if (language === 'groovy') {
     const lists = {
       'int[]': 'List<Long>',
@@ -269,7 +278,7 @@ function arrayExpressions(language, spelling, value) {
     if (language === 'scala') {
       return `Array(${contents})`;
     }
-    if (swift || language === 'groovy') {
+    if (swift || language === 'groovy' || language === 'd') {
       return `[${contents}]`;
     }
     if (cpp) {
@@ -287,6 +296,9 @@ function arrayExpressions(language, spelling, value) {
   }
   function length(a) {
     const items = value(a.array);
+    if (language === 'd') {
+      return `cast(long) ${items}.length`;
+    }
     if (language === 'groovy') {
       return `${items}.size()`;
     }
@@ -305,17 +317,22 @@ function expressions(rows, language) {
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
   const types = infer(rows);
-  const joinText = cpp || swift || language === 'scala';
+  const joinText = cpp || swift || language === 'scala' || language === 'd';
   const helpers = new Map();
   const spelling = (term) => typeName(types(term), language);
   function stringAddition(key, a) {
     return key === 'join' || (key === 'add' && types(a.left) === 'String');
   }
+  function concatenate(a, left, right) {
+    return language === 'd'
+      ? `text(${left}, ${right})`
+      : `(${text(a.left)} + ${text(a.right)})`;
+  }
   function binary(key, a) {
     const left = value(a.left),
       right = value(a.right);
     if (joinText && stringAddition(key, a)) {
-      return `(${text(a.left)} + ${text(a.right)})`;
+      return concatenate(a, left, right);
     }
     if (language === 'groovy' && key === 'integer-divide') {
       return `(${left}).intdiv(${right})`;
@@ -346,6 +363,9 @@ function expressions(rows, language) {
     return `(${left} ${op} ${right})`;
   }
   function text(term) {
+    if (language === 'd') {
+      return `text(${value(term)})`;
+    }
     if (cpp) {
       if (term[0] === 'text') {
         return `std::string(${value(term)})`;
@@ -406,6 +426,9 @@ function expressions(rows, language) {
   function complex(term) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
+      if (language === 'd') {
+        helpers.set('header', 'import common_library;');
+      }
       if (cpp) {
         helpers.set('header', '#include "common_library.hpp"');
         return `${key.replaceAll('-', '_')}(${Object.values(a).map(value).join(', ')})`;
@@ -438,7 +461,40 @@ function expressions(rows, language) {
   }
   return { spelling, value, helpers, cs };
 }
+// D initializes new double arrays with NaN. Fill real allocations explicitly,
+// including those returned by a function, before reading the first element.
+function initializeD(rows) {
+  return rows.flatMap((row, index) => {
+    const [depth, key, a] = row;
+    if (
+      a.value?.[0] !== 'new-array' ||
+      !['declare', 'return-value'].includes(key)
+    ) {
+      return [row];
+    }
+    const { fill } = a.value[1];
+    if (literal(...fill) !== 'double') {
+      return [row];
+    }
+    const name = a.name ?? ['name', `pos${2 * index}`];
+    const variable = ['name', `pos${2 * index + 1}`];
+    const end = ['length', { array: name }];
+    const steps = [
+      [depth, 'declare', { name, value: a.value }],
+      [depth, 'for', { variable, start: ['number', '0'], end }],
+      [depth + 1, 'set-element', { name, index: variable, value: fill }],
+    ];
+    if (key === 'return-value') {
+      steps.push([depth, key, { value: name }]);
+    }
+    return steps;
+  });
+}
+
 export function typedSource(rows, language) {
+  if (language === 'd') {
+    return otherSource(initializeD(rows), language);
+  }
   if (language === 'cpp') {
     const cpp = prepareCpp(rows, functions);
     return otherSource(cpp.statements, language, cpp);
@@ -458,6 +514,9 @@ export function typedSource(rows, language) {
 }
 
 function typedPrint(language, cs, expression, newline) {
+  if (language === 'd') {
+    return `${newline ? 'writeln' : 'write'}(${expression})`;
+  }
   if (language === 'swift') {
     return `print(${expression}${newline ? '' : ', terminator: ""'})`;
   }
@@ -489,7 +548,7 @@ function otherSource(rows, language, cpp) {
     !swift &&
     !groovy &&
     !kotlin &&
-    !['cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)
+    !['d', 'cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)
   ) {
     throw new Error('Unsupported typed recipe language');
   }
@@ -541,7 +600,7 @@ function otherSource(rows, language, cpp) {
     if (kotlin) {
       return `fun ${name}: ${spelling(a.name)}`;
     }
-    return `${cpp || groovy ? '' : 'static '}${spelling(a.name)} ${name}`;
+    return `${cpp || groovy || language === 'd' ? '' : 'static '}${spelling(a.name)} ${name}`;
   }
   function heading(key, a) {
     if (functions.has(key)) {
@@ -563,7 +622,7 @@ function otherSource(rows, language, cpp) {
       if (kotlin) {
         return kotlinRange(a, value);
       }
-      return range(a, value, 'int ');
+      return range(a, value, language === 'd' ? 'long ' : 'int ');
     }
   }
   function declaration(a) {
@@ -622,9 +681,26 @@ function otherSource(rows, language, cpp) {
       .map((line) => line.replace(/;$/u, ''))
       .join('\n');
   }
-  return wrapped({ kotlin, cpp, cs, helpers, methods, body });
+  return wrapped({ language, kotlin, cpp, cs, helpers, methods, body });
 }
-function wrapped({ kotlin, cpp, cs, helpers, methods, body }) {
+function wrapped({ language, kotlin, cpp, cs, helpers, methods, body }) {
+  if (language === 'd') {
+    // A helper may have been recorded before the first use of the library.
+    const imports = ['import std.stdio;', 'import std.conv;'];
+    if (helpers.has('header')) {
+      imports.push(helpers.get('header'));
+      helpers.delete('header');
+    }
+    return [
+      ...imports,
+      ...helpers.values(),
+      ...methods,
+      'void main() {',
+      ...body.map((line) => `  ${line}`),
+      '}',
+      '',
+    ].join('\n');
+  }
   if (kotlin) {
     return kotlinProgram(helpers, methods, body);
   }

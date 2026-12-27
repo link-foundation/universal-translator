@@ -35,12 +35,13 @@ function contract(id = page) {
   return { revision, sources: { python }, runs };
 }
 
-it('reads the independent array function in twelve typed profiles and javac bytecode', () => {
+it('reads the independent array function in all typed profiles and javac bytecode', () => {
   const test = contract();
   attachTyped(new Map([[page, test]]), [recipe], entry);
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
     const signatures = {
+      d: /long var0\(long\[\] var1\)/u,
       cpp: /int var0\(std::vector<int> var1\)/u,
       vb: /Function var0\(var1 As Long\(\)\) As Long/u,
       groovy: /long var0\(List<Long> var1\)/u,
@@ -103,7 +104,9 @@ it('reads typed fixtures for command-line loops and file appends', () => {
           ? /ut(?:ProcessArguments|AppendFile)\(/u
           : profile === 'cpp'
             ? /#include "common_library.hpp"/u
-            : /CommonLibrary/u
+            : profile === 'd'
+              ? /import common_library;/u
+              : /CommonLibrary/u
       );
       assert.ok(
         checkedTranslation(engine, test.sources[profile], profile, 'javascript')
@@ -140,6 +143,25 @@ it('reads C++ forward calls, named vectors and mutable vector copies', () => {
     );
     assertBehavior(observeProgram, js, 'javascript', test.runs);
   }
+});
+
+it('initializes D real arrays in the streaming statistics recipe', () => {
+  const id = 2257;
+  const test = contract(id);
+  attachTyped(
+    new Map([[id, test]]),
+    [line(controlledFile, id)],
+    line(typedFile, id)
+  );
+  assert.doesNotMatch(test.sources.d, /return new double\[/u);
+  assert.match(test.sources.d, /\[pos\d+\] = 0\.0;/u);
+  const js = checkedTranslation(
+    javascriptEngine(),
+    test.sources.d,
+    'd',
+    'javascript'
+  );
+  assertBehavior(observeProgram, js, 'javascript', test.runs);
 });
 
 it('copies mutable Kotlin parameters and evaluates range arguments once', () => {

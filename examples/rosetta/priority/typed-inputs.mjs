@@ -17,6 +17,7 @@ export const typedProfiles = [
   'groovy',
   'vb',
   'cpp',
+  'd',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 

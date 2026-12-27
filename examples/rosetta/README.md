@@ -110,7 +110,7 @@ for the scope of native execution checks.
 
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
 covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
-Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET and C++.
+Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++ and D.
 Seventeen also have compiled JVM fixtures. To recheck one
 page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
 `node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute

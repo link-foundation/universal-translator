@@ -57,3 +57,11 @@ All 401 independent Groovy programs passed JavaScript readback and execution wit
 All 401 Visual Basic programs passed JavaScript readback and ran with .NET SDK 10.0.115. The reader reserves ampersand joins for literal lines. The fixtures convert computed numeric values to text through interpolation and add text operands. Page 250 exercises this in a recursive call. Visual Basic takes an inclusive last array index. Page 11503 passes an empty array through a temporary with upper bound −1.
 
 Run `node experiments/issue-89/typed-readback.mjs vb` to audit the candidate outputs. Run `node experiments/issue-89/vb-inputs.mjs 11503 250 403` to check these cases and command-line arguments with both the JavaScript engine and .NET. Omit the IDs for all the programs. The native runner uses isolated namespaces in batches of up to 50 modules, treats compiler warnings as errors, and invokes a fresh process per fixture. The driver selects a module through an environment variable so that every argument belongs to the program.
+
+## D inputs and array initialization
+
+All 401 D programs passed the JavaScript equivalence and behavior checks and ran with GDC 13.3. The native check compiles up to 24 programs together with overflow traps and bounds checks enabled. Each has its own scope and runs in a separate process with the specified arguments, input and files. Run `node experiments/issue-89/d-inputs.mjs 2257 3849 5873` to check real arrays or omit the page IDs for the full run.
+
+Page 2257, a running standard deviation, produced only zeroes in the initial native run. A D array of doubles starts with NaN. The independent recipe now fills it before use. The same discrepancy appeared in generated D when a function returned a new array directly. The existing loop only initialized declarations. The JavaScript and Rust writers now allocate the array at the return site and apply the loop there. Both readers recognize the temporary binding when it has only the declaration and return as uses.
+
+Run `node experiments/issue-89/native-regressions.mjs dArrayReturns` with `gdc` on the path or set `GDC` to its executable. The before case returned `new double[n]` for a request to fill the array with 0.0. The native regression checks 0.0, 1.5 and 7. The array growth suites check that reading the generated code preserves the original meaning.
