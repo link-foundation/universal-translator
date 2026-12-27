@@ -137,7 +137,7 @@ function expressions(ctx) {
     if (t === 'double[]') {
       return `real_${op}`;
     }
-    if (t === 'String[]' && ['size', 'item'].includes(op)) {
+    if (t === 'String[]') {
       ctx.host = true;
       return `HostIO.text_${op}`;
     }
