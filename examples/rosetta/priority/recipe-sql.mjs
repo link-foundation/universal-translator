@@ -1,4 +1,4 @@
-import { branchTest, splitLoop } from './recipe-sql-guards.mjs';
+import { branchTest, predicateCalls, splitLoop } from './recipe-sql-guards.mjs';
 import {
   appendSlice,
   indexedText,
@@ -203,20 +203,13 @@ class Flow {
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const { kind, value } = item;
-      if (['declare', 'assign', 'set-element'].includes(kind)) {
+      if (['declare', 'assign', 'set-element', 'save-result'].includes(kind)) {
         this.write(item, scope, term);
       } else if (kind === 'return-value') {
         if (i !== items.length - 1) {
           unsupported('early return');
         }
-        if (['equal', 'not-equal'].includes(value[0])) {
-          const flag = this.bind('0');
-          const branch = this.emit({ test: term(value) });
-          this.emit({ key: flag, value: '1' });
-          branch.next = this.steps.length;
-          return flag;
-        }
-        return term(value);
+        return this.returnValue(value, term);
       } else if (kind === 'print-line') {
         this.output(value, term);
       } else if (kind === 'evaluate') {
@@ -238,6 +231,19 @@ class Flow {
       }
     }
   }
+  returnValue(value, term) {
+    if (!['equal', 'not-equal', 'and', 'or'].includes(value[0])) {
+      return term(value);
+    }
+    const flag = this.bind('0');
+    const branch = this.emit({
+      test: branchTest(this, { condition: value }, term),
+    });
+    this.emit({ key: flag, value: '1' });
+    branch.next = this.steps.length;
+    return flag;
+  }
+
   // Batch calls with the same signature. A parameter can be an integer,
   // a mutable numeric vector, or an immutable slice of Unicode scalars.
   batchFunction(body) {
@@ -566,7 +572,14 @@ class Flow {
     const select = (key) =>
       this.bind(`json_extract(${key}, printf('$[%d]', ${index}))`);
     const output = run(select, index);
-    if (output !== undefined) {
+    if (this.predicate) {
+      const branch = this.emit({ test: `(${scalarTerm(output)} <> 0)` });
+      this.emit({ output: '1' });
+      const jump = this.emit({});
+      branch.next = this.steps.length;
+      this.emit({ output: '0' });
+      jump.next = this.steps.length;
+    } else if (output !== undefined) {
       this.emit({ output });
     }
     this.emit({ key: index, value: `(${index} + 1)`, next: start });
@@ -595,7 +608,22 @@ class Flow {
     return render(this.steps, this.columns, this.textTables);
   }
 
+  predicateQuery(body) {
+    const calls = predicateCalls(body);
+    if (calls) {
+      const batch = new Flow(this.functions, this.tested);
+      batch.predicate = true;
+      if (batch.packedCalls(calls) || batch.packedCalls(calls, true)) {
+        return render(batch.steps, batch.columns, batch.textTables);
+      }
+    }
+  }
+
   query(body) {
+    return this.predicateQuery(body) ?? this.valueQuery(body);
+  }
+
+  valueQuery(body) {
     if (this.packedCalls(body) || this.batchCalls(body)) {
       return render(this.steps, this.columns, this.textTables);
     }
@@ -984,6 +1012,11 @@ class Flow {
     const { kind, name, value } = item;
     if (kind === 'declare') {
       this.declare(item, scope, term);
+    } else if (kind === 'save-result') {
+      this.emit({
+        key: term(name),
+        value: this.returnTerm(this.returnValue(value, term)),
+      });
     } else if (kind === 'assign') {
       const key = term(name);
       if (key.mutable && key.alphabet) {

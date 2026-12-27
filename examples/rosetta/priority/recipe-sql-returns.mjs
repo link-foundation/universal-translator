@@ -1,6 +1,6 @@
 // A return from a final loop can jump to the shared return via BREAK.
 // Do not cross nested loops, whose breaks have a different destination.
-export function loopResult(body) {
+function finalLoop(body) {
   const loop = body.at(-2),
     fallback = body.at(-1);
   // A packed slice has no SQLite text value until its scalars are decoded.
@@ -59,5 +59,92 @@ export function loopResult(body) {
     ...(variable ? [] : [{ kind: 'declare', name, value: fallback.value }]),
     { ...loop, body: items },
     { kind: 'return-value', value: name },
+  ];
+}
+
+const loopKind = (item) => ['for', 'while'].includes(item.kind);
+
+function returnsFrom(items, nested = false) {
+  return items.some(
+    (item) =>
+      (nested && item.kind === 'return-value') ||
+      (item.body && returnsFrom(item.body, nested || loopKind(item)))
+  );
+}
+
+function textResult(items) {
+  return items.some(
+    (item) =>
+      (item.kind === 'return-value' &&
+        ['text', 'join'].includes(item.value[0])) ||
+      (item.body && textResult(item.body))
+  );
+}
+
+// SQLite flow can break only the innermost loop. Save the value before
+// leaving it, propagate the exit through surrounding loops, and execute
+// the rest of the function only if none of the loops returned.
+export function loopResult(items) {
+  const body = finalLoop(items);
+  if (body.at(-1)?.kind !== 'return-value' || !returnsFrom(body)) {
+    return body;
+  }
+  const result = ['name', Symbol('result')];
+  const done = ['name', Symbol('returned')];
+  const zero = ['number', '0'];
+  const test = (kind) => [kind, { left: done, right: zero }];
+
+  function lower(block, inside) {
+    const rows = [];
+    for (let index = 0; index < block.length; index++) {
+      const item = block[index];
+      if (item.kind === 'return-value') {
+        rows.push(
+          { kind: 'save-result', name: result, value: item.value },
+          { kind: 'assign', name: done, value: ['number', '1'] }
+        );
+        if (inside) {
+          rows.push({ kind: 'break-loop' });
+        }
+        break;
+      }
+      const arms = [item];
+      if (item.kind === 'if' && block[index + 1]?.kind === 'else') {
+        arms.push(block[++index]);
+      }
+      if (!returnsFrom(arms, true)) {
+        rows.push(...arms);
+        continue;
+      }
+      const loop = loopKind(item);
+      for (const arm of arms) {
+        rows.push({ ...arm, body: lower(arm.body, inside || loop) });
+      }
+      if (inside && loop) {
+        rows.push({
+          kind: 'if',
+          condition: test('not-equal'),
+          body: [{ kind: 'break-loop' }],
+        });
+      } else if (!inside && index + 1 < block.length) {
+        rows.push({
+          kind: 'if',
+          condition: test('equal'),
+          body: lower(block.slice(index + 1), false),
+        });
+        break;
+      }
+    }
+    return rows;
+  }
+  return [
+    { kind: 'declare', name: done, value: zero },
+    {
+      kind: 'declare',
+      name: result,
+      value: textResult(body) ? ['text', ''] : zero,
+    },
+    ...lower(body, false),
+    { kind: 'return-value', value: result },
   ];
 }

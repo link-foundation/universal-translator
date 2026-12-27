@@ -63,3 +63,29 @@ export function splitLoop(item) {
     ],
   };
 }
+
+// A program may report the same predicate over a list of inputs. Keep
+// the conditional at the output boundary so nonzero integers still mean true.
+export function predicateCalls(body) {
+  const printed = (arm, n) =>
+    arm?.body.length === 1 &&
+    arm.body[0].kind === 'print-line' &&
+    arm.body[0].value[0] === 'number' &&
+    arm.body[0].value[1] === n;
+  const calls = [];
+  for (let i = 0; i < body.length; i += 2) {
+    const yes = body[i];
+    const no = body[i + 1];
+    if (
+      yes.kind !== 'if' ||
+      yes.condition[0] !== 'call' ||
+      no?.kind !== 'else' ||
+      !printed(yes, '1') ||
+      !printed(no, '0')
+    ) {
+      return;
+    }
+    calls.push({ kind: 'print-line', value: yes.condition });
+  }
+  return calls.length ? calls : undefined;
+}
