@@ -1406,6 +1406,8 @@ fn reporting_matches_whole_example_translations() {
     actual.sort();
     expected.sort();
     assert_eq!(actual, expected);
+    let mut failures = Vec::new();
+    examples.sort_by(|a, b| a.0.cmp(&b.0));
     for (example, source, from) in examples {
         let file = example.replace('\\', "/");
         let reference = programs.get(&file);
@@ -1424,11 +1426,16 @@ fn reporting_matches_whole_example_translations() {
             .decorate_infer(|_| Arc::new(|program| program));
         typed.understanding.clear();
         typed.meaning.clear();
+        let before = failures.len();
         for to in &targets {
             let pair = format!("{example} ({from} → {to})");
-            let refusals = typed
-                .unsupported_concepts(&source, from, to, Options::default())
-                .unwrap_or_else(|error| panic!("{pair}: {error}"));
+            let refusals = match typed.unsupported_concepts(&source, from, to, Options::default()) {
+                Ok(value) => value,
+                Err(error) => {
+                    failures.push(format!("{pair} support check failed: {error}"));
+                    continue;
+                }
+            };
             if let Some(case) = reference {
                 let expected =
                     case["refusals"]
@@ -1442,30 +1449,61 @@ fn reporting_matches_whole_example_translations() {
                                 .any(|id| id.as_str() == Some(to.as_str()))
                                 .then_some(concept)
                         });
-                assert_eq!(refusals.first().map(|(name, _)| name), expected, "{pair}");
+                let reported = refusals.first().map(|(name, _)| name);
+                if reported != expected {
+                    failures.push(format!(
+                        "{pair} reported {reported:?}, expected {expected:?}"
+                    ));
+                }
             }
             let translated = typed.translate(&source, from, to, Mode::default());
             if let Some((concept, reason)) = refusals.first() {
-                assert_eq!(
-                    translated.unwrap_err().message,
-                    format!("{to} does not support {concept}: {reason}"),
-                    "{pair}"
-                );
-            } else {
-                let translation = translated.unwrap_or_else(|err| panic!("{pair}: {err}"));
-                if reference.is_some() {
-                    let result = check_equivalence(
-                        &translator,
-                        (&source, from),
-                        (Some(&translation), to),
-                        Options::default(),
-                    )
-                    .unwrap_or_else(|err| panic!("{pair}: {err}"));
-                    assert!(result.equivalent, "{pair}: {:?}", result.differences);
+                let message = format!("{to} does not support {concept}: {reason}");
+                if translated.as_ref().err().map(|err| &err.message) != Some(&message) {
+                    failures.push(format!(
+                        "{pair} expected translation to refuse with {message}"
+                    ));
+                }
+                continue;
+            }
+            let translation = match translated {
+                Ok(value) => value,
+                Err(error) => {
+                    failures.push(format!("{pair} translation failed: {error}"));
+                    continue;
+                }
+            };
+            if reference.is_some() {
+                match check_equivalence(
+                    &translator,
+                    (&source, from),
+                    (Some(&translation), to),
+                    Options::default(),
+                ) {
+                    Ok(result) if result.equivalent => {}
+                    Ok(result) => {
+                        failures.push(format!("{pair} differences: {:?}", result.differences))
+                    }
+                    Err(error) => failures.push(format!("{pair} readback failed: {error}")),
                 }
             }
         }
+        // Keep the typed input for the first broken example. A mismatch in
+        // one target must not hide independent failures in later pairs.
+        if before == 0 && !failures.is_empty() {
+            let input = translator.to_meta(&source, from).unwrap();
+            eprintln!(
+                "{example} typed input: {}",
+                universal_translator::meta::to_json(Some(&Value::Node(input)))
+            );
+        }
     }
+    assert!(
+        failures.is_empty(),
+        "{} conformance failures:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
     assert!(remaining.is_empty(), "missing examples: {remaining:?}");
 }
 
