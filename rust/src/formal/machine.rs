@@ -634,6 +634,10 @@ fn cil_method(
             Instruction::ArrayLength => body.extend(["ldlen", "conv.i8"].map(String::from)),
         }
     }
+    // Even unreachable branches must target an instruction inside the method.
+    if matches!(item.code.last(), Some(Instruction::Label(_))) {
+        body.extend(["ldnull", "throw", "// @join-trap"].map(String::from));
+    }
     let mut lines: SourceLines = comments("//", &item.comments, "    ");
     lines.push(format!(
         "    .method public static {} {name}({}) cil managed",
@@ -991,6 +995,10 @@ fn jvm_method(
             Instruction::StoreElement => body.push("lastore".into()),
             Instruction::ArrayLength => body.extend(["arraylength", "i2l"].map(String::from)),
         }
+    }
+    // Even unreachable branches must target an instruction inside the method.
+    if matches!(item.code.last(), Some(Instruction::Label(_))) {
+        body.extend(["aconst_null", "athrow", "; @join-trap"].map(String::from));
     }
     let mut lines: SourceLines = comments(";", &item.comments, "");
     lines.push(format!(

@@ -625,6 +625,18 @@ function cilRules(parameterCount, entry) {
   ];
 }
 
+// The managed writers anchor trailing join labels with a synthetic trap.
+function removeJoinTrap(body, load, raise, marker) {
+  if (
+    body.at(-4)?.endsWith(':') &&
+    body.at(-3) === load &&
+    body.at(-2) === raise &&
+    body.at(-1) === marker
+  ) {
+    body.splice(-3);
+  }
+}
+
 export function readCil(source) {
   const lines = sourceLines(source);
   const { comments, rest } = leadingComments(lines, '//', /^\.assembly/);
@@ -672,6 +684,7 @@ export function readCil(source) {
       body.splice(0, 2);
     }
     const returns = returnType !== 'void';
+    removeJoinTrap(body, 'ldnull', 'throw', '// @join-trap');
     const entry = isCilEntry(returns, methodName, parameters, methodBody);
     const code = mapOrigins(
       readInstructions(body, cilRules(parameters.length, entry), 'cil'),
@@ -959,6 +972,7 @@ export function readJvm(source) {
     const { lines: body, types } = readMachineTypes(
       rest.slice(index + 1, end).filter((item) => !/^\.limit/.test(item))
     );
+    removeJoinTrap(body, 'aconst_null', 'athrow', '; @join-trap');
     const { slotNames, slotTypes, slotOf } = readJvmLocals(
       body,
       parameters,

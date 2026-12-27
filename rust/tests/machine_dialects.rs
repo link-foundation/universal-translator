@@ -40,6 +40,24 @@ const WASM_MEMORY_COPY: &[u8] =
     include_bytes!("../../examples/programs/binary/wasm-memory-copy.wasm");
 
 #[test]
+fn anchors_trailing_conditional_labels_inside_managed_methods() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/272.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (target, ending) in [
+        ("cil", ":\n        ldnull\n        throw"),
+        ("jvm", ":\n    aconst_null\n    athrow"),
+    ] {
+        let code = translate(source, "javascript", target);
+        assert!(code.contains(ending), "{code}");
+        assert_eq!(
+            translate(&code, target, "javascript"),
+            translate(source, "javascript", "javascript")
+        );
+    }
+}
+
+#[test]
 fn requires_matching_aarch64_page_and_offset_symbols_for_printed_text() {
     let arm = Translator::new()
         .translate(

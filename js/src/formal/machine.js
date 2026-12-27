@@ -547,6 +547,10 @@ function cilMethod(item, signatures, initializeArguments) {
     const [operation, ...operands] = instruction;
     body.push(...mapInstructions(write[operation](...operands), instruction));
   }
+  // Even unreachable branches must target an instruction inside the method.
+  if (item.code.at(-1)?.[0] === 'label') {
+    body.push(...write.trap(), '// @join-trap');
+  }
   return [
     ...comments('//', item.comments, '    '),
     `    .method public static ${item.returns ? cilType(item.returnType) : 'void'} ${name}(${parameters}) cil managed`,
@@ -759,6 +763,10 @@ function jvmMethod(item, descriptors, initializeArguments) {
   for (const instruction of item.code) {
     const [operation, ...operands] = instruction;
     body.push(...mapInstructions(write[operation](...operands), instruction));
+  }
+  // Even unreachable branches must target an instruction inside the method.
+  if (item.code.at(-1)?.[0] === 'label') {
+    body.push(...write.trap(), '; @join-trap');
   }
   return [
     ...comments(';', item.comments),

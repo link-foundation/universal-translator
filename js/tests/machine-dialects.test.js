@@ -13,6 +13,7 @@ import { readWat } from '../src/formal/machine-reader-wasm.js';
 import { checkEquivalence } from '../src/translation/equivalence.js';
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+import conditional from '../../examples/rosetta/272.json' with { type: 'json' };
 import stepped from '../../examples/rosetta/2331.json' with { type: 'json' };
 import standardError from '../../examples/rosetta/1623.json' with { type: 'json' };
 
@@ -50,6 +51,20 @@ const golden = (task, target) =>
     join(programs, 'translated', task, `${task}${extensions[target]}`),
     'utf8'
   );
+it('anchors trailing conditional labels inside managed methods', () => {
+  const { source } = conditional;
+  for (const [target, ending] of [
+    ['cil', ':\n        ldnull\n        throw'],
+    ['jvm', ':\n    aconst_null\n    athrow'],
+  ]) {
+    const code = translator.translate(source, 'javascript', target);
+    expect(code).toContain(ending);
+    expect(translator.translate(code, target, 'javascript')).toBe(
+      translator.translate(source, 'javascript', 'javascript')
+    );
+  }
+});
+
 it('ends the NASM prologue after all six register parameters', () => {
   const source = `function dot(a, b, c, x, y, z) {
   const first = a * x;

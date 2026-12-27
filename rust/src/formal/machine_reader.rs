@@ -756,6 +756,18 @@ fn cil_types(list: &str) -> impl Iterator<Item = String> + '_ {
         .map(|item| cil_type(item.split_whitespace().next().unwrap_or_default()))
 }
 
+// The managed writers anchor trailing join labels with a synthetic trap.
+fn remove_join_trap(body: &mut Vec<String>, load: &str, raise: &str, marker: &str) {
+    if let [.., label, first, second, last] = body.as_slice()
+        && label.ends_with(':')
+        && first == load
+        && second == raise
+        && last == marker
+    {
+        body.truncate(body.len() - 3);
+    }
+}
+
 /// Read ILAsm source written in the style of the CIL writer.
 pub fn read_cil(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
@@ -802,6 +814,7 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
             .map(|line| clone_source_line(line))
             .collect();
         let (return_type, types) = machine_types(&mut body);
+        remove_join_trap(&mut body, "ldnull", "throw", "// @join-trap");
         let mut slot_names = parameters.clone();
         let mut slot_types = if host_entry {
             Vec::new()
@@ -1183,6 +1196,7 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             .map(|line| clone_source_line(line))
             .collect();
         let (return_type, declared_types) = machine_types(&mut body);
+        remove_join_trap(&mut body, "aconst_null", "athrow", "; @join-trap");
         let parse_slot = |number: &str| {
             number
                 .parse::<usize>()
