@@ -51,6 +51,9 @@ export function loopControlWord(id, action) {
 }
 
 export function loopControlAction(id, word) {
+  if (id === 'elixir' && [':ut_break', ':ut_continue'].includes(word)) {
+    return word.slice(4);
+  }
   if (id === 'lua' && word === 'break') {
     return 'break';
   }

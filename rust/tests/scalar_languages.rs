@@ -127,9 +127,6 @@ fn scalar_control_flow_preserves_bounds_transfers_and_quoted_operands() {
     let call = r#"function echo(text) { return text; } console.log(echo("שלום"));"#;
     for id in ["blood", "crystal", "elixir", "kova", "rattle"] {
         for source in [branch, flow, call] {
-            if id == "elixir" && source == flow {
-                continue;
-            }
             let meta = t.to_meta(source, "javascript").unwrap();
             let code = t
                 .from_meta(&meta, id, Some("javascript"), Mode::default())
@@ -312,6 +309,29 @@ fn scalar_programs_preserve_effects() {
                 .unwrap();
             let back = translator.to_meta(&code, id).unwrap();
             assert!(same_meaning(&program, &back), "{id}: {code}");
+        }
+    }
+}
+
+#[test]
+fn scalar_random_draws_round_trip_with_loop_transfers_and_array_reads() {
+    let t = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/2206.json"),
+        include_str!("../../examples/rosetta/22873.json"),
+    ] {
+        let value: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let meta = t
+            .to_meta(value["source"].as_str().unwrap(), "javascript")
+            .unwrap();
+        for id in SCALAR_LANGUAGE_IDS {
+            let code = t
+                .from_meta(&meta, id, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = t
+                .to_meta(&code, id)
+                .unwrap_or_else(|err| panic!("{id}: {err}"));
+            assert!(same_meaning(&meta, &back), "{id}");
         }
     }
 }

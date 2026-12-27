@@ -1,9 +1,10 @@
 // Agda evaluates expressions in IO, in source order. A block returns
-// Maybe A so loops and branches can propagate a return without exceptions.
+// an Outcome so loops can distinguish break, continue and a function result.
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { walk } from './tree.js';
 const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
+const random = `${data.random.join('\n')}\n`;
 const network = `${data.network.join('\n')}\n`;
 const app = (...args) => `(${args.join(' ')})`;
 const bound = (name, body) => app('λ', id('v', name), '→', body);
@@ -146,6 +147,9 @@ function printAction(s) {
   return app(head, show(s.value));
 }
 function statement(s) {
+  if (s.kind === 'LoopControl') {
+    return app({ break: 'stopLoop', continue: 'skipRest' }[s.action], 'unit');
+  }
   switch (s.kind) {
     case 'ObjectFieldWrite':
       requireValue(s.object.kind === 'ObjectSelf');
@@ -221,6 +225,13 @@ function equation(f) {
       code
     )}`,
   ];
+}
+export function usesRandom(program) {
+  let needed = false;
+  walk(program, (x) => {
+    needed ||= x.kind === 'RandomBelow';
+  });
+  return needed;
 }
 function needsIO(program) {
   let needed = false;
@@ -314,6 +325,7 @@ export function agdaPlan(program, target) {
     const body = lines.join('\n');
     const result = `${
       prefix +
+      (usesRandom(program) ? random : '') +
       (/\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b/u.test(
         body
       )
@@ -337,7 +349,7 @@ export function agdaPlan(program, target) {
   }
 }
 
-export { prefix, network };
+export { prefix, network, random };
 export const agdaCapabilities = data.capabilities;
 
 function memberName(name) {

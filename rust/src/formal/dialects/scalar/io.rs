@@ -12,6 +12,7 @@ pub(super) fn prepare(program: Node, id: &str) -> Node {
             let Some(body) = f.node("body") else { continue };
             walk(body, |item| {
                 let effects: &[&str] = match item.kind.as_str() {
+                    "RandomBelow" => &["random"],
                     "ThreadStart" if id == "blood" => &["threads"],
                     "TcpClose" | "TcpLocalPort" if id == "blood" => &["net"],
                     "TcpListen" | "TcpConnect" | "TcpReceive" => &["net", "decode"],
@@ -59,7 +60,8 @@ pub(super) fn prepare(program: Node, id: &str) -> Node {
 }
 
 pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: String) -> String {
-    let io = f.flag("stdio") == Some(true)
+    let io = f.flag("random") == Some(true)
+        || f.flag("stdio") == Some(true)
         || f.flag("fs") == Some(true)
         || f.flag("net") == Some(true)
         || f.flag("threads") == Some(true);
@@ -67,6 +69,9 @@ pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: S
     if id == "blood" && (io || argv) {
         let mut needs = Vec::new();
         let mut fails = Vec::new();
+        if f.flag("random") == Some(true) {
+            needs.push("std.sys.Random");
+        }
         if f.flag("stdio") == Some(true) {
             needs.push("std.sys.Stdio");
         }
@@ -111,7 +116,8 @@ pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: S
 }
 
 pub(super) fn call(e: &mut Emitter, item: &Node, parent: f64) -> Result<String> {
-    let io = item.flag("stdio") == Some(true)
+    let io = item.flag("random") == Some(true)
+        || item.flag("stdio") == Some(true)
         || item.flag("fs") == Some(true)
         || item.flag("net") == Some(true)
         || item.flag("threads") == Some(true);

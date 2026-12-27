@@ -2,7 +2,7 @@
 //! variables. Only the typed IO library has a special treatment here.
 use super::{
     Node,
-    agda_equations::{DATA, IDENT, NETWORK, PREFIX},
+    agda_equations::{DATA, IDENT, NETWORK, PREFIX, RANDOM},
     block, number, text,
 };
 use regex::Regex;
@@ -228,6 +228,16 @@ impl<'a> Term<'a> {
             ("whenTrue", [test, yes]) => Node::new("If")
                 .with("condition", test.expression()?)
                 .with("then", yes.body()?),
+            ("stopLoop" | "skipRest", [unit]) if unit.atom() == Some("unit") => {
+                Node::new("LoopControl").with(
+                    "action",
+                    if self.head == "stopLoop" {
+                        "break"
+                    } else {
+                        "continue"
+                    },
+                )
+            }
             ("while", [test, body]) => Node::new("While")
                 .with("condition", test.expression()?)
                 .with("body", body.body()?),
@@ -353,6 +363,8 @@ fn equation(signature: &str, line: &str) -> Option<Node> {
 }
 pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = source.strip_prefix(PREFIX.as_str())?;
+    let random = rest.strip_prefix(RANDOM.as_str());
+    let rest = random.unwrap_or(rest);
     let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
     if rest.encode_utf16().count() > 64001 {
         return None;
@@ -381,6 +393,9 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     }
     items.extend(code.args[0].body()?.node_list("statements"));
     let tree = Node::new("SourceProgram").with("items", items);
+    if super::agda_equations::uses_random(&tree) != random.is_some() {
+        return None;
+    }
     Some(
         crate::source_syntax::source_tree(source, "agda", &tree)
             .with("items", tree.node_list("items")),

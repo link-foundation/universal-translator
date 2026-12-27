@@ -104,9 +104,7 @@ it('preserves scalar branches, loop exits, reserved words and nested quotes', ()
   const call =
     'function echo(text) { return text; } console.log(echo("שלום"));';
   for (const id of ['blood', 'crystal', 'elixir', 'kova', 'rattle']) {
-    for (const source of id === 'elixir'
-      ? [branch, call]
-      : [branch, flow, call]) {
+    for (const source of [branch, flow, call]) {
       const meta = translator.toMeta(source, 'javascript');
       const code = translator.fromMeta(meta, id, { from: 'javascript' });
       expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
@@ -188,5 +186,21 @@ it('keeps effects distinct across every scalar dialect', () => {
         undefined
       );
     }
+  }
+});
+
+it('checks the accumulator and handler of each Elixir transfer', () => {
+  const source =
+    'let x=0; while (x<9){ x=x+1; if(x===2){continue;} if(x===4){break;} } console.log(x);';
+  const meta = translator.toMeta(source, 'javascript');
+  const code = translator.fromMeta(meta, 'elixir', { from: 'javascript' });
+  expect(meaningDifference(meta, translator.toMeta(code, 'elixir'))).toBe(
+    undefined
+  );
+  for (const altered of [
+    code.replace('{:halt, {x}}', '{:halt, {}}'),
+    code.replace('-> result', '-> nil'),
+  ]) {
+    expect(() => translator.toMeta(altered, 'elixir')).toThrow();
   }
 });

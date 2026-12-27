@@ -8,6 +8,8 @@ use std::collections::{HashMap, HashSet};
 struct State<'a> {
     tuple: Vec<&'a str>,
     reduction: bool,
+    range: bool,
+    control: bool,
     otherwise: bool,
 }
 
@@ -50,6 +52,32 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
             } else {
                 out.push(t.clone());
             }
+        } else if at(ts, i, &["throw", "(", "{", ":", "ut_loop", ",", "{", ":"]) {
+            let state = stack
+                .iter()
+                .rev()
+                .find(|s| s.reduction)
+                .filter(|s| s.control)
+                .ok_or_else(invalid)?;
+            let tag = ts
+                .get(i + 8)
+                .map(|t| t.value.as_str())
+                .ok_or_else(invalid)?;
+            let mut transfer = vec![tag, ","];
+            transfer.extend_from_slice(&state.tuple);
+            transfer.extend(["}", "}", ")", "\n"]);
+            if !matches!(tag, "cont" | "halt") || !same(ts, i + 8, &transfer) {
+                return Err(invalid());
+            }
+            out.push(word(
+                t,
+                if tag == "halt" {
+                    ":ut_break"
+                } else {
+                    ":ut_continue"
+                },
+            ));
+            i += 12 + state.tuple.len();
         } else if !at(ts, i, &["{"]) {
             out.push(t.clone());
         } else if let Some(top) = stack
@@ -58,9 +86,19 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
         {
             let mut end = vec!["{", ":", "cont", ","];
             end.extend_from_slice(&top.tuple);
-            end.extend(["}", "\n", "else", "\n", "{", ":", "halt", ","]);
-            end.extend_from_slice(&top.tuple);
-            end.extend(["}", "\n", "end", "\n", "end"]);
+            end.extend(["}", "\n"]);
+            if !top.range {
+                end.extend(["else", "\n", "{", ":", "halt", ","]);
+                end.extend_from_slice(&top.tuple);
+                end.extend(["}", "\n", "end", "\n"]);
+            }
+            if top.control {
+                end.extend([
+                    "catch", "\n", "{", ":", "ut_loop", ",", "result", "}", "->", "result", "\n",
+                    "end", "\n",
+                ]);
+            }
+            end.push("end");
             if !same(ts, i, &end) {
                 return Err(invalid());
             }
@@ -113,6 +151,8 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
                 stack.push(State {
                     tuple,
                     reduction: false,
+                    range: false,
+                    control: false,
                     otherwise: true,
                 });
                 i = k + head.len() - 1;
@@ -120,39 +160,60 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
                 stack.push(State {
                     tuple,
                     reduction: false,
+                    range: false,
+                    control: false,
                     otherwise: false,
                 });
                 i = j;
-            } else if at(ts, j, &["=", "Enum"]) {
-                let mut head = vec![
-                    "=",
-                    "Enum",
-                    ".",
-                    "reduce_while",
-                    "Stream",
-                    ".",
-                    "cycle",
-                    "(",
-                    "[",
-                    "nil",
-                    "]",
-                    ")",
-                    ",",
-                ];
-                head.extend_from_slice(&tuple);
-                head.extend([",", "fn", "_", ","]);
-                head.extend_from_slice(&tuple);
-                head.extend(["->", "\n", "if"]);
-                if !same(ts, j, &head) {
+            } else if at(ts, j, &["=", "Enum", ".", "reduce_while"]) {
+                let range = at(ts, j + 4, &["("]);
+                let k = if range {
+                    close(ts, j + 4, "(", ")")? + 1
+                } else if at(
+                    ts,
+                    j + 4,
+                    &["Stream", ".", "cycle", "(", "[", "nil", "]", ")"],
+                ) {
+                    j + 12
+                } else {
                     return Err(invalid());
+                };
+                let var = ts
+                    .get(k + tuple.len() + 3)
+                    .filter(|v| v.kind == TokenType::Name)
+                    .ok_or_else(invalid)?;
+                let mut head = vec![","];
+                head.extend_from_slice(&tuple);
+                head.extend([",", "fn", if range { var.value.as_str() } else { "_" }, ","]);
+                head.extend_from_slice(&tuple);
+                head.extend(["->", "\n"]);
+                if !same(ts, k, &head) {
+                    return Err(invalid());
+                }
+                let start = k + head.len();
+                let control = same(ts, start, &["try", "do", "\n"]);
+                i = start + if control { 3 } else { 0 };
+                if range {
+                    if !control {
+                        return Err(invalid());
+                    }
+                    out.extend([word(&ts[j + 1], "for"), var.clone(), symbol(&ts[j], "<-")]);
+                    out.extend_from_slice(&ts[j + 5..k - 1]);
+                    out.extend_from_slice(&ts[start + 1..start + 3]);
+                    i -= 1;
+                } else {
+                    if !at(ts, i, &["if"]) {
+                        return Err(invalid());
+                    }
+                    out.push(word(&ts[i], "while"));
                 }
                 stack.push(State {
                     tuple,
                     reduction: true,
+                    range,
+                    control,
                     otherwise: false,
                 });
-                i = j + head.len() - 1;
-                out.push(word(&ts[i], "while"));
             } else {
                 let top = stack
                     .last_mut()

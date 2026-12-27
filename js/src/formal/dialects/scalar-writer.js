@@ -7,7 +7,7 @@ import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
-import { comprehension, stateTuple } from './elixir-state.js';
+import { comprehension, stateTuple, controlledLoop } from './elixir-state.js';
 import { renderLines } from '../../translation/emission-map.js';
 
 export function scalarRange(id, name, from, to) {
@@ -278,6 +278,9 @@ const withOutputAndControlFlow = (Base) =>
       if (this.id !== 'elixir') {
         return super.whileStatement(s);
       }
+      if (controlledLoop(this, s)) {
+        return;
+      }
       const tuple = stateTuple(s);
       this.openBlock(
         `${tuple} = Enum.reduce_while Stream.cycle([nil]), ${tuple}, fn _, ${tuple} ->`
@@ -316,6 +319,9 @@ function isComprehension(id, s) {
 
 function kovaImports(emitter, program) {
   emitter.line('import std');
+  if (emitter.runtimeOperations.has('RandomBelow')) {
+    emitter.line('import std::random');
+  }
   if (
     [...emitter.runtimeOperations.keys()].some((kind) => kind.startsWith('Tcp'))
   ) {
@@ -366,6 +372,9 @@ function scalarParameter(writer, p) {
 }
 
 function scalarType(writer, type) {
+  if (type === 'array') {
+    return writer.id === 'kova' ? 'List<i64>' : 'Vec<i64>';
+  }
   if (type === 'thread-handle') {
     return writer.id === 'blood' ? 'std.sys.Thread<i64>' : 'UtThreadHandle';
   }
@@ -399,6 +408,10 @@ export const scalarWriter = (Base) =>
       return this.expression(value);
     }
     statement(s) {
+      if (this.id === 'elixir' && s.kind === 'LoopControl' && s.loopState) {
+        const tag = s.action === 'break' ? 'halt' : 'cont';
+        return this.line(`throw({:ut_loop, {:${tag}, ${s.loopState}}})`);
+      }
       if (isComprehension(this.id, s)) {
         return comprehension(this, s);
       }

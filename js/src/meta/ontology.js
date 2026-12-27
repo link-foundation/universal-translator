@@ -494,7 +494,13 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
 
 // Rust-family socket parameters acquire a borrow during lowering, before
 // the scalar shape check. Retain the same handle restrictions on both forms.
-function scalarInput(parameter) {
+function scalarInput(parameter, body) {
+  if (parameter.type === 'array') {
+    return !containsNode(
+      body,
+      (item) => item.kind === 'IndexAssignment' && item.name === parameter.name
+    );
+  }
   return (
     member('scalar-input-types', parameter.type) ||
     [
@@ -513,7 +519,7 @@ function beyondScalar(node) {
   if (node.kind === 'Function') {
     return (
       !member('scalar-result-types', node.returnType) ||
-      node.parameters.some((p) => !scalarInput(p))
+      node.parameters.some((p) => !scalarInput(p, node.body))
     );
   }
   return false;

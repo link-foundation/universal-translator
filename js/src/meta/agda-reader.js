@@ -1,6 +1,12 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { node, block } from './tree.js';
-import { application, prefix, network } from './agda-equations.js';
+import {
+  application,
+  prefix,
+  network,
+  random,
+  usesRandom,
+} from './agda-equations.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const byName = (table) =>
@@ -210,6 +216,13 @@ function output(head, term) {
 const outputs = new Set(['line', 'write', 'errorLine', 'errorWrite']);
 function statement(term) {
   const [head, a, b, c] = term;
+  if (['stopLoop', 'skipRest'].includes(head)) {
+    arity(term, 1);
+    expect(a === 'unit');
+    return node('LoopControl', {
+      action: head === 'stopLoop' ? 'break' : 'continue',
+    });
+  }
   if (outputs.has(head)) {
     return output(head, term);
   }
@@ -333,6 +346,10 @@ export function readAgda(source, target) {
     return;
   }
   let rest = source.slice(prefix.length);
+  const withRandom = rest.startsWith(random);
+  if (withRandom) {
+    rest = rest.slice(random.length);
+  }
   if (rest.startsWith(network)) {
     rest = rest.slice(network.length);
   }
@@ -355,6 +372,7 @@ export function readAgda(source, target) {
   arity(main, 1);
   expect(main[0] === 'execute');
   const items = [...functions, ...body(main[1]).statements];
+  expect(usesRandom(items) === withRandom);
   return { ...sourceTree(source, target, { items }), items };
 }
 

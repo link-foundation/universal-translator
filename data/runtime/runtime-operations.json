@@ -486,7 +486,8 @@
     "TcpReceive": "def @NAME@(socket, count)\n  bytes = Bytes.new(count.to_i32)\n  socket.read_fully(bytes)\n  String.new(bytes)\nend",
     "TcpClose": "def @NAME@(socket)\n  socket.close\nend",
     "ReadFileBytes": "def @NAME@(path)\n  File.read(path).bytes.map(&.to_i64)\nend",
-    "WriteFileBytes": "def @NAME@(path, values)\n  data = Bytes.new(values.size) { |i| values[i].to_u8 }\n  File.open(path, \"wb\") { |file| file.write(data) }\nend"
+    "WriteFileBytes": "def @NAME@(path, values)\n  data = Bytes.new(values.size) { |i| values[i].to_u8 }\n  File.open(path, \"wb\") { |file| file.write(data) }\nend",
+    "RandomBelow": "def @NAME@(bound)\n  rand(bound.to_i64)\nend"
   },
   "elixir": {
     "TextLength": "def @NAME@(text), do: length(String.codepoints(text))",
@@ -512,7 +513,8 @@
     "TcpReceive": "def @NAME@(_, 0), do: \"\"\ndef @NAME@(socket, count) do\n  {:ok, data} = :gen_tcp.recv(socket, count)\n  true = String.valid?(data)\n  data\nend",
     "TcpClose": "def @NAME@(socket), do: :gen_tcp.close(socket)",
     "ReadFileBytes": "def @NAME@(path), do: File.read!(path) |> :binary.bin_to_list()",
-    "WriteFileBytes": "def @NAME@(path, values) do\n  data = :erlang.list_to_binary(values)\n  File.write!(path, data)\nend"
+    "WriteFileBytes": "def @NAME@(path, values) do\n  data = :erlang.list_to_binary(values)\n  File.write!(path, data)\nend",
+    "RandomBelow": "def @NAME@(bound), do: :rand.uniform(bound) - 1"
   },
   "blood": {
     "TextLength": "priv fn @NAME@(text: str) -> i64 {\n    let count: i64 = 0\n    for _ in text.chars() { count += 1 }\n    count\n}",
@@ -540,7 +542,8 @@
     "TcpReceive": "priv fn @NAME@(socket: std.os.Fd, count: i64) -> str needs { std.sys.Net } fails { std.sys.IoError, std.Malformed } {\n    let buf = std.bytes.Bytes.new()\n    let left = count.to_u64()\n    while left > 0 {\n        let n = std.sys.Net.recv_upto(socket, mut buf, left)?\n        if n == 0 { fail std.sys.io(std.sys.IoKind.UnexpectedEof, \"\") }\n        left -= n\n    }\n    std.bytes.to_str(buf.view_of())?.clone()\n}",
     "TcpClose": "priv fn @NAME@(move socket: std.os.Fd) needs { std.sys.Net } fails { std.sys.IoError } {\n    std.sys.Net.close(move socket)?\n}",
     "ReadFileBytes": "priv fn @NAME@(path: str) -> Vec<i64> needs { std.sys.Fs } fails { std.sys.IoError } {\n    let data = std.sys.Fs.read(path)?\n    let values: Vec<i64> = []\n    for byte in data { values.push(byte.to_i64()) }\n    values\n}",
-    "WriteFileBytes": "priv fn @NAME@(path: str, values: Vec<i64>) needs { std.sys.Fs } fails { std.sys.IoError } {\n    let data: Vec<u8> = []\n    for n in values {\n        if n < 0 || n > 255 { fail std.sys.io_of(std.os.EINVAL, path) }\n        data.push(n.to_u8())\n    }\n    std.sys.Fs.write(path, data)?\n}"
+    "WriteFileBytes": "priv fn @NAME@(path: str, values: Vec<i64>) needs { std.sys.Fs } fails { std.sys.IoError } {\n    let data: Vec<u8> = []\n    for n in values {\n        if n < 0 || n > 255 { fail std.sys.io_of(std.os.EINVAL, path) }\n        data.push(n.to_u8())\n    }\n    std.sys.Fs.write(path, data)?\n}",
+    "RandomBelow": "priv fn @NAME@(bound: i64) -> i64 needs { std.sys.Random } fails { std.sys.IoError } {\n    let draw = try { std.rand.below(bound.to_u64())? } catch {\n        std.os.Errno { code } => fail std.sys.io_of(code, \"\"),\n    }\n    draw.to_i64()\n}"
   },
   "kova": {
     "ThreadStart": "type UtThreadHandle = i64\nfn @NAME@(worker: fn() i64) UtThreadHandle {\n    return worker()\n}",
@@ -568,7 +571,8 @@
     "TcpReceive": "fn @NAME@(io: std::Io, socket: mut net::Connection, count: i64) String!std::IoError {\n    var buf = List<u8>.filled(usize(count), 0)\n    if count > 0 && (try stream::read_exact(mut socket, mut buf, io)) == null {\n        return std::IoError.UnexpectedEof\n    }\n    return String.from(own buf)\n}",
     "TcpClose": "fn @NAME@<T>(_: own T) {\n}",
     "ReadFileBytes": "fn @NAME@(io: std::Io, path: String) List<i64>!std::IoError {\n    var input = try fs::FileReader.open(path, io)\n    let data = try input->read_all(usize.MAX, io)\n    var values = List<i64>.new()\n    for byte in data.bytes() { values->push(i64(byte)) }\n    return values\n}",
-    "WriteFileBytes": "fn @NAME@(io: std::Io, path: String, values: List<i64>) !std::IoError {\n    var data = List<u8>.new()\n    for n in values { data->push(u8(n)) }\n    var output = try fs::FileWriter.open(path, fs::IfExists.Truncate, io)\n    try output->write(data, io)\n}"
+    "WriteFileBytes": "fn @NAME@(io: std::Io, path: String, values: List<i64>) !std::IoError {\n    var data = List<u8>.new()\n    for n in values { data->push(u8(n)) }\n    var output = try fs::FileWriter.open(path, fs::IfExists.Truncate, io)\n    try output->write(data, io)\n}",
+    "RandomBelow": "fn @NAME@(io: std::Io, bound: i64) i64!std::IoError {\n    return random::below(bound, io)\n}"
   },
   "rattle": {
     "ProcessArguments": "fn @NAME@(include_program: bool) -> Vec<String> {\n    std::env::args().skip(if include_program { 0 } else { 1 }).collect()\n}",

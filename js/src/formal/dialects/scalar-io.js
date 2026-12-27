@@ -8,6 +8,7 @@ const effects = {
   TcpAccept: ['net'],
   TcpReceive: ['net', 'decode'],
   TcpSend: ['net'],
+  RandomBelow: ['random'],
   Print: ['stdio'],
   PrintError: ['stdio'],
   ReadLine: ['stdio', 'decode'],
@@ -54,17 +55,21 @@ export function scalarIO(program, id) {
   });
 }
 function io(item) {
-  return item.stdio || item.fs || item.net || item.threads;
+  return item.random || item.stdio || item.fs || item.net || item.threads;
+}
+function bloodEffects(f) {
+  return [
+    f.random && 'std.sys.Random',
+    f.stdio && 'std.sys.Stdio',
+    f.fs && 'std.sys.Fs',
+    f.net && 'std.sys.Net',
+    f.threads && 'std.sys.Threads',
+    f.argv && 'std.sys.Env',
+  ].filter(Boolean);
 }
 export function signature(id, f, args, result) {
   if (id === 'blood' && (io(f) || f.argv)) {
-    const needs = [
-      f.stdio && 'std.sys.Stdio',
-      f.fs && 'std.sys.Fs',
-      f.net && 'std.sys.Net',
-      f.threads && 'std.sys.Threads',
-      f.argv && 'std.sys.Env',
-    ].filter(Boolean);
+    const needs = bloodEffects(f);
     const fails = [
       io(f) && 'std.sys.IoError',
       (f.argv || f.decode) && 'std.Malformed',

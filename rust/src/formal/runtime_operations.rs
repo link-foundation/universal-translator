@@ -830,12 +830,18 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     {
         return Ok(format!("{binding}({})", args.join(", ")));
     }
-    if emitter.id() == "kova" && crate::meta::io::OPERATIONS.contains_key(&expression.kind) {
+    if emitter.id() == "kova"
+        && (crate::meta::io::OPERATIONS.contains_key(&expression.kind)
+            || expression.is("RandomBelow"))
+    {
         args.insert(0, "io".to_owned());
         return Ok(format!("try {binding}({})", args.join(", ")));
     }
     let call = format!("{binding}({})", args.join(", "));
-    if emitter.id() == "blood" && crate::meta::io::OPERATIONS.contains_key(&expression.kind) {
+    if emitter.id() == "blood"
+        && (crate::meta::io::OPERATIONS.contains_key(&expression.kind)
+            || expression.is("RandomBelow"))
+    {
         return Ok(format!("{call}?"));
     }
     if emitter.id() == "ada"

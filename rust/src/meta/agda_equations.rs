@@ -1,4 +1,4 @@
-//! Typed IO actions and continuation bindings. A statement yields Maybe A
+//! Typed IO actions and continuation bindings. A statement yields an Outcome
 //! so that control can leave nested loops without throwing exceptions.
 use super::{Node, format_number, walk};
 use regex::Regex;
@@ -18,6 +18,7 @@ fn lines(key: &str) -> String {
         .collect()
 }
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
+pub(super) static RANDOM: LazyLock<String> = LazyLock::new(|| lines("random"));
 pub(super) static NETWORK: LazyLock<String> = LazyLock::new(|| lines("network"));
 static SOCKET: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b")
@@ -230,6 +231,11 @@ fn statement(s: &Node) -> Option<String> {
             get("index")?,
             get("value")?
         ),
+        "LoopControl" => match s.str("action")? {
+            "break" => "(stopLoop unit)".to_owned(),
+            "continue" => "(skipRest unit)".to_owned(),
+            _ => return None,
+        },
         "While" => format!("(while {} {})", get("condition")?, body("body")?),
         "If" if s.node("otherwise").is_some() => format!(
             "(branch {} {} {})",
@@ -302,6 +308,11 @@ fn equation(f: &Node) -> Option<String> {
         lhs.join(" ")
     ))
 }
+pub(super) fn uses_random(program: &Node) -> bool {
+    let mut needed = false;
+    walk(program, |x| needed |= x.is("RandomBelow"));
+    needed
+}
 fn needs_io(program: &Node) -> bool {
     let mut needed = false;
     walk(program, |x| {
@@ -361,7 +372,12 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     } else {
         ""
     };
-    Some(format!("{}{net}\n{body}", PREFIX.as_str()))
+    let random = if uses_random(program) {
+        RANDOM.as_str()
+    } else {
+        ""
+    };
+    Some(format!("{}{random}{net}\n{body}", PREFIX.as_str()))
 }
 pub(super) fn supports(term: &str) -> bool {
     DATA["capabilities"]

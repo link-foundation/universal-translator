@@ -849,11 +849,13 @@ function writeNativeCall(emitter, expression, binding, arguments_) {
   ) {
     return `${binding}(${arguments_.join(', ')})`;
   }
-  if (emitter.id === 'kova' && ioOperations.has(expression.kind)) {
+  const usesIO =
+    ioOperations.has(expression.kind) || expression.kind === 'RandomBelow';
+  if (emitter.id === 'kova' && usesIO) {
     return `try ${binding}(${['io', ...arguments_].join(', ')})`;
   }
   const call = `${binding}(${arguments_.join(', ')})`;
-  if (emitter.id === 'blood' && ioOperations.has(expression.kind)) {
+  if (emitter.id === 'blood' && usesIO) {
     return `${call}?`;
   }
   return emitter.id === 'ada' &&

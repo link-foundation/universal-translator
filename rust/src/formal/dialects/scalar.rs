@@ -81,6 +81,8 @@ fn scalar_type(e: &Emitter, ty: &str) -> Result<&'static str> {
     match ty {
         "integer" => Ok(types.integer),
         "map" => Ok("UtCollection"),
+        "array" if e.id() == "kova" => Ok("List<i64>"),
+        "array" if e.id() == "blood" => Ok("Vec<i64>"),
         "thread-handle" if e.id() == "blood" => Ok("std.sys.Thread<i64>"),
         "thread-handle" if e.id() == "kova" => Ok("UtThreadHandle"),
         "tcp-listener" | "tcp-stream" if e.id() == "blood" => Ok("std.os.Fd"),
@@ -251,7 +253,58 @@ fn state_tuple(node: &Node) -> String {
     format!("{{{}}}", names.join(", "))
 }
 
+// Each reduction catches only transfers of its own accumulator. A tagged
+// function return still propagates through every surrounding reduction.
+fn controlled_loop(e: &mut Emitter, s: &Node, items: Option<&str>) -> Result<bool> {
+    use crate::meta::loop_control::current_loop_control;
+    let body = field(s, "body")?;
+    if current_loop_control(body, "break").is_none()
+        && current_loop_control(body, "continue").is_none()
+    {
+        return Ok(false);
+    }
+    let tuple = state_tuple(s);
+    let var = s.str("variable").unwrap_or("_");
+    let sequence = items.map_or_else(
+        || "Stream.cycle([nil])".to_string(),
+        |items| format!("({items})"),
+    );
+    e.open_block(&format!(
+        "{tuple} = Enum.reduce_while {sequence}, {tuple}, fn {var}, {tuple} ->"
+    ));
+    e.open_block("try do");
+    if items.is_none() {
+        let test = e.condition(field(s, "condition")?)?;
+        e.open_block(&format!("if {test} do"));
+    }
+    let controlled = crate::meta::rewrite(body.clone(), |mut node| {
+        if node.is("LoopControl") {
+            node.set("loopState", tuple.clone());
+        }
+        node
+    });
+    e.body(&controlled)?;
+    e.line(&format!("{{:cont, {tuple}}}"));
+    if items.is_none() {
+        e.depth -= 1;
+        e.line("else");
+        e.depth += 1;
+        e.line(&format!("{{:halt, {tuple}}}"));
+        e.close_block();
+    }
+    e.depth -= 1;
+    e.line("catch");
+    e.depth += 1;
+    e.line("{:ut_loop, result} -> result");
+    e.close_block();
+    e.close_block();
+    Ok(true)
+}
+
 fn comprehension(e: &mut Emitter, s: &Node, items: &str) -> Result<()> {
+    if controlled_loop(e, s, Some(items))? {
+        return Ok(());
+    }
     let tuple = state_tuple(s);
     let var = s.str("variable").unwrap_or_default();
     let header = format!("for {var} <- {items}");
@@ -384,7 +437,22 @@ impl EmitterDialect for Scalar {
             let items = e.expression(field(s, "array")?)?;
             return comprehension(e, s, &items);
         }
+        if e.id() == "elixir"
+            && s.is("LoopControl")
+            && let Some(tuple) = s.str("loopState")
+        {
+            let tag = if s.str("action") == Some("break") {
+                "halt"
+            } else {
+                "cont"
+            };
+            e.line(&format!("throw({{:ut_loop, {{:{tag}, {tuple}}}}})"));
+            return Ok(());
+        }
         if e.id() == "elixir" && s.is("While") {
+            if controlled_loop(e, s, None)? {
+                return Ok(());
+            }
             let tuple = state_tuple(s);
             let test = e.condition(field(s, "condition")?)?;
             e.open_block(&format!(
@@ -559,6 +627,12 @@ impl EmitterDialect for Scalar {
                     }) =>
             {
                 e.line("import std");
+                if e.runtime_operations
+                    .iter()
+                    .any(|(k, _)| *k == "RandomBelow")
+                {
+                    e.line("import std::random");
+                }
                 if e.runtime_operations
                     .iter()
                     .any(|(k, _)| k.starts_with("Tcp"))

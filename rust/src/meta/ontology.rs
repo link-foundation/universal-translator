@@ -638,6 +638,13 @@ fn beyond_scalar(node: &Node) -> bool {
             node.str("returnType").unwrap_or_default(),
         ) || node.nodes("parameters").iter().any(|p| {
             let ty = p.str("type").unwrap_or_default();
+            if ty == "array" {
+                let mut written = false;
+                walk(node, |item| {
+                    written |= item.is("IndexAssignment") && item.str("name") == p.str("name")
+                });
+                return written;
+            }
             !terms.member("scalar-input-types", ty)
                 && !matches!(
                     ty,

@@ -1,3 +1,5 @@
+import { currentLoopControl } from '../../meta/loop-control.js';
+import { rewrite } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
 
 // Elixir returns rebound names explicitly from both arms and carries them
@@ -63,6 +65,100 @@ function comprehensionEnd(tokens, out, same, j, tuple, fail) {
   return k + header.length - 1;
 }
 
+function sequenceEnd(tokens, same, j, fail) {
+  let k = j + 4;
+  const range = same(k, ['(']);
+  if (range) {
+    let depth = 1;
+    while (depth && ++k < tokens.length) {
+      if (same(k, ['('])) {
+        depth++;
+      }
+      if (same(k, [')'])) {
+        depth--;
+      }
+    }
+    k++;
+  } else {
+    const stream = ['Stream', '.', 'cycle', '(', '[', 'nil', ']', ')'];
+    if (!same(k, stream)) {
+      fail();
+    }
+    k += stream.length;
+  }
+  return { k, range };
+}
+function reductionHeader(tokens, out, same, j, tuple, fail) {
+  const { k, range } = sequenceEnd(tokens, same, j, fail);
+  const variable = tokens[k + tuple.length + 3];
+  const arg = range ? variable?.value : '_';
+  const args = [',', ...tuple, ',', 'fn', arg, ',', ...tuple, '->', '\n'];
+  if (variable?.type !== 'name' || !same(k, args)) {
+    fail();
+  }
+  const start = k + args.length;
+  const control = same(start, ['try', 'do', '\n']);
+  const i = start + (control ? 3 : 0);
+  if (range) {
+    if (!control) {
+      fail();
+    }
+    out.push(
+      { ...tokens[j + 1], value: 'for' },
+      variable,
+      { ...tokens[j], value: '<-' },
+      ...tokens.slice(j + 5, k - 1),
+      tokens[start + 1],
+      tokens[start + 2]
+    );
+  } else {
+    if (!same(i, ['if'])) {
+      fail();
+    }
+    out.push({ ...tokens[i], value: 'while' });
+  }
+  return {
+    state: { tuple, loop: true, range, control },
+    index: range ? i - 1 : i,
+  };
+}
+function reductionEnd(state) {
+  const end = ['{', ':', 'cont', ',', ...state.tuple, '}', '\n'];
+  if (!state.range) {
+    end.push(
+      'else',
+      '\n',
+      '{',
+      ':',
+      'halt',
+      ',',
+      ...state.tuple,
+      '}',
+      '\n',
+      'end',
+      '\n'
+    );
+  }
+  if (state.control) {
+    end.push(
+      'catch',
+      '\n',
+      '{',
+      ':',
+      'ut_loop',
+      ',',
+      'result',
+      '}',
+      '->',
+      'result',
+      '\n',
+      'end',
+      '\n'
+    );
+  }
+  return [...end, 'end'];
+}
+
 // Restrict lowering to the complete tuple protocol. A different accumulator
 // or a changed termination branch must never acquire ordinary while semantics.
 export function lowerState(source) {
@@ -75,6 +171,22 @@ export function lowerState(source) {
         tokens[i + j]?.value === v &&
         ['name', 'symbol', 'newline'].includes(tokens[i + j].type)
     );
+  function transfer(i, fail) {
+    const loop = stack.findLast((frame) => frame.loop);
+    const tag = tokens[i + 8]?.value;
+    if (
+      !loop?.control ||
+      !['halt', 'cont'].includes(tag) ||
+      !same(i + 8, [tag, ',', ...loop.tuple, '}', '}', ')', '\n'])
+    ) {
+      fail();
+    }
+    out.push({
+      ...tokens[i],
+      value: tag === 'halt' ? ':ut_break' : ':ut_continue',
+    });
+    return i + 12 + loop.tuple.length;
+  }
   function readTuple(i, fail) {
     const tuple = ['{'];
     let j = i + 1;
@@ -122,36 +234,20 @@ export function lowerState(source) {
   }
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
+    const fail = () => {
+      throw new SyntaxError('Invalid Elixir state tuple', t.line);
+    };
+    if (same(i, ['throw', '(', '{', ':', 'ut_loop', ',', '{', ':'])) {
+      i = transfer(i, fail);
+      continue;
+    }
     if (!same(i, ['{'])) {
       out.push(t);
       continue;
     }
     const state = stack.at(-1);
-    const fail = () => {
-      throw new SyntaxError('Invalid Elixir state tuple', t.line);
-    };
     if (state?.loop && same(i, ['{', ':', 'cont', ','])) {
-      const end = [
-        '{',
-        ':',
-        'cont',
-        ',',
-        ...state.tuple,
-        '}',
-        '\n',
-        'else',
-        '\n',
-        '{',
-        ':',
-        'halt',
-        ',',
-        ...state.tuple,
-        '}',
-        '\n',
-        'end',
-        '\n',
-        'end',
-      ];
+      const end = reductionEnd(state);
       if (!same(i, end)) {
         fail();
       }
@@ -171,37 +267,10 @@ export function lowerState(source) {
       i = j;
       continue;
     }
-    if (same(j, ['=', 'Enum'])) {
-      const header = [
-        '=',
-        'Enum',
-        '.',
-        'reduce_while',
-        'Stream',
-        '.',
-        'cycle',
-        '(',
-        '[',
-        'nil',
-        ']',
-        ')',
-        ',',
-        ...tuple,
-        ',',
-        'fn',
-        '_',
-        ',',
-        ...tuple,
-        '->',
-        '\n',
-        'if',
-      ];
-      if (!same(j, header)) {
-        fail();
-      }
-      stack.push({ tuple, loop: true });
-      i = j + header.length - 1;
-      out.push({ ...tokens[i], value: 'while' });
+    if (same(j, ['=', 'Enum', '.', 'reduce_while'])) {
+      const header = reductionHeader(tokens, out, same, j, tuple, fail);
+      stack.push(header.state);
+      i = header.index;
       continue;
     }
     i = branchEnd(state, tuple, i, j, fail);
@@ -278,12 +347,55 @@ export function earlyReturns(tokens, closing) {
   return out;
 }
 
+// Catch a tagged transfer inside the nearest reducer, preserving updates
+// made before the transfer. Function returns use a distinct tag.
+export function controlledLoop(e, s, items) {
+  if (
+    !currentLoopControl(s.body, 'break') &&
+    !currentLoopControl(s.body, 'continue')
+  ) {
+    return false;
+  }
+  const tuple = stateTuple(s);
+  const seq = items === undefined ? 'Stream.cycle([nil])' : `(${items})`;
+  e.openBlock(
+    `${tuple} = Enum.reduce_while ${seq}, ${tuple}, fn ${s.variable ?? '_'}, ${tuple} ->`
+  );
+  e.openBlock('try do');
+  if (items === undefined) {
+    e.openBlock(`if ${e.condition(s.condition)} do`);
+  }
+  e.body(
+    rewrite(s.body, (item) =>
+      item.kind === 'LoopControl' ? { ...item, loopState: tuple } : item
+    )
+  );
+  e.line(`{:cont, ${tuple}}`);
+  if (items === undefined) {
+    e.depth--;
+    e.line('else');
+    e.depth++;
+    e.line(`{:halt, ${tuple}}`);
+    e.closeBlock();
+  }
+  e.depth--;
+  e.line('catch');
+  e.depth++;
+  e.line('{:ut_loop, result} -> result');
+  e.closeBlock();
+  e.closeBlock();
+  return true;
+}
+
 export function comprehension(e, s) {
   const tuple = stateTuple(s);
   const items =
     s.kind === 'ForEach'
       ? e.expression(s.array)
       : `${e.expression(s.start)}..(${e.expression(s.end, 5)} - 1)//1`;
+  if (controlledLoop(e, s, items)) {
+    return;
+  }
   const header = `for ${s.variable} <- ${items}`;
   if (tuple === '{}') {
     e.openBlock(`${header} do`);
