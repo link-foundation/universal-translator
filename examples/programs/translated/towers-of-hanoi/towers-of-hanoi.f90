@@ -16,8 +16,8 @@ contains
         if (count_ == 0) then
             return
         end if
-        call move_disks(count_ - 1, source, spare, target)
+        call move_disks(count_ - 1_8, source, spare, target)
         print '(*(g0))', 'Move disk ', count_, ' from ', source, ' to ', target
-        call move_disks(count_ - 1, spare, target, source)
+        call move_disks(count_ - 1_8, spare, target, source)
     end subroutine move_disks
 end program main

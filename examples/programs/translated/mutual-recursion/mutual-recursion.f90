@@ -17,7 +17,7 @@ contains
             female_result = 1
             return
         end if
-        female_result = index - male(female(index - 1))
+        female_result = index - male(female(index - 1_8))
         return
     end function female
 
@@ -28,7 +28,7 @@ contains
             male_result = 0
             return
         end if
-        male_result = index - female(male(index - 1))
+        male_result = index - female(male(index - 1_8))
         return
     end function male
 end program main

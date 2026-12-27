@@ -22,10 +22,10 @@ contains
             return
         end if
         if (second == 0) then
-            ackermann_result = ackermann(first - 1, 1_8)
+            ackermann_result = ackermann(first - 1_8, 1_8)
             return
         end if
-        ackermann_result = ackermann(first - 1, ackermann(first, second - 1))
+        ackermann_result = ackermann(first - 1_8, ackermann(first, second - 1_8))
         return
     end function ackermann
 end program main

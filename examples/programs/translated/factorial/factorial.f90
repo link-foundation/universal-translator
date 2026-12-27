@@ -17,7 +17,7 @@ contains
             factorial_result = 1
             return
         end if
-        factorial_result = number * factorial(number - 1)
+        factorial_result = number * factorial(number - 1_8)
         return
     end function factorial
 end program main

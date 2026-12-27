@@ -20,7 +20,7 @@ contains
         size_ = ut_scalar_length(input)
         do index = 0, size_ - 1
             first = ut_scalar_at(input, index)
-            last = ut_scalar_at(input, size_ - index - 1)
+            last = ut_scalar_at(input, size_ - index - 1_8)
             if (ut_scalar_compare(first, last) /= 0) then
                 palindrome_result = 'no'
                 return
