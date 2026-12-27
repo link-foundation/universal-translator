@@ -1,6 +1,7 @@
+import { elixirCallback, elixirInvocation } from './elixir-callbacks.js';
 import { taskTokens } from './kova-workers.js';
 import { handleTokens } from './scalar-handles.js';
-import { walk } from '../../meta/tree.js';
+import { node, walk } from '../../meta/tree.js';
 import { capabilityTokens } from './scalar-io.js';
 import { earlyReturns, lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
@@ -645,6 +646,27 @@ export const scalarReader = (Base) =>
         surfaceTokens(tokens, syntax.id, syntax.variableSigil === '$'),
         syntax
       );
+    }
+    statement() {
+      // A tail fn expression would otherwise be read as a command call.
+      if (this.syntax.id === 'elixir' && this.is('fn')) {
+        const expression = this.expression();
+        this.endStatement();
+        return node('Evaluate', { expression });
+      }
+      return super.statement();
+    }
+    primary() {
+      if (this.syntax.id === 'elixir') {
+        return elixirCallback(this) ?? super.primary();
+      }
+      return super.primary();
+    }
+    postfix() {
+      const target = super.postfix();
+      return this.syntax.id === 'elixir'
+        ? elixirInvocation(this, target)
+        : target;
     }
     program() {
       const program = super.program();

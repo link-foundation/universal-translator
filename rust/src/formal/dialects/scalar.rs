@@ -4,6 +4,7 @@ use crate::formal::emitter::{Format, field};
 use crate::meta::{GrammarError, Node, Value};
 
 mod borrows;
+mod elixir_callbacks;
 mod handles;
 mod io;
 mod workers;
@@ -34,12 +35,33 @@ impl ParserDialect for Scalar {
         Ok(program.with("items", items))
     }
 
+    fn statement(&self, p: &mut Parser) -> Parsed {
+        // A tail fn expression would otherwise be read as a command call.
+        if p.syntax.id == "elixir" && p.is("fn") {
+            let expression = p.expression()?;
+            p.end_statement()?;
+            return Ok(Node::new("Evaluate").with("expression", expression));
+        }
+        p.base_statement()
+    }
+
     // Rattle combines scalar tail expressions with Rust borrowing syntax.
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.syntax.id == "rattle" {
             super::rust::Rust.primary(p)
+        } else if p.syntax.id == "elixir" {
+            elixir_callbacks::primary(p)
         } else {
             p.base_primary()
+        }
+    }
+
+    fn postfix(&self, p: &mut Parser) -> Parsed {
+        let target = p.base_postfix()?;
+        if p.syntax.id == "elixir" {
+            elixir_callbacks::invocation(p, target)
+        } else {
+            Ok(target)
         }
     }
 
