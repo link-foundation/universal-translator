@@ -67,6 +67,10 @@ The [first affected run](https://github.com/link-foundation/universal-translator
 
 The [app run on 21d432306](https://github.com/link-foundation/universal-translator/actions/runs/52030624809) timed out in the change detector. Lines 93–95 show an all-branches and all-tags fetch with no progress from 00:21:30 to 00:26:29 UTC. Lines 365–366 correctly reported the cancellation. Standalone detectors now request only the detector, its path helper and the possible package manifests. They retain the full commit graph to verify predecessors. Shared release checkouts request historical blobs on demand.
 
+On 27 December 2026 the [Workflows detector](https://github.com/link-foundation/universal-translator/actions/runs/52111758808/job/161136173121) completed checkout at 12:56:07 UTC after two seconds. The job record still showed the detector step in progress when cancellation completed at 13:06:04. The check annotation reports a five-minute limit. The log endpoint returned `BlobNotFound`, so the exact point of interruption is unknown. [Pipeline Status](https://github.com/link-foundation/universal-translator/actions/runs/52111758808/job/161139968681) correctly failed because no newer head superseded the run.
+
+The [link checker](https://github.com/link-foundation/universal-translator/actions/runs/52111758922/job/161136173376) used the same revisions and reported `inert-pr-follow-up=false` within a second. A local replay with merge parents `19c157e11` and `82fa2acc1` and previous head `89ffe2c45` produced the same result. The first diff contained code, so the detector never needed the remote base, Actions API or merge reconstruction. The sparse merge test in `js/tests/detect-code-changes.test.js` verifies this path with absent source blobs and an unavailable remote. Run it with `node --test --test-name-pattern='sparse merge' js/tests/detect-code-changes.test.js`.
+
 The [next combined run](https://github.com/link-foundation/universal-translator/actions/runs/52032791061) passed the app and standalone checks. In the downloaded Checks and release log the following failures remained.
 
 | Log lines | Cause | Regression check |

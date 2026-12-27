@@ -431,6 +431,59 @@ function pushRangeEnv(beforeSha, afterSha, port) {
   };
 }
 
+itUnless(sandboxed)(
+  'routes a code follow-up from the sparse merge without any remote access',
+  async () => {
+    const { root, baseSha, headSha } = createMultiCommitFixture();
+    const checkout = path.join(root, 'checkout');
+    try {
+      runGit(root, ['config', 'uploadpack.allowFilter', 'true']);
+      runGit(root, [
+        'clone',
+        '--no-local',
+        '--filter=blob:none',
+        '--no-checkout',
+        '.',
+        checkout,
+      ]);
+      runGit(checkout, [
+        'sparse-checkout',
+        'set',
+        '--no-cone',
+        '/package.json',
+      ]);
+      runGit(checkout, ['checkout', 'main']);
+      runGit(checkout, ['remote', 'set-url', 'origin', './missing-origin']);
+      const missing = spawnGit(checkout, [
+        'rev-list',
+        '--objects',
+        '--missing=print',
+        'HEAD',
+      ]);
+      expect(missing).toMatch(/^\?[0-9a-f]+$/mu);
+      const trace = path.join(root, 'git.trace');
+      const { status, outputs } = await runDetector(checkout, {
+        GITHUB_EVENT_ACTION: 'synchronize',
+        GITHUB_PR_NUMBER: '42',
+        GITHUB_BASE_REF: 'main',
+        GITHUB_BEFORE_SHA: baseSha,
+        GITHUB_AFTER_SHA: headSha,
+        GITHUB_TOKEN: '',
+        GIT_TRACE: trace,
+      });
+      expect(status).toBe(0);
+      const commands = readFileSync(trace, 'utf8');
+      expect(commands).toContain('git merge-base --is-ancestor');
+      expect(commands).not.toMatch(/git (?:fetch|ls-remote) /u);
+      expect(outputs).toContain('inert-pr-follow-up=false\n');
+      expect(outputs).toContain('js-changed=true\n');
+      expect(outputs).toContain('docs-changed=true\n');
+    } finally {
+      rmSync(root, { force: true, recursive: true });
+    }
+  }
+);
+
 describe('detect-code-changes push ranges', () => {
   for (const [label, predecessor, statusCode, expectedCode] of [
     ['uses the entire push from a green predecessor', 'baseSha', 200, true],
