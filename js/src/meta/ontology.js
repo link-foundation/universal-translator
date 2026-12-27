@@ -916,6 +916,11 @@ export function supportDeclarations() {
 // The groups a target may belong to; the translator supplies the members.
 const groups = { all: () => true };
 
+// Formal lowerings share the translator's registered target predicate
+// without pulling the natural grammar catalog into the formal bundle.
+export const isNaturalTarget = (target) =>
+  groups['writer-natural']?.(target) ?? false;
+
 export function defineSupportGroup(name, members) {
   groups[name] =
     typeof members === 'function'
