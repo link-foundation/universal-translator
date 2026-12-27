@@ -140,6 +140,11 @@ opt-level = 1
 [profile.dev.package.relative-meta-logic]
 opt-level = 1
 
+# Each global grammar merge parses the embedded language catalog through
+# links-notation, including when the individual grammar groups are reused.
+[profile.dev.package.links-notation]
+opt-level = 1
+
 [[test]]
 name = "equivalence"
 path = "rust/tests/equivalence.rs"
