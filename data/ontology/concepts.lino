@@ -2139,6 +2139,13 @@ ontology:
     carries array type
     array expression
     type integer
+  IntegerPower:
+    is expression
+    signatureParameters integer integer
+    carries arguments
+    arguments expressions
+    yields real
+    gloss 'raise an integer base to a signed integer exponent with a binary64 result'
   RealRemainder:
     is expression
     signatureParameters number number
@@ -2545,6 +2552,13 @@ ontology:
     carries operand
     operand expression
     surface sql
+  SqlAlias:
+    is expression
+    carries value alias
+    value expression
+    alias word
+    surface sql
+    gloss 'an output expression paired with its column label'
   SqlRelation:
     is expression
     carries parts

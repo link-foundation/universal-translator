@@ -179,6 +179,9 @@ describe('ontology coverage in both engines', () => {
     expect(fieldSort('ReferenceFragment', 'binding')).toBe('AddressBinding');
     expect(fieldSort('SourceItem', 'field')).toBe('word');
     expect(fieldSort('SourceItem', 'start')).toBe('count');
+    expect(fieldSort('SqlAlias', 'value')).toBe('expression');
+    expect(fieldSort('SqlAlias', 'alias')).toBe('word');
+    expect(fieldSort('IntegerPower', 'arguments')).toBe('expressions');
     expect(fieldSort('CField', 'spelling')).toBe('word');
     expect(librarySpellings('byte-length', 'native-call', 'cpp')).toEqual([
       'std::strlen',
