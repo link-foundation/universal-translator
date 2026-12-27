@@ -799,3 +799,30 @@ fn agda_fetches_on_shared_lines_keep_argument_byte_ranges_in_both_directions() {
         }));
     }
 }
+
+#[test]
+fn zig_quoted_identifiers_preserve_names_in_assignments_and_expressions() {
+    let t = Translator::new();
+    let read = |id: &str, reference: &str| {
+        t.to_meta(
+            &format!(
+                r#"pub fn main() void {{
+                    var @"{id}": i64 = 1;
+                    @"{id}" = (@"{reference}" + 1);
+                }}"#
+            ),
+            "zig",
+        )
+    };
+    for id in ["if", "return", "while", "break", "true", "and", "Δ"] {
+        let program = read(id, id).unwrap();
+        let statements = program.node("main").unwrap().nodes("statements");
+        assert_eq!(statements[0].str("name"), Some(id));
+        assert_eq!(statements[1].str("name"), Some(id));
+        let value = statements[1].node("value").unwrap();
+        assert_eq!(value.node("left").unwrap().str("name"), Some(id));
+    }
+    let escaped = read(r"\u{394}", r"\xce\x94").unwrap();
+    assert!(same_meaning(&read("Δ", "Δ").unwrap(), &escaped));
+    assert!(read(r"\xff", "x").is_err());
+}

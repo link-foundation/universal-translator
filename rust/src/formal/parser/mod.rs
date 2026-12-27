@@ -276,10 +276,17 @@ impl Parser {
         Ok(self.next()?.value)
     }
 
+    fn quoted_zig_name(&self, token: &Token) -> bool {
+        self.syntax.id == "zig" && token.kind == TokenType::Name && token.quote.is_some()
+    }
+
     /// Whether the token at `offset` is the symbol or word `value`.
     pub(crate) fn is_at(&self, value: &str, offset: usize) -> bool {
         let token = self.peek(offset);
-        if token.sigiled() || (self.syntax.id == "sql" && token.quote.is_some()) {
+        if token.sigiled()
+            || self.quoted_zig_name(token)
+            || (self.syntax.id == "sql" && token.quote.is_some())
+        {
             return false;
         }
         if token.kind == TokenType::Name && self.syntax.case_insensitive {
@@ -1031,7 +1038,10 @@ impl Parser {
         if self.is_exception_start() {
             return self.exception_statement();
         }
-        let word = if self.kind(0) == TokenType::Name && !self.current().sigiled() {
+        let word = if self.kind(0) == TokenType::Name
+            && !self.current().sigiled()
+            && !self.quoted_zig_name(self.current())
+        {
             self.value(0).to_owned()
         } else {
             String::new()
@@ -1563,7 +1573,8 @@ impl Parser {
     /// The meta operator spelled by the current token at a precedence level.
     pub(crate) fn binary_operator(&self, level: usize) -> Option<&'static str> {
         let token = self.current();
-        if !matches!(token.kind, TokenType::Symbol | TokenType::Name) {
+        if self.quoted_zig_name(token) || !matches!(token.kind, TokenType::Symbol | TokenType::Name)
+        {
             return None;
         }
         self.levels[level]
@@ -1874,7 +1885,9 @@ impl Parser {
             }
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
-            TokenType::Name if token.sigiled() => return Ok(name(token.value)),
+            TokenType::Name if token.sigiled() || self.quoted_zig_name(&token) => {
+                return Ok(name(token.value));
+            }
             TokenType::Name => {
                 if token.value == "fmt"
                     && let Some(literal) = self.nim_template()?

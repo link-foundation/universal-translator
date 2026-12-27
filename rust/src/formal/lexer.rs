@@ -1119,6 +1119,31 @@ impl<'a> Lexer<'a> {
     }
 
     fn text(&mut self) -> Result<bool, GrammarError> {
+        if self.syntax.id == "zig" && self.starts_with("@\"", self.index) {
+            let (raw, end) = read_quoted(
+                &self.source,
+                self.index + 1,
+                '"',
+                self.line,
+                false,
+                false,
+                false,
+            )?;
+            let value = zig_text(&raw)
+                .filter(|name| !name.is_empty() && !name.contains('\0'))
+                .ok_or_else(|| GrammarError::syntax("Invalid Zig identifier", self.line))?;
+            self.push_text(
+                TokenType::Name,
+                &value,
+                Some('"'),
+                InterpolationStyle::Plain,
+            );
+            let token = self.tokens.last_mut().expect("just pushed");
+            token.span = Some((self.index + 2, end - 1));
+            token.decoded = true;
+            self.index = end;
+            return Ok(true);
+        }
         if self.syntax.id == "python" && self.python_literal()? {
             return Ok(true);
         }

@@ -10,6 +10,7 @@ import { blockCommentEnd } from '../translation/comment-syntax.js';
 import { SyntaxError } from '../translation/source-syntax.js';
 import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { goHexReal } from './lexer/hex-real.js';
+import { zigText } from './lexer/zig.js';
 import { pythonLiteral } from './lexer/python.js';
 import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
@@ -350,6 +351,7 @@ class Lexer {
       () => this.directive(),
       () => this.goLiteral(),
       () => this.rustLiteral(),
+      () => this.zigIdentifier(),
       () => this.text(),
       () => this.number(),
       () => this.name(),
@@ -776,6 +778,35 @@ class Lexer {
     const value = verbatim ? raw : rustString(raw, this.line);
     this.push('text', value, { quote: '"', decoded: true });
     this.line += raw.split('\n').length - 1;
+    this.index = end;
+    return true;
+  }
+
+  zigIdentifier() {
+    if (this.syntax.id !== 'zig' || !this.source.startsWith('@"', this.index)) {
+      return false;
+    }
+    const { raw, end } = readQuoted(
+      this.source,
+      this.index + 1,
+      '"',
+      this.line,
+      {}
+    );
+    let value;
+    try {
+      value = zigText(raw);
+    } catch {
+      throw new SyntaxError('Invalid Zig identifier', this.line);
+    }
+    if (!value || value.includes('\0')) {
+      throw new SyntaxError('Invalid Zig identifier', this.line);
+    }
+    this.push('name', value, {
+      quote: '"',
+      decoded: true,
+      span: [this.index + 2, end - 1],
+    });
     this.index = end;
     return true;
   }

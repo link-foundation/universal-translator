@@ -142,8 +142,13 @@ function parserFor(syntax) {
   return dialectParsers.get(syntax.id);
 }
 
-const keyword = (token) =>
-  token.type === 'name' && !sigiled(token) ? token.value : '';
+const quotedZigName = (syntax, token) =>
+  syntax.id === 'zig' && token.type === 'name' && token.quote;
+
+const keyword = (syntax, token) =>
+  token.type === 'name' && !sigiled(token) && !quotedZigName(syntax, token)
+    ? token.value
+    : '';
 
 class BaseParser extends FunctionParser {
   constructor(tokens, syntax) {
@@ -197,7 +202,11 @@ class BaseParser extends FunctionParser {
   }
   is(value, offset = 0) {
     const token = this.peek(offset);
-    if (sigiled(token) || (this.syntax.id === 'sql' && token.quote)) {
+    if (
+      sigiled(token) ||
+      quotedZigName(this.syntax, token) ||
+      (this.syntax.id === 'sql' && token.quote)
+    ) {
       return false;
     }
     if (token.type === 'name' && this.syntax.caseInsensitive) {
@@ -682,7 +691,7 @@ class BaseParser extends FunctionParser {
       this.next();
       return node('Print', { value: text(token.value), newline: false });
     }
-    const word = keyword(token);
+    const word = keyword(this.syntax, token);
     const action = readLoopControl(this, word);
     if (action) {
       return node('LoopControl', { action });
@@ -1042,6 +1051,7 @@ class BaseParser extends FunctionParser {
       const token = this.peek();
       const operator = Object.entries(this.levels[level]).find(
         ([, surfaces]) =>
+          !quotedZigName(this.syntax, token) &&
           surfaces.includes(token.value) &&
           (token.type === 'symbol' || token.type === 'name')
       );
@@ -1275,7 +1285,7 @@ class BaseParser extends FunctionParser {
       case 'text':
         return this.textLiteral(token);
       case 'name':
-        if (sigiled(token)) {
+        if (sigiled(token) || quotedZigName(this.syntax, token)) {
           return name(token.value);
         }
         {
