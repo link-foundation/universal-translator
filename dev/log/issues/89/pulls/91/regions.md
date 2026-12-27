@@ -10,7 +10,7 @@ bun --smol test js/tests/{comment-mapping,region-mapping,semantic-mapping,issue-
 The audit enumerates profiles from the language, edition, natural-language,
 machine and query registries. It prints one JSON object per case and exits
 with a failure status if any assertion fails. The JavaScript run produced
-418 rows for 139 profiles. The four focused test files passed 35 tests.
+418 rows for 139 profiles. The expanded suite, including layout and style, passed 53 tests.
 
 ## What the checks establish
 
@@ -59,11 +59,13 @@ The separate single-call test follows parameter bindings instead.
 The additional SQL case uses a helper containing `17`, a declaration with
 the same literal and a separate `17 - 17` subtraction. Inlining adds an
 occurrence. Previously, each operand mapped to both output positions.
-When global counts differ, both mappers now compare the occurrence counts
-within each linked row pair. Equal counts follow semantic order. Unequal
-local counts still allow multiple matches. Joining the exact literal ranges
-through SQL gives zero-based output positions `[[1, 2], [0], [3], [4]]`.
-The Rust regression still needs hosted verification.
+Both mappers now group occurrences across linked rows. When a single
+row splits or several merge, balanced groups match in semantic order.
+A four-operand case now produces four links instead of sixteen. Ambiguous
+or unbalanced groups can still match multiple positions. Joining the
+literal ranges through SQL gives zero-based output positions
+`[[1, 2], [0], [3], [4], [5], [6], [7], [8]]`. All 31 reverse links
+transpose when reusing the layout.
 
 The programs job runs all 418 checks. It now fails on missing references,
 even when an entire sample has lost its detailed regions. This covers
@@ -74,9 +76,15 @@ or source-target pair.
 
 A malformed declaration separates identical print statements in CRLF
 input. All 132 non-machine profiles now keep the diagnostic linked to its
-source and the prints linked to separate occurrences. R and Lua 5.1 each
-also assign one generated helper line to the first print, reported as
-`extra`. The seven machine writers require complete programs. Their probe
+source and the prints linked to separate occurrences. R and Lua 5.1
+previously assigned a generated helper line to the first print. Both
+engines now check the whole helper definition before transferring
+indentation. They discard lexical matches across helper boundaries and
+keep explicit emission origins. All 132 recovered cases report zero
+extra print owners. The regression also checks a user function that
+shares a name with a generated helper.
+
+The seven machine writers require complete programs. Their probe
 checks that the reader rejects the input at line two.
 
 SQL originally kept the diagnostic comment but dropped its mapping.

@@ -8,7 +8,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.2 Complete concrete layout and comment coverage
 
-- [ ] Audit grammar productions that carry comments and trivia across formal, natural, query and machine grammars. The [registry audit](../dev/log/issues/89/pulls/91/trivia.md) exercises five layouts per profile. Nested and grammar-specific cases remain open.
+- [ ] Audit grammar productions that carry comments and trivia across formal, natural, query and machine grammars. The [registry audit](../dev/log/issues/89/pulls/91/trivia.md) exercises five layouts per profile and comments above and inside a function in each of the 138 non-query profiles. Further grammar-specific cases remain open.
 - [ ] Verify lossless source bytes around translated comments in every applicable production and edition.
 - [ ] Verify terminology, grammatical agreement and distinct source regions for comments split or reordered by a target.
 
@@ -47,7 +47,7 @@ before it can be checked off. Completed groups are stored in
 
 - [ ] Preserve introspection across remaining programming, natural, SQL and LINQ targets.
 - [ ] Implement runtime-equivalent schema and dialect behavior, including nulls, typing, coercion and broader query clauses. The verified nullable subset now includes inclusive and negated range predicates and explicit membership lists. [Query case study](case-studies/issue-16/QUERIES.md)
-- [ ] Verify composition of questions with scoped predicates, multiple clauses and projections. The [query checks](../dev/log/issues/89/pulls/91/questions.md) cover successive filters and document limits on reflection.
+- [ ] Verify composition of questions with scoped predicates, multiple clauses and projections. The [query checks](../dev/log/issues/89/pulls/91/questions.md) cover successive filters, LINQ continuations and limits on reflection.
 
 ## UT-16.18 Expand inherited program coverage
 

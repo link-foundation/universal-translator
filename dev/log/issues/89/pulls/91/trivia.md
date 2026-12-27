@@ -17,7 +17,10 @@ with a trailing line containing a tab and a space. A fourth layout, `paired`,
 puts two distinct Unicode comments around a binding or SQL query, uses CRLF
 for the first line break and LF thereafter, and omits the final newline.
 The fifth layout, `adjacent`, separates two comments by a whitespace-only
-line. CI runs the audit on the programs shard even if a program fails.
+line. The `nested` and `declaration` layouts place two comments inside
+and directly above a function respectively for each profile except SQL.
+The SQL sample is a standalone query.
+CI runs the audit on the programs shard even if a program fails.
 
 Each JSON line names the profile and layout and lists the observed rules,
 concepts and rules covering the marked comment. An assertion failure sets a
@@ -30,12 +33,12 @@ excludes the other token. The requested edition must survive materialization.
 
 | Registry | Profiles | Passing layouts | Distinct rule names | Distinct concepts |
 | --- | ---: | ---: | ---: | ---: |
-| Formal including scalar | 39 | 195 | 32 | 18 |
-| Explicit editions | 19 | 95 | 14 | 14 |
-| Natural | 73 | 365 | 1 | 6 |
+| Formal including scalar | 39 | 273 | 36 | 18 |
+| Explicit editions | 19 | 133 | 15 | 15 |
+| Natural | 73 | 511 | 1 | 9 |
 | Query | 1 | 5 | 4 | 5 |
-| Machine | 7 | 35 | 1 | 6 |
-| Combined | 139 | 695 | 34 | 19 |
+| Machine | 7 | 49 | 1 | 8 |
+| Combined | 139 | 971 | 37 | 19 |
 
 ## Observations and repairs
 
@@ -51,10 +54,30 @@ expressions does not start a comment.
 
 Pascal, Fortran, Ada, VB, Bash, MATLAB and Rocq retained the token without
 a matching comment production. The new lexical-comment view supplies its byte
-range when the grammar omitted that node. Across all five layouts, 260
-cases used the item rule, 400 used source-lines and 35 used lexical-comment.
+range when the grammar omitted that node. Across all layouts, 361
+cases used the item rule, 562 used source-lines and 48 used lexical-comment.
 Each case counts once per rule, including cases with two comments. In total
-the audit checked 973 marked tokens.
+the audit checked 1,525 marked tokens.
+
+The first nested probe found missing byte ranges in all 73 natural
+and seven machine profiles. When the reader uses physical line numbers,
+the JavaScript recorder now keeps the positions of nested statements as
+well as the containing function. Rust already locates the statement
+from the line. Both suites check nested markers against UTF-8 offsets.
+
+The Agda writer also dropped comments inside functions. Both writers
+now emit the remarks alongside their actions and both readers preserve
+them. All 138 nested samples use writer output. The Agda checks cover LF
+and CRLF, adjacent comments and repeated emission. File headers and comments on a function declaration
+are also preserved. Multiline formatting is checked separately.
+
+The first declaration run exposed a Python 2 UTF-8 encoding directive
+attached to the first function. Emitting JavaScript then added it to
+the documentation. Both understanding layers now keep the exact header
+with the concrete source and omit it from semantic comments on Unicode
+input. The paired source-layout tests cover the header with and without
+a shebang, the position of the next comment, emission of a single
+directive and retention of ordinary comments with similar text.
 
 The adjacent layout exposed missing origins for the first of two natural
 language notes. Both readers now keep grouped origins on the program.

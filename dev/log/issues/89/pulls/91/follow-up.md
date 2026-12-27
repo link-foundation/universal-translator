@@ -539,3 +539,21 @@ and a copy after a conditional write. Both pass across 139 profiles in the
 JavaScript engine and six native interpreters. The array growth, copy and
 SQLite action suites passed 193 tests. The [region audit](regions.md)
 covers repeated literal arguments when calls are inlined.
+
+## Text tables, nested comments and scoped queries
+
+On `89cdca56f`, [workflow status validation](https://github.com/link-foundation/universal-translator/actions/runs/52174106784)
+passed with the smaller checkout. The [program check](https://github.com/link-foundation/universal-translator/actions/runs/52174106955/job/161335988234)
+reported zero failures across 84 programs and 139 profiles on line 285
+and nine unfinished groups on line 1431. The two inventory workers
+found 1,075 incomplete contracts on
+[line 425](https://github.com/link-foundation/universal-translator/actions/runs/52174106955/job/161335988230)
+and [line 300](https://github.com/link-foundation/universal-translator/actions/runs/52174106955/job/161335988242).
+
+Eight more [SQLite programs](typed-recipes.md) now agree with their
+pinned outputs. Seven filled the last missing source, giving a local
+count of 725 populated contracts, 483 partial and 585 absent. The
+[comment audit](trivia.md) covers 971 layouts. The [region audit](regions.md)
+checks split and merged rows and excludes spurious helper ownership.
+The [query tests](questions.md) distinguish deferred LINQ continuations
+from a materialized intermediate result.

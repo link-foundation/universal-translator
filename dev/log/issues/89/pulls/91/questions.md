@@ -51,3 +51,19 @@ Run `node --test --test-concurrency=1 js/tests/questions.test.js js/tests/querie
 All 46 tests passed locally. The Rust counterparts await CI. This scope
 covers one range variable per selection. Joins, multiple generators,
 general schema inference and dialect-wide coercion remain open.
+
+## LINQ continuations
+
+Run `bun --smol test js/tests/query-continuations.test.js`. The readers
+build one deferred query per `select … into` stage. A continuation sees
+the projected value under its new name. It cannot refer to the previous
+range variable unless an outer binding supplies that name. Both writers
+can emit a continuation that reuses a name, including after an intervening
+stage. An inner `ToArray()` still forces a separate materialization.
+
+Roslyn compiled the generated C# and printed `6,8`. The Python check
+skipped a row whose SQL predicate was unknown and returned
+`[[null, null], [4, 4]]`. The focused JavaScript run passed 50 tests.
+These checks do not extend nested deferred execution to JavaScript,
+TypeScript or SQL. The paired Rust cases are in
+[continuations.rs](../../../../../../rust/tests/queries/continuations.rs).

@@ -262,3 +262,25 @@ comparisons, appends and returns. JavaScript and SQLite agreed with the
 pinned observations. The four SQLite batches in
 `js/tests/rosetta-priority-inputs.test.js` also passed. The focused
 `rosetta-sql-slices.test.js` exercises non-ASCII character boundaries.
+
+### Indexed text and conditional results in SQLite
+
+Run `bun --smol experiments/issue-89/sql-text-array.mjs` to exercise
+an apostrophe, percent sign, empty string and supplementary character.
+The old reader rejected literal text elements. The JavaScript and Rust
+flow validators now track the type and size of the elements carried
+between rows. They reject mixed arrays, arithmetic on text and invalid
+indices. SQLite and the translated JavaScript printed the same eight
+lines. The focused JavaScript checks passed 121 cases.
+
+The recipe writer can extract individual words and pack their Unicode
+scalars for indexed reads. It sets the nonempty flag after an append
+only if a nonempty operand is guaranteed. Changing one action on page
+6636 to the empty string exercises this guard. An early return also
+needs text storage when both branches return strings. Numeric storage
+previously blocked the result even when one branch returned a literal.
+
+`bun --smol experiments/issue-89/sql-recipes.mjs` checked 107 observations
+on 101 programs in native SQLite and translated JavaScript, including
+pages 5331, 6636, 7385, 9746, 9835, 10666, 10805 and 10834. It also checked
+that the remaining 466 controlled programs still fail explicitly.
