@@ -1,3 +1,4 @@
+import { boundedGrowth } from '../formal/c-array-growth.js';
 import { lowerLocalRecords } from '../formal/record-scalars.js';
 import { lowerCEntry } from '../formal/c-entry.js';
 import { lowerCppProgram } from '../formal/cpp-library.js';
@@ -196,6 +197,9 @@ export function checkEquivalence(
     splitVersion(to).id
   );
   program = lexicalReadBack(program, to);
+  if (splitVersion(to).id === 'sql') {
+    program = boundedGrowth(program, false);
+  }
   const lookup = splitVersion(to).id === 'sql' && planLookup(program);
   const lowered = lowerSqlOutput(
     lookup

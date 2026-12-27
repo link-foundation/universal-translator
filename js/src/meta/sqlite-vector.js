@@ -80,7 +80,7 @@ export function vectorTerm(expr, scope, fail, sql, parse = integerExpression) {
 }
 
 export function arrayLiteral(elements, scope, fail, sql) {
-  if (!elements.length || elements.length > 64) {
+  if (elements.length > 64) {
     fail('array arity');
   }
   const values = elements.map((item) =>

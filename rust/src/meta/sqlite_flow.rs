@@ -79,6 +79,9 @@ pub(crate) fn output(
         return integer_expression(left, scope, invalid, sql).map(super::sqlite_fixed::scaled);
     }
     let part = |item: &Node| {
+        if let Some(left) = super::sqlite_fixed::operand(item, sql) {
+            return integer_expression(left, scope, invalid, sql).map(super::sqlite_fixed::scaled);
+        }
         if !item.is("Text") {
             return integer_expression(item, scope, invalid, sql);
         }

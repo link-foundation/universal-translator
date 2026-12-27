@@ -159,7 +159,7 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
     } else {
         return None;
     };
-    if !(1..=64).contains(&elements.len()) {
+    if elements.len() > 64 {
         return None;
     }
     let elements = elements

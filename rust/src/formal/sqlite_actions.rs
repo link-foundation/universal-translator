@@ -28,7 +28,24 @@ fn tables(plan: &[Node]) -> Vec<String> {
 fn render(v: &Value) -> String {
     match v {
         Value::Text(s) => s.clone(),
-        Value::List(items) => items.iter().map(render).collect::<Vec<_>>().join(" , "),
+        Value::List(items) => {
+            let sep = if items
+                .iter()
+                .all(|v| matches!(v,Value::Node(n) if n.is("Number")))
+            {
+                " , "
+            } else {
+                " || "
+            };
+            items.iter().map(render).collect::<Vec<_>>().join(sep)
+        }
+        Value::Node(n) if n.is("CollectionCall") => {
+            let ty = n.str("operation").unwrap().split_once('-').unwrap().0;
+            format!(
+                "( SELECT count ( * ) FROM {ty}_{} )",
+                n.nodes("arguments")[0].str("name").unwrap()
+            )
+        }
         Value::Node(n) if n.is("Name") => {
             format!("( SELECT value FROM v_{} )", n.str("name").unwrap())
         }
@@ -74,12 +91,50 @@ fn signed(p: &Parser, i: &mut usize) -> Option<Node> {
     *i += 1;
     Some(number(if negative { -value } else { value }))
 }
+fn parts(p: &Parser, i: &mut usize) -> Option<Value> {
+    let mut result = Vec::new();
+    loop {
+        if result.len() >= 32 {
+            return None;
+        }
+        if p.kind(*i) == TokenType::Text {
+            result.push(text(p.value(*i)));
+            *i += 1;
+        } else {
+            for word in ["(", "select", "count", "(", "*", ")", "from"] {
+                if !p.is_at(word, *i) {
+                    return None;
+                }
+                *i += 1;
+            }
+            let table = p.value(*i).to_ascii_lowercase();
+            let (ty, _) = table.split_once('_')?;
+            if !matches!(ty, "stack" | "queue" | "map") {
+                return None;
+            }
+            let c = binding(p, i, &format!("{ty}_"))?;
+            if !p.is_at(")", *i) {
+                return None;
+            }
+            *i += 1;
+            result.push(call(&format!("{ty}-size"), vec![name(c)], "integer"));
+        }
+        if !p.is_at("||", *i) {
+            break;
+        }
+        *i += 1;
+    }
+    Some(result.into())
+}
 fn slot(p: &Parser, i: &mut usize, prefix: &str, key: &str) -> Option<Value> {
     if !prefix.is_empty() {
         return Some(binding(p, i, prefix)?.into());
     }
     if matches!(key, "n" | "m") {
         return Some(signed(p, i)?.into());
+    }
+    if key == "p" {
+        return parts(p, i);
     }
     if key == "a" {
         let mut items = Vec::new();
@@ -197,6 +252,30 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
     }
     let c = row.str("c")?;
     let item = match op {
+        "map-missing-output" => {
+            let has = call("map-has", vec![name(c), row.node("k")?.clone()], "boolean");
+            let condition = Node::new("Unary")
+                .with("operator", "not")
+                .with("operand", has);
+            let output = print(Node::new("Interpolation").with("parts", row.node_list("p")));
+            Node::new("If")
+                .with("condition", condition)
+                .with("then", block(vec![output]))
+        }
+        "stack-push-at-size" => {
+            let size = call("stack-size", vec![name(c)], "integer");
+            let condition = crate::meta::binary("equal", size, row.node("n")?.clone());
+            let push = call(
+                "stack-push",
+                vec![name(c), row.node("k")?.clone()],
+                "nothing",
+            );
+            Node::new("If").with("condition", condition).with(
+                "then",
+                block(vec![Node::new("Evaluate").with("expression", push)]),
+            )
+        }
+        "stack-pop-text" => print(call("stack-pop", vec![name(c)], "text")),
         "ReadFile" => {
             let write =
                 Node::new("WriteFile").with("arguments", vec![row.node("j")?.clone(), name(c)]);
@@ -266,6 +345,7 @@ pub(super) fn read(p: &mut Parser) -> Parsed {
     p.expect("ut_script")?;
     p.expect(";")?;
     let mut items = Vec::new();
+    let mut operations = vec![];
     p.skip_separators();
     while !p.is("drop") && !p.is("release") {
         if items.len() >= 256 {
@@ -279,9 +359,13 @@ pub(super) fn read(p: &mut Parser) -> Parsed {
             p.next()?;
         }
         items.extend(lift(&row).ok_or_else(invalid)?);
+        operations.push(row.kind);
         p.skip_separators();
     }
     let plan = sqlite_actions::actions(&items.iter().collect::<Vec<_>>()).ok_or_else(invalid)?;
+    if !plan.iter().map(|row| &row.kind).eq(&operations) {
+        return Err(invalid());
+    }
     for table in tables(&plan) {
         p.expect("drop")?;
         p.expect("table")?;

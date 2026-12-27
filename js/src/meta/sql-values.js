@@ -1,3 +1,4 @@
+import { specializeVectors } from './sqlite-array-calls.js';
 import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
@@ -294,6 +295,10 @@ export function lowerSqlOutput(program, target) {
     program = { ...program, imports: [] };
   }
   program = rewrite(program, (expr) => {
+    // The SQL reader canonicalizes underscores in column identifiers.
+    if (typeof expr.name === 'string' && expr.name.startsWith('ut_used_')) {
+      return { ...expr, name: expr.name.replaceAll('_', '-') };
+    }
     // SQLite truncates division. A second remainder gives the divisor's
     // sign. Only duplicate inert divisors and let the planner check overflow.
     if (
@@ -311,6 +316,7 @@ export function lowerSqlOutput(program, target) {
     planRecursion(program)?.program ??
     specializeCalls(program) ??
     fixedPoint(program) ??
+    specializeVectors(program) ??
     specializeOutput(program)
   );
 }

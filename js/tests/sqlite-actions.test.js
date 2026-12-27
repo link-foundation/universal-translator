@@ -361,3 +361,67 @@ it('runs changed worker operations and validates byte counts on local TCP stream
     )
   );
 });
+
+describe('SQLite collections', () => {
+  function translate(file, change = (source) => source) {
+    const source = change(
+      readFileSync(
+        new URL(`../../examples/programs/collections/${file}`, import.meta.url),
+        'utf8'
+      )
+    );
+    const from = file.endsWith('.rs') ? 'rust' : 'javascript';
+    const checked = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(checked.equivalent, JSON.stringify(checked.differences));
+    return checked.translation;
+  }
+  for (const [file, output] of Object.entries({
+    'array-growth.js': '3\n3\n',
+    'empty-array-growth.rs': '1\n3\n',
+    'empty-collections.js': '0 0 0\n',
+    'numeric-array-arguments.js': '9.25\n7\n0\n8\n',
+    'numeric-array-assumed-shape.js': '4\n0\n8\n',
+    'numeric-array-counts.js': '0\n2.25\n23.3125\n7.3125\n8\n',
+    'numeric-array-lengths.js': '2.25\n1.5\n4\n0\n1\n0\n0\n',
+    'record-sorts.rs': 'south false 3.5\n',
+    'record-write.js': '9 2\n',
+    'stack-in-branch.js': 'one\n',
+  })) {
+    it(`runs ${file}`, () => assert.equal(execute(translate(file)), output));
+  }
+  it('keeps loop bounds, index reads and products in SQLite', () => {
+    const sql = translate('numeric-array-counts.js', (s) =>
+      s.replaceAll('squares', 'norm').replaceAll('-2.25', '-1.25')
+    );
+    assert.match(sql, /json_extract/u);
+    assert.match(sql, /\* /u);
+    assert.equal(execute(sql), '0\n2.25\n19.8125\n3.8125\n8\n');
+    assert.throws(
+      () =>
+        translate('numeric-array-counts.js', (s) =>
+          s.replace('samples, 3', 'samples, 4')
+        ),
+      /does not support/u
+    );
+  });
+  it('preserves numeric text and verifies conditional occupancy on readback', () => {
+    const sql = translate('stack-in-branch.js', (s) =>
+      s.replace("'one'", "'007'")
+    );
+    assert.equal(execute(sql), '007\n');
+    const skipped = sql.replace('= 0 ;', '= 1 ;');
+    assert.equal(execute(skipped), '');
+    assert.throws(() => translator.toMeta(skipped, 'sql'));
+    assert.throws(() =>
+      translator.toMeta(sql.replace('CAST ( value AS TEXT )', 'value'), 'sql')
+    );
+  });
+  it('checks membership when the key is present', () => {
+    const sql = translate('empty-collections.js', (s) =>
+      s
+        .replace('mapCreate,', 'mapCreate, mapSet,')
+        .replace('if (', "mapSet(colors, 'blue', 42);\nif (")
+    );
+    assert.equal(execute(sql), '');
+  });
+});

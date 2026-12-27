@@ -94,6 +94,9 @@ export function flowOutput(expr, scope, invalid, sql = true) {
     });
   }
   function part(item) {
+    if (fixedOutput(item, sql)) {
+      return flowOutput(item, scope, invalid, sql);
+    }
     if (item.kind !== 'Text') {
       return integerExpression(item, scope, invalid, sql);
     }

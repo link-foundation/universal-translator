@@ -274,6 +274,11 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
         program.set("imports", Vec::<String>::new());
     }
     program = super::rewrite(program, |expr| {
+        // The SQL reader canonicalizes underscores in column identifiers.
+        if let Some(cursor) = expr.str("name").filter(|s| s.starts_with("ut_used_")) {
+            let canonical = cursor.replace('_', "-");
+            return expr.with("name", canonical);
+        }
         // Give the remainder the divisor's sign. Only duplicate inert
         // divisors and leave overflow checks to the integer planner.
         if expr.is("Binary")
@@ -295,6 +300,7 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     }
     if let Some(specialized) = super::sqlite_specialize::specialize(&program)
         .or_else(|| super::sqlite_fixed::specialize(&program))
+        .or_else(|| super::sqlite_array_calls::specialize(&program))
     {
         return specialized;
     }

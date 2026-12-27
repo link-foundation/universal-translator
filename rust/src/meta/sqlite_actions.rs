@@ -78,6 +78,7 @@ fn iteration(item: &Node, loop_: &Node, c: &str) -> Option<Node> {
 struct State<'a> {
     ty: &'a str,
     size: usize,
+    text: bool,
     keys: BTreeSet<&'a str>,
 }
 type Scope<'a> = BTreeMap<&'a str, State<'a>>;
@@ -117,7 +118,15 @@ fn collection<'a>(
     if state.ty != container {
         return None;
     }
-    let row = Node::new(op).with("c", c);
+    if state.text && matches!(op, "stack-peek" | "stack-push") {
+        return None;
+    }
+    let row = Node::new(if state.text && op == "stack-pop" {
+        "stack-pop-text"
+    } else {
+        op
+    })
+    .with("c", c);
     match (item.kind.as_str(), op, args.as_slice()) {
         ("Declaration", "map-keys", [_]) => {
             let pair = iteration(item, items.next()?, c)?;
@@ -257,6 +266,74 @@ fn prepend<'a>(
             .with("v", input.clone()),
     )
 }
+fn receiver<'a>(v: &'a Node, op: &str, arity: usize, scope: &Scope) -> Option<&'a str> {
+    let args = v.nodes("arguments");
+    if !v.is("CollectionCall") || v.str("operation")? != op || args.len() != arity {
+        return None;
+    }
+    let key = reference(args.first()?)?;
+    (scope.get(key)?.ty == op.split_once('-')?.0).then_some(key)
+}
+fn guarded(item: &Node, scope: &mut Scope) -> Option<Node> {
+    if item.get("otherwise").is_some() {
+        return None;
+    }
+    let [effect]: [&Node; 1] = executable(item.node("then")?).try_into().ok()?;
+    let test = item.node("condition")?;
+    if test.is("Unary")
+        && test.str("operator")? == "not"
+        && effect.is("Print")
+        && effect.flag("newline") == Some(true)
+    {
+        let has = test.node("operand")?;
+        let c = receiver(has, "map-has", 2, scope)?;
+        let k = has.nodes("arguments")[1];
+        let value = effect.node("value")?;
+        let parts = value.node_list("parts");
+        if !literal(k) || !value.is("Interpolation") || !(1..=32).contains(&parts.len()) {
+            return None;
+        }
+        for part in &parts {
+            if !literal(part) {
+                let op = part.str("operation")?;
+                if !matches!(op, "map-size" | "stack-size" | "queue-size") {
+                    return None;
+                }
+                receiver(part, op, 1, scope)?;
+            }
+        }
+        return Some(
+            Node::new("map-missing-output")
+                .with("c", c)
+                .with("k", k.clone())
+                .with("p", parts),
+        );
+    }
+    if !test.is("Binary") || test.str("operator")? != "equal" || !effect.is("Evaluate") {
+        return None;
+    }
+    let c = receiver(test.node("left")?, "stack-size", 1, scope)?;
+    let n = test.node("right")?;
+    let push = effect.node("expression")?;
+    if receiver(push, "stack-push", 2, scope)? != c {
+        return None;
+    }
+    let k = push.nodes("arguments")[1];
+    let state = scope.get_mut(c)?;
+    if !integer(n) || !literal(k) || (state.size > 0 && !state.text) {
+        return None;
+    }
+    state.text = true;
+    if state.size as f64 == n.number("value")? {
+        state.size += 1;
+    }
+    Some(
+        Node::new("stack-push-at-size")
+            .with("c", c)
+            .with("k", k.clone())
+            .with("n", n.clone()),
+    )
+}
 pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
     if items.is_empty() || items.len() > 256 {
         return None;
@@ -266,6 +343,11 @@ pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
     let mut result = Vec::new();
     let mut items = items.iter();
     while let Some(&item) = items.next() {
+        if item.is("If") {
+            result.push(guarded(item, &mut scope)?);
+            useful = true;
+            continue;
+        }
         let v = item.node(if item.is("Evaluate") {
             "expression"
         } else {

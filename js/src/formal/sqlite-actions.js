@@ -10,7 +10,15 @@ function render(value) {
     return identifier(value);
   }
   if (Array.isArray(value)) {
+    if (value.some((v) => v.kind !== 'Number')) {
+      return value.map(render).join(' || ');
+    }
     return value.map(render).join(' , ');
+  }
+  if (value.kind === 'CollectionCall') {
+    return `( SELECT count ( * ) FROM ${
+      value.operation.split('-')[0]
+    }_${identifier(value.arguments[0].name)} )`;
   }
   if (value.kind === 'Name') {
     return `( SELECT value FROM v_${identifier(value.name)} )`;
@@ -78,7 +86,35 @@ function match(p, op, pattern) {
     } while (take(','));
     return values;
   }
+  function parts() {
+    const result = [];
+    do {
+      if (result.length >= 32) {
+        return;
+      }
+      if (p.peek(offset).type === 'text') {
+        result.push(text(p.peek(offset++).value));
+      } else {
+        if (!['(', 'select', 'count', '(', '*', ')', 'from'].every(take)) {
+          return;
+        }
+        const type = p.peek(offset).value.split('_')[0].toLowerCase();
+        if (!['map', 'stack', 'queue'].includes(type)) {
+          return;
+        }
+        const c = binding(`${type}_`);
+        if (!c || !take(')')) {
+          return;
+        }
+        result.push(call(`${type}-size`, [name(c)], 'integer'));
+      }
+    } while (take('||'));
+    return result;
+  }
   function slot(prefix, key) {
+    if (key === 'p') {
+      return parts();
+    }
     if (prefix) {
       return binding(prefix);
     }
@@ -135,7 +171,45 @@ const declare = (name, type, value) =>
 const print = (value) => node('Print', { value, newline: true });
 const call = (operation, args, type) =>
   node('CollectionCall', { operation, arguments: args, type });
-function lift({ op, c, k, n, m, v, w, x, y, a, j }) {
+function liftGuard({ op, c, k, n, p }) {
+  if (op === 'map-missing-output') {
+    const condition = node('Unary', {
+      operator: 'not',
+      operand: call('map-has', [name(c), k], 'boolean'),
+    });
+    return [
+      node('If', {
+        condition,
+        then: block([print(node('Interpolation', { parts: p }))]),
+      }),
+    ];
+  }
+  if (op === 'stack-push-at-size') {
+    const condition = node('Binary', {
+      operator: 'equal',
+      left: call('stack-size', [name(c)], 'integer'),
+      right: n,
+    });
+    return [
+      node('If', {
+        condition,
+        then: block([
+          node('Evaluate', {
+            expression: call('stack-push', [name(c), k], 'nothing'),
+          }),
+        ]),
+      }),
+    ];
+  }
+}
+function lift(action) {
+  const { op, c, k, n, m, v, w, x, y, a, j } = action;
+  if (['map-missing-output', 'stack-push-at-size'].includes(op)) {
+    return liftGuard(action);
+  }
+  if (op === 'stack-pop-text') {
+    return [print(call('stack-pop', [name(c)], 'text'))];
+  }
   if (op === 'ReadFile') {
     return [
       declare(c, 'text', node(op, { arguments: [k] })),
@@ -203,6 +277,7 @@ export function readActions(p) {
   p.expect('ut_script');
   p.expect(';');
   const statements = [];
+  const operations = [];
   p.skipSeparators();
   while (!p.is('drop') && !p.is('release')) {
     let action;
@@ -216,10 +291,15 @@ export function readActions(p) {
       invalid();
     }
     statements.push(...lift(action));
+    operations.push(action.op);
     p.skipSeparators();
   }
   const plan = actions(statements);
-  if (!plan) {
+  if (
+    !plan ||
+    plan.length !== operations.length ||
+    plan.some((action, i) => action.op !== operations[i])
+  ) {
     invalid();
   }
   for (const table of tables(plan)) {

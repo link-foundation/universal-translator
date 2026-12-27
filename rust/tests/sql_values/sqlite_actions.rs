@@ -84,3 +84,48 @@ fn sqlite_actions_require_complete_consistent_statements() {
         assert!(translator.to_meta(&changed, "sql").is_err(), "{changed}");
     }
 }
+
+#[test]
+fn sqlite_collection_programs_round_trip() {
+    let translator = Translator::new();
+    for file in [
+        "array-growth.js",
+        "empty-array-growth.rs",
+        "empty-collections.js",
+        "numeric-array-arguments.js",
+        "numeric-array-assumed-shape.js",
+        "numeric-array-counts.js",
+        "numeric-array-lengths.js",
+        "record-sorts.rs",
+        "record-write.js",
+        "stack-in-branch.js",
+    ] {
+        let path = format!(
+            "{}/examples/programs/collections/{file}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let source = std::fs::read_to_string(path).unwrap();
+        let from = if file.ends_with(".rs") {
+            "rust"
+        } else {
+            "javascript"
+        };
+        let checked = check_equivalence(
+            &translator,
+            (&source, from),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{file} {:?}", checked.differences);
+        if file == "stack-in-branch.js" {
+            let skipped = checked.translation.replace("= 0 ;", "= 1 ;");
+            assert_ne!(skipped, checked.translation);
+            assert!(translator.to_meta(&skipped, "sql").is_err());
+        }
+        if file == "numeric-array-counts.js" {
+            assert!(checked.translation.contains("json_extract"));
+            assert!(checked.translation.contains(" * "));
+        }
+    }
+}

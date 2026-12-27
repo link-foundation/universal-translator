@@ -154,6 +154,9 @@ function collection(item, value, scope, next) {
   }
 }
 function writeCollection(op, args, state, key) {
+  if (state.text) {
+    return;
+  }
   if (
     op === 'map-set' &&
     args.length === 3 &&
@@ -172,6 +175,9 @@ function writeCollection(op, args, state, key) {
   }
 }
 function readCollection(op, args, state, key, container) {
+  if (state.text && op === 'stack-peek') {
+    return;
+  }
   if (
     op === 'map-get' &&
     args.length === 2 &&
@@ -192,7 +198,10 @@ function readCollection(op, args, state, key, container) {
     } else if (op !== `${container}-size`) {
       return;
     }
-    return { op, c: key };
+    return {
+      op: state.text && op === 'stack-pop' ? 'stack-pop-text' : op,
+      c: key,
+    };
   } else {
     return;
   }
@@ -265,8 +274,81 @@ function declaration(item, scope, next, print) {
     return { op: type, c, a: value.elements };
   }
 }
+function missingOutput(test, effect, receiver) {
+  const c = receiver(test.operand, 'map-has', 2);
+  const k = test.operand.arguments?.[1];
+  const p = effect.value.parts;
+  if (
+    c &&
+    literal(k) &&
+    effect.value.kind === 'Interpolation' &&
+    p.length > 0 &&
+    p.length <= 32 &&
+    p.every(
+      (v) =>
+        literal(v) ||
+        (['map-size', 'stack-size', 'queue-size'].includes(v.operation) &&
+          receiver(v, v.operation, 1))
+    )
+  ) {
+    return { op: 'map-missing-output', c, k, p };
+  }
+}
+function pushAtSize(test, effect, scope, receiver) {
+  const c = receiver(test.left, 'stack-size', 1);
+  const n = test.right;
+  const k = effect.expression.arguments?.[1];
+  const state = scope.get(c);
+  if (
+    c &&
+    receiver(effect.expression, 'stack-push', 2) === c &&
+    integer(n) &&
+    literal(k) &&
+    (!state.size || state.text)
+  ) {
+    state.text = true;
+    if (state.size === n.value) {
+      state.size++;
+    }
+    return { op: 'stack-push-at-size', c, n, k };
+  }
+}
+function guarded(item, scope) {
+  const body = executable(item.then.statements);
+  if (item.otherwise || body.length !== 1) {
+    return;
+  }
+  const [effect] = body;
+  const test = item.condition;
+  function receiver(v, op, arity) {
+    if (
+      v?.kind !== 'CollectionCall' ||
+      v.operation !== op ||
+      v.arguments.length !== arity
+    ) {
+      return;
+    }
+    const key = ref(v.arguments[0]);
+    if (scope.get(key)?.type === op.split('-')[0]) {
+      return key;
+    }
+  }
+  if (test.kind === 'Unary' && test.operator === 'not' && line(effect)) {
+    return missingOutput(test, effect, receiver);
+  }
+  if (
+    test.kind === 'Binary' &&
+    test.operator === 'equal' &&
+    effect.kind === 'Evaluate'
+  ) {
+    return pushAtSize(test, effect, scope, receiver);
+  }
+}
 function actionOf(items, i, scope) {
   const item = items[i];
+  if (item.kind === 'If') {
+    return guarded(item, scope);
+  }
   const { kind, name: c } = item;
   const value = kind === 'Evaluate' ? item.expression : item.value;
   if (!value || (kind === 'Print' && !item.newline)) {
