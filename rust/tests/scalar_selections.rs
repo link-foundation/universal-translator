@@ -43,3 +43,6 @@ fn scalar_selections_preserve_fields_and_timing() {
 
 #[path = "scalar_selections/dynamic_truth.rs"]
 mod dynamic_truth;
+
+#[path = "scalar_selections/abstract_text_comparison.rs"]
+mod abstract_text_comparison;

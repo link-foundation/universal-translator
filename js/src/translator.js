@@ -45,6 +45,7 @@ import {
 } from './meta/runtime-operations.js';
 import {
   checkPythonSlices,
+  recognizeAbstractTextComparisons,
   supportsRuntimeOperation,
 } from './formal/runtime-operations.js';
 // Grammar-based translation pipeline:
@@ -1035,12 +1036,28 @@ function sourceReader({
   };
 }
 
+function metaCompletion(infer, meaning) {
+  return (meta, to, from) => {
+    const typed = typeFormal(
+      infer,
+      meaning,
+      completed(dictionaryMeta(meta)),
+      from ?? to
+    );
+    // A native target alone does not give abstract text pointer semantics.
+    return !from &&
+      usesNativeByteText(splitVersion(to).id) &&
+      !meta.layout?.syntax
+      ? recognizeAbstractTextComparisons(typed)
+      : typed;
+  };
+}
+
 function metaWriter({ complete, writeFragment, writeMeta }) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
   return function fromMeta(meta, to, options = {}) {
-    const from = options.from ?? to;
-    const typed = complete(meta, from);
+    const typed = complete(meta, to, options.from);
     return options.fragment
       ? writeFragment(typed, to, options)
       : writeMeta(typed, to, options);
@@ -1180,8 +1197,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     emit: (adapted, to) => custom.output(emit(adapted, to), to),
     requireSupport,
   });
-  const complete = (meta, from) =>
-    typeFormal(infer, meaning, completed(dictionaryMeta(meta)), from);
+  const complete = metaCompletion(infer, meaning);
   const fromMeta = metaWriter({
     complete,
     writeFragment: fragments.writeFragment,

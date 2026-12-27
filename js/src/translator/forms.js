@@ -44,9 +44,9 @@ export function metaForms({
       return materializeMeta(tree, options);
     },
     specializeMeta(meta, to, options = {}) {
-      const from = options.from ?? meta.layout?.syntax?.language ?? to;
-      const typed = complete(meta, from);
-      return adapt(typed, to, { ...options, from });
+      const from = options.from ?? meta.layout?.syntax?.language;
+      const typed = complete(meta, to, from);
+      return adapt(typed, to, { ...options, from: from ?? to });
     },
     emitMeta(meta, to, options = {}) {
       return write(meta, to, options.from, options);

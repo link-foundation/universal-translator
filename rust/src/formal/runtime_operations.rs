@@ -1039,31 +1039,39 @@ pub(crate) fn check_python_slices(program: Node, from: &str) -> Result<Node, Gra
     Ok(checked)
 }
 
+fn recognize_text_comparison(node: Node) -> Node {
+    if node.is("Binary")
+        && matches!(
+            node.str("operator"),
+            Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
+        )
+        && let (Some(left), Some(right)) = (node.node("left"), node.node("right"))
+        && left.str("type") == Some("text")
+        && right.str("type") == Some("text")
+        && let Some(compare) =
+            operation("TextCompare").and_then(|op| op.expression(vec![left.clone(), right.clone()]))
+    {
+        return node
+            .with("left", compare)
+            .with("right", number(0.0).with("type", "integer"));
+    }
+    node
+}
+
+pub(crate) fn recognize_abstract_text_comparisons(program: Node) -> Node {
+    rewrite(program, recognize_text_comparison)
+}
+
 pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
     if uses_native_byte_text(from) {
         return program;
     }
     rewrite(program, |node| {
-        if node.is("Binary")
-            && matches!(
-                node.str("operator"),
-                Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual")
-            )
-            && let (Some(left), Some(right)) = (node.node("left"), node.node("right"))
-            && left.str("type") == Some("text")
-            && right.str("type") == Some("text")
-            && let Some(compare) = operation("TextCompare")
-                .and_then(|op| op.expression(vec![left.clone(), right.clone()]))
-        {
-            return node
-                .with("left", compare)
-                .with("right", number(0.0).with("type", "integer"));
-        }
         let Some(array) = node
             .node("array")
             .filter(|value| value.str("type") == Some("text"))
         else {
-            return node;
+            return recognize_text_comparison(node);
         };
         let (kind, args) = match node.kind.as_str() {
             "Length" => ("TextLength", vec![array.clone()]),

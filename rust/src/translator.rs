@@ -544,11 +544,20 @@ impl Translator {
             target: to.to_owned(),
             mode: Mode::default(),
         };
-        apply_rules(
+        let typed = apply_rules(
             self.infer_formal(special, &settings.from),
             &self.meaning,
             &settings,
-        )
+        );
+        // A native target alone does not give abstract text pointer semantics.
+        if from.is_none()
+            && meta::runtime_operations::uses_native_byte_text(&settings.to)
+            && meta.concrete().is_none()
+        {
+            crate::formal::runtime_operations::recognize_abstract_text_comparisons(typed)
+        } else {
+            typed
+        }
     }
 
     fn infer_formal(&self, mut program: Node, from: &str) -> Node {

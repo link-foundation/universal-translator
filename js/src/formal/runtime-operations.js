@@ -1018,25 +1018,33 @@ export function checkPythonSlices(program, from) {
   });
 }
 
+function recognizeTextComparison(current) {
+  if (
+    current.kind === 'Binary' &&
+    comparisons.has(current.operator) &&
+    current.left.type === 'text' &&
+    current.right.type === 'text'
+  ) {
+    return {
+      ...current,
+      left: runtimeOperation('TextCompare', [current.left, current.right]),
+      right: { ...number(0), type: 'integer' },
+    };
+  }
+  return current;
+}
+
+export function recognizeAbstractTextComparisons(program) {
+  return rewrite(program, recognizeTextComparison);
+}
+
 export function recognizeTextReceivers(program, { from } = {}) {
   if (from && usesNativeByteText(splitVersion(from).id)) {
     return program;
   }
   return rewrite(program, (current) => {
-    if (
-      current.kind === 'Binary' &&
-      comparisons.has(current.operator) &&
-      current.left.type === 'text' &&
-      current.right.type === 'text'
-    ) {
-      return {
-        ...current,
-        left: runtimeOperation('TextCompare', [current.left, current.right]),
-        right: { ...number(0), type: 'integer' },
-      };
-    }
     if (current.array?.type !== 'text') {
-      return current;
+      return recognizeTextComparison(current);
     }
     if (current.kind === 'Length') {
       return runtimeOperation('TextLength', [current.array]);
