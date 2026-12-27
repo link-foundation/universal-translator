@@ -48,6 +48,7 @@ describe('pinned Rosetta Code URLs', () => {
     for (const file of [
       'README.md',
       'priority.md',
+      'hello-world.md',
       'integer-search/text-scalars.md',
     ]) {
       const doc = readFileSync(`examples/rosetta/${file}`, 'utf8');

@@ -1,6 +1,6 @@
 # Run your first Hello world example
 
-[Hello world/Newbie](https://rosettacode.org/wiki/Hello_world/Newbie) asks how to run the [Hello world/Text](https://rosettacode.org/wiki/Hello_world/Text) example. The steps below work with every source language in this checkout, including controlled prose. The translator reads the selected source, checks the meaning of its JavaScript translation and runs that translation with Node. The native steps below run the original source directly.
+[Hello world/Newbie](https://rosettacode.org/wiki/Special:PermanentLink/417360) asks how to run the [Hello world/Text](https://rosettacode.org/wiki/Special:PermanentLink/420471) example. The steps below work with every source language in this checkout, including controlled prose. The translator reads the selected source, checks the meaning of its JavaScript translation and runs that translation with Node. The native steps below run the original source directly.
 
 ## Set up the translator
 
