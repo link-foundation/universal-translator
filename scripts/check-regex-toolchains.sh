@@ -30,6 +30,27 @@ if ! command -v blood >/dev/null; then
     0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84 \
     blood std-store
 fi
-env -u UT_RUST bun experiments/issue-89/regex-compiled.mjs kova blood
-bun experiments/issue-89/regex-compiled.mjs kova blood
-bun experiments/issue-89/blood-recipes.mjs --native
+# Rattle's release includes the compiler but ships its standard library
+# separately in the matching source tree.
+revision=b49407d26f132d3c2dc5433d9f2c59a73d01c19c
+if ! command -v rattle >/dev/null; then
+  fetch_compiler rattle \
+    https://github.com/ever-guild/rattle/releases/download/1.0.0-alpha.2/rattle-linux-x86_64.tar.gz \
+    e84624f1c7c96c7ae5a88005d7ac1bafe347cfb222509585bbe29c629bef814c \
+    rattle REVISION
+  test "$(cat "$root/rattle/REVISION")" = "$revision"
+fi
+if [[ -z ${RATTLE_LIBRARY:-} ]]; then
+  source_dir="$root/rattle-source"
+  git init -q "$source_dir"
+  git -C "$source_dir" sparse-checkout set rattle/library
+  git -C "$source_dir" remote add origin https://github.com/ever-guild/rattle.git
+  git -C "$source_dir" fetch -q --filter=blob:none --depth=1 origin "$revision"
+  git -C "$source_dir" checkout -q --detach "$revision"
+  export RATTLE_LIBRARY="$source_dir/rattle/library"
+fi
+status=0
+env -u UT_RUST bun experiments/issue-89/regex-compiled.mjs kova blood rattle || status=1
+bun experiments/issue-89/regex-compiled.mjs kova blood rattle || status=1
+bun experiments/issue-89/blood-recipes.mjs --native || status=1
+exit "$status"

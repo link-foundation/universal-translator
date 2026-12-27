@@ -97,3 +97,16 @@ With those packages and GHC 9.4.7, `bun experiments/issue-89/regex-compiled.mjs 
 compiled the JavaScript engine's output and checked all five results.
 The compiler harness also records the end of compiler stdout on failure
 so that Agda's source diagnostics appear in CI.
+
+## Rattle
+
+The translator emits the [Rust dialect of Rattle](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/README.md).
+The Rattle compiler selects this dialect for a `.rs` input. Selecting the
+default dialect with a `.rt` extension failed at the string parameters.
+The check uses the Rattle compiler and the seven library crates from its
+release revision. With `RATTLE_LIBRARY` set to the absolute path of
+`rattle/library`, run `bun experiments/issue-89/regex-compiled.mjs rattle`.
+This exercises the generated program using `build --unproved`. It provides
+no formal proof. A bounded x86-64 emulation attempt on ARM stopped with
+SIGTRAP while building from library sources, so the workflow runs this
+check directly on Linux x86-64.
