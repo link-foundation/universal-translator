@@ -174,10 +174,15 @@ function specialize(program) {
   const { names, assigned } = collectBindings(program);
   const predicates = new Map();
   const choices = new Map();
-  let dispatch = 'regexSelect';
-  while (names.has(normalized(dispatch))) {
-    dispatch += 'X';
+  function uniqueName(base) {
+    let name = base;
+    while (names.has(normalized(name))) {
+      name += 'X';
+    }
+    names.add(normalized(name));
+    return name;
   }
+  const dispatch = uniqueName('regexSelect');
   const standalone =
     !program.functions.length && program.main.statements.length === 1;
   let serial = 0;
@@ -208,11 +213,7 @@ function specialize(program) {
             // Python blocks share their enclosing function's local variables.
             let choice = scope.get(item.name)?.choice ?? item.name;
             if (item.kind === 'Declaration' && scope.has(item.name)) {
-              choice = 'regexChoice';
-              while (names.has(normalized(choice))) {
-                choice += 'X';
-              }
-              names.add(normalized(choice));
+              choice = uniqueName('regexChoice');
             }
             scope.set(item.name, { callee: dispatch, choice });
             const value = integer(choices.get(helper));
