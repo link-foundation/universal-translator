@@ -9,7 +9,7 @@ import {
   javascriptEngine,
   rustEngine,
 } from '../../scripts/check-rosetta.mjs';
-import { compileAgda } from './compile-agda.mjs';
+import { compileAgda } from '../../examples/programs/agda-source.mjs';
 
 const engine = process.env.UT_RUST
   ? rustEngine(process.env.UT_RUST)

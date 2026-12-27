@@ -35,6 +35,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { compileAgda } from './agda-source.mjs';
 import { runDSource } from './d-source.mjs';
 import {
   runAdaSource,
@@ -905,6 +906,15 @@ const pythonEdition = (version) =>
   );
 
 const observationRunners = {
+  agda: {
+    tool: 'agda',
+    extension: '.agda',
+    run: (file, _library, execution) => {
+      const cwd = dirname(file);
+      compileAgda(cwd, readFileSync(file, 'utf8'));
+      return execute(join(cwd, 'agda'), [], execution);
+    },
+  },
   'swift@1': swiftOneRunner({ run, execute, executeWithRandomFixture }),
   gml: runners.gml,
   'javascript@es5': editionRunner(
@@ -1119,6 +1129,7 @@ export function observePrograms(source, target, fixtures) {
     fixtures.length > 1 &&
     [
       ...compiledMachines,
+      'agda',
       'lean',
       'rocq',
       'java',

@@ -1,6 +1,6 @@
 // These targets have compilers for this validator but do not yet implement
 // the entire general-purpose native runner contract.
-import { compileAgda } from './compile-agda.mjs';
+import { compileAgda } from '../../examples/programs/agda-source.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
