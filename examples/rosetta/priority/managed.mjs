@@ -89,18 +89,20 @@ class Managed extends StackProcedure {
       true
     );
   }
+  metadata(types) {
+    return types.some((t) => t !== '_')
+      ? [`${this.comment} @types ${types.join(' ')}`]
+      : [];
+  }
   source(fn, params) {
     if (fn && !this.terminated) {
       throw new Error('Expected managed return');
     }
     const result = fn ? this.type(fn.name) : null;
     const types = [result, ...this.slots.values()].map(annotation);
-    const metadata = types.some((t) => t !== '_')
-      ? [`${this.comment} @types ${types.join(' ')}`]
-      : [];
     const argv = !fn && this.module.argv;
     return this.definition(params, result, argv, [
-      ...metadata,
+      ...this.metadata(types),
       ...(argv ? this.start : []),
       ...this.layout(),
       ...(fn ? [] : [this.end]),
@@ -298,8 +300,31 @@ class Cil extends Managed {
   }
 }
 
-export function jvmSource(rows) {
-  const { module, functions } = machineProgram(rows, Jasmin);
+// JVM descriptors erase text handles and booleans to longs. Preserve only
+// slot sorts in an inert constant when generating an executable fixture.
+class BinaryJasmin extends Jasmin {
+  metadata(types) {
+    return [`ldc "ut.types/1 ${types.join(' ')}"`, 'pop'];
+  }
+
+  layout() {
+    // A JVM branch addresses a byte offset. Separate adjacent labels to
+    // retain the boundaries of empty alternatives in nested conditionals.
+    return super
+      .layout()
+      .flatMap((line, index, lines) =>
+        line.endsWith(':') && lines[index + 1]?.endsWith(':')
+          ? [line, 'nop']
+          : [line]
+      );
+  }
+}
+
+export function jvmSource(rows, { binary = false } = {}) {
+  const { module, functions } = machineProgram(
+    rows,
+    binary ? BinaryJasmin : Jasmin
+  );
   if (module.array) {
     functions.push(
       [

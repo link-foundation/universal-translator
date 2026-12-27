@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import {
+  attachJvm,
+  jvmFile,
+} from '../examples/rosetta/priority/jvm-inputs.mjs';
 import { helloLesson } from '../examples/rosetta/lesson.mjs';
 import {
   attachWasm,
@@ -165,6 +169,11 @@ async function loadContracts(tasks) {
     recipes.trimEnd().split('\n'),
     await readFile(typedFile, 'utf8'),
     await readFile(fortranFile, 'utf8')
+  );
+  attachJvm(
+    tests,
+    recipes.trimEnd().split('\n'),
+    await readFile(jvmFile, 'utf8')
   );
   attachWasm(
     tests,

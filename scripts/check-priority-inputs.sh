@@ -30,6 +30,7 @@ host=$(mktemp -d)
 trap 'rm -rf "$host"' EXIT
 bash scripts/build-priority-hosts.sh "$host"
 export UT_MACHINE_HOST_DIR="$host"
+node experiments/issue-89/build-jvm-inputs.mjs
 
 # Bound parallel assemblers and emulators by the resources left on this
 # runner. Allow 2 GiB for each Node worker and its child, plus 1 GiB spare.
