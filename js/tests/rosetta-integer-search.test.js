@@ -9,6 +9,7 @@ import {
   integerGroups,
 } from '../../examples/rosetta/integer-search/tasks.mjs';
 import { independentSources } from '../../experiments/issue-57-session/integer-fixtures.mjs';
+import { fixtureLocals } from '../../experiments/issue-57-session/integer-locals.mjs';
 import {
   fixtureObserver,
   javascriptEngine,
@@ -19,6 +20,15 @@ import {
 import { exampleRows } from './integer-rows.js';
 
 const engine = javascriptEngine();
+it('keeps size local to scalar Fortran fixtures without calling the array intrinsic', () => {
+  const program = { names: ['size', 'count', 'utcount'], statements: [] };
+  expect(fixtureLocals(program, 'fortran').names).toEqual([
+    'size',
+    'ututcount',
+    'utcount',
+  ]);
+});
+
 it('leaves room for slow native runs within the integer job budget', () => {
   // At 18 seconds per page, 50 pages fit before the 966 s warning
   // on a 1,380 s runner. Split larger groups across related jobs.
