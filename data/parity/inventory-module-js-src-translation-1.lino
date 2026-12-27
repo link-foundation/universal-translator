@@ -183,70 +183,74 @@ modules:
     files
       javascript
         js/src/translation/custom-rules.js
-          sha256 0d2210c629c25bb3e4e9d2221b71c350aff1686393fa514b533ef4b390c569c9
+          sha256 23e6821bbf3486d18098bb3356acbf722ba27f5a98efd2c6ee0a6e294cfcd6c1
           reexports
         js/src/translation/rules-notation.js
-          sha256 35fda92d4dbe9abe5014ebff8a26e6f00fbbd9887516a85e57a5a891581a759e
+          sha256 12ab5193b5f6a898c632a3b9628bbf9437fec9ae4595f293200fa80ac5b80989
           reexports
       rust
         rust/src/custom_rules.rs
-          sha256 0419fb814162479a719dd88d12ad454942f1ddfd401e72001b99da497d899c12
+          sha256 f055d0a9423dc93a39ee9157095759c91eb7d85aeb18bed8818e1404a800b075
           reexports
     api
+      change
+        implementations
+          rust
+            rust/src/custom_rules.rs function change 727
       compilecustomrules
         implementations
           javascript
-            js/src/translation/custom-rules.js rule-set compileCustomRules 102
+            js/src/translation/custom-rules.js rule-set compileCustomRules 161
       formatrules
         implementations
           javascript
-            js/src/translation/rules-notation.js rule-set formatRules 167
+            js/src/translation/rules-notation.js rule-set formatRules 186
           rust
-            rust/src/custom_rules.rs function format_rules 306
+            rust/src/custom_rules.rs function format_rules 322
       fromjson
         implementations
           rust
-            rust/src/custom_rules.rs function from_json 543
+            rust/src/custom_rules.rs function from_json 614
       fromtext
         implementations
           rust
-            rust/src/custom_rules.rs function from_text 549
+            rust/src/custom_rules.rs function from_text 620
       fromvalue
         implementations
           rust
-            rust/src/custom_rules.rs function from_value 554
+            rust/src/custom_rules.rs function from_value 625
       isempty
         implementations
           rust
-            rust/src/custom_rules.rs function is_empty 635
+            rust/src/custom_rules.rs function is_empty 718
       jsregex
         implementations
           rust
-            rust/src/custom_rules.rs function js_regex 364
+            rust/src/custom_rules.rs function js_regex 380
       layers
         implementations
           rust
-            rust/src/custom_rules.rs function layers 658
+            rust/src/custom_rules.rs function layers 775
       linovalue
         implementations
           javascript
-            js/src/translation/rules-notation.js function linoValue 46
+            js/src/translation/rules-notation.js function linoValue 58
           rust
-            rust/src/custom_rules.rs function lino_value 104
+            rust/src/custom_rules.rs function lino_value 114
       naturallanguage
         implementations
           rust
-            rust/src/custom_rules.rs function natural_language 653
+            rust/src/custom_rules.rs function natural_language 770
       output
         implementations
           rust
-            rust/src/custom_rules.rs function output 648
+            rust/src/custom_rules.rs function output 765
       readrules
         implementations
           javascript
-            js/src/translation/rules-notation.js rule-set readRules 122
+            js/src/translation/rules-notation.js rule-set readRules 134
           rust
-            rust/src/custom_rules.rs function read_rules 240
+            rust/src/custom_rules.rs function read_rules 250
       rulestages
         implementations
           javascript
@@ -254,11 +258,11 @@ modules:
       source
         implementations
           rust
-            rust/src/custom_rules.rs function source 643
+            rust/src/custom_rules.rs function source 760
       truthy
         implementations
           rust
-            rust/src/custom_rules.rs function truthy 452
+            rust/src/custom_rules.rs function truthy 468
   'module:js/src/translation/decorators.js'
     kind module
     files

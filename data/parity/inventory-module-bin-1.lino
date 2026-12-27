@@ -19,7 +19,7 @@ modules:
           sha256 2521f0d4eab3fc615a0b0a5a7b5c5768efb4eff2abe18dd3e1907e0edf43e9a8
           reexports
         js/src/live/api.js
-          sha256 dfc8683f297a3f2113ba0d6ad2f345eed4670081c573e5cc806735afa5aa049b
+          sha256 3aa90bcdef55700649d39329d1ddcf3acb4670b4b2b108021d44f40821ad1fbc
           reexports
         js/src/live/bridge.js
           sha256 613d6b3a00050ec459dc4c1fd2d6c687e4a2583007bd585bbbe0ce9a40522236
@@ -64,7 +64,7 @@ modules:
           sha256 e8c8e55da5ae5322715cde5f1db573074718b70352177d69f4e60f09b4312770
           reexports
         js/src/live/translate-pair.js
-          sha256 7d6f5d77293d6d9cdaecf4e087e1e9d5eacd654f989a56b6d147c1fed16a8c58
+          sha256 d1907b2c85669c770100968127bb2d601814d50b2d89f3b71186dc3087790a71
           reexports
         js/src/questions/discovery.d.ts
           sha256 307cc66cd00beb455248dc916221c02b73e45d5483d5ae56dc3ad3724e8b4fb4
@@ -144,11 +144,11 @@ modules:
       editrules
         implementations
           javascript
-            js/src/live/api.js rule-set editRules 219
+            js/src/live/api.js rule-set editRules 220
       editstandards
         implementations
           javascript
-            js/src/live/api.js function editStandards 217
+            js/src/live/api.js function editStandards 218
       editvocabulary
         implementations
           javascript
@@ -176,7 +176,7 @@ modules:
       executeprogram
         implementations
           javascript
-            js/src/live/api.js function executeProgram 214
+            js/src/live/api.js function executeProgram 215
       fetch
         implementations
           javascript
@@ -196,7 +196,7 @@ modules:
       inspectprogram
         implementations
           javascript
-            js/src/live/translate-pair.js function inspectProgram 39
+            js/src/live/translate-pair.js function inspectProgram 70
       inspectsync
         implementations
           javascript
@@ -400,11 +400,11 @@ modules:
       translatelive
         implementations
           javascript
-            js/src/live/api.js function translateLive 171
+            js/src/live/api.js function translateLive 172
       translatepair
         implementations
           javascript
-            js/src/live/translate-pair.js function translatePair 69
+            js/src/live/translate-pair.js function translatePair 100
       treefiles
         implementations
           javascript
@@ -454,22 +454,22 @@ modules:
     files
       javascript
         bin/universal-translator.js
-          sha256 74612be49f85ad00ef4d0573c41240cf016860ef0edb8ad44cbdef608d98fbf9
+          sha256 b6309944654d2bb9dabf7614320b37f59d0e535efb3f31c53e0d679bc5def251
           reexports
       rust
         rust/src/main.rs
-          sha256 760fb134fa27d282d98b003eb3d47a703fb79218413d13ed2f8dccccaf8b23ec
+          sha256 80ec2e93ec2b0026b7fa733677e550ad9d8e75b1cf12f4733b7458596ed251d8
           reexports
     api
       readstandardinput
         implementations
           javascript
-            bin/universal-translator.js function readStandardInput 150
+            bin/universal-translator.js function readStandardInput 151
       runcli
         implementations
           javascript
-            bin/universal-translator.js function runCli 687
+            bin/universal-translator.js function runCli 707
       serveconfiguration
         implementations
           javascript
-            bin/universal-translator.js function serveConfiguration 554
+            bin/universal-translator.js function serveConfiguration 574

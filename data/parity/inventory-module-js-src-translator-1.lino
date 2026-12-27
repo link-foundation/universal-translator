@@ -1,0 +1,41 @@
+modules:
+  'module:js/src/translator/forms.js'
+    kind module
+    files
+      javascript
+        js/src/translator/forms.js
+          sha256 8be9ade414c0fbff60aafcf06768327d76e0e27e1c697973ad879a934755ae6d
+          reexports
+      rust
+        rust/src/translator/forms.rs
+          sha256 4d8c953d6d1b4026af602fb66592740419fb89752941700383d4acef952d9c87
+          reexports
+    api
+      generalizemeta
+        implementations
+          rust
+            rust/src/translator/forms.rs function generalize_meta 50
+      liftmachine
+        implementations
+          rust
+            rust/src/translator/forms.rs function lift_machine 14
+      metaforms
+        implementations
+          javascript
+            js/src/translator/forms.js function metaForms 11
+      parsemeta
+        implementations
+          rust
+            rust/src/translator/forms.rs function parse_meta 44
+      readsource
+        implementations
+          rust
+            rust/src/translator/forms.rs function read_source 68
+      specializemeta
+        implementations
+          rust
+            rust/src/translator/forms.rs function specialize_meta 57
+      typereading
+        implementations
+          rust
+            rust/src/translator/forms.rs function type_reading 36

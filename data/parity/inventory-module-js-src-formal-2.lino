@@ -1,4 +1,32 @@
 modules:
+  'module:js/src/formal/dialects/fortran/arguments.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/fortran/arguments.js
+          sha256 9811080c8822873652d12d0af44f37b5083651acd0ac497e42b6052ba7dfd283
+          reexports
+      rust
+        rust/src/formal/dialects/fortran/arguments.rs
+          sha256 9126365129ba0dcef61e4fa4eb774c8a838db63b724ea5e807df9860fd37b639
+          reexports
+    api
+      arrayarguments
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/arguments.js function arrayArguments 11
+      emit
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/arguments.rs function emit 18
+      read
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/arguments.rs function read 97
+      readarrayblock
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/arguments.js function readArrayBlock 70
   'module:js/src/formal/dialects/fortran/declarations.js'
     kind module
     files

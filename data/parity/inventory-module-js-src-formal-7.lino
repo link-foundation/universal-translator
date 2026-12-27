@@ -609,10 +609,10 @@ modules:
           sha256 321ef97a3916cbd694e37e860514c5b51a8377347433863fbcb3f75117a27b58
           reexports
         js/src/translator.d.ts
-          sha256 df6f1127c3d6074090121a1e96217ae7c33371f8e11b1686f924ec75757e0899
+          sha256 932ce98dd7c54b64db3c68600e304f4edf5524eca2d445c9d432c13bfddbf6db
           reexports
         js/src/translator.js
-          sha256 173b3ceda44a84594f25098ea6ed372f041bd60bd26b8194e3d1286e190dbb64
+          sha256 0c6be397b32c711e83000db96a7f00f8ef780798aff877c477f395f7274087bb
           reexports
       rust
         rust/src/formal/mod.rs
@@ -622,13 +622,17 @@ modules:
           sha256 d04971c29b1f25cac0142a15ab5cc79d56866c7f7846a59f1dd3ebe0c5381828
           reexports
         rust/src/translator.rs
-          sha256 e6b74c813cef8c4b399d6628a78ffc885653f1d8ac82a5e1abfde6e6e275245b
+          sha256 b651fad228fc10bd46709fd5635f241eb79b68a1e711528df288585b1892b8ab
           reexports
     api
       adapt
         implementations
           rust
-            rust/src/translator.rs function adapt 727
+            rust/src/translator.rs function adapt 622
+      adapted
+        implementations
+          javascript
+            js/src/translator.d.ts TSPropertySignature TranslationRules.adapted 70
       applyrules
         implementations
           rust
@@ -640,7 +644,7 @@ modules:
       byterange
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration ByteRange 163
+            js/src/translator.d.ts TSInterfaceDeclaration ByteRange 175
       commentfrom
         implementations
           javascript
@@ -654,7 +658,7 @@ modules:
           javascript
             js/src/translator.d.ts TSTypeAliasDeclaration CommentTranslator 40
           rust
-            rust/src/translator.rs function comment_translator 356
+            rust/src/translator.rs function comment_translator 358
       commonlibrary
         implementations
           javascript
@@ -662,112 +666,125 @@ modules:
       complete
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.complete 127
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.complete 151
+            js/src/translator.d.ts TSPropertySignature PartialReading.complete 139
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.complete 163
+      concept
+        implementations
+          javascript
+            js/src/translator.d.ts TSPropertySignature MetaRule.concept 58
       context
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.context 99
+            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.context 111
       coverage
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.coverage 138
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.coverage 159
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.coverage 293
+            js/src/translator.d.ts TSPropertySignature PartialReading.coverage 150
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.coverage 171
+            js/src/translator.d.ts TSPropertySignature TranslationCandidate.coverage 326
       createdirectiontranslator
         implementations
           javascript
-            js/src/translator.js function createDirectionTranslator 858
+            js/src/translator.js function createDirectionTranslator 860
       creategrammartranslator
         implementations
           javascript
-            js/src/translator.d.ts function createGrammarTranslator 296
-            js/src/translator.js function createGrammarTranslator 851
+            js/src/translator.d.ts function createGrammarTranslator 329
+            js/src/translator.js function createGrammarTranslator 853
       decorate
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.decorate 102
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.decorate 207
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.decorate 212
+            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.decorate 114
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.decorate 240
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.decorate 245
       decorateemit
         implementations
           rust
-            rust/src/translator.rs function decorate_emit 336
+            rust/src/translator.rs function decorate_emit 338
       decorateemitmachine
         implementations
           rust
-            rust/src/translator.rs function decorate_emit_machine 342
+            rust/src/translator.rs function decorate_emit_machine 344
       decorateinfer
         implementations
           rust
-            rust/src/translator.rs function decorate_infer 304
+            rust/src/translator.rs function decorate_infer 306
       decoratelift
         implementations
           rust
-            rust/src/translator.rs function decorate_lift 311
+            rust/src/translator.rs function decorate_lift 313
       decorateparse
         implementations
           rust
-            rust/src/translator.rs function decorate_parse 298
+            rust/src/translator.rs function decorate_parse 300
       decoratereadmachine
         implementations
           rust
-            rust/src/translator.rs function decorate_read_machine 317
+            rust/src/translator.rs function decorate_read_machine 319
       decoratereadnatural
         implementations
           rust
-            rust/src/translator.rs function decorate_read_natural 326
+            rust/src/translator.rs function decorate_read_natural 328
       decoratewritenatural
         implementations
           rust
-            rust/src/translator.rs function decorate_write_natural 348
+            rust/src/translator.rs function decorate_write_natural 350
       decorator
         implementations
           javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration Decorator 85
+            js/src/translator.d.ts TSTypeAliasDeclaration Decorator 97
       decorators
         implementations
           javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration Decorators 92
+            js/src/translator.d.ts TSTypeAliasDeclaration Decorators 104
       default
         implementations
           rust
-            rust/src/translator.rs trait-method default 247
+            rust/src/translator.rs trait-method default 249
       detectlanguage
         implementations
           javascript
-            js/src/translator.js function detectLanguage 1184
+            js/src/translator.js function detectLanguage 1218
           rust
-            rust/src/translator.rs function detect_language 1043
+            rust/src/translator.rs function detect_language 949
       emit
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.emit 76
+            js/src/translator.d.ts TSPropertySignature Stages.emit 88
       emitmachinecode
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.emitMachineCode 77
+            js/src/translator.d.ts TSPropertySignature Stages.emitMachineCode 89
+      emitmeta
+        implementations
+          javascript
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.emitMeta 227
       emittext
         implementations
           rust
-            rust/src/translator.rs function emit_text 962
+            rust/src/translator.rs function emit_text 868
       end
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature ByteRange.end 165
+            js/src/translator.d.ts TSPropertySignature ByteRange.end 177
       endline
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialError.endLine 121
+            js/src/translator.d.ts TSPropertySignature PartialError.endLine 133
       errors
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.errors 139
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.errors 152
+            js/src/translator.d.ts TSPropertySignature PartialReading.errors 151
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.errors 164
+      field
+        implementations
+          javascript
+            js/src/translator.d.ts TSPropertySignature MetaRule.field 59
       find
         implementations
           javascript
             js/src/translator.d.ts TSPropertySignature TextRule.find 50
+            js/src/translator.d.ts TSPropertySignature MetaRule.find 60
       fmt
         implementations
           rust
@@ -776,33 +793,41 @@ modules:
       fragment
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration Fragment 113
+            js/src/translator.d.ts TSInterfaceDeclaration Fragment 125
       fragmentkind
         implementations
           javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration FragmentKind 110
+            js/src/translator.d.ts TSTypeAliasDeclaration FragmentKind 122
       frequency
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.frequency 289
+            js/src/translator.d.ts TSPropertySignature TranslationCandidate.frequency 322
       frommeta
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.fromMeta 213
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.fromMeta 246
           rust
-            rust/src/translator.rs function from_meta 590
+            rust/src/translator.rs function from_meta 486
       frommetawith
         implementations
           rust
-            rust/src/translator.rs function from_meta_with 605
+            rust/src/translator.rs function from_meta_with 501
+      generalized
+        implementations
+          javascript
+            js/src/translator.d.ts TSPropertySignature TranslationRules.generalized 69
+      generalizemeta
+        implementations
+          javascript
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.generalizeMeta 213
       grammartranslator
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration GrammarTranslator 173
+            js/src/translator.d.ts TSInterfaceDeclaration GrammarTranslator 185
       grammartranslatoroptions
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration GrammarTranslatorOptions 96
+            js/src/translator.d.ts TSInterfaceDeclaration GrammarTranslatorOptions 108
       identifierfrom
         implementations
           javascript
@@ -818,29 +843,30 @@ modules:
       infer
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.infer 68
+            js/src/translator.d.ts TSPropertySignature Stages.infer 80
       kind
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Fragment.kind 114
+            js/src/translator.d.ts TSPropertySignature Fragment.kind 126
       language
         implementations
           javascript
             js/src/translator.d.ts TSPropertySignature TextRule.language 53
+            js/src/translator.d.ts TSPropertySignature MetaRule.language 62
       languageids
         implementations
           rust
-            rust/src/translator.rs function language_ids 1467
+            rust/src/translator.rs function language_ids 1373
       languages
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 179
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 191
           rust
-            rust/src/translator.rs function languages 1490
+            rust/src/translator.rs function languages 1396
       layers
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.layers 100
+            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.layers 112
       layout
         implementations
           javascript
@@ -848,36 +874,40 @@ modules:
       lift
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.lift 69
+            js/src/translator.d.ts TSPropertySignature Stages.lift 81
       line
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialError.line 120
+            js/src/translator.d.ts TSPropertySignature PartialError.line 132
       linemap
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.lineMap 147
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.lineMap 159
       lines
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.lines 136
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.lines 154
+            js/src/translator.d.ts TSPropertySignature PartialReading.lines 148
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.lines 166
       machinetargetids
         implementations
           rust
-            rust/src/translator.rs function machine_target_ids 1531
+            rust/src/translator.rs function machine_target_ids 1437
       meaning
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.meaning 98
+            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.meaning 110
       meaningdifference
         implementations
           rust
-            rust/src/translator.rs function meaning_difference 1537
+            rust/src/translator.rs function meaning_difference 1443
       message
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialError.message 122
+            js/src/translator.d.ts TSPropertySignature PartialError.message 134
+      metarule
+        implementations
+          javascript
+            js/src/translator.d.ts TSInterfaceDeclaration MetaRule 57
       mode
         implementations
           javascript
@@ -885,74 +915,78 @@ modules:
       modulefallback
         implementations
           rust
-            rust/src/translator.rs function module_fallback 1202
+            rust/src/translator.rs function module_fallback 1108
       names
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.names 61
+            js/src/translator.d.ts TSPropertySignature TranslationRules.names 73
       naturallanguages
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 190
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 202
           rust
-            rust/src/translator.rs function natural_languages 1518
+            rust/src/translator.rs function natural_languages 1424
       new
         implementations
           rust
             rust/src/meta/mod.rs function new 69
-            rust/src/translator.rs function new 263
+            rust/src/translator.rs function new 265
       output
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.output 62
+            js/src/translator.d.ts TSPropertySignature TranslationRules.output 74
       parse
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.parse 67
+            js/src/translator.d.ts TSPropertySignature Stages.parse 79
+      parsed
+        implementations
+          javascript
+            js/src/translator.d.ts TSPropertySignature TranslationRules.parsed 68
       parsefragment
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.parseFragment 253
-            js/src/translator.d.ts function parseFragment 307
-            js/src/translator.js function parseFragment 1158
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.parseFragment 286
+            js/src/translator.d.ts function parseFragment 340
+            js/src/translator.js function parseFragment 1192
           rust
-            rust/src/translator.rs function parse_fragment 1049
+            rust/src/translator.rs function parse_fragment 955
       parsepartial
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.parsePartial 255
-            js/src/translator.d.ts function parsePartial 309
-            js/src/translator.js function parsePartial 1178
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.parsePartial 288
+            js/src/translator.d.ts function parsePartial 342
+            js/src/translator.js function parsePartial 1212
           rust
-            rust/src/translator.rs function parse_partial 972
+            rust/src/translator.rs function parse_partial 878
       partialerror
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration PartialError 119
+            js/src/translator.d.ts TSInterfaceDeclaration PartialError 131
       partialreading
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration PartialReading 126
+            js/src/translator.d.ts TSInterfaceDeclaration PartialReading 138
       partialtranslation
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration PartialTranslation 142
+            js/src/translator.d.ts TSInterfaceDeclaration PartialTranslation 154
       parts
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.parts 129
+            js/src/translator.d.ts TSPropertySignature PartialReading.parts 141
       probability
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.probability 287
+            js/src/translator.d.ts TSPropertySignature TranslationCandidate.probability 320
       program
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Fragment.program 116
+            js/src/translator.d.ts TSPropertySignature Fragment.program 128
       prose
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.prose 160
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.prose 172
       questionapi
         implementations
           javascript
@@ -960,20 +994,20 @@ modules:
       readlines
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.readLines 137
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.readLines 157
+            js/src/translator.d.ts TSPropertySignature PartialReading.readLines 149
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.readLines 169
       readmachine
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.readMachine 70
+            js/src/translator.d.ts TSPropertySignature Stages.readMachine 82
       readnatural
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.readNatural 71
+            js/src/translator.d.ts TSPropertySignature Stages.readNatural 83
       recoveredprogram
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.recoveredProgram 144
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.recoveredProgram 156
       regex
         implementations
           javascript
@@ -981,11 +1015,12 @@ modules:
       regionmap
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.regionMap 150
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.regionMap 162
       replace
         implementations
           javascript
             js/src/translator.d.ts TSPropertySignature TextRule.replace 51
+            js/src/translator.d.ts TSPropertySignature MetaRule.replace 61
       requireprogramwritersupport
         implementations
           javascript
@@ -993,11 +1028,11 @@ modules:
       requiresupport
         implementations
           rust
-            rust/src/translator.rs function require_support 912
+            rust/src/translator.rs function require_support 818
       roundtrip
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.roundTrip 291
+            js/src/translator.d.ts TSPropertySignature TranslationCandidate.roundTrip 324
       rule
         implementations
           javascript
@@ -1005,48 +1040,52 @@ modules:
       rules
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.rules 105
+            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.rules 117
       source
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.source 58
-            js/src/translator.d.ts TSPropertySignature PartialError.source 123
-            js/src/translator.d.ts TSPropertySignature TranslationRegion.source 169
+            js/src/translator.d.ts TSPropertySignature TranslationRules.source 67
+            js/src/translator.d.ts TSPropertySignature PartialError.source 135
+            js/src/translator.d.ts TSPropertySignature TranslationRegion.source 181
+      specializemeta
+        implementations
+          javascript
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.specializeMeta 221
       stagename
         implementations
           javascript
-            js/src/translator.d.ts TSTypeAliasDeclaration StageName 81
+            js/src/translator.d.ts TSTypeAliasDeclaration StageName 93
       stages
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration Stages 66
+            js/src/translator.d.ts TSInterfaceDeclaration Stages 78
       start
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature ByteRange.start 164
+            js/src/translator.d.ts TSPropertySignature ByteRange.start 176
       supportgroups
         implementations
           rust
-            rust/src/translator.rs function support_groups 1225
+            rust/src/translator.rs function support_groups 1131
       syntax
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialReading.syntax 128
+            js/src/translator.d.ts TSPropertySignature PartialReading.syntax 140
           rust
             rust/src/meta/mod.rs function syntax 77
       target
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRegion.target 170
+            js/src/translator.d.ts TSPropertySignature TranslationRegion.target 182
       templates
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature TranslationRules.templates 60
+            js/src/translator.d.ts TSPropertySignature TranslationRules.templates 72
       text
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature PartialTranslation.text 145
-            js/src/translator.d.ts TSPropertySignature TranslationCandidate.text 286
+            js/src/translator.d.ts TSPropertySignature PartialTranslation.text 157
+            js/src/translator.d.ts TSPropertySignature TranslationCandidate.text 319
       textrule
         implementations
           javascript
@@ -1054,39 +1093,39 @@ modules:
       tometa
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMeta 191
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMeta 203
           rust
-            rust/src/translator.rs function to_meta 451
+            rust/src/translator.rs function to_meta 453
       tometajvmclass
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMetaJvmClass 202
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMetaJvmClass 235
           rust
-            rust/src/translator.rs function to_meta_jvm_class 463
+            rust/src/translator.rs function to_meta_jvm_class 465
       tometawasm
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMetaWasm 200
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.toMetaWasm 233
           rust
-            rust/src/translator.rs function to_meta_wasm 458
+            rust/src/translator.rs function to_meta_wasm 460
       trace
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.trace 103
+            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.trace 115
       translate
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translate 218
-            js/src/translator.d.ts function translate 300
-            js/src/translator.js function translate 1151
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translate 251
+            js/src/translator.d.ts function translate 333
+            js/src/translator.js function translate 1185
           rust
-            rust/src/translator.rs function translate 1066
+            rust/src/translator.rs function translate 972
       translatecandidates
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateCandidates 275
-            js/src/translator.d.ts function translateCandidates 328
-            js/src/translator.js function translateCandidates 1172
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateCandidates 308
+            js/src/translator.d.ts function translateCandidates 361
+            js/src/translator.js function translateCandidates 1206
       translatecomment
         implementations
           javascript
@@ -1094,43 +1133,43 @@ modules:
       translatecomments
         implementations
           rust
-            rust/src/translator.rs function translate_comments 427
+            rust/src/translator.rs function translate_comments 429
       translatefragment
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateFragment 267
-            js/src/translator.d.ts function translateFragment 321
-            js/src/translator.js function translateFragment 1190
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateFragment 300
+            js/src/translator.d.ts function translateFragment 354
+            js/src/translator.js function translateFragment 1224
           rust
-            rust/src/translator.rs function translate_fragment 1054
+            rust/src/translator.rs function translate_fragment 960
       translatejvmclass
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateJvmClass 246
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateJvmClass 279
           rust
-            rust/src/translator.rs function translate_jvm_class 1103
+            rust/src/translator.rs function translate_jvm_class 1009
       translatepartial
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translatePartial 257
-            js/src/translator.d.ts function translatePartial 314
-            js/src/translator.js function translatePartial 1165
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translatePartial 290
+            js/src/translator.d.ts function translatePartial 347
+            js/src/translator.js function translatePartial 1199
           rust
-            rust/src/translator.rs function translate_partial 980
+            rust/src/translator.rs function translate_partial 886
       translatewasm
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateWasm 241
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateWasm 274
           rust
-            rust/src/translator.rs function translate_wasm 1093
+            rust/src/translator.rs function translate_wasm 999
       translatewith
         implementations
           rust
-            rust/src/translator.rs function translate_with 1081
+            rust/src/translator.rs function translate_with 987
       translationcandidate
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration TranslationCandidate 285
+            js/src/translator.d.ts TSInterfaceDeclaration TranslationCandidate 318
       translationmode
         implementations
           javascript
@@ -1142,70 +1181,70 @@ modules:
       translationregion
         implementations
           javascript
-            js/src/translator.d.ts TSInterfaceDeclaration TranslationRegion 168
+            js/src/translator.d.ts TSInterfaceDeclaration TranslationRegion 180
       translationrules
         implementations
           javascript
-            js/src/translator.d.ts rule-set TranslationRules 57
+            js/src/translator.d.ts rule-set TranslationRules 66
       understanding
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.understanding 97
+            js/src/translator.d.ts TSPropertySignature GrammarTranslatorOptions.understanding 109
       unsupportedconcepts
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConcepts 227
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConcepts 260
           rust
-            rust/src/translator.rs function unsupported_concepts 841
+            rust/src/translator.rs function unsupported_concepts 747
       unsupportedconceptsofmeta
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConceptsOfMeta 236
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConceptsOfMeta 269
           rust
-            rust/src/translator.rs function unsupported_concepts_of_meta 859
+            rust/src/translator.rs function unsupported_concepts_of_meta 765
       withcommentlanguage
         implementations
           rust
-            rust/src/translator.rs function with_comment_language 194
+            rust/src/translator.rs function with_comment_language 196
       withcommenttranslator
         implementations
           rust
-            rust/src/translator.rs function with_comment_translator 287
+            rust/src/translator.rs function with_comment_translator 289
       withidentifierlanguage
         implementations
           rust
-            rust/src/translator.rs function with_identifier_language 211
+            rust/src/translator.rs function with_identifier_language 213
       withlayer
         implementations
           rust
-            rust/src/translator.rs function with_layer 274
+            rust/src/translator.rs function with_layer 276
       withrules
         implementations
           javascript
-            js/src/translator.d.ts TSMethodSignature GrammarTranslator.withRules 204
+            js/src/translator.d.ts TSMethodSignature GrammarTranslator.withRules 237
           rust
-            rust/src/translator.rs function with_rules 280
+            rust/src/translator.rs function with_rules 282
       withtrace
         implementations
           rust
-            rust/src/translator.rs function with_trace 268
+            rust/src/translator.rs function with_trace 270
       write
         implementations
           rust
-            rust/src/translator.rs function write 832
+            rust/src/translator.rs function write 738
       writefrom
         implementations
           rust
-            rust/src/translator.rs function write_from 929
+            rust/src/translator.rs function write_from 835
       writenatural
         implementations
           javascript
-            js/src/translator.d.ts TSPropertySignature Stages.writeNatural 78
+            js/src/translator.d.ts TSPropertySignature Stages.writeNatural 90
       writenotes
         implementations
           rust
-            rust/src/translator.rs function write_notes 967
+            rust/src/translator.rs function write_notes 873
       writewith
         implementations
           rust
-            rust/src/translator.rs function write_with 938
+            rust/src/translator.rs function write_with 844

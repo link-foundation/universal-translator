@@ -227,6 +227,12 @@ modules:
       shared
         data/unicode-simple-folding.json
           sha256 229c912775f56087ba779c48f783b9c8e16390fb2e840369310a2479dc9a2c32
+  'rule-set:examples/rules/meta-stages.lino'
+    kind rule-set
+    files
+      shared
+        examples/rules/meta-stages.lino
+          sha256 77ff8007460956f67e8c10610fe6b85c9efb200aff7d7747e1f343e5f1929120
   'rule-set:examples/rules/russian-at-most.lino'
     kind rule-set
     files

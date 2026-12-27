@@ -339,7 +339,7 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 d3eac07485d285447678d37260d46d02876624f9eee56c94dc57501a3860b6b1
+          sha256 cba17256dec466de44a4254ac2bd100babad4800483a5996ded36dfc07bf6d16
           reexports
         js/src/meta/ontology.js
           sha256 262a16e430a0b35d69268f5f2c92cd31c0aa27037cd63b364f3d7d9ef4006971
@@ -752,33 +752,33 @@ modules:
     files
       javascript
         js/src/meta/library.js
-          sha256 caaba5550a581530e1e1ef2612bd7eff5b17ab89035fcf6b77e1f5327ba5c4ec
+          sha256 75d1ace01888407888e159d2478a9b8ceca919416356bce743ebd663ef9007e2
           reexports
       rust
         rust/src/meta/library.rs
-          sha256 48ab6f44f1e177e7c9251200bf5b90192f4b1d9aee29f8166c87dde58205a5b6
+          sha256 44b70da8c4f9becbecda40f95ea9706bbc9df0425c4fdc338183518fec001786
           reexports
     api
       generalize
         implementations
           javascript
-            js/src/meta/library.js function generalize 117
+            js/src/meta/library.js function generalize 193
           rust
-            rust/src/meta/library.rs function generalize 143
+            rust/src/meta/library.rs function generalize 206
       specialize
         implementations
           javascript
-            js/src/meta/library.js function specialize 120
+            js/src/meta/library.js function specialize 202
           rust
-            rust/src/meta/library.rs function specialize 148
+            rust/src/meta/library.rs function specialize 211
       standardlibrary
         implementations
           javascript
-            js/src/meta/library.js VariableDeclarator standardLibrary 21
+            js/src/meta/library.js VariableDeclarator standardLibrary 23
       standardprocedures
         implementations
           javascript
-            js/src/meta/library.js VariableDeclarator standardProcedures 24
+            js/src/meta/library.js VariableDeclarator standardProcedures 26
   'module:js/src/meta/links.js'
     kind module
     files
@@ -966,13 +966,17 @@ modules:
     files
       javascript
         js/src/meta/notation.js
-          sha256 04c47b0f5e73261d7694e6d73f19090d1a0498340801ab796859c078cfec04d2
+          sha256 09a5be77f5a49bf16f401c352c3aaa3246cabd0f52dcba03cb853ebb67c84f34
           reexports
       rust
         rust/src/meta/notation.rs
-          sha256 09264941a041023cc47d9e43dbef447fef0cec6f97a4f27cdd42d3299509494b
+          sha256 37efa60c60b03a5abb1ebc5f9e4ef151194c0b20de1ebe4767fe42420940f3f4
           reexports
     api
+      formatform
+        implementations
+          rust
+            rust/src/meta/notation.rs function format_form 262
       formatmeta
         implementations
           javascript
@@ -1182,11 +1186,11 @@ modules:
     files
       javascript
         js/src/meta/source-layout.js
-          sha256 81ae0f373dc40144f4ac47549fda240223e467180a445048a0dbb5615fe09d16
+          sha256 cc8410894df1103bdf7f0f63b0427db3d40ff018fc00dc75f935b15d7b9a18a3
           reexports
       rust
         rust/src/meta/source_layout.rs
-          sha256 598250aae7fb031bb84b3a230d70e0aca85105b2677a0dace22a5913945699a5
+          sha256 3d025d686a5d6b7cc53e3cfbd1b7c6df879142ef9004de8be53e408830f2e210
           reexports
     api
       concrete
@@ -1196,7 +1200,7 @@ modules:
       dictionarymeta
         implementations
           javascript
-            js/src/meta/source-layout.js function dictionaryMeta 217
+            js/src/meta/source-layout.js function dictionaryMeta 221
       fragment
         implementations
           rust
@@ -1208,7 +1212,7 @@ modules:
       materializemeta
         implementations
           javascript
-            js/src/meta/source-layout.js function materializeMeta 183
+            js/src/meta/source-layout.js function materializeMeta 187
       retain
         implementations
           rust
@@ -1216,19 +1220,23 @@ modules:
       retainlayout
         implementations
           javascript
-            js/src/meta/source-layout.js function retainLayout 106
+            js/src/meta/source-layout.js function retainLayout 110
       toast
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_ast 153
+            rust/src/meta/source_layout.rs function to_ast 163
       todictionary
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_dictionary 194
+            rust/src/meta/source_layout.rs function to_dictionary 204
       tosequence
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_sequence 160
+            rust/src/meta/source_layout.rs function to_sequence 170
+      withlayout
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function with_layout 153
   'module:js/src/meta/sql-integers.js'
     kind module
     files
