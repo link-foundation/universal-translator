@@ -3,6 +3,18 @@ import { name, rewrite, walk } from '../meta/tree.js';
 import { mapProjection } from '../meta/map-selections.js';
 import { pureQueryExpression as pure, rewriteFree } from '../meta/queries.js';
 
+// An eager source must finish before its consumer starts. Only deferred
+// sources can become preceding clauses of the same LINQ query.
+function linqStages(query) {
+  const stages = [query];
+  let { source } = query;
+  while (source.kind === 'Query' && source.eager === false) {
+    stages.push(source);
+    source = source.source;
+  }
+  return stages.reverse();
+}
+
 function csharpQueryNames(program) {
   const used = new Set();
   const occupied = new Set();
@@ -36,6 +48,15 @@ function csharpQueryNames(program) {
       return current;
     }
     const variable = current.variable;
+    // "into" ends the previous range scope. The earlier stages have
+    // already been checked for conflicts with surrounding declarations.
+    if (
+      linqStages(current).some(
+        (stage) => stage !== current && stage.variable === variable
+      )
+    ) {
+      return current;
+    }
     walk(current.source, (item) => {
       if (item.kind === 'Name' && item.name === variable) {
         used.add(variable);
@@ -77,13 +98,30 @@ function csharpQueryNames(program) {
   });
 }
 
-function querySource(emitter, source) {
-  if (emitter.id === 'csharp' && source.kind === 'ArrayLiteral') {
-    return source.elements.length
-      ? `new[] ${emitter.expression(source)}`
-      : 'new int[0]';
+function linqQuery(emitter, expression) {
+  emitter.uses.add('System.Linq');
+  let body = '';
+  for (const stage of linqStages(expression)) {
+    const { source, variable, condition, projection } = stage;
+    const row = emitter.variable(variable);
+    if (body) {
+      body += ` into ${row}`;
+    } else {
+      const from =
+        source.kind !== 'ArrayLiteral'
+          ? emitter.expression(source)
+          : source.elements.length
+            ? `new[] ${emitter.expression(source)}`
+            : 'new int[0]';
+      body = `from ${row} in ${from}`;
+    }
+    if (!(condition.kind === 'Boolean' && condition.value)) {
+      body += ` where ${emitter.expression(condition)}`;
+    }
+    const type = projection.kind === 'ArrayLiteral' ? 'new object[] ' : '';
+    body += ` select ${type}${emitter.expression(projection)}`;
   }
-  return emitter.expression(source);
+  return `(${body}).${expression.eager === false ? 'AsEnumerable' : 'ToArray'}()`;
 }
 
 // String keys do not take Lua's one-based numeric offset. A packed table
@@ -194,13 +232,6 @@ function luaMap(from, row, selected, eager) {
   return `(function(_values) ${body} end)(${from})`;
 }
 
-function queryProjection(emitter, projection) {
-  const written = emitter.expression(projection);
-  return emitter.id === 'csharp' && projection.kind === 'ArrayLiteral'
-    ? `new object[] ${written}`
-    : written;
-}
-
 function writeCollectionMap(emitter, expression, from, selected, row) {
   const { source, variable, condition, projection, eager } = expression;
   const parameter = {
@@ -282,10 +313,13 @@ function scriptMap(emitter, expression, from, selected, row, predicate) {
 }
 
 export function writeQuery(emitter, expression) {
+  if (emitter.id === 'csharp') {
+    return linqQuery(emitter, expression);
+  }
   const { source, variable, condition, projection } = expression;
   const eager = expression.eager !== false;
   const row = emitter.variable(variable);
-  const from = querySource(emitter, source);
+  const from = emitter.expression(source);
   if (
     [
       'gml',
@@ -302,7 +336,7 @@ export function writeQuery(emitter, expression) {
   ) {
     return keyedMap(emitter, expression, from, row);
   }
-  const selected = queryProjection(emitter, projection);
+  const selected = emitter.expression(projection);
   const filtered = !(condition.kind === 'Boolean' && condition.value);
   const predicate = filtered ? emitter.expression(condition) : '';
   switch (emitter.id) {
@@ -315,11 +349,6 @@ export function writeQuery(emitter, expression) {
     case 'javascript':
     case 'typescript':
       return scriptMap(emitter, expression, from, selected, row, predicate);
-    case 'csharp': {
-      emitter.uses.add('System.Linq');
-      const body = `from ${row} in ${from}${filtered ? ` where ${predicate}` : ''} select ${selected}`;
-      return `(${body}).${eager ? 'ToArray' : 'AsEnumerable'}()`;
-    }
     default:
       return writeCollectionMap(emitter, expression, from, selected, row);
   }

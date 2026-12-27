@@ -81,6 +81,18 @@ pub(crate) fn merge_pure_queries(program: Node) -> Node {
     })
 }
 
+// An eager source must materialize before its consumer starts.
+fn linq_stages(query: &Node) -> Vec<&Node> {
+    let mut stages = vec![query];
+    let mut source = query.node("source");
+    while let Some(stage) = source.filter(|s| s.is("Query") && s.flag("eager") == Some(false)) {
+        stages.push(stage);
+        source = stage.node("source");
+    }
+    stages.reverse();
+    stages
+}
+
 pub(crate) fn csharp_query_names(program: Node) -> Node {
     let mut used = HashSet::new();
     let mut occupied = HashSet::new();
@@ -124,6 +136,15 @@ pub(crate) fn csharp_query_names(program: Node) -> Node {
             return current;
         }
         let variable = current.str("variable").unwrap_or_default().to_owned();
+        // "into" ends the previous range scope. Earlier ranges have
+        // already been checked against surrounding declarations.
+        let stages = linq_stages(&current);
+        if stages[..stages.len() - 1]
+            .iter()
+            .any(|s| s.str("variable") == Some(variable.as_str()))
+        {
+            return current;
+        }
         if let Some(source) = current.node("source") {
             walk(source, |item| {
                 if item.is_name(&variable) {
@@ -332,18 +353,52 @@ fn keyed_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Resul
     Ok(format!("(function(_values) {body} end)({from})"))
 }
 
+fn linq_query(e: &mut Emitter, expression: &Node) -> Result<String> {
+    e.uses.insert("System.Linq");
+    let mut body = String::new();
+    for stage in linq_stages(expression) {
+        let row = e.variable(stage.str("variable").unwrap_or_default());
+        if body.is_empty() {
+            let source = field(stage, "source")?;
+            let from = if !source.is("ArrayLiteral") {
+                e.expression(source)?
+            } else if source.nodes("elements").is_empty() {
+                "new int[0]".into()
+            } else {
+                format!("new[] {}", e.expression(source)?)
+            };
+            body = format!("from {row} in {from}");
+        } else {
+            body.push_str(" into ");
+            body.push_str(&row);
+        }
+        let condition = field(stage, "condition")?;
+        if !(condition.is("Boolean") && condition.flag("value") == Some(true)) {
+            body.push_str(" where ");
+            body.push_str(&e.expression(condition)?);
+        }
+        let projection = field(stage, "projection")?;
+        body.push_str(" select ");
+        if projection.is("ArrayLiteral") {
+            body.push_str("new object[] ");
+        }
+        body.push_str(&e.expression(projection)?);
+    }
+    let method = if expression.flag("eager") == Some(false) {
+        "AsEnumerable"
+    } else {
+        "ToArray"
+    };
+    Ok(format!("({body}).{method}()"))
+}
+
 pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if e.id() == "csharp" {
+        return linq_query(e, expression);
+    }
     let row = e.variable(expression.str("variable").unwrap_or_default());
     let source = field(expression, "source")?;
-    let from = if e.id() == "csharp" && source.is("ArrayLiteral") {
-        if source.nodes("elements").is_empty() {
-            "new int[0]".into()
-        } else {
-            format!("new[] {}", e.expression(source)?)
-        }
-    } else {
-        e.expression(source)?
-    };
+    let from = e.expression(source)?;
     let projection = field(expression, "projection")?;
     if matches!(
         e.syntax.id,
@@ -351,10 +406,7 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
     ) {
         return keyed_map(e, expression, &from, &row);
     }
-    let mut selected = e.expression(projection)?;
-    if e.id() == "csharp" && projection.is("ArrayLiteral") {
-        selected = format!("new object[] {selected}");
-    }
+    let selected = e.expression(projection)?;
     let condition = field(expression, "condition")?;
     let filtered = !(condition.is("Boolean") && condition.flag("value") == Some(true));
     let predicate = if filtered {
@@ -468,22 +520,6 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
                 String::new()
             };
             Ok(format!("({from}){filter}.map({row} => {selected})"))
-        }
-        "csharp" => {
-            e.uses.insert("System.Linq");
-            let filter = if filtered {
-                format!(" where {predicate}")
-            } else {
-                String::new()
-            };
-            Ok(format!(
-                "(from {row} in {from}{filter} select {selected}){}",
-                if eager {
-                    ".ToArray()"
-                } else {
-                    ".AsEnumerable()"
-                }
-            ))
         }
         _ => Err(GrammarError::new(format!(
             "{} has no query emitter",

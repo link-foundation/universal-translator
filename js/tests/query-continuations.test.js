@@ -29,10 +29,30 @@ it('binds each LINQ continuation to the preceding deferred projection', () => {
 
 it('rebinds a reused range name and requires a complete continuation', () => {
   const source = 'from r in rows select r.a into r where r > 1';
-  const meta = translator.toMeta(`${source} select r;`, 'csharp');
+  const meta = continuation(`${source} select r;`);
+  assert.match(translator.fromMeta(meta, 'csharp'), / into r where r > 1/u);
   const python = '(r for r in (r.a for r in rows) if r > 1)';
   assert.ok(sameMeaning(meta, translator.toMeta(python, 'python')));
   assert.throws(() => translator.toMeta(`${source};`, 'csharp'));
+});
+
+it('reuses a range across stages while respecting eager sources and locals', () => {
+  const nested = '[r for r in (x + 1 for x in (r.a for r in rows)) if r > 1]';
+  const meta = translator.toMeta(nested, 'python');
+  const written = translator.fromMeta(meta, 'csharp');
+  assert.match(written, / into x select x \+ 1 into r where r > 1/u);
+  assert.ok(sameMeaning(meta, translator.toMeta(written, 'csharp')));
+
+  const eager = translator.toMeta(
+    '[x for x in [r.a for r in rows] if x > 1]',
+    'python'
+  );
+  const separate = translator.fromMeta(eager, 'csharp');
+  assert.match(separate, /\.ToArray\(\) where x > 1/u);
+  assert.ok(sameMeaning(eager, translator.toMeta(separate, 'csharp')));
+
+  const local = translator.translate(`r = 1\n${nested}`, 'python', 'csharp');
+  assert.doesNotMatch(local, /(?:from|into) r /u);
 });
 
 it('keeps SQL unknown predicates and null results distinct through into', () => {

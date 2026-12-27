@@ -26,10 +26,46 @@ fn each_continuation_binds_the_preceding_deferred_projection() {
 fn reused_range_names_are_rebound_and_continuations_require_select() {
     let t = Translator::new();
     let source = "from r in rows select r.a into r where r > 1";
-    let meta = t.to_meta(&format!("{source} select r;"), "csharp").unwrap();
+    let meta = continuation(&t, &format!("{source} select r;"));
+    let written = t
+        .from_meta(&meta, "csharp", None, Mode::ContextDependent)
+        .unwrap();
+    assert!(written.contains(" into r where r > 1"), "{written}");
     let python = "(r for r in (r.a for r in rows) if r > 1)";
     assert!(same_meaning(&meta, &t.to_meta(python, "python").unwrap()));
     assert!(t.to_meta(&format!("{source};"), "csharp").is_err());
+}
+
+#[test]
+fn range_reuse_respects_eager_sources_and_surrounding_declarations() {
+    let t = Translator::new();
+    let nested = "[r for r in (x + 1 for x in (r.a for r in rows)) if r > 1]";
+    for (source, expected) in [
+        (nested, " into x select x + 1 into r where r > 1"),
+        (
+            "[x for x in [r.a for r in rows] if x > 1]",
+            ".ToArray() where x > 1",
+        ),
+    ] {
+        let meta = t.to_meta(source, "python").unwrap();
+        let written = t
+            .from_meta(&meta, "csharp", None, Mode::ContextDependent)
+            .unwrap();
+        assert!(written.contains(expected), "{written}");
+        assert!(same_meaning(&meta, &t.to_meta(&written, "csharp").unwrap()));
+    }
+    let local = t
+        .translate(
+            &format!("r = 1\n{nested}"),
+            "python",
+            "csharp",
+            Mode::ContextDependent,
+        )
+        .unwrap();
+    assert!(
+        !local.contains("from r ") && !local.contains("into r "),
+        "{local}"
+    );
 }
 
 #[test]
