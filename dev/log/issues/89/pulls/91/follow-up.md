@@ -380,3 +380,27 @@ before Rust could run. Reformatting the tables cleared the local check.
   Wasm bytes and JVM class bytes. This does not establish full native or
   Rust parity. The pinned scan counts 641 populated contracts, 585 absent
   and 567 partial.
+
+## Checks on 78b8a8474 and the mapping regressions
+
+The [combined run](https://github.com/link-foundation/universal-translator/actions/runs/52128808698)
+reported 585 missing and 567 partial contracts at lines 428 and 2457.
+Live catalog verification still encountered HTTP 403 at line 476.
+Line 2831 listed nine open parity groups. The [link run](https://github.com/link-foundation/universal-translator/actions/runs/52128808616)
+and Bun test at lines 31830–31837 both found a mutable page URL.
+The example now cites the pinned revision. All 35 focused link tests passed.
+The seven line-count warnings at 5811, 7674, 7707, 7747, 7789, 7894 and
+8305 led to smaller modules and a shared Docker manifest action.
+
+- Rust lines 51670–51671 showed the first LLVM operand returning to both
+  occurrences of `alpha`. [The mapping audit](regions.md) covers that
+  regression, the other machine readers and the 77 profiles previously
+  missing precise argument ranges. The JavaScript audit now passes all
+  417 cases. The Rust changes require another hosted run.
+- [The mutation audit](container-mutations.md) now has 594 semantic matches
+  and 54 matching executions. One SQLite translation uses a different tree
+  for the same bounded operation. Rebinding resets the checked bounds.
+- [The query audit](questions.md) now reports no changed readbacks for the
+  filtered projection. The runtime regression checks getter order and
+  distinguishes a projected null or array from a skipped row. Unsupported
+  reflection targets still reject the operation.

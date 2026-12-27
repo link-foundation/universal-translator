@@ -12,12 +12,15 @@ the entire program after a fresh parse. Run
 | `inspect.getsource(p)` after importing inspect | Python, JavaScript, TypeScript | 73/73 | 44 | 0 |
 | `p??` | Python | 73/73 | 46 | 0 |
 | `[p.__doc__ for p in people]` | Python, JavaScript, TypeScript | 73/73 | 44 | 0 |
-| `[p.__doc__ for p in people if type(p) if p.age > 2]` | Python | 73/73 | 44 | 2 |
+| `[p.__doc__ for p in people if type(p) if p.age > 2]` | Python, JavaScript, TypeScript | 73/73 | 44 | 0 |
 
-The two differences are JavaScript and TypeScript. Their filter and map
-callbacks run in separate passes. The reader retains the two stages when
-reflection can have effects. Fusing the stages for a structural match could
-change evaluation order. SQL and C# LINQ still reject runtime reflection.
+The filtered case previously changed getter order in JavaScript and
+TypeScript by separating selection from projection. The writers now
+evaluate both in one callback per row. A matching row returns a singleton
+array, even when the value is null or itself an array. A skipped row
+returns an empty array. The ES2015-compatible extraction step reads only
+these array lengths and elements. The readers still preserve separate
+effectful stages in user programs. SQL and C# LINQ still reject runtime reflection.
 These comparisons concern syntax and meaning. They do not establish that
 different runtimes expose identical types or documentation.
 
@@ -45,6 +48,6 @@ The [JavaScript tests](../../../../../../js/tests/queries.test.js) and
   separate from the host-language conjunction.
 
 Run `node --test --test-concurrency=1 js/tests/questions.test.js js/tests/queries.test.js`.
-All 44 tests passed locally. The Rust counterparts await CI. This scope
+All 46 tests passed locally. The Rust counterparts await CI. This scope
 covers one range variable per selection. Joins, multiple generators,
 general schema inference and dialect-wide coercion remain open.

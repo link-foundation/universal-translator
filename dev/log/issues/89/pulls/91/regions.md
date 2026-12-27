@@ -10,7 +10,7 @@ node --test --test-concurrency=1 js/tests/{comment-mapping,region-mapping,semant
 The audit enumerates profiles from the language, edition, natural-language,
 machine and query registries. It prints one JSON object per case and exits
 with a failure status if any assertion fails. The JavaScript run produced
-416 rows for 139 profiles. The four focused test files passed 32 tests.
+417 rows for 139 profiles. The four focused test files passed 33 tests.
 
 ## What the checks establish
 
@@ -37,18 +37,29 @@ field counts distinct source references with this precision.
 
 | Profile group | Arithmetic | Function calls | All eight references matched per sample |
 | --- | ---: | ---: | ---: |
-| Formal | 39 | 39 | 36 |
+| Formal | 39 | 39 | 39 |
 | Explicit editions | 19 | 19 | 19 |
-| Natural | 73 | 73 | 0 |
+| Natural | 73 | 73 | 73 |
 | Machine | 7 | 7 | 7 |
-| Query | 1 | 0 | 0 |
+| Query | 1 | 1 | 1 |
 
-SQL supports the arithmetic sample. Its writer rejected the function
-definition in the call sample. Agda, Blood, Kova, SQL and the 73 natural
-profiles returned coarser regions. In Agda the generated main expression
-puts all six statements on one line, so ownership is many-to-many. The
-audit cannot establish individual reference precision for those 77
-profiles or disambiguate all uses of shared lines.
+Previously, 77 profiles lacked exact argument regions. The natural
+readers now track each token through indentation, quoted text and
+grammatical normalization. Both tests include a Russian sentence after
+a multibyte literal and CRLF. Blood and Kova now keep the source offsets
+inside interpolations. Agda records each fetch in its generated main
+expression. Several statements can still share one Agda line.
+
+SQLite records the initializer and the actual uses of a state column.
+It can inline repeated calls to a closed, bounded arithmetic helper with
+inert arguments. The SQL check expects subtraction in the returned
+JavaScript while retaining the original argument order and source lines.
+The separate single-call test follows parameter bindings instead.
+
+The programs job runs all 417 checks. It now fails on missing references,
+even when an entire sample has lost its detailed regions. This covers
+the tested programs and does not establish precision for every production
+or source-target pair.
 
 ## Partial recovery
 
@@ -67,7 +78,10 @@ fallback lines, a diagnostic with known ownership keeps its assigned
 source and target. The two repeated notes map back to byte offsets 18
 and 54, with no extra link to the preceding print.
 
-Paired tests in the semantic mapping suites cover both the SQL case and
-repeated arguments in every machine target. Rust execution is pending CI.
-These probes sample JavaScript round trips and partial recovery. They do
-not establish precision for every production or source-target pair.
+The paired semantic mapping tests check repeated arguments across all
+profiles. The first hosted Rust run on the machine sample found a shared
+LLVM origin. The reader attached the consuming call to both argument loads.
+The loads now keep their own definitions. The WAT reader also registers
+instruction positions after appending an implicit return, so moving the
+instruction buffer cannot erase its positions. Hosted verification of
+these changes is pending.
