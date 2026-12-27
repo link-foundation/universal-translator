@@ -1183,7 +1183,7 @@ ontology:
     gloss 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
   beyond-array-functions:
     is shape
-    gloss 'a program outside the scalar subset extended with growable arrays and numeric array parameters'
+    gloss 'a program outside the scalar subset extended with growable arrays and numeric array parameters and results'
   beyond-scalar-functions:
     is shape
     gloss 'a program requiring more than scalar values, calls, bindings, control flow and output'

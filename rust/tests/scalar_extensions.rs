@@ -297,6 +297,7 @@ fn array_growth_and_numeric_parameters_in_scalar_profiles() {
         include_str!("../../examples/programs/collections/numeric-array-assumed-shape.js"),
         include_str!("../../examples/programs/collections/numeric-array-counts.js"),
         include_str!("../../examples/programs/collections/numeric-array-lengths.js"),
+        include_str!("../../examples/programs/collections/numeric-array-results.js"),
     ] {
         verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
     }

@@ -329,6 +329,7 @@ it('round trips array growth and numeric array parameters in scalar profiles', (
     'numeric-array-assumed-shape',
     'numeric-array-counts',
     'numeric-array-lengths',
+    'numeric-array-results',
   ]) {
     verify(`collections/${task}`, [
       'blood',

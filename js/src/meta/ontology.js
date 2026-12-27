@@ -538,7 +538,10 @@ function beyondScalar(node, arrays = false) {
   }
   if (node.kind === 'Function') {
     return (
-      !member('scalar-result-types', node.returnType) ||
+      !(
+        member('scalar-result-types', node.returnType) ||
+        (arrays && isNumericArray(node.returnType))
+      ) ||
       node.parameters.some(
         (p) => !(arrays && isNumericArray(p.type)) && !scalarInput(p, node.body)
       )

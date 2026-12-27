@@ -598,8 +598,12 @@ fn has_file_scope_references(program: &Node) -> bool {
         })
 }
 
+fn is_numeric_array(ty: Option<&str>) -> bool {
+    matches!(ty, Some("array" | "array<real>"))
+}
+
 fn is_numeric_array_parameter(node: &Node) -> bool {
-    matches!(node.str("type"), Some("array" | "array<real>"))
+    is_numeric_array(node.str("type"))
 }
 
 fn has_mutated_array_parameter(function: &Node) -> bool {
@@ -653,27 +657,28 @@ fn beyond_scalar(node: &Node, arrays: bool) -> bool {
         return node.node("value").is_none();
     }
     if node.is("Function") {
-        return !terms.member(
-            "scalar-result-types",
-            node.str("returnType").unwrap_or_default(),
-        ) || node.nodes("parameters").iter().any(|p| {
-            let ty = p.str("type").unwrap_or_default();
-            if arrays && is_numeric_array_parameter(p) {
-                return false;
-            }
-            if ty == "array" {
-                let mut written = false;
-                walk(node, |item| {
-                    written |= item.is("IndexAssignment") && item.str("name") == p.str("name")
-                });
-                return written;
-            }
-            !terms.member("scalar-input-types", ty)
-                && !matches!(
-                    ty,
-                    "source:&common_library::TcpStream" | "source:&common_library::TcpListener"
-                )
-        });
+        let result = node.str("returnType");
+        let supported = terms.member("scalar-result-types", result.unwrap_or_default())
+            || (arrays && is_numeric_array(result));
+        return !supported
+            || node.nodes("parameters").iter().any(|p| {
+                let ty = p.str("type").unwrap_or_default();
+                if arrays && is_numeric_array_parameter(p) {
+                    return false;
+                }
+                if ty == "array" {
+                    let mut written = false;
+                    walk(node, |item| {
+                        written |= item.is("IndexAssignment") && item.str("name") == p.str("name")
+                    });
+                    return written;
+                }
+                !terms.member("scalar-input-types", ty)
+                    && !matches!(
+                        ty,
+                        "source:&common_library::TcpStream" | "source:&common_library::TcpListener"
+                    )
+            });
     }
     false
 }
