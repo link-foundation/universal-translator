@@ -212,6 +212,15 @@ function checkPublishedMirror(verified) {
       'utf8'
     )
   );
+  const extended = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../experiments/issue-89/original-extended.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
   const archive = new URL(
     // eslint-disable-next-line local/no-changelog-comments -- literal archive path
     'issue-57/data/2026-12-20/published-directions.jsonl.gz',
@@ -227,7 +236,19 @@ function checkPublishedMirror(verified) {
         return [record.pageid, record];
       })
   );
-  const outputs = new Map([
+  const outputs = publishedOutputs();
+  const combined = [...rows, ...extended];
+  assert.deepEqual(
+    combined.map((row) => row.pageid),
+    [...outputs.keys()]
+  );
+  for (const row of combined) {
+    checkPublishedResult(row, verified, published, outputs);
+  }
+}
+
+function publishedOutputs() {
+  return new Map([
     [780, '133\n'],
     [977, '1.6439345666815615\n'],
     [1170, '*<br>**<br>***<br>****<br>*****<br>'],
@@ -246,45 +267,122 @@ function checkPublishedMirror(verified) {
     [1341, '[6, 28, 496, 8128]\n'],
     [2331, '2, 4, 6, 8, who do we appreciate?\n'],
     [781, '2.3\n0.0\n'],
+    [149, '2,4\n'],
+    [245, 'second,third\n'],
+    [
+      250,
+      "[\n  'left -> right',\n  'left -> mid',\n  'right -> mid',\n  'left -> right',\n  'mid -> left',\n  'mid -> right',\n  'left -> right'\n]\n",
+    ],
+    [344, 'strings sample sorted Here some are be to\n'],
+    [552, '-12,0,6\n'],
+    [560, '[[],[1],[1,3,10,11,15,19],[-1,2,2]]\n'],
+    [
+      563,
+      `${Array.from({ length: 100 }, (_, i) => {
+        const n = i + 1;
+        return (n % 3 === 0 ? 'Fizz' : '') + (n % 5 === 0 ? 'Buzz' : '') || n;
+      }).join('\n')}\n`,
+    ],
+    [564, '[\n   1,  4,  9, 16,  25,\n  36, 49, 64, 81, 100\n]\n'],
+    [594, 'false,8,3,true\n'],
+    [612, '[0,1,null,2]\n'],
+    [634, 'αβγδ 中间来点中文 🐫 אבגד\n'],
+    [748, '15 120\n'],
+    [953, '0\nInfinity,-Infinity,4\n'],
+    [1022, '0,1,1,2,21,144\n'],
+    [1130, '[[1,3],[1,4],[2,4],[1,2,4],[1,3,4]]\n'],
+    [1219, '4\n3\n5\n6\n4\n3\n4\n3\n5\nRosetta\nCode\nIs\nAwesome!\n'],
+    [
+      1228,
+      '[[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3],[4],[1,4],[2,4],[1,2,4],[3,4],[1,3,4],[2,3,4],[1,2,3,4]]\n',
+    ],
+    [
+      1357,
+      '[\n  <1 empty item>, 2,\n  3,              5,\n  6,              7,\n  8,              10,\n  11,             12,\n  13,             14,\n  15,             17,\n  18,             19,\n  20,             21,\n  22,             23,\n  24,             26,\n  27\n]\n',
+    ],
+    [1473, '[[],[5],[-2,0,1,3,3]]\n'],
+    [1914, '1,1,6,720,3628800\n'],
+    [1990, '|AAABAA\n'],
+    [2478, 'aA1\nbB2\ncC3\n\n'],
+    [2641, '1,2,3,4,5,6\n'],
+    [3026, "[ 'DBAC' ]\n"],
+    [3160, '[ false, true ]\n'],
+    [3839, '6.2048368229954285\n'],
+    [
+      5877,
+      '[["Aardvarks","eat","ants"],["Aardvarks","ants","eat"],["eat","Aardvarks","ants"],["eat","ants","Aardvarks"],["ants","Aardvarks","eat"],["ants","eat","Aardvarks"]]\n',
+    ],
+    [6686, '[\n  7, 0, 5, 4,\n  3, 2, 1, 6\n]\n'],
+    [6688, '1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 '],
+    [7241, 'Sh ws  soul strppr. Sh took my hrt!\n'],
+    [7255, 'false,true,true,false,true,true,true,false\n'],
+    [7293, '2,3,0\n'],
+    [7434, '1,4,9\n'],
+    [7461, '9\n'],
+    [7977, '1,1,2,4,242\n'],
+    [8617, 'f77f7b8bdea56bc51ab7fd91c3f73aeb60b80d678e2f26bb3d8829ee1d2eef62'],
+    [8727, '8d43ea37e860b1a09fe4931d64a74d16c1e53ed422db5a6841a3b241ea1fa1de'],
+    [9083, '3628800,3840,280,120\n'],
+    [
+      9224,
+      '123 123\n12345 234\n1234567 345\n987654321 654\n10001 000\n-10001 000\n-123 123\n-100 100\n100 100\n-12345 234\n',
+    ],
+    [9566, '0,23,60,233168\n'],
+    [
+      10409,
+      'lasrever esarhp edoc attesor\nattesor edoc esarhp lasrever\nreversal phrase code rosetta\n',
+    ],
+    [10466, 'Deficient:15043, Perfect:4, Abundant:4953<br>'],
+    [10486, '2x3x4=24\n'],
+    [10539, 'true,true,false,true\n'],
+    [11415, '1. first\n2. second\n3. third\n\n'],
+    [11650, 'b3b61f5464bd2d050804f2313692b6243d30c58b876c4c9a119a92055582a2e5'],
   ]);
-  assert.deepEqual(
-    rows.map((row) => row.pageid),
-    [...outputs.keys()]
+}
+
+function checkPublishedResult(row, verified, published, outputs) {
+  const { pageid, revision, title, original } = row;
+  assert.equal(verified.has(pageid), [780, 1182, 1331].includes(pageid), title);
+  const page = catalog.find((entry) => entry.pageid === pageid);
+  assert.equal(page.title, title);
+  assert.equal(page.revision, revision);
+  assert.ok(page.categories.includes('Programming_Tasks'));
+  const record = published.get(pageid);
+  assert.equal(record.revision, revision);
+  assert.ok(
+    record.groups.some((group) =>
+      group.programs.some(
+        (p) =>
+          p.from === (row.language ?? 'javascript') &&
+          p.sha256 === original.sha256
+      )
+    ),
+    title
   );
-  for (const row of rows) {
-    const { pageid, revision, title, original } = row;
+  if (pageid === 1914) {
     assert.equal(
-      verified.has(pageid),
-      [780, 1182, 1331].includes(pageid),
-      title
+      row.baselineError,
+      'Only named functions can be called (line 0)'
     );
-    const page = catalog.find((entry) => entry.pageid === pageid);
-    assert.equal(page.title, title);
-    assert.equal(page.revision, revision);
-    assert.ok(page.categories.includes('Programming_Tasks'));
-    const record = published.get(pageid);
-    assert.equal(record.revision, revision);
-    assert.ok(
-      record.groups.some((group) =>
-        group.programs.some(
-          (p) =>
-            p.from === (row.language ?? 'javascript') &&
-            p.sha256 === original.sha256
-        )
-      ),
-      title
-    );
+  } else if ([9566, 11415].includes(pageid)) {
+    assert.equal(row.baselineError, 'Cannot emit Function as a statement');
+  } else {
     assert.match(row.baselineError, /^(Expected|Unexpected) .+ \(line \d+\)$/);
-    for (const { sha256, ...streams } of [original, row.javascript, row.rust]) {
-      assert.match(sha256, /^[a-f0-9]{64}$/);
-      assert.deepEqual(streams, {
-        status: 0,
-        stdout: outputs.get(pageid),
-        stderr: '',
-      });
-    }
-    verified.add(pageid);
   }
+  for (const { sha256, ...streams } of [original, row.javascript, row.rust]) {
+    assert.match(sha256, /^[a-f0-9]{64}$/);
+    assert.deepEqual(streams, {
+      status: 0,
+      ...([8617, 8727, 11650].includes(pageid)
+        ? { stdoutSha256: outputs.get(pageid) }
+        : { stdout: outputs.get(pageid) }),
+      stderr:
+        pageid === 9224
+          ? '1: Invalid length 1\n2: Invalid length 1\n-1: Invalid length 1\n-10: Invalid length 2\n2002: Invalid length 4\n-2002: Invalid length 4\n0: Invalid length 1\n'
+          : '',
+    });
+  }
+  verified.add(pageid);
 }
 
 describe('Original Rosetta Code evidence', () => {
@@ -359,7 +457,7 @@ describe('Original Rosetta Code evidence', () => {
     checkNativeRegressions(verified);
     assert.equal(verified.size, 45);
     checkPublishedMirror(verified);
-    assert.equal(verified.size, 55);
+    assert.equal(verified.size, 101);
   });
 
   it('checks Hello world/Text, Standard error and Newline omission independently', () => {
