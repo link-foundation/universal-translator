@@ -11,8 +11,10 @@ export function fixtureLocals(program, id) {
   }
   // Scalar fixtures never call the Fortran SIZE array intrinsic, so a local
   // can shadow it. Keep the production writer's array safeguards separate.
+  // Pascal and Fortran both reserve the fixture's program name Search.
   const needsPrefix = (name) =>
-    (language === 'fortran' && name.toLowerCase() === 'search') ||
+    (['fortran', 'pascal'].includes(language) &&
+      name.toLowerCase() === 'search') ||
     (reserved.has(name) && !(language === 'fortran' && name === 'size'));
   const occupied = new Set(program.names);
   const replacements = new Map();
