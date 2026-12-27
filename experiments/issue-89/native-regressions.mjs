@@ -27,7 +27,18 @@ function compiled(source, to, input = '') {
   }
   if (to === 'fortran') {
     writeFileSync(join(cwd, 'program.f90'), result.translation);
-    run('gfortran', '-std=f2008', '-fcheck=all', 'program.f90', '-o', 'main');
+    const runtime = result.translation.includes('use common_library')
+      ? [join(libraries, 'common_library.f90')]
+      : [];
+    run(
+      'gfortran',
+      '-std=f2018',
+      '-fcheck=all',
+      ...runtime,
+      'program.f90',
+      '-o',
+      'main'
+    );
     return run('./main');
   }
   if (to === 'd') {
@@ -90,6 +101,17 @@ const values = fresh(4);
 console.log(values[5]);`;
     assert.equal(compiled(source, 'fortran'), `${fill}\n`);
   }
+}
+
+function fortranTextArrays() {
+  const source = `function row() { return ["a", "é"]; }
+const xs = row();
+console.log(xs[1]);
+xs[1] = "end  ";
+console.log(xs[1]);
+const ys = new Array(2).fill("z");
+console.log(ys[0]);`;
+  assert.equal(compiled(source, 'fortran'), 'é\nend  \nz\n');
 }
 
 function dArrayReturns() {
@@ -231,6 +253,7 @@ try {
     collections,
     dArrayReturns,
     fortranArrayReturns,
+    fortranTextArrays,
     pascalArrayWrites,
     swiftRanges,
     groovyRanges,

@@ -1,6 +1,9 @@
 //! Fortran (free form, Fortran 2018): a main program whose variables are
 //! declared before its statements, and procedures after `contains`.
 
+mod declarations;
+use declarations::{CONTROL_CHARACTERS, specification, type_word};
+
 use std::collections::{HashMap, HashSet};
 
 use super::shared::{comment_node, declared_variables};
@@ -17,23 +20,15 @@ use crate::meta::{GrammarError, Node, Value, add, block, name, number, subtract,
 
 pub(crate) struct Fortran;
 
-/// The meta type of a declaration's first word.
-fn type_word(word: &str) -> Option<&'static str> {
-    match word.to_ascii_lowercase().as_str() {
-        "integer" => Some("integer"),
-        "real" => Some("real"),
-        "logical" => Some("boolean"),
-        "character" => Some("text"),
-        _ => None,
-    }
-}
-
 const FORMAT: &str = "'(*(g0))'";
 
 /// The result variable of the function being read or written, and the
 /// text of each labelled format statement of the program being read.
 #[derive(Default)]
 struct Result_ {
+    common_library: bool,
+    box_text_arrays: bool,
+    separate_output: bool,
     name: Option<String>,
     formats: HashMap<String, String>,
     text_scope: TextScope,
@@ -155,7 +150,17 @@ impl ParserDialect for Fortran {
             p.expect(")")?;
             return Ok(text("\n"));
         }
-        if p.is("ut_map_key_text") && p.is_at("(", 1) {
+        let library = p.state::<Result_>().common_library;
+        if library
+            && ["[", "ut_key", "::", "]"]
+                .iter()
+                .enumerate()
+                .all(|(i, token)| p.is_at(token, i))
+        {
+            p.position += 4;
+            return Ok(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+        }
+        if (p.is("ut_map_key_text") || (library && p.is("ut_key"))) && p.is_at("(", 1) {
             p.position += 2;
             let element = p.expression()?;
             p.expect(")")?;
@@ -699,177 +704,6 @@ fn fortran_if(p: &mut Parser, requires_then: bool) -> Parsed {
 
 /// use, implicit none and declarations, which the first assignments declare
 /// again; the types of dummy arguments are returned.
-fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String, &'static str>> {
-    let mut types = HashMap::new();
-    let mut scope = TextScope {
-        character_aliases: p.state::<Result_>().host_character_aliases.clone(),
-        error_aliases: p.state::<Result_>().host_error_aliases.clone(),
-        ..TextScope::default()
-    };
-    loop {
-        p.skip_lines();
-        if p.accept("use") {
-            if !read_character_import(p, &mut scope) && !read_error_import(p, &mut scope) {
-                let module = p.expect_name()?;
-                items.push(Node::new("Import").with("text", format!("use {module}")));
-            }
-        } else if p.is("implicit") {
-            p.skip_line();
-        } else if line_has(p, "::") {
-            declaration(p, &mut types, &mut scope)?;
-        } else {
-            p.state::<Result_>().text_scope = scope;
-            return Ok(types);
-        }
-    }
-}
-
-const CONTROL_CHARACTERS: [(&str, &str, &str); 3] = [
-    ("\0", "ut_text_nul", "c_null_char"),
-    ("\r", "ut_text_cr", "c_carriage_return"),
-    ("\t", "ut_text_tab", "c_horizontal_tab"),
-];
-
-fn read_character_import(p: &mut Parser, scope: &mut TextScope) -> bool {
-    let prefix = [",", "intrinsic", "::", "iso_c_binding", ",", "only", ":"];
-    let suffix = prefix.len() + 1;
-    if !prefix
-        .iter()
-        .enumerate()
-        .all(|(index, token)| p.is_at(token, index))
-        || p.kind(prefix.len()) != TokenType::Name
-        || !p.is_at("=>", suffix)
-        || !matches!(p.kind(suffix + 2), TokenType::Newline | TokenType::Comment)
-    {
-        return false;
-    }
-    let Some((value, _, _)) = CONTROL_CHARACTERS
-        .into_iter()
-        .find(|(_, _, name)| p.is_at(name, suffix + 1))
-    else {
-        return false;
-    };
-    scope
-        .character_aliases
-        .insert(p.peek(prefix.len()).value.to_ascii_lowercase(), value);
-    p.position += suffix + 2;
-    true
-}
-
-fn read_error_import(p: &mut Parser, scope: &mut TextScope) -> bool {
-    let module_offset = if p.is(",") {
-        if !p.is_at("intrinsic", 1) || !p.is_at("::", 2) {
-            return false;
-        }
-        3
-    } else {
-        usize::from(p.is("::"))
-    };
-    let prefix = ["iso_fortran_env", ",", "only", ":"];
-    if !prefix
-        .iter()
-        .enumerate()
-        .all(|(offset, token)| p.is_at(token, module_offset + offset))
-    {
-        return false;
-    }
-    let alias_offset = module_offset + prefix.len();
-    let unit_offset = alias_offset
-        + if p.is_at("=>", alias_offset + 1) {
-            2
-        } else {
-            0
-        };
-    if p.kind(alias_offset) != TokenType::Name
-        || !p.is_at("error_unit", unit_offset)
-        || !matches!(
-            p.kind(unit_offset + 1),
-            TokenType::Newline | TokenType::Comment
-        )
-    {
-        return false;
-    }
-    scope
-        .error_aliases
-        .insert(p.value(alias_offset).to_ascii_lowercase());
-    p.position += unit_offset + 1;
-    true
-}
-
-fn declaration(
-    p: &mut Parser,
-    types: &mut HashMap<String, &'static str>,
-    scope: &mut TextScope,
-) -> Parsed<()> {
-    let head = p.next_value()?.to_ascii_lowercase();
-    let kind = type_word(&head);
-    let mut modifiers = String::new();
-    while !p.accept("::") {
-        modifiers.push_str(&p.next_value()?.to_ascii_lowercase());
-    }
-    let byte_character = head == "character"
-        && matches!(
-            modifiers.strip_suffix(",intent(in)").unwrap_or(&modifiers),
-            "(*)" | "(len=*)"
-        );
-    let array_type = match kind {
-        Some("integer") => Some("array"),
-        Some("real") => Some("array<real>"),
-        Some("text") => Some("array<text>"),
-        _ if head == "type" && modifiers.starts_with("(ut_key)") => Some("array<text>"),
-        _ => None,
-    };
-    loop {
-        let binding = p.expect_name()?.to_ascii_lowercase();
-        let shape_suffix = array_type.is_some() && p.is("(") && p.is_at(":", 1) && p.is_at(")", 2);
-        if shape_suffix {
-            p.position += 3;
-        }
-        let kind = if shape_suffix || modifiers.contains(",dimension(:)") {
-            array_type.or(kind)
-        } else {
-            kind
-        };
-        scope.character_aliases.remove(&binding);
-        scope.error_aliases.remove(&binding);
-        if let Some(kind) = kind {
-            types.insert(binding.clone(), kind);
-            if kind.starts_with("array") {
-                scope.arrays.insert(binding.clone());
-            }
-        }
-        if kind == Some("integer") {
-            scope.integer.insert(binding.clone());
-            if modifiers.is_empty() {
-                scope.default_integers.insert(binding.clone());
-            }
-        }
-        if head == "intrinsic" {
-            scope.intrinsics.insert(binding.clone());
-        }
-        if byte_character && kind == Some("text") {
-            scope.byte_text.insert(binding);
-        }
-        if !p.accept(",") {
-            return Ok(());
-        }
-    }
-}
-
-fn line_has(p: &Parser, symbol: &str) -> bool {
-    let mut offset = 0;
-    while p.kind(offset) != TokenType::Newline {
-        if p.kind(offset) == TokenType::End {
-            return false;
-        }
-        if p.is_at(symbol, offset) {
-            return true;
-        }
-        offset += 1;
-    }
-    false
-}
-
 /// recursive integer(8) function name(a, b) result(name_result) or
 /// recursive subroutine name(a, b), up to end function or end subroutine.
 fn procedure(p: &mut Parser) -> Parsed {
@@ -1079,6 +913,21 @@ impl EmitterDialect for Fortran {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("ArrayLiteral")
+            && expression.str("type") == Some("array<text>")
+            && e.state::<Result_>().box_text_arrays
+        {
+            let keys = expression
+                .nodes("elements")
+                .into_iter()
+                .map(|item| e.expression(item).map(|s| format!("ut_key({s})")))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(if keys.is_empty() {
+                "[ut_key ::]".into()
+            } else {
+                format!("[{}]", keys.join(", "))
+            });
+        }
         if (expression.is("Index") || expression.is("Length"))
             && expression.node("array").is_some_and(|a| {
                 a.is("ProcessArguments") || a.is("ReadFileLines") || a.is("TextCharacters")
@@ -1106,6 +955,19 @@ impl EmitterDialect for Fortran {
     /// print and write print their items one after another.
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
+        // Evaluate the function before opening the output record. Writing
+        // recursively to the same Fortran unit can deadlock.
+        if e.state::<Result_>().separate_output
+            && value.is("Call")
+            && value.str("type") == Some("text")
+        {
+            let sub = if statement.flag("newline") == Some(true) {
+                "print_line"
+            } else {
+                "write_text"
+            };
+            return Ok(format!("call {sub}({})", e.expression(value)?));
+        }
         let parts = if value.is("Interpolation") {
             value.node_list("parts")
         } else {
@@ -1227,6 +1089,7 @@ impl EmitterDialect for Fortran {
         let kind = if subroutine { "subroutine" } else { "function" };
         // Allocatable results need a separate declaration with their attributes.
         let declare_result = returns == "text" || returns.starts_with("array");
+        let boxed = e.state::<Result_>().box_text_arrays;
         let prefix = if subroutine || declare_result {
             String::new()
         } else {
@@ -1250,12 +1113,18 @@ impl EmitterDialect for Fortran {
                 "text" => "character(len=*), intent(in)".into(),
                 "array" => "integer(8), dimension(:)".into(),
                 "array<real>" => "real(8), dimension(:)".into(),
+                "array<text>" if boxed => "type(ut_key), dimension(:)".into(),
                 "array<text>" => "character(len=*), dimension(:)".into(),
                 kind => format!("{}, value", declared_type(kind)),
             };
             e.line(&format!("{parameter_kind} :: {parameter_name}"));
         }
         if declare_result {
+            let returns = if boxed && returns == "array<text>" {
+                "array<ut-key>"
+            } else {
+                returns
+            };
             e.line(&format!("{} :: {result_name}", declared_type(returns)));
         }
         if parameters.len() + variables(e, field(item, "body")?, &names) > 0 {
@@ -1296,9 +1165,27 @@ impl EmitterDialect for Fortran {
             ));
             e.state::<Result_>().output_error_alias = Some(alias);
         }
-        if e.runtime_operations
-            .iter()
-            .any(|(k, _)| *k == "TextCharacters")
+        let boxed = program.flag("boxTextArrays") == Some(true);
+        let mut prints = false;
+        for function in program.nodes("functions") {
+            walk(function, |item| prints |= item.is("Print"));
+        }
+        let mut prints_call = false;
+        if prints {
+            walk(program, |item| {
+                prints_call |= item.is("Print")
+                    && item
+                        .node("value")
+                        .is_some_and(|v| v.is("Call") && v.str("type") == Some("text"));
+            });
+        }
+        e.state::<Result_>().box_text_arrays = boxed;
+        e.state::<Result_>().separate_output = prints_call;
+        if (boxed
+            || prints_call
+            || e.runtime_operations
+                .iter()
+                .any(|(k, _)| *k == "TextCharacters"))
             && !program
                 .texts("libraryImports")
                 .iter()

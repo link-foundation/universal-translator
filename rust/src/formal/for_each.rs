@@ -8,6 +8,38 @@ use crate::meta::for_each::{is_plain, lower_for_each};
 
 pub use crate::meta::for_each::raise_for_each;
 
+// Variable-width elements need their own allocatable strings. An empty
+// constructor also needs an explicit type, shared with other call sites.
+fn variable_width(item: &Node) -> bool {
+    if !item.is("ArrayLiteral") || item.str("type") != Some("array<text>") {
+        return false;
+    }
+    let elements = item.nodes("elements");
+    let Some(first) = elements.first().and_then(|s| s.str("value")) else {
+        return true;
+    };
+    elements
+        .iter()
+        .any(|s| !s.is("Text") || s.str("value").map(str::len) != Some(first.len()))
+}
+
+fn box_text_value(mut item: Node) -> Node {
+    let field = match (item.kind.as_str(), item.str("type")) {
+        ("NewArray", Some("array<text>")) => "fill",
+        ("IndexAssignment", Some("text")) => "value",
+        _ => return item,
+    };
+    if let Some(value) = item.node(field).cloned() {
+        item.set(
+            field,
+            Node::new("Call")
+                .with("callee", "ut_key")
+                .with("arguments", vec![value]),
+        );
+    }
+    item
+}
+
 /// Languages without a for-each loop write a counting loop over an index, and
 /// so do loops that change their own variable or array.
 pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
@@ -25,8 +57,10 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
             })
     };
     let mut keys = std::collections::HashSet::new();
+    let mut box_text_arrays = false;
     if matches!(settings.to.as_str(), "objc" | "fortran") {
         crate::meta::walk(&program, |item| {
+            box_text_arrays |= settings.to == "fortran" && variable_width(item);
             if boxed(item)
                 && let Some(name) = item.str("name")
             {
@@ -57,24 +91,35 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
                 ))
             && is_plain(each)
     });
-    if settings.to != "fortran" || keys.is_empty() {
+    if settings.to != "fortran" || (keys.is_empty() && !box_text_arrays) {
         return expanded;
     }
     crate::meta::rewrite(expanded, |item| {
-        if boxed(&item) {
+        if boxed(&item)
+            || (box_text_arrays
+                && item.is("Declaration")
+                && item.str("type") == Some("array<text>"))
+        {
             return item.with("type", "array<ut-key>");
         }
+        if box_text_arrays && item.is("Program") {
+            return item.with("boxTextArrays", true);
+        }
         if item.is("Index")
-            && item
-                .node("array")
-                .and_then(|a| a.str("name"))
-                .is_some_and(|id| keys.contains(id))
+            && item.node("array").is_some_and(|a| {
+                a.str("name").is_some_and(|id| keys.contains(id))
+                    || (box_text_arrays && a.str("type") == Some("array<text>"))
+            })
         {
             return Node::new("Call")
                 .with("callee", "ut_map_key_text")
                 .with("arguments", vec![item])
                 .with("type", "text");
         }
-        item
+        if box_text_arrays {
+            box_text_value(item)
+        } else {
+            item
+        }
     })
 }

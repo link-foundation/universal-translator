@@ -23,145 +23,30 @@ import {
 import { SyntaxError } from '../lexer.js';
 import { commentNode, declaredVariables, keywordParser } from './shared.js';
 
-// The meta type of a declaration's first word.
-const typeWords = {
-  integer: 'integer',
-  real: 'real',
-  logical: 'boolean',
-  character: 'text',
-};
+import {
+  typeWords,
+  controlCharacters,
+  fortranScope,
+  readCharacterImport,
+  readErrorImport,
+  readDeclaration,
+} from './fortran/declarations.js';
+
 const format = "'(*(g0))'";
 
-const assumedLengthCharacter = /^\((?:len=)?\*\)(?:,intent\(in\))?$/u;
-const controlCharacters = [
-  ['\0', 'ut_text_nul', 'c_null_char'],
-  ['\r', 'ut_text_cr', 'c_carriage_return'],
-  ['\t', 'ut_text_tab', 'c_horizontal_tab'],
-];
-const characterImportPrefix = [
-  ',',
-  'intrinsic',
-  '::',
-  'iso_c_binding',
-  ',',
-  'only',
-  ':',
-];
-
-const fortranScope = (hostScope) => ({
-  types: Object.create(null),
-  byteText: new Set(),
-  defaultIntegers: new Set(),
-  intrinsics: new Set(),
-  characterAliases: new Map(hostScope?.characterAliases),
-  errorAliases: new Set(hostScope?.errorAliases),
-  ordinaryDo: new Set(),
-  steppedDo: new Set(),
-});
-
-function readCharacterImport(parser, scope) {
-  const alias = parser.peek(characterImportPrefix.length);
-  const suffix = characterImportPrefix.length + 1;
-  if (
-    !characterImportPrefix.every((token, offset) => parser.is(token, offset)) ||
-    alias.type !== 'name' ||
-    !parser.is('=>', suffix) ||
-    !['newline', 'comment'].includes(parser.peek(suffix + 2).type)
-  ) {
-    return false;
-  }
-  const control = controlCharacters.find(([, , name]) =>
-    parser.is(name, suffix + 1)
-  );
-  if (!control) {
-    return false;
-  }
-  scope.characterAliases.set(alias.value.toLowerCase(), control[0]);
-  parser.position += suffix + 2;
-  return true;
-}
-
-function readErrorImport(parser, scope) {
-  const moduleOffset = parser.is(',') ? 3 : Number(parser.is('::'));
-  if (
-    (moduleOffset === 3 &&
-      (!parser.is('intrinsic', 1) || !parser.is('::', 2))) ||
-    !['iso_fortran_env', ',', 'only', ':'].every((token, offset) =>
-      parser.is(token, moduleOffset + offset)
-    )
-  ) {
-    return false;
-  }
-  const aliasOffset = moduleOffset + 4;
-  const alias = parser.peek(aliasOffset);
-  const renamed = parser.is('=>', aliasOffset + 1);
-  const unitOffset = aliasOffset + (renamed ? 2 : 0);
-  if (
-    alias.type !== 'name' ||
-    !parser.is('error_unit', unitOffset) ||
-    !['newline', 'comment'].includes(parser.peek(unitOffset + 1).type)
-  ) {
-    return false;
-  }
-  scope.errorAliases.add(alias.value.toLowerCase());
-  parser.position += unitOffset + 1;
-  return true;
-}
-
-function isArrayShape(parser) {
-  return parser.is('(') && parser.is(':', 1) && parser.is(')', 2);
-}
-
-function readDeclaration(parser, scope) {
-  const {
-    types,
-    byteText,
-    defaultIntegers,
-    intrinsics,
-    characterAliases,
-    errorAliases,
-  } = scope;
-  const head = parser.next().value.toLowerCase();
-  const type = typeWords[head];
-  let modifiers = '';
-  while (!parser.accept('::')) {
-    modifiers += parser.next().value.toLowerCase();
-  }
-  const byteCharacter =
-    head === 'character' && assumedLengthCharacter.test(modifiers);
-  const arrayType = {
-    integer: 'array',
-    real: 'array<real>',
-    character: 'array<text>',
-    type: modifiers.startsWith('(ut_key)') ? 'array<text>' : undefined,
-  }[head];
-  do {
-    const binding = parser.expectName().toLowerCase();
-    const shapeSuffix = arrayType && isArrayShape(parser);
-    if (shapeSuffix) {
-      parser.position += 3;
-    }
-    const bindingType =
-      arrayType && (shapeSuffix || modifiers.includes(',dimension(:)'))
-        ? arrayType
-        : type;
-    types[binding] = bindingType;
-    characterAliases.delete(binding);
-    errorAliases.delete(binding);
-    if (bindingType === 'integer' && modifiers === '') {
-      defaultIntegers.add(binding);
-    }
-    if (head === 'intrinsic') {
-      intrinsics.add(binding);
-    }
-    if (byteCharacter && bindingType === 'text') {
-      byteText.add(binding);
-    }
-  } while (parser.accept(','));
-}
-
 function readArrayIndex(parser) {
-  if (parser.is('ut_map_key_text') && parser.is('(', 1)) {
+  if (
+    parser.commonLibrary &&
+    ['[', 'ut_key', '::', ']'].every((token, i) => parser.is(token, i))
+  ) {
+    parser.position += 4;
+    return node('ArrayLiteral', { elements: [] });
+  }
+  if (
+    (parser.is('ut_map_key_text') ||
+      (parser.commonLibrary && parser.is('ut_key'))) &&
+    parser.is('(', 1)
+  ) {
     parser.position += 2;
     const element = parser.expression();
     parser.expect(')');
@@ -776,7 +661,9 @@ const parser = (Base) =>
             !readCharacterImport(this, scope) &&
             !readErrorImport(this, scope)
           ) {
-            items.push(node('Import', { text: `use ${this.expectName()}` }));
+            const module = this.expectName();
+            this.commonLibrary ||= module.toLowerCase() === 'common_library';
+            items.push(node('Import', { text: `use ${module}` }));
           }
         } else if (this.is('implicit')) {
           this.skipLine();
@@ -790,7 +677,7 @@ const parser = (Base) =>
 
     lineHas(symbol) {
       for (let offset = 0; this.peek(offset).type !== 'newline'; offset += 1) {
-        if (this.peek(offset).type === 'end') {
+        if (this.peek(offset).type === 'end' || this.is('[', offset)) {
           return false;
         }
         if (this.is(symbol, offset)) {
@@ -865,7 +752,7 @@ const declaredTypes = {
   'array<text>': 'character(len=:), allocatable, dimension(:)',
 };
 
-function parameterType(type) {
+function parameterType(type, boxTextArrays) {
   switch (type) {
     case 'text':
       return 'character(len=*), intent(in)';
@@ -874,7 +761,9 @@ function parameterType(type) {
     case 'array<real>':
       return 'real(8), dimension(:)';
     case 'array<text>':
-      return 'character(len=*), dimension(:)';
+      return boxTextArrays
+        ? 'type(ut_key), dimension(:)'
+        : 'character(len=*), dimension(:)';
     default:
       return `${declaredTypes[type]}, value`;
   }
@@ -930,6 +819,15 @@ function physicalLines(line) {
 const statementEmitter = (Base) =>
   class FortranStatementEmitter extends Base {
     print({ value, newline }) {
+      // Evaluate a function which can itself print before opening the
+      // output record. Recursive I/O on the same unit can deadlock.
+      if (
+        this.separateOutput &&
+        value.kind === 'Call' &&
+        value.type === 'text'
+      ) {
+        return `call ${newline ? 'print_line' : 'write_text'}(${this.expression(value)})`;
+      }
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       const items = parts.map((part) => this.printed(part)).join(', ');
       return newline
@@ -1057,8 +955,8 @@ const textEmitter = (Base) =>
     }
   };
 
-const emitter = (Base) =>
-  class FortranEmitter extends textEmitter(Base) {
+const expressionEmitter = (Base) =>
+  class FortranExpressionEmitter extends textEmitter(Base) {
     unary(expression, parent) {
       if (expression.operator !== 'not') {
         return super.unary(expression, parent);
@@ -1094,6 +992,16 @@ const emitter = (Base) =>
 
     expression(expression, parent = 0) {
       if (
+        this.boxTextArrays &&
+        expression.kind === 'ArrayLiteral' &&
+        expression.type === 'array<text>'
+      ) {
+        const keys = expression.elements.map(
+          (item) => `ut_key(${this.expression(item)})`
+        );
+        return keys.length ? `[${keys.join(', ')}]` : '[ut_key ::]';
+      }
+      if (
         ['Index', 'Length'].includes(expression.kind) &&
         ['ProcessArguments', 'ReadFileLines', 'TextCharacters'].includes(
           expression.array?.kind
@@ -1109,7 +1017,10 @@ const emitter = (Base) =>
       const values = expression.arguments.map((value) => this.argument(value));
       return `${expression.callee}(${values.join(', ')})`;
     }
+  };
 
+const emitter = (Base) =>
+  class FortranEmitter extends expressionEmitter(Base) {
     // integer(8) :: name, one declaration per variable.
     variables(body, known = []) {
       const variables = declaredVariables(body);
@@ -1135,10 +1046,14 @@ const emitter = (Base) =>
       this.line(`recursive ${prefix}${kind} ${item.name}(${list})${result}`);
       this.depth += 1;
       for (const { name, type } of item.parameters) {
-        this.line(`${parameterType(type)} :: ${name}`);
+        this.line(`${parameterType(type, this.boxTextArrays)} :: ${name}`);
       }
       if (declareResult) {
-        this.line(`${declaredTypes[item.returnType]} :: ${this.result}`);
+        const type =
+          this.boxTextArrays && item.returnType === 'array<text>'
+            ? 'array<ut-key>'
+            : item.returnType;
+        this.line(`${declaredTypes[type]} :: ${this.result}`);
       }
       const names = item.parameters.map(({ name }) => name);
       if (item.parameters.length + this.variables(item.body, names)) {
@@ -1216,8 +1131,25 @@ const emitter = (Base) =>
   };
 
 function emitOutputImports(emitter, program) {
+  emitter.boxTextArrays = program.boxTextArrays;
+  let prints = false;
+  let printsCall = false;
+  walk(program.functions, (item) => {
+    prints ||= item.kind === 'Print';
+  });
+  if (prints) {
+    walk(program, (item) => {
+      printsCall ||=
+        item.kind === 'Print' &&
+        item.value.kind === 'Call' &&
+        item.value.type === 'text';
+    });
+  }
+  emitter.separateOutput = printsCall;
   if (
-    emitter.runtimeOperations.has('TextCharacters') &&
+    (emitter.runtimeOperations.has('TextCharacters') ||
+      emitter.boxTextArrays ||
+      printsCall) &&
     !program.libraryImports?.includes('use common_library')
   ) {
     emitter.line('use common_library');

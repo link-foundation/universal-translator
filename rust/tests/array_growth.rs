@@ -80,6 +80,34 @@ fn forwards_real_c_buffers_without_shadowing_parameters() {
 }
 
 #[test]
+fn preserves_variable_width_fortran_text_arrays_and_nested_output() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"function pick(labels) {
+  console.log(labels.length);
+  if (labels.length > 0) { return labels[0]; }
+  return "";
+}
+console.log(pick([]));
+console.log(pick(["a  ", "longer"]));"#;
+    let written = translator
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(
+        written.contains("type(ut_key), dimension(:) :: labels"),
+        "{written}"
+    );
+    assert!(
+        written.contains("call print_line(pick([ut_key ::]))"),
+        "{written}"
+    );
+    assert!(written.contains("ut_key('a  ')"), "{written}");
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let actual = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+}
+
+#[test]
 fn protects_fortran_control_characters_across_internal_functions() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

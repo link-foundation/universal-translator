@@ -79,6 +79,24 @@ it('separates Objective-C argument collections from local text arrays', () => {
   ).toBeUndefined();
 });
 
+it('preserves empty and variable-width Fortran text arrays and nested output', () => {
+  const source = `function pick(labels) {
+  console.log(labels.length);
+  if (labels.length > 0) { return labels[0]; }
+  return "";
+}
+console.log(pick([]));
+console.log(pick(["a  ", "longer"]));`;
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'fortran');
+  expect(written).toContain('type(ut_key), dimension(:) :: labels');
+  expect(written).toContain('call print_line(pick([ut_key ::]))');
+  expect(written).toContain("ut_key('a  ')");
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+});
+
 for (const target of ['objc', 'fortran']) {
   it(`round trips ${target} character arrays passed to a function`, () => {
     const source =
