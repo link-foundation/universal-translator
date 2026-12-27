@@ -446,6 +446,19 @@ jobs:
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun test js/tests/rosetta-wasm.test.js
       - run: echo --shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired
+      - name: Check priority Bash and LLVM inputs with both engines
+        env:
+          UT_RUST: target/debug/universal-translator
+          LLI: lli-18
+        run: |
+          if ! command -v "$LLI"; then
+            sudo apt-get update
+            sudo apt-get install -y llvm-18
+          fi
+          status=0
+          node experiments/issue-89/priority-inputs.mjs bash || status=1
+          node experiments/issue-89/priority-inputs.mjs llvm || status=1
+          exit "$status"
       - name: Identify the translator for the CLI checks
         id: cross-binary
         run: |

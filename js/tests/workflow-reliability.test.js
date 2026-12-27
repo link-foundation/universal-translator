@@ -642,6 +642,11 @@ describe('translation suites', () => {
       'bun scripts/check-requirements.mjs',
       'cargo build --locked --bin universal-translator',
       '"Rust test suite" cargo test --locked',
+      'UT_RUST: target/debug/universal-translator',
+      'LLI: lli-18',
+      'node experiments/issue-89/priority-inputs.mjs bash || status=1',
+      'node experiments/issue-89/priority-inputs.mjs llvm || status=1',
+      'exit "$status"',
       'uses: actions/upload-artifact@v7',
     ]);
     expectOrdered(getJobBlock(workflow, 'cross-language'), [
