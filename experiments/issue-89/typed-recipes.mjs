@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
   attachTyped,
+  fortranFile,
   typedFile,
   typedInputs,
   typedProfiles,
@@ -15,11 +16,31 @@ import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   assertBehavior,
   checkedTranslation,
+  fixtureObserver,
   javascriptEngine,
+  prepareChecked,
   rustEngine,
 } from '../../scripts/check-rosetta.mjs';
 
 const flags = new Set(process.argv.slice(2));
+const profiles = [...typedProfiles, 'fortran'];
+const selection = [...flags].filter((arg) => arg.startsWith('--profile='));
+const profile = selection[0]?.slice('--profile='.length);
+if (
+  selection.length > 1 ||
+  (profile !== undefined &&
+    (!profiles.includes(profile) || flags.has('--classes-only')))
+) {
+  throw new Error('Provide one typed profile or use --classes-only');
+}
+const inputs = flags.has('--classes-only')
+  ? []
+  : profile
+    ? [profile]
+    : profiles;
+if (flags.has('--paired') && !process.env.UT_RUST) {
+  throw new Error('--paired requires the UT_RUST translator path');
+}
 const selected = [...flags].filter((arg) => /^\d+$/u.test(arg)).map(Number);
 const lines = readFileSync(controlledFile, 'utf8').trimEnd().split('\n');
 const manifest = readFileSync(typedFile, 'utf8');
@@ -33,18 +54,17 @@ const tests = new Map(
         `../../examples/rosetta/${pageid}.json`,
         import.meta.url
       );
-      const {
-        revision,
-        sources: { python },
-        runs,
-      } = JSON.parse(readFileSync(file, 'utf8'));
-      return [pageid, { revision, sources: { python }, runs }];
+      const { revision, sources, runs } = JSON.parse(
+        readFileSync(file, 'utf8')
+      );
+      return [pageid, { revision, sources, runs }];
     })
 );
-attachTyped(tests, lines, manifest);
+attachTyped(tests, lines, manifest, readFileSync(fortranFile, 'utf8'));
 const engine = process.env.UT_RUST
   ? rustEngine(process.env.UT_RUST)
   : javascriptEngine();
+const engines = flags.has('--paired') ? [javascriptEngine(), engine] : [engine];
 
 function compileClass(source) {
   const cwd = mkdtempSync(join(tmpdir(), 'typed-classes-'));
@@ -73,11 +93,19 @@ function compileClass(source) {
 }
 
 function verify(pageid, test) {
-  const targets = flags.has('--classes-only') ? [] : [...typedProfiles];
-  if (test.binaries) {
+  const targets = [...inputs];
+  if (!profile && test.binaries?.['jvm-class']) {
     targets.push('jvm-class');
   }
+  // Check the independent inputs directly. No generated source can stand in
+  // for a missing input. Binary classes keep the byte-preserving CLI path.
+  const readers = engines.map((reader) =>
+    prepareChecked(reader, test, [], false, inputs)
+  );
+  const observe = fixtureObserver();
+  let passed = 0;
   for (const id of targets) {
+    let stage = 'input';
     try {
       const source =
         test.sources[id] ?? Buffer.from(test.binaries[id][0], 'base64');
@@ -89,15 +117,21 @@ function verify(pageid, test) {
       if (flags.has('--native')) {
         assertBehavior(observeProgram, source, id, test.runs);
       }
-      const code = checkedTranslation(engine, source, id, 'javascript');
-      assertBehavior(observeProgram, code, 'javascript', test.runs);
+      for (const reader of readers) {
+        stage = reader.name;
+        const code = checkedTranslation(reader, source, id, 'javascript');
+        assertBehavior(observe, code, 'javascript', test.runs);
+      }
+      passed++;
     } catch (error) {
-      throw new Error(`Page ${pageid} from ${id}: ${error.message}`, {
-        cause: error,
-      });
+      const detail = error.stderr?.toString().trim() || error.message;
+      console.error(
+        `Page ${pageid} from ${id} (${stage}): ${detail.slice(0, 400)}`
+      );
+      process.exitCode = 1;
     }
   }
-  return targets.length;
+  return passed;
 }
 
 function addClasses() {
@@ -144,7 +178,12 @@ if (flags.has('--add-classes')) {
     if (!tests.has(pageid)) {
       throw new Error(`Missing typed page ${pageid}`);
     }
+    if (process.env.ROSETTA_VERBOSE === '1') {
+      console.log('Checking typed inputs for page', pageid);
+    }
     total += verify(pageid, tests.get(pageid));
   }
-  console.log(`Verified ${total} inputs with ${engine.name}`);
+  console.log(
+    `Verified ${total} inputs with ${engines.map((e) => e.name).join(' and ')}`
+  );
 }

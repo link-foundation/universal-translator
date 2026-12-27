@@ -458,7 +458,13 @@ export function rustEngine(path) {
 
 // Keep each batch below the per-command budget and discard all results at
 // the end of the task. Binary inputs still use the byte-preserving CLI.
-export function prepareChecked(engine, test, targets, direct = false) {
+export function prepareChecked(
+  engine,
+  test,
+  targets,
+  direct = false,
+  inputs = targets
+) {
   if (!engine.translateBatch) {
     return engine;
   }
@@ -508,6 +514,8 @@ export function prepareChecked(engine, test, targets, direct = false) {
     if (isString(translation)) {
       reverse.push({ source: translation, from, to: 'javascript' });
     }
+  }
+  for (const from of inputs) {
     const source = sourceFor(test, from);
     if (from !== 'javascript' && isString(source)) {
       reverse.push({ source, from, to: 'javascript' });

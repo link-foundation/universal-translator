@@ -1158,6 +1158,27 @@ it('reports a failed CLI process for its entire chunk and still checks later tra
   expect(batch).toBe(4);
 });
 
+it('checks independent inputs without generating a replacement program', () => {
+  const calls = [];
+  const engine = {
+    translateBatch(requests) {
+      calls.push(...requests);
+      return requests.map(() => ({ translation: 'answer' }));
+    },
+  };
+  const test = { sources: { fortran: 'original' } };
+  const reader = prepareChecked(engine, test, [], false, ['fortran']);
+  expect(calls).toEqual([
+    { source: 'original', from: 'fortran', to: 'javascript' },
+  ]);
+  expect(reader.translateChecked('original', 'fortran', 'javascript')).toBe(
+    'answer'
+  );
+  expect(() =>
+    reader.translateChecked('other', 'fortran', 'javascript')
+  ).toThrow();
+});
+
 it('limits CLI batches and checks repeated text once in each direction per task', () => {
   const calls = [];
   const targets = Array.from({ length: 40 }, (_, i) => String(i));
