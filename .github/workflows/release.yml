@@ -141,7 +141,11 @@ jobs:
         needs.detect-changes.outputs.release-metadata-changed == 'true' ||
         (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'docs')))
     steps:
-      - *read-history
+      # Fresh merge needs the preview and its parents. Leave full history
+      # to change detection, release, and comparisons against older trees.
+      - &read-preview
+        uses: actions/checkout@v7
+        with: { fetch-depth: 2, persist-credentials: false }
       - &fresh-merge
         name: Simulate fresh merge with base branch (PR only)
         if: github.event_name == 'pull_request'
@@ -273,7 +277,7 @@ jobs:
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
     steps:
-      - *read-history
+      - *read-preview
       - *fresh-merge
       - uses: actions/setup-node@v7
         with: { node-version: '24.x', cache: npm }
@@ -372,7 +376,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - *read-history
+      - *read-preview
       - *fresh-merge
       - uses: actions/setup-node@v7
         with: { node-version: '24.x', cache: npm }
@@ -496,7 +500,7 @@ jobs:
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
     steps:
-      - *read-history
+      - *read-preview
       - name: Simulate fresh merge with base branch (PR only)
         # Full Rosetta shards use the same event SHA as the compiler artifact.
         if: github.event_name == 'pull_request' && (needs.rosetta-inventory.result != 'success' || needs.rosetta-inventory.outputs.incomplete == 'true')

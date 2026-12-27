@@ -636,6 +636,27 @@ describe('translation checks', () => {
     }
   });
 
+  it('keeps both merge parents without fetching every branch for the test jobs', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    expectOrdered(getJobBlock(workflow, 'check-file-line-limits'), [
+      '&read-preview',
+      'fetch-depth: 2',
+      '&fresh-merge',
+    ]);
+    for (const job of ['test', 'translation']) {
+      expectOrdered(getJobBlock(workflow, job), [
+        '*read-preview',
+        '*fresh-merge',
+      ]);
+    }
+    expectOrdered(getJobBlock(workflow, 'native-translation'), [
+      '*read-preview',
+      'bash scripts/simulate-fresh-merge.sh',
+    ]);
+  });
+});
+
+describe('translation suites', () => {
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const groups = readWorkflow('.github/workflows/cross-language.yml');
