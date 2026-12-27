@@ -109,6 +109,8 @@ const importsBeforeLibrary = [
   ['sys', 'import sys'],
   ['typing', 'from typing import Annotated'],
   ['strformat', 'import std/strformat'],
+  ['std/math', 'import std/math'],
+  ['dart:math', "import 'dart:math';"],
   ['std.conv', 'import std.conv;'],
   ['std.math', 'import std.math;'],
   ['dart:io', "import 'dart:io';"],

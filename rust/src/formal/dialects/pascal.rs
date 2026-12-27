@@ -608,17 +608,18 @@ impl EmitterDialect for Pascal {
     }
 
     fn prelude(&self, e: &mut Emitter, program: &Node) -> Vec<String> {
-        let mut lines = if e.uses.contains("text-sysutils") {
-            let mut imports = program.texts("libraryImports");
-            if let Some(line) = imports.iter_mut().find(|line| line.starts_with("uses ")) {
-                *line = format!("{}, SysUtils;", line.trim_end_matches(';'));
-            } else {
-                imports.push("uses SysUtils;".into());
+        let mut imports = program.texts("libraryImports");
+        for (key, unit) in [("Math", "Math"), ("text-sysutils", "SysUtils")] {
+            if !e.uses.contains(key) {
+                continue;
             }
-            e.base_prelude(&program.clone().with("libraryImports", imports))
-        } else {
-            e.base_prelude(program)
-        };
+            if let Some(line) = imports.iter_mut().find(|line| line.starts_with("uses ")) {
+                *line = format!("{}, {unit};", line.trim_end_matches(';'));
+            } else {
+                imports.push(format!("uses {unit};"));
+            }
+        }
+        let mut lines = e.base_prelude(&program.clone().with("libraryImports", imports));
         for (kind, name) in RESULT_ARRAYS {
             if e.uses.contains(name)
                 || program

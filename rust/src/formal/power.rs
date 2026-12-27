@@ -1,20 +1,71 @@
 //! Native exponentiation tokens and grouping by grammar.
 
 use super::emitter::{Emitter, field};
-use crate::meta::{GrammarError, Node};
+use crate::meta::{GrammarError, Node, ontology::library_spellings};
 
 pub(crate) fn power_symbol(id: &str) -> Option<&'static str> {
     match id {
         "d" => Some("^^"),
         "lua" | "julia" | "r" | "matlab" | "vb" => Some("^"),
-        "javascript" | "typescript" | "python" | "ruby" | "php" | "perl" | "crystal" | "groovy"
-        | "fortran" | "ada" | "bash" => Some("**"),
+        "javascript" | "typescript" | "python" | "ruby" | "php" | "perl" | "crystal" | "elixir"
+        | "groovy" | "fortran" | "ada" | "bash" => Some("**"),
         _ => None,
     }
 }
 
 pub(crate) fn left_power(id: &str) -> bool {
     matches!(id, "matlab" | "vb")
+}
+
+fn library_power(
+    emitter: &mut Emitter,
+    id: &str,
+    left: &Node,
+    right: &Node,
+) -> Result<String, GrammarError> {
+    let Some(callee) = library_spellings("library-power", "call", Some(id))
+        .first()
+        .copied()
+    else {
+        return Err(GrammarError::new(format!(
+            "Exponentiation is not supported in {id}"
+        )));
+    };
+    let dependency = match id {
+        "c" | "objc" => Some("math.h"),
+        "cpp" => Some("cmath"),
+        "go" => Some("math"),
+        "swift" => Some("Foundation"),
+        "dart" => Some("dart:math"),
+        "nim" => Some("std/math"),
+        "pascal" => Some("Math"),
+        _ => None,
+    };
+    if let Some(dependency) = dependency {
+        emitter.uses.insert(dependency);
+    }
+    let mut operand = |item: &Node| {
+        if item.str("type") == Some("integer")
+            && matches!(
+                id,
+                "go" | "kotlin" | "swift" | "nim" | "zig" | "blood" | "kova"
+            )
+        {
+            emitter.expression(
+                &Node::new("ToReal")
+                    .with("operand", item.clone())
+                    .with("type", "real"),
+            )
+        } else {
+            emitter.expression(item)
+        }
+    };
+    let prefix = if id == "zig" { "f64, " } else { "" };
+    Ok(format!(
+        "{callee}({prefix}{}, {})",
+        operand(left)?,
+        operand(right)?
+    ))
 }
 
 pub(crate) fn write_power(
@@ -25,6 +76,14 @@ pub(crate) fn write_power(
     let left = field(expression, "left")?;
     let right = field(expression, "right")?;
     if emitter.id() == "rust" {
+        if expression.str("type") != Some("real")
+            && right.is("Number")
+            && right
+                .number("value")
+                .is_some_and(|n| n > f64::from(u32::MAX))
+        {
+            return Err(GrammarError::new("Rust integer exponents must fit u32"));
+        }
         // Rust casts bind more tightly than infix arithmetic.
         let mut cast_operand =
             |v: &Node| emitter.expression_in(v, if v.is("Binary") { 9.0 } else { 0.0 });
@@ -36,19 +95,12 @@ pub(crate) fn write_power(
             format!("({lhs} as i64).pow({rhs} as u32)")
         });
     }
-    let symbol = power_symbol(emitter.id()).ok_or_else(|| {
-        GrammarError::new(format!(
-            "Exponentiation is not supported in {}",
-            emitter.id()
-        ))
-    })?;
-    if emitter.id() == "javascript" && emitter.syntax.version == Some("es5") {
-        return Ok(format!(
-            "Math.pow({}, {})",
-            emitter.expression(left)?,
-            emitter.expression(right)?
-        ));
-    }
+    let id = emitter.syntax.id;
+    let Some(symbol) = power_symbol(id)
+        .filter(|_| !(emitter.id() == "javascript" && emitter.syntax.version == Some("es5")))
+    else {
+        return library_power(emitter, id, left, right);
+    };
     // Group nested exponents for left-associative grammars and Ada,
     // where unparenthesized chains are invalid.
     let right_level = if left_power(emitter.id()) || emitter.id() == "ada" {

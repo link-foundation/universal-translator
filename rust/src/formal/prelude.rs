@@ -6,12 +6,14 @@ use crate::meta::Node;
 
 /// The import lines a used feature needs, before and after the common
 /// library imports.
-const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 9] = [
+const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 11] = [
     ("System.Linq", "using System.Linq;"),
     ("inspect", "import inspect"),
     ("sys", "import sys"),
     ("typing", "from typing import Annotated"),
     ("strformat", "import std/strformat"),
+    ("std/math", "import std/math"),
+    ("dart:math", "import 'dart:math';"),
     ("std.conv", "import std.conv;"),
     ("std.math", "import std.math;"),
     ("dart:io", "import 'dart:io';"),

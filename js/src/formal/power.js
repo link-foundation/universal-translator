@@ -1,3 +1,5 @@
+import { librarySpellings } from '../meta/ontology.js';
+
 // Carets denote exponentiation only in these grammars. D uses two
 // carets, keeping a single caret distinct from exponentiation.
 const caret = new Set(['lua', 'julia', 'r', 'matlab', 'vb']);
@@ -9,6 +11,7 @@ const stars = new Set([
   'php',
   'perl',
   'crystal',
+  'elixir',
   'groovy',
   'fortran',
   'ada',
@@ -27,9 +30,50 @@ export function powerSymbol(id) {
 
 export const leftPower = (id) => id === 'matlab' || id === 'vb';
 
+const dependencies = new Map(
+  Object.entries({
+    c: 'math.h',
+    objc: 'math.h',
+    cpp: 'cmath',
+    go: 'math',
+    swift: 'Foundation',
+    dart: 'dart:math',
+    nim: 'std/math',
+    pascal: 'Math',
+  })
+);
+
+function libraryPower(emitter, { left, right }) {
+  const id = emitter.syntax.id;
+  const [callee] = librarySpellings('library-power', 'call', id);
+  if (!callee) {
+    throw new Error(`Exponentiation is not supported in ${id}`);
+  }
+  const dependency = dependencies.get(id);
+  if (dependency) {
+    emitter.uses.add(dependency);
+  }
+  const operand = (item) =>
+    emitter.expression(
+      item.type === 'integer' &&
+        ['go', 'kotlin', 'swift', 'nim', 'zig', 'blood', 'kova'].includes(id)
+        ? { kind: 'ToReal', operand: item, type: 'real' }
+        : item
+    );
+  const prefix = id === 'zig' ? 'f64, ' : '';
+  return `${callee}(${prefix}${operand(left)}, ${operand(right)})`;
+}
+
 export function writePower(emitter, expression, parent) {
   const { left, right } = expression;
   if (emitter.id === 'rust') {
+    if (
+      expression.type !== 'real' &&
+      right.kind === 'Number' &&
+      Number(right.value) > 0xffffffff
+    ) {
+      throw new Error('Rust integer exponents must fit u32');
+    }
     // Rust casts bind more tightly than infix arithmetic.
     const castOperand = (value) =>
       emitter.expression(value, value.kind === 'Binary' ? 9 : 0);
@@ -38,12 +82,12 @@ export function writePower(emitter, expression, parent) {
     }
     return `(${castOperand(left)} as i64).pow(${castOperand(right)} as u32)`;
   }
-  const symbol = powerSymbol(emitter.id);
-  if (!symbol) {
-    throw new Error(`Exponentiation is not supported in ${emitter.id}`);
-  }
-  if (emitter.id === 'javascript' && emitter.syntax.version === 'es5') {
-    return `Math.pow(${emitter.expression(left)}, ${emitter.expression(right)})`;
+  const symbol = powerSymbol(emitter.syntax.id);
+  if (
+    !symbol ||
+    (emitter.id === 'javascript' && emitter.syntax.version === 'es5')
+  ) {
+    return libraryPower(emitter, expression);
   }
   // Keep both nested operands explicit for left-associative grammars
   // and Ada, where an unparenthesized chain is invalid.

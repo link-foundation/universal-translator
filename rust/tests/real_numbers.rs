@@ -1466,3 +1466,29 @@ fn shadowed_float_does_not_create_true_division() {
     assert!(output.contains("binary floorDivide"), "{output}");
     assert!(output.contains("call float"), "{output}");
 }
+
+#[test]
+fn library_powers_preserve_operand_types() {
+    for target in [
+        "c",
+        "cpp",
+        "objc",
+        "java",
+        "go",
+        "nim",
+        "swift",
+        "csharp",
+        "kotlin",
+        "scala",
+        "dart",
+        "pascal",
+        "gml",
+        "javascript@es5",
+        "elixir",
+        "rust",
+    ] {
+        for expression in ["7 ** 2", "7.5 ** 2", "7 ** 2.5", "7.5 ** 2.5"] {
+            read_back(&format!("console.log({expression});"), target);
+        }
+    }
+}

@@ -1220,6 +1220,17 @@ pub(super) fn resolve_expression(
         }
     }
     let callee = current.str("callee").filter(|_| current.is("Call"))?;
+    if let [left, right] = current.nodes("arguments").as_slice()
+        && has_spelling("library-power", "call", callee, language)
+        && !shadowed(callee)
+        && !shadowed(callee.split(['.', ':']).next()?)
+    {
+        let binary = Node::new("Binary")
+            .with("operator", "power")
+            .with("left", (*left).clone())
+            .with("right", (*right).clone());
+        return Some(mixed_operands(&binary, language, &type_of, &shadowed).unwrap_or(binary));
+    }
     // Resolve a(i) against the array binding in the current lexical scope.
     if matches!(language, "scala" | "vb" | "ada")
         && let [index] = current.nodes("arguments").as_slice()

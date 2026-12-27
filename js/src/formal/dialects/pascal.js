@@ -548,16 +548,16 @@ function declareTypes(emitter, program, lines) {
   }
 }
 
-function withSysUtils(program) {
+function withUnit(program, unit) {
   const imports = program.libraryImports ?? [];
   const uses = imports.find((line) => line.startsWith('uses '));
   return {
     ...program,
     libraryImports: uses
       ? imports.map((line) =>
-          line === uses ? line.replace(/;$/u, ', SysUtils;') : line
+          line === uses ? line.replace(/;$/u, `, ${unit};`) : line
         )
-      : [...imports, 'uses SysUtils;'],
+      : [...imports, `uses ${unit};`],
   };
 }
 
@@ -624,8 +624,9 @@ const emitter = (Base) =>
     }
 
     prelude(program) {
+      const units = this.uses.has('Math') ? withUnit(program, 'Math') : program;
       const lines = super.prelude(
-        this.uses.has('text-sysutils') ? withSysUtils(program) : program
+        this.uses.has('text-sysutils') ? withUnit(units, 'SysUtils') : units
       );
       declareTypes(this, program, lines);
       lines.push(...subprogramPrelude(program, 'pascal'));

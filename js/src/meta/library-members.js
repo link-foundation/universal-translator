@@ -607,7 +607,7 @@ function importedScalarCount(current, language, typeOf, shadowed, imports) {
     binding?.call === callee &&
     (language !== 'zig' || current.catchUnreachable) &&
     binding.imports.some((source) => imports.has(source)) &&
-    !shadowed(callee.split('.')[0]) &&
+    !shadowed(callee.split(/[.:]/u)[0]) &&
     args.length === 1 &&
     typeOf(value) === 'text'
   ) {
@@ -1088,6 +1088,15 @@ function parenthesizedArrayIndex(current, language, typeOf) {
   return undefined;
 }
 
+function isPowerCall(language, callee, args, shadowed) {
+  return (
+    args.length === 2 &&
+    hasSpelling('library-power', 'call', callee, language) &&
+    !shadowed(callee) &&
+    !shadowed(callee.split(/[.:]/u)[0])
+  );
+}
+
 function resolveCall(
   current,
   language,
@@ -1097,6 +1106,14 @@ function resolveCall(
   { imports, luaBindings }
 ) {
   const { callee, arguments: args } = current;
+  if (isPowerCall(language, callee, args, shadowed)) {
+    const binary = node('Binary', {
+      operator: 'power',
+      left: args[0],
+      right: args[1],
+    });
+    return mixedOperands(binary, { language, typeOf, shadowed }) ?? binary;
+  }
   if (isGoProductConversion(current, language, typeOf, shadowed)) {
     return args[0];
   }
