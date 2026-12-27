@@ -445,6 +445,10 @@ name = "lexical_counters"
 path = "rust/tests/lexical_counters.rs"
 
 [[test]]
+name = "elixir_callbacks"
+path = "rust/tests/elixir_callbacks.rs"
+
+[[test]]
 name = "regex_lexer"
 path = "rust/tests/regex_lexer.rs"
 
