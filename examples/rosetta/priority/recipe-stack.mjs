@@ -51,6 +51,9 @@ export class StackProcedure extends MachineProcedure {
     const condition = (predicates[key] ?? 'ne').replace(/^s/u, '');
     this.comparison(condition, yes, no);
   }
+  labelDefinition(name) {
+    return `${this.target(name)}:`;
+  }
   // A basic block falls through to the next block. Suppress its redundant
   // jump and emit a label only when some other edge names that block.
   layout(frame) {
@@ -83,7 +86,7 @@ export class StackProcedure extends MachineProcedure {
       .flatMap((op) =>
         op.label
           ? targets.has(op.label)
-            ? [`${this.target(op.label)}:`]
+            ? [this.labelDefinition(op.label)]
             : []
           : [op]
       );
@@ -152,6 +155,9 @@ export class StackProcedure extends MachineProcedure {
         return this.collection(term);
     }
   }
+  initialElement() {
+    this.integer(0);
+  }
   collection(term) {
     const [key, a] = term;
     if (Object.hasOwn(predicates, key) || ['not', 'and', 'or'].includes(key)) {
@@ -160,7 +166,7 @@ export class StackProcedure extends MachineProcedure {
     switch (key) {
       case 'array':
         this.integer(a.elements[1].length);
-        this.integer(0);
+        this.initialElement(term);
         this.invoke('new_array', 2);
         return a.elements[1].forEach((element, i) => {
           this.duplicate();

@@ -2,6 +2,7 @@
 // producer separate from both translators and their lowering implementations.
 import { createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import { renderStackWat } from './wasm-stack.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
 export const wasmFile = new URL('./wasm-inputs.jsonl', import.meta.url);
@@ -544,7 +545,8 @@ export function renderWat(rows) {
 export function wasmEntry(
   { pageid, revision, pythonSha256, rows },
   test,
-  wasm
+  wasm,
+  layout
 ) {
   if (
     test?.revision !== revision ||
@@ -552,11 +554,15 @@ export function wasmEntry(
   ) {
     throw Error(`Stale WebAssembly recipe ${pageid}`);
   }
-  const wat = renderWat(rows);
+  if (layout !== undefined && layout !== 'stack') {
+    throw Error(`Unknown WebAssembly layout on ${pageid}`);
+  }
+  const wat = layout ? renderStackWat(rows) : renderWat(rows);
   return {
     wat,
     entry: {
       pageid,
+      layout,
       sha256: digest(
         JSON.stringify([pageid, revision, pythonSha256, rows, wat, wasm])
       ),
@@ -572,9 +578,9 @@ export function attachWasm(contracts, lines, manifest) {
     })
   );
   for (const line of manifest.trimEnd().split('\n')) {
-    const { pageid, wasm, sha256 } = JSON.parse(line);
+    const { pageid, wasm, sha256, layout } = JSON.parse(line);
     const test = contracts.get(pageid);
-    const { wat, entry } = wasmEntry(recipes.get(pageid), test, wasm);
+    const { wat, entry } = wasmEntry(recipes.get(pageid), test, wasm, layout);
     if (
       entry.sha256 !== sha256 ||
       !wasm.startsWith('AGFzbQ') ||

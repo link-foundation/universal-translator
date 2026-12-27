@@ -4,6 +4,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import wabt from 'wabt';
+import {
+  assertBehavior,
+  fixtureObserver,
+} from '../../scripts/check-rosetta.mjs';
+import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
+import { renderStackWat } from '../../examples/rosetta/priority/wasm-stack.mjs';
 import { runWasm } from '../../examples/programs/run-wasm.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
@@ -27,30 +33,46 @@ const selected = new Set([
   18063, 18173, 18181, 18433, 18527, 18610, 18628, 18653, 18693, 20275, 20283,
   20284, 21051, 21361, 21712, 22666,
 ]);
+// Retain the original structured modules unchanged. Use the same reviewed
+// machine pages as the assembly profiles for the linear-memory modules.
+const stackPages = new Set(
+  profiles.jvm.reviewed.filter((id) => !selected.has(id))
+);
 const assembler = await wabt();
 const out = [];
 for (const line of readFileSync(controlledFile, 'utf8').trimEnd().split('\n')) {
   const recipe = JSON.parse(line);
   const { pageid } = recipe;
-  if (!selected.delete(pageid)) {
+  const layout = stackPages.delete(pageid) ? 'stack' : undefined;
+  if (!layout && !selected.delete(pageid)) {
     continue;
   }
   const test = JSON.parse(
     readFileSync(new URL(`../${pageid}.json`, controlledFile), 'utf8')
   );
-  const mod = assembler.parseWat(`${pageid}.wat`, renderWat(recipe.rows));
+  const render = layout ? renderStackWat : renderWat;
+  const mod = assembler.parseWat(`${pageid}.wat`, render(recipe.rows));
   mod.validate();
   const bytes = Buffer.from(mod.toBinary({}).buffer);
   mod.destroy();
-  const output = await runWasm(bytes);
-  if (!test.runs.length || test.runs.some((run) => run.stdout !== output)) {
-    throw Error(`Unexpected output on ${pageid}`);
+  if (!test.runs.length) {
+    throw Error(`Missing observations on ${pageid}`);
+  }
+  if (layout) {
+    assertBehavior(fixtureObserver(), bytes, 'wasm', test.runs);
+  } else {
+    const output = await runWasm(bytes);
+    if (test.runs.some((run) => run.stdout !== output)) {
+      throw Error(`Unexpected output on ${pageid}`);
+    }
   }
   out.push(
-    JSON.stringify(wasmEntry(recipe, test, bytes.toString('base64')).entry)
+    JSON.stringify(
+      wasmEntry(recipe, test, bytes.toString('base64'), layout).entry
+    )
   );
 }
-if (selected.size) {
+if (selected.size || stackPages.size) {
   throw Error('Missing controlled recipes');
 }
 writeFileSync(wasmFile, `${out.join('\n')}\n`);

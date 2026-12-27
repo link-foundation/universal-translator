@@ -18,10 +18,14 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const manifest = readFileSync(wasmFile, 'utf8');
-const ids = manifest
+const entries = manifest
   .trimEnd()
   .split('\n')
-  .map((line) => JSON.parse(line).pageid);
+  .map((line) => JSON.parse(line));
+const ids = entries.map(({ pageid }) => pageid);
+const stack = new Set(
+  entries.filter(({ layout }) => layout === 'stack').map(({ pageid }) => pageid)
+);
 const recipes = readFileSync(controlledFile, 'utf8')
   .trimEnd()
   .split('\n')
@@ -39,7 +43,8 @@ const rust = process.env.WASM_RUST_TRANSLATOR
   ? rustEngine(process.env.WASM_RUST_TRANSLATOR)
   : undefined;
 it('has a unique pair of WebAssembly inputs for each selected page', () => {
-  assert.equal(cases.size, 149);
+  assert.equal(cases.size, 379);
+  assert.equal(stack.size, 230);
   assert.equal(cases.size, ids.length);
 });
 for (const [id, test] of cases) {
@@ -50,15 +55,19 @@ for (const [id, test] of cases) {
     mod.validate();
     const bytes = Buffer.from(mod.toBinary({}).buffer);
     mod.destroy();
-    const output = await runWasm(bytes);
     assert.deepEqual(
       test.binaries.wasm,
       test.runs.map(() => bytes.toString('base64'))
     );
-    for (const run of test.runs) {
-      assert.equal(output, run.stdout);
-    }
     const observe = fixtureObserver(observeProgram);
+    if (stack.has(id)) {
+      assertBehavior(observe, bytes, 'wasm', test.runs);
+    } else {
+      const output = await runWasm(bytes);
+      for (const run of test.runs) {
+        assert.equal(output, run.stdout);
+      }
+    }
     for (const [language, source] of [
       ['wat', wat],
       ['wasm', bytes],
@@ -87,6 +96,15 @@ it('rejects changed binary inputs, duplicate sources and stale WebAssembly recip
         JSON.stringify({ ...entry, wasm: 'AGFzbQ==' })
       ),
     /Changed WebAssembly/u
+  );
+  assert.throws(
+    () =>
+      attachWasm(
+        tests,
+        recipes,
+        JSON.stringify({ ...entry, layout: 'unknown' })
+      ),
+    /Unknown WebAssembly layout/u
   );
   attachWasm(tests, recipes, line);
   assert.throws(
