@@ -4,7 +4,6 @@
 
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
 
 use universal_translator::meta::Value;
 use universal_translator::meta::ontology::{
@@ -1415,21 +1414,21 @@ fn reporting_matches_whole_example_translations() {
             assert_eq!(case["language"], from);
             remaining.remove(&file);
         }
-        // Reuse the default reader's typed program across targets. Both public
-        // calls still run their target adaptation and support checks.
+        // Ask about the original typed tree. Replaying it through a parser
+        // with inference disabled leaves memberLanguage in the program and
+        // breaks whole-program matches such as SQLite recursive queries.
         let meta = translator
             .to_meta(&source, from)
             .unwrap_or_else(|error| panic!("{example}: {error}"));
-        let mut typed = translator
-            .clone()
-            .decorate_parse(|_| Arc::new(move |_, _| Ok(meta.clone())))
-            .decorate_infer(|_| Arc::new(|program| program));
-        typed.understanding.clear();
-        typed.meaning.clear();
         let before = failures.len();
         for to in &targets {
             let pair = format!("{example} ({from} → {to})");
-            let refusals = match typed.unsupported_concepts(&source, from, to, Options::default()) {
+            let refusals = match translator.unsupported_concepts_of_meta(
+                &meta,
+                to,
+                Some(from),
+                Options::default(),
+            ) {
                 Ok(value) => value,
                 Err(error) => {
                     failures.push(format!("{pair} support check failed: {error}"));
@@ -1456,7 +1455,7 @@ fn reporting_matches_whole_example_translations() {
                     ));
                 }
             }
-            let translated = typed.translate(&source, from, to, Mode::default());
+            let translated = translator.translate(&source, from, to, Mode::default());
             if let Some((concept, reason)) = refusals.first() {
                 let message = format!("{to} does not support {concept}: {reason}");
                 if translated.as_ref().err().map(|err| &err.message) != Some(&message) {
@@ -1491,10 +1490,9 @@ fn reporting_matches_whole_example_translations() {
         // Keep the typed input for the first broken example. A mismatch in
         // one target must not hide independent failures in later pairs.
         if before == 0 && !failures.is_empty() {
-            let input = translator.to_meta(&source, from).unwrap();
             eprintln!(
                 "{example} typed input: {}",
-                universal_translator::meta::to_json(Some(&Value::Node(input)))
+                universal_translator::meta::to_json(Some(&Value::Node(meta)))
             );
         }
     }
