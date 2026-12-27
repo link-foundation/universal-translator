@@ -7,6 +7,7 @@
 
 import {
   createElement as h,
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -16,8 +17,9 @@ import { highlightText, pieces } from './highlight.js';
 import { debug } from './debug.js';
 import { observeGutter } from './gutter-debug.js';
 
-// The coloured lines of a read-only plain pane.
-function Coloured({ text, lexicon }) {
+// Reuse the coloured lines when only the run status or output changed.
+// A concrete syntax tree can span thousands of lines for a short program.
+const Coloured = memo(({ text, lexicon }) => {
   const lines = useMemo(() => {
     const all = text.split('\n');
     return highlightText(text, lexicon).map((tokens, index) =>
@@ -34,7 +36,7 @@ function Coloured({ text, lexicon }) {
       index < lines.length - 1 ? '\n' : null
     )
   );
-}
+});
 
 function PlainEditor({
   id,
