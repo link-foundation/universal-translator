@@ -366,3 +366,29 @@ it('carries Elixir list appends across loops and distinguishes insertion', () =>
     ).not.toBe(undefined);
   }
 });
+
+it('round trips C and C++ streams through verified Elixir byte operations', () => {
+  for (const [file, from] of [
+    ['c-stdio-stream.c', 'c'],
+    ['cpp-stream-extraction.cpp', 'cpp'],
+  ]) {
+    const source = readFileSync(
+      new URL(`../../examples/programs/library/${file}`, import.meta.url),
+      'utf8'
+    );
+    const { equivalent, translation } = checkEquivalence(translator, {
+      source,
+      from,
+      to: 'elixir',
+    });
+    expect(equivalent).toBe(true);
+    expect(translation).toContain('IO.binread(:stdio, 1)');
+    expect(translation).toContain('IO.binwrite(:stdio, <<value>>)');
+    for (const changed of [
+      translation.replace(':eof -> -1', ':eof -> 0'),
+      translation.replace('IO.binwrite', 'IO.write'),
+    ]) {
+      expect(() => translator.toMeta(changed, 'elixir')).toThrow();
+    }
+  }
+});

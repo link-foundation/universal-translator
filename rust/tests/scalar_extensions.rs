@@ -355,3 +355,37 @@ fn elixir_loop_carries_appended_list_and_distinguishes_insertions() {
         ));
     }
 }
+
+#[test]
+fn elixir_byte_operations_round_trip_c_and_cpp_streams() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    for (source, from) in [
+        (
+            include_str!("../../examples/programs/library/c-stdio-stream.c"),
+            "c",
+        ),
+        (
+            include_str!("../../examples/programs/library/cpp-stream-extraction.cpp"),
+            "cpp",
+        ),
+    ] {
+        let report = check_equivalence(
+            &translator,
+            (source, from),
+            (None, "elixir"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{from}: {:?}", report.differences);
+        let code = report.translation;
+        assert!(code.contains("IO.binread(:stdio, 1)"));
+        assert!(code.contains("IO.binwrite(:stdio, <<value>>)"));
+        for changed in [
+            code.replace(":eof -> -1", ":eof -> 0"),
+            code.replace("IO.binwrite", "IO.write"),
+        ] {
+            assert!(translator.to_meta(&changed, "elixir").is_err());
+        }
+    }
+}
