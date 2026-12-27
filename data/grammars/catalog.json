@@ -1799,7 +1799,7 @@
       "language": "crystal",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "e0d8c30b366aecb7889893825de80538d5bb28e374be24b75c8bdbbce34ea7f8",
+      "revision": "98660e63907d69d0554a1fbaa04181d1bdb16ab5451650e97fc4be5e04b4a200",
       "components": [
         {
           "id": "syntax",
@@ -1827,7 +1827,7 @@
         {
           "name": "crystal.ebnf",
           "bundled": true,
-          "sha256": "bf5cf976d32f0df1d69d7adb2fd33d0c526113658d0e07940322a28568e9913c"
+          "sha256": "31d203d040e5c6a5862f08a8ccca18ad78a5dd7c174eb84c40b076784a5b7ba1"
         },
         {
           "name": "expressions.ebnf",

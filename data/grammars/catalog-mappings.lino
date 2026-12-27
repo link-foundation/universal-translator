@@ -1238,6 +1238,8 @@ catalog-mappings:
     program
       means Program
   crystal
+    append
+      means ArrayAppend
     array
       means ArrayLiteral
     item
