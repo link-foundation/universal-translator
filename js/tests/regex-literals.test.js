@@ -1,0 +1,41 @@
+import { expect, it } from 'test-anywhere';
+import { createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+const literal = '/^[A-Za-z0-9_-]+$/u';
+const declaration = `const pattern = ${literal};`;
+const sigil = String.raw`~r/\A[A-Za-z0-9_-]+\z/u`;
+const translate = (source, to = 'elixir', from = 'typescript') =>
+  translator.translate(source, from, to, { allOrNothing: true });
+
+it('round trips a regex literal with strict end-of-input matching', () => {
+  expect(translate(declaration, 'typescript').trim()).toBe(declaration);
+  const output = translate(declaration);
+  expect(output.trim()).toBe(`pattern = ${sigil}`);
+  expect(translate(output, 'typescript', 'elixir')).toContain(literal);
+});
+
+it('translates local, module-level and inline regex tests', () => {
+  const header = 'function valid(value: string): boolean {';
+  const body = 'return pattern.test(value);\n}';
+  for (const source of [
+    `${header}\n${declaration}\n${body}`,
+    `${declaration}\n${header}\n${body}`,
+    `${header}\nreturn ${literal}.test(value);\n}`,
+  ]) {
+    const output = translate(source);
+    expect(output).toContain(sigil);
+    expect(output).toContain('Regex.match?(');
+    expect(translate(output, 'typescript', 'elixir')).toContain('.test(value)');
+  }
+});
+
+it('reports the unsupported regex and its source line', () => {
+  expect(() => translate('const n = 1;\nconst pattern = /a/g;')).toThrow(
+    /Unsupported regex literal \/a\/g.*line 2/u
+  );
+});
+
+it('still parses chained division', () => {
+  expect(translate('const ratio = 18 / 3 / 2;')).toContain('18 / 3 / 2');
+});
