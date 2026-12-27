@@ -319,7 +319,10 @@ fn numeric_function(item: &Node) -> bool {
             .nodes("parameters")
             .iter()
             .all(|p| matches!(p.str("type"), Some("integer" | "real" | "array" | ARRAY)))
-        && matches!(item.str("returnType"), Some("integer" | "real"))
+        && matches!(
+            item.str("returnType"),
+            Some("integer" | "real" | "array" | ARRAY)
+        )
 }
 
 fn integer_power(item: &Node) -> bool {

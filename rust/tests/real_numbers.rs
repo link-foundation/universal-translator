@@ -1403,6 +1403,14 @@ fn allocates_real_matrix_results_in_the_consuming_c_caller() {
 }
 
 #[test]
+fn bash_keeps_integer_and_real_arrays_from_separate_calls() {
+    read_back(
+        include_str!("../../examples/programs/collections/numeric-array-results.js"),
+        "bash",
+    );
+}
+
+#[test]
 fn bash_real_operators_keep_their_operands_and_signed_results() {
     for expression in [
         "x % 2",

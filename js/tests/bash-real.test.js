@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
@@ -52,6 +53,18 @@ console.log(secondDelta);
   );
   const written = checkProgram(program);
   assert.equal(run(written), '12\n6\n5\n-7\n');
+});
+
+it('keeps integer and real arrays from separate Bash calls', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-results.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const written = checkProgram(translator.toMeta(source, 'javascript'));
+  assert.equal(run(written), '4\n0.25\n');
 });
 
 const operations = {

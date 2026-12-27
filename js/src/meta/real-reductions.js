@@ -318,7 +318,7 @@ function numericFunction(item) {
     item.parameters.every((p) =>
       ['integer', 'real', 'array', arrayType].includes(p.type)
     ) &&
-    ['integer', 'real'].includes(item.returnType)
+    ['integer', 'real', 'array', arrayType].includes(item.returnType)
   );
 }
 
