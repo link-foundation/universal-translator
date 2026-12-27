@@ -1,3 +1,5 @@
+mod scalar_selections;
+
 use universal_translator::meta::same_meaning;
 use universal_translator::{Mode, Translator};
 fn verify(source: &str, targets: &[&str]) {
