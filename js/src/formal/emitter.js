@@ -736,6 +736,9 @@ class BaseEmitter {
         return `${this.type(type)} ${name}${this.expression(value)};`;
       }
     }
+    if (!value && statement.uninitializedScalar) {
+      return `${wide.typeName(this.id, statement) ?? this.type(type)} ${name}${this.terminator()}`;
+    }
     const initial = this.expression(
       realValue(value ?? number(0), type, this.syntax)
     );

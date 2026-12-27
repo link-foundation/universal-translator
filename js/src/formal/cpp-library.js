@@ -1,5 +1,5 @@
 import { inheritOrigin } from '../translation/source-origins.js';
-import { node, text } from '../meta/tree.js';
+import { node, text, rewrite } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 
 const cppStringReferences = new Set([
@@ -653,7 +653,56 @@ function keepCppFileScope(program, { from, to }) {
 }
 
 export function adaptNativeCProgram(program, settings) {
-  return keepCppFileScope(keepNativeImports(program, settings), settings);
+  const family = ['c', 'cpp', 'objc'];
+  if (!family.includes(settings.from) || !family.includes(settings.to)) {
+    return program;
+  }
+  // A missing initializer is significant in C. Other source languages
+  // may require default initialization when writing a C declaration.
+  let stream = false;
+  const native = rewrite(program, (item) => {
+    if (
+      item.kind === 'Declaration' &&
+      !item.value &&
+      ['integer', 'real', 'boolean'].includes(item.type)
+    ) {
+      item.uninitializedScalar = true;
+    }
+    if (
+      (item.kind === 'Call' &&
+        [
+          'getchar',
+          'putchar',
+          'getc',
+          'putc',
+          'fgetc',
+          'fputc',
+          'ungetc',
+        ].includes(item.callee)) ||
+      (item.kind === 'Name' &&
+        ['EOF', 'stdin', 'stdout', 'stderr'].includes(item.name))
+    ) {
+      stream = true;
+    }
+    return item;
+  });
+  const adapted = keepNativeImports(native, settings);
+  if (
+    stream &&
+    native.imports?.some(
+      (line) =>
+        nativeImportKey(line.replace(/^#import/u, '#include')) === '<stdio.h>'
+    ) &&
+    !adapted.libraryImports?.some(
+      (line) => nativeImportKey(line) === '<stdio.h>'
+    )
+  ) {
+    adapted.libraryImports = [
+      '#include <stdio.h>',
+      ...(adapted.libraryImports ?? []),
+    ];
+  }
+  return keepCppFileScope(adapted, settings);
 }
 
 export function cppFileItems(program) {

@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::meta::{Node, Settings};
+use crate::meta::{Node, Settings, rewrite};
 
 use super::emitter::{Emitter, Result, field};
 
@@ -208,7 +208,48 @@ fn keep_cpp_file_scope(mut program: Node, settings: &Settings) -> Node {
 }
 
 pub(crate) fn adapt_native_c_program(program: Node, settings: &Settings) -> Node {
-    keep_cpp_file_scope(keep_native_imports(program, settings), settings)
+    let family = ["c", "cpp", "objc"];
+    if !family.contains(&settings.from.as_str()) || !family.contains(&settings.to.as_str()) {
+        return program;
+    }
+    // Preserve absent initializers only between native C-family profiles.
+    let mut stream = false;
+    let native = rewrite(program, |mut item| {
+        if item.is("Declaration")
+            && item.node("value").is_none()
+            && matches!(item.str("type"), Some("integer" | "real" | "boolean"))
+        {
+            item.set("uninitializedScalar", true);
+        }
+        stream |= item.is("Call")
+            && matches!(
+                item.str("callee"),
+                Some("getchar" | "putchar" | "getc" | "putc" | "fgetc" | "fputc" | "ungetc")
+            )
+            || item.is("Name")
+                && matches!(
+                    item.str("name"),
+                    Some("EOF" | "stdin" | "stdout" | "stderr")
+                );
+        item
+    });
+    let mut adapted = keep_native_imports(native, settings);
+    if stream
+        && adapted
+            .texts("imports")
+            .iter()
+            .any(|line| native_import_key(&line.replacen("#import", "#include", 1)) == "<stdio.h>")
+    {
+        let mut imports = adapted.texts("libraryImports");
+        if !imports
+            .iter()
+            .any(|line| native_import_key(line) == "<stdio.h>")
+        {
+            imports.insert(0, "#include <stdio.h>".into());
+            adapted.set("libraryImports", imports);
+        }
+    }
+    keep_cpp_file_scope(adapted, settings)
 }
 
 pub(crate) fn cpp_file_items(program: &Node) -> Vec<&Node> {
