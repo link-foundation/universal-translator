@@ -1182,12 +1182,7 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             "sql",
             "non-scalar-query-projection",
         ),
-        (
-            include_str!("../../examples/programs/collections/record-write.js"),
-            "javascript",
-            "ruby",
-            "record",
-        ),
+        (point, "javascript", "ruby", "record"),
         (
             &duplicate_record,
             "javascript",

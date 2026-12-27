@@ -94,6 +94,7 @@ mod random_integers;
 mod real_printing;
 mod real_reductions;
 mod record_instances;
+pub(crate) mod record_scalars;
 pub(crate) mod records;
 mod rectangular_arrays;
 pub mod rocq_runtime;

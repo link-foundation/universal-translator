@@ -1,3 +1,4 @@
+import { lowerLocalRecords } from '../formal/record-scalars.js';
 import { lowerCEntry } from '../formal/c-entry.js';
 import { lowerCppProgram } from '../formal/cpp-library.js';
 import {
@@ -186,6 +187,7 @@ export function checkEquivalence(
       splitVersion(to).id
     );
   }
+  program = lowerLocalRecords(program, to);
   program = lowerCppProgram(program, splitVersion(to).id);
   program = lowerCEntry(program, splitVersion(to).id);
   program = lowerBranchLocals(

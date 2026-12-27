@@ -1,3 +1,4 @@
+import { lowerLocalRecords } from './formal/record-scalars.js';
 import { dictionaryMeta, retainLayout } from './meta/source-layout.js';
 import {
   readLookup,
@@ -1018,6 +1019,18 @@ function metaWriter({ complete, writeFragment, writeMeta }) {
   };
 }
 
+// Transform before route and target support checks, so the writer and
+// the capability report see the same scalar locals.
+function metaTransform(layers) {
+  return (meta, settings) => {
+    const transformed = layers.reduce(
+      (current, layer) => applyRules(current, layer, settings),
+      meta
+    );
+    return lowerLocalRecords(transformed, settings.target);
+  };
+}
+
 function buildTranslator(settings, wrapReader = (read) => read) {
   const {
     understanding = understandingRules,
@@ -1033,7 +1046,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   // Rules given as data (see translation/custom-rules.js).
   const custom = compileCustomRules(rules);
   const typeMachine = createMachineTyper(stages, meaning, trace, custom);
-  const metaLayers = [...layers, ...custom.layers];
+  const transform = metaTransform([...layers, ...custom.layers]);
 
   // The typed meta program of a text, with what its reading lost marked.
   const toMeta = wrapReader((text, from) => {
@@ -1056,15 +1069,6 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     meaning,
     infer,
   });
-
-  // The program after the custom layers and the meta layers: meta -> meta
-  // transformations, which see the target independent program before the
-  // context rules adapt it to the target.
-  const transform = (meta, settings) =>
-    metaLayers.reduce(
-      (current, layer) => applyRules(current, layer, settings),
-      meta
-    );
 
   // Run the custom layers and the context rules for a target. A natural
   // target receives the transformed program, since it has no syntax to

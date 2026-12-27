@@ -598,12 +598,14 @@ impl Translator {
     /// transformations, which see the target independent program before the
     /// context rules adapt it to the target.
     fn transform(&self, meta: &Node, settings: &Settings) -> Node {
-        self.layers
+        let transformed = self
+            .layers
             .iter()
             .chain(&self.rules.layers())
             .fold(meta.clone(), |current, layer| {
                 apply_rules(current, layer, settings)
-            })
+            });
+        crate::formal::record_scalars::lower(transformed, &settings.target)
     }
 
     /// Refuse a program the common library route cannot write faithfully.

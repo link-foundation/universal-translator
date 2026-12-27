@@ -68,15 +68,25 @@ describe('record programs', () => {
     expect(sameMeaning(original, translator.toMeta(libraryRust, 'rust'))).toBe(
       true
     );
-    for (const target of ['bash', 'rocq', 'nasm', 'javascript@es5']) {
+    for (const to of [
+      'bash',
+      'rocq',
+      'nasm',
+      'javascript@es5',
+      'wat',
+      'english',
+      'ruby',
+    ]) {
+      expect(translator.unsupportedConcepts(source, 'javascript', to)).toEqual(
+        []
+      );
       expect(
-        translator.unsupportedConcepts(source, 'javascript', target)[0].concept
+        checkEquivalence(translator, { source, from: 'javascript', to })
+          .equivalent
+      ).toBe(true);
+      expect(
+        translator.unsupportedConcepts(point, 'javascript', to)[0].concept
       ).toBe('record');
-      expect(() =>
-        translator.translate(source, 'javascript', target, {
-          allowPartial: false,
-        })
-      ).toThrow(`${target} does not support record`);
     }
   });
 });
@@ -434,4 +444,67 @@ it('guards C# record output conversions and class names', () => {
       )
     ).toThrow();
   }
+});
+
+describe('local record scalar replacement', () => {
+  const translator = createTranslator();
+  it('retains only observable literal stores and checks the translated values', () => {
+    const source = readFileSync(
+      'examples/programs/collections/record-sorts.rs',
+      'utf8'
+    );
+    for (const to of ['english', 'wat', 'c', 'ruby']) {
+      expect(
+        checkEquivalence(translator, { source, from: 'rust', to }).equivalent
+      ).toBe(true);
+    }
+    const options = { source, from: 'rust', to: 'english' };
+    const { translation } = checkEquivalence(translator, options);
+    expect(translation).not.toContain('north');
+    expect(translation).toContain('false');
+    expect(
+      checkEquivalence(translator, {
+        ...options,
+        translation: translation.replace('false', 'true'),
+      }).equivalent
+    ).toBe(false);
+    expect(
+      translator.unsupportedConcepts(source, 'rust', 'bash')[0].concept
+    ).toBe('real-number');
+  });
+  it('preserves earlier reads, dependent copies and arithmetic even if later overwritten', () => {
+    const source = `${point}
+const p=new Point(1,2);
+console.log(p.x);
+p.y=p.x;
+p.x=p.x+8;
+p.x=7;
+console.log(p.y,p.x);`;
+    const { translation, equivalent } = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'javascript@es5',
+    });
+    expect(equivalent).toBe(true);
+    expect(translation).toContain('pY = pX;');
+    expect(translation).toContain('pX += 8;');
+    expect(
+      execFileSync(process.execPath, ['-e', translation], { encoding: 'utf8' })
+    ).toBe('1\n1 7\n');
+  });
+  it('keeps records with escapes, aliases and unbound uses unsupported', () => {
+    for (const tail of [
+      'console.log(p);',
+      'const alias = p;console.log(alias.x);',
+      'console.log(q.x);',
+    ]) {
+      const source = `${point}
+const p = new Point(1,2); ${tail}`;
+      expect(() =>
+        translator.translate(source, 'javascript', 'ruby', {
+          allowPartial: false,
+        })
+      ).toThrow();
+    }
+  });
 });

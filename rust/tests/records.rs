@@ -72,20 +72,31 @@ fn carries_named_field_sorts_and_mutations_through_whole_programs_and_meta() {
         &original,
         &translator.to_meta(&library_rust, "rust").unwrap()
     ));
-    for target in ["bash", "rocq", "nasm", "javascript@es5"] {
+    for target in [
+        "bash",
+        "rocq",
+        "nasm",
+        "javascript@es5",
+        "wat",
+        "english",
+        "ruby",
+    ] {
         let reported = translator
             .unsupported_concepts(source, "javascript", target, Options::default())
             .unwrap();
-        assert_eq!(reported[0].0, "record");
-        let error = translator
-            .translate(source, "javascript", target, Mode::default())
-            .unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .starts_with(&format!("{target} does not support record")),
-            "{error}"
-        );
+        assert!(reported.is_empty(), "{target}: {reported:?}");
+        let result = universal_translator::check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{target}: {:?}", result.differences);
+        let standalone = translator
+            .unsupported_concepts(POINT, "javascript", target, Options::default())
+            .unwrap();
+        assert_eq!(standalone[0].0, "record");
     }
 }
 
@@ -479,6 +490,76 @@ fn guards_csharp_record_output_conversions_and_class_names() {
                     "csharp",
                     Mode::default()
                 )
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn scalar_record_stores_are_checked_against_actual_translated_values() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/collections/record-sorts.rs");
+    for target in ["english", "wat", "c", "ruby"] {
+        let result = check_equivalence(
+            &translator,
+            (source, "rust"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{target}: {:?}", result.differences);
+    }
+    let output = translator
+        .translate(source, "rust", "english", Mode::default())
+        .unwrap();
+    assert!(!output.contains("north"));
+    assert!(output.contains("false"));
+    let changed = output.replace("false", "true");
+    assert!(
+        !check_equivalence(
+            &translator,
+            (source, "rust"),
+            (Some(&changed), "english"),
+            Options::default()
+        )
+        .unwrap()
+        .equivalent
+    );
+    assert_eq!(
+        translator
+            .unsupported_concepts(source, "rust", "bash", Options::default())
+            .unwrap()[0]
+            .0,
+        "real-number"
+    );
+}
+
+#[test]
+fn scalar_replacement_preserves_earlier_reads_copies_and_overwritten_arithmetic() {
+    let translator = Translator::new();
+    let source = format!(
+        "{POINT}\nconst p=new Point(1,2); console.log(p.x); p.y=p.x; p.x=p.x+8; p.x=7; console.log(p.y,p.x);"
+    );
+    let output = universal_translator::check_equivalence(
+        &translator,
+        (&source, "javascript"),
+        (None, "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(output.equivalent, "{:?}", output.differences);
+    assert!(output.translation.contains("pY = pX;"));
+    assert!(output.translation.contains("pX += 8;"));
+    for tail in [
+        "console.log(p);",
+        "const alias = p;console.log(alias.x);",
+        "console.log(q.x);",
+    ] {
+        let invalid = format!("{POINT}\nconst p = new Point(1,2); {tail}");
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "ruby", Mode::default())
                 .is_err()
         );
     }

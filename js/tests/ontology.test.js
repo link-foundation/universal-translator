@@ -955,12 +955,7 @@ describe('whole-program writer refusals', () => {
         'sql',
         'non-scalar-query-projection',
       ],
-      [
-        readFileSync('examples/programs/collections/record-write.js', 'utf8'),
-        'javascript',
-        'ruby',
-        'record',
-      ],
+      [point, 'javascript', 'ruby', 'record'],
       [
         `${point}\n${point}`,
         'javascript',
