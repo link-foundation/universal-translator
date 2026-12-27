@@ -183,11 +183,14 @@ describe('shell blocks under shellcheck', () => {
   // SC2046: an array passes one argument per digest explicitly, so the list
   // does not depend on word splitting a command substitution.
   it('builds the manifest digest list as an array', () => {
-    expect(releaseWorkflow).toContain(
+    const manifest = readWorkflow(
+      '.github/actions/publish-docker-manifest/action.yml'
+    );
+    expect(manifest).toContain(
       'mapfile -t digests < <(printf "${IMAGE}@sha256:%s\\n" *)'
     );
-    expect(releaseWorkflow).toContain('"${digests[@]}"');
-    expect(releaseWorkflow).not.toContain('$(printf "${IMAGE}@sha256:%s " *)');
+    expect(manifest).toContain('"${digests[@]}"');
+    expect(manifest).not.toContain('$(printf "${IMAGE}@sha256:%s " *)');
   });
 
   // SC2034: the retry counter is used, so the log shows which attempt a flaky

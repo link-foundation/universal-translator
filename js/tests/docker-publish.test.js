@@ -9,6 +9,11 @@ const dockerHubAction = readFileSync(
   'utf8'
 );
 
+const manifestAction = readFileSync(
+  '.github/actions/publish-docker-manifest/action.yml',
+  'utf8'
+);
+
 function getWorkflowJob(workflow, jobName) {
   const lines = workflow.replaceAll('\r\n', '\n').split('\n');
   const start = lines.findIndex((line) => line === `  ${jobName}:`);
@@ -91,24 +96,43 @@ describe('optional Docker Hub publishing workflow', () => {
       'node scripts/wait-for-npm.mjs --release-version "${VERSION}"'
     );
     expect(buildJob).toContain('uses: ./.github/actions/publish-dockerhub');
-    expect(manifestJob).toContain('docker buildx imagetools create');
-    expect(manifestJob).toContain('--tag "${IMAGE}:latest"');
-    expect(manifestJob).toContain('--tag "${IMAGE}:${VERSION}"');
-    expect(manifestJob).toContain('"${#digests[@]}" -ne 2');
-    expectOrdered(manifestJob, [
+    expect(manifestJob).toContain(
+      'uses: ./.github/actions/publish-docker-manifest'
+    );
+    expect(manifestJob).toContain(
+      'image: ${{ needs.docker-publish-config.outputs.image }}'
+    );
+    expect(manifestJob).toContain(
+      'version: ${{ needs.docker-publish-config.outputs.version }}'
+    );
+    expect(manifestJob).toContain('username: ${{ vars.DOCKERHUB_USERNAME }}');
+    expect(manifestJob).toContain('token: ${{ secrets.DOCKERHUB_TOKEN }}');
+    expect(manifestAction).toContain('username: ${{ inputs.username }}');
+    expect(manifestAction).toContain('password: ${{ inputs.token }}');
+    expect(manifestAction).toContain('IMAGE: ${{ inputs.image }}');
+    expect(manifestAction).toContain('VERSION: ${{ inputs.version }}');
+    expect(manifestAction).toContain('docker buildx imagetools create');
+    expect(manifestAction).toContain('--tag "${IMAGE}:latest"');
+    expect(manifestAction).toContain('--tag "${IMAGE}:${VERSION}"');
+    expect(manifestAction).toContain('"${#digests[@]}" -ne 2');
+    expectOrdered(manifestAction, [
+      'uses: ./.github/actions/setup-buildx-resilient',
+      'uses: docker/login-action@v4',
+      'uses: actions/download-artifact@v8',
+      'pattern: docker-digest-*',
       '- name: Create multi-architecture manifest',
       '- name: Verify published multi-architecture manifests',
     ]);
-    expect(manifestJob).toContain(
+    expect(manifestAction).toContain(
       'docker buildx imagetools inspect "${IMAGE}:${tag}"'
     );
-    expect(manifestJob).toContain(
+    expect(manifestAction).toContain(
       'grep -Eq "Platform:[[:space:]]+${platform}"'
     );
-    expect(manifestJob).toContain(
+    expect(manifestAction).toContain(
       'Published manifest ${IMAGE}:${tag} is missing ${platform}'
     );
-    expect(manifestJob).toContain('for tag in latest "${VERSION}"');
+    expect(manifestAction).toContain('for tag in latest "${VERSION}"');
     expect(dockerHubAction).toContain(
       'org.opencontainers.image.version=${{ inputs.version }}'
     );
@@ -142,7 +166,7 @@ describe('optional Docker Hub publishing workflow', () => {
 
   it('suppresses only DEP0005 warnings from download-artifact v8', () => {
     const downloadSteps = getActionSteps(
-      releaseWorkflow,
+      [releaseWorkflow, manifestAction].join('\n'),
       'actions/download-artifact@v8'
     );
 

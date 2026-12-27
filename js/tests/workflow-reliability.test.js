@@ -4,17 +4,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 import {
   getJobBlock,
+  getUnsupportedConcurrencyKeys,
   getMultilineIfExpression,
   evaluateWorkflowIf,
 } from './helpers/workflow.js';
 
 const WORKFLOW_DIRECTORY = '.github/workflows';
-const SUPPORTED_CONCURRENCY_KEYS = new Set([
-  'group',
-  'cancel-in-progress',
-  'queue',
-]);
-
 function readWorkflow(filePath) {
   return readFileSync(filePath, 'utf8').replaceAll('\r\n', '\n');
 }
@@ -23,49 +18,6 @@ function listWorkflowPaths() {
   return readdirSync(WORKFLOW_DIRECTORY)
     .filter((fileName) => /\.ya?ml$/.test(fileName))
     .map((fileName) => `${WORKFLOW_DIRECTORY}/${fileName}`);
-}
-
-function getUnsupportedConcurrencyKeys(workflow) {
-  const lines = workflow.split('\n');
-  const unsupportedKeys = [];
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const concurrency = lines[index].match(/^(\s*)concurrency:\s*$/);
-
-    if (!concurrency) {
-      continue;
-    }
-
-    const keyIndentation = concurrency[1].length + 2;
-
-    for (const line of lines.slice(index + 1)) {
-      if (line.trim() === '' || line.trimStart().startsWith('#')) {
-        continue;
-      }
-
-      const indentation = line.match(/^\s*/)[0].length;
-
-      if (indentation <= concurrency[1].length) {
-        break;
-      }
-
-      if (indentation !== keyIndentation) {
-        continue;
-      }
-
-      const key = line.trimStart().match(/^([a-zA-Z0-9_-]+):/)?.[1];
-
-      if (
-        key &&
-        (!SUPPORTED_CONCURRENCY_KEYS.has(key) ||
-          (key === 'queue' && !/^queue: (single|max)$/.test(line.trim())))
-      ) {
-        unsupportedKeys.push(key);
-      }
-    }
-  }
-
-  return unsupportedKeys;
 }
 
 function expectOrdered(text, markers) {

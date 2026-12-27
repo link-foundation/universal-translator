@@ -1188,53 +1188,12 @@ jobs:
       contents: read
     steps:
       - *read-source
-      - name: Set up Docker Buildx (resilient)
-        uses: ./.github/actions/setup-buildx-resilient
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v4
+      - uses: ./.github/actions/publish-docker-manifest
         with:
+          image: ${{ needs.docker-publish-config.outputs.image }}
+          version: ${{ needs.docker-publish-config.outputs.version }}
           username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Download image digests
-        uses: actions/download-artifact@v8
-        env: { NODE_OPTIONS: --disable-warning=DEP0005 }
-        with:
-          path: /tmp/digests
-          pattern: docker-digest-*
-          merge-multiple: true
-      - name: Create multi-architecture manifest
-        working-directory: /tmp/digests
-        env:
-          IMAGE: ${{ needs.docker-publish-config.outputs.image }}
-          VERSION: ${{ needs.docker-publish-config.outputs.version }}
-        run: |
-          # Expand each digest as a separate argument.
-          mapfile -t digests < <(printf "${IMAGE}@sha256:%s\n" *)
-          if [[ "${#digests[@]}" -ne 2 ]]; then
-            echo "Expected 2 platform digests, found ${#digests[@]}." >&2
-            exit 1
-          fi
-          docker buildx imagetools create \
-            --tag "${IMAGE}:latest" \
-            --tag "${IMAGE}:${VERSION}" \
-            "${digests[@]}"
-      - name: Verify published multi-architecture manifests
-        env:
-          IMAGE: ${{ needs.docker-publish-config.outputs.image }}
-          VERSION: ${{ needs.docker-publish-config.outputs.version }}
-        run: |
-          for tag in latest "${VERSION}"; do
-            if ! manifest="$(docker buildx imagetools inspect "${IMAGE}:${tag}")"; then
-              echo "Unable to read back published manifest ${IMAGE}:${tag}" >&2
-              exit 1
-            fi
-            for platform in linux/amd64 linux/arm64; do
-              if ! grep -Eq "Platform:[[:space:]]+${platform}" <<<"${manifest}"; then
-                echo "Published manifest ${IMAGE}:${tag} is missing ${platform}" >&2
-                exit 1
-              fi
-            done
-          done
+          token: ${{ secrets.DOCKERHUB_TOKEN }}
 
   changeset-pr:
     name: Create Changeset PR
