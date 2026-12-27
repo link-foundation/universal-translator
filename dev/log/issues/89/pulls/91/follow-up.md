@@ -609,3 +609,17 @@ including an edit to the fifth of ten repeated comments. The
 operands. The [query checks](questions.md) include bare table aliases
 and output labels. The inventory pairs the JavaScript and Rust SQL alias
 readers and counts 5,239 entries with no known engine omissions.
+
+### Nested fields and native control flow
+
+The [region audit](regions.md) passed 698 cases after adding an
+interpolated expression for each profile. All 139 new cases failed before
+the source offsets were mapped back into the enclosing expression.
+Run `bun --smol experiments/issue-89/regions.mjs` to reproduce the audit.
+
+The native checks now include signed exponents in Ada, runtime powers in
+Fortran and C#, and indexed updates to Lean parameters. The Dijkstra
+reference in Rocq passed with a smaller loop state. Run the focused
+checks in `experiments/issue-89` and the managed instruction tests in
+both engines to exercise the changes. The Julia loop initialization
+change still needs native confirmation.
