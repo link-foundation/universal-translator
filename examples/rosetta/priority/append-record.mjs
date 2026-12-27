@@ -26,6 +26,28 @@ const records = readFileLines("passwd");
 console.log("Appended record: " + records[records.length - 1]);
 `,
   sources: {
+    fortran: `program main
+    use common_library
+    implicit none
+    character(len=:), allocatable :: first, second, extra
+    type(ut_key), allocatable, dimension(:) :: rows
+
+    first = entry('jsmith', '1001', 'Joe Smith', 'Room 1007', '(234)555-8917', '(234)555-0077')
+    second = entry('jdoe', '1002', 'Jane Doe', 'Room 1004', '(234)555-8914', '(234)555-0044')
+    call write_file('passwd', first // second)
+    extra = entry('xyz', '1003', 'X Yz', 'Room 1003', '(234)555-8913', '(234)555-0033')
+    call append_file('passwd', extra)
+    rows = read_file_lines('passwd')
+    print '(*(g0))', 'Appended record: ', ut_map_key_text(rows(size(rows, kind=8)))
+contains
+    function entry(login, uid, full, room, office, home) result(record)
+        character(len=*), intent(in) :: login, uid, full, room, office, home
+        character(len=:), allocatable :: record, details
+        details = full // ',' // room // ',' // office // ',' // home // ',' // login // '@rosettacode.org'
+        record = login // ':x:' // uid // ':1000:' // details // ':/home/' // login // ':/bin/bash' // new_line('a')
+    end function entry
+end program main
+`,
     python: `from common_library import write_file, append_file, read_file_lines
 
 def row(user, uid, details):

@@ -170,6 +170,7 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'fortran',
     'gml',
     'r',
     'lua',
@@ -289,6 +290,7 @@ appendFile("history.txt", "last");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('file-append')).toBe(true);
   for (const target of [
+    'fortran',
     'gml',
     'python',
     'ada',

@@ -408,11 +408,13 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources || "
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-streams ]]; then
-  bun experiments/issue-57-session/linked-streams.mjs "$translator" ada,pascal
+  bun experiments/issue-57-session/linked-streams.mjs "$translator" ada,pascal,fortran
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 245,10163,12142,13766 ada,pascal "$translator"
   bun experiments/issue-57-session/scalar-callbacks.mjs "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 1917 ada,pascal "$translator"
   bun experiments/issue-57-session/character-input.mjs "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 2257 fortran "$translator"
+  bun scripts/check-rosetta.mjs probe-text 7796 fortran "$translator"
   bun experiments/issue-57-session/standard-input.mjs "$translator" --stream-only
 fi
 

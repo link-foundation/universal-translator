@@ -92,6 +92,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || matches!(
             id,
             "ada"
+                | "fortran"
                 | "r"
                 | "lua"
                 | "d"
@@ -172,7 +173,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
     let (id, _) = split_version(target);
-    supports_streams(id) || supports_filesystem(target)
+    id == "fortran" || supports_streams(id) || supports_filesystem(target)
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
@@ -700,7 +701,9 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
             return (system_function(callee)
                 || matches!(
                     callee,
-                    "read_file_bytes"
+                    "read_character"
+                        | "append_file"
+                        | "read_file_bytes"
                         | "write_file_bytes"
                         | "read_line"
                         | "read_file"

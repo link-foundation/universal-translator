@@ -2626,6 +2626,7 @@ fn character_input_is_distinct_from_line_input() {
     assert!(terms_of(&meta).contains("character-input"));
     assert!(terms_of(&meta).contains("standard-input"));
     for target in [
+        "fortran",
         "gml",
         "r",
         "lua",
@@ -2999,6 +3000,7 @@ appendFile("history.txt", "last");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("file-append"));
     for language in [
+        "fortran",
         "gml",
         "python",
         "ada",

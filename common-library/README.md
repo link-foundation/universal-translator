@@ -144,7 +144,7 @@ Use `append-file(path, text)` to open a file in append mode, creating it
 if absent. It writes UTF-8 with no extra separator. Call `appendFile` in
 JavaScript, TypeScript and PHP, `utAppendFile` in Go, `CommonLibrary.appendFile`
 in Java, `utCommon.appendFile` in ES5 and `append_file` in C, C++, Ruby, Perl,
-Python and Rust. Lua uses `common_library.append_file`. The separate
+Fortran, Python and Rust. Lua uses `common_library.append_file`. The separate
 `file-append` capability requires native append behavior. See the
 [record example](../examples/rosetta/priority.md#appending-a-record),
 [Linux append semantics](https://man7.org/linux/man-pages/man2/open.2.html)
@@ -344,7 +344,7 @@ stream. It returns an empty string at end of input. A NUL character is
 data, and CR and LF are separate characters. Calling `readLine()` next
 reads the rest of the same line, including any bytes already buffered.
 
-Use `read_character()` in Python, Rust, C, C++, Ruby and Perl,
+Use `read_character()` in Python, Rust, C, C++, Fortran, Ruby and Perl,
 `utReadCharacter()` in Go, `CommonLibrary.readCharacter()` in Java,
 `utCommon.readCharacter()` in ES5, and `readCharacter()` in modern
 JavaScript, TypeScript and PHP. Machine targets use the zero-argument

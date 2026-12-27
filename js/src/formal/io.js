@@ -169,6 +169,7 @@ export function supportsCharacterInput(target) {
       ...machineTargetIds,
       'r',
       'lua',
+      'fortran',
       'ada',
       'd',
       'nim',
@@ -248,7 +249,7 @@ export function supportsTextFiles(target) {
 
 export function supportsFileAppend(target) {
   const { id } = splitVersion(target);
-  return supportsStreams(id) || supportsFilesystem(target);
+  return id === 'fortran' || supportsStreams(id) || supportsFilesystem(target);
 }
 
 export function supportsFilesystem(target) {
@@ -441,7 +442,7 @@ const libraryBindings = {
     pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
   },
   fortran: {
-    names: [...textIoNames, ...systemSnake],
+    names: [...textIoNames, 'read_character', 'append_file', ...systemSnake],
     pattern: /^use common_library$/iu,
   },
   pascal: {

@@ -15,7 +15,14 @@ module common_library
         type(ut_cell), allocatable :: entries(:)
     end type
     type(ut_row), allocatable, private :: ut_rows(:)
-    private :: ut_find, ut_slot, ut_take
+    private :: ut_find, ut_slot, ut_take, get_byte
+
+    interface
+        function get_byte() bind(c, name='getchar') result(value)
+            use iso_c_binding, only: c_int
+            integer(c_int) :: value
+        end function
+    end interface
 
     ! System calls are implemented in an optional submodule so ordinary
     ! programs can continue linking this file alone.
@@ -56,6 +63,38 @@ module common_library
 
 contains
 
+    ! Read one UTF-8 scalar from the same buffer as read_line. Neither CR
+    ! nor LF is a delimiter here. Only EOF returns a zero-length string.
+    function read_character() result(text)
+        use iso_c_binding, only: c_int
+        character(len=:), allocatable :: text
+        integer(c_int) :: octet
+        integer :: width, i
+        octet = get_byte()
+        select case (octet)
+        case (:-1)
+            text = ''
+            return
+        case (0:127)
+            width = 1
+        case (194:223)
+            width = 2
+        case (224:239)
+            width = 3
+        case (240:244)
+            width = 4
+        case default
+            error stop 'Invalid UTF-8 leading byte'
+        end select
+        allocate(character(len=width) :: text)
+        text(1:1) = achar(octet)
+        do i = 2, width
+            octet = get_byte()
+            if (octet < 128 .or. octet > 191) error stop 'Invalid UTF-8 continuation byte'
+            text(i:i) = achar(octet)
+        end do
+    end function read_character
+
     ! Formatted Fortran input discards bare CR and trailing blanks. Use the
     ! same raw stream for every call and remove only LF or a final CRLF.
     function read_line() result(line)
@@ -63,12 +102,6 @@ contains
         character(len=:), allocatable :: line, buffer, larger
         integer(c_int) :: octet
         integer(8) :: used
-        interface
-            function get_byte() bind(c, name='getchar') result(value)
-                import c_int
-                integer(c_int) :: value
-            end function
-        end interface
 
         used = 0
         allocate(character(len=128) :: buffer)
@@ -183,6 +216,43 @@ contains
         write(unit) bytes
         close(unit)
     end subroutine write_file
+
+    ! POSITION='append' seeks only when opening a Fortran stream. Use the
+    ! C runtime's binary append mode so each write goes to the current end.
+    subroutine append_file(path, bytes)
+        use iso_c_binding, only: c_char, c_ptr, c_int, c_size_t, c_null_char, c_associated
+        character(len=*), intent(in) :: path, bytes
+        type(c_ptr) :: stream
+        integer(c_size_t) :: count, written
+        integer(c_int) :: status
+        interface
+            function open_stream(name, mode) bind(c, name='fopen') result(handle)
+                import c_char, c_ptr
+                character(kind=c_char), intent(in) :: name(*), mode(*)
+                type(c_ptr) :: handle
+            end function
+            function write_stream(data, width, length, handle) bind(c, name='fwrite') result(n)
+                import c_char, c_ptr, c_size_t
+                character(kind=c_char), intent(in) :: data(*)
+                integer(c_size_t), value :: width, length
+                type(c_ptr), value :: handle
+                integer(c_size_t) :: n
+            end function
+            function close_stream(handle) bind(c, name='fclose') result(code)
+                import c_ptr, c_int
+                type(c_ptr), value :: handle
+                integer(c_int) :: code
+            end function
+        end interface
+
+        if (index(path, c_null_char) /= 0) error stop 'Invalid append path'
+        stream = open_stream(path // c_null_char, 'ab' // c_null_char)
+        if (.not. c_associated(stream)) error stop 'Cannot open file for append'
+        count = len(bytes, kind=c_size_t)
+        written = write_stream(bytes, 1_c_size_t, count, stream)
+        status = close_stream(stream)
+        if (written /= count .or. status /= 0) error stop 'Cannot append file'
+    end subroutine append_file
 
     subroutine print_line(text)
         character(len=*), intent(in) :: text
