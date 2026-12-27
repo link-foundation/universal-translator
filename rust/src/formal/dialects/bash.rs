@@ -5,6 +5,7 @@
 //! literal text, "$name" or $((arithmetic)).
 
 mod words;
+pub(crate) use words::text_arguments;
 use words::{adjacent, numeric_vector, quoted, validate_length_bindings, word};
 
 use std::collections::{HashMap, HashSet};
@@ -951,6 +952,7 @@ fn is_command(expression: &Node) -> bool {
         expression.kind.as_str(),
         "Call"
             | "WriteByte"
+            | "ReadCharacter"
             | "ReadLine"
             | "ReadFileBytes"
             | "WriteFileBytes"
@@ -1008,10 +1010,10 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             return lift(e, &call);
         }
         "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
-        | "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" | "ProcessArguments"
-        | "ReadFile" | "ReadFileLines" | "TextCharacters" | "WriteFile" | "ThreadStart"
-        | "ThreadJoin" | "TcpListen" | "TcpLocalPort" | "TcpConnect" | "TcpAccept" | "TcpSend"
-        | "TcpReceive" | "TcpClose" => {
+        | "Call" | "ReadCharacter" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+        | "ProcessArguments" | "ReadFile" | "ReadFileLines" | "TextCharacters" | "WriteFile"
+        | "ThreadStart" | "ThreadJoin" | "TcpListen" | "TcpLocalPort" | "TcpConnect"
+        | "TcpAccept" | "TcpSend" | "TcpReceive" | "TcpClose" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()

@@ -90,17 +90,17 @@ modules:
     files
       javascript
         js/src/formal/io.js
-          sha256 5dd131c1d9c5345f73ee0a8e6ed3a73d5c34e9271c0e6d8df17d26d2e66a85e3
+          sha256 f85f887660d17fd9d3e60a116ef80ed957d1b2216a9e81a23ce72c0097c56cd9
           reexports
       rust
         rust/src/formal/io.rs
-          sha256 54f257860bd4b2a471f0d006a630993d7a324161afe8229cb504d0849d4f302c
+          sha256 d97577f66d94c3347f2407a14a02bdb7f0aada2103ea70b2e2a135a669c38262
           reexports
     api
       bashlibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator bashLibrary 373
+            js/src/formal/io.js VariableDeclarator bashLibrary 374
       csharpfilebytesprefix
         implementations
           javascript
@@ -126,15 +126,15 @@ modules:
       isiofunction
         implementations
           javascript
-            js/src/formal/io.js function isIoFunction 748
+            js/src/formal/io.js function isIoFunction 751
           rust
-            rust/src/formal/io.rs function is_io_function 550
+            rust/src/formal/io.rs function is_io_function 551
       libraryarguments
         implementations
           javascript
-            js/src/formal/io.js function libraryArguments 339
+            js/src/formal/io.js function libraryArguments 340
           rust
-            rust/src/formal/io.rs function library_arguments 293
+            rust/src/formal/io.rs function library_arguments 294
       linkedioname
         implementations
           javascript
@@ -148,13 +148,13 @@ modules:
       lowersocketparameters
         implementations
           javascript
-            js/src/formal/io.js function lowerSocketParameters 1034
+            js/src/formal/io.js function lowerSocketParameters 1037
           rust
-            rust/src/formal/io.rs function lower_socket_parameters 1141
+            rust/src/formal/io.rs function lower_socket_parameters 1146
       matlablibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator matlabLibrary 374
+            js/src/formal/io.js VariableDeclarator matlabLibrary 375
       pathfunctions
         implementations
           javascript
@@ -162,7 +162,7 @@ modules:
       pathoperation
         implementations
           rust
-            rust/src/formal/io.rs function path_operation 514
+            rust/src/formal/io.rs function path_operation 515
       pathoperations
         implementations
           javascript
@@ -170,17 +170,17 @@ modules:
       raiseargumentcalls
         implementations
           javascript
-            js/src/formal/io.js function raiseArgumentCalls 669
+            js/src/formal/io.js function raiseArgumentCalls 672
           rust
-            rust/src/formal/io.rs function raise_argument_calls 375
+            rust/src/formal/io.rs function raise_argument_calls 376
       recognize
         implementations
           rust
-            rust/src/formal/io.rs function recognize 816
+            rust/src/formal/io.rs function recognize 821
       recognizeio
         implementations
           javascript
-            js/src/formal/io.js function recognizeIo 830
+            js/src/formal/io.js function recognizeIo 833
       supports
         implementations
           rust
@@ -188,7 +188,7 @@ modules:
       supportsarguments
         implementations
           rust
-            rust/src/formal/io.rs function supports_arguments 262
+            rust/src/formal/io.rs function supports_arguments 263
       supportscharacterinput
         implementations
           javascript
@@ -198,21 +198,21 @@ modules:
       supportsfileappend
         implementations
           javascript
-            js/src/formal/io.js function supportsFileAppend 252
+            js/src/formal/io.js function supportsFileAppend 253
           rust
-            rust/src/formal/io.rs function supports_file_append 176
+            rust/src/formal/io.rs function supports_file_append 177
       supportsfilebytes
         implementations
           javascript
-            js/src/formal/io.js function supportsFileBytes 291
+            js/src/formal/io.js function supportsFileBytes 292
           rust
-            rust/src/formal/io.rs function supports_file_bytes 214
+            rust/src/formal/io.rs function supports_file_bytes 215
       supportsfilesystem
         implementations
           javascript
-            js/src/formal/io.js function supportsFilesystem 257
+            js/src/formal/io.js function supportsFilesystem 258
           rust
-            rust/src/formal/io.rs function supports_filesystem 181
+            rust/src/formal/io.rs function supports_filesystem 182
       supportsio
         implementations
           javascript
@@ -220,33 +220,33 @@ modules:
       supportsprocessarguments
         implementations
           javascript
-            js/src/formal/io.js function supportsProcessArguments 328
+            js/src/formal/io.js function supportsProcessArguments 329
       supportsstandardinput
         implementations
           javascript
-            js/src/formal/io.js function supportsStandardInput 197
+            js/src/formal/io.js function supportsStandardInput 198
           rust
-            rust/src/formal/io.rs function supports_standard_input 120
+            rust/src/formal/io.rs function supports_standard_input 121
       supportssystemlibrary
         implementations
           javascript
-            js/src/formal/io.js function supportsSystemLibrary 335
+            js/src/formal/io.js function supportsSystemLibrary 336
           rust
-            rust/src/formal/io.rs function supports_system_library 289
+            rust/src/formal/io.rs function supports_system_library 290
       supportstextfiles
         implementations
           javascript
-            js/src/formal/io.js function supportsTextFiles 226
+            js/src/formal/io.js function supportsTextFiles 227
           rust
-            rust/src/formal/io.rs function supports_text_files 148
+            rust/src/formal/io.rs function supports_text_files 149
       write
         implementations
           rust
-            rust/src/formal/io.rs function write 961
+            rust/src/formal/io.rs function write 966
       writeio
         implementations
           javascript
-            js/src/formal/io.js function writeIo 921
+            js/src/formal/io.js function writeIo 924
   'module:js/src/formal/java-nio.js'
     kind module
     files

@@ -170,3 +170,16 @@ it('preserves named integer powers with either sign and rejects unsafe results',
     assert.equal(run(reciprocal), '0.125\n');
   }
 });
+
+it('keeps a single integer expansion as text for Bash scalar operations', () => {
+  const source = [
+    'const n = 42;',
+    'if ("42" === `${n}`) {',
+    '    console.log(`${n}`.length);',
+    '}',
+  ].join('\n');
+  const bash = checkProgram(translator.toMeta(source, 'javascript'));
+  assert.equal(run(bash), '2\n');
+  const js = translator.translate(bash, 'bash', 'javascript');
+  assert.match(js, /ut_scalar_compare\("42", `\$\{n\}`\)/u);
+});

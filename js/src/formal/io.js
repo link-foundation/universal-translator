@@ -167,6 +167,7 @@ export function supportsCharacterInput(target) {
     supportsStreams(id) ||
     [
       ...machineTargetIds,
+      'bash',
       'lean',
       'matlab',
       'r',
@@ -536,7 +537,9 @@ function importsOperation(program, language, callee) {
   if (language === 'bash') {
     return (
       program.imports.includes(bashLibrary) &&
-      (textIoNames.includes(callee) || systemSnake.includes(callee))
+      (callee === 'read_character' ||
+        textIoNames.includes(callee) ||
+        systemSnake.includes(callee))
     );
   }
   const binding = libraryBindings[language];

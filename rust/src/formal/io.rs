@@ -91,7 +91,8 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || super::machine_io::supports(id)
         || matches!(
             id,
-            "lean"
+            "bash"
+                | "lean"
                 | "matlab"
                 | "ada"
                 | "fortran"
@@ -607,7 +608,11 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 || matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
                 || matches!(
                     callee,
-                    "read_file" | "write_file" | "read_file_lines" | "process_arguments"
+                    "read_character"
+                        | "read_file"
+                        | "write_file"
+                        | "read_file_lines"
+                        | "process_arguments"
                 ))
                 && imports.iter().any(|line| line == BASH_LIBRARY);
         }

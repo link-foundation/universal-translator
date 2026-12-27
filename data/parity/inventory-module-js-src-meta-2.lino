@@ -748,11 +748,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 3fce427b4255d38bc6e4c12504965e938a5634b7362c211c26f29c306901a9fa
+          sha256 212f901f6ae6d7be458983890fca453722578f2b71ee6e1866d3f65e61c1186a
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 e12abb6b979a1a8b90ec51246c3b8169da886623176745a1a9e00d9710ee51fb
+          sha256 c4e6c50e0fde22ad5babfc38b4945c0444e303913f98b649c7de6128c755bfdc
           reexports
     api
       evaluateguard
@@ -784,11 +784,11 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 668
+            rust/src/meta/sqlite_flow.rs function lift 729
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 504
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 575
       output
         implementations
           rust
@@ -796,19 +796,19 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 499
+            rust/src/meta/sqlite_flow.rs function plan 558
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 389
+            js/src/meta/sqlite-flow.js function planIntegerFlow 460
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 512
+            rust/src/meta/sqlite_flow.rs function read_block 571
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 447
+            js/src/meta/sqlite-flow.js function readFlowBlock 518
   'module:js/src/meta/sqlite-helper.js'
     kind module
     files

@@ -170,6 +170,7 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'bash',
     'lean',
     'rocq',
     'agda',
@@ -232,10 +233,17 @@ describe('reading a single Unicode scalar', () => {
       ).toBe(undefined);
     });
   }
-  it('does not assume that a line reader can read one character', () => {
-    expect(() => translator.translate(mixed, 'javascript', 'bash')).toThrow(
-      'character'
-    );
+  it('loads the Bash library for character reads alone', () => {
+    const only = source.replaceAll('readLine', 'readCharacter');
+    const written = translator.translate(only, 'javascript', 'bash');
+    expect(written).toContain('common_library.sh');
+    expect(written).not.toContain('read_line');
+    expect(
+      meaningDifference(
+        translator.toMeta(only, 'javascript'),
+        translator.toMeta(written, 'bash')
+      )
+    ).toBe(undefined);
   });
 });
 

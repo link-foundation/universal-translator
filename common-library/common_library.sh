@@ -23,6 +23,17 @@ end_line() {
     printf '\n'
 }
 
+# Use a NUL delimiter so LF and CR remain ordinary input. A successful
+# empty read consumed NUL, while EOF is the empty string.
+read_character() {
+    local LC_ALL=C.UTF-8
+    if IFS= read -r -d '' -n 1 REPLY; then
+        REPLY=${REPLY:-$'\xff'}
+    else
+        REPLY=''
+    fi
+}
+
 # Read exactly through LF, retaining a bare CR and the final partial line.
 # 0xff is not a UTF-8 byte. It represents NUL until the output boundary.
 read_line() {

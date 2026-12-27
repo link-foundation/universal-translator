@@ -7,6 +7,26 @@ use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, name, number, text, walk};
 use std::collections::HashSet;
 
+/// A single expansion such as "$count" reads back as the binding itself.
+/// Text arguments need the decimal spelling of an integer binding.
+pub(crate) fn text_arguments(current: Node) -> Node {
+    let count = match current.kind.as_str() {
+        "TextCompare" => 2,
+        "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextItem" | "TextSlice"
+        | "TextCharacters" => 1,
+        _ => return current,
+    };
+    let mut arguments = current.node_list("arguments");
+    for part in arguments.iter_mut().take(count) {
+        if part.str("type") == Some("integer") {
+            *part = Node::new("Interpolation")
+                .with("parts", vec![part.clone()])
+                .with("type", "text");
+        }
+    }
+    current.with("arguments", arguments)
+}
+
 /// One argument; a minus sign before a number belongs to it.
 pub(super) fn word(p: &mut Parser) -> Parsed {
     let (yes, no) = p.syntax.words.unwrap_or(("1", "0"));

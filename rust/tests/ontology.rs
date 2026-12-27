@@ -2637,6 +2637,7 @@ fn character_input_is_distinct_from_line_input() {
     assert!(terms_of(&meta).contains("character-input"));
     assert!(terms_of(&meta).contains("standard-input"));
     for target in [
+        "bash",
         "lean",
         "rocq",
         "agda",
@@ -2692,11 +2693,17 @@ fn character_input_is_distinct_from_line_input() {
         let back = translator.to_meta(&written, target).unwrap();
         assert_eq!(meaning_difference(&meta, &back), None, "{target}");
     }
-    assert!(
-        translator
-            .from_meta(&meta, "bash", Some("javascript"), Mode::default())
-            .is_err()
-    );
+    let only = source
+        .replace("readCharacter, readLine", "readCharacter")
+        .replace("readLine()", "readCharacter()");
+    let written = translator
+        .translate(&only, "javascript", "bash", Mode::default())
+        .unwrap();
+    assert!(written.contains("common_library.sh"));
+    assert!(!written.contains("read_line"));
+    let original = translator.to_meta(&only, "javascript").unwrap();
+    let back = translator.to_meta(&written, "bash").unwrap();
+    assert_eq!(meaning_difference(&original, &back), None);
 }
 
 #[test]

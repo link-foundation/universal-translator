@@ -43,3 +43,22 @@ int main(void) {{
         }
     }
 }
+
+#[test]
+fn bash_restores_integer_expansions_in_text_arguments() {
+    let translator = Translator::new();
+    let source = r#"const n = 42;
+if ("42" === `${n}`) {
+    console.log(`${n}`.length);
+}
+"#;
+    let original = translator.to_meta(source, "javascript").unwrap();
+    let bash = translator
+        .translate(source, "javascript", "bash", Mode::default())
+        .unwrap();
+    let read = translator.to_meta(&bash, "bash").unwrap();
+    assert!(
+        universal_translator::meta::same_meaning(&original, &read),
+        "{bash}"
+    );
+}

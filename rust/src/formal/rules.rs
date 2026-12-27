@@ -144,7 +144,7 @@ pub fn meaning_rules() -> Vec<Rule> {
             crate::meta::integer_arithmetic::raise,
         ),
         rule("concatenationToInterpolation", |program, settings| {
-            normalize_concatenation(program, split_version(&settings.from).0 == "cpp")
+            normalize_concatenation(program, split_version(&settings.from).0)
         }),
         rule("raiseBufferedGmlLines", super::gml_output::raise),
         rule(
@@ -1448,16 +1448,20 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
 /// `"Total: " + total` is text concatenation, which the meta language keeps
 /// as one interpolation independent of the target's operator.
 pub fn concatenation_to_interpolation(program: Node) -> Node {
-    normalize_concatenation(program, false)
+    normalize_concatenation(program, "")
 }
 
-fn normalize_concatenation(program: Node, cpp: bool) -> Node {
+fn normalize_concatenation(program: Node, language: &str) -> Node {
+    let cpp = language == "cpp";
     let calls = if cpp {
         super::cpp_library::integer_calls(&program)
     } else {
         HashMap::new()
     };
     rewrite(program, |mut current| {
+        if language == "bash" {
+            current = super::dialects::bash_text_arguments(current);
+        }
         // External meta bypasses the source reader's concatenation rule.
         if current.is("Binary")
             && current.str("operator") == Some("concatenate")

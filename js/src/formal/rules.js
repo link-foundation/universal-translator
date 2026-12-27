@@ -1,4 +1,5 @@
 import { argumentPassing, borrowArguments } from './argument-passing.js';
+import { bashTextArguments } from './dialects/bash-output.js';
 import { readCallbacks } from './callbacks.js';
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
 import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
@@ -985,9 +986,13 @@ export const understandingRules = [
 // `"Total: " + total` is text concatenation, which the meta language keeps
 // as one interpolation independent of the target's operator.
 export function concatenationToInterpolation(program, { from } = {}) {
-  const cpp = from && splitVersion(from).id === 'cpp';
+  const language = from && splitVersion(from).id;
+  const cpp = language === 'cpp';
   const calls = cpp && cppIntegerCalls(program);
   return rewrite(program, (current) => {
+    if (language === 'bash') {
+      current = bashTextArguments(current);
+    }
     // External meta bypasses the source reader's concatenation rule.
     if (current.kind === 'Binary' && current.operator === 'concatenate') {
       return {

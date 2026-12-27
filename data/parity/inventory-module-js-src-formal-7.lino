@@ -512,11 +512,11 @@ modules:
     files
       javascript
         js/src/formal/sqlite-flow.js
-          sha256 fea97ffa5303fad9e658ad5f529e4f44671799cb5f625e5d6a2263224357093f
+          sha256 1193e7fb6b9f02e2f558b9b0ef394005b6bede7350b0cf3a8fa5f250e7f0518a
           reexports
       rust
         rust/src/formal/sqlite_flow.rs
-          sha256 5237ac5db585994fb25e1f089986a22906ba06829413cd55edbf7e67aa39c782
+          sha256 54007a0b9103aeee12981de3fb72a58e156a95e2bfe46a55bde49b3deb790939
           reexports
     api
       read
@@ -526,7 +526,7 @@ modules:
       readintegerflow
         implementations
           javascript
-            js/src/formal/sqlite-flow.js function readIntegerFlow 131
+            js/src/formal/sqlite-flow.js function readIntegerFlow 142
       write
         implementations
           rust
@@ -604,7 +604,7 @@ modules:
     files
       javascript
         js/src/formal/sqlite-recurrence.js
-          sha256 b7750a249cdd07e2db8ee2d6363307490087e5175b9991b0e3de96fc42be65ee
+          sha256 320690e919addd7a851c6772a096627d7f7b1c48064eb8a44f67f9b9612501eb
           reexports
       rust
         rust/src/formal/sqlite_recurrence.rs
@@ -630,11 +630,11 @@ modules:
       writeintegerlist
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeIntegerList 554
+            js/src/formal/sqlite-recurrence.js function writeIntegerList 558
       writeintegervalue
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeIntegerValue 658
+            js/src/formal/sqlite-recurrence.js function writeIntegerValue 662
           rust
             rust/src/formal/sqlite_recurrence.rs function write_integer_value 728
       writelist
@@ -652,25 +652,25 @@ modules:
       writerepetitions
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeRepetitions 789
+            js/src/formal/sqlite-recurrence.js function writeRepetitions 793
           rust
             rust/src/formal/sqlite_recurrence.rs function write_repetitions 904
       writesqlitecountedoutput
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeSqliteCountedOutput 601
+            js/src/formal/sqlite-recurrence.js function writeSqliteCountedOutput 605
       writesqliteperiodicoutput
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeSqlitePeriodicOutput 584
+            js/src/formal/sqlite-recurrence.js function writeSqlitePeriodicOutput 588
       writesqliteprojection
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeSqliteProjection 572
+            js/src/formal/sqlite-recurrence.js function writeSqliteProjection 576
       writesqliterecurrence
         implementations
           javascript
-            js/src/formal/sqlite-recurrence.js function writeSqliteRecurrence 690
+            js/src/formal/sqlite-recurrence.js function writeSqliteRecurrence 694
   'module:js/src/formal/sqlite-stream.js'
     kind module
     files

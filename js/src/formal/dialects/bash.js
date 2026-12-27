@@ -92,6 +92,7 @@ const commands = new Set([
   'TcpReceive',
   'TcpClose',
   'Call',
+  'ReadCharacter',
   'ReadLine',
   'ReadFile',
   'ReadFileLines',
