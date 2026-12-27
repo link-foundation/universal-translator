@@ -16,7 +16,11 @@ import {
   kovaSource,
 } from '../../examples/rosetta/priority/recipe-blood.mjs';
 import { createTranslator } from '../../js/src/index.js';
-import { rustEngine } from '../../scripts/check-rosetta.mjs';
+import {
+  assertBehavior,
+  fixtureObserver,
+  rustEngine,
+} from '../../scripts/check-rosetta.mjs';
 
 // Kova formats its input in place. Keep both compilers away from fixtures.
 function checkNative(id, source, pageid) {
@@ -54,6 +58,12 @@ for (const render of [bloodSource, kovaSource]) {
 // Exercise type inference, empty lists, Unicode, file writes, and loops.
 const cases = new Map([
   [117, /ut_scalar_compare\(/u],
+  [245, /return pos\d+\(var\d+, pos\d+\(/u],
+  [796, /fn pos\d+\(pos\d+: i64, pos\d+: f64\)/u],
+  [1917, /return pos\d+\(pos\d+\(pos\d+\)\)/u],
+  [7434, /return var\d+\(var\d+\)/u],
+  [10163, /fn pos\d+\([^)]*\).*IoError/u],
+  [22236, /fn pos\d+\(pos\d+: i64, pos\d+: i64, pos\d+: i64\)/u],
   [377, /\.filled\(/u],
   [722, /ut_write_file_bytes\((?:io, )?"output\.bin", /u],
   [955, /ut_read_character\(/u],
@@ -79,7 +89,19 @@ for await (const line of createInterface({ input })) {
     assert.match(source, cases.get(pageid), String(pageid));
     const js = reader.translate(source, id, 'javascript');
     assert.match(js, /console\.log\(|writeFileBytes\(/u);
-    if (pageid === 117 && process.argv.includes('--native')) {
+    if ([245, 796, 1917, 7434, 10163, 22236].includes(pageid)) {
+      const { runs } = JSON.parse(
+        readFileSync(
+          new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+          'utf8'
+        )
+      );
+      assertBehavior(fixtureObserver(), js, 'javascript', runs);
+    }
+    if (
+      [117, 245, 1917, 7434, 10163].includes(pageid) &&
+      process.argv.includes('--native')
+    ) {
       checkNative(id, source, pageid);
     }
   }

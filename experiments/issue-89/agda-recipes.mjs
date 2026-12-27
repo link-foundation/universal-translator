@@ -48,5 +48,5 @@ for await (const line of createInterface({ input })) {
   verified++;
 }
 assert.equal(excluded.size, 0);
-assert.equal(verified, 537);
+assert.equal(verified, 567 - readbackProfiles.agda.excluded.size);
 console.log(`Verified ${verified} Agda recipe inputs`);

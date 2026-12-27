@@ -1,4 +1,5 @@
 // Independent Lean 4 inputs from controlled Python recipe rows.
+import { proofRadix } from './recipe-proof-radix.mjs';
 import printing from '../../../data/runtime/real-printing.json' with { type: 'json' };
 import { operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
@@ -259,8 +260,9 @@ export function leanSource(rows) {
   }
   const literals = new Map();
   const name = (term) => literals.get(id(term)) ?? id(term);
-  const program = scopedRows(expandSteps(rows, 'machine'), (key, text) =>
-    literals.set(key, text)
+  const program = scopedRows(
+    expandSteps(proofRadix(rows), 'machine'),
+    (key, text) => literals.set(key, text)
   );
   specializeEmptyArrays(program);
   const mutable = new Set();

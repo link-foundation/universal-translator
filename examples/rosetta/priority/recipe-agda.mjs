@@ -1,5 +1,6 @@
 // Render the controlled Python statements directly as Agda IO equations.
 // The only shared Agda code is the public runtime library.
+import { proofRadix } from './recipe-proof-radix.mjs';
 import runtime from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { recipeTree } from './recipe-range.mjs';
 import {
@@ -8,6 +9,7 @@ import {
   scopedRows,
   specializeEmptyArrays,
 } from './recipe-signatures.mjs';
+import { lowerCallbacks } from './recipe-callbacks.mjs';
 import { expandSteps } from './typed-braces.mjs';
 
 const names = {
@@ -271,9 +273,22 @@ function signatures(rows) {
       unsupported('inclusive range');
     }
   }
-  const program = scopedRows(expandSteps(rows, 'machine'));
+  let program = scopedRows(expandSteps(proofRadix(rows), 'machine'));
   specializeEmptyArrays(program);
-  const { type, inputs, handles } = callbackTypes(program);
+  let inferred = callbackTypes(program);
+  // The native Unary type only accepts a single integer and returns one.
+  const unary = (fn) =>
+    fn.parameters[1].length === 1 &&
+    inferred.type(fn.parameters[1][0]) === 'int' &&
+    inferred.type(fn.name) === 'int';
+  if (
+    !inferred.lifted &&
+    [...inferred.inputs.values()].some((fns) => ![...fns].every(unary))
+  ) {
+    program = lowerCallbacks(program, inferred);
+    inferred = callbackTypes(program);
+  }
+  const { type, inputs, handles } = inferred;
   function spelling(term) {
     if (handles.has(id(term)) || inputs.has(id(term))) {
       for (const fn of inputs.get(id(term)) ?? []) {

@@ -48,6 +48,22 @@ for (const [profile, { render, excluded }] of Object.entries(
   });
 }
 
+for (const profile of ['agda', 'blood', 'kova']) {
+  it(`checks typed callback arguments, effects and composition in ${profile}`, () => {
+    for (const pageid of [245, 796, 1917, 7434, 10163, 22236]) {
+      checkInput(profile, pageid);
+    }
+  });
+}
+
+for (const profile of ['lean', 'rocq', 'agda']) {
+  it(`checks integer formatting and parsing in ${profile}`, () => {
+    for (const pageid of [1658, 2221]) {
+      checkInput(profile, pageid);
+    }
+  });
+}
+
 for (const [profile, pageid, names] of [
   ['ada', 6667, ['dog', 'Dog', 'DOG']],
   ['matlab', 7361, ['Δ']],

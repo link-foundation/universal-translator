@@ -11,15 +11,23 @@ import { crystalSource } from './recipe-crystal.mjs';
 import { matlabSource } from './recipe-matlab.mjs';
 import { zigSource } from './recipe-zig.mjs';
 
-// Callbacks and runtime operations unavailable in both fixture dialects.
+// Runtime operations unavailable in both fixture dialects.
 const missing = [
-  245, 252, 326, 475, 476, 477, 478, 479, 796, 1917, 7434, 7456, 7796, 7993,
-  8068, 8307, 10163, 10192, 10265, 11404, 22236,
+  252, 326, 475, 476, 477, 478, 479, 7456, 7796, 7993, 8068, 8307, 10192, 10265,
+  11404,
 ];
-// Filesystem, character input, and radix operations in the proof profiles.
+// Filesystem and character input operations in the proof profiles.
 const proofMissing = [
-  252, 326, 475, 476, 477, 478, 479, 955, 1658, 2023, 2190, 2221, 4426, 6102,
-  6114, 6833, 7456, 7796, 7993, 8013, 8068, 8307, 9350, 10192, 10265, 11404,
+  ...missing,
+  955,
+  2023,
+  2190,
+  4426,
+  6102,
+  6114,
+  6833,
+  8013,
+  9350,
   12142,
 ];
 export const readbackProfiles = {
@@ -27,7 +35,7 @@ export const readbackProfiles = {
   rocq: { render: rocqSource, excluded: new Set(proofMissing) },
   agda: {
     render: agdaSource,
-    excluded: new Set([...proofMissing, 796, 10163, 22236]),
+    excluded: new Set(proofMissing),
   },
   ada: { render: adaSource, excluded: new Set() },
   blood: { render: bloodSource, excluded: new Set(missing) },

@@ -19,7 +19,7 @@ translate two independent callback examples and check their behavior.
 Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
 CLI path to check both engines. The JavaScript reader passed 567 inputs
 each for Ada, Crystal, Elixir, MATLAB, Rattle and Zig,
-546 each for Blood and Kova, 540 each for Lean and Rocq, and 537 for Agda.
+552 each for Blood and Kova and 542 each for Lean, Rocq and Agda.
 These checks compare meaning and observable behavior.
 The [profile list](priority/readback-profiles.mjs) identifies unavailable
 inputs. On page 6667 the Ada bindings encode each letter as a hexadecimal
@@ -27,10 +27,13 @@ code point so the compiler distinguishes `dog`, `Dog` and `DOG`. MATLAB uses
 the same encoding for Δ on page 7361. The JavaScript readback tests check
 both spelling and output. These examples preserve the bindings without
 requiring the target to accept the original spelling.
-Blood and Kova lack six callback and fifteen filesystem inputs each.
-The proof profiles exclude 27 pages that use filesystem, character input
-or radix operations. Agda also excludes three callbacks on pages 796,
-10163 and 22236.
+Blood and Kova lack fifteen filesystem inputs each. The proof profiles
+also lack ten character input examples. The independent recipes express
+base conversion with arithmetic and scalar access on Lean, Rocq and Agda.
+For callback types outside Agda's unary integer interface, the recipe
+compiler shares the same function dispatch as Blood and Kova. On page
+1917 the Blood and Kova programs capture known function identities by
+value and compose the resulting functions again.
 
 Native checks run separately. Run
 `bun experiments/issue-89/rocq-recipes.mjs --native` for a compiled

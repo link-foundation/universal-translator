@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createReadStream, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import { leanSource } from '../../examples/rosetta/priority/recipe-lean.mjs';
 import {
   assertBehavior,
@@ -28,14 +29,10 @@ assert.throws(
   () => leanSource(output(['number', '9223372036854775808'])),
   /64-bit range/u
 );
-const excluded = new Set([
-  252, 326, 475, 476, 477, 478, 479, 955, 1658, 2023, 2190, 2221, 4426, 6102,
-  6114, 6833, 7456, 7796, 7993, 8013, 8068, 8307, 9350, 10192, 10265, 11404,
-  12142,
-]);
+const excluded = new Set(readbackProfiles.lean.excluded);
 const samples = new Set([
-  117, 245, 250, 272, 401, 402, 722, 783, 796, 1392, 1917, 6715, 7117, 1982,
-  1548, 1557, 11603, 10591, 6667, 7361, 7434, 10163, 22236,
+  1658, 2221, 117, 245, 250, 272, 401, 402, 722, 783, 796, 1392, 1917, 6715,
+  7117, 1982, 1548, 1557, 11603, 10591, 6667, 7361, 7434, 10163, 22236,
 ]);
 const engine = javascriptEngine();
 const base = new URL('../../examples/rosetta/', import.meta.url);

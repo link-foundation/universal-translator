@@ -9,6 +9,7 @@ import {
   scopedRows,
   specializeEmptyArrays,
 } from './recipe-signatures.mjs';
+import { lowerCallbacks } from './recipe-callbacks.mjs';
 import { expandSteps } from './typed-braces.mjs';
 
 const operators = {
@@ -130,7 +131,13 @@ function expressions(language, name, type, effects, helpers) {
       args.unshift('ut_args');
     }
     if (host) {
-      args.unshift('io');
+      // Kova requires capabilities last in recipe procedures. The checked
+      // runtime helpers have their own fixed signatures.
+      if (effects.has(fn)) {
+        args.push('io');
+      } else {
+        args.unshift('io');
+      }
     }
     return `${host ? 'try ' : ''}${fn}(${args.join(', ')})`;
   }
@@ -268,15 +275,17 @@ function source(input, language) {
   const literals = new Map();
   // Private counters retain the single evaluation of range arguments and
   // keep a loop's induction variable local to its body.
-  const rows = scopedRows(expandSteps(input, 'machine'), (name, literal) =>
+  let rows = scopedRows(expandSteps(input, 'machine'), (name, literal) =>
     literals.set(name, literal)
   );
   const name = (term) => literals.get(id(term)) ?? id(term);
   specializeEmptyArrays(rows);
-  const { type, inputs } = callbackTypes(rows);
-  if (inputs.size) {
-    throw new Error(`Unsupported ${language} callback parameter`);
+  let inferred = callbackTypes(rows);
+  if (inferred.inputs.size) {
+    rows = lowerCallbacks(rows, inferred);
+    inferred = callbackTypes(rows);
   }
+  const { type } = inferred;
   const { mutable, effects } = analyze(rows);
   const helpers = new Map();
   const { spelling, value, index, fragment } = expressions(
@@ -368,7 +377,7 @@ function source(input, language) {
         args.unshift('ut_args: []String');
       }
       if (host) {
-        args.unshift('io: std::Io');
+        args.push('io: std::Io');
         result += ' !std::IoError';
       }
     }

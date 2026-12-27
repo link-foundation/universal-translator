@@ -1,5 +1,6 @@
 // Independent Rocq programs from controlled fixture rows. The fixed action
 // prelude and Unicode helper bodies are shared runtime code.
+import { proofRadix } from './recipe-proof-radix.mjs';
 import { rocqRuntime, rocqReals } from '../../../js/src/formal/rocq-runtime.js';
 import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { recipeTree } from './recipe-range.mjs';
@@ -512,8 +513,9 @@ export function rocqSource(rows) {
   }
   const literals = new Map();
   // The shared private-counter expansion captures each range bound once.
-  const program = scopedRows(expandSteps(rows, 'machine'), (name, literal) =>
-    literals.set(name, literal)
+  const program = scopedRows(
+    expandSteps(proofRadix(rows), 'machine'),
+    (name, literal) => literals.set(name, literal)
   );
   specializeEmptyArrays(program);
   const inferred = callbackTypes(program);
