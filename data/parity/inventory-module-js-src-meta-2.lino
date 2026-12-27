@@ -748,11 +748,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 ead6d75828ab21ae5e87b2f5c792779c2f3fb7b127adbee801cb359ffae42d56
+          sha256 d85049227b8a5fdcd11f5c012a92510a80edfd6a5844494a0038c17a69ebcd0d
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 1eaa7940103c4199057fc9db00230cbdc6ae4165eaaa660e3ff212446d33aec5
+          sha256 f2be1d0dac4202b988820dd64d411d949c11ab2b2cc7a3fd8c40ceec40d37793
           reexports
     api
       evaluateguard
@@ -784,11 +784,11 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 740
+            rust/src/meta/sqlite_flow.rs function lift 748
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 581
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 600
       output
         implementations
           rust
@@ -796,19 +796,19 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 569
+            rust/src/meta/sqlite_flow.rs function plan 577
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 466
+            js/src/meta/sqlite-flow.js function planIntegerFlow 485
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 582
+            rust/src/meta/sqlite_flow.rs function read_block 590
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 524
+            js/src/meta/sqlite-flow.js function readFlowBlock 543
   'module:js/src/meta/sqlite-helper.js'
     kind module
     files
@@ -1116,11 +1116,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-vector.js
-          sha256 8dd347dcf49ff8b53c9346ebd752d407e24564f31e74c2defbfad2c6191a56a7
+          sha256 7a3320077418ea956b2fc8f6da1224d195801dcab39d00d033a0e645e02587f5
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 8dc9a3718f679774f125ae33030bafe7cf06d95139137d5e902166b37b595ebd
+          sha256 6d879b21d4e9029767b43fcd2809e81d642e7bbe7d90f2a2f72648e814e1ec09
           reexports
     api
       arrayliteral
@@ -1138,19 +1138,19 @@ modules:
       lifteach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function liftEach 284
+            js/src/meta/sqlite-vector.js function liftEach 291
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 379
+            rust/src/meta/sqlite_vector.rs function lift_each 396
       lowereach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function lowerEach 260
+            js/src/meta/sqlite-vector.js function lowerEach 267
           rust
-            rust/src/meta/sqlite_vector.rs function lower_each 317
+            rust/src/meta/sqlite_vector.rs function lower_each 334
       new
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function new 222
+            rust/src/meta/sqlite_vector.rs function new 225
       newvector
         implementations
           javascript
@@ -1158,7 +1158,7 @@ modules:
       resolve
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function resolve 263
+            rust/src/meta/sqlite_vector.rs function resolve 272
       term
         implementations
           rust
@@ -1179,10 +1179,14 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-vector.js function vectorUpdate 143
+      width
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function width 265
       write
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function write 291
+            rust/src/meta/sqlite_vector.rs function write 300
   'module:js/src/meta/text-repetition.js'
     kind module
     files

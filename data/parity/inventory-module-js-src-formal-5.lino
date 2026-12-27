@@ -543,7 +543,7 @@ modules:
             sourceLines
       rust
         rust/src/formal/machine_reader_shared.rs
-          sha256 634877549f3203d0bc59c6b0c61a6b950d93177127f4a4fb4166f3bbfd6f377c
+          sha256 1a34744c15ffb790687c283dd319c93d694cad9da74481f0094832c9535b4571
           reexports
     api
       decodebytes
@@ -551,13 +551,13 @@ modules:
           javascript
             js/src/formal/machine-reader-shared.js function decodeBytes 114
           rust
-            rust/src/formal/machine_reader_shared.rs function decode_bytes 260
+            rust/src/formal/machine_reader_shared.rs function decode_bytes 262
       exact
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function exact 21
           rust
-            rust/src/formal/machine_reader_shared.rs function exact 255
+            rust/src/formal/machine_reader_shared.rs function exact 257
       finishinstructions
         implementations
           rust
@@ -569,7 +569,7 @@ modules:
       float
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function float 286
+            rust/src/formal/machine_reader_shared.rs function float 288
       group
         implementations
           rust
@@ -579,13 +579,13 @@ modules:
           javascript
             js/src/formal/machine-reader-shared.js function i32AddProcedure 141
           rust
-            rust/src/formal/machine_reader_shared.rs function i32_add_procedure 364
+            rust/src/formal/machine_reader_shared.rs function i32_add_procedure 366
       i32subtractprocedure
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function i32SubtractProcedure 191
           rust
-            rust/src/formal/machine_reader_shared.rs function i32_subtract_procedure 408
+            rust/src/formal/machine_reader_shared.rs function i32_subtract_procedure 410
       integer
         implementations
           javascript
@@ -601,7 +601,7 @@ modules:
       machinetypes
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function machine_types 322
+            rust/src/formal/machine_reader_shared.rs function machine_types 324
       maxwasmstatictextbytes
         implementations
           javascript
@@ -609,7 +609,7 @@ modules:
       mergeslottypes
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function merge_slot_types 341
+            rust/src/formal/machine_reader_shared.rs function merge_slot_types 343
       patternregex
         implementations
           rust
@@ -617,13 +617,13 @@ modules:
       procedure
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function procedure 206
+            rust/src/formal/machine_reader_shared.rs function procedure 208
       program
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function program 81
           rust
-            rust/src/formal/machine_reader_shared.rs function program 193
+            rust/src/formal/machine_reader_shared.rs function program 195
       readerror
         implementations
           javascript
@@ -639,15 +639,15 @@ modules:
       realarithmetic
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function real_arithmetic 297
+            rust/src/formal/machine_reader_shared.rs function real_arithmetic 299
       realbits
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function real_bits 291
+            rust/src/formal/machine_reader_shared.rs function real_bits 293
       realcomparisons
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function real_comparisons 307
+            rust/src/formal/machine_reader_shared.rs function real_comparisons 309
       relationsbyjump
         implementations
           javascript
@@ -657,7 +657,7 @@ modules:
           javascript
             js/src/formal/machine-reader-shared.js function resolveResults 96
           rust
-            rust/src/formal/machine_reader_shared.rs function resolve_results 232
+            rust/src/formal/machine_reader_shared.rs function resolve_results 234
       rule
         implementations
           rust
@@ -667,7 +667,7 @@ modules:
           javascript
             js/src/formal/machine-reader-shared.js function signedRemainderProcedure 214
           rust
-            rust/src/formal/machine_reader_shared.rs function signed_remainder_procedure 432
+            rust/src/formal/machine_reader_shared.rs function signed_remainder_procedure 434
       trimmedlines
         implementations
           rust
@@ -675,13 +675,13 @@ modules:
       typedprocedure
         implementations
           rust
-            rust/src/formal/machine_reader_shared.rs function typed_procedure 353
+            rust/src/formal/machine_reader_shared.rs function typed_procedure 355
       wasmmemorytext
         implementations
           javascript
             js/src/formal/machine-reader-shared.js function wasmMemoryText 126
           rust
-            rust/src/formal/machine_reader_shared.rs function wasm_memory_text 267
+            rust/src/formal/machine_reader_shared.rs function wasm_memory_text 269
       wasmpagebytes
         implementations
           javascript
@@ -1388,7 +1388,7 @@ modules:
           reexports
             mappedText
         js/src/formal/machine-source.js
-          sha256 48996b6376532c4c1af03f63761df8e48c779baee72e1c5959ea6e40fa3cc213
+          sha256 ad4f8f84278699cac99e6fa42de3178276b1e83d14bcd89f492369c7b2ec00f0
           reexports
       rust
         rust/src/formal/machine_shared.rs
@@ -1416,7 +1416,7 @@ modules:
       expandlines
         implementations
           javascript
-            js/src/formal/machine-source.js function expandLines 76
+            js/src/formal/machine-source.js function expandLines 77
       hex
         implementations
           javascript
@@ -1424,7 +1424,7 @@ modules:
       includeline
         implementations
           javascript
-            js/src/formal/machine-source.js function includeLine 90
+            js/src/formal/machine-source.js function includeLine 91
       labelnames
         implementations
           javascript
@@ -1434,7 +1434,7 @@ modules:
       linesorigin
         implementations
           javascript
-            js/src/formal/machine-source.js function linesOrigin 63
+            js/src/formal/machine-source.js function linesOrigin 64
       mapinstructions
         implementations
           javascript

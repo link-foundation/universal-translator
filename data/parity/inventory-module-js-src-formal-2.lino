@@ -120,14 +120,14 @@ modules:
           sha256 03ce3dfb1c657fa71eff9093f9b2545dfd78016eae84b9c76654bab585455314
           reexports
         js/src/formal/dialects/bash.js
-          sha256 5f6a0fcde0104198a1e563bacfcadb3da73f3a9b0ef9db39be9429c78588a95e
+          sha256 f08cd4ecc6e91234ff2ea06301e6a0ec0aeb97d71c457319e8741fc09f79776e
           reexports
       rust
         rust/src/formal/dialects/bash.rs
           sha256 a6f4da148e4951b81e13bdfe44177b06deac037c893f031f53b7d236451ebb6d
           reexports
         rust/src/formal/dialects/bash/words.rs
-          sha256 43040427095f85874a4d74416c76a6b97d095b5ea69bd57973ebebb2688282bb
+          sha256 8ea5644c5eae3b23b22714295e48fbacef12fbb8e6ea6a6424b7222d01db539b
           reexports
     api
       adjacent

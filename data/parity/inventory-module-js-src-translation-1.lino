@@ -1068,11 +1068,11 @@ modules:
     files
       javascript
         js/src/translation/source-syntax.js
-          sha256 acc6858dbc02e5d4c3fae8ee614c54605b8991baf458e635490c7a80828ce9ec
+          sha256 ebf62f87a13b6482a7188deaf14922e2f2dabb4fd91c2342a729faa6bde05669
           reexports
       rust
         rust/src/source_syntax.rs
-          sha256 ef7f6bdf513cc0bba60d5d5f5f7f5d063be88a9defeab4cbcd42ca42cfebee4a
+          sha256 d48b6a5d1d2a207d1155b2c1810c8b12d309b170482f47e3facc09a52cf022ac
           reexports
     api
       constructor
@@ -1082,15 +1082,15 @@ modules:
       sourcesyntax
         implementations
           javascript
-            js/src/translation/source-syntax.js function sourceSyntax 69
+            js/src/translation/source-syntax.js function sourceSyntax 77
           rust
-            rust/src/source_syntax.rs function source_syntax 70
+            rust/src/source_syntax.rs function source_syntax 87
       sourcetree
         implementations
           javascript
-            js/src/translation/source-syntax.js function sourceTree 121
+            js/src/translation/source-syntax.js function sourceTree 129
           rust
-            rust/src/source_syntax.rs function source_tree 156
+            rust/src/source_syntax.rs function source_tree 173
       syntaxerror
         implementations
           javascript
