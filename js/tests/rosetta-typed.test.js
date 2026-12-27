@@ -312,3 +312,18 @@ it('preserves empty Visual Basic arrays and text containing computed numbers', (
     assertBehavior(observeProgram, js, 'javascript', test.runs);
   }
 });
+
+it('reads javac arrays whose lengths depend on method inputs', () => {
+  const engine = javascriptEngine();
+  for (const id of [12412, 13774]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    const binary = Buffer.from(test.binaries['jvm-class'][0], 'base64');
+    const code = checkedTranslation(engine, binary, 'jvm-class', 'javascript');
+    assertBehavior(observeProgram, code, 'javascript', test.runs);
+  }
+});

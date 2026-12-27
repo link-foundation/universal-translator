@@ -1,6 +1,6 @@
 # Typed Rosetta priority fixtures
 
-Of 567 priority drafts in the pinned controlled recipe file, 401 now have additional Java, Java 1.4, C# and C# 5 source inputs. Seventeen of these have an independent Main.class fixture. That leaves 166 missing pages per Java and C# profile and 550 missing class files in that group. Drafts remain drafts. The full inventory still requires every source and both binary formats.
+Of 567 priority drafts in the pinned controlled recipe file, 401 now have additional Java, Java 1.4, C# and C# 5 source inputs. Nineteen of these have an independent Main.class fixture. That leaves 166 missing pages per Java and C# profile and 548 missing class files in that group. Drafts remain drafts. The full inventory still requires every source and both binary formats.
 
 The fixture compiler reads the independent Python recipe extracted with CPython ast. It propagates argument and return types through calls to a fixed point, then expands expressions, declarations, array operations and control flow using the target grammar. The SHA-256 manifest binds a reviewed set of pages to their Python sources, recipes, generated inputs and optional JVM class bytes. The compiler never reads the reference JavaScript or an engine translation. Runtime helper definitions are shared with the existing independent language fixtures.
 
@@ -18,7 +18,7 @@ Audit the JVM and C++ examples from the repository root with the following comma
 node experiments/issue-89/typed-recipes.mjs 11503 10006
 ```
 
-Omit the ID to audit the entire typed manifest. Set UT_RUST to a built Rust translator to select that engine. Add --native to exercise the native runners. Add --classes-only --javac to regenerate and compare the class bytes with the same compiler version. The retained JVM inputs use javac --release 8 -g:none -proc:none. Common bytecode gaps include dynamic array lengths, constant pool interface calls and unsupported control flow. The fixture verifier treats a changed manifest entry or translation failure as an error.
+Omit the ID to audit the entire typed manifest. Set UT_RUST to a built Rust translator to select that engine. Add --native to exercise the native runners. Add --classes-only --javac to regenerate and compare the class bytes with the same compiler version. The retained JVM inputs use javac --release 8 -g:none -proc:none. Common bytecode gaps include constant pool interface calls and unsupported control flow. The fixture verifier treats a changed manifest entry or translation failure as an error.
 
 ## Kotlin inputs
 
@@ -97,3 +97,9 @@ node experiments/issue-89/c-inputs.mjs c 477 5191 6760 9701 10580 18610
 node experiments/issue-89/c-inputs.mjs objc 403 475 5191 7796 9350 9701
 node experiments/issue-89/typed-readback.mjs objc 403 6296 6760 9701
 ```
+
+## Dynamic JVM allocations
+
+The binary readers refused array lengths computed from a parameter even though both already tracked unknown lengths on array parameters. In the `ArraySizes.class` regression, the first refusal was at byte 319. Both implementations now emit a runtime nonnegative length check before allocating. Known negative constants are still rejected at translation time. Run `bun test js/tests/jvm-class.test.js` and `cargo test --test jvm_real_arithmetic`. The fixture covers integers, booleans and doubles, including zero-sized arrays. A mutated invocation passes a negative length and must stop before printing a second line.
+
+The original probe found 81 dynamic allocation refusals. Clearing that check alone exposed other limitations in most classes. Pages 12412 and 13774 passed both Java and translated JavaScript execution. Run `node experiments/issue-89/typed-recipes.mjs --javac --classes-only --native 12412 13774` to compare recompiled bytes and observations. For screening additional compiled classes, pass a directory with one numbered subdirectory per page to `node experiments/issue-89/jvm-candidates.mjs`. The optional `--add-classes` flag on the typed recipe verifier requires explicit candidate IDs and compiles and verifies them before recording any new digests.

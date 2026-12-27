@@ -8,6 +8,7 @@ import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
   attachTyped,
   typedFile,
+  typedInputs,
   typedProfiles,
 } from '../../examples/rosetta/priority/typed-inputs.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -45,7 +46,7 @@ const engine = process.env.UT_RUST
   ? rustEngine(process.env.UT_RUST)
   : javascriptEngine();
 
-function checkClass(source, reference) {
+function compileClass(source) {
   const cwd = mkdtempSync(join(tmpdir(), 'typed-classes-'));
   try {
     // The bytecode reader recognizes the private static method convention.
@@ -58,15 +59,14 @@ function checkClass(source, reference) {
         '-J-XX:ActiveProcessorCount=1',
         '--release',
         '8',
+        '-Xlint:-options',
         '-g:none',
         '-proc:none',
         'Main.java',
       ],
       { cwd }
     );
-    if (!readFileSync(join(cwd, 'Main.class')).equals(reference)) {
-      throw new Error('Different javac output');
-    }
+    return readFileSync(join(cwd, 'Main.class'));
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -82,7 +82,9 @@ function verify(pageid, test) {
       const source =
         test.sources[id] ?? Buffer.from(test.binaries[id][0], 'base64');
       if (id === 'jvm-class' && flags.has('--javac')) {
-        checkClass(test.sources.java, source);
+        if (!compileClass(test.sources.java).equals(source)) {
+          throw new Error('Different javac output');
+        }
       }
       if (flags.has('--native')) {
         assertBehavior(observeProgram, source, id, test.runs);
@@ -98,11 +100,51 @@ function verify(pageid, test) {
   return targets.length;
 }
 
-let total = 0;
-for (const pageid of selected.length ? selected : tests.keys()) {
-  if (!tests.has(pageid)) {
-    throw new Error(`Missing typed page ${pageid}`);
+function addClasses() {
+  if (!selected.length) {
+    throw new Error('Specify the reviewed page IDs to compile');
   }
-  total += verify(pageid, tests.get(pageid));
+  const recipes = new Map(
+    lines.map((line) => {
+      const recipe = JSON.parse(line);
+      return [recipe.pageid, recipe];
+    })
+  );
+  const entries = new Map(
+    manifest
+      .trimEnd()
+      .split('\n')
+      .map((line) => [JSON.parse(line).pageid, line])
+  );
+  for (const id of selected) {
+    const test = tests.get(id);
+    if (!test || test.binaries) {
+      throw new Error(`Expected a typed page without a binary fixture: ${id}`);
+    }
+    const bytes = compileClass(test.sources.java);
+    const code = checkedTranslation(engine, bytes, 'jvm-class', 'javascript');
+    assertBehavior(observeProgram, bytes, 'jvm-class', test.runs);
+    assertBehavior(observeProgram, code, 'javascript', test.runs);
+    const { entry } = typedInputs(
+      recipes.get(id),
+      test,
+      bytes.toString('base64')
+    );
+    entries.set(id, JSON.stringify(entry));
+  }
+  writeFileSync(typedFile, [...entries.values(), ''].join('\n'));
 }
-console.log(`Verified ${total} inputs with ${engine.name}`);
+
+if (flags.has('--add-classes')) {
+  addClasses();
+  console.log('Added', selected.length, 'class files');
+} else {
+  let total = 0;
+  for (const pageid of selected.length ? selected : tests.keys()) {
+    if (!tests.has(pageid)) {
+      throw new Error(`Missing typed page ${pageid}`);
+    }
+    total += verify(pageid, tests.get(pageid));
+  }
+  console.log(`Verified ${total} inputs with ${engine.name}`);
+}
