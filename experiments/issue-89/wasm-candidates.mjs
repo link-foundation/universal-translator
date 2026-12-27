@@ -39,7 +39,7 @@ function assemble(pageid, wat) {
 }
 
 function metered(wat) {
-  // Limit trial executions to one million function entries and loop iterations.
+  // Limit trial executions to 150,000 function entries and loop iterations.
   const guard =
     'global.get $fuel\ni32.eqz\nif\nunreachable\nend\nglobal.get $fuel\ni32.const 1\ni32.sub\nglobal.set $fuel';
   return wat
@@ -47,7 +47,7 @@ function metered(wat) {
     .replace(/^ {2}loop$/gmu, `  loop\n${guard}`)
     .replace(
       /^\(func /mu,
-      '(global $fuel (mut i32) (i32.const 1000000))\n(func '
+      '(global $fuel (mut i32) (i32.const 150000))\n(func '
     );
 }
 for (const { pageid, rows } of entries(controlledFile)) {

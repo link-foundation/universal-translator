@@ -6,6 +6,10 @@ import { Buffer } from 'node:buffer';
 export const wasmFile = new URL('./wasm-inputs.jsonl', import.meta.url);
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const signatures = {
+  map_create: ' (result i64)',
+  map_set: ' (param i64 i64 i64) (result i64)',
+  map_get: ' (param i64 i64) (result i64)',
+  map_size: ' (param i64) (result i64)',
   text_scalar_length: ' (param i64) (result i64)',
   text_scalar_at: ' (param i64 i64) (result i64)',
   text_scalar_compare: ' (param i64 i64) (result i64)',
@@ -75,6 +79,60 @@ class Module {
     this.imports.add(id);
     return `call $${id}`;
   }
+  // Store a dense sequence at keys "0", "1", ... using the shared map ABI.
+  // Each constructor returns a fresh handle so recursive calls stay independent.
+  vector(elements) {
+    const id = elements ? `items${elements.length}` : 'filled';
+    if (this.constructors.has(id)) {
+      return `call $${id}`;
+    }
+    const parameters = elements
+      ? elements.map((_, i) => `element${i}`)
+      : ['size', 'initial'];
+    const get = (name) => `local.get $${name}`;
+    const put = (index, item) => [
+      get('items'),
+      index,
+      this.host('show_integer'),
+      get(item),
+      this.host('map_set'),
+      'drop',
+    ];
+    const code = [
+      '(local $items i64)',
+      ...(elements ? [] : ['(local $index i64)']),
+      this.host('map_create'),
+      'local.set $items',
+      ...(elements
+        ? parameters.flatMap((item, i) => put(`i64.const ${i}`, item))
+        : [
+            'i64.const 0',
+            'local.set $index',
+            'block',
+            'loop',
+            get('index'),
+            get('size'),
+            'i64.ge_s',
+            'br_if 1',
+            ...put(get('index'), 'initial'),
+            get('index'),
+            'i64.const 1',
+            'i64.add',
+            'local.set $index',
+            'br 0',
+            'end',
+            'end',
+          ]),
+      get('items'),
+    ];
+    this.constructors.set(id, [
+      `(func $${id}${parameters.map((p) => ` (param $${p} i64)`).join('')} (result i64)`,
+      ...code.map((line) => `  ${line}`),
+      ')',
+    ]);
+    return `call $${id}`;
+  }
+  constructors = new Map();
   literal(text) {
     const offset = this.bytes.length;
     this.bytes.push(...Buffer.from(text));
@@ -97,6 +155,7 @@ class Module {
       ...(this.imports.has('text_value')
         ? ['(memory (export "memory") 1)', `(data (i32.const 0) "${data}")`]
         : []),
+      ...[...this.constructors.values()].flat(),
       ...this.bodies,
       ')',
       '',
@@ -152,7 +211,90 @@ class Procedure {
         `i64.${operators[kind]}`,
       ];
     }
+    return this.sequence(kind, value);
+  }
+  sequence(kind, value) {
+    if (kind === 'length') {
+      return [...this.expression(value.array), this.module.host('map_size')];
+    }
+    if (kind === 'element') {
+      return [
+        ...this.position(value.array, value.index),
+        this.module.host('map_get'),
+      ];
+    }
+    if (kind === 'array') {
+      const elements = value.elements[1];
+      if (elements.some((e) => this.isText(e))) {
+        throw new Error('Expected integer elements');
+      }
+      return [
+        ...elements.flatMap((e) => this.expression(e)),
+        this.module.vector(elements),
+      ];
+    }
+    if (kind === 'new-array') {
+      if (this.isText(value.fill)) {
+        throw new Error('Expected integer fill');
+      }
+      return [
+        ...this.expression(value.length),
+        ...this.expression(value.fill),
+        this.module.vector(),
+      ];
+    }
+    if (kind === 'format-text') {
+      return this.asText(value.value);
+    }
+    if (kind === 'bool') {
+      return [`i64.const ${Number(value)}`];
+    }
+    if (['not', 'and', 'or'].includes(kind)) {
+      return this.logical(kind, value);
+    }
     throw Error(`Unsupported expression ${kind}`);
+  }
+  test([kind, fields], reverse = false) {
+    if (Object.hasOwn(inverse, kind)) {
+      return this.expression([reverse ? inverse[kind] : kind, fields]);
+    }
+    if (kind === 'not') {
+      return this.test(fields.operand, !reverse);
+    }
+    return [
+      ...this.expression([kind, fields]),
+      'i64.const 0',
+      reverse ? 'i64.eq' : 'i64.ne',
+    ];
+  }
+  // Comparisons produce i32, but stored flags use the recipe's i64 slots.
+  // Keep the right operand inside the branch to preserve short-circuiting.
+  logical(kind, value) {
+    const flag = `flag${this.locals.size}`;
+    this.locals.add(flag);
+    const or = kind === 'or';
+    const set = `local.set $${flag}`;
+    const body = [`i64.const ${Number(!or)}`, set];
+    return [
+      `i64.const ${Number(or)}`,
+      set,
+      ...(kind === 'not'
+        ? this.test(value.operand, true)
+        : this.test(value.left, or)),
+      'if',
+      ...(kind === 'not'
+        ? body
+        : [...this.test(value.right, or), 'if', ...body, 'end']),
+      'end',
+      `local.get $${flag}`,
+    ];
+  }
+  position(array, index) {
+    return [
+      ...this.expression(array),
+      ...this.expression(index),
+      this.module.host('show_integer'),
+    ];
   }
   asText(term) {
     const code = this.expression(term);
@@ -168,6 +310,7 @@ class Procedure {
           this.module.textFunctions.has(value.callee[1]))) ||
       kind === 'text' ||
       kind === 'join' ||
+      kind === 'format-text' ||
       ((kind === 'name' || kind === 'literal-name') &&
         this.text.has(identifier([kind, value])))
     );
@@ -234,7 +377,7 @@ class Procedure {
     const next = rows[index + 1];
     const tail =
       row.body.at(-1).kind === 'return-value' && next && next.kind !== 'else';
-    out.push(...this.expression(row.condition), 'if', ...this.block(row.body));
+    out.push(...this.test(row.condition), 'if', ...this.block(row.body));
     if (next?.kind === 'else' || tail) {
       out.push('else', ...this.block(tail ? rows.slice(index + 1) : next.body));
     }
@@ -276,14 +419,10 @@ class Procedure {
         case 'else':
           break;
         case 'while': {
-          const [kind, fields] = row.condition;
-          if (!Object.hasOwn(inverse, kind)) {
-            throw new Error('unsupported loop guard');
-          }
           out.push(
             'block',
             'loop',
-            ...this.expression([inverse[kind], fields]),
+            ...this.test(row.condition, true),
             'br_if 1',
             ...this.block(row.body),
             'br 0',
@@ -301,6 +440,14 @@ class Procedure {
           this.store(id, row.value, out);
           break;
         }
+        case 'set-element':
+          out.push(
+            ...this.position(row.name, row.index),
+            ...this.expression(row.value),
+            this.module.host('map_set'),
+            'drop'
+          );
+          break;
         case 'evaluate':
           out.push(...this.expression(row.expression));
           break;
@@ -338,10 +485,7 @@ class Procedure {
   }
   inferTextTypes(main, fn, params, rows) {
     for (const { value } of main) {
-      if (
-        value?.[0] === 'call' &&
-        identifier(value[1].callee) === identifier(fn.name)
-      ) {
+      if (value?.[0] === 'call' && value[1].callee[1] === fn.name[1]) {
         value[1].arguments[1].forEach((arg, index) => {
           if (arg[0] === 'text') {
             this.text.add(params[index]);

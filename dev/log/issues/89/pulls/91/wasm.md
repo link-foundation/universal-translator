@@ -26,10 +26,16 @@ The seven machine writers now pass named, zero-argument integer workers to a hos
 
 The machine worker route requires closed integer computations. Calls into the host, mutation of shared data and general callback environments are outside this route. The compiled Wasm reader accepts the supported dispatch layout with up to 32 entries under its existing 64-level limit on control nesting.
 
+## Binary collection imports
+
+The host and text reader supported integer maps, stacks and queues. The binary reader used a separate list of imports that omitted them. With `examples/programs/binary/wasm-collections.wasm`, the original reader stopped at byte 61 on `env.map_create`. Both readers now derive the scalar collection signatures from the shared operation definitions. A key snapshot still needs a separate array representation.
+
+Run `bun test js/tests/wasm-binary.test.js` and `cargo test --test wasm_shared_memory`. The fixture passes 4,294,967,296 through a map, stack and queue. Its source sits beside the binary. The negative case replaces a key conversion with a padded integer constant of the same byte length. Both readers must reject the numeric key even though WebAssembly represents both kinds of value as i64.
+
 ## Independent Rosetta inputs
 
-The priority set now has 41 independent WAT programs and 41 matching binaries, up from 17 of each. The recipe writer supports signed division and remainder, ordered comparisons, while loops, Unicode scalar operations and integer formatting. It initializes text locals with empty text before control flow because a zero integer is not a valid host text handle.
+The priority set has 149 independent WAT programs and 149 matching binaries, up from 41 of each. The recipe writer now supports short-circuit Boolean logic and dense integer arrays. Each constructor creates a new map with decimal index keys. The existing cases cover signed division and remainder, ordered comparisons, while loops, Unicode scalar operations and integer formatting. Text locals start with empty text because zero is an invalid host text handle.
 
-Run `node experiments/issue-89/wasm-candidates.mjs 250 401 402 424` to screen four cases. The probe limits the trial module to one million combined loop iterations and function entries. It checks the actual WebAssembly output and the JavaScript lifted from each input format. Only reviewed deterministic pages are selected by `node experiments/issue-89/build-wasm-inputs.mjs`. The binary comes from WABT and contains the computation.
+Run `node experiments/issue-89/wasm-candidates.mjs 250 401 402 424 889 11503` to screen six cases. The probe limits each trial module to 150,000 combined loop iterations and function entries. A larger budget exhausted the 180 MiB JavaScript heap during screening. Only deterministic cases with matching actual WebAssembly and translated output are selected by `node experiments/issue-89/build-wasm-inputs.mjs`. WABT assembles each input independently.
 
-Both Node and Bun passed `js/tests/rosetta-wasm.test.js`. The test assembles, validates and executes every selected program, checks the binary bytes and checks both readers. It also executes both translated results for four pages. The strict inventory still lists just 681 of 1,793 pinned pages per WebAssembly format. Additional inputs in a draft do not make it a complete contract.
+The 151 tests in `js/tests/rosetta-wasm.test.js` check uniqueness, changed inputs and each page separately. For every selected page, they assemble and validate the WAT, check the binary bytes, execute the module and compare both translated programs with the expected output. The strict inventory lists 789 of 1,793 pinned pages per WebAssembly format. Additional inputs in a draft do not make it a complete contract.

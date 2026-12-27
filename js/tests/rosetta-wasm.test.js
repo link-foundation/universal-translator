@@ -29,13 +29,17 @@ function contract(id) {
     readFileSync(new URL(`../${id}.json`, controlledFile), 'utf8')
   );
 }
-it('assembles independent WAT, executes every binary and checks both WebAssembly reader paths', async () => {
-  const tests = new Map(ids.map((id) => [id, contract(id)]));
-  attachWasm(tests, recipes, manifest);
-  const assembler = await wabt();
-  const engine = javascriptEngine();
-  assert.equal(tests.size, 41);
-  for (const [id, test] of tests) {
+const cases = new Map(ids.map((id) => [id, contract(id)]));
+attachWasm(cases, recipes, manifest);
+const assemblerReady = wabt();
+const engine = javascriptEngine();
+it('has a unique pair of WebAssembly inputs for each selected page', () => {
+  assert.equal(cases.size, 149);
+  assert.equal(cases.size, ids.length);
+});
+for (const [id, test] of cases) {
+  it(`assembles, executes and reads both WebAssembly inputs for page ${id}`, async () => {
+    const assembler = await assemblerReady;
     const wat = test.sources.wat;
     const mod = assembler.parseWat(`${id}.wat`, wat);
     mod.validate();
@@ -55,13 +59,10 @@ it('assembles independent WAT, executes every binary and checks both WebAssembly
     ]) {
       const js = checkedTranslation(engine, source, language, 'javascript');
       assert.ok(js);
-      // Exercise recursion, text slots and numeric conversions after lifting.
-      if ([250, 401, 402, 424].includes(id)) {
-        assertBehavior(observeProgram, js, 'javascript', test.runs);
-      }
+      assertBehavior(observeProgram, js, 'javascript', test.runs);
     }
-  }
-});
+  });
+}
 it('rejects changed binary inputs, duplicate sources and stale WebAssembly recipes', () => {
   const line = manifest.split('\n')[0];
   const entry = JSON.parse(line);
