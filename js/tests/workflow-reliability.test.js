@@ -1,24 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { describe, it, expect } from 'test-anywhere';
-import { readFileSync, readdirSync } from 'node:fs';
 
 import {
   getJobBlock,
+  listWorkflowPaths,
+  readWorkflow,
   getUnsupportedConcurrencyKeys,
   getMultilineIfExpression,
   evaluateWorkflowIf,
 } from './helpers/workflow.js';
-
-const WORKFLOW_DIRECTORY = '.github/workflows';
-function readWorkflow(filePath) {
-  return readFileSync(filePath, 'utf8').replaceAll('\r\n', '\n');
-}
-
-function listWorkflowPaths() {
-  return readdirSync(WORKFLOW_DIRECTORY)
-    .filter((fileName) => /\.ya?ml$/.test(fileName))
-    .map((fileName) => `${WORKFLOW_DIRECTORY}/${fileName}`);
-}
 
 function expectOrdered(text, markers) {
   let lastIndex = -1;
@@ -1240,6 +1230,8 @@ describe('native translation tool setup', () => {
     ]);
     expectOrdered(examples, [
       'sources)',
+      'bun experiments/issue-89/regex-native.mjs typescript javascript python ruby php perl bash r c cpp rocq fortran llvm arm64 wat',
+      'bun experiments/issue-89/rocq-recipes.mjs --native',
       'bun examples/translation/verify-portable-programs.mjs --native-logic',
       'binaries)',
       'bun experiments/issue-16-wasm-binary.mjs',

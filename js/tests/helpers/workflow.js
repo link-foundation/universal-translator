@@ -1,3 +1,16 @@
+import { readFileSync, readdirSync } from 'node:fs';
+
+const WORKFLOW_DIRECTORY = '.github/workflows';
+export function readWorkflow(filePath) {
+  return readFileSync(filePath, 'utf8').replaceAll('\r\n', '\n');
+}
+
+export function listWorkflowPaths() {
+  return readdirSync(WORKFLOW_DIRECTORY)
+    .filter((fileName) => /\.ya?ml$/.test(fileName))
+    .map((fileName) => `${WORKFLOW_DIRECTORY}/${fileName}`);
+}
+
 export function getJobBlock(workflow, jobName) {
   const lines = workflow.split('\n');
   const jobHeader = `  ${jobName}:`;
