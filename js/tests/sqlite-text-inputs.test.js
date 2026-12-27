@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { it } from 'test-anywhere';
+import { checkEquivalence, createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+
+function sourceFor(id) {
+  return JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+      'utf8'
+    )
+  ).source;
+}
+
+for (const id of [6990, 7241, 9740, 11937, 13641]) {
+  it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
+    const source = sourceFor(id);
+    const rust = translator.translate(source, 'javascript', 'rust');
+    for (const [from, input] of [
+      ['javascript', source],
+      ['rust', rust],
+    ]) {
+      const checked = checkEquivalence(translator, {
+        source: input,
+        from,
+        to: 'sql',
+      });
+      assert.ok(checked.equivalent);
+      assert.match(checked.translation, /json_extract\(v_utinput0,/u);
+      assert.match(checked.translation, /ORDER BY ut_tick/u);
+    }
+  });
+}
+
+it('rejects generated-name collisions and out-of-bounds reads across input rows', () => {
+  const source = sourceFor(6990);
+  const compile = (input) => translator.translate(input, 'javascript', 'sql');
+  assert.throws(
+    () => compile(source.replaceAll('previous', 'utinputrow')),
+    /non-query-program/u
+  );
+  assert.throws(
+    () =>
+      compile(
+        source.replace('ut_scalar_at(text, i)', 'ut_scalar_at(text, i + 2)')
+      ),
+    /non-query-program/u
+  );
+});
+
+it('detects a changed input in an emitted SQL argument vector', () => {
+  const source = sourceFor(9740);
+  const translation = translator
+    .translate(source, 'javascript', 'sql')
+    .replace('Hello', 'Hallo');
+  assert.equal(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+      translation,
+    }).equivalent,
+    false
+  );
+});

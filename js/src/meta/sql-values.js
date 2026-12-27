@@ -1,3 +1,4 @@
+import { specializeTextInputs } from './sqlite-text-inputs.js';
 import { specializeVectors } from './sqlite-array-calls.js';
 import { planActions } from './sqlite-actions.js';
 import { planRecursion } from './sqlite-recursions.js';
@@ -335,7 +336,9 @@ function specializeOutput(program) {
   ) {
     return program;
   }
-  const expanded = inlineIntegerHelper(program, functionFields);
+  const expanded =
+    specializeTextInputs(program, functionFields) ??
+    inlineIntegerHelper(program, functionFields);
   if (expanded) {
     return expanded;
   }

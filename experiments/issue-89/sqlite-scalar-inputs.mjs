@@ -1,0 +1,60 @@
+// Compare native SQLite and readback for scalar operations on closed calls.
+import { readFileSync } from 'node:fs';
+import { createTranslator, checkEquivalence } from '../../js/src/index.js';
+import { lowerSqlOutput } from '../../js/src/meta/sql-values.js';
+import { planIntegerFlow } from '../../js/src/meta/sqlite-flow.js';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { assertBehavior } from '../../scripts/check-rosetta.mjs';
+const translator = createTranslator();
+const inputs = process.argv.slice(2);
+for (const id of inputs.length ? inputs : [6990, 7241, 9740, 11937, 13641]) {
+  const { source, runs } = JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+      'utf8'
+    )
+  );
+  for (const from of ['javascript', 'rust']) {
+    const input =
+      from === 'javascript'
+        ? source
+        : translator.translate(source, 'javascript', from);
+    try {
+      const program = translator.toMeta(input, from);
+      const lowered = lowerSqlOutput(program, 'sql');
+      if (process.env.UT_SQL_TRACE) {
+        console.error(JSON.stringify(program.functions));
+        console.error(JSON.stringify(program.main.statements.slice(0, 2)));
+        console.error(JSON.stringify(lowered.main));
+      }
+      planIntegerFlow(lowered, {
+        onRejection(e) {
+          throw e;
+        },
+      });
+      const result = checkEquivalence(translator, {
+        source: input,
+        from,
+        to: 'sql',
+      });
+      const { translation, equivalent } = result;
+      if (!equivalent) {
+        console.error(
+          JSON.stringify({ ...result, translation: undefined }).slice(0, 800)
+        );
+        throw new Error('SQLite failed readback');
+      }
+      assertBehavior(observeProgram, translation, 'sql', runs);
+      assertBehavior(
+        observeProgram,
+        translator.translate(translation, 'sql', 'javascript'),
+        'javascript',
+        runs
+      );
+      console.log(id, from, 'OK');
+    } catch (e) {
+      console.error(id, from, e.stack);
+      process.exitCode = 1;
+    }
+  }
+}

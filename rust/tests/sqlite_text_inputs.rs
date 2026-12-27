@@ -1,0 +1,44 @@
+use universal_translator::{Mode, Options, Translator, check_equivalence};
+
+#[test]
+fn sqlite_preserves_closed_unicode_inputs() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/6990.json"),
+        include_str!("../../examples/rosetta/7241.json"),
+        include_str!("../../examples/rosetta/9740.json"),
+        include_str!("../../examples/rosetta/11937.json"),
+        include_str!("../../examples/rosetta/13641.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = translator
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(checked.translation.contains("json_extract(v_utinput0,"));
+            assert!(checked.translation.contains("ORDER BY ut_tick"));
+        }
+    }
+}
+
+#[test]
+fn sqlite_rejects_rank_collisions_and_cross_input_reads() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/6990.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for changed in [
+        source.replace("previous", "utinputrow"),
+        source.replace("ut_scalar_at(text, i)", "ut_scalar_at(text, i + 2)"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
