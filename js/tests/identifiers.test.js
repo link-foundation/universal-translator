@@ -346,6 +346,18 @@ describe('range bindings', () => {
   }
 });
 
+it('avoids Lean syntax keywords in function names and parameters', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source:
+      'function matches(prefix) { return prefix + 1; } console.log(matches(2));',
+    from: 'javascript',
+    to: 'lean',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('def matches_ (prefix_ : Int)');
+  expect(result.translation).toContain('IO.println (matches_ 2)');
+});
+
 it('separates Rust reserved keywords from names already ending in underscores', () => {
   const translator = createTranslator();
   const result = checkEquivalence(translator, {

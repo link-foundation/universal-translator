@@ -407,6 +407,22 @@ fn separates_range_bindings_from_counting_ranges() {
 }
 
 #[test]
+fn avoids_lean_syntax_keywords_in_function_names_and_parameters() {
+    let source = "function matches(prefix) { return prefix + 1; } console.log(matches(2));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "lean"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(output.contains("def matches_ (prefix_ : Int)"), "{output}");
+    assert!(output.contains("IO.println (matches_ 2)"), "{output}");
+}
+
+#[test]
 fn separates_rust_reserved_keywords_from_suffixed_names() {
     let source =
         "function gen(box, box_) { let priv = box + box_; return priv; } console.log(gen(3, 5));";
