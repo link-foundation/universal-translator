@@ -1,4 +1,5 @@
 import { readDartAsync } from './dart-async.js';
+import { readScalarSelection } from '../meta/scalar-selections.js';
 import { readAgda } from '../meta/agda-reader.js';
 import {
   bodyParameters,
@@ -116,6 +117,7 @@ export function parseProgram(source, syntax) {
   return (
     readReduction(source, syntax.id) ??
     readLookup(source, syntax.id) ??
+    readScalarSelection(source, syntax.id) ??
     readAgda(source, syntax.id) ??
     parseSource(readDartAsync(source, syntax), syntax, parserFor(syntax))
   );

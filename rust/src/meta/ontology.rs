@@ -1171,6 +1171,8 @@ pub fn unsupported_concepts(
             !words.is_empty() && words.iter().all(|word| word.starts_with("std::"))
         })
         && !contains_node(meta, |n| n.str("unresolvedMember").is_some());
+    let scalar_selection =
+        present.contains("query") && super::scalar_selections::plan(meta, target).is_some();
     let agda_io =
         target == "agda" && route.ways.is_empty() && super::agda_equations::plan(meta).is_some();
     let sqlite_script =
@@ -1205,6 +1207,14 @@ pub fn unsupported_concepts(
         .into_iter()
         .filter_map(|term| {
             if (agda_io && super::agda_equations::supports(&term))
+                || (scalar_selection
+                    && matches!(
+                        term.as_str(),
+                        "query"
+                            | "deferred-query"
+                            | "non-scalar-program"
+                            | "non-scalar-or-array-program"
+                    ))
                 || (matches!(term.as_str(), "query" | "deferred-query")
                     && super::map_selections::map_selections(meta, target))
                 || (native_namespace && term == "unknown-member")

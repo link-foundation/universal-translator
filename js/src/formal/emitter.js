@@ -1,4 +1,5 @@
 import { writeDartAsync } from './dart-async.js';
+import { scalarSelection } from '../meta/scalar-selections.js';
 import { agdaPlan } from '../meta/agda-equations.js';
 import { scalarRange } from './dialects/scalar-writer.js';
 import { writePointerUnit } from './c-pointers.js';
@@ -1305,6 +1306,7 @@ export function emitProgram(program, languageId) {
   const reduction =
     writePointerUnit(program, syntax.id) ??
     writeReduction(program, languageId) ??
+    scalarSelection(program, languageId) ??
     agdaPlan(program, languageId) ??
     writeLookup(program, languageId);
   if (reduction) {

@@ -1,0 +1,20 @@
+fn ut_count(table: i64) -> u64 {
+    if table == 1 { return 2 }
+    return 0
+}
+
+fn ut_row(table: i64, index: u64) -> i64 {
+    if table == 1 {
+        if index == 0 { return 11 }
+        if index == 1 { return 12 }
+    }
+    return 0
+}
+
+fn ut_lookup(row: i64, key: str) -> i64 {
+    if row == 11 {
+        if key == "age" { return 101 }
+        if key == "Name" { return 102 }
+    }
+    return 0
+}

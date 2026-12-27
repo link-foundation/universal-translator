@@ -1913,6 +1913,9 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
             },
         )?;
     }
+    if let Some(written) = crate::meta::scalar_selections::plan(program, language) {
+        return Ok(written);
+    }
     if language == "agda"
         && let Some(written) = crate::meta::agda_equations::plan(program)
     {

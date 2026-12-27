@@ -69,6 +69,9 @@ pub(crate) type Parsed<T = Node> = Result<T, GrammarError>;
 
 /// Parse a whole source text into a `SourceProgram` tree.
 pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
+    if let Some(tree) = crate::meta::scalar_selections::read(source, syntax.id) {
+        return Ok(tree);
+    }
     if syntax.id == "agda"
         && let Some(tree) = crate::meta::agda_reader::read(source)
     {
