@@ -82,6 +82,24 @@ console.log(\`count \${count}, \${Math.trunc(count / 2)}, \${count % 3}\`);
 `;
 
 describe('reading machine code', () => {
+  it('preserves the concrete record for an active machine trace', () => {
+    const records = [];
+    const traced = createGrammarTranslator({
+      trace(stage, tree) {
+        if (stage === 'parsed') {
+          records.push(tree);
+        }
+      },
+    });
+    const source = golden('factorial', '.asm');
+    expect(traced.translate(source, 'nasm', 'python')).toBe(
+      translator.translate(source, 'nasm', 'python')
+    );
+    expect(records.length).toBe(1);
+    expect(records[0].language).toBe('nasm');
+    expect(records[0].syntax.children.length > 0).toBe(true);
+  });
+
   it('reads procedures, slots, comments and text', () => {
     const nasm = readNasm(golden('greatest-common-divisor', '.asm'));
     expect(nasm.comments.length).toBe(1);

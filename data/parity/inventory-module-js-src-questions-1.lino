@@ -66,7 +66,7 @@ modules:
           reexports
       rust
         rust/src/questions.rs
-          sha256 b22164218e1a13a5f471099ccc6f624f70600b91ab3c1e811892192aef1ddb0d
+          sha256 7cebe6a4122c5754751cee9cecdef27d1fc93b03274575fc1153a8fb6066fe9d
           reexports
     api
       api
@@ -88,7 +88,7 @@ modules:
       lookup
         implementations
           rust
-            rust/src/questions.rs function lookup 200
+            rust/src/questions.rs function lookup 207
       lookupdialect
         implementations
           javascript
@@ -128,7 +128,7 @@ modules:
       translate
         implementations
           rust
-            rust/src/questions.rs function translate 279
+            rust/src/questions.rs function translate 286
       translatequestion
         implementations
           javascript
@@ -141,7 +141,7 @@ modules:
       write
         implementations
           rust
-            rust/src/questions.rs function write 233
+            rust/src/questions.rs function write 240
       writelookup
         implementations
           javascript

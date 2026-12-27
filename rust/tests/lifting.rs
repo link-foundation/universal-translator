@@ -5,10 +5,10 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-use universal_translator::Mode;
 use universal_translator::formal::lowering::Instruction;
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
 use universal_translator::translator::{Translator, machine_target_ids};
+use universal_translator::{Mode, Options};
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
@@ -153,14 +153,22 @@ fn reports_code_it_does_not_recognize() {
 
 #[test]
 fn translates_between_assembly_cil_and_jvm_bytecode() {
+    let translator = Translator::new();
     for task in tasks() {
         let task = task.as_str();
         let (original, language) = source(task);
         for from in machine_target_ids() {
             let source = golden(task, from);
+            // Lifting is independent of the destination. Keep a full
+            // translate call for JavaScript and check every machine writer
+            // on the same typed program, including target adaptation.
+            let meta = translator.to_meta(&source, from).unwrap();
             for to in machine_target_ids() {
+                let adapted = translator
+                    .adapt(&meta, to, Some(from), Options::default())
+                    .unwrap();
                 assert_eq!(
-                    translate(&source, from, to),
+                    translator.write_from(&adapted, to, Some(from)).unwrap(),
                     golden(task, to),
                     "{task}: {from} -> {to}"
                 );
@@ -221,7 +229,10 @@ fn gives_the_lifted_program_readable_names_and_types() {
 fn traces_every_pipeline_stage() {
     let stages = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&stages);
-    let translator = Translator::new().with_trace(move |stage, _| {
+    let translator = Translator::new().with_trace(move |stage, tree| {
+        if stage == "parsed" && tree.str("language") == Some("nasm") {
+            assert!(tree.node("syntax").is_some());
+        }
         seen.lock().unwrap().push(stage.to_owned());
     });
     translator

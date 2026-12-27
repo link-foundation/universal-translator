@@ -179,10 +179,16 @@ const buildStages = (settings) =>
 
 // Keep layout rereads private while preserving the public stage trace.
 function scopedTrace(reportTrace) {
-  let tracing = true;
+  let tracing = reportTrace !== undefined;
   const trace = (...args) => {
     if (tracing) {
       reportTrace(...args);
+    }
+  };
+  // Materialize the extra concrete record only for an active trace.
+  trace.source = (source, language, tree) => {
+    if (tracing) {
+      reportTrace('parsed', concreteSourceTree(source, language, tree));
     }
   };
   const withoutTrace = (read) => {
@@ -714,7 +720,7 @@ function createMachineTyper({ lift, infer }, meaning, trace) {
     );
     const lifted = inferMutability(raw);
     if (source !== undefined) {
-      trace('parsed', concreteSourceTree(source, from, lifted));
+      trace.source(source, from, lifted);
     }
     trace('lifted', lifted);
     const typed = applyRules(infer(lifted), meaning, { from });
@@ -918,7 +924,7 @@ function sourceReader({
     const source = custom.source(text, from);
     const lookup = readLookup(source, from);
     if (lookup) {
-      trace('parsed', concreteSourceTree(source, from, lookup));
+      trace.source(source, from, lookup);
       trace(isNaturalLanguage(from) ? 'read' : 'understood', lookup);
       trace('typed', lookup);
       return { typed: lookup };
@@ -928,7 +934,7 @@ function sourceReader({
       const read = inferMutability(
         stages.readNatural(source, from, custom.naturalLanguage(from))
       );
-      trace('parsed', concreteSourceTree(source, from, read));
+      trace.source(source, from, read);
       trace('read', read);
       const typed = applyRules(infer(read), meaning, {});
       trace('typed', typed);
@@ -981,7 +987,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     meaning = meaningRules,
     context = contextRules,
     layers = [],
-    trace: reportTrace = () => {},
+    trace: reportTrace,
     rules = {},
   } = settings;
   const { trace, withoutTrace } = scopedTrace(reportTrace);

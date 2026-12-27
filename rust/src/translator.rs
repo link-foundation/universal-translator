@@ -486,8 +486,9 @@ impl Translator {
             crate::formal::machine_objects::read(decoded)?,
         )?);
         let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
-        if let Some(source) = source {
-            self.report(
+        // The concrete record here is only for an active trace.
+        if let (Some(source), Some(trace)) = (source, &self.trace) {
+            trace(
                 "parsed",
                 &crate::source_syntax::source_tree(source, &settings.from, &lifted),
             );
@@ -500,9 +501,7 @@ impl Translator {
 
     fn read_source(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
         let source = &self.rules.source(text, from);
-        if let Some(lookup) =
-            crate::questions::read_source(source, from, |stage, tree| self.report(stage, tree))
-        {
+        if let Some(lookup) = crate::questions::read_source(source, from, self.trace.as_ref()) {
             return Ok(lookup);
         }
         if natural::is_natural_language(from) {
@@ -513,10 +512,12 @@ impl Translator {
             };
             let read = (self.stages.read_natural)(source, from, language)?;
             let read = rules::infer_mutability(read);
-            self.report(
-                "parsed",
-                &crate::source_syntax::source_tree(source, from, &read),
-            );
+            if let Some(trace) = &self.trace {
+                trace(
+                    "parsed",
+                    &crate::source_syntax::source_tree(source, from, &read),
+                );
+            }
             self.report("read", &read);
             let settings = Settings {
                 from: from.to_owned(),
