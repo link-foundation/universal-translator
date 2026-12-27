@@ -383,7 +383,18 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
     );
   }
   if (opcode === 0x42) {
-    return [['push', integer(reader.leb(64, true))], 0, integerValue];
+    const value = reader.leb(64, true);
+    // A bitwise complement followed by adding one is the writer's
+    // two's-complement negation. Never treat a bare xor as negation.
+    const next = reader.fork();
+    if (
+      value === -1n &&
+      [0x85, 0x42, 1, 0x7c].every((byte) => next.takeIf(byte))
+    ) {
+      reader.offset = next.offset;
+      return [['negate'], 1, integerValue, integerValue];
+    }
+    return [['push', integer(value)], 0, integerValue];
   }
   if ([0x20, 0x21, 0x22].includes(opcode)) {
     const index = values.localIndex(reader.uint());

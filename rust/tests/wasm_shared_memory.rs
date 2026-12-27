@@ -282,3 +282,24 @@ fn recovers_typed_array_operations_and_packed_reals() {
             .contains("matching WebAssembly real reinterpretation")
     );
 }
+
+#[test]
+fn keeps_a_live_text_handle_across_negation_and_formatting() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("../../examples/programs/binary/wasm-dispatched-text.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    lift_program(&machine).unwrap();
+    assert!(machine.main.code.contains(&Instruction::Negate));
+    let mut invalid = bytes.to_vec();
+    let offset = invalid
+        .windows(4)
+        .position(|w| w == [0x85, 0x42, 1, 0x7c])
+        .unwrap();
+    invalid[offset + 2] = 2;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("unsupported opcode 0x85")
+    );
+}

@@ -303,8 +303,11 @@ impl Dispatch {
             instruction,
             Instruction::Load(_)
                 | Instruction::Arithmetic(_)
+                | Instruction::Negate
                 | Instruction::HostIo(
-                    HostIo::TextScalarAt
+                    HostIo::ShowInteger
+                        | HostIo::JoinText
+                        | HostIo::TextScalarAt
                         | HostIo::TextScalarSlice
                         | HostIo::TextScalarLength
                         | HostIo::TextScalarCompare

@@ -231,8 +231,11 @@ export class WasmDispatch {
     return (
       operation === 'load' ||
       operation === 'arithmetic' ||
+      operation === 'negate' ||
       (operation === 'host-io' &&
         [
+          'show_integer',
+          'join_text',
           'text_scalar_at',
           'text_scalar_slice',
           'text_scalar_length',

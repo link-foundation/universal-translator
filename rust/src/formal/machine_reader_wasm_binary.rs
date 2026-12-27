@@ -775,11 +775,21 @@ fn read_operation(
                 expects: None,
             })
         }
-        0x42 => Ok(Operation::integers(
-            Instruction::Push(integer(&reader.leb(64, true)?.to_string())?),
-            0,
-            true,
-        )),
+        0x42 => {
+            let value = reader.leb(64, true)?;
+            // Only the complete complement-plus-one sequence is negation.
+            if value == -1
+                && reader.source[reader.offset..reader.end].starts_with(&[0x85, 0x42, 1, 0x7c])
+            {
+                reader.offset += 4;
+                return Ok(Operation::integers(Instruction::Negate, 1, true));
+            }
+            Ok(Operation::integers(
+                Instruction::Push(integer(&value.to_string())?),
+                0,
+                true,
+            ))
+        }
         0x44 => Ok(Operation::reals(
             Instruction::PushReal(reader.real()?),
             0,
