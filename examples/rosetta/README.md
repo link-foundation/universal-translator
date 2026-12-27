@@ -106,7 +106,7 @@ Agda with ten pinned pairs. See the [case study](../../dev/log/issues/89/pulls/9
 for the scope of native execution checks.
 
 The [controlled input checks](priority.md#controlled-input-checks) cover
-ten additional readers and list the excluded pages and native probes.
+eleven additional readers and list the excluded pages and native probes.
 
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
 covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,

@@ -4,6 +4,7 @@ import { bloodSource, kovaSource } from './recipe-blood.mjs';
 import { elixirSource } from './recipe-elixir.mjs';
 import { leanSource } from './recipe-lean.mjs';
 import { rocqSource } from './recipe-rocq.mjs';
+import { agdaSource } from './recipe-agda.mjs';
 import { adaSource } from './recipe-ada.mjs';
 import { rattleSource } from './recipe-rattle.mjs';
 import { crystalSource } from './recipe-crystal.mjs';
@@ -24,6 +25,10 @@ const proofMissing = [
 export const readbackProfiles = {
   lean: { render: leanSource, excluded: new Set(proofMissing) },
   rocq: { render: rocqSource, excluded: new Set(proofMissing) },
+  agda: {
+    render: agdaSource,
+    excluded: new Set([...proofMissing, 796, 10163, 22236]),
+  },
   ada: { render: adaSource, excluded: new Set([6667]) },
   blood: { render: bloodSource, excluded: new Set(missing) },
   kova: { render: kovaSource, excluded: new Set(missing) },

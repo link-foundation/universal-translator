@@ -18,13 +18,15 @@ translate two independent callback examples and check their behavior.
 Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
 CLI path to check both engines. The JavaScript reader passed 567 inputs
 each for Crystal, Elixir, Rattle and Zig, 566 each for Ada and MATLAB,
-546 each for Blood and Kova, and 540 each for Lean and Rocq. These checks compare meaning and observable behavior.
+546 each for Blood and Kova, 540 each for Lean and Rocq, and 537 for Agda.
+These checks compare meaning and observable behavior.
 The [profile list](priority/readback-profiles.mjs) identifies unavailable
 inputs. MATLAB excludes page 7361 because its identifier is Δ. Blood and
 Kova lack six callback and fifteen filesystem inputs each. Ada identifiers
 are case-insensitive and two names on page 6667 differ only by case.
 The proof profiles exclude 27 pages that use filesystem, character input
-or radix operations.
+or radix operations. Agda also excludes three callbacks on pages 796,
+10163 and 22236.
 
 Native checks run separately. Run
 `bun experiments/issue-89/rocq-recipes.mjs --native` for a compiled

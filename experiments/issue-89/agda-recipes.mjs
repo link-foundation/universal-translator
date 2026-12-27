@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createReadStream, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import { agdaSource } from '../../examples/rosetta/priority/recipe-agda.mjs';
 import {
   assertBehavior,
@@ -25,11 +26,7 @@ assert.throws(
 );
 assert.match(agdaSource(output(['number', '-5'])), /integer \(negsuc 4\)/u);
 assert.match(agdaSource(output(['number', '1e-7'])), /decimal 0\.0000001/u);
-const excluded = new Set([
-  252, 326, 475, 476, 477, 478, 479, 796, 955, 1658, 2023, 2190, 2221, 4426,
-  6102, 6114, 6833, 7456, 7796, 7993, 8013, 8068, 8307, 9350, 10163, 10192,
-  10265, 11404, 12142, 22236,
-]);
+const excluded = new Set(readbackProfiles.agda.excluded);
 const engine = javascriptEngine();
 const base = new URL('../../examples/rosetta/', import.meta.url);
 const input = createReadStream(new URL('priority/controlled.jsonl', base));
