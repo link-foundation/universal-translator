@@ -108,3 +108,19 @@ export function endLines(rows, v, heading, statement) {
   close(0);
   return lines;
 }
+
+// Reconstruct nested blocks before emitting machine control flow.
+export function recipeTree(rows) {
+  const root = [];
+  const stack = [root];
+  for (const [level, kind, fields] of rows) {
+    if (!stack[level]) {
+      throw new Error('Invalid recipe block depth');
+    }
+    stack.length = level + 1;
+    const body = [];
+    stack[level].push({ kind, ...fields, body });
+    stack[level + 1] = body;
+  }
+  return root;
+}

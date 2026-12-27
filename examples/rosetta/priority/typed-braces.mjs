@@ -863,11 +863,16 @@ function wrapped({ language, kotlin, cpp, cs, helpers, methods, body }) {
 // Python evaluates each range argument once. Retain that behavior for
 // non-literal strides using a loop with private bounds. These typed recipes
 // have no continue statements that could skip the final update.
-function expandSteps(rows, language) {
+export function expandSteps(rows, language) {
   const expandAll = language !== 'kotlin';
-  const privateCounter = ['groovy', 'nim', 'vb', 'pascal', 'fortran'].includes(
-    language
-  );
+  const privateCounter = [
+    'groovy',
+    'nim',
+    'vb',
+    'pascal',
+    'fortran',
+    'machine',
+  ].includes(language);
   const output = [];
   const pending = [];
   const close = (depth) => {
@@ -882,8 +887,7 @@ function expandSteps(rows, language) {
     if (expandAll && key === 'for') {
       const end = a.end ?? a.last[1].left;
       if (
-        language === 'pascal' ||
-        language === 'fortran' ||
+        ['pascal', 'fortran', 'machine'].includes(language) ||
         a.start[0] !== 'number' ||
         end[0] !== 'number' ||
         Number(a.start[1]) > Number(end[1])

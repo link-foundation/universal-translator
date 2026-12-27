@@ -56,3 +56,18 @@ it('keeps Bash arithmetic separate from untrusted text', () => {
     /Expected Bash integer|number outside int range/u
   );
 });
+
+it('checks LLVM branches, argv, integer flags, vectors and file bytes', () => {
+  for (const pageid of [2311, 403, 2330, 889, 9701]) {
+    checkInput('llvm', pageid);
+  }
+});
+
+it('rejects floating-point vectors in the integer LLVM profile', () => {
+  const rows = recipe(2257);
+  assert.throws(
+    () => profiles.llvm.render(rows),
+    /Unsupported LLVM type double\[\]/u
+  );
+  assert.equal(Object.hasOwn(priorityInputs(rows, 2257), 'llvm'), false);
+});

@@ -15,13 +15,14 @@ with Node. The unsharded command still visits every page.
 
 The [reviewed pages](priority/verified-recipes.mjs) use the Python recipe
 trees and shared type inference. Run the commands below to verify every
-reviewed Bash source or just the given pages. Set `UT_RUST` to the Rust
+reviewed Bash or LLVM source or just the given pages. Set `UT_RUST` to the Rust
 translator executable to check both readers. The default checks the
 JavaScript reader and runs both the translated and native programs.
 
 ```sh
 node experiments/issue-89/priority-inputs.mjs bash
 node experiments/issue-89/priority-inputs.mjs bash 250 423 889 11503
+node experiments/issue-89/priority-inputs.mjs llvm
 ```
 
 Explicit page numbers can also screen new candidates from the typed manifest.

@@ -1,0 +1,169 @@
+// Recursively lower control flow once for native machine fixtures. Keep
+// scalar types, host operations and branch targets until target emission.
+import { expandSteps, infer } from './typed-braces.mjs';
+import { recipeTree } from './recipe-range.mjs';
+
+export const arithmetic = {
+  add: 'add',
+  subtract: 'sub',
+  multiply: 'mul',
+  'integer-divide': 'sdiv',
+  remainder: 'srem',
+};
+export const predicates = {
+  equal: 'eq',
+  'not-equal': 'ne',
+  less: 'slt',
+  greater: 'sgt',
+  'greater-or-equal': 'sge',
+  'less-or-equal': 'sle',
+};
+export const hostFunctions = {
+  'scalar-length': 'text_scalar_length',
+  'scalar-at': 'text_scalar_at',
+  'scalar-slice': 'text_scalar_slice',
+  'scalar-compare': 'text_scalar_compare',
+  'scalar-characters': 'text_scalar_characters',
+};
+export const io = new Set([
+  'read-line',
+  'read-character',
+  'read-file',
+  'read-file-lines',
+  'read-file-bytes',
+  'write-file',
+  'write-file-bytes',
+  'process-arguments',
+]);
+const isFunction = (row) =>
+  ['function', 'function-without-parameters'].includes(row.kind);
+export function id([kind, name]) {
+  if (kind !== 'name' || !/^(?:var|pos)\d+$/u.test(name)) {
+    throw new Error('Expected private machine name');
+  }
+  return name;
+}
+// This ABI represents flags as integer words. Keep the explicit comparisons
+// with zero on readback. A JavaScript boolean would have different equality.
+export const annotation = (t) =>
+  ({ String: 'text', 'String[]': 'array<text>' })[t] ?? '_';
+
+export class MachineProcedure {
+  lines = [];
+  slots = new Map();
+  serial = 0;
+  terminated = false;
+  constructor(module, params) {
+    this.module = module;
+    for (const param of params) {
+      this.slots.set(id(param), this.type(param));
+    }
+  }
+  type(term) {
+    return this.module.type(term);
+  }
+  fresh() {
+    return `r${this.serial++}`;
+  }
+  // Branch directly on a comparison. Split logical operands into successive
+  // blocks so the second operand executes only when the first requires it.
+  branch(term, yes, no) {
+    const [key, a] = term;
+    if (key === 'not') {
+      return this.branch(a.operand, no, yes);
+    }
+    if (key === 'and' || key === 'or') {
+      const next = this.fresh();
+      if (key === 'and') {
+        this.branch(a.left, next, no);
+      } else {
+        this.branch(a.left, yes, next);
+      }
+      this.label(next);
+      return this.branch(a.right, yes, no);
+    }
+    this.compare(term, yes, no);
+  }
+  conditional(row, other, loop) {
+    const yes = this.fresh();
+    const done = this.fresh();
+    // Preserve an explicit false edge for statements such as an indexed
+    // store. A join immediately after the store looks like a missing arm
+    // to stack readers that reconstruct conditionals from jump targets.
+    const separate = other || row.body.at(-1)?.kind === 'set-element';
+    const no = separate ? this.fresh() : done;
+    this.branch(row.condition, yes, no);
+    this.label(yes);
+    this.block(row.body, loop);
+    const returned = this.terminated;
+    this.jump(done);
+    if (separate) {
+      this.label(no);
+      this.block(other?.body ?? [], loop);
+      if (returned && this.terminated) {
+        return;
+      }
+      this.jump(done);
+    }
+    this.label(done);
+  }
+  loop(row) {
+    const head = this.fresh();
+    const body = this.fresh();
+    const end = this.fresh();
+    this.jump(head);
+    this.label(head);
+    this.branch(row.condition, body, end);
+    this.label(body);
+    this.block(row.body, { end });
+    this.jump(head);
+    this.label(end);
+  }
+  block(rows, loop) {
+    for (const [i, row] of rows.entries()) {
+      const next = rows[i + 1];
+      switch (row.kind) {
+        case 'if':
+          this.conditional(row, next?.kind === 'else' ? next : null, loop);
+          break;
+        case 'else':
+          break;
+        case 'while':
+          this.loop(row);
+          break;
+        case 'break-loop':
+          this.jump(loop.end);
+          break;
+        case 'continue-loop':
+          throw new Error('Range update required before continue');
+        case 'return-value':
+          this.returnValue(row.value);
+          this.terminated = true;
+          break;
+        default:
+          this.statement(row);
+      }
+      if (this.terminated) {
+        break;
+      }
+    }
+  }
+}
+
+export function machineProgram(rows, Procedure) {
+  const expanded = expandSteps(rows, 'machine');
+  const module = {
+    type: infer(expanded),
+    texts: new Map(),
+    imports: new Set(),
+  };
+  const root = recipeTree(expanded);
+  const main = root.filter((item) => !isFunction(item));
+  const functions = [...root.filter(isFunction), null].map((fn) => {
+    const params = fn?.parameters?.[1] ?? [];
+    const proc = new Procedure(module, params, fn ? id(fn.name) : 'main');
+    proc.block(fn ? fn.body : main);
+    return proc.source(fn, params);
+  });
+  return { module, functions };
+}

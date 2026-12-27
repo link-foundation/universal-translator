@@ -24,5 +24,29 @@ unsupported input operations and programs exceeding the screening time
 budget. The retained set ran again without that screening limit.
 
 Reproduce the checks with the [priority input instructions](../../../../../../examples/rosetta/priority.md#additional-typed-inputs).
-The hosted Rust binary for fdaa5c598 initially lacked its x86-64 dynamic
-loader on this ARM host. The local results above cover Bash and JavaScript.
+
+## LLVM
+
+The machine input builder expands counted ranges with private bounds and
+reconstructs nested blocks. It walks expressions and statements recursively,
+including short-circuit branches. The LLVM emitter generates a local address
+for each binding, SSA values for expressions and basic blocks for branches
+and loops. Vectors carry a length word, with allocation and initialization
+in [vector.ll](../../../../../../examples/rosetta/priority/vector.ll).
+The programs use the existing native host ABI for text and file operations.
+
+Of 401 typed pages, 377 passed native execution and JavaScript readback.
+The remaining 24 need floating-point operations, radix conversion or
+filesystem operations beyond this emitter's subset. On page 2330, annotating
+integer flags as booleans changed comparisons against zero during readback.
+The emitter now preserves the integer representation.
+
+## Paired checks
+
+The second reader is the hosted Rust binary at fdaa5c598, run with its
+x86-64 loader on this ARM host. The paired check compares each input's
+ontology with each translator's JavaScript result and runs both results
+and the original source against all the pinned observations.
+All 146 Bash inputs and 377 LLVM inputs passed the paired checks.
+The 149 existing WebAssembly entries retained their original digests after
+moving the nested block logic into a shared helper.

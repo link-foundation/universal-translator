@@ -2,6 +2,7 @@
 // producer separate from both translators and their lowering implementations.
 import { createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import { recipeTree } from './recipe-range.mjs';
 
 export const wasmFile = new URL('./wasm-inputs.jsonl', import.meta.url);
 const digest = (value) => createHash('sha256').update(value).digest('hex');
@@ -50,16 +51,6 @@ const scalarCalls = {
   'scalar-slice': 'text_scalar_slice',
 };
 
-function tree(rows) {
-  const root = [];
-  const stack = [root];
-  for (const [level, kind, fields] of rows) {
-    const body = [];
-    stack[level].push({ kind, ...fields, body });
-    stack[level + 1] = body;
-  }
-  return root;
-}
 function identifier([kind, value]) {
   if (kind === 'literal-name') {
     return `unicode${Array.from(value, (c) => c.codePointAt(0)).join('_')}`;
@@ -535,7 +526,7 @@ class Procedure {
 export function renderWat(rows) {
   const module = new Module();
   const main = [];
-  const all = tree(rows);
+  const all = recipeTree(rows);
   for (const item of all) {
     if (
       item.kind === 'function' ||
