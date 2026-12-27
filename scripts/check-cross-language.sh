@@ -413,7 +413,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-streams ]]; 
   bun experiments/issue-57-session/scalar-callbacks.mjs "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 1917 ada,pascal "$translator"
   bun experiments/issue-57-session/character-input.mjs "$translator"
-  bun experiments/issue-57-session/probe-rosetta-targets.mjs 2257,955,9350,6833,2190 fortran "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 2257,955,9350,6833,2190,475,476,477,478,479,7456,8068,8307,10192,11404 fortran "$translator"
   bun scripts/check-rosetta.mjs probe-text 7796 fortran "$translator"
   bun experiments/issue-57-session/standard-input.mjs "$translator" --stream-only
 fi

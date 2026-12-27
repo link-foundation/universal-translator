@@ -190,6 +190,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
                 | "julia"
                 | "dart"
                 | "zig"
+                | "fortran"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -698,7 +699,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     .any(|line| line.eq_ignore_ascii_case("with common_library"));
         }
         "fortran" => {
-            return (system_function(callee)
+            return (path_operation(language, callee).is_some()
+                || system_function(callee)
                 || matches!(
                     callee,
                     "read_character"

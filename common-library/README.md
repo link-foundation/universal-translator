@@ -190,6 +190,16 @@ Ada uses qualified calls such as `Common_Library.File_Size`. GNAT reads
 directory entries as UTF-8 bytes and sorts them before returning a text array.
 Shortening a file calls POSIX `truncate` on 64-bit Linux.
 
+Fortran imports the snake case names with `use common_library`. Link
+the optional filesystem submodule for path operations. It copies sorted
+directory entries into `ut_key` strings and rejects embedded NUL in paths.
+From `common-library/` on a POSIX host, run
+
+```sh
+cc -std=c11 -c fortran_filesystem.c -o paths.o
+gfortran -std=f2018 common_library.f90 fortran_filesystem.f90 program.f90 paths.o
+```
+
 OpenGML uses the C filesystem operations through `ut_gml_system.so`.
 The adapter checks the byte count before using a path received through
 the FFI and returns sorted directory entries individually. Appends use

@@ -49,7 +49,8 @@ export function expandForEach(program, { to, target = to }) {
     item.kind === 'Declaration' &&
     (item.value?.operation === 'map-keys' ||
       ['ReadFileLines', 'TextCharacters'].includes(item.value?.kind) ||
-      (to === 'fortran' && item.value?.kind === 'ProcessArguments'));
+      (to === 'fortran' &&
+        ['ProcessArguments', 'ListDirectory'].includes(item.value?.kind)));
   const keys = new Set();
   let boxTextArrays = false;
   if (to === 'objc' || to === 'fortran') {

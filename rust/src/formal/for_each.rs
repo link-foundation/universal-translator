@@ -53,7 +53,8 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
                 v.str("operation") == Some("map-keys")
                     || v.is("ReadFileLines")
                     || v.is("TextCharacters")
-                    || (settings.to == "fortran" && v.is("ProcessArguments"))
+                    || (settings.to == "fortran"
+                        && (v.is("ProcessArguments") || v.is("ListDirectory")))
             })
     };
     let mut keys = std::collections::HashSet::new();

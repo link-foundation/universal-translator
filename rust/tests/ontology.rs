@@ -3081,6 +3081,7 @@ removeDirectory("docs");
         "lua@5.1",
         "ada",
         "pascal",
+        "fortran",
         "d",
         "nim",
         "julia",

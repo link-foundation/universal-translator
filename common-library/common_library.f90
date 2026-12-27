@@ -59,6 +59,42 @@ module common_library
         module subroutine tcp_close(socket)
             integer(8), value :: socket
         end subroutine
+        module logical function is_file(path)
+            character(*), intent(in) :: path
+        end function
+        module logical function is_directory(path)
+            character(*), intent(in) :: path
+        end function
+        module logical function is_symlink(path)
+            character(*), intent(in) :: path
+        end function
+        module subroutine make_directory(path)
+            character(*), intent(in) :: path
+        end subroutine
+        module subroutine remove_file(path)
+            character(*), intent(in) :: path
+        end subroutine
+        module subroutine remove_directory(path)
+            character(*), intent(in) :: path
+        end subroutine
+        module subroutine rename_path(path, destination)
+            character(*), intent(in) :: path, destination
+        end subroutine
+        module logical function try_truncate_file(path, length)
+            character(*), intent(in) :: path
+            integer(8), value :: length
+        end function
+        module integer(8) function file_size(path)
+            character(*), intent(in) :: path
+        end function
+        module function real_path(path) result(text)
+            character(*), intent(in) :: path
+            character(:), allocatable :: text
+        end function
+        module function list_directory(path) result(items)
+            character(*), intent(in) :: path
+            type(ut_key), allocatable :: items(:)
+        end function
     end interface
 
 contains

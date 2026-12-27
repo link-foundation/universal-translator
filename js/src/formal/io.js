@@ -266,6 +266,7 @@ export function supportsFilesystem(target) {
       'julia',
       'dart',
       'zig',
+      'fortran',
       'pascal',
       'javascript',
       'typescript',
@@ -442,7 +443,13 @@ const libraryBindings = {
     pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
   },
   fortran: {
-    names: [...textIoNames, 'read_character', 'append_file', ...systemSnake],
+    names: [
+      ...pathFunctions,
+      ...textIoNames,
+      'read_character',
+      'append_file',
+      ...systemSnake,
+    ],
     pattern: /^use common_library$/iu,
   },
   pascal: {
