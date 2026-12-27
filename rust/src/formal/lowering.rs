@@ -965,6 +965,13 @@ impl<'a> FunctionLowering<'a> {
     }
 
     fn finish(mut self, comments: Vec<String>) -> Procedure {
+        if self.target == "wat"
+            && self.name == "main"
+            && self.code.last() == Some(&Instruction::Return)
+            && !self.code.contains(&Instruction::ReturnNothing)
+        {
+            self.returns = true;
+        }
         if !self.returns && self.code.last() != Some(&Instruction::ReturnNothing) {
             self.emit(Instruction::ReturnNothing);
         }
@@ -1086,7 +1093,8 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         lowered.push(lowering.finish(crate::emission_map::comment_texts(item, "comments")));
     }
     let body = field(program, "main")?;
-    let mut main = FunctionLowering::new("main", &[], false, &functions, target, body);
+    let returns = target == "wat" && body.str("returnType") == Some("integer");
+    let mut main = FunctionLowering::new("main", &[], returns, &functions, target, body);
     main.block(body)?;
     Ok(LoweredProgram {
         comments: crate::emission_map::comment_texts(program, "comments"),

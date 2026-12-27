@@ -106,6 +106,7 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         "bash",
         "lean",
         "zig",
+        "wat",
         "jvm",
         "cil",
         "llvm",
@@ -123,6 +124,7 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         assert!(check.equivalent, "{to}: {:?}", check.differences);
     }
     for (to, required) in [
+        ("wat", r#"(func $main (export "main") (result i64)"#),
         ("swift", "import Foundation"),
         ("dart", "import 'dart:io';"),
         ("d", "import core.stdc.stdlib : exit;"),
@@ -182,6 +184,22 @@ fn managed_process_exits_only_in_entry_points() {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn wasm_main_accepts_only_an_optional_integer_status() {
+    use universal_translator::formal::machine_reader_wasm_binary::read_wasm_binary;
+    // (module (func (export "main") (result i64) i64.const 7))
+    let mut bytes=*b"\0asm\x01\0\0\0\x01\x05\x01\x60\0\x01\x7e\x03\x02\x01\0\x07\x08\x01\x04main\0\0\x0a\x06\x01\x04\0\x42\x07\x0b";
+    assert!(read_wasm_binary(&bytes).unwrap().main.returns);
+    bytes[14] = 0x7f;
+    bytes[34] = 0x41;
+    assert!(
+        read_wasm_binary(&bytes)
+            .unwrap_err()
+            .to_string()
+            .contains("optional i64 status")
+    );
 }
 
 #[test]

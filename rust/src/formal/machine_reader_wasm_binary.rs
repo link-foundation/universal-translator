@@ -971,8 +971,10 @@ fn read_body(
         result,
         instruction_offset,
     } = &calls.signatures[index];
-    if name == "main" && (!params.is_empty() || result.is_some()) {
-        return Err(reader.error("main must have no parameters or results"));
+    if name == "main" && (!params.is_empty() || !matches!(result, None | Some(Integer))) {
+        return Err(
+            reader.error("main takes no parameters and returns only an optional i64 status")
+        );
     }
     let global_slot = calls.share_globals.then_some(params.len());
     let shared_memory_slot = calls

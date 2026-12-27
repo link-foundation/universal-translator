@@ -703,6 +703,14 @@ class FunctionLowering {
 
   finish(comments = []) {
     const last = this.code.at(-1)?.[0];
+    if (
+      this.target === 'wat' &&
+      this.name === 'main' &&
+      last === 'return' &&
+      !this.code.some(([op]) => op === 'return-nothing')
+    ) {
+      this.returns = true;
+    }
     if (!this.returns && last !== 'return-nothing') {
       this.emit('return-nothing');
     }
@@ -786,7 +794,7 @@ export function lowerProgram(program, { target } = {}) {
   const main = new FunctionLowering(
     'main',
     [],
-    false,
+    target === 'wat' && program.main.returnType === 'integer',
     functions,
     target,
     program.main

@@ -1134,8 +1134,13 @@ function readBody(reader, type, context) {
     );
   }
   const { params, name, result } = type;
-  if (name === 'main' && (params.length !== 0 || result)) {
-    throw reader.error('main must have no parameters or results');
+  if (
+    name === 'main' &&
+    (params.length !== 0 || ![undefined, integerValue].includes(result))
+  ) {
+    throw reader.error(
+      'main takes no parameters and returns only an optional i64 status'
+    );
   }
   const globalSlot = context.shareGlobals ? params.length : undefined;
   const memorySlot = context.shareMemory

@@ -347,14 +347,34 @@ class WatFunction {
     ];
   }
 
+  // Initialize text handles outside the first control block so binary
+  // readers can prove that no branch skips their assignment.
+  initializesHandles(operation, slot) {
+    return (
+      operation === 'store' &&
+      this.item.slotTypes?.[slot] === 'array<text>' &&
+      this.depth === 0 &&
+      !this.dispatch &&
+      this.section === 0 &&
+      this.labelDepths.size === 0
+    );
+  }
+
   write() {
     const { item } = this;
     const prologue = this.opening();
+    const initializers = [];
     for (const instruction of item.code) {
       const [operation, ...operands] = instruction;
       const start = this.body.length;
       this.instruction(operation, operands);
       mapInstructions(this.body, instruction, start);
+      if (this.initializesHandles(operation, operands[0])) {
+        for (const line of this.body) {
+          initializers.push(line);
+        }
+        this.body = [];
+      }
     }
     const last = item.code.at(-1)?.[0];
     const needsEnd = item.returns && (this.dispatch || last !== 'return');
@@ -370,6 +390,7 @@ class WatFunction {
       ...machineTypeComment(item, ';;').map((line) => `    ${line}`),
       ...this.declarations().map((line) => `    ${line}`),
       ...wasmTextSignatureLines(item).map((line) => `    ${line}`),
+      ...initializers,
       ...prologue.map((line) => `    ${line}`),
       ...this.body,
       ...(this.dispatch ? ['    end ;; dispatch'] : []),

@@ -1196,6 +1196,58 @@ const nativeTasks = new Set([
   'apply-a-callback-to-an-array',
 ]);
 const binaryTranslator = createTranslator();
+
+it('requires an i64 for a main result', async () => {
+  const mod = (await assemblerReady).parseWat(
+    'invalid-status.wat',
+    '(module (func (export "main") (result i32) i32.const 7))'
+  );
+  try {
+    assert.throws(
+      () => readWasmBinary(mod.toBinary({}).buffer),
+      /optional i64 status/u
+    );
+  } finally {
+    mod.destroy();
+  }
+});
+
+it('reports the C main status and uses guarded command-line arguments', async () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/library/c-command-line.c',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const wat = binaryTranslator.translate(source, 'c', 'wat');
+  const mod = (await assemblerReady).parseWat('cli.wat', wat);
+  try {
+    mod.validate();
+    const bytes = mod.toBinary({}).buffer;
+    const { main } = readWasmBinary(bytes);
+    assert.equal(main.returns, true);
+    assert.deepEqual(main.code.slice(-2), [['push', 0], ['return']]);
+    for (const [args, status, output] of [
+      [[], 7, 'Supply exactly two arguments.\n'],
+      [['', 'café'], 0, 'café\n\n'],
+      [['left', 'right', 'extra'], 7, 'Supply exactly two arguments.\n'],
+    ]) {
+      const statuses = [];
+      assert.equal(
+        await runWasm(bytes, {
+          args: ['program', ...args],
+          onStatus: (value) => statuses.push(value),
+        }),
+        output
+      );
+      assert.deepEqual(statuses, [status]);
+    }
+  } finally {
+    mod.destroy();
+  }
+});
+
 for (const { task, path, language } of referencePrograms()) {
   it(`reads the assembled ${task} reference back from binary`, async () => {
     const assembler = await assemblerReady;

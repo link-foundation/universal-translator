@@ -15,7 +15,7 @@ const nativeStatus = new Set([
 ]);
 // Returning a status from main runs Zig's deferred stdout flush and
 // lets Lean finish its IO action before the runtime exits.
-const typedStatus = new Set(['zig', 'lean']);
+const typedStatus = new Set(['zig', 'lean', 'wat']);
 const exits = new Map(
   Object.entries({
     ada: 'Ada.Command_Line.Set_Exit_Status',
@@ -271,11 +271,13 @@ export function lowerCEntry(program, to, { writing = false } = {}) {
     },
     program.main
   );
-  if (writing && typedStatus.has(to)) {
+  const typed = writing && typedStatus.has(to);
+  if (typed) {
     main.returnType = 'integer';
-    if (minimum !== Infinity) {
-      main.statements.push(node('Return', { value: number(0) }));
-    }
+  }
+  // WAT preserves the success result explicitly when read back.
+  if (minimum !== Infinity && (typed || to === 'wat')) {
+    main.statements.push(node('Return', { value: number(0) }));
   }
   const result = { ...program, main };
   delete result.mainParameters;

@@ -507,9 +507,24 @@ impl<'a> WatFunction<'a> {
     fn write(mut self) -> SourceLines {
         let item = self.item;
         let prologue = self.opening();
+        let mut initializers = SourceLines::default();
         for instruction in &item.code {
             let _origin = active_instruction(instruction);
             self.instruction(instruction);
+            // Initialize text handles outside the first control block so binary
+            // readers can prove that no branch skips their assignment.
+            if let Instruction::Store(slot) = instruction
+                && item
+                    .slot_types
+                    .get(*slot)
+                    .is_some_and(|kind| kind == "array<text>")
+                && self.depth == 0
+                && !self.dispatch
+                && self.section == 0
+                && self.label_depths.is_empty()
+            {
+                initializers.extend(std::mem::take(&mut self.body));
+            }
         }
         let last_is_return = matches!(item.code.last(), Some(Instruction::Return));
         let needs_end = item.returns && (self.dispatch || !last_is_return);
@@ -539,6 +554,7 @@ impl<'a> WatFunction<'a> {
                 .into_iter()
                 .map(|line| format!("    {line}")),
         );
+        lines.extend(initializers);
         lines.extend(prologue.into_iter().map(|line| format!("    {line}")));
         lines.extend(self.body);
         if self.dispatch {

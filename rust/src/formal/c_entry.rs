@@ -18,7 +18,7 @@ fn status(target: &str) -> Option<Status> {
     // Managed machine targets convert main's integer return into a process exit.
     Some(match target {
         "fortran" | "objc" | "jvm" | "cil" | "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
-        "zig" | "lean" => Status::Typed,
+        "zig" | "lean" | "wat" => Status::Typed,
         "ada" => Status::Exit("Ada.Command_Line.Set_Exit_Status"),
         "elixir" => Status::Exit("System.halt"),
         "pascal" => Status::Exit("Halt"),
@@ -225,9 +225,10 @@ fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option
     // A value-returning main runs Zig's deferred flush and lets Lean finish its IO action.
     if writing && matches!(status, Status::Typed) {
         main.set("returnType", "integer");
-        if minimum != usize::MAX {
-            statements.push(Node::new("Return").with("value", number(0.0)));
-        }
+    }
+    // WAT preserves the success result explicitly when read back.
+    if minimum != usize::MAX && ((writing && matches!(status, Status::Typed)) || to == "wat") {
+        statements.push(Node::new("Return").with("value", number(0.0)));
     }
     Some(main.with("statements", statements))
 }

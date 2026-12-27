@@ -156,6 +156,7 @@ describe('C-family entry point', () => {
       'bash',
       'lean',
       'zig',
+      'wat',
       'jvm',
       'cil',
       'llvm',
