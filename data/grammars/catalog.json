@@ -1727,7 +1727,7 @@
       "language": "blood",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "95f060d64bf1b27201e8cac86077948d04d4641fad8c5250ee8116fe5f5ab1e4",
+      "revision": "cceb124b3a6995fbbd31c14bcea50a5e660223bdb6b09a31c06805f5952a1e6a",
       "components": [
         {
           "id": "syntax",
@@ -1755,7 +1755,7 @@
         {
           "name": "blood.ebnf",
           "bundled": true,
-          "sha256": "26fe25a038c395b98d174ffb5412965ddb7527c20590b8966a41582bcc3649c6"
+          "sha256": "db865aceaa21fa84cd15f9fb6bc6af4cd4cc85f549b6bb43f0988f65130c4e84"
         },
         {
           "name": "expressions.ebnf",
@@ -1933,7 +1933,7 @@
       "language": "kova",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "6f870dff64a9cdbd4b92e41221d1e2bfd82feea8d943435c000ca293fa73e068",
+      "revision": "822eb2d6b2d7cd1249ec3baad26e1dac77afe4fac0b6beffd71e29cb69d7c153",
       "components": [
         {
           "id": "syntax",
@@ -1961,7 +1961,7 @@
         {
           "name": "kova.ebnf",
           "bundled": true,
-          "sha256": "875e8e38cda4d0ff6cf126b2e887efbd085d5853eb2ca587882c734c97fb15da"
+          "sha256": "e39d758c66adac1f9871cdb13b0c93a29e13aef17f172ab3f49972c5689d2fc1"
         },
         {
           "name": "expressions.ebnf",
