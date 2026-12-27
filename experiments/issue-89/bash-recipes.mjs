@@ -37,16 +37,47 @@ const cases = new Map([
 ]);
 const engine = javascriptEngine();
 const observe = fixtureObserver();
+function check(rows, run) {
+  const source = bashSource(rows);
+  const js = checkedTranslation(engine, source, 'bash', 'javascript');
+  assertBehavior(observeProgram, source, 'bash', [run]);
+  assertBehavior(observe, js, 'javascript', [run]);
+}
+
+// A command substitution would swallow each printed counter value.
+const callee = ['name', 'var0'];
+const parameter = ['name', 'var1'];
+const counter = ['name', 'var2'];
+const condition = ['call', { callee, arguments: ['items', [counter]] }];
+check(
+  [
+    [0, 'function', { name: callee, parameters: ['params', [parameter]] }],
+    [1, 'print-line', { value: parameter }],
+    [
+      1,
+      'return-value',
+      { value: ['less', { left: parameter, right: ['number', '2'] }] },
+    ],
+    [0, 'declare', { name: counter, value: ['number', '0'] }],
+    [0, 'while', { condition }],
+    [
+      1,
+      'assign',
+      {
+        name: counter,
+        value: ['add', { left: counter, right: ['number', '1'] }],
+      },
+    ],
+  ],
+  { stdout: '0\n1\n2\n' }
+);
+
 for (const line of readFileSync(controlledFile, 'utf8').trimEnd().split('\n')) {
   const { pageid, rows } = JSON.parse(line);
   if (!cases.has(pageid)) {
     continue;
   }
-  const source = bashSource(rows);
-  const js = checkedTranslation(engine, source, 'bash', 'javascript');
-  const runs = [cases.get(pageid)];
-  assertBehavior(observeProgram, source, 'bash', runs);
-  assertBehavior(observe, js, 'javascript', runs);
+  check(rows, cases.get(pageid));
   cases.delete(pageid);
 }
 if (cases.size) {

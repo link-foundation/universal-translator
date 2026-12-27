@@ -138,6 +138,23 @@ function commands(helpers, argument, numeric) {
   };
 }
 
+// Calling a predicate directly avoids forking a shell for each iteration.
+// Restrict this to standalone tests so the next call cannot clobber REPLY.
+function loopCondition(term, { numeric, command, type }, emit) {
+  const negate = term[0] === 'not';
+  const predicate = negate ? term[1].operand : term;
+  const [key, a] = predicate;
+  if (
+    ['call', 'call-without-arguments'].includes(key) &&
+    type(predicate) === 'boolean' &&
+    !scalar.has(a.callee[1])
+  ) {
+    emit(command(a));
+    return negate ? '(!REPLY)' : 'REPLY';
+  }
+  return numeric(term);
+}
+
 function literalInteger(a) {
   if (!/^-?(?:0|[1-9]\d*)$/u.test(a)) {
     throw new Error('Expected decimal integer');
@@ -291,7 +308,7 @@ function expressions(rows, emit, helpers, local) {
     return argument(term);
   }
 
-  return { vector, word, numeric, command, io };
+  return { vector, word, numeric, command, io, type };
 }
 
 // Preserve the Boolean sort when a binding is passed to a function.
@@ -355,12 +372,8 @@ export function bashSource(recipe) {
   const rows = privateBindings(recipe);
   const { lines, blocks, emit, local, open, close } = program();
   const helpers = new Map();
-  const { vector, word, numeric, command, io } = expressions(
-    rows,
-    emit,
-    helpers,
-    local
-  );
+  const values = expressions(rows, emit, helpers, local);
+  const { vector, word, numeric, command, io } = values;
   function allocate(a) {
     const id = name(a.name);
     const { length, fill } = a.value[1];
@@ -402,7 +415,7 @@ export function bashSource(recipe) {
       case 'while': {
         // Re-evaluate any commands in the test on every iteration.
         const start = lines.length;
-        const test = numeric(a.condition);
+        const test = loopCondition(a.condition, values, emit);
         if (lines.length === start) {
           open(`while (( ${test} )); do`, 'done');
         } else {
