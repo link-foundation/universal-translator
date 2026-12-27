@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { directionContracts } from '../../scripts/rosetta-contracts.mjs';
+import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { priorityLanguages } from '../../scripts/rosetta-coverage.mjs';
 import { it } from 'test-anywhere';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import { priorityInputs } from '../../examples/rosetta/priority/supplemental.mjs';
@@ -209,4 +212,29 @@ it('batches distinct native inputs and keeps individual checked results', () => 
     () => reader.translateChecked('one', 'nasm', 'javascript'),
     /Missing checked/u
   );
+});
+
+it('loads only the selected direction sources and resolves a lesson across shards', async () => {
+  const catalog = await readCatalog();
+  const selected = catalog.filter(({ pageid }) => [117, 8030].includes(pageid));
+  const one = await directionContracts(catalog, selected, ['go']);
+  assert.equal(one.size, 2);
+  const original = (id) =>
+    JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+  for (const { pageid, revision } of selected) {
+    const test = one.get(pageid);
+    const fixture = original(pageid === 8030 ? 19 : pageid);
+    assert.equal(test.revision, revision);
+    assert.deepEqual(test.sources, { go: fixture.sources.go });
+    assert.equal(test.source, undefined);
+    assert.equal(test.binaries, undefined);
+  }
+  const all = await directionContracts(catalog, selected, priorityLanguages);
+  assert.equal(all.get(8030).source, original(19).source);
+  assert.deepEqual(all.get(117).sources, original(117).sources);
 });
