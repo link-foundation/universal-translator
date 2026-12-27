@@ -6,6 +6,7 @@ use regex::Regex;
 
 use crate::meta::{Node, Value};
 use crate::partial::{Part, PartStatus};
+use crate::source_origins::{SourceOrigin, comment_origins};
 
 static LEXEMES: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"[\p{L}\p{M}\p{N}_\x{200c}\x{200d}]+|[^\s\x{feff}]").expect("source lexemes")
@@ -27,10 +28,14 @@ fn production(concept: &str, rule: &str, start: usize, end: usize) -> Node {
         .with("end", end as f64)
 }
 
-fn productions(source: &str, tree: &Node, starts: &[usize], result: &mut Vec<Node>) {
-    if let Some(origin) = &tree.origin
-        && &*origin.source == source
-    {
+fn record(
+    source: &str,
+    concept: &str,
+    origin: &SourceOrigin,
+    starts: &[usize],
+    result: &mut Vec<Node>,
+) {
+    if &*origin.source == source {
         let mut lines = origin.lines.clone();
         lines.sort_unstable();
         lines.dedup();
@@ -44,13 +49,25 @@ fn productions(source: &str, tree: &Node, starts: &[usize], result: &mut Vec<Nod
             }
             if let Some(start) = starts.get(first) {
                 result.push(production(
-                    &tree.kind,
+                    concept,
                     "source-lines",
                     *start,
                     starts.get(last + 1).copied().unwrap_or(source.len()),
                 ));
             }
             index += 1;
+        }
+    }
+}
+
+fn productions(source: &str, tree: &Node, starts: &[usize], result: &mut Vec<Node>) {
+    if let Some(origin) = &tree.origin {
+        record(source, &tree.kind, origin, starts, result);
+    }
+    // Header notes are grouped as strings, with their origins on the parent.
+    for key in ["comments", "mainComments"] {
+        for origin in comment_origins(tree, key).into_iter().flatten() {
+            record(source, "Comment", &origin, starts, result);
         }
     }
     fn visit(source: &str, value: &Value, starts: &[usize], result: &mut Vec<Node>) {
