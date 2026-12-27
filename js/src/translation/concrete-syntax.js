@@ -11,10 +11,18 @@ export function concreteParser(parser, source) {
 }
 
 // Nested expression parsers share the source index of the enclosing parse.
-const locators = new WeakMap();
+const observers = new WeakMap();
+
+// Iterative binary folds produce a node for each prefix, while the method
+// observer below only sees the last one.
+export function recordBinary(parser, start, node) {
+  if (node?.kind === 'Binary') {
+    observers.get(parser)?.record('binary', start, node);
+  }
+}
 
 export function nestedParser(parent, parser) {
-  const locate = locators.get(parent);
+  const locate = observers.get(parent)?.locate;
   return locate ? observeParser(parser, locate).parser : parser;
 }
 
@@ -25,6 +33,28 @@ function observeParser(parser, locate) {
     }
   }
   const locations = new WeakMap();
+  function record(key, start, result) {
+    if (result?.kind && !locations.has(result)) {
+      let a = start;
+      let b = parser.position - 1;
+      while (a <= b && !parser.tokens[a]?.rawSpan) {
+        a++;
+      }
+      while (b >= a && !parser.tokens[b]?.rawSpan) {
+        b--;
+      }
+      const first = parser.tokens[a];
+      const last = parser.tokens[b];
+      if (a <= b) {
+        locations.set(result, {
+          rule: String(key),
+          start: first.rawSpan[0],
+          end: last.rawSpan[1],
+        });
+        withOrigin(result, locate(first.rawSpan[0], last.rawSpan[1]));
+      }
+    }
+  }
   const methods = new Map();
   const proxy = new Proxy(parser, {
     get(target, key, receiver) {
@@ -36,26 +66,14 @@ function observeParser(parser, locate) {
         methods.set(key, (...args) => {
           const start = target.position;
           const result = value.apply(receiver, args);
-          if (result?.kind && !locations.has(result)) {
-            const consumed = target.tokens.slice(start, target.position);
-            const first = consumed.find((token) => token.rawSpan);
-            const last = consumed.findLast((token) => token.rawSpan);
-            if (first && last) {
-              locations.set(result, {
-                rule: String(key),
-                start: first.rawSpan[0],
-                end: last.rawSpan[1],
-              });
-              withOrigin(result, locate(first.rawSpan[0], last.rawSpan[1]));
-            }
-          }
+          record(key, start, result);
           return result;
         });
       }
       return methods.get(key);
     },
   });
-  locators.set(proxy, locate);
+  observers.set(proxy, { locate, record });
   return { parser: proxy, locations };
 }
 

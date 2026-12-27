@@ -1,3 +1,4 @@
+import { recordBinary } from '../translation/concrete-syntax.js';
 import { regexLiteral } from './regex-operations.js';
 import {
   bodyParameters,
@@ -1043,8 +1044,10 @@ class BaseParser extends FunctionParser {
     if (level === this.levels.length) {
       return this.unary();
     }
+    const start = this.position;
     let left = this.binary(level + 1);
     while (true) {
+      recordBinary(this, start, left);
       const token = this.peek();
       const operator = Object.entries(this.levels[level]).find(
         ([, surfaces]) =>

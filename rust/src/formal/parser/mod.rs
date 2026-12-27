@@ -1608,8 +1608,13 @@ impl Parser {
         if level == self.levels.len() {
             return self.unary();
         }
+        let start = self.position;
         let mut left = self.binary(level + 1)?;
         loop {
+            // The outer rule observes only the final node of a binary chain.
+            if left.kind == "Binary" && left.origin.is_none() {
+                left = self.locate_rule("binary", start, left);
+            }
             let Some(operator) = self.binary_operator(level) else {
                 let token = self.current();
                 // PHP joins text with ".".

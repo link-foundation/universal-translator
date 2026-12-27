@@ -360,9 +360,9 @@ it('maps repeated SQL recovery comments to their original byte ranges', () => {
   }
 });
 
-it('keeps equal argument occurrences distinct in every registered profile', () => {
+it('keeps equal arguments and chained operands distinct in every registered profile', () => {
   const source =
-    'function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\n';
+    'function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\nconsole.log(alpha - alpha + alpha - alpha);\n';
   const references = (text) =>
     [...text.matchAll(/alpha/gu)].slice(1).map((match) => match.index);
   const options = { layout: 'target' };
@@ -387,7 +387,7 @@ it('keeps equal argument occurrences distinct in every registered profile', () =
       options
     );
     const actual = references(back.text);
-    expect(actual.length).toBe(2);
+    expect(actual.length).toBe(6);
     for (const [index, start] of references(source).entries()) {
       const expanded = forward.regionMap.filter(
         (p) => p.source.start === start && p.source.end === start + 5

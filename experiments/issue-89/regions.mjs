@@ -106,6 +106,20 @@ function referenceCount(source, forward, inverse) {
   return count;
 }
 
+function chain(id) {
+  const source =
+    'const alpha = 17;\nconst beta = 23;\nconsole.log(alpha - beta + alpha - alpha);\n';
+  const forward = verify(source, translate(source, 'javascript', id));
+  const inverse = verify(
+    forward.text,
+    translate(forward.text, id, 'javascript')
+  );
+  assert.ok(forward.complete && inverse.complete);
+  const references = referenceCount(source, forward, inverse);
+  assert.equal(references, 4);
+  return { references };
+}
+
 function check(id, call) {
   const source = probe(call);
   const forward = verify(source, translate(source, 'javascript', id));
@@ -321,6 +335,7 @@ for (const [group, ids] of Object.entries(groups)) {
   for (const id of ids) {
     const cases = {
       arithmetic: () => check(id, false),
+      chain: () => chain(id),
       partial: () => partial(id, group),
       call: () => check(id, true),
     };
