@@ -47,7 +47,6 @@ import {
 } from './machine-reader-wasm-sections.js';
 
 // Bound an expression separately from flat runs of statements and stores.
-// A validated dispatcher uses flat labels instead of nested control frames.
 const maxInstructions = 512;
 const maxLinearInstructions = 16384;
 const maxControlDepth = 64;
@@ -1252,7 +1251,7 @@ function readBody(reader, type, context) {
     }
   };
   let expressionStart = 0;
-  for (let step = 0; step < maxLinearInstructions; step += 1) {
+  function nextOperation(step) {
     if (!values.stack.length) {
       expressionStart = step;
     } else if (step - expressionStart >= maxInstructions) {
@@ -1264,6 +1263,13 @@ function readBody(reader, type, context) {
       if (opcode === 0x21 && values.stack.length <= maxItems) {
         expressionStart = step;
       }
+      return undefined;
+    }
+    return opcode;
+  }
+  for (let step = 0; step < maxLinearInstructions; step += 1) {
+    const opcode = nextOperation(step);
+    if (opcode === undefined) {
       continue;
     }
     if (

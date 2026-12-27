@@ -17,7 +17,9 @@ use super::machine_reader_shared::{
     trimmed_lines, wasm_memory_text, without_results,
 };
 use super::machine_reader_shared::{exact, float, machine_types, real_arithmetic, typed_procedure};
-use super::machine_wasm::{WASM_HANDLE_SIGNATURE_MARKER, signature_lines, text_signature_lines};
+use super::machine_wasm_handles::{
+    WASM_HANDLE_SIGNATURE_MARKER, signature_lines, text_signature_lines,
+};
 use crate::emission_map::{clone_source_line, include_source_line, map_source_line};
 use crate::meta::GrammarError;
 

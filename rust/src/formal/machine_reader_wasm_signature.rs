@@ -1,6 +1,8 @@
 //! Validate private handle and packed real signatures and the types of local slots.
 
-use super::super::machine_wasm::{WASM_HANDLE_SIGNATURE_MARKER, WASM_TEXT_SIGNATURE_MARKER};
+use super::super::machine_wasm_handles::{
+    WASM_HANDLE_SIGNATURE_MARKER, WASM_TEXT_SIGNATURE_MARKER,
+};
 use super::{MAX_ITEMS, Reader, Result};
 use ValueKind::{Integer, Integer32, Real, RealBits, Text};
 

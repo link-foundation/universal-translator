@@ -277,8 +277,10 @@ class BlockLifting {
     if (
       top?.kind !== 'NewArray' ||
       top.length.kind !== 'Number' ||
-      !((top.fill.kind === 'Number' && top.fill.value === 0) ||
-        (top.fill.kind === 'Text' && top.fill.value === ''))
+      !(
+        (top.fill.kind === 'Number' && top.fill.value === 0) ||
+        (top.fill.kind === 'Text' && top.fill.value === '')
+      )
     ) {
       throw liftError('a dup that does not build an array literal');
     }
