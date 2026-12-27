@@ -245,10 +245,19 @@ export function cppFirstArgumentIsExpression(parser, head) {
   if (parser.syntax.id !== 'cpp' || !parser.is('(', head)) {
     return false;
   }
-  const argument = afterCppLineEnds(parser, head);
+  // Look only at the start of the first argument. A literal after a
+  // parameter type (e.g. int n = -1) still belongs to a prototype.
+  let argument = afterCppLineEnds(parser, head);
+  while (parser.is('(', argument)) {
+    argument = afterCppLineEnds(parser, argument);
+  }
   const { type, value } = parser.peek(argument);
   return (
     ['number', 'text'].includes(type) ||
+    ['-', '+', '!', 'not'].includes(value) ||
+    (value === 'std' &&
+      parser.is('::', argument + 1) &&
+      parser.is('nullopt', argument + 2)) ||
     (type === 'name' &&
       (['true', 'false', 'nullptr'].includes(value) ||
         cppKnownValue(parser, value) ||
@@ -273,6 +282,10 @@ export function cppDirectInitializer(parser, head) {
 export function readCppDirectInitializer(parser) {
   parser.expect('(');
   const arguments_ = parser.elementList(')', () => {
+    // Unary plus on a numeric literal leaves its value and type unchanged.
+    if (parser.is('+') && parser.peek(1).type === 'number') {
+      parser.next();
+    }
     const literal = parser.peek();
     const after = parser.peek(afterCppLineEnds(parser, 0));
     const argument = parser.expression();

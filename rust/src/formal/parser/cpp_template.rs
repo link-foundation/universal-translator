@@ -195,7 +195,19 @@ impl Parser {
         if self.syntax.id != "cpp" || !self.is_at("(", head) {
             return false;
         }
-        let argument = self.after_cpp_newlines(head);
+        // A default argument such as int n = -1 still belongs to a
+        // prototype. Inspect only the first token after any grouping.
+        let mut argument = self.after_cpp_newlines(head);
+        while self.is_at("(", argument) {
+            argument = self.after_cpp_newlines(argument);
+        }
+        if matches!(self.value(argument), "-" | "+" | "!" | "not")
+            || (self.is_at("std", argument)
+                && self.is_at("::", argument + 1)
+                && self.is_at("nullopt", argument + 2))
+        {
+            return true;
+        }
         match self.kind(argument) {
             TokenType::Number | TokenType::Text => true,
             TokenType::Name => {
@@ -227,6 +239,10 @@ impl Parser {
     }
 
     fn cpp_direct_argument(&mut self) -> Parsed {
+        // Unary plus preserves the type and value of numeric literals.
+        if self.is("+") && self.kind(1) == TokenType::Number {
+            self.next()?;
+        }
         let after = self.after_cpp_newlines(0);
         if self.current().quote == Some('"')
             && matches!(self.value(after), "," | ")")
