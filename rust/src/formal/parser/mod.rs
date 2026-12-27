@@ -79,7 +79,8 @@ pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         return Ok(tree);
     }
     if syntax.id == "sql"
-        && let Some(tree) = super::sqlite_lookup::read(source)
+        && let Some(tree) =
+            super::regex_sql::read(source).or_else(|| super::sqlite_lookup::read(source))
     {
         return Ok(tree);
     }

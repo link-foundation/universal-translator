@@ -103,6 +103,7 @@ mod rectangular_arrays;
 pub(crate) mod regex_lowering;
 mod regex_operations;
 mod regex_pattern;
+pub(crate) mod regex_sql;
 pub mod rocq_runtime;
 pub mod rules;
 pub(crate) mod runtime_operations;

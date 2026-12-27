@@ -299,7 +299,7 @@ impl Lowering {
 }
 
 pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarError> {
-    if matches!(target, "javascript" | "typescript") || !program.is("Program") {
+    if matches!(target, "javascript" | "typescript" | "sql") || !program.is("Program") {
         return Ok(program);
     }
     let mut has_regex = false;

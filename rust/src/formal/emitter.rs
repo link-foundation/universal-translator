@@ -1936,7 +1936,8 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
         return Ok(written);
     }
     if language == "sql"
-        && let Some(written) = super::sqlite_lookup::write(program)
+        && let Some(written) =
+            super::regex_sql::write(program).or_else(|| super::sqlite_lookup::write(program))
     {
         return Ok(written);
     }

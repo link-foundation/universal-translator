@@ -59,3 +59,43 @@ fn reports_unsupported_regex_and_source_line() {
 fn still_parses_chained_division() {
     assert!(elixir("const ratio = 18 / 3 / 2;").contains("18 / 3 / 2"));
 }
+
+fn validator() -> String {
+    format!(
+        "function valid(value: string): boolean {{\n  const pattern = {LITERAL};\n  return pattern.test(value);\n}}"
+    )
+}
+
+#[test]
+fn sqlite_recovers_the_predicate_only_from_the_complete_query() {
+    let sql = translate(&validator(), "typescript", "sql", Mode::default()).unwrap();
+    assert!(sql.contains("hex(CAST(:value AS BLOB))"));
+    assert!(sql.contains("run >= 1 AND run = pos AND pos * 2 = length(bytes)"));
+    let read = |query: &str| translate(query, "sql", "typescript", Mode::default());
+    let restored = read(&sql).unwrap();
+    assert!(
+        restored.contains("function valid(value: string): boolean"),
+        "{restored}"
+    );
+    assert!(
+        restored.contains(&format!("{LITERAL}.test(value)")),
+        "{restored}"
+    );
+    for changed in [
+        sql.replace("run >= 1", "run >= 0"),
+        format!("{sql}SELECT 1;"),
+    ] {
+        assert!(read(&changed).is_err());
+    }
+}
+
+#[test]
+fn python_scans_the_input_with_a_portable_predicate() {
+    let python = translate(&validator(), "typescript", "python", Mode::default()).unwrap();
+    assert!(python.contains("def valid(value):"), "{python}");
+    assert!(python.contains("ut_scalar_compare(symbol,"), "{python}");
+    assert!(
+        python.contains("return run >= 1 and run == size"),
+        "{python}"
+    );
+}

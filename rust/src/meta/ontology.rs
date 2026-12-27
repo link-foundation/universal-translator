@@ -1189,6 +1189,7 @@ pub fn unsupported_concepts(
     } else {
         None
     };
+    let regex_sql = sqlite_script && crate::formal::regex_sql::supports(meta);
     let sqlite_actions = sqlite_script && super::sqlite_actions::plan(meta).is_some();
     let sqlite_files = sqlite_script && super::sqlite_files::plan(meta).is_some();
     let sqlite_draw_loop = sqlite_script
@@ -1236,6 +1237,7 @@ pub fn unsupported_concepts(
                         (target, term.as_str()),
                         ("bash", "real-number") | ("sql", "non-query-program")
                     ))
+                || (regex_sql && term == "non-query-program")
                 || (sqlite_recurrence
                     && matches!(term.as_str(), "non-query-program" | "absolute-value"))
                 || (sqlite_stream
