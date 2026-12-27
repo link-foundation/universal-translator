@@ -4,6 +4,14 @@ import { createTranslator, checkEquivalence } from '../src/index.js';
 import { writeRuntimeOperation } from '../src/formal/runtime-operations.js';
 import { meaningDifference } from '../src/meta/tree.js';
 const translator = createTranslator();
+it('lowers list indices and integer arithmetic inside Elixir interpolation', () => {
+  const source =
+    'items = [2, 4]\nIO.puts("n=#{Enum.fetch!(items, rem(div(6, 2), 2))}")\n';
+  expect(translator.translate(source, 'elixir', 'javascript')).toContain(
+    'n=${items[Math.trunc(6 / 2) % 2]}'
+  );
+});
+
 it('reads explicitly wide Crystal decimal integers without splitting the suffix', () => {
   const wide = 'puts 4_294_967_296_i64 + 2_i64\n';
   const plain = 'puts 4294967296 + 2\n';

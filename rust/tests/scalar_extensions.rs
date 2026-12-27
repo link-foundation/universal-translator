@@ -1,5 +1,15 @@
 use universal_translator::meta::same_meaning;
 use universal_translator::{Mode, Translator};
+
+#[test]
+fn elixir_interpolation_lowers_list_indices_and_integer_arithmetic() {
+    let source = "items = [2, 4]\nIO.puts(\"n=#{Enum.fetch!(items, rem(div(6, 2), 2))}\")\n";
+    let code = Translator::new()
+        .translate(source, "elixir", "javascript", Mode::default())
+        .unwrap();
+    assert!(code.contains("n=${items[Math.trunc(6 / 2) % 2]}"), "{code}");
+}
+
 #[test]
 fn crystal_wide_decimal_literals() {
     let t = Translator::new();

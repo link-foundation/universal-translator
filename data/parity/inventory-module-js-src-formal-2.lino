@@ -1307,7 +1307,7 @@ modules:
           reexports
       rust
         rust/src/formal/scalar/reader.rs
-          sha256 90fe93f7b5f1d822d35469eff5e03d127ae659ea390041de360bf021b9760c27
+          sha256 d18aa61b2dae5a0d680082908bd6782dc49e4a8139062cae97f3cc90f3fe8b41
           reexports
     api
       at
@@ -1325,7 +1325,7 @@ modules:
       normalize
         implementations
           rust
-            rust/src/formal/scalar/reader.rs function normalize 425
+            rust/src/formal/scalar/reader.rs function normalize 430
       normalizefield
         implementations
           rust

@@ -323,6 +323,11 @@ fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
 }
 
 pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
+    // Interpolations are lexed separately, after outer list and arithmetic
+    // operations have already been lowered.
+    if id == "elixir" {
+        return normalize(ts, id);
+    }
     if !matches!(id, "kova" | "blood") {
         return Ok(ts);
     }
