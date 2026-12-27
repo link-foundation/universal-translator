@@ -354,6 +354,14 @@ function runtime(flags) {
     (flags.random ? random : '')
   );
 }
+function needsActionBody(x) {
+  return (
+    (x.kind === 'CountingLoop' && x.body.statements.length !== 1) ||
+    (x.kind === 'If' && !x.otherwise) ||
+    (x.kind === 'Function' &&
+      (x.body.statements.length > 1 || x.body.statements[0]?.kind === 'If'))
+  );
+}
 function needsIO(program) {
   let needed = false;
   walk(program, (x) => {
@@ -370,6 +378,7 @@ function needsIO(program) {
         'Invoke',
         'Interpolation',
         'ArrayAppend',
+        'Assignment',
         'IndexAssignment',
       ].includes(x.kind) ||
       (x.operator === 'equal' && x.left.type === 'boolean') ||
@@ -384,9 +393,7 @@ function needsIO(program) {
         'power',
         'negate',
       ].includes(x.operator) ||
-      (x.kind === 'If' && !x.otherwise) ||
-      (x.kind === 'Function' &&
-        (x.body.statements.length > 1 || x.body.statements[0]?.kind === 'If'))
+      needsActionBody(x)
     ) {
       needed = true;
     }

@@ -539,3 +539,38 @@ it('Agda preserves a negative literal passed to a pure function', () => {
     ).toBe(false);
   }
 });
+
+for (const id of [10032, 132, 977, 13560]) {
+  it(`preserves sequential Agda loop actions for Rosetta ${id}`, () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const rust = translator.translate(source, 'javascript', 'rust');
+    for (const [from, input] of [
+      ['javascript', source],
+      ['rust', rust],
+    ]) {
+      const checked = checkEquivalence(translator, {
+        source: input,
+        from,
+        to: 'agda',
+      });
+      expect(checked.equivalent).toBe(true);
+      expect(checked.translation.includes('(next (counting ')).toBe(true);
+    }
+  });
+}
+it('preserves a single assignment inside an Agda counting loop', () => {
+  const source =
+    'let n = 0; for (let i = 0; i < 4; i++) { n = n + i; } console.log(n);';
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(checked.equivalent).toBe(true);
+  expect(checked.translation.includes('(assign v-n ')).toBe(true);
+});

@@ -1031,3 +1031,45 @@ fn agda_preserves_a_negative_literal_passed_to_a_pure_function() {
         assert!(!check(Some(&changed)).equivalent);
     }
 }
+
+#[test]
+fn agda_preserves_sequential_loop_actions() {
+    let t = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/10032.json"),
+        include_str!("../../examples/rosetta/132.json"),
+        include_str!("../../examples/rosetta/977.json"),
+        include_str!("../../examples/rosetta/13560.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = t
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked = universal_translator::check_equivalence(
+                &t,
+                input,
+                (None, "agda"),
+                universal_translator::Options::default(),
+            )
+            .unwrap();
+            assert!(checked.equivalent);
+            assert!(checked.translation.contains("(next (counting "));
+        }
+    }
+}
+
+#[test]
+fn agda_preserves_single_assignment_in_counting_loop() {
+    let source = "let n = 0; for (let i = 0; i < 4; i++) { n = n + i; } console.log(n);";
+    let checked = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "agda"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    assert!(checked.translation.contains("(assign v-n "));
+}

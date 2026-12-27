@@ -444,6 +444,7 @@ fn needs_io(program: &Node) -> bool {
                     | "Invoke"
                     | "Interpolation"
                     | "ArrayAppend"
+                    | "Assignment"
                     | "IndexAssignment"
             )
             || x.str("operator") == Some("equal")
@@ -462,6 +463,9 @@ fn needs_io(program: &Node) -> bool {
                         | "negate"
                 )
             )
+            || x.is("CountingLoop")
+                && x.node("body")
+                    .is_some_and(|b| b.nodes("statements").len() != 1)
             || x.is("If") && x.node("otherwise").is_none()
             || x.is("Function")
                 && x.node("body").is_some_and(|b| {
