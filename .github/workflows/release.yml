@@ -375,6 +375,7 @@ jobs:
       UT_JS_RUNTIME: bun
       CARGO_BUILD_JOBS: '1'
       CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
@@ -410,14 +411,12 @@ jobs:
         run: |
           bun experiments/issue-32/self-translate.mjs --check-derived
           bun experiments/issue-57-session/self-translation-rust.mjs
-      # Require evidence or a documented blocker for each issue 1 requirement.
       - name: Check the requirements of issue 1
         run: bun scripts/check-requirements.mjs
       - name: Validate the active requirements and completed archive
         run: bun scripts/check-active-requirements.mjs
       - name: Check Rust formatting
         run: cargo fmt --check
-      # Check Cargo warnings as well as clippy and rustc diagnostics.
       - name: Lint Rust
         run: bash scripts/check-cargo-warnings.sh cargo clippy --locked --all-targets -- -D warnings
       - name: Check packaged Rust test inputs
@@ -431,6 +430,7 @@ jobs:
       - name: Test Rust
         run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked --no-fail-fast
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs
+      - run: UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired
       - name: Identify the translator for the CLI checks
         id: cross-binary
         run: |

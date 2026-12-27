@@ -54,6 +54,16 @@ describe('Rust warning gates', () => {
     );
   });
 
+  it('checks all independent typed inputs in both engines before uploading the CLI', () => {
+    const typed = workflow.indexOf(
+      'UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired'
+    );
+    expect(typed).toBeGreaterThan(workflow.indexOf('- name: Test Rust'));
+    expect(typed).toBeLessThan(
+      workflow.indexOf('- name: Upload the tested translator')
+    );
+  });
+
   it('denies rustdoc warnings such as broken intra-doc links', () => {
     const docs = step('Check Rust documentation');
     expect(docs).toContain('RUSTDOCFLAGS: -D warnings');

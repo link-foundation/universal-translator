@@ -1,5 +1,19 @@
 # Typed Rosetta priority fixtures
 
+## Checking both readers
+
+The Rust parity job checks each of the 401 reviewed pages in 19 source profiles, plus 51 JVM classes. That gives 7,670 independent inputs. Reproduce the job with a built Rust CLI from the same revision.
+
+```sh
+UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired
+```
+
+Append `--profile=fortran` to check all 401 Fortran inputs or append page IDs for a smaller selection. Use `ROSETTA_VERBOSE=1` to print the current page. Both engines check translation to JavaScript and equivalence. The runner checks the resulting program against the saved observations, including file writes. It shares execution results only within a page when the program and input fixture are identical. Native source execution remains a separate check.
+
+The [Rust job on 75ccabced](https://github.com/link-foundation/universal-translator/actions/runs/52067820091/job/160996181608) spent 100 seconds compiling and 560 seconds testing. Line 14993 records a warning at 504 seconds. The parity job now requests Cargo optimization level 1 for its development build and inherited test profile. This keeps debug assertions, overflow checks, the single build job and the separate 480 and 720 second limits. Local development settings are unchanged.
+
+## Fixture selection
+
 Of 567 priority drafts in the pinned controlled recipe file, 401 now have additional Java, Java 1.4, C# and C# 5 source inputs. Fifty-one of these have an independent Main.class fixture. That leaves 166 missing pages per Java and C# profile and 516 missing class files in that group. Drafts remain drafts. The full inventory still requires every source and both binary formats.
 
 The fixture compiler reads the independent Python recipe extracted with CPython ast. It propagates argument and return types through calls to a fixed point, then expands expressions, declarations, array operations and control flow using the target grammar. The SHA-256 manifest binds a reviewed set of pages to their Python sources, recipes, generated inputs and optional JVM class bytes. The compiler never reads the reference JavaScript or an engine translation. Runtime helper definitions are shared with the existing independent language fixtures.
