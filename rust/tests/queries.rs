@@ -882,7 +882,9 @@ fn reflection_inside_queries_stays_distinct_from_string_keys() {
             .is("Index")
     );
     let meta = t.to_meta(source, "python").unwrap();
-    scoped_round_trip(&t, &meta, "python");
+    for target in ["python", "javascript", "javascript@es6", "typescript"] {
+        scoped_round_trip(&t, &meta, target);
+    }
     for target in natural_language_ids() {
         scoped_round_trip(&t, &meta, target);
     }
@@ -899,6 +901,34 @@ fn reflection_inside_queries_stays_distinct_from_string_keys() {
         for target in ["javascript", "typescript"] {
             scoped_round_trip(&t, &meta, target);
         }
+    }
+}
+
+#[test]
+fn conditional_queries_require_singleton_results_empty_skips_and_exact_chunk_extraction() {
+    assert!(
+        expression(
+            "people.map(p => keep(p) ? [p] : []).filter(c => c.length).map(c => c[1]);",
+            "javascript"
+        )
+        .node("source")
+        .unwrap()
+        .is("Call")
+    );
+    assert!(
+        expression(
+            "people.map(p => keep(p) ? [p] : []).filter(c => c.other).map(c => c[0]);",
+            "javascript"
+        )
+        .node("source")
+        .unwrap()
+        .is("Call")
+    );
+    for source in [
+        "people.flatMap(p => keep(p) ? [p, p] : []);",
+        "people.flatMap(p => keep(p) ? [p] : [null]);",
+    ] {
+        assert!(expression(source, "javascript").is("Call"), "{source}");
     }
 }
 

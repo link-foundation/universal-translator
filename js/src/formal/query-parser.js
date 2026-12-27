@@ -1,9 +1,9 @@
 import { documentationProperty } from './questions.js';
 import { sigiled } from './callbacks.js';
 // Query clauses retain ordinary expressions and a scoped range variable.
-import { name, node, text, walk, rewrite } from '../meta/tree.js';
+import { name, node, text, rewrite } from '../meta/tree.js';
 import { mapProjection } from '../meta/map-selections.js';
-import { rewriteFree } from '../meta/queries.js';
+import { pureQueryExpression as pure, rewriteFree } from '../meta/queries.js';
 
 export const query = (source, variable, projection, condition, eager = true) =>
   node('Query', {
@@ -52,37 +52,6 @@ const memberCall = (expression) => {
       };
 };
 
-function pure(expression, forbidden) {
-  let result = true;
-  walk(expression, (current) => {
-    if (
-      (current.kind === 'Name' &&
-        forbidden &&
-        (current.name === forbidden ||
-          current.name.startsWith(`${forbidden}.`))) ||
-      ![
-        'Number',
-        'Text',
-        'Boolean',
-        'Name',
-        'Index',
-        'Binary',
-        'Unary',
-        'ArrayLiteral',
-        'Null',
-        'SqlBinary',
-        'SqlUnary',
-        'SqlTruth',
-        'SqlBetween',
-        'SqlIn',
-      ].includes(current.kind)
-    ) {
-      result = false;
-    }
-  });
-  return result;
-}
-
 // Substituting the filter variable must not capture an unrelated outer
 // reference in the map. Pure projections cannot contain nested binders.
 const safeProjection = (body, variable, range) =>
@@ -120,12 +89,88 @@ export function mergePureQueries(program) {
   });
 }
 
-function queryCall(expression) {
+function singleStatement(block, kind) {
+  const statements = block?.statements;
+  return block?.kind === 'Block' &&
+    statements.length === 1 &&
+    statements[0].kind === kind
+    ? statements[0]
+    : undefined;
+}
+
+function returnedElements(block) {
+  const value = singleStatement(block, 'Return')?.value;
+  return value?.kind === 'ArrayLiteral' ? value.elements : undefined;
+}
+
+// A singleton wrapper protects nulls and nested arrays from flattening.
+function singlePassQuery(call) {
+  const [lambda] = call.arguments;
+  if (
+    call.arguments.length !== 1 ||
+    lambda.kind !== 'BlockLambda' ||
+    lambda.parameterTypes ||
+    lambda.returnType ||
+    lambda.parameters.length !== 1
+  ) {
+    return undefined;
+  }
+  const branch = singleStatement(lambda.body, 'If');
+  const selected = returnedElements(branch?.then);
+  if (
+    selected?.length !== 1 ||
+    returnedElements(branch.otherwise)?.length !== 0
+  ) {
+    return undefined;
+  }
+  const [row] = lambda.parameters;
+  return query(
+    call.source,
+    row,
+    rowMembers(selected[0], row),
+    rowMembers(branch.condition, row)
+  );
+}
+
+// Older runtimes can discard empty chunks and take the sole element.
+function chunkIndex(value, row, kind, key) {
+  return (
+    value.kind === 'Index' &&
+    value.array.kind === 'Name' &&
+    value.array.name === row &&
+    value.index.kind === kind &&
+    value.index.value === key
+  );
+}
+
+function unpackChunks(result, language) {
+  if (
+    result.kind !== 'Query' ||
+    !chunkIndex(result.condition, result.variable, 'Text', 'length') ||
+    !chunkIndex(result.projection, result.variable, 'Number', 0)
+  ) {
+    return result;
+  }
+  const mapped = memberCall(result.source);
+  if (mapped?.method !== 'map') {
+    return result;
+  }
+  mapped.source = queryCall(mapped.source, language);
+  return singlePassQuery(mapped) ?? result;
+}
+
+function queryCall(expression, language) {
   const call = memberCall(expression);
   if (!call) {
     return expression;
   }
-  call.source = queryCall(call.source);
+  call.source = queryCall(call.source, language);
+  if (
+    call.method === 'flatMap' &&
+    ['javascript', 'typescript'].includes(language)
+  ) {
+    return singlePassQuery(call) ?? expression;
+  }
   if (
     ['ToArray', 'AsEnumerable'].includes(call.method) &&
     !call.arguments.length &&
@@ -133,6 +178,14 @@ function queryCall(expression) {
   ) {
     return { ...call.source, eager: call.method === 'ToArray' };
   }
+  const result = simpleMap(call, expression);
+  return call.method === 'map' &&
+    ['javascript', 'typescript'].includes(language)
+    ? unpackChunks(result, language)
+    : result;
+}
+
+function simpleMap(call, expression) {
   const [lambda] = call.arguments;
   if (
     !['filter', 'map'].includes(call.method) ||
@@ -879,6 +932,8 @@ export const withQueryParser = (Base) =>
     postfix() {
       // Rust map/filter may be lazy iterators or methods on other types.
       const value = super.postfix();
-      return this.syntax.id === 'rust' ? value : queryCall(value);
+      return this.syntax.id === 'rust'
+        ? value
+        : queryCall(value, this.syntax.id);
     }
   };

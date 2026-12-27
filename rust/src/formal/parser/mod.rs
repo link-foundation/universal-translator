@@ -114,7 +114,7 @@ pub(crate) struct Parser {
     expanded_indices: usize,
     has_rust_characters: bool,
     productions: Vec<Node>,
-    source: Option<crate::source_origins::SourceLocator>,
+    source: Option<std::sync::Arc<crate::source_origins::SourceLocator>>,
 }
 
 impl Parser {
@@ -1698,7 +1698,7 @@ impl Parser {
             let value = if parser.syntax.id == "rust" {
                 value
             } else {
-                queries::query_call(value)
+                queries::query_call(value, parser.syntax.id)
             };
             parser.objc_postfix(value)
         })

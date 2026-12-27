@@ -1,7 +1,7 @@
 // A declarative selection has a source, scoped row, predicate and projection.
 import { name, rewrite, walk } from '../meta/tree.js';
 import { mapProjection } from '../meta/map-selections.js';
-import { rewriteFree } from '../meta/queries.js';
+import { pureQueryExpression as pure, rewriteFree } from '../meta/queries.js';
 
 function csharpQueryNames(program) {
   const used = new Set();
@@ -268,6 +268,16 @@ function scriptMap(emitter, expression, from, selected, row, predicate) {
     emitter.syntax.declarationKeyword === 'var'
   ) {
     return callbackMap(emitter, expression, from, selected, row);
+  }
+  if (
+    predicate &&
+    (!pure(expression.condition) || !pure(expression.projection))
+  ) {
+    const callback = `${row} => (${predicate}) ? [${selected}] : []`;
+    return emitter.syntax.id === 'typescript' ||
+      emitter.syntax.version === 'es6'
+      ? `(${from}).map(${callback}).filter(chunk => chunk.length).map(chunk => chunk[0])`
+      : `(${from}).flatMap(${callback})`;
   }
   const base = `(${from})${predicate ? `.filter(${row} => ${predicate})` : ''}`;
   return `${base}.map(${row} => ${selected})`;

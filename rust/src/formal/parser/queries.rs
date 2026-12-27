@@ -27,7 +27,71 @@ fn pure(expression: &Node) -> bool {
     result
 }
 
-pub(super) fn query_call(expression: Node) -> Node {
+fn single_statement<'a>(block: &'a Node, kind: &str) -> Option<&'a Node> {
+    let statements = block.nodes("statements");
+    let [statement] = statements.as_slice() else {
+        return None;
+    };
+    (block.is("Block") && statement.is(kind)).then_some(*statement)
+}
+
+fn returned_elements(block: &Node) -> Option<Vec<&Node>> {
+    let value = single_statement(block, "Return")?.node("value")?;
+    value.is("ArrayLiteral").then(|| value.nodes("elements"))
+}
+
+// Only one level is flattened, so a projected array or null remains one value.
+fn single_pass_query(source: Node, arguments: &[Node]) -> Option<Node> {
+    let [lambda] = arguments else { return None };
+    if !lambda.is("BlockLambda")
+        || lambda.get("parameterTypes").is_some()
+        || lambda.get("returnType").is_some()
+    {
+        return None;
+    }
+    let parameters = lambda.texts("parameters");
+    let [row] = parameters.as_slice() else {
+        return None;
+    };
+    let branch = single_statement(lambda.node("body")?, "If")?;
+    let selected = returned_elements(branch.node("then")?)?;
+    let [value] = selected.as_slice() else {
+        return None;
+    };
+    if !returned_elements(branch.node("otherwise")?)?.is_empty() {
+        return None;
+    }
+    let members = |expr: &Node| row_members(expr.clone(), row, Some(*DOCUMENTATION_PROPERTY));
+    Some(query(
+        source,
+        row,
+        members(value),
+        Some(members(branch.node("condition")?)),
+        true,
+    ))
+}
+
+fn chunk_index<'a>(value: &'a Node, row: &str) -> Option<&'a Node> {
+    let array = value.node("array")?;
+    if value.is("Index") && array.is("Name") && array.str("name") == Some(row) {
+        value.node("index")
+    } else {
+        None
+    }
+}
+
+fn unpacks_chunks(source: &Node, row: &str, projection: &Node) -> bool {
+    source.is("Call")
+        && source.str("callee").is_some_and(|c| c.ends_with(".map"))
+        && chunk_index(projection, row)
+            .is_some_and(|i| i.is("Number") && i.number("value") == Some(0.0))
+}
+
+pub(super) fn query_call(expression: Node, language: &str) -> Node {
+    read_call(expression, language, false)
+}
+
+fn read_call(expression: Node, language: &str, flatten_map: bool) -> Node {
     if !expression.is("Call") {
         return expression;
     }
@@ -46,7 +110,12 @@ pub(super) fn query_call(expression: Node) -> Node {
     } else {
         name(receiver)
     };
-    let source = query_call(source);
+    let source = query_call(source, language);
+    if matches!(language, "javascript" | "typescript")
+        && (method == "flatMap" || (flatten_map && method == "map"))
+    {
+        return single_pass_query(source, &arguments).unwrap_or(expression);
+    }
     if ["ToArray", "AsEnumerable"].contains(&method) && arguments.is_empty() && source.is("Query") {
         return source.with("eager", method == "ToArray");
     }
@@ -85,6 +154,19 @@ pub(super) fn query_call(expression: Node) -> Node {
             current
         }
     });
+    if matches!(language, "javascript" | "typescript")
+        && source
+            .node("condition")
+            .and_then(|c| chunk_index(c, &range))
+            .is_some_and(|i| i.is("Text") && i.str("value") == Some("length"))
+        && let Some(mapped) = source.node("source")
+        && unpacks_chunks(mapped, &range, &projection)
+    {
+        let result = read_call(mapped.clone(), language, true);
+        if result.is("Query") {
+            return result;
+        }
+    }
     source.with("projection", projection)
 }
 

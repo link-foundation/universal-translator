@@ -1,4 +1,4 @@
-import { node } from './tree.js';
+import { node, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { deriveSyntax, technicalSyntax } from './natural-syntax.js';
 
@@ -85,4 +85,35 @@ export function derivedQueryTemplates(description) {
       ],
     ])
   );
+}
+
+export function pureQueryExpression(expression, forbidden) {
+  let result = true;
+  walk(expression, (current) => {
+    if (
+      (current.kind === 'Name' &&
+        forbidden &&
+        (current.name === forbidden ||
+          current.name.startsWith(`${forbidden}.`))) ||
+      ![
+        'Number',
+        'Text',
+        'Boolean',
+        'Name',
+        'Index',
+        'Binary',
+        'Unary',
+        'ArrayLiteral',
+        'Null',
+        'SqlBinary',
+        'SqlUnary',
+        'SqlTruth',
+        'SqlBetween',
+        'SqlIn',
+      ].includes(current.kind)
+    ) {
+      result = false;
+    }
+  });
+  return result;
 }

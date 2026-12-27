@@ -899,7 +899,13 @@ describe('scoped questions and successive filters', () => {
       'Index'
     );
     const meta = translator.toMeta(source, 'python');
-    roundTrips(meta, ['python', ...naturalLanguageIds()]);
+    roundTrips(meta, [
+      'python',
+      'javascript',
+      'javascript@es6',
+      'typescript',
+      ...naturalLanguageIds(),
+    ]);
     for (const target of ['sql', 'csharp']) {
       assert.throws(
         () => translator.fromMeta(meta, target),
@@ -911,6 +917,52 @@ describe('scoped questions and successive filters', () => {
         translator.toMeta(`[${projection} for p in people]`, 'python'),
         ['javascript', 'typescript']
       );
+    }
+  });
+
+  it('projects each matching row immediately and keeps nulls and arrays intact', () => {
+    const source = '[p.__doc__ for p in people if p.age > 2]';
+    for (const target of ['javascript', 'javascript@es6', 'typescript']) {
+      const written = translator.translate(source, 'python', target);
+      assert.equal(written.includes('.flatMap('), target === 'javascript');
+      const script = `
+        const events = [];
+        const people = [null, false, [7]].map((value, index) => ({
+          get age() { events.push('k' + index); return index === 1 ? 0 : 3; },
+          get __doc__() { events.push('p' + index); return value; }
+        }));
+        const values = ${written}
+        console.log(JSON.stringify([values, events]));`;
+      const result = execFileSync(process.execPath, ['-e', script], {
+        encoding: 'utf8',
+      });
+      assert.deepEqual(JSON.parse(result), [
+        [null, [7]],
+        ['k0', 'p0', 'k1', 'k2', 'p2'],
+      ]);
+    }
+  });
+
+  it('requires singleton results, empty skips and exact chunk extraction', () => {
+    assert.equal(
+      query(
+        'people.map(p => keep(p) ? [p] : []).filter(c => c.length).map(c => c[1]);',
+        'javascript'
+      ).source.kind,
+      'Call'
+    );
+    assert.equal(
+      query(
+        'people.map(p => keep(p) ? [p] : []).filter(c => c.other).map(c => c[0]);',
+        'javascript'
+      ).source.kind,
+      'Call'
+    );
+    for (const input of [
+      'people.flatMap(p => keep(p) ? [p, p] : []);',
+      'people.flatMap(p => keep(p) ? [p] : [null]);',
+    ]) {
+      assert.equal(query(input, 'javascript').kind, 'Call', input);
     }
   });
 

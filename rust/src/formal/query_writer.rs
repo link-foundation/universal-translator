@@ -456,6 +456,18 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
             ))
         }
         "javascript" | "typescript" => {
+            if filtered && (!pure(condition) || !pure(projection)) {
+                let callback = format!("{row} => ({predicate}) ? [{selected}] : []");
+                return Ok(
+                    if e.id() == "typescript" || e.syntax.version == Some("es6") {
+                        format!(
+                            "({from}).map({callback}).filter(chunk => chunk.length).map(chunk => chunk[0])"
+                        )
+                    } else {
+                        format!("({from}).flatMap({callback})")
+                    },
+                );
+            }
             let filter = if filtered {
                 format!(".filter({row} => {predicate})")
             } else {
