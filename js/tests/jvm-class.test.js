@@ -576,7 +576,26 @@ describe('JVM byte file operations', () => {
   });
 });
 
-describe('JVM private static methods', () => {
+describe('JVM static methods', () => {
+  it('resolves same-class static calls independently of method visibility', () => {
+    const flags = (access) =>
+      replaceBytes(
+        [0, 10, 0, 0x13, 0, 0x14],
+        [0, access, 0, 0x13, 0, 0x14],
+        privateCalls
+      );
+    const expected = readJvmClass(privateCalls);
+    for (const access of [8, 9, 12]) {
+      assert.deepEqual(readJvmClass(flags(access)), expected);
+    }
+    for (const access of [1, 11, 0x29]) {
+      assert.throws(
+        () => readJvmClass(flags(access)),
+        /unsupported or duplicate method/u
+      );
+    }
+  });
+
   it('lifts typed calls, including overloads and two-slot parameters', () => {
     const { main, functions } = readJvmClass(privateCalls);
     expect(main.code.filter(([kind]) => kind === 'call').slice(0, 3)).toEqual([

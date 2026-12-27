@@ -119,3 +119,22 @@ fn resets_temporary_string_builders_and_formats_signed_ints() {
     );
     lift_program(&machine).unwrap();
 }
+
+#[test]
+fn resolves_same_class_static_calls_independently_of_method_visibility() {
+    let flags = |access| altered_bytes(PRIVATE_CALLS, &[0, 10, 0, 0x13, 0, 0x14], 1, access);
+    let expected = read_jvm_class(PRIVATE_CALLS).unwrap();
+    for access in [8, 9, 12] {
+        let lifted = read_jvm_class(&flags(access)).unwrap();
+        assert_eq!(lifted.main.code, expected.main.code);
+        assert_eq!(lifted.functions.len(), expected.functions.len());
+    }
+    for access in [1, 11, 0x29] {
+        let error = read_jvm_class(&flags(access)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("unsupported or duplicate method")
+        );
+    }
+}

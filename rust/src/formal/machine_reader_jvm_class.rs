@@ -922,7 +922,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             return Ok(());
         }
         let method = self.methods.iter().find(|method| {
-            method.is_private_static() && method.name == name && method.descriptor == descriptor
+            method.is_static_helper() && method.name == name && method.descriptor == descriptor
         });
         let Some(method) = method.filter(|_| owner == self.owner) else {
             return Err(self.reader.error(format!(

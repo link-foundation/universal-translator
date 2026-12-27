@@ -1250,7 +1250,7 @@ function readMethod(reader, pool, index, names) {
   const constructorBody =
     name === '<init>' && [0, 1, 2, 4].includes(flags) && descriptor === '()V';
   const signature =
-    flags === 10 &&
+    [8, 9, 10, 12].includes(flags) &&
     name.length &&
     ![...'.;[/<>()'].some((char) => name.includes(char))
       ? staticSignature(descriptor)

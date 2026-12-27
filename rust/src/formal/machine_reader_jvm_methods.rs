@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashSet};
 enum MethodKind {
     Main,
     Constructor,
-    PrivateStatic {
+    StaticHelper {
         parameters: Vec<Kind>,
         result: Option<Kind>,
     },
@@ -21,7 +21,7 @@ impl MethodKind {
         match (flags, name, descriptor) {
             (9, "main", "([Ljava/lang/String;)V") => Some(Self::Main),
             (0 | 1 | 2 | 4, "<init>", "()V") => Some(Self::Constructor),
-            (10, name, descriptor)
+            (8 | 9 | 10 | 12, name, descriptor)
                 if !name.is_empty() && !name.contains(['.', ';', '[', '/', '<', '>', '(', ')']) =>
             {
                 let (mut types, result) = descriptor.strip_prefix('(')?.split_once(')')?;
@@ -41,7 +41,7 @@ impl MethodKind {
                         Some(kind)
                     }
                 };
-                Some(Self::PrivateStatic { parameters, result })
+                Some(Self::StaticHelper { parameters, result })
             }
             _ => None,
         }
@@ -51,7 +51,7 @@ impl MethodKind {
         match self {
             Self::Main => vec![Verification::Object(ARGUMENTS_CLASS)],
             Self::Constructor => vec![Verification::UninitializedThis],
-            Self::PrivateStatic { parameters, .. } => {
+            Self::StaticHelper { parameters, .. } => {
                 parameters.iter().map(|kind| kind.verification()).collect()
             }
         }
@@ -85,8 +85,8 @@ impl Method<'_, '_> {
         matches!(self.kind, MethodKind::Main)
     }
 
-    pub(super) fn is_private_static(&self) -> bool {
-        matches!(self.kind, MethodKind::PrivateStatic { .. })
+    pub(super) fn is_static_helper(&self) -> bool {
+        matches!(self.kind, MethodKind::StaticHelper { .. })
     }
 
     pub(super) fn binding(&self) -> String {
@@ -99,14 +99,14 @@ impl Method<'_, '_> {
 
     pub(super) fn parameters(&self) -> &[Kind] {
         match &self.kind {
-            MethodKind::PrivateStatic { parameters, .. } => parameters,
+            MethodKind::StaticHelper { parameters, .. } => parameters,
             _ => &[],
         }
     }
 
     pub(super) fn result(&self) -> Option<Kind> {
         match self.kind {
-            MethodKind::PrivateStatic { result, .. } => result,
+            MethodKind::StaticHelper { result, .. } => result,
             _ => None,
         }
     }
