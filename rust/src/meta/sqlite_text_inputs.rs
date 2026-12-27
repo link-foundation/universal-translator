@@ -173,6 +173,7 @@ struct Tables {
     lookup: bool,
     slices: usize,
     exits: usize,
+    comparisons: usize,
 }
 
 impl Tables {
@@ -360,6 +361,9 @@ impl Tables {
                 }
                 let [left, right]: [&Node; 2] =
                     v.node("left")?.nodes("arguments").try_into().ok()?;
+                if left.is("TextSlice") {
+                    return matches!(op, "equal" | "notEqual").then_some(v);
+                }
                 Some(binary(op, self.letter(left)?, self.letter(right)?))
             }
             "Declaration" if info.letters.contains(v.str("name")?) => {
@@ -418,6 +422,59 @@ impl Tables {
         Some(statements)
     }
 
+    fn condition(&mut self, test: &Node, statements: &mut Vec<Node>) -> Option<Node> {
+        if !test.is("Binary") || !test.node("left")?.is("TextCompare") {
+            return Some(test.clone());
+        }
+        let [slice, word]: [&Node; 2] = test.node("left")?.nodes("arguments").try_into().ok()?;
+        if !slice.is("TextSlice") || !word.is("Name") {
+            return None;
+        }
+        let [input, start, end]: [&Node; 3] = slice.nodes("arguments").try_into().ok()?;
+        let prefix = format!("utinputcmp{}", self.comparisons);
+        self.comparisons += 1;
+        let data = self.source(input)?;
+        let other = self.source(word)?;
+        let lo = format!("{prefix}lo");
+        let hi = format!("{prefix}hi");
+        let i = format!("{prefix}i");
+
+        // Clamp the slice before comparing widths. Only equal-width ranges
+        // need a scan, so neither side can read beyond its own input.
+        statements.push(declare(&lo, "integer", start.clone()).with("mutable", true));
+        statements.push(branch(
+            binary("less", name(&lo), number(0.0)),
+            vec![assign(&lo, number(0.0))],
+            None,
+        ));
+        statements.push(declare(&hi, "integer", end.clone()).with("mutable", true));
+        statements.push(branch(
+            binary("greater", name(&hi), data.size.clone()),
+            vec![assign(&hi, data.size.clone())],
+            None,
+        ));
+        statements.push(branch(
+            binary("less", name(&hi), name(&lo)),
+            vec![assign(&hi, name(&lo))],
+            None,
+        ));
+        statements.push(declare(&prefix, "integer", number(1.0)).with("mutable", true));
+        let mismatch = binary(
+            "notEqual",
+            at(&data.slot, binary("add", name(&lo), name(&i))),
+            at(&other.slot, name(&i)),
+        );
+        let stop = branch(mismatch, vec![assign(&prefix, number(1.0)), jump(1)], None);
+        let scan = counted(&i, number(0.0), other.size.clone(), vec![stop]);
+        let width = binary("subtract", name(&hi), name(&lo));
+        statements.push(branch(
+            binary("equal", width, other.size.clone()),
+            vec![assign(&prefix, number(0.0)), scan],
+            None,
+        ));
+        Some(binary(test.str("operator")?, name(prefix), number(0.0)))
+    }
+
     // A return ends one invocation. Unwind one loop at a time, then
     // continue the outer input loop without evaluating the suffix.
     fn lower(&mut self, body: Vec<Node>, depth: usize) -> Option<Vec<Node>> {
@@ -433,6 +490,7 @@ impl Tables {
                     statements.push(jump(depth));
                 }
                 "If" => {
+                    let test = self.condition(item.node("condition")?, &mut statements)?;
                     let yes = self.lower(item.node("then")?.node_list("statements"), depth)?;
                     let no = if let Some(arm) = item.node("otherwise") {
                         let items = if arm.is("If") {
@@ -444,7 +502,7 @@ impl Tables {
                     } else {
                         None
                     };
-                    statements.push(branch(item.node("condition")?.clone(), yes, no));
+                    statements.push(branch(test, yes, no));
                 }
                 "While" | "CountingLoop" => {
                     let before = self.exits;
