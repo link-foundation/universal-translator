@@ -106,6 +106,9 @@ function keyedProjection(emitter, projection, row) {
     return row;
   }
   const key = emitter.expression(projection.index);
+  if (emitter.syntax.id === 'gml') {
+    return `struct_get(${row}, ${key})`;
+  }
   if (emitter.id === 'r') {
     return `${row}[[${key}]]`;
   }
@@ -124,12 +127,12 @@ function keyedMap(emitter, expression, from, row) {
     source.kind !== 'Name' ||
     condition.kind !== 'Boolean' ||
     !condition.value ||
-    !mapProjection(projection, variable, emitter.id)
+    !mapProjection(projection, variable, emitter.syntax.id)
   ) {
     throw new Error('Expected a direct collection projection');
   }
   const selected = keyedProjection(emitter, projection, row);
-  return renderKeyedMap(emitter.id, from, row, selected, eager);
+  return renderKeyedMap(emitter.syntax.id, from, row, selected, eager);
 }
 
 function typedMap(id, from, row, selected, eager) {
@@ -142,10 +145,12 @@ function typedMap(id, from, row, selected, eager) {
 }
 
 function renderKeyedMap(id, from, row, selected, eager) {
-  if (id === 'go' || id === 'rust') {
+  if (['go', 'rust'].includes(id)) {
     return typedMap(id, from, row, selected, eager);
   }
   switch (id) {
+    case 'gml':
+      return gmlMap(from, row, selected, eager);
     case 'julia':
       return `Base.${eager === false ? 'Generator' : 'map'}(${row} -> ${selected}, ${from})`;
     case 'r':
@@ -165,6 +170,19 @@ function renderKeyedMap(id, from, row, selected, eager) {
     default:
       return luaMap(from, row, selected, eager);
   }
+}
+
+// GML methods bind self to their struct. Each cursor has its own position
+// and a presence flag so an undefined cell is still a successful read.
+function gmlMap(from, row, selected, eager) {
+  if (eager !== false) {
+    return `array_map(${from}, function(${row}, _ut_index) { return ${selected}; })`;
+  }
+  const state = `{ _ut_rows: ${from}, _ut_index: 0 }`;
+  const guard =
+    'if (self._ut_index >= array_length(self._ut_rows)) { return [false, undefined]; }';
+  const bind = `var ${row} = self._ut_rows[self._ut_index]; self._ut_index += 1;`;
+  return `method(${state}, function() { ${guard} ${bind} return [true, ${selected}]; })`;
 }
 
 function luaMap(from, row, selected, eager) {
@@ -255,6 +273,7 @@ export function writeQuery(emitter, expression) {
   const from = querySource(emitter, source);
   if (
     [
+      'gml',
       'go',
       'rust',
       'r',
@@ -264,7 +283,7 @@ export function writeQuery(emitter, expression) {
       'perl',
       'dart',
       'groovy',
-    ].includes(emitter.id)
+    ].includes(emitter.syntax.id)
   ) {
     return keyedMap(emitter, expression, from, row);
   }

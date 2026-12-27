@@ -69,6 +69,53 @@ fn sqlite_preserves_an_ordered_deferred_projection() {
 }
 
 #[test]
+fn gml_maps_structs_eagerly_or_binds_an_independent_nullable_cursor() {
+    let t = Translator::new();
+    for (source, from, eager) in [
+        ("-- Selection\nSELECT age FROM people;", "sql", true),
+        ("from book in books select book.Title;", "csharp", false),
+    ] {
+        let meta = t.to_meta(source, from).unwrap();
+        let output = t.from_meta(&meta, "gml", None, Mode::default()).unwrap();
+        assert!(output.contains(if eager {
+            "array_map(people,"
+        } else {
+            "method({ _ut_rows: books,"
+        }));
+        assert!(output.contains(if eager {
+            r#"struct_get(row, "age")"#
+        } else {
+            r#"[true, struct_get(book, "Title")]"#
+        }));
+        let spaced = output.replace("struct_get(", "struct_get (  ");
+        assert!(same_meaning(&meta, &t.to_meta(&spaced, "gml").unwrap()));
+        assert!(
+            t.to_meta(
+                &output.replace("struct_get(", "struct_get(other_row, "),
+                "gml"
+            )
+            .is_err()
+        );
+        if !eager {
+            assert!(output.contains("[false, undefined]"));
+            for changed in [
+                output.replace("[false,", "[true,"),
+                output.replace("+= 1", "+= 2"),
+            ] {
+                assert!(t.to_meta(&changed, "gml").is_err());
+            }
+        }
+    }
+    for source in [
+        "SELECT a, b FROM items;",
+        "SELECT a FROM items WHERE a IS NULL;",
+        "SELECT age FROM method;",
+    ] {
+        assert!(t.translate(source, "sql", "gml", Mode::default()).is_err());
+    }
+}
+
+#[test]
 fn nullable_fields_in_eager_and_deferred_projections() {
     let t = Translator::new();
     for (from, source, eager) in [

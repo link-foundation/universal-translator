@@ -153,6 +153,57 @@ describe('compositional selection queries', () => {
 });
 
 describe('native collection projections', () => {
+  it('maps GML structs eagerly or binds an independent nullable cursor', () => {
+    for (const [source, from, eager] of [
+      ['-- Selection\nSELECT age FROM people;', 'sql', true],
+      ['from book in books select book.Title;', 'csharp', false],
+    ]) {
+      const meta = translator.toMeta(source, from);
+      const output = translator.fromMeta(meta, 'gml');
+      assert.ok(
+        output.includes(
+          eager ? 'array_map(people,' : 'method({ _ut_rows: books,'
+        )
+      );
+      assert.ok(
+        output.includes(
+          eager ? 'struct_get(row, "age")' : '[true, struct_get(book, "Title")]'
+        )
+      );
+      assert.ok(
+        sameMeaning(
+          meta,
+          translator.toMeta(
+            output.replace('struct_get(', 'struct_get (  '),
+            'gml'
+          )
+        )
+      );
+      assert.throws(() =>
+        translator.toMeta(
+          output.replace('struct_get(', 'struct_get(other_row, '),
+          'gml'
+        )
+      );
+      if (!eager) {
+        assert.ok(output.includes('[false, undefined]'));
+        for (const changed of [
+          output.replace('[false,', '[true,'),
+          output.replace('+= 1', '+= 2'),
+        ]) {
+          assert.throws(() => translator.toMeta(changed, 'gml'));
+        }
+      }
+    }
+    for (const source of [
+      'SELECT a, b FROM items;',
+      'SELECT a FROM items WHERE a IS NULL;',
+      'SELECT age FROM method;',
+    ]) {
+      assert.throws(() => translator.translate(source, 'sql', 'gml'));
+    }
+  });
+
   it('preserves nullable fields in eager and deferred projections', () => {
     for (const [from, source, eager] of [
       ['sql', '-- Selection\nSELECT age FROM people;', true],

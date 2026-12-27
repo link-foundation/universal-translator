@@ -290,6 +290,54 @@ impl Parser {
         Ok(projection)
     }
 
+    fn gml_map(&mut self) -> Parsed<Option<Node>> {
+        if self.syntax.id != "gml" {
+            return Ok(None);
+        }
+        let eager = self.is("array_map") && self.is_at("_ut_index", 8);
+        if !eager && !(self.is("method") && self.is_at("_ut_rows", 3)) {
+            return Ok(None);
+        }
+        self.map_tokens(if eager {
+            "array_map ("
+        } else {
+            "method ( { _ut_rows :"
+        })?;
+        let source = name(self.expect_name()?);
+        if eager {
+            self.map_tokens(", function (")?;
+        } else {
+            self.map_tokens(", _ut_index : 0 } , function ( ) {")?;
+            self.map_tokens("if ( self . _ut_index >= array_length ( self . _ut_rows ) )")?;
+            self.map_tokens("{ return [ false , undefined ] ; } var")?;
+        }
+        let variable = self.expect_name()?;
+        self.map_tokens(if eager {
+            ", _ut_index ) { return"
+        } else {
+            "= self . _ut_rows [ self . _ut_index ] ; self . _ut_index += 1 ; return [ true ,"
+        })?;
+        let result = self.expression()?;
+        let projection = if result.is("Call")
+            && result.str("callee") == Some("struct_get")
+            && result.nodes("arguments").len() == 2
+        {
+            let args = result.nodes("arguments");
+            Node::new("Index")
+                .with("array", args[0].clone())
+                .with("index", args[1].clone())
+        } else if result.is("Name") {
+            result
+        } else {
+            return Err(GrammarError::new("Expected a direct GML struct projection"));
+        };
+        if variable.starts_with('_') || !map_projection(&projection, &variable, "gml") {
+            return Err(GrammarError::new("Expected a direct GML struct projection"));
+        }
+        self.map_tokens(if eager { "; } )" } else { "] ; } )" })?;
+        Ok(Some(query(source, &variable, projection, None, eager)))
+    }
+
     fn typed_map(&mut self) -> Parsed<Option<Node>> {
         let id = self.syntax.id;
         if id == "rust"
@@ -638,6 +686,9 @@ impl Parser {
     }
 
     pub(super) fn query_primary(&mut self) -> Parsed<Option<Node>> {
+        if let Some(mapped) = self.gml_map()? {
+            return Ok(Some(mapped));
+        }
         if let Some(mapped) = self.typed_map()? {
             return Ok(Some(mapped));
         }

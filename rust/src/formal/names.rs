@@ -252,10 +252,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ("wat", "print_real real_remainder"),
     ("cil", "printreal newrealarray"),
     ("jvm", "printreal newrealarray"),
-    (
-        "gml",
-        "all and array_create array_length begin break case catch constructor continue default delete depth direction div do else end enum exit false finally for friction function global globalvar gravity health hspeed id if image_index lives local mod new noone not or other persistent repeat return score self show_debug_message solid speed sprite_index static string switch then throw true try until var visible vspeed while with x xor y",
-    ),
+    ("gml", crate::meta::names::GML_KEYWORDS),
     (
         "bash",
         "case coproc dirname do done echo elif else esac fi for function if in local printf return select then time until while",

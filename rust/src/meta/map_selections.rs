@@ -5,7 +5,7 @@ use super::Node;
 pub(crate) fn map_projection(projection: &Node, variable: &str, id: &str) -> bool {
     if projection.is("ArrayLiteral") {
         let fields = projection.nodes("elements");
-        return !matches!(id, "go" | "rust" | "kotlin" | "julia" | "r")
+        return !matches!(id, "gml" | "go" | "rust" | "kotlin" | "julia" | "r")
             && !fields.is_empty()
             && fields
                 .iter()
@@ -38,11 +38,13 @@ fn map_input(expression: &Node, id: &str, reserved: &str) -> bool {
             "enum implements interface package private protected public static"
         }
         "scala" | "groovy" => "args",
+        "gml" => "undefined method array_map struct_get",
         "go" => "make len bool",
         "julia" => "main",
         "php" => "this",
         _ => "",
     };
+    let spelling = variable.replace('-', "_");
     source.is("Name")
         && source.get("type").is_none()
         && input.starts_with(|c: char| c.is_ascii_lowercase())
@@ -56,7 +58,7 @@ fn map_input(expression: &Node, id: &str, reserved: &str) -> bool {
         && !reserved
             .split_whitespace()
             .chain(extra.split_whitespace())
-            .any(|word| word == input || word == variable)
+            .any(|word| word == input || word == variable || (id == "gml" && word == spelling))
 }
 
 // The host opens one cursor on the temporary view of a rowid table.
@@ -103,6 +105,7 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
         "groovy" => ("groovy", super::names::GROOVY_KEYWORDS),
         "julia" => ("julia", super::names::JULIA_KEYWORDS),
         "r" => ("r", super::names::R_KEYWORDS),
+        "gml" => ("gml", super::names::GML_KEYWORDS),
         "go" => ("go", super::names::GO_KEYWORDS),
         "rust" => ("rust", super::names::RUST_KEYWORDS),
         "ruby" => ("ruby", super::names::RUBY_KEYWORDS),

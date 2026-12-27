@@ -6,7 +6,7 @@ export function mapProjection(projection, variable, id) {
   const row = (value) => value.kind === 'Name' && value.name === variable;
   if (projection.kind === 'ArrayLiteral') {
     return (
-      !['go', 'rust', 'kotlin', 'julia', 'r'].includes(id) &&
+      !['gml', 'go', 'rust', 'kotlin', 'julia', 'r'].includes(id) &&
       projection.elements.length > 0 &&
       projection.elements.every((item) => mapProjection(item, variable, id))
     );
@@ -37,6 +37,12 @@ function mapInput(expression, id) {
   }
   if (id === 'scala' || id === 'groovy') {
     reserved.push('args');
+  }
+  if (id === 'gml') {
+    reserved.push('undefined', 'method', 'array_map', 'struct_get');
+    if (reserved.includes(variable.replaceAll('-', '_'))) {
+      return false;
+    }
   }
   if (id === 'go') {
     reserved.push('make', 'len', 'bool');

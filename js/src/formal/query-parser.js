@@ -380,6 +380,55 @@ function checkedProjection(parser, variable) {
   return projection;
 }
 
+function gmlProjection(parser, variable) {
+  const result = parser.expression();
+  const projection =
+    result.kind === 'Call' &&
+    result.callee === 'struct_get' &&
+    result.arguments.length === 2
+      ? node('Index', {
+          array: result.arguments[0],
+          index: result.arguments[1],
+        })
+      : result;
+  if (
+    variable.startsWith('_') ||
+    !mapProjection(projection, variable, 'gml') ||
+    result.kind === 'Index'
+  ) {
+    throw new Error('Expected a direct GML struct projection');
+  }
+  return projection;
+}
+
+function gmlMap(parser) {
+  if (parser.syntax.id !== 'gml') {
+    return;
+  }
+  const eager = parser.is('array_map') && parser.is('_ut_index', 8);
+  if (!eager && !(parser.is('method') && parser.is('_ut_rows', 3))) {
+    return;
+  }
+  mapTokens(parser, eager ? 'array_map (' : 'method ( { _ut_rows :');
+  const source = name(parser.expectName());
+  mapTokens(
+    parser,
+    eager
+      ? ', function ('
+      : ', _ut_index : 0 } , function ( ) { if ( self . _ut_index >= array_length ( self . _ut_rows ) ) { return [ false , undefined ] ; } var'
+  );
+  const variable = parser.expectName();
+  mapTokens(
+    parser,
+    eager
+      ? ', _ut_index ) { return'
+      : '= self . _ut_rows [ self . _ut_index ] ; self . _ut_index += 1 ; return [ true ,'
+  );
+  const projection = gmlProjection(parser, variable);
+  mapTokens(parser, eager ? '; } )' : '] ; } )');
+  return query(source, variable, projection, undefined, eager);
+}
+
 function startsRustMap(parser) {
   return (
     parser.syntax.id === 'rust' &&
@@ -709,6 +758,18 @@ function collectionMap(parser) {
   return query(source, variable, projection, undefined, eager);
 }
 
+function mappedCollection(parser) {
+  return (
+    gmlMap(parser) ??
+    typedMap(parser) ??
+    functionalMap(parser) ??
+    methodMap(parser) ??
+    luaMap(parser) ??
+    callbackMap(parser) ??
+    collectionMap(parser)
+  );
+}
+
 export const withQueryParser = (Base) =>
   class QueryParser extends Base {
     // A single generator argument shares its parentheses with the call.
@@ -722,13 +783,7 @@ export const withQueryParser = (Base) =>
     }
 
     primary() {
-      const mapped =
-        typedMap(this) ??
-        functionalMap(this) ??
-        methodMap(this) ??
-        luaMap(this) ??
-        callbackMap(this) ??
-        collectionMap(this);
+      const mapped = mappedCollection(this);
       if (mapped) {
         return mapped;
       }

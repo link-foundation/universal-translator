@@ -218,7 +218,8 @@ fn keyed_projection(e: &mut Emitter, projection: &Node, row: &str) -> Result<Str
         return Ok(row.to_owned());
     }
     let key = e.expression(field(projection, "index")?)?;
-    Ok(match e.id() {
+    Ok(match e.syntax.id {
+        "gml" => format!("struct_get({row}, {key})"),
         "r" => format!("{row}[[{key}]]"),
         "scala" => format!("{row}({key})"),
         "perl" => format!("{row}->{{{key}}}"),
@@ -235,14 +236,29 @@ fn keyed_map(e: &mut Emitter, expression: &Node, from: &str, row: &str) -> Resul
         || !map_projection(
             projection,
             expression.str("variable").unwrap_or_default(),
-            e.id(),
+            e.syntax.id,
         )
     {
         return Err(GrammarError::new("Expected a direct collection projection"));
     }
     let selected = keyed_projection(e, projection, row)?;
     let lazy = expression.flag("eager") == Some(false);
-    match e.id() {
+    match e.syntax.id {
+        "gml" if lazy => {
+            // Bind a distinct cursor to each method and keep undefined cells.
+            let state = format!("{{ _ut_rows: {from}, _ut_index: 0 }}");
+            let guard =
+                "if (self._ut_index >= array_length(self._ut_rows)) { return [false, undefined]; }";
+            let bind = format!("var {row} = self._ut_rows[self._ut_index]; self._ut_index += 1;");
+            return Ok(format!(
+                "method({state}, function() {{ {guard} {bind} return [true, {selected}]; }})"
+            ));
+        }
+        "gml" => {
+            return Ok(format!(
+                "array_map({from}, function({row}, _ut_index) {{ return {selected}; }})"
+            ));
+        }
         "rust" => {
             return Ok(format!(
                 "{from}.iter().map(|{row}| {selected}.clone()){}",
@@ -327,8 +343,8 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
     };
     let projection = field(expression, "projection")?;
     if matches!(
-        e.id(),
-        "go" | "rust" | "r" | "julia" | "lua" | "dart" | "scala" | "groovy" | "perl"
+        e.syntax.id,
+        "gml" | "go" | "rust" | "r" | "julia" | "lua" | "dart" | "scala" | "groovy" | "perl"
     ) {
         return keyed_map(e, expression, &from, &row);
     }
