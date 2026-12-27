@@ -2,6 +2,7 @@
 // existing stack instructions, never the source text or generated JS.
 import { lowerProgram } from '../../js/src/formal/lowering.js';
 import { lowerForEach } from '../../js/src/meta/for-each.js';
+import { lowerIntegerArithmetic } from '../../js/src/meta/integer-arithmetic.js';
 
 const operators = new Map([
   ['add', (a, b) => a + b],
@@ -63,9 +64,13 @@ function compileLabels(routine) {
 }
 
 export function observePortableOutput(program) {
+  // Use the machine writer's signed rounding helpers before stack lowering.
+  const rounded = lowerIntegerArithmetic(program, { to: 'wat', target: 'wat' });
   const lowered = lowerProgram(
-    lowerForEach(program, () => false),
-    { target: 'wat' }
+    lowerForEach(rounded, () => false),
+    {
+      target: 'wat',
+    }
   );
   const routines = new Map(
     lowered.functions.map((routine) => [routine.name, compileLabels(routine)])

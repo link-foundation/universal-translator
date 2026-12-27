@@ -92,6 +92,13 @@ describe('pinned source and published output', () => {
       )
     ).toBe('16\n4\n');
   });
+  it('observes floor division and modulo with either sign of divisor', () => {
+    const source =
+      'print(-7 // 3)\nprint(-7 % 3)\nprint(7 // -3)\nprint(7 % -3)\n';
+    expect(observePortableOutput(translator.toMeta(source, 'python'))).toBe(
+      '-3\n2\n-3\n-2\n'
+    );
+  });
   it('rejects host calls, out-of-bounds indexing and excessive computation', () => {
     expect(() =>
       observe(
