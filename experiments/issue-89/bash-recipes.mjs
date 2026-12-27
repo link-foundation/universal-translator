@@ -16,6 +16,15 @@ const text = 'Δ\0🌱\r\n\n';
 const cases = new Map([
   [403, { args, stdout: args.map((arg) => `${arg}\n`).join('') }],
   [439, { input: '17\r\n5\n', stdout: '22\n0\n' }],
+  [
+    722,
+    {
+      files: { 'program.bf': ',.,.,.,.,.', 'input.bin': binary },
+      written: { 'output.bin': binary },
+      stdout: '',
+    },
+  ],
+  [1219, { stdout: '11\n12\n13\n7\n1\n4\n9\n16\n' }],
   [2330, { stdout: '1\n0\n0\n1\n' }],
   [6175, { input: 'aa🌱\na🌱a\nabc\n', stdout: 'aa🌱\nabc\n' }],
   [
@@ -24,6 +33,13 @@ const cases = new Map([
       files: { 'message.bin': binary },
       written: { 'copy.bin': binary },
       stdout: '',
+    },
+  ],
+  [
+    8047,
+    {
+      input: '<who> saw <what> with <who>\n\nA B\n* $HOME\n',
+      stdout: 'who\nwhat\nA B saw * $HOME with A B\n',
     },
   ],
   [

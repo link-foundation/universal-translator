@@ -308,7 +308,12 @@ function expressions(rows, emit, helpers, local) {
     return argument(term);
   }
 
-  return { vector, word, numeric, command, io, type };
+  function appendElement(term) {
+    // An unquoted subscript expansion could split one value into many.
+    return term[0] === 'element' ? `"${fragment(term)}"` : word(term);
+  }
+
+  return { vector, word, numeric, command, io, type, appendElement };
 }
 
 // Preserve the Boolean sort when a binding is passed to a function.
@@ -379,6 +384,10 @@ export function bashSource(recipe) {
     const { length, fill } = a.value[1];
     const counter = `index${lines.length}`;
     emit(`${local()}${id}=()`);
+    // Keep empty arrays as direct initializers for Bash append validation.
+    if (length[0] === 'number' && length[1] === '0') {
+      return;
+    }
     if (local()) {
       emit(`local ${counter}`);
     }
@@ -479,6 +488,9 @@ export function bashSource(recipe) {
       case 'declare':
       case 'assign':
         assign(key, a);
+        break;
+      case 'array-append':
+        emit(`${name(a.array)}+=(${values.appendElement(a.value)})`);
         break;
       case 'set-element':
         emit(
