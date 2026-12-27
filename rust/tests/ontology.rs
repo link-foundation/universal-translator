@@ -1746,6 +1746,34 @@ fn reads_lean_unit_actions_outside_do_syntax() {
 }
 
 #[test]
+fn lean_propagates_output_effects_through_value_returning_calls() {
+    let translator = Translator::new();
+    for output in ["console.log(n)", r#"console.error("hello")"#] {
+        let source = format!(
+            "function report(n) {{ {output}; return n; }}
+function outer(n) {{ return report(n); }}
+console.log(outer(2));"
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let lean = translator
+            .from_meta(&meta, "lean", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(
+            lean.contains("def report (n : Int) : IO Int := do"),
+            "{lean}"
+        );
+        assert!(
+            lean.contains("def outer (n : Int) : IO Int := do"),
+            "{lean}"
+        );
+        assert!(lean.contains("return (← report n)"), "{lean}");
+        assert!(lean.contains("IO.println (← outer 2)"), "{lean}");
+        let back = translator.to_meta(&lean, "lean").unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None);
+    }
+}
+
+#[test]
 fn lean_keeps_the_right_side_of_boolean_operators_conditional() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/lean-io-short-circuit.js");

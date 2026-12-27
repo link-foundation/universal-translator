@@ -1,7 +1,6 @@
-// The Lean 4 writer emits a `partial def` with a do block for each function. A
-// function that returns a value runs in the identity monad (`Id.run do`),
-// so it computes without output; a procedure and main run in `IO`, where
-// prints happen. Variables are `let` (or `let mut` when they change) with
+// Lean 4 pure functions use `Id.run do`. Procedures, main and functions
+// that perform I/O directly or through calls use `IO`.
+// Variables are `let` (or `let mut` when they change) with
 // their type, a counting loop is `for i in (a : Int)...<b do`, and
 // functions call each other by juxtaposition: `f a (b + 1)`. Integers are
 // Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
@@ -753,7 +752,9 @@ function usesIo(expression, effects) {
     found ||=
       ioOperations.has(current.kind) ||
       current.kind === 'ProcessArguments' ||
-      ['RandomBelow', 'ReadByte', 'WriteByte'].includes(current.kind) ||
+      ['Print', 'PrintError', 'RandomBelow', 'ReadByte', 'WriteByte'].includes(
+        current.kind
+      ) ||
       current.kind === 'CollectionCall' ||
       (current.kind === 'Call' && effects?.has(current.callee));
   });

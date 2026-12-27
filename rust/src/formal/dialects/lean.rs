@@ -1,7 +1,6 @@
-//! The Lean 4 writer emits a `partial def` with a do block for each function. A
-//! function that returns a value runs in the identity monad (`Id.run do`),
-//! so it computes without output; a procedure and main run in `IO`, where
-//! prints happen. Variables are `let` (or `let mut` when they change) with
+//! Lean 4 pure functions use `Id.run do`. Procedures, main and functions
+//! that perform I/O directly or through calls use `IO`.
+//! Variables are `let` (or `let mut` when they change) with
 //! their type, a counting loop is `for i in (a : Int)...<b do`, and
 //! functions call each other by juxtaposition: `f a (b + 1)`. Integers are
 //! Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
@@ -666,6 +665,8 @@ fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
     let mut found = false;
     walk(expression, |node| {
         found |= io_expression(node)
+            || node.is("Print")
+            || node.is("PrintError")
             || matches!(node.kind.as_str(), "RandomBelow" | "ReadByte" | "WriteByte")
             || node.is("CollectionCall")
             || (node.is("Call")

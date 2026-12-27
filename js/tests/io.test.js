@@ -236,6 +236,23 @@ describe('program input and output', () => {
     }
   });
 
+  it('propagates Lean output effects through value-returning calls', () => {
+    for (const output of ['console.log(n)', 'console.error("hello")']) {
+      const source = `function report(n) { ${output}; return n; }
+function outer(n) { return report(n); }
+console.log(outer(2));`;
+      const meta = translator.toMeta(source, 'javascript');
+      const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
+      expect(lean).toContain('def report (n : Int) : IO Int := do');
+      expect(lean).toContain('def outer (n : Int) : IO Int := do');
+      expect(lean).toContain('return (← report n)');
+      expect(lean).toContain('IO.println (← outer 2)');
+      expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
+        undefined
+      );
+    }
+  });
+
   it('keeps the right side of Lean boolean operators conditional', () => {
     const source = readFileSync('experiments/lean-io-short-circuit.js', 'utf8');
     const meta = translator.toMeta(source, 'javascript');
