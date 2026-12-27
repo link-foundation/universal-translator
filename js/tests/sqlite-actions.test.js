@@ -497,3 +497,31 @@ describe('SQLite typed scalar operations', () => {
     }
   });
 });
+
+it('executes named powers and rechecks the exponent on SQLite readback', () => {
+  for (const [base, exponent, expected] of [
+    [0, 0, '1'],
+    [0, 3, '0'],
+    [2, 3, '8'],
+    [2, -3, '0.125'],
+    [1, 32, '1'],
+  ]) {
+    const source = `const factor = ${base}; const degree = ${exponent}; console.log(factor ** degree);`;
+    const { equivalent, translation } = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(equivalent, source);
+    assert.match(translation, /pow .*FROM v_factor .*FROM v_degree/u);
+    assert.equal(execute(translation), `${expected}\n`);
+    if (exponent === 0 || exponent === 32) {
+      const changed = translation.replace(
+        `v_degree AS SELECT ${exponent}`,
+        `v_degree AS SELECT ${exponent === 0 ? -1 : 33}`
+      );
+      assert.notEqual(changed, translation);
+      assert.throws(() => translator.toMeta(changed, 'sql'));
+    }
+  }
+});

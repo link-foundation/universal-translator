@@ -193,7 +193,7 @@ fn arithmetic(op: &str, a: &Node, b: &Node) -> Option<&'static str> {
         "multiply" => x * y,
         "realDivide" => x / y,
         "remainder" => x % y,
-        "power" if y.abs() <= 32.0 && (x != 0.0 || y != 0.0) => x.powf(y),
+        "power" if y.abs() <= 32.0 => x.powf(y),
         _ => return None,
     };
     if !z.is_finite() || z.abs() > MAX_SAFE_INTEGER || z.to_bits() == (-0.0_f64).to_bits() {

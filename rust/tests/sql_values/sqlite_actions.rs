@@ -203,3 +203,34 @@ fn sqlite_typed_scalar_operations_recheck_domains_and_repeated_operands() {
         assert!(translator.to_meta(&changed, "sql").is_err());
     }
 }
+
+#[test]
+fn named_powers_recheck_the_exponent_on_sqlite_readback() {
+    let translator = Translator::new();
+    for (base, exponent) in [(0, 0), (0, 3), (2, 3), (2, -3), (1, 32)] {
+        let source = format!(
+            "const factor = {base}; const degree = {exponent}; console.log(factor ** degree);"
+        );
+        let checked = check_equivalence(
+            &translator,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{source} {:?}", checked.differences);
+        let sql = checked.translation;
+        assert!(
+            sql.contains("pow ( ( SELECT value FROM v_factor ) , ( SELECT value FROM v_degree )")
+        );
+        if matches!(exponent, 0 | 32) {
+            let invalid = if exponent == 0 { -1 } else { 33 };
+            let changed = sql.replace(
+                &format!("v_degree AS SELECT {exponent}"),
+                &format!("v_degree AS SELECT {invalid}"),
+            );
+            assert_ne!(changed, sql);
+            assert!(translator.to_meta(&changed, "sql").is_err());
+        }
+    }
+}

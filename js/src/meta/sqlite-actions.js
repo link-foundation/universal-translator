@@ -278,7 +278,7 @@ function numericResult(op, x, y) {
   ) {
     return;
   }
-  if (op === 'power' && (Math.abs(y) > 32 || (x === 0 && y === 0))) {
+  if (op === 'power' && Math.abs(y) > 32) {
     return;
   }
   // SQLite displays integer-valued REAL results with a trailing .0.
