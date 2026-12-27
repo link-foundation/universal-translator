@@ -1,7 +1,6 @@
 // Independent shell inputs from the Python recipe tree. Keep Bash words
 // distinct from arithmetic expressions and pack only dense integer vectors.
 import { localTextArrays } from './bash-arrays.mjs';
-import { infer } from './typed-braces.mjs';
 import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
 import { symbols, operation } from './recipe-operations.mjs';
 
@@ -220,9 +219,9 @@ function packedVector(term, numeric) {
 }
 
 function expressions(rows, emit, helpers, local) {
-  const { type, tags } = rows.some(([, , a]) => a.value?.[0] === 'invoke')
-    ? callbacks(rows, helpers)
-    : { type: infer(rows) };
+  // Bash arithmetic accepts signed 64-bit literals. Use the same range
+  // check and type inference whether or not this recipe uses callbacks.
+  const { type, tags } = callbacks(rows, helpers);
   const vector = (term) => type(term) === 'int[]';
   const join = (term) =>
     term[0] === 'join' || (term[0] === 'add' && type(term) === 'String');

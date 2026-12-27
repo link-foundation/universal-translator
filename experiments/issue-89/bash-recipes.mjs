@@ -73,6 +73,24 @@ function check(rows, run) {
   assertBehavior(observe, js, 'javascript', [run]);
 }
 
+// Keep the original wide decimal literal when inferring the binding type.
+function wideBinding(value) {
+  const name = ['name', 'var0'];
+  return [
+    [0, 'declare', { name, value: ['number', value] }],
+    [
+      0,
+      'print-line',
+      { value: ['subtract', { left: name, right: ['number', '1'] }] },
+    ],
+  ];
+}
+check(wideBinding('9007199254740991'), { stdout: '9007199254740990\n' });
+throws(
+  () => bashSource(wideBinding('9223372036854775808')),
+  /signed 64-bit range/u
+);
+
 // A direct draw stores REPLY, while an arithmetic operand runs in a
 // subshell. Both must advance the same fixture stream in source order.
 const draw = [
