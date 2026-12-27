@@ -2,6 +2,7 @@
 import printers from '../../../data/runtime/real-printing.json' with { type: 'json' };
 import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
+import { encodeLiteral } from './recipe-signatures.mjs';
 import { recipeTypes } from './recipe-types.mjs';
 
 const operators = { ...symbols, equal: '==', 'not-equal': '~=' };
@@ -56,26 +57,27 @@ function usesReals([key, a]) {
   );
 }
 
+function identifier(name, helpers) {
+  if (/^[a-zA-Z][a-zA-Z0-9_]*$/u.test(name)) {
+    return name;
+  }
+  if (
+    name.startsWith('scalar-') ||
+    name.endsWith('-integer-radix') ||
+    name === 'random-below'
+  ) {
+    const helper = operation(name, 'matlab', helpers, '%');
+    if (helper !== name) {
+      return helper;
+    }
+  }
+  throw new Error(`Unsupported MATLAB name ${name}`);
+}
+
 function expressions(rows, imports, helpers) {
   const { typeOf } = recipeTypes(rows);
   // The shared real formatter also represents integral results exactly.
   const reals = rows.some(([, key, a]) => usesReals([key, a]));
-  function identifier(name) {
-    if (/^[a-zA-Z][a-zA-Z0-9_]*$/u.test(name)) {
-      return name;
-    }
-    if (
-      name.startsWith('scalar-') ||
-      name.endsWith('-integer-radix') ||
-      name === 'random-below'
-    ) {
-      const helper = operation(name, 'matlab', helpers, '%');
-      if (helper !== name) {
-        return helper;
-      }
-    }
-    throw new Error(`Unsupported MATLAB name ${name}`);
-  }
   function format(term, newline = false) {
     const args = [];
     function piece(part) {
@@ -125,7 +127,7 @@ function expressions(rows, imports, helpers) {
       comparisons.has(key) &&
       [typeOf(a.left), typeOf(a.right)].includes('text')
     ) {
-      return `(${identifier('scalar-compare')}(${left}, ${right}) ${operators[key]} 0)`;
+      return `(${identifier('scalar-compare', helpers)}(${left}, ${right}) ${operators[key]} 0)`;
     }
     return `(${left} ${operators[key]} ${right})`;
   }
@@ -150,9 +152,10 @@ function expressions(rows, imports, helpers) {
   function atom(term) {
     const [key, a] = term;
     switch (key) {
-      case 'name':
       case 'literal-name':
-        return identifier(a);
+        return /^[a-zA-Z]+$/u.test(a) ? a : encodeLiteral(a);
+      case 'name':
+        return identifier(a, helpers);
       case 'number':
         return number(a);
       case 'text':

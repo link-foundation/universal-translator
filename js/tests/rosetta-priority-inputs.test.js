@@ -45,6 +45,20 @@ for (const [profile, { render, excluded }] of Object.entries(
   });
 }
 
+for (const [profile, pageid, names] of [
+  ['ada', 6667, ['dog', 'Dog', 'DOG']],
+  ['matlab', 7361, ['Δ']],
+]) {
+  it(`restores literal identifiers from independent ${profile} bindings`, () => {
+    const input = readbackProfiles[profile].render(recipe(pageid));
+    const js = javascriptEngine().translate(input, profile, 'javascript');
+    for (const name of names) {
+      assert.ok(js.includes(` ${name} = `), js);
+    }
+    checkInput(profile, pageid);
+  });
+}
+
 it('checks independent SQLite scripts with loops, text, files and arguments', () => {
   for (const pageid of [
     657, 889, 1216, 1390, 2337, 5351, 6587, 6990, 7194, 8727, 9740, 9920, 11503,

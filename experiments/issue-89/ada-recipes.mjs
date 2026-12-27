@@ -31,7 +31,7 @@ const samples = new Map([
   [1917, /ut_fn_bind \(ut_fn_eval\d+'Access/u],
   [2257, /Storage_Pool/u],
   [4709, /Common_Library\.Growing_Arrays/u],
-  [6667, null],
+  [6667, /utid_44_4f_47 :=/u],
   [7361, /Δ :=/u],
   [7373, /pos\d+ := ut_random_below \(2\);/u],
   [10163, /access procedure/u],
@@ -56,10 +56,6 @@ for await (const line of createInterface({ input })) {
   );
   const expected = samples.get(pageid);
   samples.delete(pageid);
-  if (expected === null) {
-    assert.throws(() => adaSource(rows), /case insensitive/u);
-    continue;
-  }
   const before = JSON.stringify(rows);
   const source = adaSource(rows);
   assert.equal(JSON.stringify(rows), before);

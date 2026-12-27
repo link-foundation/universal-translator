@@ -29,7 +29,7 @@ export const readbackProfiles = {
     render: agdaSource,
     excluded: new Set([...proofMissing, 796, 10163, 22236]),
   },
-  ada: { render: adaSource, excluded: new Set([6667]) },
+  ada: { render: adaSource, excluded: new Set() },
   blood: { render: bloodSource, excluded: new Set(missing) },
   kova: { render: kovaSource, excluded: new Set(missing) },
   elixir: {
@@ -43,8 +43,7 @@ export const readbackProfiles = {
   },
   matlab: {
     render: matlabSource,
-    // Page 7361 uses the identifier Δ.
-    excluded: new Set([7361]),
+    excluded: new Set(),
   },
   zig: { render: zigSource, excluded: new Set() },
 };

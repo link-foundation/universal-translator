@@ -11,6 +11,18 @@ export function id([kind, name]) {
   return name;
 }
 
+// A literal binding carries its original spelling through the target's
+// restricted identifier alphabet. Code points distinguish upper/lower case
+// even when the native compiler folds its names. Recipe variables and
+// letter-only literals cannot collide with the reserved utid_ prefix.
+export function encodeLiteral(name) {
+  if (!/^\p{L}+$/u.test(name)) {
+    throw new Error('Expected a literal identifier');
+  }
+  const codes = Array.from(name, (c) => c.codePointAt(0).toString(16));
+  return `utid_${codes.join('_')}`;
+}
+
 // The same private name can be reused in independent procedures and
 // sibling loops. Give every binding a distinct identity before inference.
 export function scopedRows(rows, recordLiteral) {

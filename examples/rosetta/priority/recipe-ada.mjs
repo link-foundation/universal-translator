@@ -7,6 +7,7 @@ import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import {
   callbackTypes,
+  encodeLiteral,
   id,
   scopedRows,
   specializeEmptyArrays,
@@ -466,19 +467,24 @@ export function adaSource(rows) {
   }
   const literals = new Map();
   const program = localValues(
-    scopedRows(expandSteps(rows, 'machine'), (name, literal) => {
-      if (
-        [...literals.values()].some(
-          (v) => v.toLowerCase() === literal.toLowerCase()
-        )
-      ) {
-        throw new Error(
-          'Unsupported case-sensitive names: Ada identifiers are case insensitive'
-        );
-      }
-      literals.set(name, literal);
-    })
+    scopedRows(expandSteps(rows, 'machine'), (name, literal) =>
+      literals.set(name, literal)
+    )
   );
+  const folded = new Set();
+  const collisions = new Set();
+  for (const literal of literals.values()) {
+    const key = literal.toLowerCase();
+    if (folded.has(key)) {
+      collisions.add(key);
+    }
+    folded.add(key);
+  }
+  for (const [name, literal] of literals) {
+    if (collisions.has(literal.toLowerCase())) {
+      literals.set(name, encodeLiteral(literal));
+    }
+  }
   specializeEmptyArrays(program);
   const ctx = {
     ...bindings(program),
