@@ -104,7 +104,7 @@ impl Info {
         walk(body, |v| {
             count += 1;
             valid = valid.and_then(|()| {
-                if count > 256 || matches!(v.kind.as_str(), "Call" | "LoopControl") {
+                if count > 256 || matches!(v.kind.as_str(), "Call" | "LoopControl" | "Print") {
                     return None;
                 }
                 match v.kind.as_str() {

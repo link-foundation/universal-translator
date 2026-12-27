@@ -61,3 +61,14 @@ fn sqlite_does_not_narrow_multi_character_arguments_to_scalar_ranks() {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_text_inputs_reject_nested_output() {
+    let source = include_str!("../../examples/programs/palindrome-detection.js")
+        .replace("return 'no';", "console.log(3); return 'no';");
+    assert!(
+        Translator::new()
+            .translate(&source, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

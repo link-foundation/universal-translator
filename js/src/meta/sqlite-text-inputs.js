@@ -73,7 +73,7 @@ function inspect(fn) {
   }
   let count = 0;
   walk(fn.body, (v) => {
-    check(++count <= 256 && !['Call', 'LoopControl'].includes(v.kind));
+    check(++count <= 256 && !['Call', 'LoopControl', 'Print'].includes(v.kind));
     if (v.kind === 'Declaration' || v.kind === 'CountingLoop') {
       const key = v.name ?? v.variable;
       check(!names.has(key));
