@@ -479,6 +479,8 @@ export const linkedAppend = new Map([
   ['csharp', 'global::UniversalTranslator.CommonLibrary.Arrays.AppendValue'],
   ['vb', 'CommonLibrary.AppendValue'],
   ['kotlin', 'utAppendValue'],
+  ['java@1.4', 'CommonLibrary.appendValue'],
+  ['java@5', 'CommonLibrary.appendValue'],
   ['scala', 'CommonLibrary.appendValue'],
   ['groovy', 'CommonLibrary.appendValue'],
 ]);
@@ -591,7 +593,7 @@ function shadowsAppend(program, target, helper) {
 }
 
 export function localGrowth(program, target, reading = false) {
-  const helper = linkedAppend.get(target);
+  let helper = linkedAppend.get(target);
   if (
     !helper &&
     target !== 'java' &&
@@ -601,6 +603,15 @@ export function localGrowth(program, target, reading = false) {
   }
   let needed = false;
   walk(program, (n) => {
+    // All Java editions use a common reader. Before Java 6 there was
+    // no Arrays.copyOf, so an append uses the linked overload instead.
+    if (
+      reading &&
+      target === 'java' &&
+      n.callee === linkedAppend.get('java@5')
+    ) {
+      helper = n.callee;
+    }
     needed ||= reading
       ? n.callee === (helper ?? javaCopy)
       : n.kind === 'ArrayAppend';

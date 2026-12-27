@@ -32,7 +32,7 @@ export const adjacentLibraryModules = new Set([
 ]);
 
 const javaCall = new RegExp(
-  `\\bCommonLibrary\\.(?:thread(?:Start|Join(?:Wide)?)|tcp(?:Listen|Connect|Accept|LocalPort|Send|Receive|Close)|processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|readWideFileBytes|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
+  `\\bCommonLibrary\\.(?:thread(?:Start|Join(?:Wide)?)|tcp(?:Listen|Connect|Accept|LocalPort|Send|Receive|Close)|processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|appendValue|readWideFileBytes|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
   'u'
 );
 function linkedCalls(id) {

@@ -164,7 +164,9 @@ no extra line.
 For data-dependent additions to a local integer, text or real array,
 C# uses `global::UniversalTranslator.CommonLibrary.Arrays.AppendValue`,
 Visual Basic uses `CommonLibrary.AppendValue`, Kotlin uses `utAppendValue`
-and Scala and Groovy use `CommonLibrary.appendValue`. Each call returns
+and Scala, Groovy, Java 1.4 and Java 5 use `CommonLibrary.appendValue`.
+The Java overloads use `System.arraycopy` because these editions predate
+`java.util.Arrays.copyOf`. Each call returns
 a fresh array or list with one more element. Its length is available
 immediately. A series of single additions copies a quadratic number of
 elements. The translators preallocate storage for supported fixed counts.

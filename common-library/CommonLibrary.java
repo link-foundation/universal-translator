@@ -23,6 +23,34 @@ final class CommonLibrary {
         return result;
     }
 
+    static int[] appendValue(int[] values, int item) {
+        int[] result = new int[values.length + 1];
+        System.arraycopy(values, 0, result, 0, values.length);
+        result[values.length] = item;
+        return result;
+    }
+
+    static long[] appendValue(long[] values, long item) {
+        long[] result = new long[values.length + 1];
+        System.arraycopy(values, 0, result, 0, values.length);
+        result[values.length] = item;
+        return result;
+    }
+
+    static double[] appendValue(double[] values, double item) {
+        double[] result = new double[values.length + 1];
+        System.arraycopy(values, 0, result, 0, values.length);
+        result[values.length] = item;
+        return result;
+    }
+
+    static String[] appendValue(String[] values, String item) {
+        String[] result = new String[values.length + 1];
+        System.arraycopy(values, 0, result, 0, values.length);
+        result[values.length] = item;
+        return result;
+    }
+
     static void printLine(String text) {
         System.out.print(text + "\n");
     }

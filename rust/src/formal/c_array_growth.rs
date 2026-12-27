@@ -535,7 +535,7 @@ fn linked_append(target: &str) -> Option<&'static str> {
         "csharp" => Some("global::UniversalTranslator.CommonLibrary.Arrays.AppendValue"),
         "vb" => Some("CommonLibrary.AppendValue"),
         "kotlin" => Some("utAppendValue"),
-        "scala" | "groovy" => Some("CommonLibrary.appendValue"),
+        "java@1.4" | "java@5" | "scala" | "groovy" => Some("CommonLibrary.appendValue"),
         _ => None,
     }
 }
@@ -654,7 +654,7 @@ fn shadows_append(program: &Node, target: &str, helper: &str) -> bool {
 }
 
 pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
-    let helper = linked_append(target);
+    let mut helper = linked_append(target);
     if helper.is_none()
         && target != "java"
         && (reading || !matches!(target, "c" | "ada" | "d" | "bash"))
@@ -663,6 +663,11 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
     }
     let mut needed = false;
     walk(&program, |n| {
+        // Java editions share one reader. Java 1.4 and 5 link an
+        // overload implemented with System.arraycopy instead of copyOf.
+        if reading && target == "java" && n.str("callee") == linked_append("java@5") {
+            helper = linked_append("java@5");
+        }
         needed |= if reading {
             n.str("callee") == Some(helper.unwrap_or(JAVA_COPY))
         } else {

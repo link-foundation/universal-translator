@@ -622,6 +622,8 @@ it('matches only owned arrays rebound to the linked append result', () => {
     'scala@2.9',
     'kotlin',
     'groovy',
+    'java@1.4',
+    'java@5',
   ]) {
     for (const source of sources) {
       const meta = translator.toMeta(source, 'javascript');

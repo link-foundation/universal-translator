@@ -718,7 +718,11 @@ impl Translator {
         let adapted = if crate::formal::c_array_growth::uses_fixed_append_storage(&settings.to) {
             crate::formal::c_array_growth::local_growth(
                 crate::formal::c_array_growth::bounded_growth(adapted, false),
-                &settings.to,
+                if settings.to == "java" {
+                    &settings.target
+                } else {
+                    &settings.to
+                },
                 false,
             )
         } else if matches!(settings.to.as_str(), "ada" | "bash" | "pascal" | "zig") {

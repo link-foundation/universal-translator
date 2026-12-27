@@ -53,7 +53,7 @@ function compiled(source, to, input = '') {
     );
     return run('./main');
   }
-  if (to === 'java') {
+  if (to === 'java' || to.startsWith('java@')) {
     writeFileSync(join(cwd, 'Main.java'), result.translation);
     run(
       'javac',
@@ -200,6 +200,29 @@ function keys() {
   run('./keys');
 }
 
+// Run the historical source profiles on the installed JVM. The linked
+// implementation uses only APIs available in both requested editions.
+function javaGrowth() {
+  const source = `const labels = ["first"];
+const weights = [1.5];
+const numbers = [7];
+if (labels.length === 1) {
+    labels.push("second");
+    weights.push(2.75);
+    numbers.push(8);
+}
+console.log(labels[1]);
+console.log(weights[1]);
+console.log(numbers[1]);`;
+  for (const to of ['java@1.4', 'java@5']) {
+    assert.equal(compiled(source, to), 'second\n2.75\n8\n');
+    assert.equal(
+      compiled(source.replace('push(8)', 'push(3000000000)'), to),
+      'second\n2.75\n3000000000\n'
+    );
+  }
+}
+
 function cppExtraction() {
   const path = resolve('examples/programs/library/cpp-stream-extraction.cpp');
   const source = readFileSync(path, 'utf8');
@@ -311,6 +334,7 @@ try {
     keys,
     objcStreams,
     cppExtraction,
+    javaGrowth,
     tcp,
     javascript,
     absolute,

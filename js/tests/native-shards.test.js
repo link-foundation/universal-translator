@@ -5,6 +5,7 @@ import { usesContractLibrary } from '../../examples/programs/contract-libraries.
 it('links imports introduced by text operations and closure conversion', () => {
   for (const [target, statement] of [
     ['objc', '#import "common_library.h"'],
+    ['java', 'a = CommonLibrary.appendValue(a, 1);'],
     ['fortran', '    use common_library'],
     ['bash', 'source "$(dirname "$0")/common_library.sh"'],
   ]) {

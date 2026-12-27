@@ -731,6 +731,8 @@ fn matches_only_owned_arrays_rebound_to_the_linked_append_result() {
         "scala@2.9",
         "kotlin",
         "groovy",
+        "java@1.4",
+        "java@5",
     ] {
         for source in sources {
             let meta = translator.to_meta(source, "javascript").unwrap();

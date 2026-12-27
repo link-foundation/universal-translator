@@ -695,7 +695,10 @@ function adaptProgram(program, settings) {
     return localGrowth(native, settings.to);
   }
   return usesFixedAppendStorage(settings.to)
-    ? localGrowth(boundedGrowth(native, false), settings.to)
+    ? localGrowth(
+        boundedGrowth(native, false),
+        settings.to === 'java' ? settings.target : settings.to
+      )
     : lowerSqlOutput(native, settings.to);
 }
 
