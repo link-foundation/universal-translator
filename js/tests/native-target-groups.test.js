@@ -11,6 +11,8 @@ import {
   usesObjpak,
 } from '../../examples/programs/verify-native.mjs';
 import { createTranslator } from '../src/index.js';
+import { versionsOf } from '../src/formal/versions.js';
+import { regexTargets } from '../../experiments/issue-89/regex-targets.mjs';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 const workflow = readFileSync(
@@ -88,6 +90,26 @@ it('keeps modern Objective-C loop declarations on the GNU toolchain during obser
   expect(usesObjpak(source)).toBe(false);
   expect(usesObjpak('#include <objpak.h>')).toBe(true);
   expect(usesObjpak('#import "objpak.h"')).toBe(true);
+});
+
+it('executes each regex profile in one group with its edition runner', () => {
+  const groups = ['scala-kotlin', 'groovy-dotnet', 'other'];
+  const profiles = groups.flatMap(regexTargets);
+  const expected = selectTargets().flatMap((base) => [
+    base,
+    ...versionsOf(base).map(({ version }) => `${base}@${version}`),
+  ]);
+  expect(profiles.map(({ target }) => target).sort()).toEqual(expected.sort());
+  const runners = new Map(
+    profiles.map(({ target, runner }) => [target, runner])
+  );
+  expect(runners.get('python@3')).toBe('python');
+  expect(runners.get('python@2')).toBe('python@2');
+  expect(runners.get('swift@1')).toBe('swift@1');
+  expect(
+    regexTargets('other').some(({ runner }) => runner === 'scala@2.9')
+  ).toBe(true);
+  expect(() => regexTargets('typo')).toThrow('Unknown target group');
 });
 
 describe('native target cost groups', () => {

@@ -590,7 +590,9 @@ jobs:
       - name: Execute the translated regex validator in every native target group
         if: ${{ !cancelled() }}
         env: *native-group
-        run: bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"
+        run: |
+          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"
       - name: Verify native Rosetta Code greeting, empty programs and file I/O
         if: matrix.target-group == 'other'
         env: &native-tools
@@ -648,6 +650,15 @@ jobs:
           CARGO_INCREMENTAL: '0'
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: cargo build --locked --bin universal-translator
+      - name: Execute the Rust translator's regex validator across native editions
+        if: matrix.target-group == 'other'
+        env:
+          LUA: lua5.4
+          OGM: ${{ runner.temp }}/opengml-bin/ogm
+          UT_RUST: target/debug/universal-translator
+        run: |
+          export PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          bun experiments/issue-89/regex-native.mjs --all
       - name: Verify native SQLite stream and file input with both engines
         if: matrix.target-group == 'other'
         env:

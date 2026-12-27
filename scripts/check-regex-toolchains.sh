@@ -50,6 +50,7 @@ if [[ -z ${RATTLE_LIBRARY:-} ]]; then
   export RATTLE_LIBRARY="$source_dir/rattle/library"
 fi
 status=0
+bash scripts/check-native-examples.sh regex-compiled || status=1
 env -u UT_RUST bun experiments/issue-89/regex-compiled.mjs kova blood rattle || status=1
 bun experiments/issue-89/regex-compiled.mjs kova blood rattle || status=1
 bun experiments/issue-89/blood-recipes.mjs --native || status=1

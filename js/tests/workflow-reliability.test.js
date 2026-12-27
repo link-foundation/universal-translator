@@ -756,7 +756,7 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'node scripts/check-active-requirements.mjs --parity',
   ]);
   expectOrdered(readWorkflow('scripts/check-native-examples.sh'), [
-    'regex)',
+    'regex|regex-compiled)',
     'bun experiments/issue-89/regex-profiles.mjs',
     'bun experiments/issue-89/regex-elixir.mjs',
     'bun experiments/issue-89/elixir-runtime.mjs',
@@ -1168,9 +1168,13 @@ describe('native translation tool setup', () => {
       'bun examples/programs/verify-native.mjs --require-all',
       'name: Execute the translated regex validator in every native target group',
       'env: *native-group',
+      'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
       'bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"',
       'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
       'bun experiments/issue-57-session/verify-file-input-output.mjs',
+      'UT_RUST: target/debug/universal-translator',
+      'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
+      'bun experiments/issue-89/regex-native.mjs --all',
     ]);
   });
 

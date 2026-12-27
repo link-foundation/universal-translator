@@ -55,17 +55,21 @@ case "${1:-}" in
       bun experiments/issue-57-session/sqlite-literal-output.mjs
     fi
     ;;
-  regex)
-    bun experiments/issue-89/regex-profiles.mjs
+  regex|regex-compiled)
+    if [[ $1 == regex ]]; then
+      bun experiments/issue-89/regex-profiles.mjs
+    fi
     if ! command -v elixir >/dev/null || ! command -v agda >/dev/null ||
       ! command -v ghc >/dev/null || ! command -v crystal >/dev/null ||
       [[ ! -d ${AGDA_STDLIB:-/usr/share/agda-stdlib} ]]; then
       sudo apt-get update
       sudo apt-get install --no-install-recommends -y elixir agda-bin agda-stdlib ghc crystal
     fi
-    bun experiments/issue-89/regex-elixir.mjs
-    bun experiments/issue-89/elixir-runtime.mjs
-    bun experiments/issue-89/elixir-recipes.mjs --native
+    if [[ $1 == regex ]]; then
+      bun experiments/issue-89/regex-elixir.mjs
+      bun experiments/issue-89/elixir-runtime.mjs
+      bun experiments/issue-89/elixir-recipes.mjs --native
+    fi
     bun experiments/issue-89/regex-compiled.mjs
     ;;
   sqlite)
@@ -76,7 +80,7 @@ case "${1:-}" in
     bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
     ;;
   *)
-    echo "Usage: $0 sources|binaries|managed|greetings|regex|sqlite" >&2
+    echo "Usage: $0 sources|binaries|managed|greetings|regex|regex-compiled|sqlite" >&2
     exit 2
     ;;
 esac
