@@ -1,0 +1,208 @@
+// Crystal input fixtures built directly from the controlled Python recipes.
+import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
+import { operation, symbols } from './recipe-operations.mjs';
+import { endLines } from './recipe-range.mjs';
+import { expandSteps } from './typed-braces.mjs';
+
+const operators = {
+  ...symbols,
+  equal: '==',
+  'not-equal': '!=',
+  'integer-divide': '//',
+};
+const primitives = new Set([
+  'scalar-length',
+  'scalar-at',
+  'scalar-slice',
+  'scalar-compare',
+  'scalar-characters',
+  'random-below',
+]);
+const io = {
+  'read-line': ['ReadLine'],
+  'read-file': ['ReadFile', 'path'],
+  'read-file-lines': ['ReadFileLines', 'path'],
+  'read-file-bytes': ['ReadFileBytes', 'path'],
+  'write-file': ['WriteFile', 'path', 'contents'],
+  'write-file-bytes': ['WriteFileBytes', 'path', 'contents'],
+  'process-arguments': ['ProcessArguments', 'includeProgram'],
+};
+
+function ioCall(key, fields, helpers, value) {
+  const [kind, ...parameters] = io[key];
+  const name = `ut_${key.replaceAll('-', '_')}`;
+  const body = runtime.crystal[kind].replaceAll('@NAME@', name);
+  helpers.set(name, `# Universal Translator I/O operation: ${name}\n${body}`);
+  return `${name}(${parameters.map((field) => value(fields[field])).join(', ')})`;
+}
+
+function identifier([key, name]) {
+  if (key === 'name' && /^(?:var|pos)\d+$/u.test(name)) {
+    return name;
+  }
+  if (key === 'literal-name' && /^\p{L}+$/u.test(name)) {
+    // A leading uppercase letter declares a constant in Crystal.
+    return /^\p{Lu}/u.test(name) ? `_${name}` : name;
+  }
+  throw new Error(`Unsupported Crystal name ${name}`);
+}
+
+function numeric(literal) {
+  if (!/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/u.test(literal)) {
+    throw new Error(`Unsupported Crystal number ${literal}`);
+  }
+  if (/[.eE]/u.test(literal)) {
+    return literal;
+  }
+  // A plain small literal defaults to Int32, including Array.new's fill.
+  const n = BigInt(literal);
+  if (BigInt.asIntN(64, n) !== n) {
+    throw new Error('Crystal recipe integer exceeds Int64');
+  }
+  return `${literal}_i64`;
+}
+
+const quoted = (text) => JSON.stringify(text).replaceAll('#{', '\\#{');
+
+function interpolate([key, a], value) {
+  if (key === 'join') {
+    return interpolate(a.left, value) + interpolate(a.right, value);
+  }
+  if (key === 'text') {
+    return quoted(a).slice(1, -1);
+  }
+  const term = key === 'format-text' ? a.value : [key, a];
+  return `#{${value(term)}}`;
+}
+
+function expressions(helpers) {
+  function call(a) {
+    const callee = primitives.has(a.callee[1])
+      ? operation(a.callee[1], 'crystal', helpers, '#')
+      : identifier(a.callee);
+    return `${callee}(${a.arguments ? value(a.arguments) : ''})`;
+  }
+
+  function compound([key, a]) {
+    switch (key) {
+      case 'call':
+      case 'call-without-arguments':
+        return call(a);
+      case 'array':
+        if (!a.elements[1].length) {
+          throw new Error('An empty Crystal array needs an element type');
+        }
+        return `[${value(a.elements)}]`;
+      case 'new-array':
+        return `Array.new(${value(a.length)}, ${value(a.fill)})`;
+      case 'element':
+        return `${value(a.array)}[${value(a.index)}]`;
+      case 'length':
+        return `${value(a.array)}.size`;
+      case 'negate':
+        return `(-(${value(a.operand)}))`;
+      case 'not':
+        return `(!(${value(a.operand)}))`;
+      default:
+        throw new Error(`Unsupported Crystal expression ${key}`);
+    }
+  }
+
+  function value(term) {
+    const [key, a] = term;
+    if (Object.hasOwn(operators, key)) {
+      return `(${value(a.left)} ${operators[key]} ${value(a.right)})`;
+    }
+    if (Object.hasOwn(io, key)) {
+      return ioCall(key, a, helpers, value);
+    }
+    switch (key) {
+      case 'name':
+      case 'literal-name':
+        return identifier(term);
+      case 'number':
+        return numeric(a);
+      case 'bool':
+      case 'text':
+        return quoted(a);
+      case 'items':
+        return a.map(value).join(', ');
+      case 'format-text':
+      case 'join':
+        return `"${interpolate(term, value)}"`;
+      default:
+        return compound(term);
+    }
+  }
+  return value;
+}
+
+function heading(key, a, value) {
+  switch (key) {
+    case 'function':
+    case 'function-without-parameters': {
+      const parameters = a.parameters?.[1] ?? [];
+      return `def ${identifier(a.name)}(${parameters.map(identifier).join(', ')})`;
+    }
+    case 'if':
+    case 'while':
+      return `${key} ${value(a.condition)}`;
+    case 'else':
+      return 'else';
+    case 'for': {
+      // The controlled recipe stores range(stop) as an inclusive stop - 1.
+      const limit = a.end ?? a.last[1].left;
+      return `(${value(a.start)}...${value(limit)}).each do |${identifier(a.variable)}|`;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function statement(key, a, value) {
+  switch (key) {
+    case 'declare':
+    case 'assign':
+      return `${identifier(a.name)} = ${value(a.value)}`;
+    case 'set-element':
+      return `${identifier(a.name)}[${value(a.index)}] = ${value(a.value)}`;
+    case 'array-append':
+      return `${value(a.array)}.push(${value(a.value)})`;
+    case 'evaluate':
+      return value(a.expression);
+    case 'break-loop':
+      return 'break';
+    case 'return-value':
+      return `return ${value(a.value)}`;
+    case 'print':
+      return `print(${value(a.value)})`;
+    case 'print-line':
+      return `puts(${value(a.value)})`;
+    default:
+      throw new Error(`Unsupported Crystal statement ${key}`);
+  }
+}
+
+function validateRange([, key, a]) {
+  if (key === 'for' && !a.end) {
+    const [op, bound] = a.last;
+    if (
+      op !== 'subtract' ||
+      bound.right[0] !== 'number' ||
+      bound.right[1] !== '1'
+    ) {
+      throw new Error('Expected an inclusive range ending at stop - 1');
+    }
+  }
+}
+
+export function crystalSource(rows) {
+  rows.forEach(validateRange);
+  const helpers = new Map();
+  const value = expressions(helpers);
+  const program = rows.some(([, key]) => key === 'for-stepped')
+    ? expandSteps(rows, 'crystal')
+    : rows;
+  const lines = endLines(program, value, heading, statement);
+  return [...helpers.values(), ...lines, ''].join('\n');
+}
