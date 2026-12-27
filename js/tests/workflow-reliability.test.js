@@ -605,6 +605,11 @@ describe('translation checks', () => {
     expectOrdered(getJobBlock(workflow, 'check-file-line-limits'), [
       '&read-preview',
       'fetch-depth: 2',
+      'sparse-checkout-cone-mode: false',
+      'sparse-checkout: |',
+      '/*',
+      '!/docs/case-studies/**/*.gz',
+      '!/dev/log/**/*.gz',
       '&fresh-merge',
     ]);
     for (const job of ['test', 'translation']) {
