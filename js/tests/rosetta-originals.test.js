@@ -275,14 +275,7 @@ function checkPublishedMirror(verified) {
       title
     );
     assert.match(row.baselineError, /^(Expected|Unexpected) .+ \(line \d+\)$/);
-    const pending = pageid === 781;
-    assert.equal(Boolean(row.rustExpected), pending);
-    assert.equal(Boolean(row.rust), !pending);
-    for (const { sha256, ...streams } of [
-      original,
-      row.javascript,
-      row.rust ?? row.rustExpected,
-    ]) {
+    for (const { sha256, ...streams } of [original, row.javascript, row.rust]) {
       assert.match(sha256, /^[a-f0-9]{64}$/);
       assert.deepEqual(streams, {
         status: 0,
@@ -290,11 +283,7 @@ function checkPublishedMirror(verified) {
         stderr: '',
       });
     }
-    if (pending) {
-      assert.deepEqual(row.rustExpected, row.javascript);
-    } else {
-      verified.add(pageid);
-    }
+    verified.add(pageid);
   }
 }
 
@@ -370,7 +359,7 @@ describe('Original Rosetta Code evidence', () => {
     checkNativeRegressions(verified);
     assert.equal(verified.size, 45);
     checkPublishedMirror(verified);
-    assert.equal(verified.size, 54);
+    assert.equal(verified.size, 55);
   });
 
   it('checks Hello world/Text, Standard error and Newline omission independently', () => {

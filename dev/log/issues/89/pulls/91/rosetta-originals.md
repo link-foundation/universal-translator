@@ -2,8 +2,8 @@
 
 The [Issue 16 native evidence](../../../../../../docs/case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
 supports 39 distinct tasks beyond the historical baseline. The native comparisons
-below add 15 pages for a total of **54 distinct tasks**.
-More than 100 requires at least 101, leaving 47 more to document.
+below add 16 pages for a total of **55 distinct tasks**.
+More than 100 requires at least 101, leaving 46 more to document.
 
 The [focused test](../../../../../../js/tests/rosetta-originals.test.js)
 compares the JavaScript and Rust summaries in five archived logs, including
@@ -151,15 +151,16 @@ All six runs exited successfully with matching stdout and empty stderr.
 
 The third Python block for
 [Averages/Arithmetic mean](https://rosettacode.org/w/index.php?oldid=420372)
-(page 781) remains outside the paired total of 54. The baseline rejected
+(page 781) now contributes to the paired total. The baseline rejected
 the conditional on line 2. Both earlier translations converted integers
 in a mixed array to floating-point literals, changing the second result
 from `0.0` to `2.3`. Under CPython 3.12.3 the original and the JavaScript
 translation after `e015012fb` both printed `2.3` then `0.0`, exited with
-status zero and wrote nothing to stderr. The available Rust CLI at
-`fdaa5c598` predates the fix and fails the digest check. The
-`rustExpected` entry specifies the reviewed bytes and output required
-for a successful replay with a fresh Rust build.
+status zero and wrote nothing to stderr. The older Rust CLI at
+`fdaa5c598` failed the digest check. The
+[paired replay on `49dc348a8`](https://github.com/link-foundation/universal-translator/actions/runs/52131550814/job/161200241696)
+verified the same source digest, exit status and streams for the current
+Rust translation under CPython.
 
 Run `bun experiments/issue-89/original-mirror.mjs --current --python "$RUST_CLI"`
 to check the three Python originals and both current translations.

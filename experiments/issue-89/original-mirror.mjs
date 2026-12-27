@@ -112,8 +112,7 @@ for (const row of rows) {
     ),
   };
   for (const [engine, program] of Object.entries(programs)) {
-    const expected =
-      engine === 'rust' ? (row.rust ?? row.rustExpected) : row[engine];
+    const expected = row[engine];
     observe(program, expected, row.pageid, language);
     assert.equal(expected.stdout, row.original.stdout);
   }
@@ -121,7 +120,7 @@ for (const row of rows) {
     JSON.stringify({
       pageid: row.pageid,
       revision: row.revision,
-      rustSha256: (row.rust ?? row.rustExpected).sha256,
+      rustSha256: row.rust.sha256,
       stdout: row.original.stdout,
     })
   );

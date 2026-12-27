@@ -320,7 +320,7 @@
       "stdout": "2.3\n0.0\n",
       "stderr": ""
     },
-    "rustExpected": {
+    "rust": {
       "sha256": "bc291fa9826b9697be0acca7d585d0050aff76df8c9f9a38ecdf57d3a8266084",
       "status": 0,
       "stdout": "2.3\n0.0\n",
