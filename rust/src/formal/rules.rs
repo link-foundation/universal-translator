@@ -1784,7 +1784,22 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
             // Lean array updates rebind the array, even for indexed writes.
             if syntax.id == "lean" {
                 assigned.extend(stored);
-            } else if matches!(syntax.id, "rust" | "swift" | "nim" | "ada") {
+            } else if syntax.id == "ada" {
+                // Map writes change the collection behind the handle. Only
+                // an indexed array update requires a local writable value.
+                for parameter in item.nodes("parameters") {
+                    let name = parameter.str("name").unwrap_or_default();
+                    if stored.contains(name)
+                        && parameter.str("passing") != Some("mutable-reference")
+                        && matches!(
+                            parameter.str("type"),
+                            Some("array" | "array<integer>" | "array<real>" | "array<text>")
+                        )
+                    {
+                        assigned.insert(name.to_owned());
+                    }
+                }
+            } else if matches!(syntax.id, "rust" | "swift" | "nim") {
                 assigned.extend(stored.into_iter().filter(|name| {
                     !item.nodes("parameters").iter().any(|p| {
                         p.str("name") == Some(name.as_str())

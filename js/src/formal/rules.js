@@ -1278,7 +1278,21 @@ export function copyReassignedParameters(program, { to }) {
         for (const identifier of stored) {
           assigned.add(identifier);
         }
-      } else if (['rust', 'swift', 'nim', 'ada'].includes(id)) {
+      } else if (id === 'ada') {
+        // Ada array writes need a local value. Map operations mutate the
+        // collection behind an integer handle, leaving the handle intact.
+        for (const { name, type, passing } of item.parameters) {
+          if (
+            stored.has(name) &&
+            passing !== 'mutable-reference' &&
+            ['array', 'array<integer>', 'array<real>', 'array<text>'].includes(
+              type
+            )
+          ) {
+            assigned.add(name);
+          }
+        }
+      } else if (['rust', 'swift', 'nim'].includes(id)) {
         for (const identifier of stored) {
           if (
             !item.parameters.some(

@@ -28,3 +28,17 @@ fn retains_signed_computed_exponents_and_the_empty_product() {
     assert!(output.to_lowercase().contains("ut_integer_power"));
     assert!(output.contains("Product : Long_Float := 1.0;"));
 }
+
+#[test]
+fn field_updates_keep_the_original_ada_object_handle() {
+    let source = include_str!("../../examples/programs/objects-and-concurrency/classes.js");
+    let result = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "ada"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    assert!(!result.translation.contains("Initial_Ut_Obj_Self"));
+}
