@@ -1,4 +1,48 @@
 modules:
+  'module:js/src/formal/dialects/fortran/declarations.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/fortran/declarations.js
+          sha256 8cfdc8559cee3af8860040b102b055be27f69faa0ea55ac6ff17ca68cd1e2441
+          reexports
+      rust
+        rust/src/formal/dialects/fortran/declarations.rs
+          sha256 4ba8f94fd7f170970d5b9c536b2470c7902a5f4f609135e85efc25a4b803cf06
+          reexports
+    api
+      controlcharacters
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/declarations.js VariableDeclarator controlCharacters 10
+      fortranscope
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/declarations.js function fortranScope 25
+      readcharacterimport
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/declarations.js function readCharacterImport 36
+      readdeclaration
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/declarations.js function readDeclaration 89
+      readerrorimport
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/declarations.js function readErrorImport 58
+      specification
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/declarations.rs function specification 20
+      typeword
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/declarations.rs function type_word 10
+      typewords
+        implementations
+          javascript
+            js/src/formal/dialects/fortran/declarations.js VariableDeclarator typeWords 2
   'module:js/src/formal/dialects/gml.js'
     kind module
     files
