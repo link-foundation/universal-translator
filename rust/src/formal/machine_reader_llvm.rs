@@ -460,7 +460,6 @@ impl<'a> LlvmBody<'a> {
                 self.store_element(&entry)?;
             }
         }
-        let enclosing = current();
         let _origin = active_origins(self.def_origins.get(name).cloned().unwrap_or_default());
         let node = self
             .defs
@@ -469,9 +468,9 @@ impl<'a> LlvmBody<'a> {
             .ok_or_else(|| read_error("llvm", name, "unknown value"))?;
         let total = self.uses.get(name).copied().unwrap_or(0);
         if total <= 1 {
-            self.emit(&node)?;
-            self.attach_last(enclosing);
-            return Ok(());
+            // The consuming instruction records its own origin. Attaching
+            // that line to each operand would merge distinct argument loads.
+            return self.emit(&node);
         }
         if !self.emitted.contains(name) {
             self.emit(&node)?;

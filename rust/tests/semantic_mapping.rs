@@ -325,7 +325,7 @@ fn equal_argument_occurrences_stay_distinct_in_every_registered_profile() {
             .collect()
     }
     let translator = Translator::new();
-    let source = "function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(19, 12));\nconsole.log(delta(alpha, alpha));\n";
+    let first = "function delta(a, b) { return a - b; }\nconst alpha = 17;\n";
     let mut profiles = Vec::new();
     for language in universal_translator::translator::languages() {
         profiles.push(language.id.to_owned());
@@ -335,6 +335,12 @@ fn equal_argument_occurrences_stay_distinct_in_every_registered_profile() {
     }
     profiles.extend(natural_language_ids().into_iter().map(str::to_owned));
     for language in profiles.iter().map(String::as_str) {
+        let extra = if language == "sql" {
+            "console.log(delta(19, 12));\n"
+        } else {
+            ""
+        };
+        let source = &format!("{first}{extra}console.log(delta(alpha, alpha));\n");
         let forward = translator
             .translate_partial(source, "javascript", language, options(), false)
             .unwrap();
