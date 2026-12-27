@@ -12,6 +12,8 @@ export const typedProfiles = [
   'kotlin',
   'swift',
   'swift@1',
+  'scala',
+  'scala@2.9',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 

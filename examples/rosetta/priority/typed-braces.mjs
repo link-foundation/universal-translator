@@ -1,6 +1,7 @@
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
+import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
 
@@ -198,6 +199,9 @@ function typeName(type, language) {
   if (!type) {
     throw new Error('unknown type');
   }
+  if (language === 'scala') {
+    return scalaType(type);
+  }
   if (isSwift(language)) {
     if (type.endsWith('[]')) {
       return `[${typeName(type.slice(0, -2), language)}]`;
@@ -224,6 +228,9 @@ function arrayExpressions(language, spelling, value) {
     cpp = language === 'cpp',
     cs = language === 'csharp';
   function allocation(a) {
+    if (language === 'scala') {
+      return `Array.fill(${scalaIndex(a.length, value)})(${value(a.fill)})`;
+    }
     if (swift) {
       const args =
         language === 'swift@1'
@@ -245,6 +252,9 @@ function arrayExpressions(language, spelling, value) {
   }
   function array(term, elements) {
     const contents = elements.map(value).join(', ');
+    if (language === 'scala') {
+      return `Array(${contents})`;
+    }
     if (swift) {
       return `[${contents}]`;
     }
@@ -278,6 +288,7 @@ function expressions(rows, language) {
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
   const types = infer(rows);
+  const joinText = cpp || swift || language === 'scala';
   const helpers = new Map();
   const spelling = (term) => typeName(types(term), language);
   function stringAddition(key, a) {
@@ -286,7 +297,7 @@ function expressions(rows, language) {
   function binary(key, a) {
     const left = value(a.left),
       right = value(a.right);
-    if ((cpp || swift) && stringAddition(key, a)) {
+    if (joinText && stringAddition(key, a)) {
       return `(${text(a.left)} + ${text(a.right)})`;
     }
     if (key === 'join') {
@@ -331,6 +342,9 @@ function expressions(rows, language) {
     }
     if (swift) {
       return `"\\(${value(term)})"`;
+    }
+    if (language === 'scala') {
+      return `String.valueOf(${value(term)})`;
     }
     return `("" + ${value(term)})`;
   }
@@ -385,6 +399,9 @@ function expressions(rows, language) {
       case 'length':
         return length(a);
       case 'element':
+        if (language === 'scala') {
+          return `${value(a.array)}(${scalaIndex(a.index, value)})`;
+        }
         return `${value(a.array)}[${value(a.index)}]`;
       case 'call':
       case 'call-without-arguments': {
@@ -401,6 +418,14 @@ function expressions(rows, language) {
   return { spelling, value, helpers, cs };
 }
 export function typedSource(rows, language) {
+  if (language === 'scala' || language === 'scala@2.9') {
+    const expanded = expandSteps(rows, true);
+    return scalaProgram(expanded, expressions(expanded, 'scala'));
+  }
+  return otherSource(rows, language);
+}
+
+function otherSource(rows, language) {
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
@@ -581,7 +606,7 @@ function wrapped({ kotlin, cpp, cs, helpers, methods, body }) {
 // Python evaluates each range argument once. Retain that behavior for
 // non-literal strides using a loop with private bounds. These typed recipes
 // have no continue statements that could skip the final update.
-function expandSteps(rows, swift) {
+function expandSteps(rows, expandAll) {
   const output = [];
   const pending = [];
   const close = (depth) => {
@@ -593,7 +618,7 @@ function expandSteps(rows, swift) {
     close(depth);
     // A reversed Swift half-open range traps even when its body should
     // never execute. Preserve Python's empty range and single evaluation.
-    if (swift && key === 'for') {
+    if (expandAll && key === 'for') {
       const end = a.end ?? a.last[1].left;
       if (
         a.start[0] !== 'number' ||
@@ -622,7 +647,7 @@ function expandSteps(rows, swift) {
     }
     if (
       key !== 'for-stepped' ||
-      (!swift && [a.start, a.end, a.step].every(([k]) => k === 'number'))
+      (!expandAll && [a.start, a.end, a.step].every(([k]) => k === 'number'))
     ) {
       output.push([depth, key, a]);
       continue;

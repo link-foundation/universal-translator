@@ -35,12 +35,14 @@ function contract(id = page) {
   return { revision, sources: { python }, runs };
 }
 
-it('reads the independent array function in seven typed profiles and javac bytecode', () => {
+it('reads the independent array function in nine typed profiles and javac bytecode', () => {
   const test = contract();
   attachTyped(new Map([[page, test]]), [recipe], entry);
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
     const signatures = {
+      scala: /def var0\(var1: Array\[Long\]\): Long/u,
+      'scala@2.9': /def var0\(var1: Array\[Long\]\): Long/u,
       kotlin: /fun var0\(var1: IntArray\): Int/u,
       swift: /func var0\(_ var1: \[Int\]\) -> Int/u,
       'swift@1': /func var0\(var1: \[Int\]\) -> Int/u,
@@ -164,5 +166,25 @@ it('saves dynamic Swift bounds and scopes each reused counter to its loop', () =
       const js = checkedTranslation(engine, source, profile, 'javascript');
       assertBehavior(observeProgram, js, 'javascript', test.runs);
     }
+  }
+});
+
+it('binds Scala exits to their owning loops in both editions', () => {
+  const id = 1180;
+  const test = contract(id);
+  attachTyped(
+    new Map([[id, test]]),
+    [line(controlledFile, id)],
+    line(typedFile, id)
+  );
+  const engine = javascriptEngine();
+  for (const profile of ['scala', 'scala@2.9']) {
+    const source = test.sources[profile];
+    assert.match(
+      source,
+      /val (exitLoop\d+) = new _root_\.scala\.util\.control\.Breaks[\s\S]*?\1\.breakable[\s\S]*?\1\.break\(\)/u
+    );
+    const js = checkedTranslation(engine, source, profile, 'javascript');
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
   }
 });

@@ -109,15 +109,17 @@ Agda with ten pinned pairs. See the [case study](../../dev/log/issues/89/pulls/9
 for the scope of native execution checks.
 
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
-covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift and
-Swift 1. Of these,
+covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
+Swift 1, Scala and Scala 2.9. Of these,
 302 also supply C++ and 17 have compiled JVM fixtures. To recheck one
 page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
 `node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute
 a Kotlin example that reassigns a parameter. Run
 `node experiments/issue-89/swift-inputs.mjs 1952 2337 10006` to check
 empty ranges and reused counters with both Swift readers and the current
-Swift compiler.
+Swift compiler. With `SCALA_CLASSPATH` set to the Scala 2 compiler, reflect
+and library jars, run `node experiments/issue-89/scala-inputs.mjs 1180 11037`
+to check loop exits and a large array in a separate JVM per example.
 
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one

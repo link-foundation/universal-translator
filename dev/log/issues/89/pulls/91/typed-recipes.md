@@ -35,3 +35,11 @@ The two engines now bind dynamic endpoints once and clamp the upper bound to the
 All 401 selected programs passed the JavaScript engine's equivalence and behavior checks from Swift and Swift 1. The current Swift compiler built the modern inputs in batches of at most 25. Every fixture ran separately with its own process and directory. The historical Swift 1 compiler was unavailable. These inputs bring each Swift edition to 1,041 of the 1,793 pinned pages.
 
 Run `node experiments/issue-89/native-regressions.mjs swiftRanges` for the emitted program and `node experiments/issue-89/swift-inputs.mjs 1952 2337 10006` for the independent programs. Omit the page numbers to check all 401 cases.
+
+## Scala inputs
+
+The two Scala readers accept the same source for these 401 pages. Each profile now has inputs on 1,041 of the 1,793 pinned pages. Mutable parameters use local copies. Each early exit targets a separate `Breaks` instance for its owning loop. The regression for page 1180 checks the binding and the program's output.
+
+I checked equivalence and translated output for both Scala profiles. Scala 2.13.18 compiled the independent programs in batches of up to 50 objects. Each ran in a separate JVM and matched its pinned contract. Page 11037 allocates an array of 7,750,001 Longs. The original 64 MiB heap ran out of room after the first 150 verified programs. The remaining 251 passed with a 128 MiB heap. I did not run a historical Scala 2.9 compiler.
+
+Set `SCALA_CLASSPATH` to the Scala 2 compiler, reflect and library jars. Run `node experiments/issue-89/scala-inputs.mjs 1180 11037` to reproduce the exit and large array checks. Omit the page IDs to check every selected program.
