@@ -1,4 +1,94 @@
 modules:
+  'module:js/src/formal/dialects/fortran.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/fortran.js
+          sha256 71368299850b7682f45ae8e0cf31a91a2b6d97cf047c3655eef801efe767fb8e
+          reexports
+      rust
+        rust/src/formal/dialects/fortran.rs
+          sha256 1b43cada3474074b9bc7b56e981ea078fda13bba1dc1b90f31162dc30a44ac73
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method binary 901
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1082
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method declaration 1046
+      expression
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method expression 59
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method expression_in 924
+      fortran
+        implementations
+          javascript
+            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1218
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method function_definition 1093
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method if_statement 1055
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method interpolation 857
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method primary 124
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method print 965
+      printerror
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method print_error 999
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method program 74
+            rust/src/formal/dialects/fortran.rs trait-method program 1153
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method quote 833
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method return_statement 1037
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method statement 106
+            rust/src/formal/dialects/fortran.rs trait-method statement 1024
+      terminator
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method terminator 828
+      unary
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method unary 888
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/fortran.rs trait-method while_statement 1074
   'module:js/src/formal/dialects/fortran/arguments.js'
     kind module
     files

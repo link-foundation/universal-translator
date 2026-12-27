@@ -581,11 +581,11 @@ modules:
     files
       javascript
         js/src/formal/record-instances.js
-          sha256 080fcd8854f450ecf6a3edf8f8c654cdf54394a6da47a0573b1dc52bf4848d23
+          sha256 299a60047a3bcdd6e10d1aee34d73d3e592d3a3e846f08dc86cf562499e6fc4f
           reexports
       rust
         rust/src/formal/record_instances.rs
-          sha256 04e37653175f7115dbb262957f342b2df0c8625c40add7c2a08dc2f427e62753
+          sha256 5da0ac5a98ec8ef9674e9bff3924033cb65783f4c10f13e1a32bea82b15aaa50
           reexports
     api
       literaltype
@@ -595,11 +595,11 @@ modules:
       recognize
         implementations
           rust
-            rust/src/formal/record_instances.rs function recognize 328
+            rust/src/formal/record_instances.rs function recognize 364
       recognizerecordinstances
         implementations
           javascript
-            js/src/formal/record-instances.js function recognizeRecordInstances 310
+            js/src/formal/record-instances.js function recognizeRecordInstances 346
       recordliteraltype
         implementations
           javascript
@@ -609,14 +609,14 @@ modules:
     files
       javascript
         js/src/formal/record-model.js
-          sha256 21a7250d9535c06823cb870288be8adac07a0ad85e8549675a41fdcdefd4e61c
+          sha256 928efd6ef202137fa4c3a7a52baf21a390b9eb30008ffccae337e479b3c79f31
           reexports
         js/src/formal/record-writer.js
-          sha256 a4a36b0ff876d54d2a7750fc4b036ddb9d247305557f207ec1fed418c071684e
+          sha256 367550345dfbfd3cbf77a1b34189f973d7207f0bf7dea883b490f224d7d85316
           reexports
       rust
         rust/src/formal/records.rs
-          sha256 09e9e49ccb1da8bc29a564fa89d1b1a6ef80a86cdbca455134e24c8e05a21f9e
+          sha256 2211f7718f233e853234abc7805a3d440347089e68a65b4a94c17429126245ea
           reexports
     api
       fieldline
@@ -631,10 +631,18 @@ modules:
         implementations
           javascript
             js/src/formal/record-model.js function portableRecordName 8
+      pythonoutput
+        implementations
+          rust
+            rust/src/formal/records.rs function python_output 284
+      pythonrecordoutput
+        implementations
+          javascript
+            js/src/formal/record-writer.js function pythonRecordOutput 130
       recordsorts
         implementations
           javascript
-            js/src/formal/record-model.js VariableDeclarator recordSorts 28
+            js/src/formal/record-model.js VariableDeclarator recordSorts 29
       supportsrecords
         implementations
           javascript
@@ -644,7 +652,7 @@ modules:
       validrecord
         implementations
           javascript
-            js/src/formal/record-model.js function validRecord 43
+            js/src/formal/record-model.js function validRecord 44
           rust
             rust/src/formal/records.rs function valid_record 61
       validrecordwith
@@ -654,35 +662,35 @@ modules:
       writeexpression
         implementations
           rust
-            rust/src/formal/records.rs function write_expression 233
+            rust/src/formal/records.rs function write_expression 242
       writefield
         implementations
           rust
-            rust/src/formal/records.rs function write_field 217
+            rust/src/formal/records.rs function write_field 226
       writerecord
         implementations
           javascript
-            js/src/formal/record-writer.js function writeRecord 21
+            js/src/formal/record-writer.js function writeRecord 22
           rust
             rust/src/formal/records.rs function write_record 126
       writerecordexpression
         implementations
           javascript
-            js/src/formal/record-writer.js function writeRecordExpression 92
+            js/src/formal/record-writer.js function writeRecordExpression 103
       writerecordfield
         implementations
           javascript
-            js/src/formal/record-writer.js function writeRecordField 85
+            js/src/formal/record-writer.js function writeRecordField 96
   'module:js/src/formal/record-parser.js'
     kind module
     files
       javascript
         js/src/formal/record-parser.js
-          sha256 11059aa4efc08b48e253901829c334ac9ffeed43af2a6498b99222c3b5e55e68
+          sha256 9a91bf966204f390d6cc95d5c9ff419fcd707eca723c292a47714f59b7ddc344
           reexports
       rust
         rust/src/formal/parser/records.rs
-          sha256 212d389f39ee0211dbb11990ad9c3d838cd2216d966432b818d9dc3d33e21525
+          sha256 afbf5d4037a766b6cc73a7e04adb9005f1996e0bc7db4584dd977ce5c2ad9db0
           reexports
     api
       classdefinition
@@ -702,11 +710,11 @@ modules:
       readrustrecord
         implementations
           javascript
-            js/src/formal/record-parser.js function readRustRecord 326
+            js/src/formal/record-parser.js function readRustRecord 343
       rustrecord
         implementations
           rust
-            rust/src/formal/parser/records.rs function rust_record 390
+            rust/src/formal/parser/records.rs function rust_record 405
   'module:js/src/formal/rectangular-arrays.js'
     kind module
     files
