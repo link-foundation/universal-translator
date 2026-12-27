@@ -63,7 +63,7 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
             ("javascript", super::names::JAVASCRIPT_KEYWORDS)
         }
         "typescript" => ("typescript", super::names::TYPESCRIPT_KEYWORDS),
-        "php" | "php@7" => ("php", super::names::PHP_KEYWORDS),
+        "php" | "php@7" | "php@5" => ("php", super::names::PHP_KEYWORDS),
         "lua" | "lua@5.1" | "lua@5.3" => ("lua", super::names::LUA_KEYWORDS),
         "scala" | "scala@2.9" | "scala@2.10" => ("scala", super::names::SCALA_KEYWORDS),
         "dart" => ("dart", super::names::DART_KEYWORDS),
@@ -89,8 +89,6 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
                     || (statement.is("Evaluate")
                         && statement.node("expression").is_some_and(|expression| {
                             expression.is("Query")
-                                && (target != "javascript@es5"
-                                    || expression.flag("eager") != Some(false))
                                 && map_input(expression, id, reserved)
                                 && expression.node("condition").is_some_and(|c| {
                                     c.is("Boolean") && c.flag("value") == Some(true)

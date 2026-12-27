@@ -566,7 +566,7 @@ fn python_generator_rejects_shared_parentheses_with_a_comma_or_keyword_argument(
 fn direct_callbacks_keep_projection_order_and_evaluation_strategy() {
     let t = Translator::new();
     let eager = t.to_meta("SELECT y, x FROM points AS pt;", "sql").unwrap();
-    for id in ["javascript@es5", "php", "php@7"] {
+    for id in ["javascript@es5", "php", "php@7", "php@5"] {
         let output = t.from_meta(&eager, id, None, Mode::default()).unwrap();
         assert!(
             same_meaning(&eager, &t.to_meta(&output, id).unwrap()),
@@ -588,15 +588,26 @@ fn direct_callbacks_keep_projection_order_and_evaluation_strategy() {
 }
 
 #[test]
-fn direct_callbacks_reject_unsupported_strategies_computed_selectors_and_invalid_bindings() {
+fn pre_generator_iterators_keep_scopes_and_consume_one_row_per_call() {
     let t = Translator::new();
     for id in ["javascript@es5", "php@5"] {
-        assert!(
-            t.translate("(x for x in xs)", "python", id, Mode::default())
-                .is_err()
-        );
+        for source in ["(x for x in xs)", r#"([x["a"],x["b"]] for x in rows)"#] {
+            let original = t.to_meta(source, "python").unwrap();
+            let output = t.from_meta(&original, id, None, Mode::default()).unwrap();
+            assert!(
+                same_meaning(&original, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+            assert!(!output.contains("yield") && !output.contains("function*"));
+            assert!(t.to_meta(&output.replace("++", "--"), id).is_err());
+        }
     }
-    for id in ["javascript", "typescript", "php"] {
+}
+
+#[test]
+fn direct_callbacks_reject_computed_selectors_and_invalid_bindings() {
+    let t = Translator::new();
+    for id in ["javascript", "javascript@es5", "typescript", "php", "php@5"] {
         for source in [
             "(f(x) for x in xs)",
             "(x for x in xs if x > 1)",

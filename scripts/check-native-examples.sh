@@ -6,6 +6,7 @@ case "${1:-}" in
     bun experiments/issue-89/native-regressions.mjs
     bun examples/programs/collections/verify-native.mjs --extended-arrays
     bun examples/queries/verify-native.mjs
+    bun examples/queries/verify-callbacks.mjs
     bun examples/objpak/verify-native.mjs
     bun examples/printing/verify-native.mjs
     bun examples/printing/verify-reals.mjs --require-all

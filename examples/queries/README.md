@@ -26,9 +26,20 @@ The C# check also compiles complete generated functions with array and enumerabl
 return types, nested comprehensions, and a range variable that shadows a source
 binding. The translator gives the C# range variable a distinct local name.
 
-Current scope is a single relation, one projected expression (or `*`), and an
-optional predicate over non-null records. Joins, grouping, ordering, SQL NULL
-semantics, arbitrary object models and the remaining language families require
-more implementation. Explicit SQL NULL expressions and deferred-to-SQL or
-deferred-to-JavaScript translations report errors. JavaScript query output
-requires ECMAScript 2015 or later.
+## Named collections
+
+For a named collection of string-keyed rows, a direct selection of one or
+more columns preserves input order. SQL materializes the result. A LINQ
+projection can defer the field lookup until the caller asks for the next row.
+The supported expressions vary by target. The tests also cover SQL null
+values, negation and membership. Joins, grouping and ordering remain outside
+the single-relation subset.
+
+Run `node examples/queries/verify-callbacks.mjs` with a PHP CLI to exercise
+the PHP 5 output on sparse input keys. This profile uses anonymous functions
+(PHP 5.3 and later). The deferred result is a closure. A call returns
+`array(true, $value)` for a row, including a null value, or `array(false)`
+when exhausted. The ECMAScript 5 output uses a `next()` method returning
+`{ done: false, value: ... }` or `{ done: true }`. Both forms capture the input
+once. The reader checks the bindings, cursor updates and termination conditions
+before reconstructing a deferred projection.

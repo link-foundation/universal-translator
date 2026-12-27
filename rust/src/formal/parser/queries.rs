@@ -130,14 +130,7 @@ impl Parser {
         }
         let variable = self.sigiled_query_name()?;
         self.query_tokens(&[")", "{", if eager { "return" } else { "yield" }])?;
-        let start = self.position;
-        let projection = self.expression()?;
-        if self.tokens[start..self.position]
-            .iter()
-            .any(|token| token.kind == TokenType::Name && !token.sigiled())
-        {
-            return Err(GrammarError::new("Expected a sigiled variable"));
-        }
+        let projection = self.keyed_projection(&variable)?;
         self.query_tokens(&[";", "}"])?;
         if eager {
             self.expect(",")?;
@@ -150,6 +143,44 @@ impl Parser {
             self.expect(")")?;
         }
         Ok(query(source, &variable, projection, None, eager))
+    }
+
+    fn pull_map(&mut self, php: bool) -> Parsed<Node> {
+        self.map_tokens(if php {
+            "call_user_func ( function ( $_values ) { $_index = 0 ; return function ( ) use ( $_values , & $_index ) { if ( $_index >= count ( $_values ) ) { return array ( false ) ; }"
+        } else {
+            "( function ( _values ) { var _index = 0 ; return { next : function ( ) { if ( _index >= _values . length ) { _values = [ ] ; return { done : true } ; } var"
+        })?;
+        let variable = if php {
+            self.sigiled_query_name()?
+        } else {
+            self.expect_name()?
+        };
+        if variable == "_index" {
+            return Err(GrammarError::new("Cannot shadow the projection index"));
+        }
+        self.map_tokens(if php {
+            "= $_values [ $_index ++ ] ; return array ( true ,"
+        } else {
+            "= _values [ _index ++ ] ; return { done : false , value :"
+        })?;
+        let projection = if php {
+            self.keyed_projection(&variable)?
+        } else {
+            self.expression()?
+        };
+        self.map_tokens(if php {
+            ") ; } ; } , array_values ("
+        } else {
+            "} ; } } ; } ) ("
+        })?;
+        let source = if php {
+            self.sigiled_query_name()?
+        } else {
+            self.expect_name()?
+        };
+        self.map_tokens(if php { ") )" } else { ")" })?;
+        Ok(query(name(source), &variable, projection, None, false))
     }
 
     fn generator_map(&mut self) -> Parsed<Node> {
@@ -177,6 +208,18 @@ impl Parser {
         let id = self.syntax.id;
         let starts = |tokens: &[&str]| tokens.iter().enumerate().all(|(i, t)| self.is_at(t, i));
         let mapped = match id {
+            "php"
+                if starts(&["call_user_func", "(", "function", "("])
+                    && self.value(4) == "_values"
+                    && self.value(7) == "_index" =>
+            {
+                self.pull_map(true)?
+            }
+            "javascript"
+                if starts(&["(", "function", "(", "_values", ")", "{", "var", "_index"]) =>
+            {
+                self.pull_map(false)?
+            }
             "php" if starts(&["array_values", "(", "array_map", "(", "function", "("]) => {
                 self.php_map(true)?
             }
@@ -293,8 +336,10 @@ impl Parser {
 
     fn keyed_projection(&mut self, variable: &str) -> Parsed<Node> {
         let perl = self.syntax.id == "perl";
-        if self.accept(if perl { "[" } else { "List" }) {
-            if !perl {
+        let php = self.syntax.id == "php";
+        let bracketed = (perl || php) && self.accept("[");
+        if bracketed || (!perl && self.accept(if php { "array" } else { "List" })) {
+            if !bracketed {
                 self.expect("(")?;
             }
             let mut elements = Vec::new();
@@ -304,10 +349,10 @@ impl Parser {
                     break;
                 }
             }
-            self.expect(if perl { "]" } else { ")" })?;
+            self.expect(if bracketed { "]" } else { ")" })?;
             return Ok(Node::new("ArrayLiteral").with("elements", elements));
         }
-        let row = if perl {
+        let row = if perl || php {
             self.sigiled_query_name()?
         } else {
             self.expect_name()?
@@ -315,14 +360,26 @@ impl Parser {
         if row != variable {
             return Err(GrammarError::new("Expected the bound query variable"));
         }
-        if !self.accept(if perl { "->" } else { "(" }) {
+        if !self.accept(if perl {
+            "->"
+        } else if php {
+            "["
+        } else {
+            "("
+        }) {
             return Ok(name(variable));
         }
         if perl {
             self.expect("{")?;
         }
         let index = self.expression()?;
-        self.expect(if perl { "}" } else { ")" })?;
+        self.expect(if perl {
+            "}"
+        } else if php {
+            "]"
+        } else {
+            ")"
+        })?;
         Ok(Node::new("Index")
             .with("array", name(variable))
             .with("index", index))

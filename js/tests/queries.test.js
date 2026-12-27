@@ -504,7 +504,7 @@ describe('Python generator arguments', () => {
 describe('direct callback projections', () => {
   it('keeps eager row and column order in ES5 and PHP', () => {
     const meta = translator.toMeta('SELECT y, x FROM points AS pt;', 'sql');
-    for (const id of ['javascript@es5', 'php', 'php@7']) {
+    for (const id of ['javascript@es5', 'php', 'php@5', 'php@7']) {
       const output = translator.fromMeta(meta, id);
       assert.ok(sameMeaning(meta, translator.toMeta(output, id)), output);
       assert.ok(!output.includes('=>'));
@@ -560,13 +560,56 @@ describe('direct callback projections', () => {
     );
     assert.deepEqual(JSON.parse(result), [0, 'one', 1, 'two', 2, true]);
   });
-  it('refuses unsupported strategies, computed selectors and invalid bindings', () => {
-    for (const to of ['javascript@es5', 'php@5']) {
-      assert.throws(() =>
-        translator.translate('(x for x in xs)', 'python', to)
+  it('keeps pre-generator iterators lazy, ordered and bound to their original input', () => {
+    const meta = translator.toMeta(
+      'from person in people select person.Name;',
+      'csharp'
+    );
+    for (const id of ['javascript@es5', 'php@5']) {
+      const code = translator.fromMeta(meta, id);
+      assert.ok(sameMeaning(meta, translator.toMeta(code, id)), code);
+      assert.doesNotMatch(code, /yield|function\*|=>/u);
+      assert.throws(() => translator.toMeta(code.replace('++', '--'), id));
+      const tuple = translator.toMeta(
+        '([x["a"],x["b"]] for x in rows)',
+        'python'
       );
+      const output = translator.fromMeta(tuple, id);
+      assert.ok(sameMeaning(tuple, translator.toMeta(output, id)), output);
     }
-    for (const to of ['javascript', 'typescript', 'php']) {
+    const { expression } = nativeExpression(
+      translator.fromMeta(meta, 'javascript@es5')
+    );
+    const result = execFileSync(
+      'node',
+      [
+        '-e',
+        `
+      var reads = 0, people = [{get Name(){reads++; return null;}},{Name: 3}];
+      var it = ${expression};
+      people = [];
+      console.log(JSON.stringify([reads,it.next(),reads,it.next(),it.next(),it.next()]));
+    `,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.deepEqual(JSON.parse(result), [
+      0,
+      { done: false, value: null },
+      1,
+      { done: false, value: 3 },
+      { done: true },
+      { done: true },
+    ]);
+  });
+  it('refuses computed selectors and invalid bindings', () => {
+    for (const to of [
+      'javascript',
+      'javascript@es5',
+      'typescript',
+      'php',
+      'php@5',
+    ]) {
       for (const source of [
         '(f(x) for x in xs)',
         '(x for x in xs if x > 1)',

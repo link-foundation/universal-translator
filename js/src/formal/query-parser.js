@@ -205,6 +205,32 @@ function sigiledName(parser) {
   return parser.expectName();
 }
 
+function pullMap(parser, php) {
+  mapTokens(
+    parser,
+    php
+      ? 'call_user_func ( function ( $_values ) { $_index = 0 ; return function ( ) use ( $_values , & $_index ) { if ( $_index >= count ( $_values ) ) { return array ( false ) ; }'
+      : '( function ( _values ) { var _index = 0 ; return { next : function ( ) { if ( _index >= _values . length ) { _values = [ ] ; return { done : true } ; } var'
+  );
+  const variable = php ? sigiledName(parser) : parser.expectName();
+  if (variable === '_index') {
+    throw new Error('Cannot shadow the projection index');
+  }
+  mapTokens(
+    parser,
+    php
+      ? '= $_values [ $_index ++ ] ; return array ( true ,'
+      : '= _values [ _index ++ ] ; return { done : false , value :'
+  );
+  const projection = php
+    ? keyedProjection(parser, variable)
+    : parser.expression();
+  mapTokens(parser, php ? ') ; } ; } , array_values (' : '} ; } } ; } ) (');
+  const source = php ? sigiledName(parser) : parser.expectName();
+  mapTokens(parser, php ? ') )' : ')');
+  return query(name(source), variable, projection, undefined, false);
+}
+
 function phpMap(parser, eager) {
   if (eager) {
     expectTokens(
@@ -229,15 +255,7 @@ function phpMap(parser, eager) {
   }
   const variable = sigiledName(parser);
   expectTokens(parser, ')', '{', eager ? 'return' : 'yield');
-  const start = parser.position;
-  const projection = parser.expression();
-  if (
-    parser.tokens
-      .slice(start, parser.position)
-      .some((token) => token.type === 'name' && !sigiled(token))
-  ) {
-    throw new Error('Expected a sigiled variable');
-  }
+  const projection = keyedProjection(parser, variable);
   expectTokens(parser, ';', '}');
   if (eager) {
     parser.expect(',');
@@ -272,21 +290,37 @@ function generatorMap(parser) {
   return query(name(source), variable, projection, undefined, false);
 }
 
+function phpCallback(parser, starts) {
+  if (
+    starts('call_user_func', '(', 'function', '(') &&
+    parser.peek(4).value === '_values' &&
+    parser.peek(7).value === '_index'
+  ) {
+    return pullMap(parser, true);
+  } else if (starts('array_values', '(', 'array_map', '(', 'function', '(')) {
+    return phpMap(parser, true);
+  } else if (
+    starts('(', 'function', '(') &&
+    parser.peek(3).value === '_values' &&
+    parser.is('foreach', 6)
+  ) {
+    return phpMap(parser, false);
+  }
+  return undefined;
+}
+
 function callbackMap(parser) {
   const { id } = parser.syntax;
   const starts = (...tokens) =>
     tokens.every((token, index) => parser.is(token, index));
   let mapped;
   if (id === 'php' && !sigiled(parser.peek())) {
-    if (starts('array_values', '(', 'array_map', '(', 'function', '(')) {
-      mapped = phpMap(parser, true);
-    } else if (
-      starts('(', 'function', '(') &&
-      parser.peek(3).value === '_values' &&
-      parser.is('foreach', 6)
-    ) {
-      mapped = phpMap(parser, false);
-    }
+    mapped = phpCallback(parser, starts);
+  } else if (
+    id === 'javascript' &&
+    starts('(', 'function', '(', '_values', ')', '{', 'var', '_index')
+  ) {
+    mapped = pullMap(parser, false);
   } else if (
     ['javascript', 'typescript'].includes(id) &&
     starts('(', 'function', '*', '(', '_values')
@@ -384,32 +418,43 @@ function luaMap(parser) {
   return query(name(source), variable, projection, undefined, eager);
 }
 
+function projectionList(parser) {
+  const { id } = parser.syntax;
+  if (id !== 'scala' && parser.accept('[')) {
+    return ']';
+  }
+  if (id !== 'perl' && parser.accept(id === 'php' ? 'array' : 'List')) {
+    parser.expect('(');
+    return ')';
+  }
+  return undefined;
+}
+
 function keyedProjection(parser, variable) {
   const perl = parser.syntax.id === 'perl';
-  if (parser.accept(perl ? '[' : 'List')) {
-    if (!perl) {
-      parser.expect('(');
-    }
+  const php = parser.syntax.id === 'php';
+  const close = projectionList(parser);
+  if (close) {
     const elements = [];
     do {
       elements.push(keyedProjection(parser, variable));
     } while (parser.accept(','));
-    parser.expect(perl ? ']' : ')');
+    parser.expect(close);
     return node('ArrayLiteral', { elements });
   }
-  const row = perl ? sigiledName(parser) : parser.expectName();
+  const row = perl || php ? sigiledName(parser) : parser.expectName();
   if (row !== variable) {
     throw new Error('Expected the bound query variable');
   }
   const array = name(row);
-  if (!parser.accept(perl ? '->' : '(')) {
+  if (!parser.accept(perl ? '->' : php ? '[' : '(')) {
     return array;
   }
   if (perl) {
     parser.expect('{');
   }
   const index = parser.expression();
-  parser.expect(perl ? '}' : ')');
+  parser.expect(perl ? '}' : php ? ']' : ')');
   return node('Index', { array, index });
 }
 

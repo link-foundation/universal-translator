@@ -191,12 +191,22 @@ function callbackMap(emitter, expression, from, selected, row) {
     throw new Error('Expected a direct collection projection');
   }
   if (emitter.id === 'php') {
+    if (eager === false && emitter.syntax.version === '5') {
+      // A presence flag keeps a selected null distinct from exhaustion.
+      const pull = `function () use ($_values, &$_index) { if ($_index >= count($_values)) { return array(false); } ${row} = $_values[$_index++]; return array(true, ${selected}); }`;
+      return `call_user_func(function ($_values) { $_index = 0; return ${pull}; }, array_values(${from}))`;
+    }
     return eager === false
       ? `(function ($_values) { foreach ($_values as ${row}) { yield ${selected}; } })(${from})`
       : `array_values(array_map(function (${row}) { return ${selected}; }, ${from}))`;
   }
   if (eager !== false) {
     return `(${from}).map(function (${row}) { return ${selected}; })`;
+  }
+  if (emitter.syntax.version === 'es5') {
+    // Capture the input once, but perform each field access only on next().
+    const next = `function () { if (_index >= _values.length) { _values = []; return { done: true }; } var ${row} = _values[_index++]; return { done: false, value: ${selected} }; }`;
+    return `(function (_values) { var _index = 0; return { next: ${next} }; })(${from})`;
   }
   const annotation = emitter.id === 'typescript' ? `: typeof ${from}` : '';
   return `(function* (_values${annotation}) { for (const ${row} of _values) { yield ${selected}; } })(${from})`;

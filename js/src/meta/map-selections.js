@@ -55,7 +55,7 @@ export function mapSelections(meta, target) {
   const id = target.split('@')[0];
   return (
     Object.hasOwn(collectionKeywords, id) &&
-    !['swift@1', 'php@5'].includes(target) &&
+    target !== 'swift@1' &&
     (id !== 'lua' ||
       meta.main?.statements.filter((item) => item.kind === 'Evaluate')
         .length === 1) &&
@@ -67,7 +67,6 @@ export function mapSelections(meta, target) {
         ['Blank', 'Comment'].includes(kind) ||
         (kind === 'Evaluate' &&
           expression.kind === 'Query' &&
-          (target !== 'javascript@es5' || expression.eager !== false) &&
           mapInput(expression, id) &&
           expression.condition.kind === 'Boolean' &&
           expression.condition.value &&

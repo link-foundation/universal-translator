@@ -365,6 +365,14 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
                 return Err(GrammarError::new("Expected a direct collection projection"));
             }
             if e.id() == "php" {
+                if !eager && e.syntax.version == Some("5") {
+                    let pull = format!(
+                        "function () use ($_values, &$_index) {{ if ($_index >= count($_values)) {{ return array(false); }} {row} = $_values[$_index++]; return array(true, {selected}); }}"
+                    );
+                    return Ok(format!(
+                        "call_user_func(function ($_values) {{ $_index = 0; return {pull}; }}, array_values({from}))"
+                    ));
+                }
                 return Ok(if eager {
                     format!(
                         "array_values(array_map(function ({row}) {{ return {selected}; }}, {from}))"
@@ -378,6 +386,14 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
             if eager {
                 return Ok(format!(
                     "({from}).map(function ({row}) {{ return {selected}; }})"
+                ));
+            }
+            if e.syntax.version == Some("es5") {
+                let next = format!(
+                    "function () {{ if (_index >= _values.length) {{ _values = []; return {{ done: true }}; }} var {row} = _values[_index++]; return {{ done: false, value: {selected} }}; }}"
+                );
+                return Ok(format!(
+                    "(function (_values) {{ var _index = 0; return {{ next: {next} }}; }})({from})"
                 ));
             }
             let annotation = if e.id() == "typescript" {
