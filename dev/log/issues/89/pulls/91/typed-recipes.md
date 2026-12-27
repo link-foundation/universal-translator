@@ -217,8 +217,27 @@ The controlled recipes store arrays of strings as vectors of Unicode
 scalars. For a known finite alphabet the flow builder emits a guarded
 append for each scalar, preserving characters outside the BMP. A second
 text binding can also supply the appended string. Run
-`bun experiments/issue-89/sql-recipes.mjs` for all 75 pinned observations
+`bun experiments/issue-89/sql-recipes.mjs` for all 86 pinned observations
 in SQLite and the JavaScript readback. The twelve additional programs
 include an apple emoji on page 423 and variable concatenation on 1090.
 Pages 1778, 5859, 13556 and 18063 also check empty-string predicates
-on text accumulators. Together the 69 reviewed programs cover 75 runs.
+on text accumulators. The initial 69 reviewed programs cover 75 runs.
+
+## Indexed text and local arrays
+
+SQLite may evaluate either operand of a conjunction before testing the
+other. In page 10078 an index can reach -1 on the last iteration. The
+recipe now emits separate control-flow rows around indexed operands and
+checks the guard again on each iteration. The readers check local array
+initializers on every iteration. A cursor may advance through a read-only
+table, but a table written inside the loop cannot feed that cursor.
+Pages 6441, 13492 and 13967 exercise these changes. The survey accepted 80
+of the 567 controlled programs. The native SQLite and JavaScript checks
+passed for all 86 observations, including 11 newly accepted pages.
+
+For Bash, run `bun --smol experiments/issue-89/bash-probe.mjs 1535 10230`.
+The shell receives a selector for each constant vector and reconstructs
+its elements locally, including empty strings. Forwarding functions pass
+the selector through. The native and translated observations passed on
+19 additional pages, taking the reviewed set to 341. Page 13705 is outside
+that set because its native execution did not finish during the probe.
