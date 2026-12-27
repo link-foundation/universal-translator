@@ -93,8 +93,18 @@ fn runtime_powers_use_required_imports_and_operand_types() {
         if target == "fortran" {
             assert!(written.contains("real(factor, 8) ** degree"));
         } else {
-            assert!(written.contains("using System;"));
-            assert!(written.contains("Math.Pow(factor, degree)"));
+            assert!(written.contains("System.Math.Pow(factor, degree)"));
+        }
+    }
+}
+
+#[test]
+fn generated_csharp_powers_translate_to_targets_without_imports() {
+    for profile in ["csharp", "csharp@5", "csharp@6"] {
+        let source = "const factor = 7; console.log(factor ** 2.5);";
+        let written = translate(source, "javascript", profile);
+        for target in ["agda", "sql"] {
+            assert!(!translate(&written, profile, target).is_empty());
         }
     }
 }

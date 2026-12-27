@@ -6,8 +6,7 @@ use crate::meta::Node;
 
 /// The import lines a used feature needs, before and after the common
 /// library imports.
-const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 12] = [
-    ("System", "using System;"),
+const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 11] = [
     ("System.Linq", "using System.Linq;"),
     ("inspect", "import inspect"),
     ("sys", "import sys"),

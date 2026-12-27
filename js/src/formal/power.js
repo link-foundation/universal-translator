@@ -35,7 +35,6 @@ const dependencies = new Map(
     c: 'math.h',
     objc: 'math.h',
     cpp: 'cmath',
-    csharp: 'System',
     go: 'math',
     swift: 'Foundation',
     dart: 'dart:math',

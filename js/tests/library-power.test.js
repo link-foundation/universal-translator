@@ -99,8 +99,22 @@ it('emits runtime powers with the required imports and operand types', () => {
     if (to === 'fortran') {
       assert.ok(result.translation.includes('real(factor, 8) ** degree'));
     } else {
-      assert.ok(result.translation.includes('using System;'));
-      assert.ok(result.translation.includes('Math.Pow(factor, degree)'));
+      assert.ok(result.translation.includes('System.Math.Pow(factor, degree)'));
+    }
+  }
+});
+
+it('round-trips generated C# powers through targets without imports', () => {
+  const source = 'const factor = 7; console.log(factor ** 2.5);';
+  for (const profile of ['csharp', 'csharp@5', 'csharp@6']) {
+    const written = translator.translate(source, from, profile);
+    for (const to of ['agda', 'sql']) {
+      const result = checkEquivalence(translator, {
+        source: written,
+        from: profile,
+        to,
+      });
+      assert.ok(result.equivalent, result.translation);
     }
   }
 });

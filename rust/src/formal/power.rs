@@ -34,7 +34,6 @@ fn library_power(
     let dependency = match id {
         "c" | "objc" => Some("math.h"),
         "cpp" => Some("cmath"),
-        "csharp" => Some("System"),
         "go" => Some("math"),
         "swift" => Some("Foundation"),
         "dart" => Some("dart:math"),

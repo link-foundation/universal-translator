@@ -1044,6 +1044,10 @@ ontology:
       languages javascript typescript java
     binding
       form bind-call
+      literal System.Math.Pow
+      languages csharp
+    binding
+      form bind-call
       literal Math.Pow
       languages csharp
     binding
