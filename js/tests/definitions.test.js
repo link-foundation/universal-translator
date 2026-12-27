@@ -133,7 +133,10 @@ describe('recursive concept definitions', () => {
       'map',
       'nothing',
       'real',
+      'tcp-listener',
+      'tcp-stream',
       'text',
+      'thread-handle',
     ]);
     expect(
       librarySpellings('library-array-length', 'call', 'python')
