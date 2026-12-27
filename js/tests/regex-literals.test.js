@@ -21,6 +21,7 @@ it('translates local, module-level and inline regex tests', () => {
   for (const source of [
     `${header}\n${declaration}\n${body}`,
     `${declaration}\n${header}\n${body}`,
+    `${header}\n${body}\n${declaration}`,
     `${header}\nreturn ${literal}.test(value);\n}`,
   ]) {
     const output = translate(source);

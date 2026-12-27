@@ -15,6 +15,7 @@ const translator = createTranslator();
 for (const source of [
   `${header}\n${declaration}\n${body}`,
   `${declaration}\n${header}\n${body}`,
+  `${header}\n${body}\n${declaration}`,
   `${header}\nreturn ${literal}.test(value);\n}`,
 ]) {
   const valid = runInNewContext(`${source}\nvalid`);

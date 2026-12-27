@@ -21,9 +21,36 @@ pub(super) fn resolve(program: &mut Node, id: &str) {
 }
 
 fn statements(items: &mut [Value], mut scope: Bindings, language: &str) {
+    // Later constants are visible in closures, but not in earlier initializers.
+    let mut captures = scope.clone();
+    for item in items.iter() {
+        if let Value::Node(item) = item
+            && item.is("Declaration")
+            && let Some(id) = item.str("name")
+        {
+            captures.remove(id);
+            if item.flag("mutable") == Some(false)
+                && let Some(literal) = item.node("value").filter(|v| v.is("RegexLiteral"))
+            {
+                captures.insert(
+                    id.to_owned(),
+                    Binding {
+                        literal: literal.clone(),
+                        local: false,
+                        constant: true,
+                    },
+                );
+            }
+        }
+    }
     for item in items {
         let Value::Node(item) = item else { continue };
-        visit(item, &scope, language);
+        let visible = if item.is("Function") {
+            &captures
+        } else {
+            &scope
+        };
+        visit(item, visible, language);
         if matches!(item.kind.as_str(), "Declaration" | "Assignment")
             && let Some(id) = item.str("name")
         {

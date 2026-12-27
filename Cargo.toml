@@ -445,6 +445,10 @@ name = "lexical_counters"
 path = "rust/tests/lexical_counters.rs"
 
 [[test]]
+name = "regex_lexer"
+path = "rust/tests/regex_lexer.rs"
+
+[[test]]
 name = "regex_literals"
 path = "rust/tests/regex_literals.rs"
 

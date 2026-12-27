@@ -37,7 +37,7 @@ function matchArguments(call, bindings, elixir) {
 }
 
 function resolve(item, bindings, elixir) {
-  if (item.kind === 'Function' || item.kind === 'Lambda') {
+  if (['Function', 'Lambda', 'BlockLambda'].includes(item.kind)) {
     const outer = new Map();
     for (const [key, pattern] of bindings) {
       if (pattern.constant) {
@@ -80,8 +80,19 @@ function resolveChildren(item, bindings, elixir) {
 }
 
 function resolveStatements(items, bindings, elixir) {
+  // A function can close over a constant declared later in its block.
+  // Only closures see these declarations before their initializers run.
+  const captures = new Map(bindings);
   for (const item of items) {
-    resolve(item, bindings, elixir);
+    if (item.kind === 'Declaration') {
+      captures.delete(item.name);
+      if (item.mutable === false && item.value?.kind === 'RegexLiteral') {
+        captures.set(item.name, { constant: true, literal: item.value });
+      }
+    }
+  }
+  for (const item of items) {
+    resolve(item, item.kind === 'Function' ? captures : bindings, elixir);
     if (item.kind === 'Declaration' || item.kind === 'Assignment') {
       if (item.value?.kind === 'RegexLiteral') {
         bindings.set(item.name, {

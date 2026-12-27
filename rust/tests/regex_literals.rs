@@ -30,6 +30,7 @@ fn translates_local_module_and_inline_regex_tests() {
     for source in [
         format!("{header}\n{declaration}\n{body}"),
         format!("{declaration}\n{header}\n{body}"),
+        format!("{header}\n{body}\n{declaration}"),
         format!("{header}\nreturn {LITERAL}.test(value);\n}}"),
     ] {
         let output = elixir(&source);
