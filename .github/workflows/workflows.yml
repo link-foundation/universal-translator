@@ -153,6 +153,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /.github/actions/
+            /scripts/check-ci-workflows.mjs
+            /scripts/check-status-gate-covers-all-jobs.mjs
           persist-credentials: false
 
       - name: Check pinned workflow tooling and hosted runners

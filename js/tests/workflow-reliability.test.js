@@ -166,6 +166,24 @@ describe('change detection checkout', () => {
 });
 
 describe('workflow reliability policy', () => {
+  it('fetches just the workflow definitions and their status checks', () => {
+    const job = getJobBlock(
+      readWorkflow('.github/workflows/workflows.yml'),
+      'status-gate-coverage'
+    );
+    expectOrdered(job, [
+      'sparse-checkout-cone-mode: false',
+      'sparse-checkout: |',
+      '/.github/workflows/',
+      '/.github/actions/',
+      '/scripts/check-ci-workflows.mjs',
+      '/scripts/check-status-gate-covers-all-jobs.mjs',
+      'persist-credentials: false',
+      'node scripts/check-ci-workflows.mjs',
+      'node scripts/check-status-gate-covers-all-jobs.mjs',
+    ]);
+  });
+
   it('reuses the pinned grammar in the app and translation jobs before integrity checks', () => {
     const release = readWorkflow('.github/workflows/release.yml');
     const app = readWorkflow('.github/workflows/example-app.yml');
