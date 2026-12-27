@@ -140,7 +140,13 @@ fn definition(id: &str, pattern: &RegexPattern) -> Node {
         .with("body", block(statements))
 }
 
-type Bindings = HashMap<String, String>;
+#[derive(Clone)]
+enum Binding {
+    Helper(String),
+    Choice(String),
+}
+
+type Bindings = HashMap<String, Binding>;
 
 // A module constant captured by a function is already inlined by the reader.
 // Elixir's main/0 would otherwise contain an unused second copy.
@@ -234,7 +240,7 @@ struct Lowering {
     dispatch: String,
     choices: Vec<String>,
     indices: HashMap<String, u32>,
-    helpers: Bindings,
+    helpers: HashMap<String, String>,
     functions: Vec<Node>,
     serial: usize,
     standalone: bool,
@@ -286,15 +292,27 @@ impl Lowering {
                                 self.choices.push(helper);
                                 index
                             });
-                            scope.insert(id.to_owned(), self.dispatch.clone());
+                            // Python blocks share their enclosing function's local variables.
+                            let choice = match scope.get(id) {
+                                Some(_) if stmt.is("Declaration") => {
+                                    let mut candidate = "regexChoice".to_owned();
+                                    while !self.used.insert(normalized(&candidate)) {
+                                        candidate.push('X');
+                                    }
+                                    candidate
+                                }
+                                Some(Binding::Choice(choice)) => choice.clone(),
+                                _ => id.to_owned(),
+                            };
+                            scope.insert(id.to_owned(), Binding::Choice(choice.clone()));
                             let binding = if stmt.is("Declaration") {
-                                declare(id, integer(index), true)
+                                declare(&choice, integer(index), true)
                             } else {
-                                assign(id, integer(index))
+                                assign(&choice, integer(index))
                             };
                             items.push(Value::Node(crate::source_origins::inherit(binding, stmt)));
                         } else {
-                            scope.insert(id.to_owned(), helper);
+                            scope.insert(id.to_owned(), Binding::Helper(helper));
                         }
                         continue;
                     }
@@ -318,8 +336,8 @@ impl Lowering {
             let [receiver, subject] = args.as_slice() else {
                 return Err(GrammarError::new("RegexTest expects a pattern and a value"));
             };
-            let helper = if receiver.is("RegexLiteral") {
-                self.helper(receiver, None)?
+            let binding = if receiver.is("RegexLiteral") {
+                Binding::Helper(self.helper(receiver, None)?)
             } else {
                 receiver
                     .str("name")
@@ -329,13 +347,9 @@ impl Lowering {
             };
             let mut value = (*subject).clone();
             self.replace(&mut value, scope)?;
-            let arguments = if helper == self.dispatch {
-                vec![
-                    variable(receiver.str("name").expect("mutable binding")),
-                    value,
-                ]
-            } else {
-                vec![value]
+            let (helper, arguments) = match binding {
+                Binding::Choice(choice) => (self.dispatch.clone(), vec![variable(&choice), value]),
+                Binding::Helper(helper) => (helper, vec![value]),
             };
             node.kind = "Call".into();
             node.set("callee", helper);

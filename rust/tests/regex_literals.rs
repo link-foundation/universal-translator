@@ -135,3 +135,28 @@ fn keeps_conditional_reassignment_of_the_regex_in_the_target_program() {
         assert!(python.contains(&branch), "{python}");
     }
 }
+
+#[test]
+fn isolates_shadowed_mutable_regex_bindings_in_python() {
+    let source = "function valid(value: string, change: boolean): boolean {
+        let pattern = /^a$/;
+        if (change) {
+            let pattern = /^b$/;
+            pattern = /^c$/;
+            if (pattern.test(value)) { return true; }
+        }
+        return pattern.test(value);
+    }";
+    let python = translate(source, "typescript", "python", Mode::default()).unwrap();
+    assert!(python.contains("pattern = 0"), "{python}");
+    assert!(python.contains("regexChoice = 1"), "{python}");
+    assert!(python.contains("regexChoice = 2"), "{python}");
+    assert!(
+        python.contains("if regexSelect(regexChoice, value)"),
+        "{python}"
+    );
+    assert!(
+        python.contains("return regexSelect(pattern, value)"),
+        "{python}"
+    );
+}

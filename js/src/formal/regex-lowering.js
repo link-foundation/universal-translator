@@ -205,15 +205,24 @@ function specialize(program) {
             if (!choices.has(helper)) {
               choices.set(helper, choices.size);
             }
-            scope.set(item.name, dispatch);
+            // Python blocks share their enclosing function's local variables.
+            let choice = scope.get(item.name)?.choice ?? item.name;
+            if (item.kind === 'Declaration' && scope.has(item.name)) {
+              choice = 'regexChoice';
+              while (names.has(normalized(choice))) {
+                choice += 'X';
+              }
+              names.add(normalized(choice));
+            }
+            scope.set(item.name, { callee: dispatch, choice });
             const value = integer(choices.get(helper));
             const binding =
               item.kind === 'Declaration'
-                ? declare(item.name, value, true)
-                : assign(item.name, value);
+                ? declare(choice, value, true)
+                : assign(choice, value);
             kept.push(inheritOrigin(binding, item));
           } else {
-            scope.set(item.name, helper);
+            scope.set(item.name, { callee: helper });
           }
           continue;
         }
@@ -233,18 +242,18 @@ function specialize(program) {
     }
     if (item.kind === 'RegexTest') {
       const [regex, value] = item.arguments;
-      const callee =
+      const binding =
         regex.kind === 'RegexLiteral'
-          ? predicate(regex)
+          ? { callee: predicate(regex) }
           : scope.get(regex.name);
-      if (!callee) {
+      if (!binding) {
         throw new Error('Expected a statically bound regex literal');
       }
       return inheritOrigin(
         node('Call', {
-          callee,
+          callee: binding.callee,
           arguments: [
-            ...(callee === dispatch ? [variable(regex.name)] : []),
+            ...(binding.choice ? [variable(binding.choice)] : []),
             lower(value, scope),
           ],
           type: 'boolean',

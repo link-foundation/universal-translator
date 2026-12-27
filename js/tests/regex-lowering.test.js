@@ -108,3 +108,23 @@ it('keeps the active regex across a conditional assignment', () => {
   });
   assert.equal(output, '1\n0\n0\n1\n');
 });
+
+it('isolates shadowed mutable regex bindings in Python', () => {
+  const input = `function valid(value: string, change: boolean): boolean {
+  let pattern = /^a$/;
+  if (change) {
+    let pattern = /^b$/;
+    pattern = /^c$/;
+    if (pattern.test(value)) { return true; }
+  }
+  return pattern.test(value);
+}`;
+  const python = translate(input, 'typescript', 'python');
+  const output = execFileSync('python3', ['-'], {
+    input: `${python}\nfor change in [False, True]:
+    for value in ['a', 'b', 'c']:
+        print(int(valid(value, change)))`,
+    encoding: 'utf8',
+  });
+  assert.equal(output, '1\n0\n0\n1\n0\n1\n');
+});
