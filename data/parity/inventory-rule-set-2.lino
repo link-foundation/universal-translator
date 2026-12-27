@@ -119,6 +119,12 @@ modules:
       shared
         data/runtime/runtime-operations.json
           sha256 532a5938dc8ad07a91ac05d256a24c3a934b6241f2e0391e68e9cac559e3fc44
+  'rule-set:data/runtime/scalar-imports.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/scalar-imports.json
+          sha256 6565df8d773263c97dd4589a7fb9bbe0f3d12b8babbb1e2265e6b93be4a8edda
   'rule-set:data/runtime/scalar-selections.json'
     kind rule-set
     files
@@ -256,7 +262,7 @@ modules:
     files
       shared
         data/translation/corpus-frequencies.json
-          sha256 0b135a06c7494fbd7b17760153d9af3085664331a25df125fc4ad4739272fcee
+          sha256 688e33eebde1dea436116aaad175dd13bb919b37ccdf164743037362d4495122
   'rule-set:data/translation/questions.lino'
     kind rule-set
     files

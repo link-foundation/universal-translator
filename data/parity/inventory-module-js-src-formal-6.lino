@@ -1155,11 +1155,11 @@ modules:
     files
       javascript
         js/src/formal/runtime-operations.js
-          sha256 e83471e41ee6bf8423f76d0c89ae69be58028cf7aace4a4b95fb25cf4be26ea9
+          sha256 7f82b29dbaebacb7decb258eda7547427a1203b6795bbe6ef56b7e372dff1ec8
           reexports
       rust
         rust/src/formal/runtime_operations.rs
-          sha256 9d0e3d8d006e2b2ae4e9b77dc482e06bd55002cdfc06075942246aec53ed473d
+          sha256 5ba168727f9e4b9b5e48caf25b20dbd334422520a89fa7cd24f26e850eec185f
           reexports
     api
       abshelper
@@ -1223,11 +1223,11 @@ modules:
       lowerequality
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function lower_equality 1086
+            rust/src/formal/runtime_operations.rs function lower_equality 1094
       lowertextequality
         implementations
           javascript
-            js/src/formal/runtime-operations.js function lowerTextEquality 1056
+            js/src/formal/runtime-operations.js function lowerTextEquality 1064
       needsrealremainder
         implementations
           javascript
@@ -1250,10 +1250,16 @@ modules:
         implementations
           rust
             rust/src/formal/runtime_operations.rs function recognize 443
+      recognizeabstracttextcomparisons
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function recognizeAbstractTextComparisons 1037
+          rust
+            rust/src/formal/runtime_operations.rs function recognize_abstract_text_comparisons 1061
       recognizereceivers
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function recognize_receivers 1042
+            rust/src/formal/runtime_operations.rs function recognize_receivers 1065
       recognizeruntimehelpers
         implementations
           javascript
@@ -1261,7 +1267,7 @@ modules:
       recognizetextreceivers
         implementations
           javascript
-            js/src/formal/runtime-operations.js function recognizeTextReceivers 1021
+            js/src/formal/runtime-operations.js function recognizeTextReceivers 1041
       requirescompletedraws
         implementations
           rust

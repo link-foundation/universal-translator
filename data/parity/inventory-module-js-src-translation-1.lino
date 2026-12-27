@@ -77,12 +77,12 @@ modules:
           sha256 3cdf86abf13e805844598ba59a7c74945a3329fd3f81948309d793ce0013ba30
           reexports
         js/src/translation/concrete-syntax.js
-          sha256 90ef404cef26ecc8b16931bb132705504310604656da1355bb8a59eeb657b613
+          sha256 ec6bcbc2ed61989e49cf05a3cf8330f1fe734b8a12fbc69d092f85290093eae3
           reexports
             byteOffsets
       rust
         rust/src/concrete_syntax.rs
-          sha256 ad75d0ab14a374676041964b79a5746ac3292ec40b70d5090977ba38c1220852
+          sha256 814d914e7451a8c25908888206bc397942b8209d7091fb17402fa4c2232129c9
           reexports
     api
       children
@@ -130,13 +130,13 @@ modules:
         implementations
           javascript
             js/src/translation/concrete-syntax.d.ts function reconstructConcrete 33
-            js/src/translation/concrete-syntax.js function reconstructConcrete 117
+            js/src/translation/concrete-syntax.js function reconstructConcrete 134
           rust
-            rust/src/concrete_syntax.rs function reconstruct_concrete 64
+            rust/src/concrete_syntax.rs function reconstruct_concrete 84
       record
         implementations
           rust
-            rust/src/concrete_syntax.rs function record 47
+            rust/src/concrete_syntax.rs function record 67
       start
         implementations
           javascript
@@ -908,53 +908,53 @@ modules:
           reexports
       rust
         rust/src/source_origins.rs
-          sha256 cdc6362f7c753cc1aa8b77a6dd1ba19f89d865aa94e2e947b80ffd85f23c66d7
+          sha256 f96e2aa0b2a8e3a99bfae453b2a8907157c8a1c263631a3a2bdfcc1afedf40ab
           reexports
     api
       atline
         implementations
           rust
-            rust/src/source_origins.rs function at_line 176
+            rust/src/source_origins.rs function at_line 181
       attachcommentorigins
         implementations
           rust
-            rust/src/source_origins.rs function attach_comment_origins 27
+            rust/src/source_origins.rs function attach_comment_origins 28
       attachcomments
         implementations
           javascript
             js/src/translation/source-origins.js function attachComments 28
           rust
-            rust/src/source_origins.rs function attach_comments 49
+            rust/src/source_origins.rs function attach_comments 51
       attachcommenttexts
         implementations
           rust
-            rust/src/source_origins.rs function attach_comment_texts 62
+            rust/src/source_origins.rs function attach_comment_texts 64
       childrenmut
         implementations
           rust
-            rust/src/source_origins.rs function children_mut 220
+            rust/src/source_origins.rs function children_mut 225
       combineorigins
         implementations
           javascript
             js/src/translation/source-origins.js function combineOrigins 60
           rust
-            rust/src/source_origins.rs function combine_origins 73
+            rust/src/source_origins.rs function combine_origins 75
       commentorigins
         implementations
           javascript
             js/src/translation/source-origins.js function commentOrigins 13
           rust
-            rust/src/source_origins.rs function comment_origins 19
+            rust/src/source_origins.rs function comment_origins 20
       expressionorigins
         implementations
           javascript
             js/src/translation/source-origins.js function expressionOrigins 112
           rust
-            rust/src/source_origins.rs function expression_origins 278
+            rust/src/source_origins.rs function expression_origins 283
       inherit
         implementations
           rust
-            rust/src/source_origins.rs function inherit 294
+            rust/src/source_origins.rs function inherit 299
       inheritorigin
         implementations
           javascript
@@ -962,7 +962,7 @@ modules:
       line
         implementations
           rust
-            rust/src/source_origins.rs function line 150
+            rust/src/source_origins.rs function line 154
       maporigins
         implementations
           javascript
@@ -970,7 +970,7 @@ modules:
       new
         implementations
           rust
-            rust/src/source_origins.rs function new 115
+            rust/src/source_origins.rs function new 118
       pushcomment
         implementations
           javascript
@@ -978,19 +978,19 @@ modules:
       range
         implementations
           rust
-            rust/src/source_origins.rs function range 134
+            rust/src/source_origins.rs function range 137
       registerorigins
         implementations
           javascript
             js/src/translation/source-origins.js function registerOrigins 178
           rust
-            rust/src/source_origins.rs function register_origins 231
+            rust/src/source_origins.rs function register_origins 236
       remaporigins
         implementations
           javascript
             js/src/translation/source-origins.js function remapOrigins 240
           rust
-            rust/src/source_origins.rs function remap_origins 301
+            rust/src/source_origins.rs function remap_origins 306
       sourcelocator
         implementations
           javascript
@@ -1060,11 +1060,11 @@ modules:
     files
       javascript
         js/src/translation/source-syntax.js
-          sha256 5901e055c8bee513ce6011c4674a7104b101a1363d925b0d51af6d30d52c1e01
+          sha256 acc6858dbc02e5d4c3fae8ee614c54605b8991baf458e635490c7a80828ce9ec
           reexports
       rust
         rust/src/source_syntax.rs
-          sha256 6010b3f51f6d6393cc639a26e061ab86f795372fb5e426222a37ae3175677cc0
+          sha256 ef7f6bdf513cc0bba60d5d5f5f7f5d063be88a9defeab4cbcd42ca42cfebee4a
           reexports
     api
       constructor
@@ -1074,15 +1074,15 @@ modules:
       sourcesyntax
         implementations
           javascript
-            js/src/translation/source-syntax.js function sourceSyntax 56
+            js/src/translation/source-syntax.js function sourceSyntax 69
           rust
             rust/src/source_syntax.rs function source_syntax 70
       sourcetree
         implementations
           javascript
-            js/src/translation/source-syntax.js function sourceTree 90
+            js/src/translation/source-syntax.js function sourceTree 121
           rust
-            rust/src/source_syntax.rs function source_tree 130
+            rust/src/source_syntax.rs function source_tree 156
       syntaxerror
         implementations
           javascript

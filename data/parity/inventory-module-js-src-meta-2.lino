@@ -129,6 +129,26 @@ modules:
             js/src/meta/runtime-operations.js function usesNativeByteText 135
           rust
             rust/src/meta/runtime_operations.rs function uses_native_byte_text 147
+  'module:js/src/meta/scalar-imports.js'
+    kind module
+    files
+      javascript
+        js/src/meta/scalar-imports.js
+          sha256 ecd5f8ee6c52e701fc78fcd9f45e7ffd1409ba0be9b3b8a4be1e7558a44bcd86
+          reexports
+      rust
+        rust/src/meta/scalar_imports.rs
+          sha256 72acdd443bd83693d5d33769b2987cc1f3d1a99accd0553a2add04cc0f9711a8
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/meta/scalar_imports.rs function lower 12
+      lowerscalarimports
+        implementations
+          javascript
+            js/src/meta/scalar-imports.js function lowerScalarImports 7
   'module:js/src/meta/scalar-keywords.js'
     kind module
     files
@@ -192,33 +212,33 @@ modules:
     files
       javascript
         js/src/meta/source-layout.js
-          sha256 32a4401174a52db55e3967f2726270991dd0818605b9ad37c586e72c3a568804
+          sha256 7c7f8884c1901233f18f422189109a1209ef3e778b4d940c0dafd3b584dcd24c
           reexports
       rust
         rust/src/meta/source_layout.rs
-          sha256 3d025d686a5d6b7cc53e3cfbd1b7c6df879142ef9004de8be53e408830f2e210
+          sha256 4b222e3339c9cd4c203094cc897a9755624ca6c183d2ba3b57cae0afd4259f15
           reexports
     api
       concrete
         implementations
           rust
-            rust/src/meta/source_layout.rs function concrete 134
+            rust/src/meta/source_layout.rs function concrete 141
       dictionarymeta
         implementations
           javascript
-            js/src/meta/source-layout.js function dictionaryMeta 229
+            js/src/meta/source-layout.js function dictionaryMeta 233
       fragment
         implementations
           rust
-            rust/src/meta/source_layout.rs function fragment 20
+            rust/src/meta/source_layout.rs function fragment 27
       layout
         implementations
           rust
-            rust/src/meta/source_layout.rs function layout 139
+            rust/src/meta/source_layout.rs function layout 146
       materializemeta
         implementations
           javascript
-            js/src/meta/source-layout.js function materializeMeta 195
+            js/src/meta/source-layout.js function materializeMeta 199
       retain
         implementations
           rust
@@ -230,19 +250,19 @@ modules:
       toast
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_ast 163
+            rust/src/meta/source_layout.rs function to_ast 170
       todictionary
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_dictionary 204
+            rust/src/meta/source_layout.rs function to_dictionary 211
       tosequence
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_sequence 170
+            rust/src/meta/source_layout.rs function to_sequence 177
       withlayout
         implementations
           rust
-            rust/src/meta/source_layout.rs function with_layout 153
+            rust/src/meta/source_layout.rs function with_layout 160
   'module:js/src/meta/sql-integers.js'
     kind module
     files
@@ -1462,31 +1482,3 @@ modules:
             js/src/meta/types.js function inferTypes 763
           rust
             rust/src/meta/types.rs function infer_types 1192
-  'module:js/src/meta/vb-pascal-selections.js'
-    kind module
-    files
-      javascript
-        js/src/meta/vb-pascal-selections.js
-          sha256 52792308ba039932542d163e313d7e9fccff0840276b3a1318305eeadc5538b4
-          reexports
-      rust
-        rust/src/meta/vb_pascal_selections.rs
-          sha256 3e917a3e69a8b4e9d20a36fc19744e9af13bd6ecdf88f28c59565f8a7a2523fb
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/meta/vb_pascal_selections.rs function read 30
-      readvbpascalselection
-        implementations
-          javascript
-            js/src/meta/vb-pascal-selections.js function readVbPascalSelection 23
-      render
-        implementations
-          rust
-            rust/src/meta/vb_pascal_selections.rs function render 19
-      vbpascalselection
-        implementations
-          javascript
-            js/src/meta/vb-pascal-selections.js function vbPascalSelection 4

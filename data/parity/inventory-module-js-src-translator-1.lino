@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/translator/forms.js
-          sha256 8be9ade414c0fbff60aafcf06768327d76e0e27e1c697973ad879a934755ae6d
+          sha256 bb04eeb8642e9d77de8e9f6e8454efc7c889dd3f9f8280ab7c9b33f088c25052
           reexports
       rust
         rust/src/translator/forms.rs

@@ -1,4 +1,32 @@
 modules:
+  'module:js/src/meta/vb-pascal-selections.js'
+    kind module
+    files
+      javascript
+        js/src/meta/vb-pascal-selections.js
+          sha256 52792308ba039932542d163e313d7e9fccff0840276b3a1318305eeadc5538b4
+          reexports
+      rust
+        rust/src/meta/vb_pascal_selections.rs
+          sha256 3e917a3e69a8b4e9d20a36fc19744e9af13bd6ecdf88f28c59565f8a7a2523fb
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/meta/vb_pascal_selections.rs function read 30
+      readvbpascalselection
+        implementations
+          javascript
+            js/src/meta/vb-pascal-selections.js function readVbPascalSelection 23
+      render
+        implementations
+          rust
+            rust/src/meta/vb_pascal_selections.rs function render 19
+      vbpascalselection
+        implementations
+          javascript
+            js/src/meta/vb-pascal-selections.js function vbPascalSelection 4
   'module:js/src/meta/wasm-selection.js'
     kind module
     files
