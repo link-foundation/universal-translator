@@ -1,13 +1,13 @@
 //! Only one repeated atom is portable to the character-range matcher.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct RegexPattern {
-    pub(super) javascript: String,
-    pub(super) elixir: String,
-    pub(super) ranges: Vec<(u32, u32)>,
-    pub(super) min: u32,
-    pub(super) max: Option<u32>,
-    pub(super) start: bool,
-    pub(super) end: bool,
+pub(crate) struct RegexPattern {
+    pub(crate) javascript: String,
+    pub(crate) elixir: String,
+    pub(crate) ranges: Vec<(u32, u32)>,
+    pub(crate) min: u32,
+    pub(crate) max: Option<u32>,
+    pub(crate) start: bool,
+    pub(crate) end: bool,
 }
 
 fn character_ranges(chars: &str) -> Option<Vec<(u32, u32)>> {
@@ -114,7 +114,7 @@ fn parse(raw: &str) -> Option<RegexPattern> {
     })
 }
 
-pub(super) fn parse_regex_pattern(raw: &str) -> Result<RegexPattern, String> {
+pub(crate) fn parse_regex_pattern(raw: &str) -> Result<RegexPattern, String> {
     parse(raw).ok_or_else(|| format!("Unsupported regex literal {raw}"))
 }
 

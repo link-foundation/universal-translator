@@ -38,6 +38,11 @@ it('separates the dialect readers and writers from the shared lexer', () => {
     'function-parser.js',
     'array-parser.js',
     'record-writer.js',
+    'objpak-writer.js',
+    'query-writer.js',
+    'regex-sql.js',
+    'regex-lowering.js',
+    'regex-operations.js',
     'sqlite-lookup.js',
     'sqlite-recurrence.js',
   ]) {

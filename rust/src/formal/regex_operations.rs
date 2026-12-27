@@ -1,7 +1,7 @@
 //! Recognize regex calls only for known literal receivers. A module constant
 //! lives in main/0 on Elixir output, so functions need their own literal.
 use super::emitter::{Emitter, Result};
-use super::regex_pattern::parse_regex_pattern;
+use crate::meta::regex_pattern::parse_regex_pattern;
 use crate::meta::{GrammarError, Node, Value, name};
 use std::collections::HashMap;
 

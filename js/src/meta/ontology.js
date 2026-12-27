@@ -1,4 +1,4 @@
-import { regexQuery } from '../formal/regex-sql.js';
+import { planRegexQuery } from './sqlite-regex.js';
 import { planRecursion } from './sqlite-recursions.js';
 import { planLookup } from './sqlite-lookup.js';
 import { bashArithmetic, planReduction } from './real-reductions.js';
@@ -996,7 +996,7 @@ function sqliteScriptCapabilities(meta, target, route, present) {
   ) {
     return [];
   }
-  if (regexQuery(meta, target)) {
+  if (planRegexQuery(meta, target)) {
     return ['non-query-program'];
   }
   const recursive = planRecursion(meta);

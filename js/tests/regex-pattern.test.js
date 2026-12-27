@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
-import { parseRegexPattern } from '../src/formal/regex-pattern.js';
+import { parseRegexPattern } from '../src/meta/regex-pattern.js';
 
 describe('portable regex literals', () => {
   it('round trips absolute anchors and a trailing literal hyphen', () => {

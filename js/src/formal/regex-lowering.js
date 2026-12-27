@@ -2,7 +2,7 @@
 // scalar operations lower to native text helpers and machine host calls.
 import { block, node, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
-import { parseRegexPattern } from './regex-pattern.js';
+import { parseRegexPattern } from '../meta/regex-pattern.js';
 
 const integer = (value) => node('Number', { value, type: 'integer' });
 const variable = (name, type = 'integer') => node('Name', { name, type });

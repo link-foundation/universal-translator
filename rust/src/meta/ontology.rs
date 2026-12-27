@@ -1189,7 +1189,7 @@ pub fn unsupported_concepts(
     } else {
         None
     };
-    let regex_sql = sqlite_script && crate::formal::regex_sql::supports(meta);
+    let regex_sql = sqlite_script && super::sqlite_regex::plan(meta).is_some();
     let sqlite_actions = sqlite_script && super::sqlite_actions::plan(meta).is_some();
     let sqlite_files = sqlite_script && super::sqlite_files::plan(meta).is_some();
     let sqlite_draw_loop = sqlite_script

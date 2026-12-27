@@ -1,5 +1,5 @@
 //! Lower a repeated ASCII atom to a predicate using portable text operations.
-use super::regex_pattern::{RegexPattern, parse_regex_pattern};
+use crate::meta::regex_pattern::{RegexPattern, parse_regex_pattern};
 use crate::meta::{GrammarError, Node, Value, binary, block, name, number, text, walk};
 use std::collections::{HashMap, HashSet};
 

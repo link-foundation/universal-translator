@@ -1899,7 +1899,7 @@ impl Parser {
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
             TokenType::Regex => {
-                let pattern = super::regex_pattern::parse_regex_pattern(&token.value)
+                let pattern = crate::meta::regex_pattern::parse_regex_pattern(&token.value)
                     .map_err(|message| GrammarError::syntax(message, token.line))?;
                 return Ok(Node::new("RegexLiteral").with("value", pattern.javascript));
             }

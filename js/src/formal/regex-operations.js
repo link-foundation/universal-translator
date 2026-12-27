@@ -3,7 +3,7 @@
 // original binding lives outside that function (e.g. in Elixir's main/0).
 import { name, node } from '../meta/tree.js';
 import { SyntaxError } from '../translation/source-syntax.js';
-import { parseRegexPattern } from './regex-pattern.js';
+import { parseRegexPattern } from '../meta/regex-pattern.js';
 
 export function regexLiteral(token) {
   try {
