@@ -3,8 +3,13 @@ use std::collections::{HashMap, HashSet};
 use super::{emitter::Emitter, languages::Syntax, names::avoid_reserved};
 use crate::meta::{GrammarError, Node, Value};
 
+pub(super) fn dynamic_records(id: &str) -> bool {
+    matches!(id, "dart" | "groovy")
+}
+
 pub(crate) fn supports_records(syntax: &Syntax) -> bool {
-    matches!(syntax.id, "python" | "rust" | "typescript")
+    dynamic_records(syntax.id)
+        || matches!(syntax.id, "python" | "rust" | "typescript")
         || (syntax.id == "javascript" && syntax.declaration_keyword != Some("var"))
 }
 
@@ -62,7 +67,7 @@ pub(super) fn valid_record(definition: &Node) -> bool {
     valid_record_with(definition, portable_name)
 }
 
-pub(super) fn valid_record_with(definition: &Node, portable: fn(&str) -> bool) -> bool {
+pub(super) fn valid_record_with(definition: &Node, portable: impl Fn(&str) -> bool + Copy) -> bool {
     if !definition.is("RecordDefinition") || !definition.str("name").is_some_and(portable) {
         return false;
     }
@@ -129,14 +134,20 @@ pub(super) fn write_record(emitter: &mut Emitter, definition: &Node) -> Result<(
             "A record requires one field per distinct constructor parameter",
         ));
     }
-    if emitter.id() == "python" {
-        if definition.str("name") == Some("str") {
+    if emitter.id() == "python" || dynamic_records(emitter.id()) {
+        if emitter.id() == "python" && definition.str("name") == Some("str") {
             return Err(GrammarError::new(
                 "A Python record named str would hide text conversion",
             ));
         }
-        if !valid_record_with(definition, super::objects::portable_member) {
-            return Err(GrammarError::new("Unsupported Python record member"));
+        if !valid_record_with(definition, |name| {
+            super::objects::portable_member(name)
+                && avoid_reserved(name.to_owned(), emitter.id()) == name
+        }) {
+            return Err(GrammarError::new(format!(
+                "Unsupported {} record member",
+                emitter.syntax.label
+            )));
         }
         return super::objects::write_class(
             emitter,

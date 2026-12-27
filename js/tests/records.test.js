@@ -333,3 +333,64 @@ it('refuses a record type that would shadow the Python text conversion', () => {
     })
   ).toThrow('A Python record named str would hide text conversion');
 });
+
+describe('Dart and Groovy record constructors', () => {
+  const translator = createTranslator();
+  for (const to of ['dart', 'groovy']) {
+    it(`preserves typed mutations and reordered constructor arguments in ${to}`, () => {
+      for (const [file, from] of [
+        ['programs/collections/record-write.js', 'javascript'],
+        ['programs/collections/record-sorts.rs', 'rust'],
+        ['translation/record-binding.txt', 'rust'],
+      ]) {
+        const source = readFileSync(
+          new URL(`../../examples/${file}`, import.meta.url),
+          'utf8'
+        );
+        const original = translator.toMeta(source, from);
+        const output = translator.translate(source, from, to, {
+          allowPartial: false,
+        });
+        const declaration = to === 'dart' ? 'final' : 'def';
+        const name = original.definitions[0].name;
+        expect(output).toContain(
+          `${declaration} ${original.main.statements[0].name} = new ${name}(`
+        );
+        expect(sameMeaning(original, translator.toMeta(output, to))).toBe(true);
+      }
+    });
+
+    it(`rejects broken field bindings or writes in ${to}`, () => {
+      const source = `${point}\nconst p = new Point(1, 2); p.x = 9; console.log(p.x);`;
+      const output = translator.translate(source, 'javascript', to, {
+        allowPartial: false,
+      });
+      for (const changed of [
+        output.replace('this.y = vertical', 'this.y = horizontal'),
+        output.replace(' x;', ' z;'),
+        output.replace('p.x = 9', 'p.x = true'),
+      ]) {
+        expect(() =>
+          translator.translate(changed, to, 'rust', { allowPartial: false })
+        ).toThrow();
+      }
+    });
+  }
+});
+
+it('keeps output procedures callable when a record variable uses their name', () => {
+  const translator = createTranslator();
+  for (const [to, name] of [
+    ['dart', 'print'],
+    ['groovy', 'println'],
+  ]) {
+    const source = `${point}\nconst ${name} = new Point(1, 2); console.log(${name}.x);`;
+    const { equivalent, translation } = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(equivalent).toBe(true);
+    expect(translation).toContain(`${name}(${name}_.x)`);
+  }
+});

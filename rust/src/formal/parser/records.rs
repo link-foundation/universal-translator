@@ -2,9 +2,25 @@ use std::collections::{HashMap, HashSet};
 
 use super::{Parsed, Parser, TokenType};
 use crate::formal::objects::{class_definition, normalize_method, syntax};
-use crate::formal::records::{RECORD_SORTS, supports_records, valid_record};
+use crate::formal::records::{RECORD_SORTS, dynamic_records, supports_records, valid_record};
 use crate::meta::{GrammarError, Node};
 use crate::source_origins;
+
+fn as_record(definition: Node) -> Node {
+    if definition.flag("hasConstructor") == Some(true) && definition.nodes("methods").is_empty() {
+        let mut record = definition.clone();
+        record.kind = "RecordDefinition".into();
+        record.remove("methods");
+        record.remove("hasConstructor");
+        if record.texts("constructorComments").is_empty() {
+            record.remove("constructorComments");
+        }
+        if valid_record(&record) {
+            return record;
+        }
+    }
+    definition
+}
 
 impl Parser {
     pub(super) fn is_namespace_or_class(&self) -> bool {
@@ -21,21 +37,7 @@ impl Parser {
         if self.syntax.id == "python" && form == "class" {
             let body = self.block()?;
             let definition = class_definition(title, body.node_list("statements"), true)?;
-            if definition.flag("hasConstructor") == Some(true)
-                && definition.nodes("methods").is_empty()
-            {
-                let mut record = definition.clone();
-                record.kind = "RecordDefinition".into();
-                record.remove("methods");
-                record.remove("hasConstructor");
-                if record.texts("constructorComments").is_empty() {
-                    record.remove("constructorComments");
-                }
-                if valid_record(&record) {
-                    return Ok(record);
-                }
-            }
-            return Ok(definition);
+            return Ok(as_record(definition));
         }
         // A Scala App object supplies the program's body.
         if self.syntax.id == "scala" && self.is("extends") && self.is_at("App", 1) {
@@ -178,7 +180,11 @@ impl Parser {
                 self.record_error("Expected a declared field for each constructor assignment")
             );
         }
-        Ok(Some(definition))
+        Ok(Some(if dynamic_records(self.syntax.id) {
+            as_record(definition)
+        } else {
+            definition
+        }))
     }
 
     fn js_instance_starts(&self) -> bool {

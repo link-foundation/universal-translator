@@ -1108,6 +1108,7 @@ impl Emitter {
                 );
                 format!("{keyword} {name} = {initial};")
             }
+            "groovy" if kind == "record-type" => format!("def {name} = {initial}"),
             "python" | "ruby" => format!("{name} = {initial}"),
             "php" => format!("${name} = {initial};"),
             "lua" => format!("local {name} = {initial}"),

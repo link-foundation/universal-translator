@@ -5,7 +5,12 @@ import {
   inheritOrigin,
 } from '../translation/source-origins.js';
 import { SyntaxError } from './lexer.js';
-import { recordSorts, supportsRecords, validRecord } from './record-model.js';
+import {
+  dynamicRecords,
+  recordSorts,
+  supportsRecords,
+  validRecord,
+} from './record-model.js';
 import {
   classDefinition,
   readInstanceMethods,
@@ -47,6 +52,21 @@ export function isNamespaceOrClass(parser, modifiers) {
   );
 }
 
+function asRecord(definition) {
+  if (definition.hasConstructor && !definition.methods.length) {
+    const candidate = { ...definition, kind: 'RecordDefinition' };
+    delete candidate.hasConstructor;
+    delete candidate.methods;
+    if (!candidate.constructorComments?.length) {
+      delete candidate.constructorComments;
+    }
+    if (validRecord(candidate)) {
+      return candidate;
+    }
+  }
+  return definition;
+}
+
 export function readClass(parser, modifiers) {
   const start = parser.position;
   while (modifiers.has(parser.peek().value)) {
@@ -62,18 +82,7 @@ export function readClass(parser, modifiers) {
       parser.block().statements,
       'python'
     );
-    if (definition.hasConstructor && !definition.methods.length) {
-      const candidate = { ...definition, kind: 'RecordDefinition' };
-      delete candidate.hasConstructor;
-      delete candidate.methods;
-      if (!candidate.constructorComments?.length) {
-        delete candidate.constructorComments;
-      }
-      if (validRecord(candidate)) {
-        return candidate;
-      }
-    }
-    return definition;
+    return asRecord(definition);
   }
   if (
     parser.syntax.id === 'scala' &&
@@ -174,7 +183,9 @@ function readDynamicClass(parser, name) {
       'Expected a declared field for each constructor assignment'
     );
   }
-  return definition;
+  return dynamicRecords.includes(parser.syntax.id)
+    ? asRecord(definition)
+    : definition;
 }
 
 function jsInstanceStarts(parser) {

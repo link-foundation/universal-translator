@@ -17,11 +17,12 @@ export function portableRecordName(name) {
   );
 }
 
+export const dynamicRecords = ['dart', 'groovy'];
+
 export function supportsRecords(syntax) {
   return (
-    syntax.id === 'rust' ||
-    syntax.id === 'python' ||
-    syntax.id === 'typescript' ||
+    dynamicRecords.includes(syntax.id) ||
+    ['rust', 'python', 'typescript'].includes(syntax.id) ||
     (syntax.id === 'javascript' && syntax.declarationKeyword !== 'var')
   );
 }

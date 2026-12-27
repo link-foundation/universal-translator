@@ -357,3 +357,81 @@ fn refuses_a_record_type_that_would_shadow_python_text_conversion() {
             .contains("A Python record named str would hide text conversion")
     );
 }
+
+#[test]
+fn dart_and_groovy_preserve_record_mutations_and_reordered_constructor_arguments() {
+    let translator = Translator::new();
+    for (source, language, variable) in [
+        (
+            include_str!("../../examples/programs/collections/record-write.js"),
+            "javascript",
+            "point",
+        ),
+        (
+            include_str!("../../examples/programs/collections/record-sorts.rs"),
+            "rust",
+            "setting",
+        ),
+        (
+            include_str!("../../examples/translation/record-binding.txt"),
+            "rust",
+            "str",
+        ),
+    ] {
+        let original = translator.to_meta(source, language).unwrap();
+        for (target, declaration) in [("dart", "final"), ("groovy", "def")] {
+            let output = translator
+                .translate(source, language, target, Mode::default())
+                .unwrap();
+            assert!(
+                output.contains(&format!("{declaration} {variable} = new ")),
+                "{output}"
+            );
+            assert!(
+                same_meaning(&original, &translator.to_meta(&output, target).unwrap()),
+                "{output}"
+            );
+        }
+    }
+}
+
+#[test]
+fn dart_and_groovy_reject_broken_record_bindings_and_writes() {
+    let translator = Translator::new();
+    let source = format!("{POINT}\nconst p = new Point(1, 2); p.x = 9; console.log(p.x);");
+    for target in ["dart", "groovy"] {
+        let output = translator
+            .translate(&source, "javascript", target, Mode::default())
+            .unwrap();
+        for changed in [
+            output.replace("this.y = vertical", "this.y = horizontal"),
+            output.replace(" x;", " z;"),
+            output.replace("p.x = 9", "p.x = true"),
+        ] {
+            assert!(
+                translator
+                    .translate(&changed, target, "rust", Mode::default())
+                    .is_err(),
+                "{changed}"
+            );
+        }
+    }
+}
+
+#[test]
+fn keeps_output_procedures_callable_when_a_record_uses_their_name() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    for (to, name) in [("dart", "print"), ("groovy", "println")] {
+        let source = format!("{POINT}\nconst {name} = new Point(1, 2); console.log({name}.x);");
+        let result = check_equivalence(
+            &translator,
+            (&source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains(&format!("{name}({name}_.x)")));
+    }
+}

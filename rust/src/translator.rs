@@ -1164,11 +1164,12 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 .filter(|id| !natural::is_natural_language(id) && !supports(id))
                 .collect::<Vec<_>>()
         };
-        let mut without_records = missing(|id| {
-            !natural::is_natural_language(id)
-                && languages::language_syntax(id)
-                    .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
-        });
+        let (with_records, mut without_records): (Vec<_>, Vec<_>) =
+            all.iter().copied().partition(|id| {
+                !natural::is_natural_language(id)
+                    && languages::language_syntax(id)
+                        .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
+            });
         without_records.push("javascript@es5");
         let without_collections = missing(|id| {
             natural::is_natural_language(id)
@@ -1259,10 +1260,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     )
                 }),
             ),
-            (
-                "writer-record-definition",
-                vec!["javascript", "python", "rust", "typescript"],
-            ),
+            ("writer-record-definition", with_records),
             ("writer-record", without_records),
             (
                 "writer-array-growth",

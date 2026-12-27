@@ -725,6 +725,9 @@ class BaseEmitter {
     const initial = this.expression(
       realValue(value ?? number(0), type, this.syntax)
     );
+    if (type === 'record-type' && this.id === 'groovy') {
+      return `def ${statement.name} = ${initial}`;
+    }
     const declare = declarers[this.id] ?? declarers.typedPrefix;
     return (
       wide.declaration(this.id, statement, initial) ??

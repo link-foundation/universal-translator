@@ -1,5 +1,7 @@
+import { avoidReserved } from './names.js';
 import { writeClass, portableMember } from './objects.js';
 import {
+  dynamicRecords,
   portableRecordName,
   recordSorts,
   validRecord,
@@ -25,12 +27,18 @@ export function writeRecord(emitter, definition) {
       'A record requires one field per distinct constructor parameter'
     );
   }
-  if (emitter.id === 'python') {
-    if (definition.name === 'str') {
+  if (emitter.id === 'python' || dynamicRecords.includes(emitter.id)) {
+    if (emitter.id === 'python' && definition.name === 'str') {
       throw new Error('A Python record named str would hide text conversion');
     }
-    if (!validRecord(definition, portableMember)) {
-      throw new Error('Unsupported Python record member');
+    if (
+      !validRecord(
+        definition,
+        (name) =>
+          portableMember(name) && avoidReserved(name, emitter.id) === name
+      )
+    ) {
+      throw new Error(`Unsupported ${emitter.syntax.label} record member`);
     }
     return writeClass(emitter, {
       ...definition,

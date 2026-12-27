@@ -2,6 +2,7 @@ import { node } from '../meta/tree.js';
 import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 import { languageSyntax } from './languages.js';
 import { tokenize } from './lexer.js';
+import { dynamicRecords } from './record-model.js';
 import { neutralName } from './names.js';
 
 export function recordLiteralType(value) {
@@ -71,18 +72,25 @@ function checkSource(statements, language) {
     ) {
       return false;
     }
-    return (
-      statement.kind !== 'Print' ||
-      statement.fromLibrary ||
-      (language === 'python'
-        ? tokens[0]?.value === 'print'
-        : supportsPrint(tokens, rust, mayFormat))
-    );
+    if (statement.kind !== 'Print' || statement.fromLibrary) {
+      return true;
+    }
+    return supportsPrint(tokens, language, mayFormat);
   };
 }
 
-function supportsPrint(tokens, rust, mayFormat) {
-  if (!rust) {
+function supportsPrint(tokens, language, mayFormat) {
+  if (dynamicRecords.includes(language)) {
+    return (
+      tokens[0]?.value === (language === 'dart' ? 'print' : 'println') &&
+      tokens[1]?.value === '(' &&
+      !hasMultipleArguments(tokens.slice(2))
+    );
+  }
+  if (language === 'python') {
+    return tokens[0]?.value === 'print';
+  }
+  if (language !== 'rust') {
     return (
       tokens
         .slice(0, 4)
@@ -91,6 +99,10 @@ function supportsPrint(tokens, rust, mayFormat) {
       (!mayFormat || !hasMultipleArguments(tokens.slice(4)))
     );
   }
+  return supportsRustPrint(tokens);
+}
+
+function supportsRustPrint(tokens) {
   const [macro, open, format] = tokens;
   return (
     ['print!', 'println!'].includes(macro?.value) &&
@@ -356,7 +368,7 @@ export function recognizeRecordInstances(program, { from } = {}) {
     program.definitions.some(({ name }) => !rust && name === 'console') ||
     program.imports.length ||
     program.functions.length ||
-    (!rust && program.mainComments)
+    (!rust && language !== 'dart' && program.mainComments)
   ) {
     return program;
   }

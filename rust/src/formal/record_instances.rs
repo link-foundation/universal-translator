@@ -79,6 +79,14 @@ fn preserves_source(statement: &Node, syntax: &Syntax, may_format: bool) -> bool
     if !statement.is("Print") || statement.flag("fromLibrary") == Some(true) {
         return true;
     }
+    if super::records::dynamic_records(syntax.id) {
+        let expected = if syntax.id == "dart" {
+            "print"
+        } else {
+            "println"
+        };
+        return matches!(tokens.as_slice(), [name, open, rest @ ..] if name.value == expected && open.value == "(" && !has_multiple_arguments(rest));
+    }
     if syntax.id == "python" {
         return tokens.first().is_some_and(|token| token.value == "print");
     }
@@ -378,7 +386,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     };
     let rust = syntax.id == "rust";
     if !rust
-        && (program.get("mainComments").is_some()
+        && ((syntax.id != "dart" && program.get("mainComments").is_some())
             || definitions
                 .iter()
                 .any(|definition| definition.str("name") == Some("console")))

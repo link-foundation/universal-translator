@@ -253,7 +253,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "dart",
-        "abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield main",
+        "abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield main print",
     ),
     (
         "scala",
@@ -328,7 +328,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "groovy",
-        "abstract as assert boolean break byte case catch char class const continue def default do double else enum extends false final finally float for goto if implements import in instanceof int interface long native new null package private protected public return short static super switch synchronized this threadsafe throw throws transient true try var void volatile while",
+        "abstract as assert boolean break byte case catch char class const continue def default do double else enum extends false final finally float for goto if implements import in instanceof int interface long native new null package private protected public return short static super switch synchronized this threadsafe throw throws transient true try var void volatile while print println",
     ),
 ];
 
@@ -345,8 +345,10 @@ pub fn avoid_reserved(spelled: String, language: &str) -> String {
 /// procedures and types the writer avoids, which a programmer may also
 /// shadow. A name read with the suffix and such a stem (Nim's `intValue`)
 /// is the programmer's own and is kept as spelled.
-const DECLARABLE_RESERVED: [(&str, &str); 8] = [
+const DECLARABLE_RESERVED: [(&str, &str); 10] = [
     ("bash", "echo printf dirname"),
+    ("dart", "print"),
+    ("groovy", "print println"),
     ("fortran", "print write"),
     ("matlab", "builtin disp fix fprintf rem sprintf"),
     ("nim", "echo stdout int string bool"),
