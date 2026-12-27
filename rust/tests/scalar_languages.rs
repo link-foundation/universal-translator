@@ -297,3 +297,18 @@ fn agda_distinguishes_scalars_and_encoded_bytes() {
     assert!(code.contains("(byteCount (fetch v-text))"));
     assert!(same_meaning(&meta, &t.to_meta(&code, "agda").unwrap()));
 }
+
+#[test]
+fn scalar_programs_preserve_effects() {
+    let translator = Translator::new();
+    for source in ["console.error(\"Goodbye, World!\");\n"] {
+        let program = translator.to_meta(source, "javascript").unwrap();
+        for id in SCALAR_LANGUAGE_IDS {
+            let code = translator
+                .from_meta(&program, id, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = translator.to_meta(&code, id).unwrap();
+            assert!(same_meaning(&program, &back), "{id}: {code}");
+        }
+    }
+}

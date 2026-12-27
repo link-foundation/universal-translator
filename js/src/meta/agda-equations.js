@@ -79,7 +79,7 @@ function expr(x) {
     case 'Number':
       return number(x);
     case 'Text':
-      requireValue(!/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(x.value));
+      requireValue(!/(?![\n\r\t])[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(x.value));
       return app('string', JSON.stringify(x.value));
     case 'Boolean':
       return app('boolean', String(x.value));
@@ -134,13 +134,25 @@ function invocation(x) {
       return builtin(x);
   }
 }
+function printAction(s) {
+  const error = s.kind === 'PrintError';
+  const head = error
+    ? s.newline
+      ? 'errorLine'
+      : 'errorWrite'
+    : s.newline
+      ? 'line'
+      : 'write';
+  return app(head, show(s.value));
+}
 function statement(s) {
   switch (s.kind) {
     case 'ObjectFieldWrite':
       requireValue(s.object.kind === 'ObjectSelf');
       return app('setField', 'self', memberName(s.property), expr(s.value));
+    case 'PrintError':
     case 'Print':
-      return app(s.newline ? 'line' : 'write', show(s.value));
+      return printAction(s);
     case 'Evaluate':
       return app('effect', expr(s.expression));
     case 'Return':
@@ -216,6 +228,7 @@ function needsIO(program) {
     if (
       Object.hasOwn(calls, x.kind) ||
       [
+        'PrintError',
         'While',
         'ForEach',
         'ArrayLiteral',
@@ -249,10 +262,11 @@ function definitions(program) {
 }
 
 export function application(source) {
-  const tokens = source.match(/"(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+/gu) ?? [];
+  const tokens =
+    source.match(/"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+/gu) ?? [];
   requireValue(
     tokens.join('') ===
-      source.replace(/"(?:[^"\\]|\\["\\])*"|\s+/gu, (t) =>
+      source.replace(/"(?:[^"\\]|\\["\\nrt])*"|\s+/gu, (t) =>
         t.startsWith('"') ? t : ''
       )
   );

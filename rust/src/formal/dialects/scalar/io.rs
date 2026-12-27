@@ -16,7 +16,7 @@ pub(super) fn prepare(program: Node, id: &str) -> Node {
                     "TcpClose" | "TcpLocalPort" if id == "blood" => &["net"],
                     "TcpListen" | "TcpConnect" | "TcpReceive" => &["net", "decode"],
                     "TcpSend" | "TcpAccept" => &["net"],
-                    "Print" => &["stdio"],
+                    "Print" | "PrintError" => &["stdio"],
                     "ReadLine" => &["stdio", "decode"],
                     "ReadFile" | "ReadFileLines" => &["fs", "decode"],
                     "WriteFile" => &["fs"],

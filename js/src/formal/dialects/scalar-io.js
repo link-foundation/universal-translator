@@ -9,6 +9,7 @@ const effects = {
   TcpReceive: ['net', 'decode'],
   TcpSend: ['net'],
   Print: ['stdio'],
+  PrintError: ['stdio'],
   ReadLine: ['stdio', 'decode'],
   ReadFile: ['fs', 'decode'],
   ReadFileLines: ['fs', 'decode'],

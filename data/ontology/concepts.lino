@@ -400,7 +400,7 @@ ontology:
     binding
       form bind-call
       literal eprintln!
-      languages rust
+      languages rust rattle
     binding
       form bind-stream-first
       literal 'fmt.Fprintln os.Stderr'
@@ -439,7 +439,23 @@ ontology:
     binding
       form bind-call
       literal eprint!
-      languages rust
+      languages rust rattle
+    binding
+      form bind-call
+      literal STDERR.print
+      languages crystal
+    binding
+      form bind-call
+      literal std.sys.Stdio.write_err_bytes
+      languages blood
+    binding
+      form bind-call
+      literal 'stderr::print'
+      languages kova
+    binding
+      form bind-stream-first
+      literal 'IO.write :stderr'
+      languages elixir
     binding
       form bind-call
       literal STDERR.write

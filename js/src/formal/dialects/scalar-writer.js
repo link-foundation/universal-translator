@@ -325,9 +325,14 @@ function kovaImports(emitter, program) {
     emitter.line('import std::stream');
   }
   let prints = false;
+  let errors = false;
   walk(program, (item) => {
     prints ||= item.kind === 'Print';
+    errors ||= item.kind === 'PrintError';
   });
+  if (errors) {
+    emitter.line('import std::stderr');
+  }
   if (prints) {
     emitter.line('import std::stdout');
   }
@@ -397,6 +402,7 @@ export const scalarWriter = (Base) =>
           'Comment',
           'Blank',
           'Print',
+          'PrintError',
           'If',
           'While',
           'LoopControl',

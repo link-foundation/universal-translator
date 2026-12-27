@@ -331,6 +331,12 @@ function elixirArithmetic(tokens) {
   return out;
 }
 
+function isElixirOutput(tokens, i) {
+  return (
+    matches(tokens, i, 'IO', '.') &&
+    ['puts', 'write'].includes(tokens[i + 2]?.value)
+  );
+}
 function elixir(tokens) {
   const out = [];
   const after = [];
@@ -358,7 +364,12 @@ function elixir(tokens) {
       i += 1;
       continue;
     }
-    if (at('IO', '.') && ['puts', 'write'].includes(tokens[i + 2]?.value)) {
+    if (at('IO', '.', 'write', '(', ':', 'stderr', ',')) {
+      out.push(word(t, 'IO.write'), tokens[i + 3], word(t, ':stderr'));
+      i += 5;
+      continue;
+    }
+    if (isElixirOutput(tokens, i)) {
       const call = `IO.${tokens[i + 2].value}`;
       out.push(word(t, call));
       i += 2;
@@ -458,8 +469,12 @@ function blood(tokens, i, out, skip) {
     }
     return i;
   }
-  if (at('std', '.', 'sys', '.', 'Stdio', '.', 'write_out', '(')) {
-    out.push(word(t, 'std.sys.Stdio.write_out'));
+  if (
+    at('std', '.', 'sys', '.', 'Stdio', '.') &&
+    ['write_out', 'write_err_bytes'].includes(tokens[i + 6]?.value) &&
+    matches(tokens, i + 7, '(')
+  ) {
+    out.push(word(t, `std.sys.Stdio.${tokens[i + 6].value}`));
     const end = closing(tokens, i + 7);
     if (matches(tokens, end + 1, '?')) {
       skip.add(end + 1);
@@ -531,6 +546,15 @@ function kova(tokens, i, out, skip) {
     out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);
     i = end + (matches(tokens, end + 1, '!', 'std', '::', 'IoError') ? 4 : 0);
     return i;
+  }
+  if (at('stderr', '::', 'print', '(')) {
+    const end = closing(tokens, i + 3);
+    if (matches(tokens, end - 2, ',', 'io')) {
+      out.push(word(t, 'stderr::print'));
+      skip.add(end - 2);
+      skip.add(end - 1);
+      return i + 2;
+    }
   }
   if (at('try', 'stdout', '::', 'print', '(')) {
     const end = closing(tokens, i + 4);
@@ -608,6 +632,9 @@ function implicitResult(body) {
       'println!',
       'print!',
       'std.sys.Stdio.write_out',
+      'std.sys.Stdio.write_err_bytes',
+      'eprint!',
+      'eprintln!',
     ].includes(tail.expression.callee)
   ) {
     statements[i] = inheritOrigin(

@@ -191,8 +191,28 @@ function conditional(term) {
   });
 }
 
+function output(head, term) {
+  arity(term, 1);
+  const value = shown(term[1]);
+  const error = head === 'errorLine' || head === 'errorWrite';
+  let newline = head === 'line' || head === 'errorLine';
+  if (
+    error &&
+    !newline &&
+    value.kind === 'Text' &&
+    value.value.endsWith('\n')
+  ) {
+    value.value = value.value.slice(0, -1);
+    newline = true;
+  }
+  return node(error ? 'PrintError' : 'Print', { value, newline });
+}
+const outputs = new Set(['line', 'write', 'errorLine', 'errorWrite']);
 function statement(term) {
   const [head, a, b, c] = term;
+  if (outputs.has(head)) {
+    return output(head, term);
+  }
   switch (head) {
     case 'setField':
       arity(term, 3);
@@ -202,10 +222,7 @@ function statement(term) {
         property: memberName(b),
         value: expression(c),
       });
-    case 'line':
-    case 'write':
-      arity(term, 1);
-      return node('Print', { value: shown(a), newline: head === 'line' });
+
     case 'effect':
       arity(term, 1);
       return node('Evaluate', { expression: expression(a) });

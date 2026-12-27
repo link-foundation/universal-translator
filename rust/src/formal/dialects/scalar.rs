@@ -59,6 +59,9 @@ fn implicit_result(body: &mut Node) {
                         | "println!"
                         | "print!"
                         | "std.sys.Stdio.write_out"
+                        | "std.sys.Stdio.write_err_bytes"
+                        | "eprint!"
+                        | "eprintln!"
                 )
             )
             && let Some(result) = tail.remove("expression")
@@ -401,8 +404,8 @@ impl EmitterDialect for Scalar {
             return Ok(());
         }
         let line = match s.kind.as_str() {
-            "Comment" | "Blank" | "Print" | "If" | "While" | "LoopControl" | "CountingLoop"
-            | "IndexAssignment" | "ForEach" => {
+            "Comment" | "Blank" | "Print" | "PrintError" | "If" | "While" | "LoopControl"
+            | "CountingLoop" | "IndexAssignment" | "ForEach" => {
                 return e.base_statement(s);
             }
             "Return" if s.node("value").is_none() => {
@@ -568,7 +571,14 @@ impl EmitterDialect for Scalar {
                     e.line("import std::stream");
                 }
                 let mut prints = false;
-                crate::meta::walk(p, |item| prints |= item.is("Print"));
+                let mut errors = false;
+                crate::meta::walk(p, |item| {
+                    prints |= item.is("Print");
+                    errors |= item.is("PrintError");
+                });
+                if errors {
+                    e.line("import std::stderr");
+                }
                 if prints {
                     e.line("import std::stdout");
                 }

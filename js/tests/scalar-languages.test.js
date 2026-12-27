@@ -168,3 +168,15 @@ it('nests Agda actions and only divides by provably positive naturals', () => {
     ).toThrow();
   }
 });
+
+it('keeps effects distinct across every scalar dialect', () => {
+  for (const source of ['console.error("Goodbye, World!");\n']) {
+    const program = translator.toMeta(source, 'javascript');
+    for (const id of scalarLanguageIds) {
+      const code = translator.fromMeta(program, id, { from: 'javascript' });
+      expect(meaningDifference(program, translator.toMeta(code, id))).toBe(
+        undefined
+      );
+    }
+  }
+});

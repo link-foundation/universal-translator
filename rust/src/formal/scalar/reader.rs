@@ -274,6 +274,11 @@ fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
             i += 2;
             continue;
         }
+        if at(ts, i, &["IO", ".", "write", "(", ":", "stderr", ","]) {
+            out.extend([word(t, "IO.write"), ts[i + 3].clone(), word(t, ":stderr")]);
+            i += 6;
+            continue;
+        }
         if at(ts, i, &["IO", "."])
             && ts
                 .get(i + 2)
@@ -503,13 +508,10 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             continue;
         }
         if id == "blood"
-            && at(
-                ts,
-                i,
-                &["std", ".", "sys", ".", "Stdio", ".", "write_out", "("],
-            )
+            && at(ts, i, &["std", ".", "sys", ".", "Stdio", "."])
+            && (at(ts, i + 6, &["write_out", "("]) || at(ts, i + 6, &["write_err_bytes", "("]))
         {
-            out.push(word(t, "std.sys.Stdio.write_out"));
+            out.push(word(t, &format!("std.sys.Stdio.{}", ts[i + 6].value)));
             let end = close(ts, i + 7, "(", ")")?;
             if at(ts, end + 1, &["?"]) {
                 skip.insert(end + 1);
@@ -589,6 +591,16 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                     i += 4;
                 }
                 continue;
+            }
+            if at(ts, i, &["stderr", "::", "print", "("]) {
+                let end = close(ts, i + 3, "(", ")")?;
+                if at(ts, end - 2, &[",", "io"]) {
+                    out.push(word(t, "stderr::print"));
+                    skip.insert(end - 2);
+                    skip.insert(end - 1);
+                    i += 3;
+                    continue;
+                }
             }
             if at(ts, i, &["try", "stdout", "::", "print", "("]) {
                 let end = close(ts, i + 4, "(", ")")?;

@@ -134,9 +134,10 @@ fn expr(x: &Node) -> Option<String> {
         "Number" => return number(x.number("value")?, x.str("type") == Some("real")),
         "Text" => {
             let s = x.str("value")?;
-            if s.chars()
-                .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
-            {
+            if s.chars().any(|c| {
+                (c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+                    || matches!(c, '\u{2028}' | '\u{2029}')
+            }) {
                 return None;
             }
             format!("(string {})", serde_json::to_string(s).ok()?)
@@ -192,6 +193,15 @@ fn statement(s: &Node) -> Option<String> {
             "(setField self {} {})",
             member_name(s.str("property")?)?,
             get("value")?
+        ),
+        "PrintError" => format!(
+            "({} {})",
+            if s.flag("newline") == Some(true) {
+                "errorLine"
+            } else {
+                "errorWrite"
+            },
+            shown(s.node("value")?)?
         ),
         "Print" => format!(
             "({} {})",
@@ -298,7 +308,8 @@ fn needs_io(program: &Node) -> bool {
         needed |= DATA["calls"].get(&x.kind).is_some()
             || matches!(
                 x.kind.as_str(),
-                "While"
+                "PrintError"
+                    | "While"
                     | "ForEach"
                     | "ArrayLiteral"
                     | "CollectionCall"

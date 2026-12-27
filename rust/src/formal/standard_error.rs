@@ -406,7 +406,11 @@ fn has_required_imports(program: &Node, language: &str) -> bool {
 }
 
 pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, GrammarError> {
-    let id = emitter.id();
+    let id = if emitter.syntax.id == "crystal" {
+        "crystal"
+    } else {
+        emitter.id()
+    };
     let newline = statement.flag("newline") == Some(true);
     let value = statement.node("value").and_then(literal_text);
     if matches!(id, "perl" | "r" | "swift")
@@ -451,6 +455,11 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
         output = output.replace('{', "{{").replace('}', "}}");
     }
     let literal = emitter.expression(&text(output))?;
+    match id {
+        "blood" => return Ok(format!("{callee}({literal})?")),
+        "kova" => return Ok(format!("{callee}({literal}, io)")),
+        _ => {}
+    }
     let stream = stream.unwrap_or_default();
     let call = match form {
         Form::Call => format!("{callee}({literal})"),

@@ -8,7 +8,7 @@ use super::{
 use regex::Regex;
 use std::sync::LazyLock;
 static TOKENS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#""(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+"#).unwrap());
+    LazyLock::new(|| Regex::new(r#""(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+"#).unwrap());
 struct Term<'a> {
     head: &'a str,
     args: Vec<Term<'a>>,
@@ -192,6 +192,21 @@ impl<'a> Term<'a> {
                 .with("object", Node::new("ObjectSelf"))
                 .with("property", member_name(key)?)
                 .with("value", x.expression()?),
+            ("errorLine" | "errorWrite", [x]) => {
+                let mut value = x.shown()?;
+                let mut newline = self.head == "errorLine";
+                if !newline
+                    && value.is("Text")
+                    && let Some(s) = value.str("value")?.strip_suffix('\n')
+                {
+                    let s = s.to_owned();
+                    value = value.with("value", s);
+                    newline = true;
+                }
+                Node::new("PrintError")
+                    .with("value", value)
+                    .with("newline", newline)
+            }
             ("line" | "write", [x]) => Node::new("Print")
                 .with("value", x.shown()?)
                 .with("newline", self.head == "line"),

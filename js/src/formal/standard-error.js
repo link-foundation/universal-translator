@@ -384,7 +384,7 @@ const emitterImports = {
 };
 
 export function writeStandardError(emitter, { newline, value }) {
-  const { id } = emitter;
+  const id = emitter.syntax.id === 'crystal' ? 'crystal' : emitter.id;
   if (value.kind === 'Text' && nativeWriters.has(id)) {
     return nativeWriters.get(id)(emitter, value.value + (newline ? '\n' : ''));
   }
@@ -403,6 +403,15 @@ export function writeStandardError(emitter, { newline, value }) {
     ? output.replace(/[{}]/gu, '$&$&')
     : output;
   const quoted = emitter.expression(text(literal));
+  return formatOutput(emitter, callee, form, stream, quoted);
+}
+function formatOutput(emitter, callee, form, stream, quoted) {
+  if (emitter.id === 'blood') {
+    return `${callee}(${quoted})?`;
+  }
+  if (emitter.id === 'kova') {
+    return `${callee}(${quoted}, io)`;
+  }
   const formats = {
     call: `${callee}(${quoted})`,
     stream: `${callee} << ${quoted}`,

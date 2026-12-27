@@ -70,7 +70,7 @@ definitions:
   scalar-statements:
     union
       include value-statements trivia
-      terms Return Print Evaluate If While LoopControl CountingLoop
+      terms Return Print PrintError Evaluate If While LoopControl CountingLoop
   scalar-nodes:
     union
       include scalar-expressions scalar-statements

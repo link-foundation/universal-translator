@@ -1,3 +1,4 @@
+import { effectInputs } from './classic-effects.mjs';
 import { textExamples } from './classic-text.mjs';
 import { arrays } from './classic-arrays.mjs';
 import { effects } from './classic-controlled.mjs';
@@ -242,7 +243,7 @@ export function classicInputs(pageid, python) {
     return arrays(pageid, python, priorityInputs, templates);
   }
   if (effects.has(pageid)) {
-    return priorityInputs(effects.get(pageid));
+    return { ...priorityInputs(effects.get(pageid)), ...effectInputs(pageid) };
   }
   return integerInputs(classicIntegers.get(pageid)(python));
 }

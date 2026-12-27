@@ -30,6 +30,7 @@ const scalar = [...imperative, 'elixir'];
 const all = [...scalar, 'agda'];
 const samples = [
   [19, all],
+  [1623, all],
   [96, all],
   [7349, all],
   [7485, all],
@@ -146,7 +147,7 @@ describe('Independent Rosetta inputs', () => {
             : integerInputs(fixture.sources.python);
       const observe = fixtureObserver();
       Object.assign(fixture.sources, inputs);
-      if ([16, 1623, 2206, 22873].includes(pageid)) {
+      if ([16, 2206, 22873].includes(pageid)) {
         assert.deepEqual(Object.keys(inputs), controlled);
         assert.ok(
           caseProblems(fixture, { pageid, revision: fixture.revision })
