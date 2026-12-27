@@ -36,7 +36,42 @@ fn writes_printing_and_lengths_as_calls_to_library_procedures() {
     assert_eq!(length.str("callee"), Some("length"));
     assert_eq!(length.str("type"), Some("integer"));
     let names: Vec<&str> = STANDARD_PROCEDURES.iter().map(|it| it.name).collect();
-    assert_eq!(names, ["print-line", "print", "length"]);
+    assert_eq!(
+        names,
+        [
+            "print-line",
+            "print",
+            "length",
+            "print-error-line",
+            "print-error"
+        ]
+    );
+}
+
+#[test]
+fn collection_members_share_a_concept_and_preserve_their_signature() {
+    let operations: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/collection-operations.json")).unwrap();
+    for (name, definition) in operations.as_object().unwrap() {
+        let arity = definition["arity"].as_u64().unwrap() as usize;
+        let value = Node::new("CollectionCall")
+            .with("operation", name.as_str())
+            .with(
+                "arguments",
+                vec![Node::new("Name").with("name", "item"); arity],
+            );
+        let statement = Node::new("PrintError")
+            .with("newline", true)
+            .with("value", value);
+        let shared = generalize(statement.clone());
+        let call = shared.node("expression").unwrap();
+        assert_eq!(call.str("callee"), Some("print-error-line"));
+        assert_eq!(
+            call.nodes("arguments")[0].str("callee"),
+            Some(name.as_str())
+        );
+        assert_eq!(specialize(shared), statement);
+    }
 }
 
 #[test]

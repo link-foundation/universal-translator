@@ -38,7 +38,7 @@ pub struct Procedure {
 }
 
 /// The procedures of the standard library.
-pub const STANDARD_PROCEDURES: [Procedure; 3] = [
+pub const STANDARD_PROCEDURES: [Procedure; 5] = [
     Procedure {
         name: "print-line",
         concept: "Print",
@@ -60,15 +60,29 @@ pub const STANDARD_PROCEDURES: [Procedure; 3] = [
         newline: None,
         statement: false,
     },
+    Procedure {
+        name: "print-error-line",
+        concept: "PrintError",
+        parameters: &["value"],
+        newline: Some(true),
+        statement: true,
+    },
+    Procedure {
+        name: "print-error",
+        concept: "PrintError",
+        parameters: &["value"],
+        newline: Some(false),
+        statement: true,
+    },
 ];
 
 // The name and arity of a positional operation come from its links.
-// Concepts with several operations need a discriminator and keep their
-// specialized shape until a signature is declared.
+// The operation field distinguishes members sharing a collection concept.
 struct Operation {
     name: &'static str,
     kind: &'static str,
     arity: usize,
+    operation: Option<&'static str>,
 }
 
 static OPERATIONS: LazyLock<Vec<Operation>> = LazyLock::new(|| {
@@ -86,11 +100,20 @@ static OPERATIONS: LazyLock<Vec<Operation>> = LazyLock::new(|| {
             {
                 return None;
             }
+            if terms.field_sort(kind, "operation").as_deref() == Some("word") {
+                return Some(Operation {
+                    name,
+                    kind,
+                    arity: super::collections::OPERATIONS.get(name)?.arity,
+                    operation: Some(name),
+                });
+            }
             let arity = terms.get(kind)?.first("signatureParameters").len();
             (arity != 0 || terms.reaches(kind, "IOOperation")).then_some(Operation {
                 name,
                 kind,
                 arity,
+                operation: None,
             })
         })
         .collect()
@@ -101,7 +124,7 @@ fn operation(tree: &Node, general: bool) -> Option<&'static Operation> {
     OPERATIONS.iter().find(|op| {
         op.arity == arity
             && if general {
-                tree.is(op.kind)
+                tree.is(op.kind) && tree.str("operation") == op.operation
             } else {
                 tree.str("callee") == Some(op.name)
             }
@@ -117,20 +140,19 @@ fn library_call(callee: &str, argument: Option<Value>, mut call: Node) -> Node {
 }
 
 fn general_node(mut tree: Node) -> Node {
+    if let Some(procedure) = STANDARD_PROCEDURES.iter().find(|procedure| {
+        procedure.statement
+            && tree.is(procedure.concept)
+            && procedure.newline == Some(tree.flag("newline").unwrap_or(false))
+    }) {
+        let value = tree.remove("value");
+        tree.remove("newline");
+        tree.kind = "Evaluate".to_owned();
+        let mut call = library_call(procedure.name, value, Node::new("Call"));
+        call.origin.clone_from(&tree.origin);
+        return tree.with("expression", call);
+    }
     match tree.kind.as_str() {
-        "Print" => {
-            let callee = if tree.flag("newline") == Some(true) {
-                "print-line"
-            } else {
-                "print"
-            };
-            let value = tree.remove("value");
-            tree.remove("newline");
-            tree.kind = "Evaluate".to_owned();
-            let mut call = library_call(callee, value, Node::new("Call"));
-            call.origin.clone_from(&tree.origin);
-            tree.with("expression", call)
-        }
         "Length" => {
             let array = tree.remove("array");
             library_call("length", array, tree)
@@ -138,6 +160,7 @@ fn general_node(mut tree: Node) -> Node {
         _ => {
             if let Some(op) = operation(&tree, true) {
                 tree.kind = "Call".into();
+                tree.remove("operation");
                 tree.set("callee", op.name);
                 tree.set("library", STANDARD_LIBRARY);
             }
@@ -199,6 +222,7 @@ fn special_node(mut tree: Node) -> Node {
         tree.kind = op.kind.into();
         tree.remove("callee");
         tree.remove("library");
+        tree.set_opt("operation", op.operation);
     }
     tree
 }

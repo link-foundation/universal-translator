@@ -16,6 +16,7 @@
 // every language. The Rust twin is rust/src/meta/library.rs.
 
 import { fieldSort, ontology, reaches, termsUnder } from './ontology.js';
+import { collectionOperations } from './collections.js';
 import { node } from './tree.js';
 import { retainLayout } from './source-layout.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -37,11 +38,26 @@ export const standardProcedures = {
     statement: true,
   },
   length: { concept: 'Length', parameters: ['array'], returns: 'integer' },
+  'print-error-line': {
+    concept: 'PrintError',
+    parameters: ['value'],
+    fields: { newline: true },
+    statement: true,
+  },
+  'print-error': {
+    concept: 'PrintError',
+    parameters: ['value'],
+    fields: { newline: false },
+    statement: true,
+  },
 };
+const statements = Object.entries(standardProcedures).filter(
+  ([, procedure]) => procedure.statement
+);
 
 // Members with positional arguments have no target-specific field mapping.
-// Index their declared signatures once. Multi-operation concepts (such as
-// collections) require further discrimination and keep their original form.
+// Index declared signatures once. When a concept describes several operations
+// its operation field selects the individual library member.
 let operations;
 function signatures() {
   if (!operations) {
@@ -50,7 +66,9 @@ function signatures() {
     for (const member of termsUnder('library-member')) {
       const signature = operation(member);
       if (signature) {
-        concepts.set(signature.kind, signature);
+        if (!signature.operation) {
+          concepts.set(signature.kind, signature);
+        }
         procedures.set(signature.name, signature);
       }
     }
@@ -72,6 +90,11 @@ function operation(member) {
   ) {
     return undefined;
   }
+  const name = member.slice('library-'.length);
+  if (fieldSort(kind, 'operation') === 'word') {
+    const signature = collectionOperations.get(name);
+    return signature && { kind, name, operation: name, arity: signature.arity };
+  }
   const types = ontology()
     .get(kind)
     .keys.find(({ key }) => key === 'signatureParameters')?.values;
@@ -80,7 +103,7 @@ function operation(member) {
   }
   return {
     kind,
-    name: member.slice('library-'.length),
+    name,
     arity: types?.length ?? 0,
   };
 }
@@ -117,8 +140,13 @@ const libraryCall = (callee, args, rest) =>
   node('Call', { ...rest, callee, library: standardLibrary, arguments: args });
 
 function generalNode(tree) {
-  if (tree.kind === 'Print') {
-    const callee = tree.newline ? 'print-line' : 'print';
+  const statement = statements.find(
+    ([, procedure]) =>
+      procedure.concept === tree.kind &&
+      procedure.fields.newline === Boolean(tree.newline)
+  );
+  if (statement) {
+    const [callee] = statement;
     return node('Evaluate', {
       ...without(tree, ['value', 'newline']),
       expression: inheritOrigin(libraryCall(callee, [tree.value], {}), tree),
@@ -127,16 +155,19 @@ function generalNode(tree) {
   if (tree.kind === 'Length') {
     return libraryCall('length', [tree.array], without(tree, ['array']));
   }
-  const signature = signatures().concepts.get(tree.kind);
+  const signature = tree.operation
+    ? signatures().procedures.get(tree.operation)
+    : signatures().concepts.get(tree.kind);
   if (
-    signature &&
+    signature?.kind === tree.kind &&
+    signature.operation === tree.operation &&
     Array.isArray(tree.arguments) &&
     tree.arguments.length === signature.arity
   ) {
     return libraryCall(
       signature.name,
       tree.arguments,
-      without(tree, ['arguments'])
+      without(tree, ['arguments', 'operation'])
     );
   }
   return tree;
@@ -183,7 +214,11 @@ function specialNode(tree) {
       Array.isArray(tree.arguments) &&
       tree.arguments.length === signature.arity
     ) {
-      return node(signature.kind, without(tree, ['callee', 'library']));
+      const fields = without(tree, ['callee', 'library']);
+      if (signature.operation) {
+        fields.operation = signature.operation;
+      }
+      return node(signature.kind, fields);
     }
   }
   return tree;

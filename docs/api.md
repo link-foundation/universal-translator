@@ -175,11 +175,11 @@ echo 'say("greeting");' | universal-translator translate javascript python - --r
 Use `source` for input text and `output` for emitted text. Between those
 boundaries, three stages select [Meta forms](source-layout.md#follow-a-program-through-the-translator).
 
-| Stage | Nodes visited | Optional language filter |
-| --- | --- | --- |
-| `parsed` | Source concepts before understanding | Input |
-| `generalized` | Shared operations after inference | Input |
-| `adapted` | Target concepts after adaptation and before writing | Output |
+| Stage         | Nodes visited                                       | Optional language filter |
+| ------------- | --------------------------------------------------- | ------------------------ |
+| `parsed`      | Source concepts before understanding                | Input                    |
+| `generalized` | Shared operations after inference                   | Input                    |
+| `adapted`     | Target concepts after adaptation and before writing | Output                   |
 
 For example, this changes calls named `notify` while leaving quoted strings,
 comments and similarly named functions alone.
@@ -413,13 +413,14 @@ program
       number 3 (type integer)
 ```
 
-The meta view shows a program in its general form. Printing a line and
-taking the length of an array are no special parts of the meta language:
-they are calls to procedures of its standard library (`print-line`,
-`print`, `length`), each of which every target spells in its own way
-(`console.log`, `print`, `printf`, `len`, `.length`, ...). `generalize`
-and `specialize` move a meta program between this general form and the
-concepts the emitters work on, and `fromMeta` accepts either form:
+The generalized Meta view uses standard library calls for writing output
+(`print-line`, `print`, `print-error-line`, `print-error`), taking an array's
+`length` and performing operations such as `absolute-value`, `decode-utf8`
+and `map-get`. A call must name the standard library and have the declared
+number of arguments to specialize. A user function with the same spelling
+stays a user call. Collection members share one concept and retain their
+individual operation names. `generalize` and `specialize` convert the tree
+in either direction. `fromMeta` accepts either form.
 
 ```js
 import { generalize, specialize } from '@link-foundation/universal-translator';

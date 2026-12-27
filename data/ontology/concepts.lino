@@ -1000,6 +1000,27 @@ ontology:
     binding
       form bind-common-call
       literal queue-size
+  library-parse-integer-radix:
+    is library-member
+    means ParseIntegerRadix
+  library-format-integer-radix:
+    is library-member
+    means FormatIntegerRadix
+  library-random-below:
+    is library-member
+    means RandomBelow
+  library-decode-binary64-le:
+    is library-member
+    means DecodeFloat64LE
+  library-encode-binary64-le:
+    is library-member
+    means EncodeFloat64LE
+  library-decode-utf8:
+    is library-member
+    means TextDecodeUtf8
+  library-utf8-byte:
+    is library-member
+    means TextUtf8Byte
   library-absolute-value:
     is library-member
     means AbsoluteValue
@@ -2037,6 +2058,7 @@ ontology:
     gloss 'the nonnegative magnitude of a number, with the same numeric sort'
   DecodeFloat64LE:
     is expression
+    signatureParameters array integer
     carries arguments type
     arguments expressions
     type real
@@ -2044,6 +2066,7 @@ ontology:
     gloss 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
   EncodeFloat64LE:
     is expression
+    signatureParameters number
     carries arguments type
     arguments expressions
     type array
@@ -2051,6 +2074,7 @@ ontology:
     gloss 'encode a binary64 value as eight little-endian bytes, rejecting NaN when the host representation cannot preserve its payload'
   TextDecodeUtf8:
     is expression
+    signatureParameters array integer integer
     carries arguments type
     arguments expressions
     type text
@@ -2058,6 +2082,7 @@ ontology:
     gloss 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
   ParseIntegerRadix:
     is expression
+    signatureParameters text integer
     carries arguments type
     arguments expressions
     type integer
@@ -2065,6 +2090,7 @@ ontology:
     gloss 'read signed ASCII digits in base 2 through 36, or use base zero to detect binary, octal and hex prefixes before defaulting to decimal. Invalid or inexact inputs yield zero'
   FormatIntegerRadix:
     is expression
+    signatureParameters integer integer
     carries arguments type
     arguments expressions
     type text
@@ -2088,6 +2114,7 @@ ontology:
     gloss 'the number of bytes in the UTF-8 encoding of a text'
   TextUtf8Byte:
     is expression
+    signatureParameters text integer
     carries arguments type
     arguments expressions
     type integer
@@ -2095,6 +2122,7 @@ ontology:
     gloss 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
   RandomBelow:
     is expression
+    signatureParameters integer
     carries arguments type
     arguments expressions
     type integer

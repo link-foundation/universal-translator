@@ -55,6 +55,9 @@ items, including the `console.log` and `Math.abs` calls. A reader that
 already produces a semantic program, such as a machine instruction lifter,
 keeps it in `program`. Edit these nodes before calling `generalizeMeta`.
 The translator understands the edited tree without parsing the text again.
+In JavaScript, a JSON round trip retains the concrete text and nested UTF-8
+byte positions. For example, an edit to a numeric argument still points at
+the span of its original literal.
 The generalized program uses `print-line` and `absolute-value`. An ordinary
 user call with the same name stays distinct through the `library` field.
 A target can express the operation with its own constructs. The writer

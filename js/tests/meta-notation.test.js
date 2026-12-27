@@ -141,6 +141,8 @@ describe('the standard library of the meta language', () => {
       'print-line',
       'print',
       'length',
+      'print-error-line',
+      'print-error',
     ]);
   });
 

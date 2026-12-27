@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import {
   createTranslator,
+  generalize,
   reconstructConcrete,
   specialize,
 } from '../src/index.js';
 import { translatePair } from '../src/live/translate-pair.js';
+import { collectionOperations } from '../src/meta/collections.js';
+import { runtimeOperations } from '../src/meta/runtime-operations.js';
 
 const t = createTranslator();
 const source = '// π\r\nconsole.log(Math.abs(-7));\r\n';
@@ -125,4 +128,44 @@ it('specializes only explicit library calls with an exact positional signature',
     specialize({ ...user, library: 'standard' }).kind,
     'AbsoluteValue'
   );
+});
+
+it('uses registered signatures to distinguish shared operations at every depth', () => {
+  for (const [operation, { arity }] of collectionOperations) {
+    const value = {
+      kind: 'CollectionCall',
+      operation,
+      arguments: Array.from({ length: arity }, (_, i) => ({
+        kind: 'Name',
+        name: `a${i}`,
+      })),
+    };
+    const call = generalize(value);
+    assert.equal(call.callee, operation);
+    assert.equal(call.library, 'standard');
+    assert.ok(!Object.hasOwn(call, 'operation'));
+    assert.deepEqual(specialize(call), value);
+    const invalid = {
+      ...call,
+      arguments: [
+        ...call.arguments,
+        value.arguments[0] ?? { kind: 'Number', value: 0 },
+      ],
+    };
+    assert.deepEqual(specialize(invalid), invalid);
+  }
+  for (const [kind, { arity }] of Object.entries(runtimeOperations)) {
+    const node = {
+      kind,
+      arguments: Array.from({ length: arity }, (_, value) => ({
+        kind: 'Number',
+        value,
+      })),
+    };
+    const tree = { kind: 'PrintError', value: node, newline: true };
+    const result = generalize(tree);
+    assert.equal(result.expression.callee, 'print-error-line');
+    assert.equal(result.expression.arguments[0].kind, 'Call', kind);
+    assert.deepEqual(specialize(result), tree);
+  }
 });
