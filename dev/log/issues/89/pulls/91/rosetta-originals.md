@@ -1,9 +1,9 @@
 # Counting original Rosetta Code tasks for UT-16.18
 
 The [Issue 16 native evidence](../../../../../../docs/case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
-supports 39 distinct tasks beyond the historical baseline. The native
-Standard error comparison below brings the total to **40 distinct tasks**.
-More than 100 requires at least 101, leaving 61 more to document.
+supports 39 distinct tasks beyond the historical baseline. Four new native
+comparisons below bring the total to **43 distinct tasks**.
+More than 100 requires at least 101, leaving 58 more to document.
 
 The [focused test](../../../../../../js/tests/rosetta-originals.test.js)
 compares the JavaScript and Rust summaries in five archived logs, including
@@ -41,6 +41,35 @@ npm install --prefix "$base" --ignore-scripts --omit=dev --no-audit --no-fund
 node experiments/issue-89/original-streams.mjs "$base/js/src/index.js" "$RUST_CLI" > "$base/observed.json"
 diff -u experiments/issue-89/original-streams.json "$base/observed.json"
 ```
+
+## Native comparisons from archived wiki pages
+
+The [block replay](../../../../../../experiments/issue-89/original-blocks.mjs)
+extracts each original from the local revision, checks the baseline rejection
+and runs the original and both same-language translations separately.
+The [recorded observations](../../../../../../experiments/issue-89/original-blocks.json)
+pin all nine reviewed programs by digest, with zero exit status and empty
+stderr. The selected blocks use no input. The baseline is the JavaScript
+engine at `16f5217`. The translations use JavaScript at `f225f262b` and the
+hosted Rust CLI at `fdaa5c598` with `--all-or-nothing`.
+
+| Original block in language order | Baseline rejection | Native stdout from each of the three programs |
+| --- | --- | --- |
+| Loops/Do-while, revision 419876, first JavaScript | Opening brace on line 2 | 1 through 6 on separate lines |
+| Loops/Continue, revision 418313, second JavaScript | Conditional operator on line 2 | Two lines of five numbers followed by a blank line |
+| Sum digits of an integer, revision 420382, third Python | Default parameter on line 1 | 1, 15, 15, 29 and 29 on separate lines |
+
+Node 26.15.1 ran the JavaScript with permissions restricted and the shell
+function `print` bound to `console.log` for all runs. The second JavaScript
+block on Loops/Continue uses recursion and reduction. Its extra newline
+comes from logging an already terminated string. The Python block includes
+three decimal and two hexadecimal examples, run with the same CPython
+restrictions as Standard error. These observations preserve each block's
+own examples and line endings, even when the task fixture differs.
+
+With the same baseline and Rust CLI as above, run
+`node experiments/issue-89/original-blocks.mjs "$base/js/src/index.js" "$RUST_CLI"`.
+The replay rejects changed program digests before execution.
 
 ## Checking published source
 
@@ -80,7 +109,6 @@ example, the wiki's D output omits the final newline. The test retains
 the eight exact matches between Loops/Continue fixture sources and extracted
 D, Go, Groovy, Julia, Kotlin, Nim, R and Swift blocks.
 
-Only Standard error has an additional paired native comparison here.
 The bounded checks alone add no pages to the count. JavaScript-only published-source
 audits, independent implementations and source indexes also cannot establish
 new paired behavioral results.

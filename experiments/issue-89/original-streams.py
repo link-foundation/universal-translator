@@ -1,4 +1,5 @@
 import ctypes as c
+from hashlib import sha256
 import os
 import sys
 
@@ -8,8 +9,14 @@ if source not in (
     'import sys\n\nprint("Goodbye, World!", file=sys.stderr)',
     'print("Goodbye, World!")\n',
     'import sys\n\nsys.stderr.write("Goodbye, World!\\n")\n',
+) and sha256(source.encode()).hexdigest() not in (
+    # Sum digits of an integer, original and same-language translations.
+    "b09a6259c38af9e7bef721649a136c328f4023421515233ad4f9a00a68f09c0c",
+    "81b619444bcaf1758dcc810cd65e0164a524cb15935d61d376e937622a0c7b6f",
 ):
     raise ValueError("Unexpected program")
+
+program = compile(source, "<reviewed>", "exec")
 
 # Kill the isolated interpreter on any syscall except write and exit_group.
 lib = c.CDLL("libseccomp.so.2")
@@ -23,5 +30,5 @@ for syscall in (b"write", b"exit_group"):
         raise RuntimeError(syscall)
 if lib.seccomp_load(ctx):
     raise RuntimeError("seccomp_load")
-exec(source, {})
+exec(program, {})
 os._exit(0)

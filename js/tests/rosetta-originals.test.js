@@ -40,16 +40,24 @@ function pinnedTask(pageid, revision) {
 }
 
 // The page digests come from the archived Issue 57 pinned source catalog.
-function archivedTask(pageid, revision, sha1) {
-  const task = pinnedTask(pageid, revision);
+function archivedSolutions(revision) {
   const archive = new URL(
     // eslint-disable-next-line local/no-changelog-comments -- literal archive path
     `issue-57/data/2026-12-07-continuation/rosetta-revision-${revision}.wikitext.gz`,
     studies
   );
   const wiki = gunzipSync(readFileSync(archive), { maxOutputLength: 300000 });
-  assert.equal(createHash('sha1').update(wiki).digest('hex'), sha1);
-  return { task, originals: extractSolutions(wiki.toString('utf8')) };
+  return {
+    sha1: createHash('sha1').update(wiki).digest('hex'),
+    originals: extractSolutions(wiki.toString('utf8')),
+  };
+}
+
+function archivedTask(pageid, revision, sha1) {
+  const task = pinnedTask(pageid, revision);
+  const archive = archivedSolutions(revision);
+  assert.equal(archive.sha1, sha1);
+  return { task, originals: archive.originals };
 }
 
 function roundTrip(source, language, expected) {
@@ -84,6 +92,45 @@ function checkBlock(pageid, revision, language, sha256) {
   assert.equal(createHash('sha256').update(source).digest('hex'), sha256);
   assert.equal(task.runs.length, 1);
   roundTrip(source, language, task.runs[0]);
+}
+
+function checkArchivedNativeBlocks(verified) {
+  const blocks = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../experiments/issue-89/original-blocks.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  const expected = new Map([
+    [1175, '1\n2\n3\n4\n5\n6\n'],
+    [1185, '1, 2, 3, 4, 5\n6, 7, 8, 9, 10\n\n'],
+    [8845, '1\n15\n15\n29\n29\n'],
+  ]);
+  const digest = (program) =>
+    createHash('sha256').update(program).digest('hex');
+  assert.deepEqual(
+    blocks.map(({ pageid }) => pageid),
+    [...expected.keys()]
+  );
+  for (const row of blocks) {
+    const { pageid, revision, language, index } = row;
+    pinnedTask(pageid, revision);
+    const { originals } = archivedSolutions(revision);
+    const program = originals[language][index];
+    const translated = translator.translate(program, language, language);
+    const streams = { status: 0, stdout: expected.get(pageid), stderr: '' };
+    assert.match(row.baselineError, /^(Unexpected|Expected) .+ \(line \d+\)$/);
+    assert.deepEqual(row.original, { sha256: digest(program), ...streams });
+    assert.deepEqual(row.javascript, {
+      sha256: digest(translated),
+      ...streams,
+    });
+    assert.deepEqual(row.rust, row.javascript);
+    verified.add(pageid);
+  }
 }
 
 describe('Original Rosetta Code evidence', () => {
@@ -152,6 +199,9 @@ describe('Original Rosetta Code evidence', () => {
     assert.deepEqual(rust, javascript);
     verified.add(1623);
     assert.equal(verified.size, 40);
+
+    checkArchivedNativeBlocks(verified);
+    assert.equal(verified.size, 43);
   });
 
   it('checks Hello world/Text, Standard error and Newline omission independently', () => {
