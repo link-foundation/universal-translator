@@ -69,7 +69,12 @@ for (let index = 0; index < recipes.length; index += 16) {
         assertBehavior(observe, js, 'javascript', runs);
       }
       stage = 'native';
-      assertBehavior(observeProgram, source, profile, runs);
+      if (process.env.UT_MACHINE_HOST_DIR && ['jvm', 'cil'].includes(profile)) {
+        const { checkManaged } = await import('./managed-native.mjs');
+        checkManaged(source, profile, runs, process.env.UT_MACHINE_HOST_DIR);
+      } else {
+        assertBehavior(observeProgram, source, profile, runs);
+      }
       console.log('ok', profile, pageid);
       passed++;
     } catch (error) {

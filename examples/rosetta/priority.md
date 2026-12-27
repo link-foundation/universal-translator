@@ -26,7 +26,19 @@ node experiments/issue-89/priority-inputs.mjs llvm
 node experiments/issue-89/priority-inputs.mjs arm64
 node experiments/issue-89/priority-inputs.mjs gas
 node experiments/issue-89/priority-inputs.mjs nasm
+node experiments/issue-89/priority-inputs.mjs jvm
+node experiments/issue-89/priority-inputs.mjs cil
 ```
+
+The Jasmin and IL inputs share the same recipe tree, control flow and stack
+operations as the native assembly profiles. Each uses its own calling
+conventions and array instructions. The managed inputs cover integer words,
+text handles and vectors. They require Jasmin and Java or ILAsm and .NET.
+Specify `JASMIN_CLASSPATH` (Jasmin and Java CUP) or `ILASM` when needed.
+For repeated local checks, `UT_MACHINE_HOST_DIR` can point to the compiled
+common library classes for Java or to a directory with `MachineHostIO.dll`
+and the matching `Program.runtimeconfig.json` for .NET. Each observation
+still starts a fresh process with isolated fixture files.
 
 The GAS and NASM commands use GCC on x86-64 Linux. Install NASM for the
 Intel syntax inputs. ARM64 uses GCC on AArch64 Linux. Other Linux hosts need

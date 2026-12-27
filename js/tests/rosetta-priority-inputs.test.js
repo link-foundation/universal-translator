@@ -79,6 +79,22 @@ it('checks ARM64 calls, flags, argv, array results and byte output', () => {
   }
 });
 
+for (const profile of ['jvm', 'cil']) {
+  it(`checks ${profile} branches, vector calls, Unicode, argv and byte files`, () => {
+    for (const pageid of [2311, 7921, 889, 423, 403, 9701]) {
+      checkInput(profile, pageid);
+    }
+    assert.throws(
+      () => profiles[profile].render(recipe(2257)),
+      /Unsupported managed type|Expected integer literal/u
+    );
+    assert.equal(
+      Object.hasOwn(priorityInputs(recipe(2257), 2257), profile),
+      false
+    );
+  });
+}
+
 for (const profile of ['gas', 'nasm']) {
   it(`checks ${profile} register arguments, flags, UTF-8 and file output`, () => {
     for (const pageid of [10062, 2330, 423, 9701]) {

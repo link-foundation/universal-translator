@@ -3,6 +3,7 @@
 import { arm64Source } from './arm64.mjs';
 import { bashSource } from './bash.mjs';
 import { llvmSource } from './llvm.mjs';
+import { jvmSource, cilSource } from './managed.mjs';
 import { gasSource, nasmSource } from './x86.mjs';
 // Each page in this list passed native execution and both readers in
 // each machine profile. Check all profiles before expanding this list.
@@ -43,6 +44,8 @@ const machinePages = [
 ];
 
 export const profiles = {
+  jvm: { render: jvmSource, reviewed: machinePages },
+  cil: { render: cilSource, reviewed: machinePages },
   llvm: { render: llvmSource, reviewed: machinePages },
   arm64: { render: arm64Source, reviewed: machinePages },
   gas: { render: gasSource, reviewed: machinePages },
