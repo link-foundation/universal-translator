@@ -236,3 +236,31 @@ if (valid("abc")) {{ console.log(1.25); }} else {{ console.log(-1); }}"#,
     assert!(js.contains("console.log(-1)"));
     assert!(js.contains("console.log(1.25)"));
 }
+
+#[test]
+fn reports_unsupported_regex_properties_before_removing_their_bindings() {
+    for input in [
+        "const p = /^a$/;\nfunction get() { return p.source; }",
+        "function get() { const p = /^a$/;\n  return p.flags;\n}",
+        "function get() {\n  return /^a$/.source;\n}",
+    ] {
+        for target in ["python", "elixir"] {
+            let error = translate(input, "typescript", target, Mode::default())
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains("Unsupported regex property")
+                    && error.contains("on /^a$/")
+                    && error.contains("line 2"),
+                "{error}"
+            );
+        }
+        let property = if input.contains(".flags") {
+            ".flags"
+        } else {
+            ".source"
+        };
+        let identity = translate(input, "typescript", "typescript", Mode::default()).unwrap();
+        assert!(identity.contains(property), "{identity}");
+    }
+}

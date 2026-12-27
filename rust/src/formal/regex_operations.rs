@@ -167,7 +167,7 @@ pub(super) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
     })
 }
 
-// Supported calls are already RegexTest nodes. Reject leftover methods on
+// Supported calls are already RegexTest nodes. Reject leftover members on
 // regex receivers before their bindings disappear during specialization.
 type Receivers<'a> = HashMap<&'a str, &'a Node>;
 
@@ -240,8 +240,8 @@ fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>, native_values: bool) ->
         }
         return Ok(());
     }
-    if item.is("Call") {
-        check_call(item, scope)?;
+    if matches!(item.kind.as_str(), "Call" | "Name" | "Method") {
+        check_member(item, scope)?;
     }
     if item.is("RegexTest") {
         for subject in item.nodes("arguments").into_iter().skip(1) {
@@ -263,12 +263,28 @@ fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>, native_values: bool) ->
     Ok(())
 }
 
-fn check_call(item: &Node, scope: &Receivers<'_>) -> Result<()> {
-    let callee = item.str("callee").unwrap_or_default();
-    let Some((id, _)) = callee.split_once('.') else {
+fn check_member(item: &Node, scope: &Receivers<'_>) -> Result<()> {
+    if item.is("Method") {
+        if let Some(literal) = item.node("receiver").filter(|v| v.is("RegexLiteral")) {
+            let member = item.str("name").unwrap_or_default();
+            return Err(unsupported_regex(
+                item,
+                literal,
+                &format!("property .{member} on"),
+            ));
+        }
+        return Ok(());
+    }
+    let (field, operation) = if item.is("Call") {
+        ("callee", "call")
+    } else {
+        ("name", "property")
+    };
+    let member = item.str(field).unwrap_or_default();
+    let Some((id, _)) = member.split_once('.') else {
         return Ok(());
     };
-    let receiver = if id.is_empty() {
+    let receiver = if id.is_empty() && item.is("Call") {
         item.nodes("arguments").first().copied()
     } else {
         scope.get(id).copied()
@@ -277,7 +293,7 @@ fn check_call(item: &Node, scope: &Receivers<'_>) -> Result<()> {
         return Err(unsupported_regex(
             item,
             literal,
-            &format!("call {callee} on"),
+            &format!("{operation} {member} on"),
         ));
     }
     Ok(())

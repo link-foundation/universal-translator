@@ -112,3 +112,20 @@ it('types Blood counters and numeric interpolations without losing the value', (
   expect(js).toContain('console.log(-1)');
   expect(js).toContain('console.log(1.25)');
 });
+
+it('reports unsupported regex properties before removing their bindings', () => {
+  for (const input of [
+    'const p = /^a$/;\nfunction get() { return p.source; }',
+    'function get() { const p = /^a$/;\n  return p.flags;\n}',
+    'function get() {\n  return /^a$/.source;\n}',
+  ]) {
+    for (const target of ['python', 'elixir']) {
+      expect(() => translate(input, target)).toThrow(
+        /Unsupported regex property .* on \/\^a\$\/.*line 2/u
+      );
+    }
+    expect(translate(input, 'typescript')).toContain(
+      input.includes('.flags') ? '.flags' : '.source'
+    );
+  }
+});

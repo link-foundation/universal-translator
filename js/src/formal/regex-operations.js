@@ -137,7 +137,7 @@ export function emitRegex(writer, expression) {
 }
 
 // The reader has resolved the supported calls to RegexTest. A remaining
-// method on a regex must not survive erasure of its original binding.
+// member on a regex must not survive erasure of its original binding.
 function unsupportedRegex(item, literal, context) {
   const message = `Unsupported regex ${context} ${literal.value}`;
   const line = sourceOrigin(item)?.lines[0] ?? sourceOrigin(literal)?.lines[0];
@@ -147,15 +147,24 @@ function unsupportedRegex(item, literal, context) {
   throw new SyntaxError(message, line + 1);
 }
 
-function checkCall(item, bindings) {
-  const dot = item.callee.indexOf('.');
+function checkMember(item, bindings) {
+  if (item.kind === 'Method') {
+    if (item.receiver?.kind === 'RegexLiteral') {
+      unsupportedRegex(item, item.receiver, `property .${item.name} on`);
+    }
+    return;
+  }
+  const call = item.kind === 'Call';
+  const member = call ? item.callee : item.name;
+  const dot = member.indexOf('.');
   if (dot < 0) {
     return;
   }
   const receiver =
-    dot === 0 ? item.arguments[0] : bindings.get(item.callee.slice(0, dot));
+    dot === 0 && call ? item.arguments[0] : bindings.get(member.slice(0, dot));
   if (receiver?.kind === 'RegexLiteral') {
-    unsupportedRegex(item, receiver, `call ${item.callee} on`);
+    const operation = call ? 'call' : 'property';
+    unsupportedRegex(item, receiver, `${operation} ${member} on`);
   }
 }
 
@@ -178,8 +187,8 @@ function checkUses(item, bindings, nativeValues) {
     checkUses(item.body, local, nativeValues);
     return;
   }
-  if (item.kind === 'Call') {
-    checkCall(item, bindings);
+  if (['Call', 'Name', 'Method'].includes(item.kind)) {
+    checkMember(item, bindings);
   }
   // Only a test receiver and a direct literal binding have portable forms.
   const permitted = item.kind === 'RegexTest' ? item.arguments[0] : undefined;
