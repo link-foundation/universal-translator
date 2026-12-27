@@ -1,0 +1,465 @@
+//! Disassemble the packed long/array ABI used by typed Jasmin programs.
+//! The discarded string only supplies source sorts for erased JVM types.
+//! Verify the actual code, layout and calls before lifting with the text reader.
+use super::super::machine_reader::read_jvm;
+use super::{
+    Constant, Kind, LoweredProgram, MAX_BYTES, MAX_SAFE_INTEGER, Pool, Reader, Result,
+    local_operation,
+};
+use serde_json::Value;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::LazyLock,
+};
+
+pub(super) const PREFIX: &str = "ut.types/1 ";
+static ABI: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/jvm-typed.json"))
+        .expect("typed JVM ABI")
+});
+const MAIN: &str = "([Ljava/lang/String;)V";
+
+fn word(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+fn width(s: &str) -> usize {
+    s.bytes().map(|b| if b == b'J' { 2 } else { 1 }).sum()
+}
+fn signature(r: &Reader<'_>, desc: &str) -> Result<(String, &'static str)> {
+    let Some((mut args, result)) = desc.strip_prefix('(').and_then(|d| d.split_once(')')) else {
+        return Err(r.error("invalid typed descriptor"));
+    };
+    let result = match result {
+        "J" => "J",
+        "[J" => "A",
+        _ => return Err(r.error("invalid typed result")),
+    };
+    let mut inputs = String::new();
+    while !args.is_empty() {
+        if let Some(rest) = args.strip_prefix("[J") {
+            inputs.push('A');
+            args = rest;
+        } else if let Some(rest) = args.strip_prefix('J') {
+            inputs.push('J');
+            args = rest;
+        } else {
+            return Err(r.error("invalid typed parameter"));
+        }
+        r.expect(inputs.len() <= 255, "too many typed parameters")?;
+    }
+    r.expect(width(&inputs) <= 255, "too many parameter slots")?;
+    Ok((inputs, result))
+}
+fn compatible(kind: &str, hint: &str) -> bool {
+    hint == "_"
+        || matches!(
+            (kind, hint),
+            ("A", "array" | "array<text>") | ("J", "boolean" | "text")
+        )
+}
+struct Body<'a, 'p> {
+    name: &'p str,
+    descriptor: &'p str,
+    code: Reader<'a>,
+    stack_limit: usize,
+    slots: BTreeMap<usize, &'static str>,
+    header: Vec<String>,
+    inputs: String,
+    result: &'static str,
+}
+fn string<'p>(r: &mut Reader<'_>, pool: &'p Pool, op: u8) -> Result<&'p str> {
+    let index = match op {
+        18 => usize::from(r.u1()?),
+        19 => r.u2()?,
+        _ => return Err(r.error("expected string constant")),
+    };
+    let Constant::Text(id) = pool.get(index) else {
+        return Err(Pool::invalid(r, index));
+    };
+    pool.text(r, *id)
+}
+fn locals<'p>(
+    r: &mut Reader<'_>,
+    pool: &'p Pool,
+    length: usize,
+) -> Result<BTreeMap<usize, (&'p str, &'p str)>> {
+    let mut slots = BTreeMap::new();
+    let count = r.u2()?;
+    if count == 0 {
+        return Ok(slots);
+    }
+    if count != 1 || pool.name(r)? != "LocalVariableTable" {
+        return Err(r.error("expected local variable table"));
+    }
+    let mut table = r.sized_field()?;
+    let count = table.u2()?;
+    table.expect(count <= 256, "too many typed locals")?;
+    let mut names = BTreeSet::new();
+    for _ in 0..count {
+        if table.u2()? != 0 || table.u2()? != length {
+            return Err(table.error("partial typed local scope"));
+        }
+        let name = pool.name(&mut table)?;
+        let ty = pool.name(&mut table)?;
+        let index = table.u2()?;
+        table.expect(
+            word(name) && names.insert(name) && slots.insert(index, (name, ty)).is_none(),
+            "invalid or duplicate typed local",
+        )?;
+    }
+    table.finish()?;
+    Ok(slots)
+}
+fn method<'a, 'p>(r: &mut Reader<'a>, pool: &'p Pool) -> Result<Body<'a, 'p>> {
+    let flags = r.u2()?;
+    let name = pool.name(r)?;
+    let descriptor = pool.name(r)?;
+    let allocator = name == "newArray";
+    let main = name == "main";
+    r.expect(
+        if allocator {
+            flags == 10 && descriptor == "(JJ)[J"
+        } else {
+            flags == 9 && word(name)
+        },
+        "invalid typed method",
+    )?;
+    let (inputs, result) = if main {
+        r.expect(descriptor == MAIN, "invalid typed main")?;
+        (String::new(), "")
+    } else {
+        signature(r, descriptor)?
+    };
+    if r.u2()? != 1 || pool.name(r)? != "Code" {
+        return Err(r.error("expected one Code attribute"));
+    }
+    let mut attr = r.sized_field()?;
+    let stack_limit = attr.u2()?;
+    let max_locals = attr.u2()?;
+    attr.expect(
+        (1..=256).contains(&stack_limit) && max_locals <= 256,
+        "invalid typed frame limits",
+    )?;
+    let mut code = attr.sized_field()?;
+    let length = code.end - code.offset;
+    attr.expect((1..=65535).contains(&length), "invalid code length")?;
+    if attr.u2()? != 0 {
+        return Err(attr.error("unsupported exception handlers"));
+    }
+    let entries = locals(&mut attr, pool, length)?;
+    attr.finish()?;
+    let mut slots = BTreeMap::new();
+    let mut header = vec![];
+    if allocator {
+        code.expect(
+            stack_limit == 5 && max_locals == 4 && entries.is_empty(),
+            "invalid allocator layout",
+        )?;
+        slots.insert(0, "J");
+        slots.insert(2, "J");
+    } else {
+        let op = code.u1()?;
+        let metadata = string(&mut code, pool, op)?
+            .strip_prefix(PREFIX)
+            .ok_or_else(|| code.error("missing type marker"))?;
+        if code.u1()? != 87 {
+            return Err(code.error("expected discarded type marker"));
+        }
+        let mut hints = metadata.split(' ');
+        code.expect(
+            compatible(result, hints.next().unwrap_or_default()),
+            "invalid return hint",
+        )?;
+        header.push(format!(".method public static {name}{descriptor}"));
+        let mut next = usize::from(main);
+        let mut params = inputs.bytes();
+        for (index, (local, ty)) in entries {
+            let kind = match ty {
+                "J" => "J",
+                "[J" => "A",
+                _ => return Err(code.error("invalid local descriptor")),
+            };
+            code.expect(
+                index == next
+                    && params.next().is_none_or(|p| kind.as_bytes()[0] == p)
+                    && compatible(kind, hints.next().unwrap_or_default()),
+                "invalid slot layout or type hint",
+            )?;
+            next += width(kind);
+            slots.insert(index, kind);
+            header.push(format!(".var {index} is {local} {ty}"));
+        }
+        code.expect(
+            next == max_locals && params.next().is_none() && hints.next().is_none(),
+            "incomplete typed slot layout",
+        )?;
+        header.push(format!("; @types {metadata}"));
+    }
+    Ok(Body {
+        name,
+        descriptor,
+        code,
+        stack_limit,
+        slots,
+        header,
+        inputs,
+        result,
+    })
+}
+
+type Methods<'a, 'p> = BTreeMap<&'p str, Body<'a, 'p>>;
+
+fn effect(r: &Reader<'_>, stack: &mut String, take: &str, give: &str) -> Result<()> {
+    r.expect(stack.ends_with(take), "typed operand stack mismatch")?;
+    stack.truncate(stack.len() - take.len());
+    stack.push_str(give);
+    Ok(())
+}
+
+fn invoke(
+    r: &mut Reader<'_>,
+    pool: &Pool,
+    methods: &Methods,
+    op: u8,
+    stack: &mut String,
+) -> Result<String> {
+    let (owner, name, desc) = pool.member(r, 10)?;
+    let target = format!("{owner}/{name}{desc}");
+    let virtual_call = owner == "java/io/PrintStream";
+    r.expect((op == 182) == virtual_call, "wrong invocation kind")?;
+    if owner == "Program" {
+        let callee = methods
+            .get(name)
+            .filter(|callee| name != "main" && callee.descriptor == desc)
+            .ok_or_else(|| r.error("unresolved typed method"))?;
+        effect(r, stack, &callee.inputs, callee.result)?;
+    } else {
+        let entry = ABI["calls"]
+            .get(&target)
+            .ok_or_else(|| r.error("unsupported typed invocation"))?;
+        effect(
+            r,
+            stack,
+            entry[0].as_str().expect("ABI parameters"),
+            entry[1].as_str().expect("ABI result"),
+        )?;
+    }
+    let opcode = if virtual_call {
+        "invokevirtual"
+    } else {
+        "invokestatic"
+    };
+    Ok(format!("{opcode} {target}"))
+}
+
+fn access(
+    r: &Reader<'_>,
+    body: &Body,
+    stack: &mut String,
+    slot: usize,
+    kind: Kind,
+    write: bool,
+) -> Result<String> {
+    if body.name == "main" && slot == 0 && kind == Kind::Array && !write {
+        stack.push('P');
+        return Ok("aload_0".to_owned());
+    }
+    let (prefix, ty) = match kind {
+        Kind::Long => ("l", "J"),
+        Kind::Array => ("a", "A"),
+        _ => return Err(r.error("unsupported typed local instruction")),
+    };
+    r.expect(body.slots.get(&slot) == Some(&ty), "wrong typed local slot")?;
+    let action = if write {
+        effect(r, stack, ty, "")?;
+        "store"
+    } else {
+        stack.push_str(ty);
+        "load"
+    };
+    Ok(format!("{prefix}{action} {slot}"))
+}
+
+fn instruction(
+    r: &mut Reader<'_>,
+    pool: &Pool,
+    methods: &Methods,
+    body: &Body,
+    stack: &mut String,
+    op: u8,
+) -> Result<String> {
+    if let Some((slot, kind, write)) = local_operation(r, op)? {
+        return access(r, body, stack, slot, kind, write);
+    }
+    match op {
+        18 | 19 => {
+            let literal = string(r, pool, op)?;
+            stack.push('T');
+            let quoted = serde_json::to_string(literal).expect("valid UTF-8 string");
+            Ok(format!("ldc {quoted}"))
+        }
+        20 => {
+            let id = r.u2()?;
+            let Constant::Long(n) = pool.get(id) else {
+                return Err(Pool::invalid(r, id));
+            };
+            r.expect(
+                (*n as f64).abs() <= MAX_SAFE_INTEGER,
+                "unsafe long constant",
+            )?;
+            stack.push('J');
+            Ok(format!("ldc2_w {n}"))
+        }
+        178 => {
+            let member = pool.member(r, 9)?;
+            r.expect(
+                member == ("java/lang/System", "out", super::PRINT_STREAM),
+                "expected System.out",
+            )?;
+            stack.push('S');
+            Ok(format!(
+                "getstatic java/lang/System/out {}",
+                super::PRINT_STREAM
+            ))
+        }
+        182 | 184 => invoke(r, pool, methods, op, stack),
+        188 => {
+            if r.u1()? != 11 {
+                return Err(r.error("expected long array"));
+            }
+            effect(r, stack, "I", "A")?;
+            Ok("newarray long".to_owned())
+        }
+        87 => {
+            r.expect(stack.pop().is_some_and(|ty| ty != 'J'), "invalid pop")?;
+            Ok("pop".to_owned())
+        }
+        173 | 176 | 177 => {
+            let (kind, mnemonic) = match op {
+                173 => ("J", "lreturn"),
+                176 => ("A", "areturn"),
+                _ => ("", "return"),
+            };
+            r.expect(
+                kind == body.result && stack.as_str() == kind,
+                "incorrect typed return",
+            )?;
+            stack.clear();
+            Ok(mnemonic.to_owned())
+        }
+        _ => {
+            let entry = ABI["ops"]
+                .get(op.to_string())
+                .ok_or_else(|| r.error(format!("unsupported typed opcode {op}")))?;
+            effect(
+                r,
+                stack,
+                entry[1].as_str().expect("ABI input"),
+                entry[2].as_str().expect("ABI output"),
+            )?;
+            Ok(entry[0].as_str().expect("ABI instruction").to_owned())
+        }
+    }
+}
+
+fn disassemble(
+    body: &Body,
+    pool: &Pool,
+    methods: &Methods,
+    budget: &mut usize,
+) -> Result<Vec<String>> {
+    let mut r = body.code;
+    let mut stack = String::new();
+    let mut lines = BTreeMap::new();
+    let mut targets = BTreeSet::new();
+    let mut terminal = false;
+    while r.offset < r.end {
+        r.expect(lines.len() < 4096, "too many typed instructions")?;
+        let pc = r.offset;
+        let op = r.u1()?;
+        terminal = matches!(op, 167 | 173 | 176 | 177);
+        let line =
+            if let Some(mnemonic) = ABI["branches"].get(op.to_string()).and_then(Value::as_str) {
+                if op != 167 {
+                    effect(&r, &mut stack, "I", "")?;
+                }
+                r.expect(stack.is_empty(), "nonempty stack after jump")?;
+                let delta = i16::from_be_bytes(r.bytes()?);
+                let target = pc
+                    .checked_add_signed(isize::from(delta))
+                    .ok_or_else(|| r.error("invalid typed jump"))?;
+                targets.insert(target);
+                format!("{mnemonic} L{target}")
+            } else {
+                instruction(&mut r, pool, methods, body, &mut stack, op)?
+            };
+        r.expect(
+            width(&stack) <= body.stack_limit,
+            "typed stack limit exceeded",
+        )?;
+        *budget = budget
+            .checked_sub(line.len() + 1)
+            .ok_or_else(|| r.error("typed source limit exceeded"))?;
+        lines.insert(pc, (line, stack.is_empty()));
+    }
+    r.expect(terminal, "typed code falls off end")?;
+    let mut empty = true;
+    let mut code = Vec::new();
+    for (pc, (line, after)) in lines {
+        if targets.remove(&pc) {
+            r.expect(empty, "nonempty operand stack at typed branch target")?;
+            code.push(format!("L{pc}:"));
+        }
+        code.push(line);
+        empty = after;
+    }
+    r.expect(targets.is_empty(), "jump outside instruction boundaries")?;
+    Ok(code)
+}
+
+pub(super) fn read(reader: &mut Reader<'_>, pool: &Pool) -> Result<LoweredProgram> {
+    let count = reader.u2()?;
+    reader.expect((1..=256).contains(&count), "invalid typed method count")?;
+    let mut methods = Methods::new();
+    let mut order = vec![];
+    let mut budget = MAX_BYTES;
+    for _ in 0..count {
+        let body = method(reader, pool)?;
+        for line in &body.header {
+            budget = budget
+                .checked_sub(line.len() + 1)
+                .ok_or_else(|| reader.error("typed source limit exceeded"))?;
+        }
+        let name = body.name;
+        reader.expect(
+            methods.insert(name, body).is_none(),
+            "duplicate typed method",
+        )?;
+        order.push(name);
+    }
+    reader.expect(methods.contains_key("main"), "missing typed main")?;
+    let mut source = String::from(".class public Program\n.super java/lang/Object\n");
+    for name in order {
+        let body = &methods[name];
+        let code = disassemble(body, pool, &methods, &mut budget)?;
+        if name == "newArray" {
+            reader.expect(
+                ABI["allocator"]
+                    .as_array()
+                    .expect("allocator definition")
+                    .iter()
+                    .map(|item| item.as_str().expect("allocator instruction"))
+                    .eq(code.iter().map(String::as_str)),
+                "invalid typed array allocator",
+            )?;
+            continue;
+        }
+        for line in body.header.iter().chain(&code) {
+            source.push_str(line);
+            source.push('\n');
+        }
+        source.push_str(".end method\n");
+        reader.expect(source.len() <= MAX_BYTES, "typed source limit exceeded")?;
+    }
+    read_jvm(&source)
+}
