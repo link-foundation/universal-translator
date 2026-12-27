@@ -105,3 +105,50 @@ it('rejects unsafe real divisors and unlifted Bash elif comparisons', () => {
     );
   }
 });
+
+it('preserves named integer powers with either sign and rejects unsafe results', () => {
+  const source = (factor, degree) =>
+    `const factor = ${factor}; const degree = ${degree}; console.log(factor ** degree);`;
+  for (const [base, exponent, expected] of [
+    [0, 0, '1'],
+    [0, 3, '0'],
+    [2, 3, '8'],
+    [2, -3, '0.125'],
+    [-2, -3, '-0.125'],
+  ]) {
+    const program = translator.toMeta(source(base, exponent), 'javascript');
+    const written = checkProgram(program);
+    const result = translator
+      .toMeta(written, 'bash')
+      .main.statements.at(-1).value;
+    assert.deepEqual(
+      [result.operator, result.left.type, result.right.type, result.type],
+      ['power', 'integer', 'integer', 'real']
+    );
+    if (process.platform !== 'win32') {
+      assert.equal(run(written), `${expected}\n`);
+    }
+  }
+  for (const [base, degree] of [
+    [0, -1],
+    [2, 54],
+    [2, -2000],
+  ]) {
+    assert.throws(
+      () => translator.translate(source(base, degree), 'javascript', 'bash'),
+      /does not support real-number/u
+    );
+  }
+  const literal = translator.translate(
+    'console.log(2 ** 3);',
+    'javascript',
+    'bash'
+  );
+  assert.match(literal, /2 \*\* 3/u);
+  const reciprocal = checkProgram(
+    translator.toMeta('console.log(2 ** -3);', 'javascript')
+  );
+  if (process.platform !== 'win32') {
+    assert.equal(run(reciprocal), '0.125\n');
+  }
+});

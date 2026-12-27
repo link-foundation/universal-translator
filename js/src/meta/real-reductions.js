@@ -235,7 +235,10 @@ export function bashRealHelper(item) {
   }
   const types = [item.left.type, item.right.type];
   if (
-    types.includes('real') &&
+    // Named integer exponents can be negative. Only powers inferred as
+    // integer-valued can safely stay in Bash arithmetic expansion.
+    (types.includes('real') ||
+      (item.operator === 'power' && item.type === 'real')) &&
     types.every((type) => ['integer', 'real'].includes(type)) &&
     bashOperators.RealScalar.includes(item.operator)
   ) {
@@ -370,10 +373,67 @@ function arithmeticNode(item) {
       return arithmeticNodes.has(item.kind);
   }
 }
+function integerPower(item) {
+  return (
+    item.kind === 'Binary' &&
+    item.operator === 'power' &&
+    item.type === 'real' &&
+    item.left.type === 'integer' &&
+    item.right.type === 'integer'
+  );
+}
+
+// Only lift integer powers whose operands can be resolved in declaration
+// order. Reject singular, overflowing and underflowing results before awk.
+function boundedPowers(program) {
+  const constants = new Map();
+  const read = (operand) =>
+    operand.kind === 'Number'
+      ? operand.value
+      : operand.kind === 'Name'
+        ? constants.get(operand.name)
+        : undefined;
+  if (!program.main || program.functions?.length) {
+    return false;
+  }
+  for (const statement of executable(program.main?.statements) ?? []) {
+    if (!['Declaration', 'Print'].includes(statement.kind)) {
+      return false;
+    }
+    let safe = true;
+    walk(statement, (item) => {
+      if (!integerPower(item)) {
+        return;
+      }
+      const base = read(item.left);
+      const degree = read(item.right);
+      const result = base ** degree;
+      safe &&=
+        Number.isSafeInteger(base) &&
+        Number.isSafeInteger(degree) &&
+        Number.isFinite(result) &&
+        Math.abs(result) <= Number.MAX_SAFE_INTEGER &&
+        (result !== 0 || base === 0);
+    });
+    if (!safe) {
+      return false;
+    }
+    if (statement.kind === 'Declaration') {
+      constants.set(
+        statement.name,
+        statement.value?.kind === 'Number' ? statement.value.value : undefined
+      );
+    }
+  }
+  return true;
+}
+
 export function bashArithmetic(program) {
   let supported = true;
+  let checkPowers = false;
   walk(program, (item) => {
     supported &&= arithmeticNode(item);
+    checkPowers ||= integerPower(item);
   });
-  return supported;
+  return supported && (!checkPowers || boundedPowers(program));
 }

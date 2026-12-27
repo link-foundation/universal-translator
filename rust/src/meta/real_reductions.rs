@@ -247,7 +247,11 @@ pub(crate) fn bash_real_helper(item: &Node) -> Option<(&'static str, usize)> {
                 item.node("left")?.str("type")?,
                 item.node("right")?.str("type")?,
             ];
-            if !types.contains(&"real") || !types.iter().all(|t| matches!(*t, "integer" | "real")) {
+            // Named integer exponents can be negative. Bash arithmetic
+            // expansion only handles powers known to be integer-valued.
+            if !(types.contains(&"real") || (op == "power" && real))
+                || !types.iter().all(|t| matches!(*t, "integer" | "real"))
+            {
                 return None;
             }
             "RealScalar"
@@ -318,9 +322,75 @@ fn numeric_function(item: &Node) -> bool {
         && matches!(item.str("returnType"), Some("integer" | "real"))
 }
 
+fn integer_power(item: &Node) -> bool {
+    item.is("Binary")
+        && item.str("operator") == Some("power")
+        && item.str("type") == Some("real")
+        && ["left", "right"]
+            .iter()
+            .all(|key| item.node(key).and_then(|n| n.str("type")) == Some("integer"))
+}
+
+// Resolve literal bindings in order before invoking awk for a potentially
+// negative exponent. Reject singular, overflowing and underflowing powers.
+fn bounded_powers(program: &Node) -> bool {
+    const MAX: f64 = 9_007_199_254_740_991.0;
+    if !program.nodes("functions").is_empty() {
+        return false;
+    }
+    let Some(main) = program.node("main") else {
+        return false;
+    };
+    let mut constants: HashMap<String, f64> = HashMap::new();
+    for statement in executable_statements(main) {
+        if !matches!(statement.kind.as_str(), "Declaration" | "Print") {
+            return false;
+        }
+        let read = |operand: &Node| {
+            let value = if operand.is("Number") {
+                operand.number("value")?
+            } else if operand.is("Name") {
+                *constants.get(operand.str("name")?)?
+            } else {
+                return None;
+            };
+            (value.abs() <= MAX && value.fract() == 0.0).then_some(value)
+        };
+        let mut safe = true;
+        super::walk(statement, |item| {
+            if integer_power(item) {
+                let base = item.node("left").and_then(read);
+                let degree = item.node("right").and_then(read);
+                safe &= base.zip(degree).is_some_and(|(x, y)| {
+                    let result = x.powf(y);
+                    result.is_finite() && result.abs() <= MAX && (result != 0.0 || x == 0.0)
+                });
+            }
+        });
+        if !safe {
+            return false;
+        }
+        if statement.is("Declaration") {
+            let name = statement.str("name").unwrap_or_default();
+            if let Some(n) = statement
+                .node("value")
+                .filter(|v| v.is("Number"))
+                .and_then(|v| v.number("value"))
+            {
+                constants.insert(name.to_owned(), n);
+            } else {
+                constants.remove(name);
+            }
+        }
+    }
+    true
+}
+
 pub(crate) fn bash_arithmetic(program: &Node) -> bool {
     let mut supported = true;
+    let mut check_powers = false;
     super::walk(program, |item| {
+        check_powers |= integer_power(item);
         supported &= match item.kind.as_str() {
             "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call"
             | "Print" | "Length" | "AbsoluteValue" | "Name" | "Text" | "Declaration"
@@ -364,5 +434,5 @@ pub(crate) fn bash_arithmetic(program: &Node) -> bool {
             _ => false,
         };
     });
-    supported
+    supported && (!check_powers || bounded_powers(program))
 }
