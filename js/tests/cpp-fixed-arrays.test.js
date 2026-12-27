@@ -63,7 +63,9 @@ it('preserves one line assembled by successive stream insertions', () => {
     });
     expect(result.differences).toEqual([]);
     if (to === 'bash') {
-      expect(result.translation).toContain('3 apple[] 2 3 0');
+      expect(result.translation).toContain(
+        '$((3)) apple[] $((2)) $((3)) $((0))'
+      );
     }
   }
 });

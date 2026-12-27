@@ -142,7 +142,7 @@ fn read(mut item: &Node, arrays: &mut Arrays<'_>) -> Option<Node> {
     arrays.get_mut(item.str("name")?)?.project(&indices, size)
 }
 
-fn output(value: &Node, arrays: &mut Arrays<'_>, to: &str) -> Option<Vec<Node>> {
+fn output(value: &Node, arrays: &mut Arrays<'_>) -> Option<Vec<Node>> {
     let inputs = if value.is("Interpolation") {
         value.nodes("parts")
     } else {
@@ -151,9 +151,6 @@ fn output(value: &Node, arrays: &mut Arrays<'_>, to: &str) -> Option<Vec<Node>> 
     let mut parts = Vec::new();
     for item in inputs {
         let mut result = read(item, arrays)?;
-        if to == "bash" && result.is("Number") {
-            result = text((result.number("value")? as i64).to_string());
-        }
         result.origin.clone_from(&item.origin);
         let ty = if result.is("Text") { "text" } else { "integer" };
         parts.push(result.with("type", ty));
@@ -163,7 +160,7 @@ fn output(value: &Node, arrays: &mut Arrays<'_>, to: &str) -> Option<Vec<Node>> 
 
 // Require a closed sequence of projections. No references escape, and
 // printing size_t directly avoids signed conversion and arithmetic.
-fn lower_main(main: &Node, to: &str) -> Option<Node> {
+fn lower_main(main: &Node) -> Option<Node> {
     let mut arrays = Arrays::new();
     let mut statements = Vec::new();
     for item in main.nodes("statements") {
@@ -179,7 +176,7 @@ fn lower_main(main: &Node, to: &str) -> Option<Node> {
             }
         } else if item.is("Print") {
             let original = item.node("value")?;
-            let mut value = parts_to_value(output(original, &mut arrays, to)?);
+            let mut value = parts_to_value(output(original, &mut arrays)?);
             if value.str("type").is_none() {
                 value = value.with("type", "text");
             }
@@ -202,7 +199,7 @@ pub(super) fn lower(program: Node, to: &str) -> Node {
             .texts("imports")
             .iter()
             .any(|s| s == "#include <array>")
-        && let Some(main) = program.node("main").and_then(|main| lower_main(main, to))
+        && let Some(main) = program.node("main").and_then(lower_main)
     {
         return program.with("main", main);
     }

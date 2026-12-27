@@ -75,3 +75,14 @@ int main() {
         );
     }
 }
+
+#[test]
+fn keeps_integer_fields_distinct_from_bash_variable_names_and_text() {
+    let t = Translator::new();
+    let source = r#"#include <iostream>
+int main() { int digit = 4; std::cout << digit << 2 << " " << 1 << std::endl; }"#;
+    let report =
+        check_equivalence(&t, (source, "cpp"), (None, "bash"), Options::default()).unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("$digit$((2))"));
+}

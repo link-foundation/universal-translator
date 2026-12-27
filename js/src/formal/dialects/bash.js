@@ -1030,6 +1030,15 @@ const wordEmitter = (Base) =>
         if (part.kind === 'Text') {
           return part.value.replace(/[$"\\`]/g, '\\$&');
         }
+        // A bare digit after $name would become part of the variable name.
+        // Arithmetic expansion preserves the field on read-back as well.
+        if (
+          part.kind === 'Number' &&
+          part.type === 'integer' &&
+          Number.isSafeInteger(part.value)
+        ) {
+          return `$((${bashNumber(part)}))`;
+        }
         if (part.kind === 'Name') {
           const following = parts[index + 1];
           const joined =

@@ -111,7 +111,7 @@ function project(array, item, index) {
 
 // Only consume a closed series of reads. size_t values here are printed
 // directly so no signed arithmetic, alias or implicit conversion is lost.
-function output(expression, arrays, to) {
+function output(expression, arrays) {
   const values = [];
   const parts =
     expression.kind === 'Interpolation' ? expression.parts : [expression];
@@ -121,14 +121,9 @@ function output(expression, arrays, to) {
     if (!value?.kind) {
       return undefined;
     }
-    // Bash loses placeholder boundaries when expanding constant fields.
-    const field =
-      to === 'bash' && value.kind === 'Number'
-        ? text(String(value.value))
-        : value;
     values.push(
       inheritOrigin(
-        { ...field, type: field.kind === 'Text' ? 'text' : 'integer' },
+        { ...value, type: value.kind === 'Text' ? 'text' : 'integer' },
         part
       )
     );
@@ -144,10 +139,10 @@ export function lowerCppFixedArrays(program, to) {
   ) {
     return program;
   }
-  return lowerReads(program, to);
+  return lowerReads(program);
 }
 
-function lowerReads(program, to) {
+function lowerReads(program) {
   const arrays = new Map();
   const statements = [];
   for (const item of program.main.statements) {
@@ -164,7 +159,7 @@ function lowerReads(program, to) {
       }
       arrays.set(item.name, { ...type, elements });
     } else if (item.kind === 'Print') {
-      const fields = output(item.value, arrays, to);
+      const fields = output(item.value, arrays);
       if (!fields) {
         return program;
       }

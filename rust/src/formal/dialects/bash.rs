@@ -1212,6 +1212,15 @@ impl EmitterDialect for Bash {
         for (index, part) in parts.iter().enumerate() {
             match part.kind.as_str() {
                 "Text" => pieces.push_str(&escape_quoted(part.str("value").unwrap_or_default())),
+                // A bare digit after $name becomes part of the variable name.
+                "Number"
+                    if part.str("type") == Some("integer")
+                        && part.number("value").is_some_and(|n| {
+                            n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0
+                        }) =>
+                {
+                    pieces.push_str(&format!("$(({}))", number_text(part)));
+                }
                 "Name" => {
                     let identifier = resolve(e, part.str("name").unwrap_or_default());
                     let joined = parts.get(index + 1).is_some_and(|following| {

@@ -1,8 +1,8 @@
 //! Join consecutive simple stream insertions at line boundaries. Never
 //! evaluate a call or a potentially failing expression across an output.
 use super::rules::parts_to_value;
-use crate::meta::{Node, rewrite, text};
-use crate::source_origins::{combine_origins, inherit};
+use crate::meta::{Node, rewrite};
+use crate::source_origins::combine_origins;
 
 fn pure(field: &Node) -> bool {
     field.is("Text")
@@ -22,7 +22,7 @@ fn parts(value: &Node) -> Vec<&Node> {
     }
 }
 
-fn flush(pending: &mut Vec<Node>, statements: &mut Vec<Node>, to: &str) {
+fn flush(pending: &mut Vec<Node>, statements: &mut Vec<Node>) {
     if pending.len() < 2 {
         statements.append(pending);
         return;
@@ -32,15 +32,7 @@ fn flush(pending: &mut Vec<Node>, statements: &mut Vec<Node>, to: &str) {
         .iter()
         .filter_map(|item| item.node("value"))
         .flat_map(parts)
-        .map(|part| {
-            if to == "bash"
-                && let Some(n) = part.number("value")
-            {
-                inherit(text((n as i64).to_string()), part)
-            } else {
-                part.clone()
-            }
-        })
+        .cloned()
         .collect();
     let mut value = parts_to_value(fields);
     if value.str("type").is_none() {
@@ -53,7 +45,7 @@ fn flush(pending: &mut Vec<Node>, statements: &mut Vec<Node>, to: &str) {
     pending.clear();
 }
 
-fn lines(block: Node, to: &str) -> Node {
+fn lines(block: Node) -> Node {
     let mut statements = Vec::new();
     let mut pending = Vec::new();
     for item in block.node_list("statements") {
@@ -65,14 +57,14 @@ fn lines(block: Node, to: &str) -> Node {
             let newline = item.flag("newline") == Some(true);
             pending.push(item);
             if newline {
-                flush(&mut pending, &mut statements, to);
+                flush(&mut pending, &mut statements);
             }
         } else {
-            flush(&mut pending, &mut statements, to);
+            flush(&mut pending, &mut statements);
             statements.push(item);
         }
     }
-    flush(&mut pending, &mut statements, to);
+    flush(&mut pending, &mut statements);
     block.with("statements", statements)
 }
 
@@ -85,11 +77,10 @@ pub(super) fn lower(program: Node, to: &str) -> Node {
     {
         return program;
     }
-    rewrite(program, |item| {
-        if item.is("Block") {
-            lines(item, to)
-        } else {
-            item
-        }
-    })
+    rewrite(
+        program,
+        |item| {
+            if item.is("Block") { lines(item) } else { item }
+        },
+    )
 }

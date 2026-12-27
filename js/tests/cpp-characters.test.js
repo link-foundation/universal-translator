@@ -66,3 +66,11 @@ it('requires an in-bounds ASCII prefix at every call to a byte-indexed string fu
     expect(() => t.translate(changed, 'cpp', 'python')).toThrow();
   }
 });
+
+it('keeps adjacent integer fields distinct from Bash variable names and literal text', () => {
+  const source =
+    '#include <iostream>\nint main() { int digit = 4; std::cout << digit << 2 << " " << 1 << std::endl; }';
+  const report = checkEquivalence(t, { source, from: 'cpp', to: 'bash' });
+  expect(report.differences).toEqual([]);
+  expect(report.translation).toContain('$digit$((2))');
+});
