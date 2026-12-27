@@ -1,6 +1,6 @@
 {
-  "floorDivision": ["python", "ruby", "lua", "r"],
-  "floorModulo": ["python", "ruby", "lua", "r", "perl"],
+  "floorDivision": ["python", "ruby", "crystal", "lua", "r"],
+  "floorModulo": ["python", "ruby", "crystal", "lua", "r", "perl"],
   "helpers": {
     "floorDivide": {
       "kind": "Function",

@@ -89,6 +89,8 @@ const TRUE_DIVISION: &[&str] = &[
     "dart",
     "vb",
     "gml",
+    "crystal",
+    "elixir",
 ];
 
 /// Whether `/` of two integers gives a real (Python 2 divides integers).

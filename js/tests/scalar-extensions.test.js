@@ -434,3 +434,34 @@ it('uses binary streams and preserves guarded C argument access and exit status'
     }
   }
 });
+
+it('keeps true, floor and truncating division distinct in Crystal and Elixir', () => {
+  const truncating =
+    'const first = -7; console.log(first / 2); console.log(Math.trunc(first / 2)); console.log(first % 2);';
+  const flooring = 'first = -7\nprint(first // 2)\nprint(first % 2)\n';
+  for (const [from, source, crystal, elixir] of [
+    [
+      'javascript',
+      truncating,
+      ['puts first / 2', 'quotient = first // second'],
+      ['first / 2', 'div(first, 2)', 'rem(first, 2)'],
+    ],
+    [
+      'python',
+      flooring,
+      ['puts first // 2', 'puts first % 2'],
+      ['div(first, second)'],
+    ],
+  ]) {
+    const meta = translator.toMeta(source, from);
+    for (const [id, snippets] of Object.entries({ crystal, elixir })) {
+      const code = translator.fromMeta(meta, id, { from });
+      for (const snippet of snippets) {
+        expect(code.includes(snippet)).toBe(true);
+      }
+      expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+        undefined
+      );
+    }
+  }
+});

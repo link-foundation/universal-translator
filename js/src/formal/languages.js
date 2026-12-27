@@ -940,6 +940,7 @@ Object.assign(languages, {
   crystal: {
     ...languages.ruby,
     label: 'Crystal',
+    operators: { ...languages.ruby.operators, integerDivide: '//' },
     family: 'ruby',
     returnArrow: ':',
     forEach: '({array}).each do |{variable}|',

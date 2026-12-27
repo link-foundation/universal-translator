@@ -79,6 +79,10 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         "crystal" => Ok(Syntax {
             id: "crystal",
             label: "Crystal",
+            operators: super::languages::Operators {
+                integer_divide: Some("//"),
+                ..surface.operators
+            },
             for_each: Some("({array}).each do |{variable}|"),
             family: Some("ruby"),
             return_arrow: Some(":"),

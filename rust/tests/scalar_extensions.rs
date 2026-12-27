@@ -428,3 +428,34 @@ fn binary_streams_and_guarded_c_arguments_preserve_exit_and_eof() {
         }
     }
 }
+
+#[test]
+fn crystal_and_elixir_keep_true_floor_and_truncating_division_distinct() {
+    let translator = Translator::new();
+    for (from, source, crystal, elixir) in [
+        (
+            "javascript",
+            "const first = -7; console.log(first / 2); console.log(Math.trunc(first / 2)); console.log(first % 2);",
+            &["puts first / 2", "quotient = first // second"][..],
+            &["first / 2", "div(first, 2)", "rem(first, 2)"][..],
+        ),
+        (
+            "python",
+            "first = -7\nprint(first // 2)\nprint(first % 2)\n",
+            &["puts first // 2", "puts first % 2"][..],
+            &["div(first, second)"][..],
+        ),
+    ] {
+        let meta = translator.to_meta(source, from).unwrap();
+        for (id, snippets) in [("crystal", crystal), ("elixir", elixir)] {
+            let code = translator
+                .from_meta(&meta, id, Some(from), Mode::default())
+                .unwrap();
+            for &snippet in snippets {
+                assert!(code.contains(snippet), "{id}: {code}");
+            }
+            let back = translator.to_meta(&code, id).unwrap();
+            assert!(same_meaning(&meta, &back), "{id}: {code}");
+        }
+    }
+}
