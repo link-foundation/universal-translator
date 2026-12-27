@@ -1,6 +1,6 @@
 //! Query emitters compose ordinary expressions, keeping deferred evaluation.
 use super::emitter::{Emitter, Result, field};
-use crate::meta::queries::rewrite_free;
+use crate::meta::queries::{map_projection, rewrite_free};
 use crate::meta::{GrammarError, Node, name, rewrite, walk};
 use std::collections::HashSet;
 
@@ -223,6 +223,29 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
     };
     let eager = expression.flag("eager").unwrap_or(true);
     match e.id() {
+        "ruby" | "kotlin" | "swift"
+            if !filtered
+                && source.is("Name")
+                && map_projection(
+                    projection,
+                    expression.str("variable").unwrap_or_default(),
+                    e.id(),
+                ) =>
+        {
+            let parameter = match e.id() {
+                "ruby" => format!("|{row}|"),
+                "kotlin" => format!("{row} ->"),
+                _ => format!("{row} in"),
+            };
+            let lazy = if eager {
+                ""
+            } else if e.id() == "kotlin" {
+                ".asSequence()"
+            } else {
+                ".lazy"
+            };
+            Ok(format!("{from}{lazy}.map {{ {parameter} {selected} }}"))
+        }
         "python" => {
             let filter = if filtered {
                 format!(" if {predicate}")

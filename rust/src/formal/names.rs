@@ -203,10 +203,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
         "python",
         "and as assert async await break class continue def del elif else except false finally for from global if import in is lambda none nonlocal not or pass raise return true try while with yield print",
     ),
-    (
-        "ruby",
-        "alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield",
-    ),
+    ("ruby", crate::meta::names::RUBY_KEYWORDS),
     (
         "lua",
         "and break do else elseif end false for function goto if in local nil not or repeat return then true until while",
@@ -239,14 +236,8 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
         "rust",
         "abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main",
     ),
-    (
-        "kotlin",
-        "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while",
-    ),
-    (
-        "swift",
-        "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch false is nil super self throw throws true try",
-    ),
+    ("kotlin", crate::meta::names::KOTLIN_KEYWORDS),
+    ("swift", crate::meta::names::SWIFT_KEYWORDS),
     (
         "perl",
         "if elsif else unless while until for foreach last next redo return my our local sub package use no require and or not xor eq ne lt gt le ge cmp print",

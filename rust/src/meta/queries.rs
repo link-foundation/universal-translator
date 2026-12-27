@@ -85,3 +85,85 @@ pub(crate) fn row_members(expression: Node, variable: &str) -> Node {
         }
     })
 }
+
+// Named query inputs denote ordered collections of string-keyed records.
+// A direct lookup passes null through without invoking SQL truth or arithmetic.
+pub(crate) fn map_projection(projection: &Node, variable: &str, id: &str) -> bool {
+    if projection.is("ArrayLiteral") {
+        let fields = projection.nodes("elements");
+        return id != "kotlin"
+            && !fields.is_empty()
+            && fields
+                .iter()
+                .all(|field| map_projection(field, variable, id));
+    }
+    projection.is_name(variable)
+        || (projection.is("Index")
+            && projection
+                .node("array")
+                .is_some_and(|row| row.is_name(variable))
+            && projection.node("index").is_some_and(|index| {
+                index.is("Text")
+                    && index.str("value").is_some_and(|key| {
+                        key.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                            && key
+                                .bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b' '))
+                    })
+            }))
+}
+
+fn map_input(expression: &Node, reserved: &str) -> bool {
+    let Some(source) = expression.node("source") else {
+        return false;
+    };
+    let input = source.str("name").unwrap_or_default();
+    let variable = expression.str("variable").unwrap_or_default();
+    source.is("Name")
+        && source.get("type").is_none()
+        && input.starts_with(|c: char| c.is_ascii_lowercase())
+        && input
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && variable.starts_with(|c: char| c.is_ascii_lowercase())
+        && variable
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && !reserved
+            .split_whitespace()
+            .any(|word| word == input || word == variable)
+}
+
+pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
+    let (id, reserved) = match target {
+        "ruby" => ("ruby", super::names::RUBY_KEYWORDS),
+        "kotlin" => ("kotlin", super::names::KOTLIN_KEYWORDS),
+        "swift" | "swift@2" => ("swift", super::names::SWIFT_KEYWORDS),
+        _ => return false,
+    };
+    meta.nodes("functions").is_empty()
+        && meta.nodes("definitions").is_empty()
+        && meta.nodes("imports").is_empty()
+        && meta.texts("imports").is_empty()
+        && meta.node("main").is_some_and(|main| {
+            main.nodes("statements").iter().all(|statement| {
+                statement.is("Blank")
+                    || statement.is("Comment")
+                    || (statement.is("Evaluate")
+                        && statement.node("expression").is_some_and(|expression| {
+                            expression.is("Query")
+                                && map_input(expression, reserved)
+                                && expression.node("condition").is_some_and(|c| {
+                                    c.is("Boolean") && c.flag("value") == Some(true)
+                                })
+                                && expression.node("projection").is_some_and(|p| {
+                                    map_projection(
+                                        p,
+                                        expression.str("variable").unwrap_or_default(),
+                                        id,
+                                    )
+                                })
+                        }))
+            })
+        })
+}

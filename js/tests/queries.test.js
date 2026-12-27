@@ -152,6 +152,61 @@ describe('compositional selection queries', () => {
   });
 });
 
+describe('native collection projections', () => {
+  it('preserves the range binding, field spelling and evaluation strategy', () => {
+    for (const [from, source, eager] of [
+      ['sql', '-- Selection\nSELECT age FROM people;', true],
+      ['csharp', 'from person in people select person.Name;', false],
+      ['python', '[item for item in items]', true],
+    ]) {
+      const meta = translator.toMeta(source, from);
+      for (const id of ['ruby', 'kotlin', 'swift', 'swift@2']) {
+        const output = translator.fromMeta(meta, id);
+        assert.equal(output.includes('.map {'), true);
+        assert.equal(
+          output.includes(id === 'kotlin' ? '.asSequence()' : '.lazy'),
+          !eager
+        );
+        assert.ok(sameMeaning(meta, translator.toMeta(output, id)), output);
+      }
+    }
+    const fields = translator.toMeta(
+      'SELECT x, y FROM points AS point;',
+      'sql'
+    );
+    for (const id of ['ruby', 'swift']) {
+      const output = translator.fromMeta(fields, id);
+      assert.ok(sameMeaning(fields, translator.toMeta(output, id)), output);
+    }
+    assert.throws(
+      () => translator.fromMeta(fields, 'kotlin'),
+      /does not support query/u
+    );
+  });
+
+  it('rejects predicates, computed fields and unsafe collection names', () => {
+    for (const id of ['ruby', 'kotlin', 'swift']) {
+      for (const [from, source] of [
+        ['sql', 'SELECT age FROM people WHERE age IS NULL;'],
+        ['sql', 'SELECT age + 1 FROM people;'],
+        ['sql', 'SELECT age FROM "class";'],
+        ['sql', 'SELECT age FROM "two words";'],
+        ['python', '[f(x) for x in items]'],
+        ['python', '[x for x in read()]'],
+      ]) {
+        assert.throws(
+          () => translator.translate(source, from, id),
+          /does not support query/u
+        );
+      }
+    }
+    assert.throws(
+      () => translator.translate('SELECT age FROM people;', 'sql', 'swift@1'),
+      /does not support query/u
+    );
+  });
+});
+
 describe('selection queries in controlled natural languages', () => {
   it('composes query questions and answers through every natural grammar', () => {
     for (const language of naturalLanguageIds()) {

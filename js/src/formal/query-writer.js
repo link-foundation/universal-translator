@@ -1,5 +1,6 @@
 // A declarative selection has a source, scoped row, predicate and projection.
 import { name, rewrite, walk } from '../meta/tree.js';
+import { mapProjection } from '../meta/map-selections.js';
 import { rewriteFree } from '../meta/queries.js';
 
 function csharpQueryNames(program) {
@@ -92,6 +93,28 @@ function queryProjection(emitter, projection) {
     : written;
 }
 
+function writeCollectionMap(emitter, expression, from, selected, row) {
+  const { source, variable, condition, projection, eager } = expression;
+  const parameter = {
+    ruby: `|${row}|`,
+    swift: `${row} in`,
+    kotlin: `${row} ->`,
+  }[emitter.id];
+  if (
+    !parameter ||
+    source.kind !== 'Name' ||
+    condition.kind !== 'Boolean' ||
+    !condition.value ||
+    !mapProjection(projection, variable, emitter.id)
+  ) {
+    throw new Error(
+      `${emitter.syntax.label} has no query emitter for this selection`
+    );
+  }
+  const lazy = emitter.id === 'kotlin' ? '.asSequence()' : '.lazy';
+  return `${from}${eager === false ? lazy : ''}.map { ${parameter} ${selected} }`;
+}
+
 export function writeQuery(emitter, expression) {
   const { source, variable, condition, projection } = expression;
   const eager = expression.eager !== false;
@@ -124,7 +147,7 @@ export function writeQuery(emitter, expression) {
       return `(${body}).${eager ? 'ToArray' : 'AsEnumerable'}()`;
     }
     default:
-      throw new Error(`${emitter.syntax.label} has no query emitter`);
+      return writeCollectionMap(emitter, expression, from, selected, row);
   }
 }
 

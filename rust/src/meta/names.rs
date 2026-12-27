@@ -67,3 +67,8 @@ pub fn declared_names(program: &Node) -> HashSet<String> {
     });
     names
 }
+
+// Shared by name spelling and the validation of external collection names.
+pub(crate) const RUBY_KEYWORDS: &str = "alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield";
+pub(crate) const KOTLIN_KEYWORDS: &str = "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while";
+pub(crate) const SWIFT_KEYWORDS: &str = "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch false is nil super self throw throws true try";

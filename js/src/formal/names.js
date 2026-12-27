@@ -5,7 +5,11 @@
 // are left exactly as written.
 
 import { mapOrigins } from '../translation/source-origins.js';
-import { declaredNames, neutralName } from '../meta/names.js';
+import {
+  declaredNames,
+  neutralName,
+  collectionKeywords,
+} from '../meta/names.js';
 import { scalarKeywords } from './scalar-keywords.js';
 import { rewrite, walk } from '../meta/tree.js';
 
@@ -173,6 +177,7 @@ export function renameDeclared(program, rename, keepMemberSpelling = false) {
 // Words each language reserves. A declared name spelled as one of them gets a
 // suffix, which `restoreReserved` drops again when reading it back.
 const reservedLists = {
+  ...collectionKeywords,
   ...scalarKeywords,
   javascript:
     'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
@@ -180,7 +185,6 @@ const reservedLists = {
     'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum',
   python:
     'and as assert async await break class continue def del elif else except false finally for from global if import in is lambda none nonlocal not or pass raise return true try while with yield print',
-  ruby: 'alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield',
   lua: 'and break do else elseif end false for function goto if in local nil not or repeat return then true until while',
   php: 'abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends final finally fn for foreach function global goto if implements include instanceof insteadof interface isset list match namespace new or print private protected public readonly require return static switch throw trait try unset use var while xor yield',
   c: 'auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false main',
@@ -190,10 +194,6 @@ const reservedLists = {
   java: 'abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while true false null var',
   go: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil main',
   rust: 'abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main',
-  kotlin:
-    'as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while',
-  swift:
-    'associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch false is nil super self throw throws true try',
   perl: 'if elsif else unless while until for foreach last next redo return my our local sub package use no require and or not xor eq ne lt gt le ge cmp print',
   dart: 'abstract as assert async await break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory false final finally for function get hide if implements import in interface is late library mixin new null on operator part required rethrow return set show static super switch sync this throw true try typedef var void while with yield main print',
   scala:

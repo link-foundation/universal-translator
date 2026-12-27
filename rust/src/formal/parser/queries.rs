@@ -1,8 +1,8 @@
 //! Comprehensions, LINQ clauses and expression lambdas retain their scopes.
 use super::{Parsed, Parser};
 use crate::formal::lexer::TokenType;
-use crate::meta::queries::{query, rewrite_free, row_members};
-use crate::meta::{Node, name, walk};
+use crate::meta::queries::{map_projection, query, rewrite_free, row_members};
+use crate::meta::{GrammarError, Node, name, walk};
 
 fn pure(expression: &Node) -> bool {
     let mut result = true;
@@ -99,7 +99,50 @@ impl Parser {
         self.expression()
     }
 
+    fn collection_map(&mut self) -> Parsed<Option<Node>> {
+        let id = self.syntax.id;
+        if !matches!(id, "ruby" | "kotlin" | "swift") || self.kind(0) != TokenType::Name {
+            return Ok(None);
+        }
+        let lazy: &[&str] = if id == "kotlin" {
+            &[".", "asSequence", "(", ")"]
+        } else {
+            &[".", "lazy"]
+        };
+        let matches = |tokens: &[&str], offset| {
+            tokens
+                .iter()
+                .enumerate()
+                .all(|(i, token)| self.is_at(token, i + offset))
+        };
+        let eager = !matches(lazy, 1);
+        let offset = if eager { 1 } else { lazy.len() + 1 };
+        if !matches(&[".", "map", "{"], offset) {
+            return Ok(None);
+        }
+        let source = name(self.expect_name()?);
+        self.position += offset + 2;
+        if id == "ruby" {
+            self.expect("|")?;
+        }
+        let variable = self.expect_name()?;
+        self.expect(match id {
+            "ruby" => "|",
+            "kotlin" => "->",
+            _ => "in",
+        })?;
+        let projection = self.expression()?;
+        self.expect("}")?;
+        if !map_projection(&projection, &variable, id) {
+            return Err(GrammarError::new("Expected a direct collection projection"));
+        }
+        Ok(Some(query(source, &variable, projection, None, eager)))
+    }
+
     pub(super) fn query_primary(&mut self) -> Parsed<Option<Node>> {
+        if let Some(mapped) = self.collection_map()? {
+            return Ok(Some(mapped));
+        }
         if self.syntax.id == "csharp" && self.is("from") && self.is_at("in", 2) {
             self.position += 1;
             let variable = self.expect_name()?;

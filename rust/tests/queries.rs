@@ -38,6 +38,78 @@ fn expression(source: &str, from: &str) -> Node {
 }
 
 #[test]
+fn native_collection_projections_preserve_fields_and_evaluation_strategy() {
+    let t = Translator::new();
+    for (from, source, eager) in [
+        ("sql", "-- Selection\nSELECT age FROM people;", true),
+        ("csharp", "from person in people select person.Name;", false),
+        ("python", "[item for item in items]", true),
+    ] {
+        let meta = t.to_meta(source, from).unwrap();
+        for id in ["ruby", "kotlin", "swift", "swift@2"] {
+            let output = t.from_meta(&meta, id, None, Mode::default()).unwrap();
+            assert!(output.contains(".map {"));
+            assert_eq!(
+                output.contains(if id == "kotlin" {
+                    ".asSequence()"
+                } else {
+                    ".lazy"
+                }),
+                !eager
+            );
+            assert!(
+                same_meaning(&meta, &t.to_meta(&output, id).unwrap()),
+                "{output}"
+            );
+        }
+    }
+    let fields = t
+        .to_meta("SELECT x, y FROM points AS point;", "sql")
+        .unwrap();
+    for id in ["ruby", "swift"] {
+        let output = t.from_meta(&fields, id, None, Mode::default()).unwrap();
+        assert!(
+            same_meaning(&fields, &t.to_meta(&output, id).unwrap()),
+            "{output}"
+        );
+    }
+    assert!(
+        t.from_meta(&fields, "kotlin", None, Mode::default())
+            .unwrap_err()
+            .message
+            .contains("does not support query")
+    );
+}
+
+#[test]
+fn native_collection_projections_reject_conditions_computation_and_unsafe_inputs() {
+    let t = Translator::new();
+    for id in ["ruby", "kotlin", "swift"] {
+        for (from, source) in [
+            ("sql", "SELECT age FROM people WHERE age IS NULL;"),
+            ("sql", "SELECT age + 1 FROM people;"),
+            ("sql", r#"SELECT age FROM "class";"#),
+            ("sql", r#"SELECT age FROM "two words";"#),
+            ("python", "[f(x) for x in items]"),
+            ("python", "[x for x in read()]"),
+        ] {
+            assert!(
+                t.translate(source, from, id, Mode::default())
+                    .unwrap_err()
+                    .message
+                    .contains("does not support query")
+            );
+        }
+    }
+    assert!(
+        t.translate("SELECT age FROM people;", "sql", "swift@1", Mode::default())
+            .unwrap_err()
+            .message
+            .contains("does not support query")
+    );
+}
+
+#[test]
 fn sql_negation_binds_below_comparisons_and_retains_explicit_groups() {
     let t = Translator::new();
     let q = expression("SELECT age FROM people WHERE NOT age = 18;", "sql");

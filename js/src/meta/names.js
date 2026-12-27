@@ -44,3 +44,12 @@ export function declaredNames(program) {
   });
   return names;
 }
+
+// Shared by name spelling and the validation of external collection names.
+export const collectionKeywords = {
+  ruby: 'alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield',
+  kotlin:
+    'as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while',
+  swift:
+    'associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch false is nil super self throw throws true try',
+};

@@ -1,5 +1,6 @@
 // Query clauses retain ordinary expressions and a scoped range variable.
 import { name, node, text, walk, rewrite } from '../meta/tree.js';
+import { mapProjection } from '../meta/map-selections.js';
 import { rewriteFree } from '../meta/queries.js';
 
 export const query = (source, variable, projection, condition, eager = true) =>
@@ -190,6 +191,37 @@ function linqProjection(parser) {
   return parser.expression();
 }
 
+function collectionMap(parser) {
+  const { id } = parser.syntax;
+  if (
+    !['ruby', 'kotlin', 'swift'].includes(id) ||
+    parser.peek().type !== 'name'
+  ) {
+    return undefined;
+  }
+  const lazy = id === 'kotlin' ? ['.', 'asSequence', '(', ')'] : ['.', 'lazy'];
+  const matches = (tokens) =>
+    tokens.every((token, i) => parser.is(token, i + 1));
+  const eager = !matches(lazy);
+  const prefix = [...(eager ? [] : lazy), '.', 'map', '{'];
+  if (!matches(prefix)) {
+    return undefined;
+  }
+  const source = name(parser.expectName());
+  parser.position += prefix.length;
+  if (id === 'ruby') {
+    parser.expect('|');
+  }
+  const variable = parser.expectName();
+  parser.expect({ ruby: '|', kotlin: '->', swift: 'in' }[id]);
+  const projection = parser.expression();
+  parser.expect('}');
+  if (!mapProjection(projection, variable, id)) {
+    throw new Error('Expected a direct collection projection');
+  }
+  return query(source, variable, projection, undefined, eager);
+}
+
 export const withQueryParser = (Base) =>
   class QueryParser extends Base {
     // A single generator argument shares its parentheses with the call.
@@ -203,6 +235,10 @@ export const withQueryParser = (Base) =>
     }
 
     primary() {
+      const mapped = collectionMap(this);
+      if (mapped) {
+        return mapped;
+      }
       if (this.syntax.id === 'csharp' && this.is('from') && this.is('in', 2)) {
         this.next();
         const variable = this.expectName();
