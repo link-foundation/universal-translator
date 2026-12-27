@@ -303,3 +303,59 @@ fn keeps_a_live_text_handle_across_negation_and_formatting() {
             .contains("unsupported opcode 0x85")
     );
 }
+
+// Reassembled by js/tests/wasm-byte-arrays.test.js from a file I/O program.
+const BYTE_ARRAY_MODULE: &[u8] = include_bytes!("fixtures/wasm-byte-arrays.wasm");
+
+#[test]
+fn wasm_file_bytes_are_mutable_integer_arrays() {
+    let machine = read_wasm_binary(BYTE_ARRAY_MODULE).unwrap();
+    let ops = machine
+        .main
+        .code
+        .iter()
+        .filter_map(|op| match op {
+            Instruction::HostIo(operation) => Some(operation.name()),
+            Instruction::StoreElement => Some("store"),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(ops, ["read_file_bytes", "store", "write_file_bytes"]);
+}
+
+#[test]
+fn wasm_byte_array_imports_require_valid_heap_and_typed_arrays() {
+    for (pattern, index, value, error) in [
+        (
+            &[0x20, 0, 0x10, 5, 0x1a][..],
+            0,
+            0x42,
+            "expected text and integer array",
+        ),
+        (
+            &[0x7f, 1, 0x41, 24, 0x0b][..],
+            3,
+            16,
+            "invalid WebAssembly array heap",
+        ),
+        (
+            &[0x41, 0x7f, 0x20, 2, 0x6b][..],
+            1,
+            0x7e,
+            "expected the WebAssembly array allocator",
+        ),
+    ] {
+        let mut bytes = BYTE_ARRAY_MODULE.to_vec();
+        let offset = bytes
+            .windows(pattern.len())
+            .position(|part| part == pattern)
+            .unwrap();
+        bytes[offset + index] = value;
+        assert!(
+            read_wasm_binary(&bytes)
+                .unwrap_err()
+                .message
+                .contains(error)
+        );
+    }
+}
