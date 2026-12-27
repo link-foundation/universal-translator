@@ -24,6 +24,10 @@ module common_library
         end function
     end interface
 
+    interface print_line
+        module procedure print_text_line, print_integer_line
+    end interface
+
     ! System calls are implemented in an optional submodule so ordinary
     ! programs can continue linking this file alone.
     interface
@@ -290,11 +294,17 @@ contains
         if (written /= count .or. status /= 0) error stop 'Cannot append file'
     end subroutine append_file
 
-    subroutine print_line(text)
+    subroutine print_text_line(text)
         character(len=*), intent(in) :: text
 
         print '(a)', text
-    end subroutine print_line
+    end subroutine print_text_line
+
+    subroutine print_integer_line(value)
+        integer(8), value :: value
+
+        print '(i0)', value
+    end subroutine print_integer_line
 
     subroutine write_text(text)
         character(len=*), intent(in) :: text

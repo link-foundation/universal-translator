@@ -888,3 +888,14 @@ fn main() {
     translator.toMeta(rust.replace('let (a, b, c)', 'let triple'), 'rust')
   ).toThrow(/multiple result/u);
 });
+
+it('evaluates integer-returning Fortran calls before opening the output record', () => {
+  const source =
+    'function show(n) { console.log(n); return n + 1; } console.log(show(3));';
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, 'fortran');
+  expect(written).toContain('call print_line(show(3_8))');
+  expect(
+    meaningDifference(meta, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+});

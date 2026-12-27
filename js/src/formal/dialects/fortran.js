@@ -824,9 +824,10 @@ const statementEmitter = (Base) =>
       if (
         this.separateOutput &&
         value.kind === 'Call' &&
-        value.type === 'text'
+        ['text', 'integer'].includes(value.type)
       ) {
-        return `call ${newline ? 'print_line' : 'write_text'}(${this.expression(value)})`;
+        const write = value.type === 'integer' ? 'write_integer' : 'write_text';
+        return `call ${newline ? 'print_line' : write}(${this.expression(value)})`;
       }
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       const items = parts.map((part) => this.printed(part)).join(', ');
@@ -1142,7 +1143,7 @@ function emitOutputImports(emitter, program) {
       printsCall ||=
         item.kind === 'Print' &&
         item.value.kind === 'Call' &&
-        item.value.type === 'text';
+        ['text', 'integer'].includes(item.value.type);
     });
   }
   emitter.separateOutput = printsCall;

@@ -959,10 +959,12 @@ impl EmitterDialect for Fortran {
         // recursively to the same Fortran unit can deadlock.
         if e.state::<Result_>().separate_output
             && value.is("Call")
-            && value.str("type") == Some("text")
+            && matches!(value.str("type"), Some("text" | "integer"))
         {
             let sub = if statement.flag("newline") == Some(true) {
                 "print_line"
+            } else if value.str("type") == Some("integer") {
+                "write_integer"
             } else {
                 "write_text"
             };
@@ -1174,9 +1176,9 @@ impl EmitterDialect for Fortran {
         if prints {
             walk(program, |item| {
                 prints_call |= item.is("Print")
-                    && item
-                        .node("value")
-                        .is_some_and(|v| v.is("Call") && v.str("type") == Some("text"));
+                    && item.node("value").is_some_and(|v| {
+                        v.is("Call") && matches!(v.str("type"), Some("text" | "integer"))
+                    });
             });
         }
         e.state::<Result_>().box_text_arrays = boxed;

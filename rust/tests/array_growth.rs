@@ -1031,3 +1031,17 @@ fn main() {
         assert!(err.to_string().contains("multiple result"), "{err}");
     }
 }
+
+#[test]
+fn evaluates_fortran_integer_calls_before_starting_output() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = "function show(n) { console.log(n); return n + 1; } console.log(show(3));";
+    let written = t
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(written.contains("call print_line(show(3_8))"), "{written}");
+    let expected = t.to_meta(source, "javascript").unwrap();
+    let actual = t.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None, "{written}");
+}
