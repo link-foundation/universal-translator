@@ -44,6 +44,16 @@ describe('Rust warning gates', () => {
     );
   });
 
+  it('runs both binary WebAssembly readers on the assembled references before uploading the CLI', () => {
+    const readback = workflow.indexOf(
+      'WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs'
+    );
+    expect(readback).toBeGreaterThan(workflow.indexOf('- name: Test Rust'));
+    expect(readback).toBeLessThan(
+      workflow.indexOf('- name: Upload the tested translator')
+    );
+  });
+
   it('denies rustdoc warnings such as broken intra-doc links', () => {
     const docs = step('Check Rust documentation');
     expect(docs).toContain('RUSTDOCFLAGS: -D warnings');
