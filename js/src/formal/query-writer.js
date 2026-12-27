@@ -115,6 +115,28 @@ function writeCollectionMap(emitter, expression, from, selected, row) {
   return `${from}${eager === false ? lazy : ''}.map { ${parameter} ${selected} }`;
 }
 
+function callbackMap(emitter, expression, from, selected, row) {
+  const { source, condition, projection, variable, eager } = expression;
+  if (
+    source.kind !== 'Name' ||
+    condition.kind !== 'Boolean' ||
+    !condition.value ||
+    !mapProjection(projection, variable, emitter.id)
+  ) {
+    throw new Error('Expected a direct collection projection');
+  }
+  if (emitter.id === 'php') {
+    return eager === false
+      ? `(function ($_values) { foreach ($_values as ${row}) { yield ${selected}; } })(${from})`
+      : `array_values(array_map(function (${row}) { return ${selected}; }, ${from}))`;
+  }
+  if (eager !== false) {
+    return `(${from}).map(function (${row}) { return ${selected}; })`;
+  }
+  const annotation = emitter.id === 'typescript' ? `: typeof ${from}` : '';
+  return `(function* (_values${annotation}) { for (const ${row} of _values) { yield ${selected}; } })(${from})`;
+}
+
 export function writeQuery(emitter, expression) {
   const { source, variable, condition, projection } = expression;
   const eager = expression.eager !== false;
@@ -128,15 +150,12 @@ export function writeQuery(emitter, expression) {
       const body = `${selected} for ${row} in ${from}${filtered ? ` if ${predicate}` : ''}`;
       return eager ? `[${body}]` : `(${body})`;
     }
+    case 'php':
+      return callbackMap(emitter, expression, from, selected, row);
     case 'javascript':
     case 'typescript': {
-      if (emitter.id === 'javascript' && !emitter.syntax.forEach) {
-        throw new Error(
-          'Query emission requires ECMAScript 2015 arrow functions'
-        );
-      }
-      if (!eager) {
-        throw new Error('Deferred query emission requires a lazy iterator');
+      if (!eager || emitter.syntax.declarationKeyword === 'var') {
+        return callbackMap(emitter, expression, from, selected, row);
       }
       const base = `(${from})${filtered ? `.filter(${row} => ${predicate})` : ''}`;
       return `${base}.map(${row} => ${selected})`;

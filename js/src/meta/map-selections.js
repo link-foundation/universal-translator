@@ -23,6 +23,21 @@ export function mapProjection(projection, variable, id) {
 function mapInput(expression, id) {
   const { source, variable } = expression;
   const reserved = collectionKeywords[id].split(' ');
+  if (['javascript', 'typescript'].includes(id)) {
+    reserved.push(
+      'enum',
+      'implements',
+      'interface',
+      'package',
+      'private',
+      'protected',
+      'public',
+      'static'
+    );
+  }
+  if (id === 'php') {
+    reserved.push('this');
+  }
   return (
     source.kind === 'Name' &&
     !source.type &&
@@ -36,8 +51,8 @@ function mapInput(expression, id) {
 export function mapSelections(meta, target) {
   const id = target.split('@')[0];
   return (
-    ['ruby', 'kotlin', 'swift'].includes(id) &&
-    target !== 'swift@1' &&
+    Object.hasOwn(collectionKeywords, id) &&
+    !['swift@1', 'php@5'].includes(target) &&
     !meta.functions?.length &&
     !meta.definitions?.length &&
     !meta.imports?.length &&
@@ -46,6 +61,7 @@ export function mapSelections(meta, target) {
         ['Blank', 'Comment'].includes(kind) ||
         (kind === 'Evaluate' &&
           expression.kind === 'Query' &&
+          (target !== 'javascript@es5' || expression.eager !== false) &&
           mapInput(expression, id) &&
           expression.condition.kind === 'Boolean' &&
           expression.condition.value &&

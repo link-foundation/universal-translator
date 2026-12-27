@@ -259,17 +259,47 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
                 format!("({body})")
             })
         }
+        "php" | "javascript" | "typescript"
+            if e.id() == "php"
+                || !eager
+                || (e.id() == "javascript" && e.syntax.for_each.is_none()) =>
+        {
+            if filtered
+                || !source.is("Name")
+                || !map_projection(
+                    projection,
+                    expression.str("variable").unwrap_or_default(),
+                    e.id(),
+                )
+            {
+                return Err(GrammarError::new("Expected a direct collection projection"));
+            }
+            if e.id() == "php" {
+                return Ok(if eager {
+                    format!(
+                        "array_values(array_map(function ({row}) {{ return {selected}; }}, {from}))"
+                    )
+                } else {
+                    format!(
+                        "(function ($_values) {{ foreach ($_values as {row}) {{ yield {selected}; }} }})({from})"
+                    )
+                });
+            }
+            if eager {
+                return Ok(format!(
+                    "({from}).map(function ({row}) {{ return {selected}; }})"
+                ));
+            }
+            let annotation = if e.id() == "typescript" {
+                format!(": typeof {from}")
+            } else {
+                String::new()
+            };
+            Ok(format!(
+                "(function* (_values{annotation}) {{ for (const {row} of _values) {{ yield {selected}; }} }})({from})"
+            ))
+        }
         "javascript" | "typescript" => {
-            if e.id() == "javascript" && e.syntax.for_each.is_none() {
-                return Err(GrammarError::new(
-                    "Query emission requires ECMAScript 2015 arrow functions",
-                ));
-            }
-            if !eager {
-                return Err(GrammarError::new(
-                    "Deferred query emission requires a lazy iterator",
-                ));
-            }
             let filter = if filtered {
                 format!(".filter({row} => {predicate})")
             } else {

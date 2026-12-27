@@ -47,6 +47,11 @@ export function declaredNames(program) {
 
 // Shared by name spelling and the validation of external collection names.
 export const collectionKeywords = {
+  javascript:
+    'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
+  typescript:
+    'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum',
+  php: 'abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends final finally fn for foreach function global goto if implements include instanceof insteadof interface isset list match namespace new or print private protected public readonly require return static switch throw trait try unset use var while xor yield',
   ruby: 'alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield',
   kotlin:
     'as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while',

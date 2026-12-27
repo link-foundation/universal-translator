@@ -942,7 +942,7 @@ describe('whole-program writer refusals', () => {
       ['throw new Error("failed");', 'javascript', 'rust', 'exception'],
       ['[row for row in rows]\nprint(7)', 'python', 'sql', 'non-query-program'],
       ['(row for row in rows)', 'python', 'sql', 'deferred-query'],
-      ['[row for row in rows]', 'python', 'javascript@es5', 'query'],
+      ['[row + 1 for row in rows]', 'python', 'javascript@es5', 'query'],
       [
         '[[row["age"]] for row in rows]',
         'python',

@@ -1169,7 +1169,12 @@ fn derives_whole_program_refusals_with_their_declared_reasons() {
             "non-query-program",
         ),
         ("(row for row in rows)", "python", "sql", "deferred-query"),
-        ("[row for row in rows]", "python", "javascript@es5", "query"),
+        (
+            "[row + 1 for row in rows]",
+            "python",
+            "javascript@es5",
+            "query",
+        ),
         (
             "[[row[\"age\"]] for row in rows]",
             "python",

@@ -500,3 +500,84 @@ describe('Python generator arguments', () => {
     }
   });
 });
+
+describe('direct callback projections', () => {
+  it('keeps eager row and column order in ES5 and PHP', () => {
+    const meta = translator.toMeta('SELECT y, x FROM points AS pt;', 'sql');
+    for (const id of ['javascript@es5', 'php', 'php@7']) {
+      const output = translator.fromMeta(meta, id);
+      assert.ok(sameMeaning(meta, translator.toMeta(output, id)), output);
+      assert.ok(!output.includes('=>'));
+    }
+    const { expression } = nativeExpression(
+      translator.fromMeta(meta, 'javascript@es5')
+    );
+    const result = execFileSync(
+      'node',
+      [
+        '-e',
+        `var points=[{x:1,y:null},{x:2,y:4}]; console.log(JSON.stringify(${expression}));`,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.deepEqual(JSON.parse(result), [
+      [null, 1],
+      [4, 2],
+    ]);
+  });
+  it('binds deferred input once and visits only requested rows', () => {
+    const meta = translator.toMeta(
+      'from person in people select person.Name;',
+      'csharp'
+    );
+    for (const id of [
+      'javascript',
+      'javascript@es6',
+      'typescript',
+      'php',
+      'php@7',
+    ]) {
+      const output = translator.fromMeta(meta, id);
+      assert.ok(sameMeaning(meta, translator.toMeta(output, id)), output);
+      assert.throws(() =>
+        translator.toMeta(output.replace('yield ', 'return '), id)
+      );
+    }
+    const { expression } = nativeExpression(
+      translator.fromMeta(meta, 'javascript')
+    );
+    const result = execFileSync(
+      'node',
+      [
+        '-e',
+        `let reads=0;
+     let people=[{get Name(){reads++;return "one"}},{get Name(){reads++;return "two"}}];
+     const values=${expression};
+     people=[];
+     console.log(JSON.stringify([reads,values.next().value,reads,values.next().value,reads,values.next().done]));`,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.deepEqual(JSON.parse(result), [0, 'one', 1, 'two', 2, true]);
+  });
+  it('refuses unsupported strategies, computed selectors and invalid bindings', () => {
+    for (const to of ['javascript@es5', 'php@5']) {
+      assert.throws(() =>
+        translator.translate('(x for x in xs)', 'python', to)
+      );
+    }
+    for (const to of ['javascript', 'typescript', 'php']) {
+      for (const source of [
+        '(f(x) for x in xs)',
+        '(x for x in xs if x > 1)',
+        '(x for x in read())',
+      ]) {
+        assert.throws(() => translator.translate(source, 'python', to));
+      }
+    }
+    const php = translator.translate('SELECT age FROM people;', 'sql', 'php');
+    assert.throws(() =>
+      translator.toMeta(php.replace('return $row', 'return row'), 'php')
+    );
+  });
+});

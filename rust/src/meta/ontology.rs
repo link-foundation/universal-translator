@@ -1173,7 +1173,8 @@ pub fn unsupported_concepts(
         .into_iter()
         .filter_map(|term| {
             if (agda_io && super::agda_equations::supports(&term))
-                || (term == "query" && super::queries::map_selections(meta, target))
+                || (matches!(term.as_str(), "query" | "deferred-query")
+                    && super::queries::map_selections(meta, target))
                 || (native_namespace && term == "unknown-member")
                 || (target == "python"
                     && term == "statement-closure"

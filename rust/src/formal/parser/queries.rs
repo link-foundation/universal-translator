@@ -99,6 +99,109 @@ impl Parser {
         self.expression()
     }
 
+    fn query_tokens(&mut self, tokens: &[&str]) -> Parsed<()> {
+        for token in tokens {
+            self.expect(token)?;
+        }
+        Ok(())
+    }
+
+    fn php_query_name(&mut self) -> Parsed<String> {
+        if !self.peek(0).sigiled() {
+            return Err(GrammarError::new("Expected a PHP variable"));
+        }
+        self.expect_name()
+    }
+
+    fn php_map(&mut self, eager: bool) -> Parsed<Node> {
+        if eager {
+            self.query_tokens(&["array_values", "(", "array_map", "(", "function", "("])?;
+        } else {
+            self.query_tokens(&["(", "function", "("])?;
+            if self.php_query_name()? != "_values" {
+                return Err(GrammarError::new("Expected the generator input"));
+            }
+            self.query_tokens(&[")", "{", "foreach", "("])?;
+            if self.php_query_name()? != "_values" {
+                return Err(GrammarError::new("Expected the captured input"));
+            }
+            self.expect("as")?;
+        }
+        let variable = self.php_query_name()?;
+        self.query_tokens(&[")", "{", if eager { "return" } else { "yield" }])?;
+        let start = self.position;
+        let projection = self.expression()?;
+        if self.tokens[start..self.position]
+            .iter()
+            .any(|token| token.kind == TokenType::Name && !token.sigiled())
+        {
+            return Err(GrammarError::new("Expected a PHP variable"));
+        }
+        self.query_tokens(&[";", "}"])?;
+        if eager {
+            self.expect(",")?;
+        } else {
+            self.query_tokens(&["}", ")", "("])?;
+        }
+        let source = name(self.php_query_name()?);
+        self.expect(")")?;
+        if eager {
+            self.expect(")")?;
+        }
+        Ok(query(source, &variable, projection, None, eager))
+    }
+
+    fn generator_map(&mut self) -> Parsed<Node> {
+        self.query_tokens(&["(", "function", "*", "(", "_values"])?;
+        let annotation = if self.syntax.id == "typescript" {
+            self.query_tokens(&[":", "typeof"])?;
+            Some(self.expect_name()?)
+        } else {
+            None
+        };
+        self.query_tokens(&[")", "{", "for", "(", "const"])?;
+        let variable = self.expect_name()?;
+        self.query_tokens(&["of", "_values", ")", "{", "yield"])?;
+        let projection = self.expression()?;
+        self.query_tokens(&[";", "}", "}", ")", "("])?;
+        let source = self.expect_name()?;
+        self.expect(")")?;
+        if annotation.is_some_and(|ty| ty != source) {
+            return Err(GrammarError::new("Expected the generator input type"));
+        }
+        Ok(query(name(source), &variable, projection, None, false))
+    }
+
+    fn callback_map(&mut self) -> Parsed<Option<Node>> {
+        let id = self.syntax.id;
+        let starts = |tokens: &[&str]| tokens.iter().enumerate().all(|(i, t)| self.is_at(t, i));
+        let mapped = match id {
+            "php" if starts(&["array_values", "(", "array_map", "(", "function", "("]) => {
+                self.php_map(true)?
+            }
+            "php"
+                if starts(&["(", "function", "("])
+                    && self.value(3) == "_values"
+                    && self.is_at("foreach", 6) =>
+            {
+                self.php_map(false)?
+            }
+            "javascript" | "typescript" if starts(&["(", "function", "*", "(", "_values"]) => {
+                self.generator_map()?
+            }
+            _ => return Ok(None),
+        };
+        let variable = mapped.str("variable").unwrap_or_default();
+        if variable == "_values"
+            || !mapped
+                .node("projection")
+                .is_some_and(|p| map_projection(p, variable, id))
+        {
+            return Err(GrammarError::new("Expected a direct collection projection"));
+        }
+        Ok(Some(mapped))
+    }
+
     fn collection_map(&mut self) -> Parsed<Option<Node>> {
         let id = self.syntax.id;
         if !matches!(id, "ruby" | "kotlin" | "swift") || self.kind(0) != TokenType::Name {
@@ -140,6 +243,9 @@ impl Parser {
     }
 
     pub(super) fn query_primary(&mut self) -> Parsed<Option<Node>> {
+        if let Some(mapped) = self.callback_map()? {
+            return Ok(Some(mapped));
+        }
         if let Some(mapped) = self.collection_map()? {
             return Ok(Some(mapped));
         }

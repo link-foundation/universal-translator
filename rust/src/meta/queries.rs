@@ -113,12 +113,19 @@ pub(crate) fn map_projection(projection: &Node, variable: &str, id: &str) -> boo
             }))
 }
 
-fn map_input(expression: &Node, reserved: &str) -> bool {
+fn map_input(expression: &Node, id: &str, reserved: &str) -> bool {
     let Some(source) = expression.node("source") else {
         return false;
     };
     let input = source.str("name").unwrap_or_default();
     let variable = expression.str("variable").unwrap_or_default();
+    let extra = match id {
+        "javascript" | "typescript" => {
+            "enum implements interface package private protected public static"
+        }
+        "php" => "this",
+        _ => "",
+    };
     source.is("Name")
         && source.get("type").is_none()
         && input.starts_with(|c: char| c.is_ascii_lowercase())
@@ -131,11 +138,17 @@ fn map_input(expression: &Node, reserved: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
         && !reserved
             .split_whitespace()
+            .chain(extra.split_whitespace())
             .any(|word| word == input || word == variable)
 }
 
 pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
     let (id, reserved) = match target {
+        "javascript" | "javascript@es6" | "javascript@es5" => {
+            ("javascript", super::names::JAVASCRIPT_KEYWORDS)
+        }
+        "typescript" => ("typescript", super::names::TYPESCRIPT_KEYWORDS),
+        "php" | "php@7" => ("php", super::names::PHP_KEYWORDS),
         "ruby" => ("ruby", super::names::RUBY_KEYWORDS),
         "kotlin" => ("kotlin", super::names::KOTLIN_KEYWORDS),
         "swift" | "swift@2" => ("swift", super::names::SWIFT_KEYWORDS),
@@ -152,7 +165,9 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
                     || (statement.is("Evaluate")
                         && statement.node("expression").is_some_and(|expression| {
                             expression.is("Query")
-                                && map_input(expression, reserved)
+                                && (target != "javascript@es5"
+                                    || expression.flag("eager") != Some(false))
+                                && map_input(expression, id, reserved)
                                 && expression.node("condition").is_some_and(|c| {
                                     c.is("Boolean") && c.flag("value") == Some(true)
                                 })

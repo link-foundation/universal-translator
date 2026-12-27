@@ -1,3 +1,4 @@
+import { sigiled } from './callbacks.js';
 // Query clauses retain ordinary expressions and a scoped range variable.
 import { name, node, text, walk, rewrite } from '../meta/tree.js';
 import { mapProjection } from '../meta/map-selections.js';
@@ -191,6 +192,117 @@ function linqProjection(parser) {
   return parser.expression();
 }
 
+function expectTokens(parser, ...tokens) {
+  for (const token of tokens) {
+    parser.expect(token);
+  }
+}
+
+function phpName(parser) {
+  if (!sigiled(parser.peek())) {
+    throw new Error('Expected a PHP variable');
+  }
+  return parser.expectName();
+}
+
+function phpMap(parser, eager) {
+  if (eager) {
+    expectTokens(
+      parser,
+      'array_values',
+      '(',
+      'array_map',
+      '(',
+      'function',
+      '('
+    );
+  } else {
+    expectTokens(parser, '(', 'function', '(');
+    if (phpName(parser) !== '_values') {
+      throw new Error('Expected the generator input');
+    }
+    expectTokens(parser, ')', '{', 'foreach', '(');
+    if (phpName(parser) !== '_values') {
+      throw new Error('Expected the captured input');
+    }
+    parser.expect('as');
+  }
+  const variable = phpName(parser);
+  expectTokens(parser, ')', '{', eager ? 'return' : 'yield');
+  const start = parser.position;
+  const projection = parser.expression();
+  if (
+    parser.tokens
+      .slice(start, parser.position)
+      .some((token) => token.type === 'name' && !sigiled(token))
+  ) {
+    throw new Error('Expected a PHP variable');
+  }
+  expectTokens(parser, ';', '}');
+  if (eager) {
+    parser.expect(',');
+  } else {
+    expectTokens(parser, '}', ')', '(');
+  }
+  const source = name(phpName(parser));
+  parser.expect(')');
+  if (eager) {
+    parser.expect(')');
+  }
+  return query(source, variable, projection, undefined, eager);
+}
+
+function generatorMap(parser) {
+  expectTokens(parser, '(', 'function', '*', '(', '_values');
+  let type;
+  if (parser.syntax.id === 'typescript') {
+    expectTokens(parser, ':', 'typeof');
+    type = parser.expectName();
+  }
+  expectTokens(parser, ')', '{', 'for', '(', 'const');
+  const variable = parser.expectName();
+  expectTokens(parser, 'of', '_values', ')', '{', 'yield');
+  const projection = parser.expression();
+  expectTokens(parser, ';', '}', '}', ')', '(');
+  const source = parser.expectName();
+  parser.expect(')');
+  if (type && type !== source) {
+    throw new Error('Expected the generator input type');
+  }
+  return query(name(source), variable, projection, undefined, false);
+}
+
+function callbackMap(parser) {
+  const { id } = parser.syntax;
+  const starts = (...tokens) =>
+    tokens.every((token, index) => parser.is(token, index));
+  let mapped;
+  if (id === 'php' && !sigiled(parser.peek())) {
+    if (starts('array_values', '(', 'array_map', '(', 'function', '(')) {
+      mapped = phpMap(parser, true);
+    } else if (
+      starts('(', 'function', '(') &&
+      parser.peek(3).value === '_values' &&
+      parser.is('foreach', 6)
+    ) {
+      mapped = phpMap(parser, false);
+    }
+  } else if (
+    ['javascript', 'typescript'].includes(id) &&
+    starts('(', 'function', '*', '(', '_values')
+  ) {
+    mapped = generatorMap(parser);
+  }
+  if (
+    mapped &&
+    (mapped.variable === '_values' ||
+      !mapProjection(mapped.projection, mapped.variable, id))
+  ) {
+    throw new Error('Expected a direct collection projection');
+  }
+  return mapped;
+}
+
 function collectionMap(parser) {
   const { id } = parser.syntax;
   if (
@@ -235,7 +347,7 @@ export const withQueryParser = (Base) =>
     }
 
     primary() {
-      const mapped = collectionMap(this);
+      const mapped = callbackMap(this) ?? collectionMap(this);
       if (mapped) {
         return mapped;
       }

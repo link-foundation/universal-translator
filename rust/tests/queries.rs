@@ -561,3 +561,55 @@ fn python_generator_rejects_shared_parentheses_with_a_comma_or_keyword_argument(
         assert!(translator.to_meta(source, "python").is_err(), "{source}");
     }
 }
+
+#[test]
+fn direct_callbacks_keep_projection_order_and_evaluation_strategy() {
+    let t = Translator::new();
+    let eager = t.to_meta("SELECT y, x FROM points AS pt;", "sql").unwrap();
+    for id in ["javascript@es5", "php", "php@7"] {
+        let output = t.from_meta(&eager, id, None, Mode::default()).unwrap();
+        assert!(
+            same_meaning(&eager, &t.to_meta(&output, id).unwrap()),
+            "{output}"
+        );
+        assert!(!output.contains("=>"));
+    }
+    let lazy = t
+        .to_meta("from person in people select person.Name;", "csharp")
+        .unwrap();
+    for id in ["javascript", "javascript@es6", "typescript", "php", "php@7"] {
+        let output = t.from_meta(&lazy, id, None, Mode::default()).unwrap();
+        assert!(
+            same_meaning(&lazy, &t.to_meta(&output, id).unwrap()),
+            "{output}"
+        );
+        assert!(t.to_meta(&output.replace("yield ", "return "), id).is_err());
+    }
+}
+
+#[test]
+fn direct_callbacks_reject_unsupported_strategies_computed_selectors_and_invalid_bindings() {
+    let t = Translator::new();
+    for id in ["javascript@es5", "php@5"] {
+        assert!(
+            t.translate("(x for x in xs)", "python", id, Mode::default())
+                .is_err()
+        );
+    }
+    for id in ["javascript", "typescript", "php"] {
+        for source in [
+            "(f(x) for x in xs)",
+            "(x for x in xs if x > 1)",
+            "(x for x in read())",
+        ] {
+            assert!(t.translate(source, "python", id, Mode::default()).is_err());
+        }
+    }
+    let php = t
+        .translate("SELECT age FROM people;", "sql", "php", Mode::default())
+        .unwrap();
+    assert!(
+        t.to_meta(&php.replace("return $row", "return row"), "php")
+            .is_err()
+    );
+}

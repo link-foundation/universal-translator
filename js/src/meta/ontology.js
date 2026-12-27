@@ -1074,7 +1074,7 @@ export function unsupportedConcepts(meta, target, route = {}) {
   const { present, memberSpellings } = evidenceOf(meta);
   const supported = sqliteScriptCapabilities(meta, target, route, present);
   if (present.has('query') && mapSelections(meta, target)) {
-    supported.push('query');
+    supported.push('query', 'deferred-query');
   }
   if (!route.ways?.length && agdaPlan(meta, target)) {
     supported.push(...agdaCapabilities);
