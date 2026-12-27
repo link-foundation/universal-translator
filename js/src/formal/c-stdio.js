@@ -1,6 +1,6 @@
+import { isNaturalTarget } from '../meta/ontology.js';
 import { runtimeOperation } from '../meta/runtime-operations.js';
 import { node } from '../meta/tree.js';
-import { isNaturalLanguage } from '../natural/catalog.js';
 import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 import { supportsRuntimeOperation } from './runtime-operations.js';
 
@@ -187,7 +187,7 @@ export function lowerCStdio(program, to) {
     !program.main ||
     program.functions?.length ||
     program.mainParameters?.length ||
-    !(isNaturalLanguage(to) || supportsRuntimeOperation('ReadByte', to))
+    !(isNaturalTarget(to) || supportsRuntimeOperation('ReadByte', to))
   ) {
     return program;
   }
