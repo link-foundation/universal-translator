@@ -185,7 +185,7 @@ it('keeps Bash arithmetic separate from untrusted text', () => {
       profiles.bash.render([
         [0, 'print-line', { value: ['number', '1;echo hello'] }],
       ]),
-    /Expected Bash integer|number outside int range/u
+    /Invalid numeric literal/u
   );
 });
 
