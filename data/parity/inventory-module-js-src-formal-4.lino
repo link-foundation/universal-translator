@@ -505,17 +505,17 @@ modules:
           reexports
       rust
         rust/src/formal/machine_io.rs
-          sha256 a36749b16bdd8dd785629bacc0753cb5f17d47ce3ebc9452aa226a80db54b1c2
+          sha256 4b4ea2a8e5a6235632cba43d38ef452029cea4ff30b87359c959fffb54c792f2
           reexports
     api
       all
         implementations
           rust
-            rust/src/formal/machine_io.rs function all 252
+            rust/src/formal/machine_io.rs function all 256
       allnative
         implementations
           rust
-            rust/src/formal/machine_io.rs function all_native 256
+            rust/src/formal/machine_io.rs function all_native 260
       fortarget
         implementations
           rust
@@ -545,11 +545,11 @@ modules:
           javascript
             js/src/formal/machine-io.js function hostTypes 147
           rust
-            rust/src/formal/machine_io.rs function host_types 278
+            rust/src/formal/machine_io.rs function host_types 282
       lift
         implementations
           rust
-            rust/src/formal/machine_io.rs function lift 336
+            rust/src/formal/machine_io.rs function lift 340
       liftmachineio
         implementations
           javascript
@@ -589,15 +589,15 @@ modules:
       name
         implementations
           rust
-            rust/src/formal/machine_io.rs function name 225
+            rust/src/formal/machine_io.rs function name 229
       parameters
         implementations
           rust
-            rust/src/formal/machine_io.rs function parameters 317
+            rust/src/formal/machine_io.rs function parameters 321
       returnsarray
         implementations
           rust
-            rust/src/formal/machine_io.rs function returns_array 303
+            rust/src/formal/machine_io.rs function returns_array 307
       supports
         implementations
           rust
@@ -613,11 +613,11 @@ modules:
       watimport
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_import 207
+            rust/src/formal/machine_io.rs function wat_import 211
       watsignature
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_signature 215
+            rust/src/formal/machine_io.rs function wat_signature 219
   'module:js/src/formal/machine-llvm.js'
     kind module
     files
