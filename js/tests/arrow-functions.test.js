@@ -1088,3 +1088,27 @@ it('checks callable equivalents in MATLAB, R, Lean and Rocq', () => {
     }
   }
 });
+
+it('binds Crystal proc parameters and references without rewriting unrelated calls', () => {
+  const source = `def twice(f, x)
+  return f.call(f.call(x))
+end
+def inc(x)
+  return x + 1
+end
+add = ->(x : Int64) { x + 2 }
+puts(twice(->inc(Int64), add.call(3)))
+`;
+  const result = translator.translate(source, 'crystal', 'javascript');
+  expect(result).toContain('f(f(x))');
+  expect(result).toContain('twice(inc, add(3))');
+  expect(() =>
+    translator.toMeta(source.replace('->inc(Int64)', '->inc'), 'crystal')
+  ).toThrow();
+  expect(() =>
+    translator.toMeta(source.replace('x : Int64', 'x'), 'crystal')
+  ).toThrow();
+  expect(
+    translator.translate('puts(other.call(1))\n', 'crystal', 'javascript')
+  ).toContain('other.call(1)');
+});

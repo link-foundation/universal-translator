@@ -147,6 +147,9 @@ export function callbackPrimary(parser) {
     parser.position += 2;
     return node('FunctionReference', { name: parser.next().value });
   }
+  if (id === 'crystal' && parser.is('->') && parser.peek(1).type === 'name') {
+    return crystalReference(parser);
+  }
   if (id === 'ruby') {
     return rubyMethod(parser);
   }
@@ -166,6 +169,42 @@ function sigiledInvocation(parser, id) {
     return node('Invoke', { target, arguments: parser.callArguments() });
   }
   return undefined;
+}
+
+// A Crystal method reference specializes a method at the argument types
+// specified after its name. Resolve it after forward declarations are known.
+function crystalReference(parser) {
+  const { line } = parser.next();
+  const target = parser.expectName();
+  const types = [];
+  if (parser.accept('(')) {
+    do {
+      const spelling = parser.expectName();
+      types.push(spelling === 'Int64' ? 'integer' : sourceType(spelling));
+    } while (parser.accept(','));
+    parser.expect(')');
+  }
+  (parser.crystalReferences ??= []).push({ target, types, line });
+  return node('FunctionReference', { name: target });
+}
+
+export function bindCrystalReferences(tree, parser) {
+  for (const { target, types, line } of parser.crystalReferences ?? []) {
+    const methods = tree.items.filter(
+      (item) => item.kind === 'Function' && item.name === target
+    );
+    const params = methods[0]?.parameters;
+    if (
+      methods.length !== 1 ||
+      params.length !== types.length ||
+      params.some((p, i) => !types[i] || (p.type && p.type !== types[i]))
+    ) {
+      throw new SyntaxError('Mismatched Crystal proc target', line);
+    }
+    params.forEach((p, i) => {
+      p.type = types[i];
+    });
+  }
 }
 
 function rubyMethod(parser) {
@@ -408,7 +447,7 @@ export function readCallbacks(program, id) {
   if (id === 'php') {
     return phpCallbacks(program);
   }
-  if (!['ruby', 'java', 'vb', 'groovy'].includes(id)) {
+  if (!['ruby', 'crystal', 'java', 'vb', 'groovy'].includes(id)) {
     return program;
   }
   const functions = new Map(program.functions.map((item) => [item.name, item]));
@@ -433,6 +472,7 @@ export function readCallbacks(program, id) {
   }
   const suffix = {
     ruby: '.call',
+    crystal: '.call',
     groovy: '.call',
     java: '.invoke',
     vb: '.Invoke',

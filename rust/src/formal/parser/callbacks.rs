@@ -4,6 +4,12 @@ use super::{Parsed, Parser, TokenType};
 use crate::meta::{GrammarError, Node, callables::function_type, name, rewrite, walk};
 use std::collections::{HashMap, HashSet};
 
+struct CrystalReference {
+    target: String,
+    types: Vec<String>,
+    line: usize,
+}
+
 struct DReference {
     target: String,
     params: Vec<Node>,
@@ -83,6 +89,9 @@ impl Parser {
 
     pub(super) fn callback_primary(&mut self) -> Parsed<Option<Node>> {
         match self.syntax.id {
+            "crystal" if self.is("->") && self.kind(1) == TokenType::Name => {
+                self.crystal_reference().map(Some)
+            }
             "d" if self.is("delegate") => self.d_delegate().map(Some),
             "java" => self.java_reference(),
             "kotlin" if self.is("::") && self.kind(1) == TokenType::Name => {
@@ -476,7 +485,7 @@ pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
             return rewrite(program, matlab_callback);
         }
         Some("php") => return php_callbacks(program),
-        Some("ruby" | "groovy") => ".call",
+        Some("ruby" | "groovy" | "crystal") => ".call",
         Some("java") => ".invoke",
         Some("vb") => ".Invoke",
         _ => return program,
@@ -632,6 +641,65 @@ impl Parser {
 
     // The leading dot selects a module function, even if a parameter
     // shadows it. Leave calls to captured or local values in the lambda.
+    fn crystal_reference(&mut self) -> Parsed {
+        let line = self.current().line;
+        self.expect("->")?;
+        let target = self.expect_name()?;
+        let mut types = Vec::new();
+        if self.accept("(") {
+            loop {
+                let spelling = self.expect_name()?;
+                let ty = if spelling == "Int64" {
+                    "integer".to_owned()
+                } else {
+                    super::source_type(&spelling)
+                        .ok_or_else(|| GrammarError::syntax("Expected Crystal proc type", line))?
+                };
+                types.push(ty);
+                if !self.accept(",") {
+                    break;
+                }
+            }
+            self.expect(")")?;
+        }
+        self.state::<Vec<CrystalReference>>()
+            .push(CrystalReference {
+                target: target.clone(),
+                types,
+                line,
+            });
+        Ok(Node::new("FunctionReference").with("name", target))
+    }
+
+    // Method references can precede the declarations that they specialize.
+    pub(super) fn bind_crystal_references(&self, tree: &mut Node) -> Parsed<()> {
+        let Some(references) = self.state.get::<Vec<CrystalReference>>() else {
+            return Ok(());
+        };
+        let mut items = tree.node_list("items");
+        for reference in references {
+            let mismatch =
+                || GrammarError::syntax("Mismatched Crystal proc target", reference.line);
+            let mut methods = items
+                .iter_mut()
+                .filter(|f| f.is("Function") && f.str("name") == Some(reference.target.as_str()));
+            let method = methods.next().ok_or_else(mismatch)?;
+            let mut params = method.node_list("parameters");
+            if methods.next().is_some() || params.len() != reference.types.len() {
+                return Err(mismatch());
+            }
+            for (param, ty) in params.iter_mut().zip(&reference.types) {
+                if param.str("type").is_some_and(|given| given != ty) {
+                    return Err(mismatch());
+                }
+                param.set("type", ty.clone());
+            }
+            method.set("parameters", params);
+        }
+        tree.set("items", items);
+        Ok(())
+    }
+
     fn d_delegate(&mut self) -> Parsed {
         self.expect("delegate")?;
         let line = self.current().line;

@@ -563,7 +563,11 @@ class BaseParser extends FunctionParser {
     const annotated = this.accept(':');
     const byReference =
       legacyInout || phpReference || (annotated && this.referenceAnnotation());
-    const type = annotated ? this.typeExpression() : undefined;
+    const annotation = annotated ? this.typeExpression() : undefined;
+    const type =
+      this.syntax.id === 'crystal' && annotation === 'source:Int64'
+        ? 'integer'
+        : annotation;
     return this.finishParameter({
       name: parameterName,
       type,

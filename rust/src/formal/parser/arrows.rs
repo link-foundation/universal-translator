@@ -91,8 +91,21 @@ impl Parser {
             self.expect("}")?;
             return Ok(Some(Self::lambda_body(&parameters, body, result)));
         }
-        if self.syntax.id == "ruby" && self.accept("->") {
-            let parameters = self.parameter_list()?;
+        let crystal = self.syntax.id == "crystal";
+        if (self.syntax.id == "ruby" || (crystal && matches!(self.value(1), "(" | "{")))
+            && self.accept("->")
+        {
+            let parameters = if crystal && self.is("{") {
+                Vec::new()
+            } else {
+                self.parameter_list()?
+            };
+            if crystal && parameters.iter().any(|p| p.str("type").is_none()) {
+                return Err(GrammarError::syntax(
+                    "Expected typed Crystal proc parameters",
+                    self.current().line,
+                ));
+            }
             self.expect("{")?;
             let body = self.expression()?;
             self.expect("}")?;

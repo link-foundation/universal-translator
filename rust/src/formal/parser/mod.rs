@@ -864,6 +864,10 @@ impl Parser {
                     } else {
                         None
                     };
+                    let kind = match (self.syntax.id, kind.as_deref()) {
+                        ("crystal", Some("source:Int64")) => Some("integer".to_owned()),
+                        _ => kind,
+                    };
                     let mut argument = self.annotated_hint(parameter(parameter_name, kind))?;
                     if by_reference {
                         argument.set("passing", "mutable-reference");

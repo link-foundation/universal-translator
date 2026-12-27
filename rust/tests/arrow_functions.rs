@@ -1211,3 +1211,19 @@ fn initializes_dependencies_but_preserves_arrow_initialization_order() {
     let output = translate(lexical, "javascript", "javascript");
     assert!(output.find("return twice(n)").unwrap() < output.find("const twice").unwrap());
 }
+
+#[test]
+fn crystal_proc_references_and_typed_captures() {
+    let source = "def twice(f, x)\n  return f.call(f.call(x))\nend\ndef inc(x)\n  return x + 1\nend\nadd = ->(x : Int64) { x + 2 }\nputs(twice(->inc(Int64), add.call(3)))\n";
+    let result = translate(source, "crystal", "javascript");
+    assert!(result.contains("f(f(x))"), "{result}");
+    assert!(result.contains("twice(inc, add(3))"), "{result}");
+    let t = Translator::new();
+    for invalid in [
+        source.replace("->inc(Int64)", "->inc"),
+        source.replace("x : Int64", "x"),
+    ] {
+        assert!(t.to_meta(&invalid, "crystal").is_err());
+    }
+    assert!(translate("puts(other.call(1))\n", "crystal", "javascript").contains("other.call(1)"));
+}

@@ -150,6 +150,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     parser.validate_results()?;
     parser.validate_rest_calls()?;
     parser.validate_d_references(&tree)?;
+    parser.bind_crystal_references(&mut tree)?;
     if syntax.id == "d" && tokens.iter().any(|token| token.value == "~=") {
         crate::formal::c_array_growth::validate_d_appends(&tree)?;
     }

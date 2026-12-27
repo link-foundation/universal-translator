@@ -8,7 +8,7 @@ import {
 } from './constant-writes.js';
 import { validateLoopControl } from '../meta/loop-control.js';
 import { validateDAppends } from './c-array-growth.js';
-import { validateDReferences } from './callbacks.js';
+import { bindCrystalReferences, validateDReferences } from './callbacks.js';
 import { tokenize } from './lexer.js';
 import { validateRestCalls } from './variadic.js';
 import { validateResults } from './function-results.js';
@@ -67,6 +67,7 @@ export function parseSource(source, syntax, LanguageParser) {
   validateResults(parser);
   validateRestCalls(parser);
   validateDReferences(tree, parser);
+  bindCrystalReferences(tree, parser);
   if (
     completeDrawLanguages.has(syntax.id) &&
     runtimeOperations.bindings.length

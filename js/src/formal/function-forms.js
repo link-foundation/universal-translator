@@ -922,6 +922,28 @@ function groovyLambda(parser) {
   return parser.lambdaBlock(parameters, undefined, body);
 }
 
+function procLiteral(parser) {
+  const crystal = parser.syntax.id === 'crystal';
+  if (
+    (parser.syntax.id === 'ruby' ||
+      (crystal && (parser.is('(', 1) || parser.is('{', 1)))) &&
+    parser.accept('->')
+  ) {
+    const params = crystal && parser.is('{') ? [] : parser.parameterList();
+    if (crystal && params.some((p) => !p.type)) {
+      throw new SyntaxError(
+        'Expected typed Crystal proc parameters',
+        parser.peek().line
+      );
+    }
+    parser.expect('{');
+    const body = parser.expression();
+    parser.expect('}');
+    return lambda('Lambda', params, body);
+  }
+  return undefined;
+}
+
 function scriptLambda(parser) {
   if (parser.syntax.id === 'groovy' && parser.is('{')) {
     return groovyLambda(parser);
@@ -935,12 +957,8 @@ function scriptLambda(parser) {
     parser.expect('}');
     return parser.lambdaBlock(parameters, result, body);
   }
-  if (parser.syntax.id === 'ruby' && parser.accept('->')) {
-    const params = parser.parameterList();
-    parser.expect('{');
-    const body = parser.expression();
-    parser.expect('}');
-    return lambda('Lambda', params, body);
+  if (['ruby', 'crystal'].includes(parser.syntax.id)) {
+    return procLiteral(parser);
   }
   if (
     parser.syntax.id === 'php' &&
