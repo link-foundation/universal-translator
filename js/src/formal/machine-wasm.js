@@ -13,7 +13,7 @@
 import watNewArray from '../../../data/runtime/wasm-array.json' with { type: 'json' };
 import watRemainder from '../../../data/runtime/wasm-remainder.json' with { type: 'json' };
 import { machineTypeComment, floatingOperator } from './machine-reals.js';
-import { wasmTextSignatureLines } from './machine-wasm-abi.js';
+import { wasmSignatureLines } from './machine-wasm-handles.js';
 import {
   allFunctions,
   mapInstructions,
@@ -389,7 +389,7 @@ class WatFunction {
       `  (func $${item.name}${exported}${parameters}${result}`,
       ...machineTypeComment(item, ';;').map((line) => `    ${line}`),
       ...this.declarations().map((line) => `    ${line}`),
-      ...wasmTextSignatureLines(item).map((line) => `    ${line}`),
+      ...wasmSignatureLines(item).map((line) => `    ${line}`),
       ...initializers,
       ...prologue.map((line) => `    ${line}`),
       ...this.body,

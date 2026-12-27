@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { it } from 'test-anywhere';
+import wabt from 'wabt';
+import { createTranslator, readWasmBinary } from '../src/index.js';
+import { runWasm } from '../../examples/programs/run-wasm.mjs';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { assertBehavior } from '../../scripts/check-rosetta.mjs';
+
+const translator = createTranslator();
+const assembler = wabt();
+async function compile(wat) {
+  const mod = (await assembler).parseWat('array.wat', wat);
+  try {
+    mod.validate();
+    return Buffer.from(mod.toBinary({}).buffer);
+  } finally {
+    mod.destroy();
+  }
+}
+
+const integerInput =
+  'function getFirst(items) { return items[0]; }\nconsole.log(getFirst([17, 21]));\n';
+const fixture = readFileSync(
+  new URL('../../rust/tests/fixtures/wasm-private-array.wasm', import.meta.url)
+);
+
+for (const [source, kind, result, stdout] of [
+  [integerInput, 'array', undefined, '17\n'],
+  [
+    integerInput.replace('[17, 21]', '["left", "right"]'),
+    'array<text>',
+    'text',
+    'left\n',
+  ],
+  [
+    'function echo(items) { return items; }\nconst copy = echo([17, 21]);\nconsole.log(copy[0]);\n',
+    'array',
+    'array',
+    '17\n',
+  ],
+]) {
+  it(`preserves a private ${kind} argument with ${result ?? 'integer'} result after assembly`, async () => {
+    const wat = translator.translate(source, 'javascript', 'wat');
+    const bytes = await compile(wat);
+    if (source === integerInput) {
+      assert.deepEqual(bytes, fixture);
+    }
+    const fn = readWasmBinary(bytes).functions[0];
+    assert.equal(fn.slotTypes[0], kind);
+    assert.equal(fn.returnType, result);
+    assert.equal(await runWasm(bytes), stdout);
+    for (const js of [
+      translator.translate(wat, 'wat', 'javascript'),
+      translator.translateWasm(bytes, 'javascript'),
+    ]) {
+      assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
+    }
+  });
+}
+
+it('rejects out-of-range slots and forged handle tags in valid WebAssembly', () => {
+  const offset = fixture.indexOf(
+    Uint8Array.of(0x41, 1, 0x1a, 0x41, 1, 0x1a, 0x41, 2, 0x1a)
+  );
+  assert.ok(offset >= 0);
+  for (const [index, value, message] of [
+    [4, 2, /invalid text signature slot/u],
+    [7, 0, /invalid private handle kind/u],
+    [7, 3, /unexpected values on the function stack/u],
+  ]) {
+    const bytes = Buffer.from(fixture);
+    bytes[offset + index] = value;
+    assert.ok(globalThis.WebAssembly.validate(bytes));
+    assert.throws(() => readWasmBinary(bytes), message);
+  }
+});
+
+it('bounds uninterrupted expressions even in large flat functions', async () => {
+  const code = 'i64.const 1\ni64.add\n'.repeat(260);
+  const bytes = await compile(
+    `(module (func (export "main") i64.const 0 ${code} drop))`
+  );
+  assert.throws(
+    () => readWasmBinary(bytes),
+    /too many instructions in an expression/u
+  );
+});

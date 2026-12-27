@@ -359,3 +359,32 @@ fn wasm_byte_array_imports_require_valid_heap_and_typed_arrays() {
         );
     }
 }
+
+#[test]
+fn private_array_parameters_require_valid_slots_and_matching_element_kinds() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("fixtures/wasm-private-array.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    assert_eq!(machine.functions[0].slot_types[0], "array");
+    lift_program(&machine).unwrap();
+
+    let prefix = [0x41, 1, 0x1a, 0x41, 1, 0x1a, 0x41, 2, 0x1a];
+    let offset = bytes
+        .windows(prefix.len())
+        .position(|part| part == prefix)
+        .unwrap();
+    for (index, value, message) in [
+        (4, 2, "invalid text signature slot"),
+        (7, 0, "invalid private handle kind"),
+        (7, 3, "unexpected values on the function stack"),
+    ] {
+        let mut changed = bytes.to_vec();
+        changed[offset + index] = value;
+        assert!(
+            read_wasm_binary(&changed)
+                .unwrap_err()
+                .message
+                .contains(message)
+        );
+    }
+}

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use super::{BodyValues, HostIo, Instruction, MAX_CONTROL_DEPTH, Reader, Result, ValueKind};
+use super::{BodyValues, HostIo, Instruction, MAX_ITEMS, Reader, Result, ValueKind};
 use ValueKind::{Integer, Integer32, Text};
 
 pub(super) struct Dispatch {
@@ -63,7 +63,7 @@ impl Dispatch {
         let mut blocks = 0;
         while header.take_if(0x02) {
             blocks += 1;
-            if blocks == MAX_CONTROL_DEPTH || !header.take_if(0x40) {
+            if blocks == MAX_ITEMS || !header.take_if(0x40) {
                 return Ok(None);
             }
         }
@@ -304,6 +304,8 @@ impl Dispatch {
             Instruction::Load(_)
                 | Instruction::Arithmetic(_)
                 | Instruction::Negate
+                // Preserve private calls in their expression and argument order.
+                | Instruction::Call(_, _)
                 | Instruction::HostIo(
                     HostIo::ShowInteger
                         | HostIo::JoinText

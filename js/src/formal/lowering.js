@@ -207,7 +207,13 @@ class FunctionLowering {
   arrayLiteral(node) {
     const real = node.type === 'array<real>';
     this.emit('push', node.elements.length);
-    this.emit(real ? 'push-real' : 'push', 0);
+    if (this.target === 'wat' && node.type === 'array<text>') {
+      // A text element must start with an actual host handle, even when
+      // the initializer stores overwrite every slot.
+      this.emit('text-value', '');
+    } else {
+      this.emit(real ? 'push-real' : 'push', 0);
+    }
     this.emit('new-array', ...(real ? [true] : []));
     node.elements.forEach((element, index) => {
       this.emit('dup');

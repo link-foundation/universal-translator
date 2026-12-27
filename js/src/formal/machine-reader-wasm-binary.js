@@ -34,6 +34,10 @@ import {
 } from './machine-reader-wasm-imports.js';
 import { wasmLoopAcrossIfs } from './machine-reader-wasm-control.js';
 import { WasmDispatch } from './machine-reader-wasm-dispatch.js';
+import {
+  wasmHandleKinds,
+  wasmHandleSignatureMarker,
+} from './machine-wasm-handles.js';
 import { wasmTextSignatureMarker } from './machine-wasm-abi.js';
 import {
   maxItems,
@@ -42,7 +46,10 @@ import {
   readVector,
 } from './machine-reader-wasm-sections.js';
 
+// Bound an expression separately from flat runs of statements and stores.
+// A validated dispatcher uses flat labels instead of nested control frames.
 const maxInstructions = 512;
+const maxLinearInstructions = 16384;
 const maxControlDepth = 64;
 const maxBytes = 4 * 1024 * 1024;
 const maxMemoryPages = 65_536;
@@ -1014,10 +1021,12 @@ function discoverSignature(body, type) {
   if (packedRealSignature(prefix, type)) {
     return { ...type, params: ['real bits'], result: 'real bits' };
   }
-  if (
-    !prefix.takeIf(0x42) ||
-    prefix.leb(64, true) !== wasmTextSignatureMarker
-  ) {
+  if (!prefix.takeIf(0x42)) {
+    return type;
+  }
+  const marker = prefix.leb(64, true);
+  const tagged = marker === wasmHandleSignatureMarker;
+  if (!tagged && marker !== wasmTextSignatureMarker) {
     return type;
   }
   prefix.expect(0x1a, 'invalid text signature marker');
@@ -1034,7 +1043,13 @@ function discoverSignature(body, type) {
       throw prefix.error('invalid text signature slot');
     }
     previous = slot;
-    kinds[slot] = textValue;
+    const kind = tagged
+      ? wasmHandleKinds[signatureInteger(prefix) - 1]
+      : textValue;
+    if (!kind) {
+      throw prefix.error('invalid private handle kind');
+    }
+    kinds[slot] = kind;
   }
   return {
     ...type,
@@ -1050,6 +1065,24 @@ function emitReturn(reader, values, result, code) {
   }
   values.stack.length = 0;
   code.push([result ? 'return' : 'return-nothing']);
+}
+
+function machineType(kind) {
+  switch (kind) {
+    case 'integer array':
+      return 'array';
+    case 'text array':
+      return 'array<text>';
+    case 'real array':
+      return 'array<real>';
+    case 'real bits':
+    case realValue:
+      return realValue;
+    case textValue:
+      return textValue;
+    default:
+      return undefined;
+  }
 }
 
 function finishBody(reader, opcode, type, context, body) {
@@ -1072,8 +1105,9 @@ function finishBody(reader, opcode, type, context, body) {
   const stateSlots = values.stateSlots.length;
   const slotTypes = memoryAccess.slotTypes();
   values.locals.forEach((kind, slot) => {
-    if (kind === realValue || kind === textValue || kind === 'real bits') {
-      slotTypes[slot] = kind === 'real bits' ? realValue : kind;
+    const typeName = machineType(kind);
+    if (typeName) {
+      slotTypes[slot] = typeName;
     }
   });
   if (globalSlot !== undefined) {
@@ -1084,12 +1118,7 @@ function finishBody(reader, opcode, type, context, body) {
     parameterCount: params.length + (name === 'main' ? 0 : stateSlots),
     slotNames,
     slotTypes,
-    returnType:
-      result === 'real bits'
-        ? realValue
-        : [realValue, textValue].includes(result)
-          ? result
-          : undefined,
+    returnType: machineType(result),
     returns: !!result,
     comments: [],
     code: [
@@ -1178,7 +1207,7 @@ function readBody(reader, type, context) {
     values,
     code,
     i32Value,
-    maxControlDepth,
+    maxItems,
     maxInstructions
   );
   const newSlot = (base) => slotNames.push(freshName(base, used)) - 1;
@@ -1222,10 +1251,22 @@ function readBody(reader, type, context) {
       code.push(['store', slot], ['load', slot]);
     }
   };
-  for (let step = 0; step < maxInstructions; step += 1) {
+  let expressionStart = 0;
+  for (let step = 0; step < maxLinearInstructions; step += 1) {
+    if (!values.stack.length) {
+      expressionStart = step;
+    } else if (step - expressionStart >= maxInstructions) {
+      throw reader.error('too many instructions in an expression');
+    }
     const opcode = reader.byte();
+    if (arrayInstruction(reader, opcode, values, context.allocator, code)) {
+      // Completed literal elements may sit above earlier function arguments.
+      if (opcode === 0x21 && values.stack.length <= maxItems) {
+        expressionStart = step;
+      }
+      continue;
+    }
     if (
-      arrayInstruction(reader, opcode, values, context.allocator, code) ||
       dispatch?.read(opcode, integerValue, result) ||
       control.read(opcode, step, result)
     ) {

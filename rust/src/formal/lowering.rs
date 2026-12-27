@@ -490,11 +490,14 @@ impl<'a> FunctionLowering<'a> {
     }
 
     /// `[a, b]` is a new array of two zeros whose elements become a and b.
-    fn array_literal(&mut self, node: &Node, real: bool) -> Result<()> {
+    fn array_literal(&mut self, node: &Node, kind: Option<&str>) -> Result<()> {
+        let real = kind == Some("array<real>");
         let elements = node.nodes("elements");
         self.emit(Instruction::Push(elements.len() as f64));
         self.emit(if real {
             Instruction::PushReal(0.0)
+        } else if self.target == "wat" && kind == Some("array<text>") {
+            Instruction::TextValue(String::new())
         } else {
             Instruction::Push(0.0)
         });
@@ -800,11 +803,11 @@ impl<'a> FunctionLowering<'a> {
                 for (index, argument) in arguments.iter().enumerate() {
                     let kind = signature.parameters.get(index).map(String::as_str);
                     if supports_machine_array_parameters(self.target)
-                        && kind == Some("array<real>")
+                        && matches!(kind, Some("array<real>" | "array<text>"))
                         && argument.is("ArrayLiteral")
                         && argument.nodes("elements").is_empty()
                     {
-                        self.array_literal(argument, true)?;
+                        self.array_literal(argument, kind)?;
                     } else {
                         self.value_as(argument, kind == Some("real"))?;
                     }
@@ -853,7 +856,7 @@ impl<'a> FunctionLowering<'a> {
                     return Err(unsupported(&format!("the binary operator \"{operator}\"")));
                 }
             }
-            "ArrayLiteral" => self.array_literal(node, node.str("type") == Some("array<real>"))?,
+            "ArrayLiteral" => self.array_literal(node, node.str("type"))?,
             "NewArray" => {
                 self.value(field(node, "length")?)?;
                 let real = node.str("type") == Some("array<real>");

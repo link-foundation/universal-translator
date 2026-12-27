@@ -21,7 +21,7 @@ import {
 } from './machine-reader-shared.js';
 import { floatingArithmetic, readMachineTypes } from './machine-reals.js';
 import { wasmLoopAcrossIfs } from './machine-reader-wasm-control.js';
-import { stripWasmTextSignature } from './machine-wasm-abi.js';
+import { stripWasmSignature } from './machine-wasm-handles.js';
 import { expandLines, includeLine, linesOrigin } from './machine-source.js';
 
 import {
@@ -664,7 +664,7 @@ function readWatFunction(match, comments, lines, module) {
       line && !/^\(local \$\.pc i32\)$|^\(local \$\.cond i32\)$/.test(line)
     );
   });
-  const body = stripWasmTextSignature(declaredBody, {
+  const body = stripWasmSignature(declaredBody, {
     parameterCount: parameters.length,
     ...metadata.types,
   });

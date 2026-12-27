@@ -37,6 +37,7 @@ use signatures::{Signature, ValueKind, local_slots, read_numeric_type, read_type
 
 const MAX_ITEMS: usize = 256;
 const MAX_INSTRUCTIONS: usize = 512;
+const MAX_LINEAR_INSTRUCTIONS: usize = 16384;
 const MAX_CONTROL_DEPTH: usize = 64;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_MEMORY_PAGES: u64 = 65_536;
@@ -1027,7 +1028,15 @@ fn read_body(
     let mut dispatch = Dispatch::open(&mut reader, &values)?;
     let mut control = StructuredControl::default();
     let mut memory = None;
-    for step in 0..MAX_INSTRUCTIONS {
+    // Bound individual expressions independently of long flat runs of
+    // statements and stores to the elements of an array literal.
+    let mut expression_start = 0;
+    for step in 0..MAX_LINEAR_INSTRUCTIONS {
+        if values.stack.is_empty() {
+            expression_start = step;
+        } else if step - expression_start >= MAX_INSTRUCTIONS {
+            return Err(reader.error("too many instructions in an expression"));
+        }
         let opcode = reader.byte()?;
         if let Some(allocator) = calls.allocator
             && memory_operations::array_instruction(
@@ -1038,6 +1047,9 @@ fn read_body(
                 &mut code,
             )?
         {
+            if opcode == 0x21 && values.stack.len() <= MAX_ITEMS {
+                expression_start = step;
+            }
             continue;
         }
         if let Some(dispatch) = &mut dispatch
@@ -1170,15 +1182,15 @@ fn read_body(
                 mark_array(&mut body, slot);
             }
             for (slot, kind) in values.locals.iter().enumerate() {
-                if let Some(kind @ (Real | RealBits | Text)) = kind {
+                if let Some(type_name) = kind.and_then(ValueKind::machine_type) {
                     if body.slot_types.len() <= slot {
                         body.slot_types.resize(body.slot_count, String::new());
                     }
-                    body.slot_types[slot] = kind.name().into();
+                    body.slot_types[slot] = type_name.into();
                 }
             }
-            if let Some(kind @ (Real | RealBits | Text)) = result {
-                body.return_type = kind.name().into();
+            if let Some(type_name) = result.and_then(ValueKind::machine_type) {
+                body.return_type = type_name.into();
             }
             return Ok(body);
         }

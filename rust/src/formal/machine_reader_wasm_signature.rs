@@ -1,6 +1,6 @@
-//! Validate private text and packed real signatures and the types of local slots.
+//! Validate private handle and packed real signatures and the types of local slots.
 
-use super::super::machine_wasm::WASM_TEXT_SIGNATURE_MARKER;
+use super::super::machine_wasm::{WASM_HANDLE_SIGNATURE_MARKER, WASM_TEXT_SIGNATURE_MARKER};
 use super::{MAX_ITEMS, Reader, Result};
 use ValueKind::{Integer, Integer32, Real, RealBits, Text};
 
@@ -32,6 +32,16 @@ impl ValueKind {
             Self::TextArray => "text array",
             Self::ElementIndex => "element index",
             Self::Scratch => "scratch",
+        }
+    }
+
+    pub(super) fn machine_type(self) -> Option<&'static str> {
+        match self {
+            Self::IntegerArray => Some("array"),
+            Self::TextArray => Some("array<text>"),
+            Self::RealArray => Some("array<real>"),
+            Self::Real | Self::RealBits | Self::Text => Some(self.name()),
+            _ => None,
         }
     }
 
@@ -155,8 +165,12 @@ impl Signature {
             self.result = Some(RealBits);
             return Ok(());
         }
-        if !reader.take_if(0x42) || reader.leb(64, true)? != i128::from(WASM_TEXT_SIGNATURE_MARKER)
-        {
+        if !reader.take_if(0x42) {
+            return Ok(());
+        }
+        let marker = reader.leb(64, true)?;
+        let tagged = marker == i128::from(WASM_HANDLE_SIGNATURE_MARKER);
+        if !tagged && marker != i128::from(WASM_TEXT_SIGNATURE_MARKER) {
             return Ok(());
         }
         reader.expect(0x1a, "invalid text signature marker")?;
@@ -179,7 +193,17 @@ impl Signature {
             if slot <= previous {
                 return Err(reader.error("invalid text signature slot"));
             }
-            *kind = Text;
+            *kind = if tagged {
+                match signature_integer(&mut reader)? {
+                    1 => Text,
+                    2 => ValueKind::IntegerArray,
+                    3 => ValueKind::TextArray,
+                    4 => ValueKind::RealArray,
+                    _ => return Err(reader.error("invalid private handle kind")),
+                }
+            } else {
+                Text
+            };
             previous = slot;
         }
         self.instruction_offset = Some(reader.offset);
