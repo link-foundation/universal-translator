@@ -224,6 +224,10 @@ fn invoke(
     stack: &mut String,
 ) -> Result<String> {
     let (owner, name, desc) = pool.member(r, 10)?;
+    r.expect(
+        word(name) && desc.starts_with('('),
+        "invalid typed invocation",
+    )?;
     let target = format!("{owner}/{name}{desc}");
     let virtual_call = owner == "java/io/PrintStream";
     r.expect((op == 182) == virtual_call, "wrong invocation kind")?;
@@ -292,6 +296,7 @@ fn instruction(
         return access(r, body, stack, slot, kind, write);
     }
     match op {
+        0 => Ok("nop".to_owned()),
         18 | 19 => {
             let literal = string(r, pool, op)?;
             stack.push('T');
@@ -374,7 +379,7 @@ fn disassemble(
     let mut targets = BTreeSet::new();
     let mut terminal = false;
     while r.offset < r.end {
-        r.expect(lines.len() < 4096, "too many typed instructions")?;
+        r.expect(lines.len() < 16384, "too many typed instructions")?;
         let pc = r.offset;
         let op = r.u1()?;
         terminal = matches!(op, 167 | 173 | 176 | 177);
@@ -410,7 +415,9 @@ fn disassemble(
             r.expect(empty, "nonempty operand stack at typed branch target")?;
             code.push(format!("L{pc}:"));
         }
-        code.push(line);
+        if line != "nop" {
+            code.push(line);
+        }
         empty = after;
     }
     r.expect(targets.is_empty(), "jump outside instruction boundaries")?;

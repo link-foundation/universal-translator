@@ -1,4 +1,5 @@
 // Java class files, JVMS §4, with a subset of §6 instructions.
+import { readTypedClass, typedPrefix } from './machine-reader-jvm-typed.js';
 import {
   i32AddProcedure,
   i32SubtractProcedure,
@@ -1339,10 +1340,16 @@ export function readJvmClass(source) {
   );
   reader.expect(reader.u2(), 0, 'interfaces are unsupported');
   reader.expect(reader.u2(), 0, 'fields are unsupported');
-  const methods = readMethods(reader, pool, thisClass, major);
+  const typed =
+    major === 46 &&
+    thisClass === 'Program' &&
+    pool.some((entry) => entry?.[0] === 1 && entry[1].startsWith(typedPrefix));
+  const result = typed
+    ? readTypedClass(reader, pool, localOperation, maxBytes)
+    : program([], readMethods(reader, pool, thisClass, major));
   attributes(reader, pool, (body, name) =>
     debugAttribute(body, name, pool, 'class')
   );
   reader.finish();
-  return program([], methods);
+  return result;
 }
