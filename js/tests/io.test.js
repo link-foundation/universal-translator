@@ -129,6 +129,23 @@ function readStdin(source, input) {
   return JSON.parse(result.stdout);
 }
 
+it('propagates Lean output effects through value-returning calls', () => {
+  for (const output of ['console.log(n)', 'console.error("hello")']) {
+    const source = `function report(n) { ${output}; return n; }
+function outer(n) { return report(n); }
+console.log(outer(2));`;
+    const meta = translator.toMeta(source, 'javascript');
+    const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
+    expect(lean).toContain('def report (n : Int) : IO Int := do');
+    expect(lean).toContain('def outer (n : Int) : IO Int := do');
+    expect(lean).toContain('return (← report n)');
+    expect(lean).toContain('IO.println (← outer 2)');
+    expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
+      undefined
+    );
+  }
+});
+
 describe('program input and output', () => {
   for (const target of ['lean', 'rocq', 'fortran', 'pascal', 'ada']) {
     it(`round-trips byte copies and Unicode indexing in ${target}`, () => {
@@ -231,23 +248,6 @@ describe('program input and output', () => {
       const rocq = translator.fromMeta(meta, 'rocq', { from: 'javascript' });
       expect(rocq).toContain('Extraction "extracted.ml" main.');
       expect(meaningDifference(meta, translator.toMeta(rocq, 'rocq'))).toBe(
-        undefined
-      );
-    }
-  });
-
-  it('propagates Lean output effects through value-returning calls', () => {
-    for (const output of ['console.log(n)', 'console.error("hello")']) {
-      const source = `function report(n) { ${output}; return n; }
-function outer(n) { return report(n); }
-console.log(outer(2));`;
-      const meta = translator.toMeta(source, 'javascript');
-      const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });
-      expect(lean).toContain('def report (n : Int) : IO Int := do');
-      expect(lean).toContain('def outer (n : Int) : IO Int := do');
-      expect(lean).toContain('return (← report n)');
-      expect(lean).toContain('IO.println (← outer 2)');
-      expect(meaningDifference(meta, translator.toMeta(lean, 'lean'))).toBe(
         undefined
       );
     }
