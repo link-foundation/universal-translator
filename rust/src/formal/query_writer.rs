@@ -375,14 +375,13 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
                 "kotlin" => format!("{row} ->"),
                 _ => format!("{row} in"),
             };
-            let lazy = if eager {
-                ""
-            } else if e.id() == "kotlin" {
-                ".asSequence()"
-            } else {
-                ".lazy"
+            let receiver = match (e.id(), e.syntax.version) {
+                _ if eager => from,
+                ("swift", Some("1")) => format!("lazy({from})"),
+                ("kotlin", _) => format!("{from}.asSequence()"),
+                _ => format!("{from}.lazy"),
             };
-            Ok(format!("{from}{lazy}.map {{ {parameter} {selected} }}"))
+            Ok(format!("{receiver}.map {{ {parameter} {selected} }}"))
         }
         "python" => {
             let filter = if filtered {

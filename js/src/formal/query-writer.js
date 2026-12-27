@@ -219,8 +219,15 @@ function writeCollectionMap(emitter, expression, from, selected, row) {
       `${emitter.syntax.label} has no query emitter for this selection`
     );
   }
-  const lazy = emitter.id === 'kotlin' ? '.asSequence()' : '.lazy';
-  return `${from}${eager === false ? lazy : ''}.map { ${parameter} ${selected} }`;
+  const receiver = eager === false ? lazyCollection(emitter, from) : from;
+  return `${receiver}.map { ${parameter} ${selected} }`;
+}
+
+function lazyCollection(emitter, from) {
+  if (emitter.id === 'swift' && emitter.syntax.version === '1') {
+    return `lazy(${from})`;
+  }
+  return `${from}${emitter.id === 'kotlin' ? '.asSequence()' : '.lazy'}`;
 }
 
 function callbackMap(emitter, expression, from, selected, row) {

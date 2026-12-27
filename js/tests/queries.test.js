@@ -244,11 +244,13 @@ describe('native collection projections', () => {
       ['python', '[item for item in items]', true],
     ]) {
       const meta = translator.toMeta(source, from);
-      for (const id of ['ruby', 'kotlin', 'swift', 'swift@2']) {
+      for (const id of ['ruby', 'kotlin', 'swift', 'swift@1', 'swift@2']) {
         const output = translator.fromMeta(meta, id);
         assert.equal(output.includes('.map {'), true);
         assert.equal(
-          output.includes(id === 'kotlin' ? '.asSequence()' : '.lazy'),
+          output.includes(
+            { kotlin: '.asSequence()', 'swift@1': 'lazy(' }[id] ?? '.lazy'
+          ),
           !eager
         );
         assert.ok(sameMeaning(meta, translator.toMeta(output, id)), output);
@@ -285,7 +287,12 @@ describe('native collection projections', () => {
       }
     }
     assert.throws(
-      () => translator.translate('SELECT age FROM people;', 'sql', 'swift@1'),
+      () =>
+        translator.translate(
+          'from item in lazy select item.title;',
+          'csharp',
+          'swift@1'
+        ),
       /does not support query/u
     );
   });

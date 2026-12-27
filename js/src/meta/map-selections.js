@@ -20,9 +20,20 @@ export function mapProjection(projection, variable, id) {
   );
 }
 
-function mapInput(expression, id) {
+function shadowsLazy(expression, target) {
+  return (
+    target === 'swift@1' &&
+    expression.eager === false &&
+    expression.source.name === 'lazy'
+  );
+}
+
+function mapInput(expression, id, target) {
   const { source, variable } = expression;
   const reserved = collectionKeywords[id].split(' ');
+  if (shadowsLazy(expression, target)) {
+    return false;
+  }
   if (['javascript', 'typescript'].includes(id)) {
     reserved.push(
       'enum',
@@ -106,7 +117,6 @@ export function mapSelections(meta, target) {
   const id = target.split('@')[0];
   return (
     Object.hasOwn(collectionKeywords, id) &&
-    target !== 'swift@1' &&
     (id !== 'lua' ||
       meta.main?.statements.filter((item) => item.kind === 'Evaluate')
         .length === 1) &&
@@ -118,7 +128,7 @@ export function mapSelections(meta, target) {
         ['Blank', 'Comment'].includes(kind) ||
         (kind === 'Evaluate' &&
           expression.kind === 'Query' &&
-          mapInput(expression, id) &&
+          mapInput(expression, id, target) &&
           expression.condition.kind === 'Boolean' &&
           expression.condition.value &&
           mapProjection(expression.projection, expression.variable, id))

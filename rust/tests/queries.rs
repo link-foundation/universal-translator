@@ -166,14 +166,14 @@ fn native_collection_projections_preserve_fields_and_evaluation_strategy() {
         ("python", "[item for item in items]", true),
     ] {
         let meta = t.to_meta(source, from).unwrap();
-        for id in ["ruby", "kotlin", "swift", "swift@2"] {
+        for id in ["ruby", "kotlin", "swift", "swift@1", "swift@2"] {
             let output = t.from_meta(&meta, id, None, Mode::default()).unwrap();
             assert!(output.contains(".map {"));
             assert_eq!(
-                output.contains(if id == "kotlin" {
-                    ".asSequence()"
-                } else {
-                    ".lazy"
+                output.contains(match id {
+                    "kotlin" => ".asSequence()",
+                    "swift@1" => "lazy(",
+                    _ => ".lazy",
                 }),
                 !eager
             );
@@ -222,10 +222,15 @@ fn native_collection_projections_reject_conditions_computation_and_unsafe_inputs
         }
     }
     assert!(
-        t.translate("SELECT age FROM people;", "sql", "swift@1", Mode::default())
-            .unwrap_err()
-            .message
-            .contains("does not support query")
+        t.translate(
+            "from item in lazy select item.title;",
+            "csharp",
+            "swift@1",
+            Mode::default()
+        )
+        .unwrap_err()
+        .message
+        .contains("does not support query")
     );
 }
 

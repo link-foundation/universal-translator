@@ -727,6 +727,32 @@ function methodMap(parser) {
   return query(source, variable, projection, undefined, eager);
 }
 
+// Swift 1 uses the global lazy(collection) function. The reader accepts
+// either spelling, while the target version determines what we emit.
+function collectionReceiver(parser, id) {
+  const matches = (tokens, offset) =>
+    tokens.every((token, i) => parser.is(token, i + offset));
+  if (
+    id === 'swift' &&
+    matches(['lazy', '('], 0) &&
+    matches([')', '.', 'map', '{'], 3)
+  ) {
+    parser.position += 2;
+    const source = name(parser.expectName());
+    parser.position += 4;
+    return { source, eager: false };
+  }
+  const lazy = id === 'kotlin' ? ['.', 'asSequence', '(', ')'] : ['.', 'lazy'];
+  const eager = !matches(lazy, 1);
+  const offset = eager ? 1 : 1 + lazy.length;
+  if (!matches(['.', 'map', '{'], offset)) {
+    return;
+  }
+  const source = name(parser.expectName());
+  parser.position += offset + 2;
+  return { source, eager };
+}
+
 function collectionMap(parser) {
   const { id } = parser.syntax;
   if (
@@ -735,16 +761,11 @@ function collectionMap(parser) {
   ) {
     return undefined;
   }
-  const lazy = id === 'kotlin' ? ['.', 'asSequence', '(', ')'] : ['.', 'lazy'];
-  const matches = (tokens) =>
-    tokens.every((token, i) => parser.is(token, i + 1));
-  const eager = !matches(lazy);
-  const prefix = [...(eager ? [] : lazy), '.', 'map', '{'];
-  if (!matches(prefix)) {
-    return undefined;
+  const receiver = collectionReceiver(parser, id);
+  if (!receiver) {
+    return;
   }
-  const source = name(parser.expectName());
-  parser.position += prefix.length;
+  const { source, eager } = receiver;
   if (id === 'ruby') {
     parser.expect('|');
   }

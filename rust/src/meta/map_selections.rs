@@ -27,11 +27,14 @@ pub(crate) fn map_projection(projection: &Node, variable: &str, id: &str) -> boo
             }))
 }
 
-fn map_input(expression: &Node, id: &str, reserved: &str) -> bool {
+fn map_input(expression: &Node, id: &str, reserved: &str, target: &str) -> bool {
     let Some(source) = expression.node("source") else {
         return false;
     };
     let input = source.str("name").unwrap_or_default();
+    if target == "swift@1" && expression.flag("eager") == Some(false) && input == "lazy" {
+        return false;
+    }
     let variable = expression.str("variable").unwrap_or_default();
     let extra = match id {
         "javascript" | "typescript" => {
@@ -110,7 +113,7 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
         "rust" => ("rust", super::names::RUST_KEYWORDS),
         "ruby" => ("ruby", super::names::RUBY_KEYWORDS),
         "kotlin" => ("kotlin", super::names::KOTLIN_KEYWORDS),
-        "swift" | "swift@2" => ("swift", super::names::SWIFT_KEYWORDS),
+        "swift" | "swift@1" | "swift@2" => ("swift", super::names::SWIFT_KEYWORDS),
         _ => return false,
     };
     meta.nodes("functions").is_empty()
@@ -136,7 +139,7 @@ pub(crate) fn map_selections(meta: &Node, target: &str) -> bool {
                     || (statement.is("Evaluate")
                         && statement.node("expression").is_some_and(|expression| {
                             expression.is("Query")
-                                && map_input(expression, id, reserved)
+                                && map_input(expression, id, reserved, target)
                                 && expression.node("condition").is_some_and(|c| {
                                     c.is("Boolean") && c.flag("value") == Some(true)
                                 })

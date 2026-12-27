@@ -661,13 +661,24 @@ impl Parser {
                 .enumerate()
                 .all(|(i, token)| self.is_at(token, i + offset))
         };
-        let eager = !matches(lazy, 1);
-        let offset = if eager { 1 } else { lazy.len() + 1 };
-        if !matches(&[".", "map", "{"], offset) {
-            return Ok(None);
-        }
-        let source = name(self.expect_name()?);
-        self.position += offset + 2;
+        // Swift 1 wraps the source with the global lazy(collection) function.
+        let wrapped =
+            id == "swift" && matches(&["lazy", "("], 0) && matches(&[")", ".", "map", "{"], 3);
+        let (source, eager) = if wrapped {
+            self.position += 2;
+            let source = name(self.expect_name()?);
+            self.position += 4;
+            (source, false)
+        } else {
+            let eager = !matches(lazy, 1);
+            let offset = if eager { 1 } else { lazy.len() + 1 };
+            if !matches(&[".", "map", "{"], offset) {
+                return Ok(None);
+            }
+            let source = name(self.expect_name()?);
+            self.position += offset + 2;
+            (source, eager)
+        };
         if id == "ruby" {
             self.expect("|")?;
         }
