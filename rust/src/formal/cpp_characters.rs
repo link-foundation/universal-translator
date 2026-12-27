@@ -52,6 +52,9 @@ fn constant(item: &Node) -> Option<i32> {
                 "add" => a + b,
                 "subtract" => a - b,
                 "multiply" => a * b,
+                // No signed width assumption or negative shifts.
+                "rightShift" if a >= 0 && (0..16).contains(&b) => a >> b,
+                "leftShift" if a >= 0 && (0..16).contains(&b) => a << b,
                 _ => return None,
             }
         }
@@ -61,6 +64,9 @@ fn constant(item: &Node) -> Option<i32> {
 }
 
 fn field(part: &Node) -> Option<Node> {
+    if part.is("Binary") && matches!(part.str("operator"), Some("rightShift" | "leftShift")) {
+        return Some(number(f64::from(constant(part)?)).with("type", "integer"));
+    }
     if part.is("SizeOf") {
         let operand = part.node("operand")?;
         if (operand.is("Name") && operand.str("name") == Some("char"))

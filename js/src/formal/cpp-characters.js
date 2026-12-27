@@ -46,6 +46,19 @@ function portable(n) {
   return Number.isInteger(n) && Math.abs(n) <= 32767 ? n : undefined;
 }
 
+// All supported C++ int widths admit nonnegative counts below 16.
+// Keep both operand and result in the portable positive int range.
+function shifted(operator, a, b) {
+  if (a >= 0 && b >= 0 && b < 16) {
+    if (operator === 'rightShift') {
+      return Math.floor(a / 2 ** b);
+    }
+    if (operator === 'leftShift') {
+      return portable(a * 2 ** b);
+    }
+  }
+}
+
 function constant(item) {
   if (item.kind === 'CppCharacter') {
     return characterCode(item.raw);
@@ -74,10 +87,20 @@ function constant(item) {
     if (item.operator === 'multiply') {
       return portable(a * b);
     }
+    return shifted(item.operator, a, b);
   }
 }
 
 function field(part) {
+  if (
+    part.kind === 'Binary' &&
+    ['rightShift', 'leftShift'].includes(part.operator)
+  ) {
+    const value = constant(part);
+    return value === undefined
+      ? part
+      : node('Number', { type: 'integer', value });
+  }
   if (part.kind === 'SizeOf') {
     const { operand } = part;
     if (

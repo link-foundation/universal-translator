@@ -86,6 +86,7 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         "nim",
         "perl",
         "lua",
+        "llvm",
         "arm64",
         "gas",
         "nasm",
@@ -537,14 +538,21 @@ int main() {
     assert!(emitted.contains("32 >> (1 + 1)"));
     let reread = translator.to_meta(&emitted, "cpp").unwrap();
     assert_eq!(reread.node("main").unwrap().nodes("statements"), statements);
-    let error = translator
+    let python = translator
         .translate(source, "cpp", "python", Mode::default())
-        .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains("C++ shift or stream operator requires a mapping")
-    );
+        .unwrap();
+    assert!(python.contains('8'));
+    for expression in ["32 >> 16", "1 << 15", "32 >> (0 - 1)", "value >> 1"] {
+        let changed = source.replace("32 >> 1 + 1", expression);
+        let error = translator
+            .translate(&changed, "cpp", "python", Mode::default())
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("C++ shift or stream operator requires a mapping")
+        );
+    }
 }
 
 #[test]

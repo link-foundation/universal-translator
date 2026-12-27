@@ -343,9 +343,27 @@ int main() {
     expect(meaningDifference(meta, translator.toMeta(emitted, 'cpp'))).toBe(
       undefined
     );
-    expect(() => translator.translate(source, 'cpp', 'python')).toThrow(
-      'C++ shift or stream operator requires a mapping'
-    );
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'cpp',
+      to: 'python',
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.translation).toContain('8');
+    for (const expression of [
+      '32 >> 16',
+      '1 << 15',
+      '32 >> (0 - 1)',
+      'value >> 1',
+    ]) {
+      expect(() =>
+        translator.translate(
+          source.replace('32 >> 1 + 1', expression),
+          'cpp',
+          'python'
+        )
+      ).toThrow('C++ shift or stream operator requires a mapping');
+    }
   });
 
   it('keeps indexed characters and character literals in C++ string addition', () => {
