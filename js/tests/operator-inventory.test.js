@@ -55,6 +55,60 @@ it('checks typed division from Python 2 across edition and grammar boundaries', 
   assert.deepEqual(row.passed, destinations);
 });
 
+it('requires a typed +0 after C-family integer division and remainder', () => {
+  const translator = createTranslator();
+  const targets = ['javascript', 'typescript', 'javascript@es5'];
+  const remainder = probes.find(
+    (p) => p.operator === 'remainder' && p.type === 'integer'
+  );
+  for (const probe of [divide, remainder]) {
+    for (const from of ['c', 'cpp', 'objc']) {
+      const row = inventoryRow(translator, targets, probe, from);
+      assert.deepEqual(row.failures, []);
+      assert.deepEqual(row.passed, targets);
+    }
+  }
+  function corrupt(change) {
+    const reader = {
+      fromMeta: translator.fromMeta,
+      toMeta(source, profile) {
+        const tree = translator.toMeta(source, profile);
+        if (profile === 'javascript') {
+          const print = tree.main.statements.at(-1);
+          print.value = change(print.value);
+        }
+        return tree;
+      },
+    };
+    return inventoryRow(reader, ['javascript'], divide, 'c').failures.map(
+      (f) => f.stage
+    );
+  }
+  assert.deepEqual(
+    corrupt((v) => v.left),
+    ['meaning']
+  );
+  assert.deepEqual(
+    corrupt((v) => ({ ...v, left: v.right, right: v.left })),
+    ['meaning']
+  );
+  for (const path of [
+    [],
+    ['right'],
+    ['left'],
+    ['left', 'left'],
+    ['left', 'right'],
+  ]) {
+    assert.deepEqual(
+      corrupt((v) => {
+        path.reduce((node, key) => node[key], v).type = 'real';
+        return v;
+      }),
+      ['types']
+    );
+  }
+});
+
 it('reports write, read, meaning and type failures separately', () => {
   const translator = {
     fromMeta(program, id) {

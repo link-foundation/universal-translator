@@ -9,6 +9,7 @@ import { createDirectionTranslator } from '../../js/src/translator.js';
 import { selectShard } from '../shard-selection.mjs';
 import { createTranslator } from '../../js/src/index.js';
 import { ontology, reaches, termsUnder } from '../../js/src/meta/ontology.js';
+import { normalizeSourceIntegerZero } from '../../js/src/meta/integer-arithmetic.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
 
@@ -197,16 +198,29 @@ function roundTrip(translator, profile, probe, origin) {
     stage = 'read';
     const actual = translator.toMeta(source, profile);
     stage = 'meaning';
-    const value = actual.main?.statements?.find(
+    let value = actual.main?.statements?.find(
       (node) => node.kind === 'Print'
     )?.value;
-    const expected = expectedProgram(program, probe, value);
+    const normalized = origin
+      ? normalizeSourceIntegerZero(
+          program,
+          splitVersion(origin.from).id,
+          splitVersion(profile).id
+        )
+      : program;
+    const expected = expectedProgram(normalized, probe, value);
     const difference = meaningDifference(expected, actual);
     if (difference) {
       return { stage, reason: difference };
     }
     // meaningDifference deliberately ignores type annotations.
     stage = 'types';
+    // A source-dependent +0 must wrap the operation and be typed itself.
+    if (normalized.main.statements.at(-1).value.operator !== probe.operator) {
+      assert.equal(value.type, 'integer');
+      assert.equal(value.right.type, 'integer');
+      value = value.left;
+    }
     const operands = typedOperands(value);
     assert.deepEqual(
       operands.map((item) => item.type),

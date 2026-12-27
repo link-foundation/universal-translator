@@ -91,10 +91,25 @@ fn printed(program: &Node) -> Option<&Node> {
         .node("value")
 }
 
-fn canonical(program: &Node, value: &Node) -> Node {
+// The probe's dividend is a variable, so an integer quotient or remainder
+// can produce negative zero on signed-zero targets.
+fn needs_zero(source: &Node, from: &str, to: &str) -> bool {
+    matches!(from, "c" | "cpp" | "objc")
+        && matches!(to, "javascript" | "typescript")
+        && printed(source).is_some_and(|expr| {
+            expr.str("type") == Some("integer")
+                && matches!(expr.str("operator"), Some("divide" | "remainder"))
+        })
+}
+
+fn canonical(program: &Node, value: &Node, zero: bool) -> Node {
     rewrite(program.clone(), |node| {
         if !node.is("Binary") {
             return node;
+        }
+        if zero {
+            return binary("add", node, number(0.0).with("type", "integer"))
+                .with("type", "integer");
         }
         let args = || {
             vec![
@@ -157,16 +172,27 @@ fn read_checked(
     profile: &str,
     id: &str,
     text: &str,
-    origin: Option<&Node>,
+    origin: Option<(&str, &Node)>,
 ) -> Result<Node, String> {
     if text.trim().is_empty() {
         return Err("empty output".into());
     }
     let actual = t.to_meta(text, profile).map_err(|e| format!("read: {e}"))?;
     let value = printed(&actual).ok_or("missing Print")?;
-    if let Some(diff) = meaning_difference(&canonical(source, value), &actual) {
+    let zero = origin.is_some_and(|(from, _)| needs_zero(source, from, id));
+    if let Some(diff) = meaning_difference(&canonical(source, value, zero), &actual) {
         return Err(diff);
     }
+    let value = if zero {
+        if value.str("type") != Some("integer")
+            || value.node("right").and_then(|n| n.str("type")) != Some("integer")
+        {
+            return Err("wrong integer zero correction type".into());
+        }
+        value.node("left").ok_or("missing integer operation")?
+    } else {
+        value
+    };
     let expr = printed(source).unwrap();
     if expr.str("type") != value.str("type") {
         return Err(format!("wrong result type {:?}", value.str("type")));
@@ -179,7 +205,7 @@ fn read_checked(
     // A source may have already promoted the exact right-hand literal. Its
     // own round trip must have independently justified that promotion.
     let inherited = origin
-        .and_then(printed)
+        .and_then(|(_, meta)| printed(meta))
         .and_then(|n| n.node("right"))
         .is_some_and(|n| n.is("Number") && n.str("type") == Some("real"));
     for (i, (a, b)) in expected.into_iter().zip(read).enumerate() {
@@ -190,6 +216,29 @@ fn read_checked(
         }
     }
     Ok(actual)
+}
+
+#[test]
+fn directed_integer_zero_correction_is_required() {
+    let samples: Json =
+        serde_json::from_str(include_str!("../fixtures/operator-samples.json")).unwrap();
+    let t = Translator::new();
+    for op in ["divide", "remainder"] {
+        let source = program(&samples, op, &["integer", "integer"], "integer");
+        for id in ["javascript", "typescript"] {
+            let plain = t
+                .from_meta(&source, id, None, Mode::ContextDependent)
+                .unwrap();
+            for from in ["c", "cpp", "objc"] {
+                let origin = Some((from, &source));
+                assert!(read_checked(&t, &source, id, id, &plain, origin).is_err());
+                let corrected = t
+                    .from_meta(&source, id, Some(from), Mode::ContextDependent)
+                    .unwrap();
+                read_checked(&t, &source, id, id, &corrected, origin).unwrap();
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -319,7 +368,7 @@ impl Matrix<'_> {
                 }
             }
         }
-        for (index, &(global, _, from)) in self.profiles.iter().enumerate() {
+        for (index, &(global, from_id, from)) in self.profiles.iter().enumerate() {
             if self.shard.is_some_and(|shard| !shard.contains(global)) {
                 continue;
             }
@@ -339,13 +388,14 @@ impl Matrix<'_> {
                 };
                 // Only reuse successful reads of byte-identical text under
                 // the same target edition for this same typed signature.
-                if origins[target]
-                    .as_ref()
-                    .is_some_and(|(verified, _)| verified == &text)
+                if !needs_zero(source, from_id, id)
+                    && origins[target]
+                        .as_ref()
+                        .is_some_and(|(verified, _)| verified == &text)
                 {
                     continue;
                 }
-                if let Err(error) = read_checked(t, source, to, id, &text, Some(meta)) {
+                if let Err(error) = read_checked(t, source, to, id, &text, Some((from_id, meta))) {
                     counts.failure(op, types, from, to, &error);
                 }
             }
