@@ -1368,9 +1368,13 @@ fn output_alias(program: &Node, base: &str, is_needed: impl Fn(&Node) -> bool) -
     Some(alias)
 }
 
-/// Literal arguments are written with the kind of the integer(8) arguments
-/// they are passed to.
+/// A constant expression such as 0 - 100 needs the same kind as a bare
+/// literal. Let the ordinary expression writer handle precedence.
 fn argument(e: &mut Emitter, value: &Node) -> Result<String> {
+    e.expression(&argument_kinds(value)?)
+}
+
+fn argument_kinds(value: &Node) -> Result<Node> {
     if value.is("Number")
         && value.str("type") != Some("real")
         && (value.str("value").is_some()
@@ -1378,9 +1382,21 @@ fn argument(e: &mut Emitter, value: &Node) -> Result<String> {
                 .number("value")
                 .is_some_and(|number| number.fract() == 0.0))
     {
-        Ok(format!("{}_8", number_text(value)))
+        Ok(value
+            .clone()
+            .with("value", format!("{}_8", number_text(value))))
+    } else if value.is("Unary") {
+        Ok(value
+            .clone()
+            .with("operand", argument_kinds(field(value, "operand")?)?))
+    } else if value.is("Binary") && value.str("operator") != Some("remainder") {
+        // MOD emits its operands as separate arguments.
+        Ok(value
+            .clone()
+            .with("left", argument_kinds(field(value, "left")?)?)
+            .with("right", argument_kinds(field(value, "right")?)?))
     } else {
-        e.expression(value)
+        Ok(value.clone())
     }
 }
 

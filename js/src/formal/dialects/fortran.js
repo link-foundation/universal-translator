@@ -1067,14 +1067,10 @@ const expressionEmitter = (Base) =>
       return `mod(${this.argument(left)}, ${this.argument(right)})`;
     }
 
-    // Literal arguments are written with the kind of the integer(8)
-    // arguments they are passed to.
+    // A constant expression such as 0 - 100 needs the same kind as a
+    // bare literal. Let the ordinary expression writer handle precedence.
     argument(value) {
-      return value.kind === 'Number' &&
-        value.type !== 'real' &&
-        (typeof value.value === 'string' || Number.isInteger(value.value))
-        ? `${value.value}_8`
-        : this.expression(value);
+      return this.expression(argumentKinds(value));
     }
 
     expression(expression, parent = 0) {
@@ -1305,3 +1301,25 @@ function outputAlias(program, base, isNeeded) {
 }
 
 export const fortran = { parser, emitter };
+
+function argumentKinds(value) {
+  if (
+    value.kind === 'Number' &&
+    value.type !== 'real' &&
+    (typeof value.value === 'string' || Number.isInteger(value.value))
+  ) {
+    return { ...value, value: `${value.value}_8` };
+  }
+  if (value.kind === 'Unary') {
+    return { ...value, operand: argumentKinds(value.operand) };
+  }
+  // MOD emits its operands as separate arguments.
+  if (value.kind === 'Binary' && value.operator !== 'remainder') {
+    return {
+      ...value,
+      left: argumentKinds(value.left),
+      right: argumentKinds(value.right),
+    };
+  }
+  return value;
+}

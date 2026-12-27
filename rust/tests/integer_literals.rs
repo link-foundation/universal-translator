@@ -278,3 +278,13 @@ fn rust_member_names_are_not_decimal_exponents() {
         .collect::<Vec<_>>();
     assert_eq!(values, ["125", ".", "e2"]);
 }
+
+#[test]
+fn fortran_constant_arguments_use_integer_kind_eight() {
+    let source = "function echo(n) { return n; } console.log(echo(0 - 100), echo((3 + 1) % 3));";
+    let written = Translator::new()
+        .translate(source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(written.contains("echo(0_8 - 100_8)"));
+    assert!(written.contains("echo(mod(3_8 + 1_8, 3_8))"));
+}

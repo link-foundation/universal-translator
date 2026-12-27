@@ -230,3 +230,11 @@ it('does not consume Rust member names as decimal exponents', () => {
     'e2',
   ]);
 });
+
+it('uses integer(8) throughout Fortran constant arguments', () => {
+  const source =
+    'function echo(n) { return n; } console.log(echo(0 - 100), echo((3 + 1) % 3));';
+  const written = translator.translate(source, 'javascript', 'fortran');
+  expect(written).toContain('echo(0_8 - 100_8)');
+  expect(written).toContain('echo(mod(3_8 + 1_8, 3_8))');
+});
