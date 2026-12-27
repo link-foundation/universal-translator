@@ -475,6 +475,21 @@ jobs:
         run: |
           printf 'artifact-name=cross-language-translator-%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           printf 'source-tree=%s\n' "$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: Locate the compiled operator test for exhaustive comparisons
+        if: github.event_name != 'pull_request' || github.event.action == 'ready_for_review'
+        run: |
+          executable=$(cargo test --locked --test integer_arithmetic --no-run --message-format=json |
+            jq -er 'select(.target.name == "integer_arithmetic" and .executable != null) | .executable')
+          cp "$executable" target/debug/operator-inventory
+          target/debug/operator-inventory --list | grep -Fx 'operator_inventory::typed_operators_across_registered_profiles: test'
+      - name: Share the operator test with the source shards
+        if: github.event_name != 'pull_request' || github.event.action == 'ready_for_review'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.cross-binary.outputs.artifact-name }}-operators
+          path: target/debug/operator-inventory
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload the tested translator
         uses: actions/upload-artifact@v7
         with:

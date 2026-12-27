@@ -14,6 +14,29 @@ permissions:
   contents: read
 
 jobs:
+  # The test binary embeds its grammar data and scalar samples. Execute
+  # the build from this run without rebuilding Rust in each source shard.
+  operators:
+    name: Rust operator directions (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
+    steps:
+      - uses: actions/download-artifact@v8
+        env: { NODE_OPTIONS: --disable-warning=DEP0005 }
+        with:
+          name: ${{ inputs.artifact-name }}-operators
+          path: target/debug
+      - name: Check each source edition against every target edition
+        env:
+          UT_OPERATOR_SHARD: ${{ matrix.shard }}
+        run: |
+          chmod +x target/debug/operator-inventory
+          target/debug/operator-inventory --exact operator_inventory::typed_operators_across_registered_profiles --nocapture
+
   check:
     name: ${{ matrix.group }}
     runs-on: ubuntu-24.04

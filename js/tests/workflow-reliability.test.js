@@ -668,6 +668,19 @@ describe('translation suites', () => {
       'artifact-name: ${{ needs.translation.outputs.artifact-name }}',
       'source-tree: ${{ needs.translation.outputs.source-tree }}',
     ]);
+    expectOrdered(getJobBlock(workflow, 'translation'), [
+      'cargo test --locked --test integer_arithmetic --no-run --message-format=json',
+      'operator_inventory::typed_operators_across_registered_profiles: test',
+      'name: ${{ steps.cross-binary.outputs.artifact-name }}-operators',
+      'path: target/debug/operator-inventory',
+    ]);
+    expectOrdered(getJobBlock(groups, 'operators'), [
+      'fail-fast: false',
+      'shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]',
+      'name: ${{ inputs.artifact-name }}-operators',
+      'UT_OPERATOR_SHARD: ${{ matrix.shard }}',
+      '--exact operator_inventory::typed_operators_across_registered_profiles',
+    ]);
     expectOrdered(getJobBlock(groups, 'check'), [
       'fail-fast: false',
       ...translationGroups,
