@@ -16,6 +16,8 @@ program and comment. Three layouts exercise LF, no final newline, and CRLF
 with a trailing line containing a tab and a space. A fourth layout, `paired`,
 puts two distinct Unicode comments around a binding or SQL query, uses CRLF
 for the first line break and LF thereafter, and omits the final newline.
+The fifth layout, `adjacent`, separates two comments by a whitespace-only
+line. CI runs the audit on the programs shard even if a program fails.
 
 Each JSON line names the profile and layout and lists the observed rules,
 concepts and rules covering the marked comment. An assertion failure sets a
@@ -28,12 +30,12 @@ excludes the other token. The requested edition must survive materialization.
 
 | Registry | Profiles | Passing layouts | Distinct rule names | Distinct concepts |
 | --- | ---: | ---: | ---: | ---: |
-| Formal including scalar | 39 | 156 | 32 | 18 |
-| Explicit editions | 19 | 76 | 14 | 14 |
-| Natural | 73 | 292 | 1 | 6 |
-| Query | 1 | 4 | 4 | 5 |
-| Machine | 7 | 28 | 1 | 6 |
-| Combined | 139 | 556 | 34 | 19 |
+| Formal including scalar | 39 | 195 | 32 | 18 |
+| Explicit editions | 19 | 95 | 14 | 14 |
+| Natural | 73 | 365 | 1 | 6 |
+| Query | 1 | 5 | 4 | 5 |
+| Machine | 7 | 35 | 1 | 6 |
+| Combined | 139 | 695 | 34 | 19 |
 
 ## Observations and repairs
 
@@ -49,15 +51,19 @@ expressions does not start a comment.
 
 Pascal, Fortran, Ada, VB, Bash, MATLAB and Rocq retained the token without
 a matching comment production. The new lexical-comment view supplies its byte
-range when the grammar omitted that node. Across all four layouts, 208
-cases used the item rule, 320 used source-lines and 28 used lexical-comment.
+range when the grammar omitted that node. Across all five layouts, 260
+cases used the item rule, 400 used source-lines and 35 used lexical-comment.
 Each case counts once per rule, including cases with two comments. In total
-the audit checked 695 marked tokens.
+the audit checked 973 marked tokens.
 
-An additional probe with a whitespace-only line between two consecutive
-natural-language notes exposed a missing Comment origin for the first note.
-The paired layout above includes intervening code, so its counts do not cover
-that adjacent-note case.
+The adjacent layout exposed missing origins for the first of two natural
+language notes. Both readers now keep grouped origins on the program.
+NASM, GAS, ARM64, CIL and JVM treated the whitespace-only line as an
+instruction. The machine readers now register physical line numbers before
+filtering blank lines. Both source-layout test suites check that adding
+whitespace between instructions leaves the AST unchanged. The formal
+lexers also leave the carriage return in CRLF outside the comment token,
+which the concrete syntax tests check in both engines.
 
 These are executed JavaScript observations for the sampled programs. Paired
 source-layout regression tests exercise both implementations. Rust execution

@@ -743,6 +743,8 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'node scripts/parity/operators.mjs --directions --summary',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'bun experiments/issue-89/regions.mjs',
+    "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
+    'bun experiments/issue-89/trivia.mjs',
     "if: matrix.shard == 'validators'",
     'bash scripts/check-native-examples.sh regex',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",

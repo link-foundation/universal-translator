@@ -39,7 +39,11 @@ function samples(group, id) {
           'javascript',
           id
         );
+  const adjacent = body.replace(/^.*π 😀.*$/mu, (line) =>
+    [line, '\t ', line.replace(marker, secondMarker)].join('\r\n')
+  );
   return {
+    adjacent,
     paired: paired.trimEnd().replaceAll('\r\n', '\n').replace('\n', '\r\n'),
     lf: `${body}\n`,
     eof: body,
@@ -69,13 +73,17 @@ function check(id, source, layout) {
   }
   assert.equal(position, bytes.length);
   assert.equal(syntax.end, position);
-  const markers = layout === 'paired' ? [marker, secondMarker] : [marker];
+  const markers =
+    layout === 'paired' || layout === 'adjacent'
+      ? [marker, secondMarker]
+      : [marker];
   const comments = markers.map((label) => {
     const matches = syntax.children.filter(
       (c) => c.type === 'comment' && c.text.includes(label)
     );
     assert.equal(matches.length, 1, 'expected one marked comment token');
     const [comment] = matches;
+    assert.ok(!comment.text.endsWith('\r'), 'line ending inside comment');
     assert.equal(
       comment.start +
         Buffer.byteLength(comment.text.slice(0, comment.text.indexOf(label))),
@@ -106,7 +114,9 @@ function check(id, source, layout) {
         )
     );
     assert.ok(covering.length, 'missing separate comment production');
-    for (const p of covering) commentRules.add(p.rule);
+    for (const p of covering) {
+      commentRules.add(p.rule);
+    }
   }
   assert.ok(concepts.size > 1, 'missing program productions');
   return {

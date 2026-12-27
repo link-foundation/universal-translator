@@ -336,6 +336,9 @@ jobs:
       - name: Check source regions through every registered profile
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: bun experiments/issue-89/regions.mjs
+      - name: Check concrete comment tokens and layout in every registered profile
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: bun experiments/issue-89/trivia.mjs
       # Keep large compiler downloads independent of the program and requirements checks.
       - name: Check regex predicates in every profile and run Elixir, Agda and Crystal examples
         if: matrix.shard == 'validators'
