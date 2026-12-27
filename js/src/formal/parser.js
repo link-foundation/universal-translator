@@ -38,6 +38,7 @@ import {
   negateLiteral,
   numberLiteral,
 } from './numbers.js';
+import { rustPower } from './rust-power-parser.js';
 import { leftPower, powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
@@ -1156,8 +1157,10 @@ class BaseParser extends FunctionParser {
   }
 
   postfix() {
+    const start = this.position;
     let expression = this.primary();
     while (true) {
+      const end = this.position;
       let offset = 0;
       while (this.peek(offset).type === 'newline') {
         offset += 1;
@@ -1178,17 +1181,7 @@ class BaseParser extends FunctionParser {
         continue;
       }
       if (this.memberFollows()) {
-        const separator = this.next().value.replace('->', '.');
-        if (expression.kind !== 'Name') {
-          expression = node('Method', {
-            receiver: expression,
-            name: this.next().value,
-          });
-          continue;
-        }
-        expression = name(
-          `${calleeName(expression)}${separator}${this.next().value}`
-        );
+        expression = this.postfixMember(start, end, expression);
         continue;
       }
       if (
@@ -1212,6 +1205,19 @@ class BaseParser extends FunctionParser {
       }
       return expression;
     }
+  }
+
+  postfixMember(start, end, expression) {
+    const power = rustPower(this, start, end, expression);
+    if (power) {
+      return power;
+    }
+    const separator = this.next().value.replace('->', '.');
+    const member = this.next().value;
+    if (expression.kind !== 'Name') {
+      return node('Method', { receiver: expression, name: member });
+    }
+    return name(`${calleeName(expression)}${separator}${member}`);
   }
 
   // The arguments of a call, from its "(" to its ")".

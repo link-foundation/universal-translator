@@ -56,6 +56,7 @@ mod python_defaults;
 mod queries;
 mod questions;
 mod records;
+mod rust_power;
 mod text_literals;
 mod types;
 mod variadic;
@@ -1745,8 +1746,10 @@ impl Parser {
     }
 
     pub(crate) fn base_postfix(&mut self) -> Parsed {
+        let start = self.position;
         let mut expression = self.primary()?;
         loop {
+            let end = self.position;
             let mut offset = 0;
             while self.kind(offset) == TokenType::Newline {
                 offset += 1;
@@ -1768,6 +1771,10 @@ impl Parser {
                 || self.is("::")
                 || (self.syntax.id == "php" && self.is("->"));
             if member && self.kind(1) == TokenType::Name {
+                if let Some(power) = self.rust_power(start, end, &expression)? {
+                    expression = power;
+                    continue;
+                }
                 let separator = self.next_value()?.replace("->", ".");
                 let member = self.next_value()?;
                 if !expression.is("Name") {
