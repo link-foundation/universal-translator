@@ -320,6 +320,23 @@ function compile(statements) {
     }
     steps[start].next = steps.length;
   }
+  // Replacing a vector uses the same state column. vectorMemory simulates
+  // each allocation in order and rejects scalar columns and stale indices.
+  function allocate(item, scope, depth) {
+    const { name: key, value } = item;
+    requireFlow(depth === 0);
+    const initial =
+      value.kind === 'NewArray'
+        ? newVector(value, scope, fail, false)
+        : arrayLiteral(value.elements, scope, fail, false);
+    if (item.kind === 'Declaration') {
+      requireFlow(item.type === 'array' && !names.has(key));
+      declare(scope, key);
+    } else {
+      requireFlow(item.operator === '=' && scope.has(key));
+    }
+    add({ key, value: initial });
+  }
   function scalar(item, scope) {
     const key = item.name;
     const value = vectorTerm(item.value, scope, fail, false);
@@ -344,17 +361,10 @@ function compile(statements) {
       } else if (item.kind === 'Print' && item.newline !== false) {
         add({ value: vectorTerm(item.value, scope, fail, false, flowOutput) });
       } else if (
-        item.kind === 'Declaration' &&
-        item.type === 'array' &&
+        ['Declaration', 'Assignment'].includes(item.kind) &&
         ['ArrayLiteral', 'NewArray'].includes(item.value.kind)
       ) {
-        requireFlow(depth === 0 && !names.has(item.name));
-        const value =
-          item.value.kind === 'NewArray'
-            ? newVector(item.value, scope, fail, false)
-            : arrayLiteral(item.value.elements, scope, fail, false);
-        declare(scope, item.name);
-        add({ key: item.name, value });
+        allocate(item, scope, depth);
       } else if (item.kind === 'IndexAssignment') {
         requireFlow(scope.has(item.name));
         add({

@@ -525,3 +525,27 @@ it('executes named powers and rechecks the exponent on SQLite readback', () => {
     }
   }
 });
+
+it('checks reads against the current SQLite array after rebinding', () => {
+  const source = `let xs = [1, 2];
+console.log(xs[1]);
+xs = [8, 9, 10];
+xs[1] = 7;
+console.log(xs[1]);
+console.log(xs.length);
+xs = [5];
+console.log(xs[0]);`;
+  const { translation, equivalent } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(equivalent);
+  assert.equal(execute(translation), '2\n7\n3\n5\n');
+  const smaller = translation.replace('json_array(8, 9, 10)', 'json_array(8)');
+  assert.notEqual(smaller, translation);
+  assert.throws(() => translator.toMeta(smaller, 'sql'));
+  assert.throws(() =>
+    translator.translate(`${source}\nconsole.log(xs[1]);`, 'javascript', 'sql')
+  );
+});

@@ -418,13 +418,23 @@ impl<'a> Builder<'a> {
                         vector::term(item.node("value")?, &scope, &fail, false, output).ok()?,
                     );
                 }
-                "Declaration" if item.str("type") == Some("array") => {
+                "Declaration" | "Assignment" if item.node("value").is_some_and(vector::creates) => {
                     let key = item.str("name")?;
-                    if depth != 0 || self.plan.names.iter().any(|s| s == key) {
+                    if depth != 0 {
                         return None;
                     }
                     let value = vector::init(item.node("value")?, &scope, &fail, false)?;
-                    self.declare(&mut scope, key)?;
+                    // Reuse the state column. Vector memory checks the column
+                    // type and the active allocation at every indexed access.
+                    if item.is("Declaration") {
+                        if item.str("type")? != "array" || self.plan.names.iter().any(|s| s == key)
+                        {
+                            return None;
+                        }
+                        self.declare(&mut scope, key)?;
+                    } else if item.str("operator")? != "=" || !scope.contains_key(key) {
+                        return None;
+                    }
                     self.add(Some(key), value);
                 }
                 "IndexAssignment" => {

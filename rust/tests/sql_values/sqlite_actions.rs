@@ -234,3 +234,28 @@ fn named_powers_recheck_the_exponent_on_sqlite_readback() {
         }
     }
 }
+
+#[test]
+fn array_rebinding_rechecks_bounds_on_the_new_allocation() {
+    let translator = Translator::new();
+    let source = "let xs = [1, 2];
+console.log(xs[1]);
+xs = [8, 9, 10];
+xs[1] = 7;
+console.log(xs[1]);
+console.log(xs.length);
+xs = [5];
+console.log(xs[0]);";
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    let sql = checked.translation;
+    let smaller = sql.replace("json_array(8, 9, 10)", "json_array(8)");
+    assert_ne!(sql, smaller);
+    assert!(translator.to_meta(&smaller, "sql").is_err());
+}
