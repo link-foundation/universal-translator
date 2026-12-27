@@ -35,12 +35,13 @@ function contract(id = page) {
   return { revision, sources: { python }, runs };
 }
 
-it('reads the independent array function in nine typed profiles and javac bytecode', () => {
+it('reads the independent array function in ten typed profiles and javac bytecode', () => {
   const test = contract();
   attachTyped(new Map([[page, test]]), [recipe], entry);
   const engine = javascriptEngine();
   for (const profile of typedProfiles) {
     const signatures = {
+      groovy: /long var0\(List<Long> var1\)/u,
       scala: /def var0\(var1: Array\[Long\]\): Long/u,
       'scala@2.9': /def var0\(var1: Array\[Long\]\): Long/u,
       kotlin: /fun var0\(var1: IntArray\): Int/u,
@@ -185,6 +186,25 @@ it('binds Scala exits to their owning loops in both editions', () => {
       /val (exitLoop\d+) = new _root_\.scala\.util\.control\.Breaks[\s\S]*?\1\.breakable[\s\S]*?\1\.break\(\)/u
     );
     const js = checkedTranslation(engine, source, profile, 'javascript');
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+});
+
+it('passes Groovy lists to methods and limits stepped counters to their loop', () => {
+  const engine = javascriptEngine();
+  for (const [id, pattern] of [
+    [2257, /String var0\(List<Double> var1, long var2\)/u],
+    [14386, /while [^\n]+\{\n {4}long var6 = pos\d+\n/u],
+  ]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    const source = test.sources.groovy;
+    assert.match(source, pattern);
+    const js = checkedTranslation(engine, source, 'groovy', 'javascript');
     assertBehavior(observeProgram, js, 'javascript', test.runs);
   }
 });

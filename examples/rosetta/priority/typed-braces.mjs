@@ -199,6 +199,15 @@ function typeName(type, language) {
   if (!type) {
     throw new Error('unknown type');
   }
+  if (language === 'groovy') {
+    const lists = {
+      'int[]': 'List<Long>',
+      'double[]': 'List<Double>',
+      'String[]': 'List<String>',
+      'boolean[]': 'List<Boolean>',
+    };
+    return lists[type] ?? (type === 'int' ? 'long' : type);
+  }
   if (language === 'scala') {
     return scalaType(type);
   }
@@ -228,6 +237,9 @@ function arrayExpressions(language, spelling, value) {
     cpp = language === 'cpp',
     cs = language === 'csharp';
   function allocation(a) {
+    if (language === 'groovy') {
+      return `[${value(a.fill)}] * (${value(a.length)})`;
+    }
     if (language === 'scala') {
       return `Array.fill(${scalaIndex(a.length, value)})(${value(a.fill)})`;
     }
@@ -255,7 +267,7 @@ function arrayExpressions(language, spelling, value) {
     if (language === 'scala') {
       return `Array(${contents})`;
     }
-    if (swift) {
+    if (swift || language === 'groovy') {
       return `[${contents}]`;
     }
     if (cpp) {
@@ -273,6 +285,9 @@ function arrayExpressions(language, spelling, value) {
   }
   function length(a) {
     const items = value(a.array);
+    if (language === 'groovy') {
+      return `${items}.size()`;
+    }
     if (cpp) {
       return `(int) ${items}.size()`;
     }
@@ -299,6 +314,9 @@ function expressions(rows, language) {
       right = value(a.right);
     if (joinText && stringAddition(key, a)) {
       return `(${text(a.left)} + ${text(a.right)})`;
+    }
+    if (language === 'groovy' && key === 'integer-divide') {
+      return `(${left}).intdiv(${right})`;
     }
     if (key === 'join') {
       return `(${text(a.left)} + ${right})`;
@@ -364,7 +382,7 @@ function expressions(rows, language) {
         literal(key, a);
         return a;
       case 'text':
-        return kotlin
+        return kotlin || language === 'groovy'
           ? JSON.stringify(a).replaceAll('$', () => '\\$')
           : JSON.stringify(a);
       case 'bool':
@@ -422,15 +440,20 @@ export function typedSource(rows, language) {
     const expanded = expandSteps(rows, true);
     return scalaProgram(expanded, expressions(expanded, 'scala'));
   }
-  return otherSource(rows, language);
+  return otherSource(
+    language === 'groovy' ? expandSteps(rows, true, true) : rows,
+    language
+  );
 }
 
 function otherSource(rows, language) {
+  const groovy = language === 'groovy';
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
   if (
     !swift &&
+    !groovy &&
     !kotlin &&
     !['cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)
   ) {
@@ -474,7 +497,7 @@ function otherSource(rows, language) {
     if (kotlin) {
       return `fun ${name}: ${spelling(a.name)}`;
     }
-    return `${cpp ? '' : 'static '}${spelling(a.name)} ${name}`;
+    return `${cpp || groovy ? '' : 'static '}${spelling(a.name)} ${name}`;
   }
   function heading(key, a) {
     if (functions.has(key)) {
@@ -487,6 +510,9 @@ function otherSource(rows, language) {
       return key;
     }
     if (key === 'for' || key === 'for-stepped') {
+      if (groovy) {
+        return `for (${id(a.variable)} in ${value(a.start)}..<${value(a.end ?? a.last[1].left)})`;
+      }
       if (swift) {
         return `for ${id(a.variable)} in ${value(a.start)}..<${value(a.end ?? a.last[1].left)}`;
       }
@@ -512,7 +538,7 @@ function otherSource(rows, language) {
     if (language === 'swift') {
       return `print(${expression}${newline ? '' : ', terminator: ""'})`;
     }
-    if (kotlin || language === 'swift@1') {
+    if (kotlin || groovy || language === 'swift@1') {
       return `${newline ? 'println' : 'print'}(${expression})`;
     }
     if (cpp) {
@@ -556,7 +582,13 @@ function otherSource(rows, language) {
     braceLines(part, value, heading, statement, prologue);
   const methods = render(rows.slice(0, main)),
     body = render(rows.slice(main));
-  if (swift) {
+  if (
+    groovy &&
+    body.some((line) => line.includes('CommonLibrary.processArguments('))
+  ) {
+    body.unshift('CommonLibrary.setProcessArguments(this, args)');
+  }
+  if (swift || groovy) {
     return [...helpers.values(), ...methods, ...body, '']
       .map((line) => line.replace(/;$/u, ''))
       .join('\n');
@@ -606,7 +638,7 @@ function wrapped({ kotlin, cpp, cs, helpers, methods, body }) {
 // Python evaluates each range argument once. Retain that behavior for
 // non-literal strides using a loop with private bounds. These typed recipes
 // have no continue statements that could skip the final update.
-function expandSteps(rows, expandAll) {
+function expandSteps(rows, expandAll, privateCounter = false) {
   const output = [];
   const pending = [];
   const close = (depth) => {
@@ -652,7 +684,11 @@ function expandSteps(rows, expandAll) {
       output.push([depth, key, a]);
       continue;
     }
-    const position = a.variable;
+    // Groovy rejects a later local with the same name as a loop variable
+    // left in the outer scope. Bind the variable only inside the loop.
+    const position = privateCounter
+      ? ['name', `pos${2 * output.length + 2}`]
+      : a.variable;
     const bound = ['name', `pos${2 * output.length}`];
     const step = ['name', `pos${2 * output.length + 1}`];
     const term = (op, left, right) => [op, { left, right }];
@@ -669,6 +705,13 @@ function expandSteps(rows, expandAll) {
       [depth, 'declare', { name: step, value: a.step }],
       [depth, 'while', { condition }]
     );
+    if (privateCounter) {
+      output.push([
+        depth + 1,
+        'declare',
+        { name: a.variable, value: position },
+      ]);
+    }
     pending.push([
       depth + 1,
       'assign',

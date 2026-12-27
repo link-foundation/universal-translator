@@ -43,3 +43,11 @@ The two Scala readers accept the same source for these 401 pages. Each profile n
 I checked equivalence and translated output for both Scala profiles. Scala 2.13.18 compiled the independent programs in batches of up to 50 objects. Each ran in a separate JVM and matched its pinned contract. Page 11037 allocates an array of 7,750,001 Longs. The original 64 MiB heap ran out of room after the first 150 verified programs. The remaining 251 passed with a 128 MiB heap. I did not run a historical Scala 2.9 compiler.
 
 Set `SCALA_CLASSPATH` to the Scala 2 compiler, reflect and library jars. Run `node experiments/issue-89/scala-inputs.mjs 1180 11037` to reproduce the exit and large array checks. Omit the page IDs to check every selected program.
+
+## Groovy inputs and loop scopes
+
+Groovy iterates backwards for a reversed interval. The earlier translation produced three extra values on the empty interval. Both engines now evaluate the bounds once and take the larger endpoint as the exclusive limit. Use `GROOVY_JAR=/path/to/groovy.jar node experiments/issue-89/native-regressions.mjs groovyRanges` to check the emitted program.
+
+The independent inputs use while loops for dynamic intervals. Native execution caught two problems that survived JavaScript readback. Page 2257 passed lists to a method expecting primitive arrays. Page 14386 reused the name of a stepped counter in another loop. The fixture generator now uses typed lists, keeps the counter private and binds the loop variable inside the body.
+
+All 401 independent Groovy programs passed JavaScript readback and execution with Groovy 5.0.4 on JDK 25. The first 350 passed after the list fix. I reran all nine changed inputs from that set with the last 51 programs after the scope fix. Use `GROOVY_JAR=/path/to/groovy.jar node experiments/issue-89/groovy-inputs.mjs 2257 14386` for the regressions. Omit the IDs for all the programs.
