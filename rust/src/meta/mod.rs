@@ -8,6 +8,7 @@ pub(crate) mod ada_zig_selections;
 pub(crate) mod agda_equations;
 pub(crate) mod agda_reader;
 pub(crate) mod agda_selection;
+pub(crate) mod assembly_selection;
 pub(crate) mod bound_operations;
 pub(crate) mod c_selection;
 pub(crate) mod callables;

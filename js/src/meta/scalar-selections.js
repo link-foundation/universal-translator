@@ -1,4 +1,8 @@
 import {
+  assemblyProjection,
+  readAssemblyProjection,
+} from './assembly-selection.js';
+import {
   managedProjection,
   readManagedProjection,
 } from './managed-selection.js';
@@ -33,6 +37,10 @@ import { name, node, text } from './tree.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const profiles = new Map([
+  ...['nasm', 'gas', 'arm64', 'llvm'].map((id) => [
+    id,
+    [assemblyProjection, readAssemblyProjection],
+  ]),
   ...['jvm', 'cil'].map((id) => [
     id,
     [managedProjection, readManagedProjection],
