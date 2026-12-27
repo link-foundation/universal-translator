@@ -129,7 +129,7 @@ bun scripts/check-rosetta.mjs inventory
   every edition. The [1,654 additional inputs](rosetta-extension.md) cover
   377 distinct priority drafts and 2,378 observations. The initial Rust
   comparison used the hosted `fdaa5c598` executable. The
-  [original-source audit](rosetta-originals.md) counts 40 tasks
+  [original-source audit](rosetta-originals.md) counts 43 tasks
   against the historical baseline.
 - Line 465 reported an HTTP 403 challenge on live category membership.
   An authorized response to the read-only MediaWiki category query is
@@ -313,3 +313,26 @@ The [inventory job](https://github.com/link-foundation/universal-translator/acti
 still reported 1,153 incomplete tasks at line 422 and HTTP 403 at line 470.
 The active requirements check at line 334 of the program log listed ten
 open groups. Neither follows from passing the sample matrix.
+
+### Strict checks on aaa40cfb6
+
+The [program matrix](https://github.com/link-foundation/universal-translator/actions/runs/52115048749/job/161146602471)
+at line 276 recorded zero failures across 83 programs and 139 profiles.
+Line 289 still reports ten groups of unfinished parity work. The
+[Rosetta inventory](https://github.com/link-foundation/universal-translator/actions/runs/52115048749/job/161146602369)
+reported 586 absent and 567 incomplete contracts at line 426. The request
+to compare live membership received HTTP 403 at line 474.
+
+The [Bun log](https://github.com/link-foundation/universal-translator/actions/runs/52115048749/job/161147574946)
+at lines 11461 and 11474 and the [Rust log](https://github.com/link-foundation/universal-translator/actions/runs/52115048749/job/161147574928)
+at line 15763 exposed a conflict between the SQLite array writer and real
+vector reductions. Both engines now preserve the ordered reduction path.
+Both JavaScript regressions reproduced locally before the change and passed
+afterwards. The [web build](https://github.com/link-foundation/universal-translator/actions/runs/52115048681/job/161146700922)
+reported a 516 KiB formal data chunk at line 452 and failed at line 551.
+Runtime graph data now ships in its own chunk under the same size budget.
+
+The [operator inventory](operators.md) adds a separate signature check.
+The [JVM replay](jvm-inputs.md) covers the missing assembled inputs on
+327 reviewed priority pages. The [archived original blocks](rosetta-originals.md)
+add four distinct native comparisons to the historical count.
