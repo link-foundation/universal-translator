@@ -469,3 +469,21 @@ it('declares a local that reuses a finished Crystal or MATLAB loop index', () =>
     ]);
   }
 });
+
+it('keeps Zig mutations local to sibling loop bodies', () => {
+  const source = `for (let i = 0; i < 2; i++) {
+  const value = i + 1;
+  console.log(value);
+}
+for (let j = 0; j < 2; j++) {
+  let value = j + 2;
+  if (j === 1) {
+    value = 7;
+  }
+  console.log(value);
+}
+`;
+  const zig = checkedTranslation(engine, source, 'javascript', 'zig');
+  expect(zig).toContain('const value: i64');
+  expect(zig).toContain('var value: i64');
+});

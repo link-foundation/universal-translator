@@ -1059,17 +1059,46 @@ pub fn infer_mutability(program: Node) -> Node {
 
 fn mark_mutability(program: Node) -> Node {
     let (assigned, stored) = mutations(&program);
+    let mut declared = HashSet::new();
+    let mut repeated = HashSet::new();
+    walk(&program, |item| {
+        if item.is("Declaration")
+            && let Some(name) = item.str("name")
+            && !declared.insert(name.to_owned())
+        {
+            repeated.insert(name.to_owned());
+        }
+    });
+    // Sibling blocks can reuse a spelling. Zig rejects var for a binding
+    // whose only apparent writes belong to a different block.
+    let reused = |item: &Node| {
+        item.is("Declaration") && item.str("name").is_some_and(|name| repeated.contains(name))
+    };
     rewrite(program, |mut current| {
-        if !current.is("Declaration") {
-            return current;
+        if current.is("Block") && current.nodes("statements").into_iter().any(reused) {
+            let (local, elements) = mutations(&current);
+            let mut statements = current.node_list("statements");
+            for item in &mut statements {
+                if reused(item) {
+                    mark_binding(item, &local, &elements);
+                }
+            }
+            current.set("statements", statements);
         }
-        let name = current.str("name").unwrap_or_default().to_owned();
-        current.remove("elementsAssigned");
-        if stored.contains(&name) {
-            current.set("elementsAssigned", true);
+        if current.is("Declaration") {
+            mark_binding(&mut current, &assigned, &stored);
         }
-        current.with("mutable", assigned.contains(&name))
+        current
     })
+}
+
+fn mark_binding(current: &mut Node, assigned: &HashSet<String>, stored: &HashSet<String>) {
+    let name = current.str("name").unwrap_or_default().to_owned();
+    current.remove("elementsAssigned");
+    if stored.contains(&name) {
+        current.set("elementsAssigned", true);
+    }
+    current.set("mutable", assigned.contains(&name));
 }
 
 pub fn drop_source_details(program: Node) -> Node {

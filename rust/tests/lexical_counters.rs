@@ -589,3 +589,29 @@ fn declares_a_local_that_reuses_a_finished_crystal_or_matlab_loop_index() {
         );
     }
 }
+
+#[test]
+fn keeps_zig_mutations_local_to_sibling_loop_bodies() {
+    let source = "for (let i = 0; i < 2; i++) {
+  const value = i + 1;
+  console.log(value);
+}
+for (let j = 0; j < 2; j++) {
+  let value = j + 2;
+  if (j === 1) {
+    value = 7;
+  }
+  console.log(value);
+}
+";
+    let out = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "zig"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(out.equivalent, "{:?}", out.differences);
+    assert!(out.translation.contains("const value: i64"));
+    assert!(out.translation.contains("var value: i64"));
+}

@@ -553,17 +553,41 @@ export function inferMutability(program) {
 
 function markMutability(program) {
   const { assigned, stored } = mutations(program);
+  const declared = new Set();
+  const repeated = new Set();
+  walk(program, (item) => {
+    if (item.kind === 'Declaration') {
+      if (declared.has(item.name)) {
+        repeated.add(item.name);
+      }
+      declared.add(item.name);
+    }
+  });
+  // Sibling blocks can reuse a spelling. Zig rejects var for a binding
+  // whose only apparent writes belong to a different block.
+  const reused = (item) =>
+    item.kind === 'Declaration' && repeated.has(item.name);
   return rewrite(program, (current) => {
+    if (current.kind === 'Block' && current.statements.some(reused)) {
+      const local = mutations(current);
+      current.statements = mapOrigins(current.statements, (item) =>
+        reused(item) ? markBinding(item, local.assigned, local.stored) : item
+      );
+    }
     if (current.kind !== 'Declaration') {
       return current;
     }
-    const marked = { ...current, mutable: assigned.has(current.name) };
-    delete marked.elementsAssigned;
-    if (stored.has(current.name)) {
-      marked.elementsAssigned = true;
-    }
-    return marked;
+    return markBinding(current, assigned, stored);
   });
+}
+
+function markBinding(current, assigned, stored) {
+  const marked = { ...current, mutable: assigned.has(current.name) };
+  delete marked.elementsAssigned;
+  if (stored.has(current.name)) {
+    marked.elementsAssigned = true;
+  }
+  return marked;
 }
 
 export function dropSourceDetails(program) {
