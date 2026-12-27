@@ -92,6 +92,15 @@ function collector(intern) {
           lines,
           bytes
         );
+        if (globalThis.process?.env?.UT_TRACE_REGIONS === '1') {
+          console.error(
+            'region',
+            key,
+            value.kind,
+            spans,
+            sourceOrigin(value)?.spans
+          );
+        }
         add(
           key,
           spans,

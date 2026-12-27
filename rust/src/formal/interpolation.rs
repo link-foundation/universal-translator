@@ -223,6 +223,28 @@ fn closing_index(value: &[char], start: usize, close: char) -> Parsed<usize> {
     Ok(end)
 }
 
+// These quoting conventions consume one or two source characters for
+// each decoded character. Retain the boundary after each character.
+pub(super) fn collapse_pairs(
+    raw: &str,
+    pair: impl Fn(char, Option<char>) -> Option<(char, usize)>,
+) -> (String, Vec<usize>) {
+    let mut chars = raw.chars().peekable();
+    let mut output = String::new();
+    let mut offsets = vec![0];
+    let mut consumed = 0;
+    while let Some(c) = chars.next() {
+        let (value, width) = pair(c, chars.peek().copied()).unwrap_or((c, 1));
+        if width == 2 {
+            chars.next();
+        }
+        consumed += width;
+        offsets.push(consumed);
+        output.push(value);
+    }
+    (output, offsets)
+}
+
 // An inline comment separates tokens in a field without introducing
 // a statement. Its delimiters were skipped by the scanner.
 pub(super) fn field_tokens(
@@ -230,14 +252,18 @@ pub(super) fn field_tokens(
     syntax: &Syntax,
     style: InterpolationStyle,
 ) -> Parsed<Vec<Token>> {
-    let mut tokens = if syntax.id == "nim" {
-        tokenize(
-            &code
-                .replace("\\}", "}")
-                .replace("\\{", "{")
-                .replace("\\:", ":"),
-            syntax,
-        )?
+    let mut tokens = if syntax.id == "nim" && code.contains('\\') {
+        let (value, offsets) = collapse_pairs(code, |ch, next| match (ch, next) {
+            ('\\', Some(c @ ('}' | '{' | ':'))) => Some((c, 2)),
+            _ => None,
+        });
+        let mut items = tokenize(&value, syntax)?;
+        for token in &mut items {
+            token.raw_span = token
+                .raw_span
+                .and_then(|(a, b)| Some((*offsets.get(a)?, *offsets.get(b)?)));
+        }
+        items
     } else {
         tokenize(code, syntax)?
     };

@@ -20,7 +20,7 @@ export function parseTextLiteral(token, parent) {
     );
   }
   const parts = [];
-  const start = literalStart(token);
+  const start = literalProjection(token, syntax.id);
   for (const piece of splitInterpolation(
     token.value,
     style,
@@ -57,9 +57,54 @@ export function parseTextLiteral(token, parent) {
   return node('Interpolation', { parts });
 }
 
-// Account for prefixes and triple quotes. A decoded or rewritten string
-// can have a different length, so only project fields over matching text.
-function literalStart(token) {
+// Map both boundaries of each token back through the replacements made
+// while reading the string. Offsets here use the lexer's UTF-16 units.
+function projectReplacements(raw, transform) {
+  const offsets = [0];
+  let consumed = 0;
+  const copyUntil = (end) => {
+    while (consumed < end) {
+      offsets.push(++consumed);
+    }
+  };
+  const value = transform((at, width, length) => {
+    copyUntil(at);
+    consumed += width;
+    for (let i = 0; i < length; i++) {
+      offsets.push(consumed);
+    }
+  });
+  copyUntil(raw.length);
+  return { value, offsets };
+}
+
+function replacePairs(raw, pattern) {
+  return projectReplacements(raw, (record) =>
+    raw.replace(pattern, (pair, value, at) => {
+      record(at, pair.length, value.length);
+      return value;
+    })
+  );
+}
+
+function decodedLiteral(raw, prefix, language) {
+  if (language === 'nim') {
+    return prefix === 'fmt'
+      ? replacePairs(raw, /"(")/gu)
+      : projectReplacements(raw, (record) => decodeEscapes(raw, 'nim', record));
+  }
+  if (language === 'javascript' || language === 'typescript') {
+    return projectReplacements(raw, (record) =>
+      raw.replace(/\r\n?/gu, (match, at) => {
+        record(at, match.length, 1);
+        return '\n';
+      })
+    );
+  }
+  return undefined;
+}
+
+function literalProjection(token, language) {
   const source = sourceOrigin(token)?.source;
   if (!source || !token.rawSpan || !token.quote) {
     return undefined;
@@ -70,39 +115,48 @@ function literalStart(token) {
   if (quote < 0) {
     return undefined;
   }
-  const width = (raw.length - quote - token.value.length) / 2;
-  if (
-    (width === 1 || width === 3) &&
-    raw.startsWith(token.quote.repeat(width), quote) &&
-    raw.endsWith(token.quote.repeat(width)) &&
-    raw.startsWith(token.value, quote + width)
-  ) {
-    return start + quote + width;
+  for (const width of [1, 3]) {
+    const mark = token.quote.repeat(width);
+    if (!raw.startsWith(mark, quote) || !raw.endsWith(mark)) {
+      continue;
+    }
+    const base = start + quote + width;
+    const content = raw.slice(quote + width, -width);
+    if (content === token.value) {
+      return (position) => base + position;
+    }
+    const mapped =
+      token.decoded && decodedLiteral(content, raw.slice(0, quote), language);
+    if (mapped && mapped.value === token.value) {
+      return (position) => base + mapped.offsets[position];
+    }
   }
   return undefined;
 }
 
-function fieldParser(parent, start, piece, style) {
+function fieldParser(parent, project, piece, style) {
   const { syntax, constructor: DialectParser } = parent;
   const innerSyntax = { ...syntax, variableSigil: '$' };
-  const tokens = fieldTokens(piece.code, innerSyntax, style);
-  const located =
-    start !== undefined &&
-    !(syntax.id === 'nim' && /\\[{}:]/u.test(piece.code));
+  const { code, start } = piece;
+  const field =
+    syntax.id === 'nim' && code.includes('\\')
+      ? replacePairs(code, /\\([{}:])/gu)
+      : { value: code };
+  let tokens = tokenize(field.value, innerSyntax);
+  if (hasNestedQuotes(style) && style !== 'hash-braces') {
+    tokens = tokens.filter((item) => item.type !== 'comment');
+  }
+  if (project) {
+    for (const token of tokens) {
+      if (token.rawSpan) {
+        token.rawSpan = token.rawSpan.map((offset) =>
+          project(start + (field.offsets?.[offset] ?? offset))
+        );
+      }
+    }
+  }
   const inner = new DialectParser(tokens, innerSyntax);
-  return located ? nestedParser(parent, inner, start + piece.start) : inner;
-}
-
-// Within an expression a comment separates tokens without introducing
-// a statement. Its braces and quote marks were skipped by the scanner.
-function fieldTokens(code, syntax, style) {
-  const tokens = tokenize(
-    syntax.id === 'nim' ? code.replace(/\\([{}:])/gu, '$1') : code,
-    syntax
-  );
-  return hasNestedQuotes(style) && style !== 'hash-braces'
-    ? tokens.filter((item) => item.type !== 'comment')
-    : tokens;
+  return project ? nestedParser(parent, inner, 0) : inner;
 }
 
 // Where an embedded expression starts and which bracket closes it.

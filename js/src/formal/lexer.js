@@ -233,7 +233,7 @@ function readQuoted(
   return { raw, end: index + delimiter.length };
 }
 
-export function decodeEscapes(raw, language) {
+export function decodeEscapes(raw, language, record) {
   let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   if (language === 'javascript' || language === 'typescript') {
     // Normalize source line endings before decoding escaped CR. Consume a
@@ -243,21 +243,27 @@ export function decodeEscapes(raw, language) {
   } else if (language === 'lua' || language === 'cpp') {
     pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   }
-  return raw.replace(pattern, (_, code) => {
-    if (/[\n\u2028\u2029]/u.test(code)) {
-      return '';
-    }
-    if (code.startsWith('u{')) {
-      return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
-    }
-    if (
-      (code.startsWith('u') && code.length === 5) ||
-      (code.startsWith('x') && code.length === 3)
-    ) {
-      return String.fromCharCode(parseInt(code.slice(1), 16));
-    }
-    return escapes[code === '000' ? '0' : code] ?? code;
+  return raw.replace(pattern, (match, code, at) => {
+    const decoded = decodeEscape(code);
+    record?.(at, match.length, decoded.length);
+    return decoded;
   });
+}
+
+function decodeEscape(code) {
+  if (/[\n\u2028\u2029]/u.test(code)) {
+    return '';
+  }
+  if (code.startsWith('u{')) {
+    return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
+  }
+  if (
+    (code.startsWith('u') && code.length === 5) ||
+    (code.startsWith('x') && code.length === 3)
+  ) {
+    return String.fromCharCode(parseInt(code.slice(1), 16));
+  }
+  return escapes[code === '000' ? '0' : code] ?? code;
 }
 
 // Concrete syntax: the text of a comment keeps its inner whitespace. Only

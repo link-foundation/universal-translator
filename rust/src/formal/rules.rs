@@ -799,7 +799,15 @@ fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
     // D's writeln prints its arguments one after another, without spaces.
     let adjacent = syntax.and_then(|syntax| syntax.print_calls);
     if kind == Some(PrintKind::Line) && adjacent.is_some_and(|calls| calls.adjacent) {
-        return Some(print(parts_to_value(spread_interpolations(values)), true));
+        let origin = match values.as_slice() {
+            [only] => only.origin.clone(),
+            _ => None,
+        };
+        let mut value = parts_to_value(spread_interpolations(values));
+        if value.is("Interpolation") {
+            value.origin = origin;
+        }
+        return Some(print(value, true));
     }
     if kind == Some(PrintKind::Line) {
         return Some(print_line(values, &named));

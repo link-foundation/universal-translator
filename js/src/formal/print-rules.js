@@ -1,3 +1,4 @@
+import { inheritOrigin } from '../translation/source-origins.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { redirectsNativePrint } from './standard-error.js';
 import { node, rewrite, text } from '../meta/tree.js';
@@ -180,7 +181,11 @@ function printFromCall(call, syntax) {
     const flat = values.flatMap((value) =>
       value.kind === 'Interpolation' ? value.parts : [value]
     );
-    return node('Print', { value: partsToValue(flat), newline: true });
+    const value = partsToValue(flat);
+    if (values.length === 1 && value.kind === 'Interpolation') {
+      inheritOrigin(value, values[0]);
+    }
+    return node('Print', { value, newline: true });
   }
   if (kind === 'line') {
     return printLine(

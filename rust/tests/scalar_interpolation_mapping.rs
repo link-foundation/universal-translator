@@ -56,6 +56,22 @@ fn projects_embedded_names_after_unicode_prefixes_and_triple_quotes() {
             "const alpha = 17;\r\nconsole.log(String.raw`🍀${alpha}.${alpha}`);\r\n",
         ),
         (
+            "typescript",
+            "const alpha = 17;\r\nconsole.log(String.raw`🍀\r\n${alpha}.\r\n${alpha}`);\r\n",
+        ),
+        (
+            "nim",
+            "import std/strformat\nlet alpha = 17\necho fmt(\"🍀\\n{alpha}.\\t{alpha}\")\n",
+        ),
+        (
+            "nim",
+            "import std/strformat\nlet alpha = 17\necho fmt\"🍀\"\"{alpha}\"\"{alpha}\"\n",
+        ),
+        (
+            "nim",
+            "import std/strformat\nlet alpha = 17\necho fmt(\"🍀{Pick(\\\"\\\\}\\\", alpha)}.{alpha}\")\n",
+        ),
+        (
             "python",
             "alpha = 17\r\nprint(f\"\"\"🍀{alpha}.{alpha}\"\"\")\r\n",
         ),

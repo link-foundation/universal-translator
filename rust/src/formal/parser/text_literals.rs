@@ -1,7 +1,9 @@
 use super::{Parsed, Parser};
-use crate::formal::interpolation::{Piece, field_tokens, positioned_pieces};
+use crate::formal::interpolation::{Piece, collapse_pairs, field_tokens, positioned_pieces};
 use crate::formal::languages::Syntax;
-use crate::formal::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, zig_text};
+use crate::formal::lexer::{
+    InterpolationStyle, Token, TokenType, decode_escapes_for, decode_positioned, zig_text,
+};
 use crate::meta::{GrammarError, Node, text};
 
 impl Parser {
@@ -24,6 +26,34 @@ impl Parser {
             }
         }
         None
+    }
+
+    // Only accept a non-identity map when decoding the original source
+    // reproduces the exact token. Unrelated rewrites have no projection.
+    fn decoded_offsets(&self, token: &Token) -> Option<(usize, Vec<usize>)> {
+        if !token.decoded {
+            return None;
+        }
+        let (start, end) = token.raw_span?;
+        let raw = self.source.as_ref()?.slice(start, end)?;
+        let quote = token.quote?;
+        let (prefix, rest) = raw.split_once(quote)?;
+        let content = rest.strip_suffix(quote)?;
+        let (value, offsets) = match self.syntax.id {
+            "nim" if prefix == "fmt" => collapse_pairs(content, |ch, next| {
+                (ch == '"' && next == Some('"')).then_some(('"', 2))
+            }),
+            "nim" => {
+                let mut offsets = vec![0];
+                let value = decode_positioned(content, "nim", Some(&mut offsets));
+                (value, offsets)
+            }
+            "javascript" | "typescript" => collapse_pairs(content, |ch, next| {
+                (ch == '\r').then_some(('\n', if next == Some('\n') { 2 } else { 1 }))
+            }),
+            _ => return None,
+        };
+        (value == token.value).then_some((start + prefix.chars().count() + 1, offsets))
     }
 
     pub(in crate::formal) fn field_origin(
@@ -156,6 +186,11 @@ impl Parser {
         }
         let mut parts = Vec::new();
         let content = self.literal_start(token);
+        let decoded = if content.is_none() {
+            self.decoded_offsets(token)
+        } else {
+            None
+        };
         for (piece, start) in positioned_pieces(&token.value, style, self.syntax.id == "nim")? {
             match piece {
                 Piece::Literal(literal) => parts.push(text(decode(&literal))),
@@ -165,15 +200,19 @@ impl Parser {
                         ..self.syntax.clone()
                     };
                     let tokens = field_tokens(&code, &inner, style)?;
-                    let tokens = crate::formal::scalar::reader::normalize_field(tokens, inner.id)?;
-                    let field = content.filter(|_| {
-                        inner.id != "nim"
-                            || ![r"\{", r"\}", r"\:"]
-                                .iter()
-                                .any(|&escape| code.contains(escape))
-                    });
-                    let mut parser = self
-                        .nested_parser(Parser::new(tokens, inner), field.map(|pos| pos + start));
+                    let mut tokens =
+                        crate::formal::scalar::reader::normalize_field(tokens, inner.id)?;
+                    let base = if let Some((offset, map)) = &decoded {
+                        for item in &mut tokens {
+                            item.raw_span = item.raw_span.and_then(|(a, b)| {
+                                Some((*map.get(start + a)?, *map.get(start + b)?))
+                            });
+                        }
+                        Some(*offset)
+                    } else {
+                        content.map(|pos| pos + start)
+                    };
+                    let mut parser = self.nested_parser(Parser::new(tokens, inner), base);
                     let expression = parser.expression()?;
                     parser.skip_newlines();
                     if parser.current().kind != TokenType::End {

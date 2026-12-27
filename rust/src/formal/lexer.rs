@@ -286,10 +286,21 @@ pub fn decode_escapes(raw: &str) -> String {
 }
 
 pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
+    decode_positioned(raw, language, None)
+}
+
+// Optionally record the original character boundaries for a decoded format
+// string. This uses the same escape grammar as ordinary literal evaluation.
+pub(super) fn decode_positioned(
+    raw: &str,
+    language: &str,
+    mut offsets: Option<&mut Vec<usize>>,
+) -> String {
     let characters: Vec<char> = raw.chars().collect();
     let mut result = String::new();
     let mut index = 0;
     while index < characters.len() {
+        let output_start = result.len();
         let character = characters[index];
         let following = characters.get(index + 1).copied();
         let ecmascript = matches!(language, "javascript" | "typescript");
@@ -319,20 +330,29 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
                 if let Some((decoded, length)) = escape {
                     result.push(decoded);
                     index += 1 + length;
-                    continue;
+                } else {
+                    result.push(match code {
+                        'n' => '\n',
+                        't' => '\t',
+                        'r' => '\r',
+                        '0' => '\0',
+                        other => other,
+                    });
+                    index += 2;
                 }
-                result.push(match code {
-                    'n' => '\n',
-                    't' => '\t',
-                    'r' => '\r',
-                    '0' => '\0',
-                    other => other,
-                });
-                index += 2;
             }
             _ => {
                 result.push(character);
                 index += 1;
+            }
+        }
+        if let Some(map) = &mut offsets {
+            if output_start == result.len() {
+                if let Some(end) = map.last_mut() {
+                    *end = index;
+                }
+            } else {
+                map.push(index);
             }
         }
     }
