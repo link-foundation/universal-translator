@@ -247,11 +247,11 @@ modules:
     files
       javascript
         js/src/formal/loop-control.js
-          sha256 eb8ddef2a266ab5688649fd92787fddaab342e22582dd5686733c316d9d8ef6e
+          sha256 dd7ba28c0f7570b852b3b378e3b4580d51bafe614e271c1c6d7c75944e1d5423
           reexports
       rust
         rust/src/formal/loop_control.rs
-          sha256 90ed8f33b71c8019c8bdd27b235db090489f66106ba9fb3cbe93a875a5496a9d
+          sha256 98dcd7c5e8b6473d0da40ee020ec2b4f41a229068e01b661efb5dfd7603ffe84
           reexports
     api
       action
@@ -261,9 +261,9 @@ modules:
       checkcontinuebeforeupdate
         implementations
           javascript
-            js/src/formal/loop-control.js function checkContinueBeforeUpdate 88
+            js/src/formal/loop-control.js function checkContinueBeforeUpdate 91
           rust
-            rust/src/formal/loop_control.rs function check_continue_before_update 63
+            rust/src/formal/loop_control.rs function check_continue_before_update 70
       loopcontrolaction
         implementations
           javascript
@@ -275,13 +275,13 @@ modules:
       readloopcontrol
         implementations
           javascript
-            js/src/formal/loop-control.js function readLoopControl 62
+            js/src/formal/loop-control.js function readLoopControl 65
       rejectswitchbreak
         implementations
           javascript
-            js/src/formal/loop-control.js function rejectSwitchBreak 113
+            js/src/formal/loop-control.js function rejectSwitchBreak 116
           rust
-            rust/src/formal/loop_control.rs function reject_switch_break 89
+            rust/src/formal/loop_control.rs function reject_switch_break 96
       word
         implementations
           rust

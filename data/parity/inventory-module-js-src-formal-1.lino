@@ -1329,35 +1329,39 @@ modules:
     files
       javascript
         js/src/formal/dialects/elixir-state.js
-          sha256 b0565fef2b28a077c762eb3f826eb5e24ba3007275943fcf7e6317656bebe906
+          sha256 316153e389153dda79d73b9b29ad482193a301825548c43210ac8b809972bfc2
           reexports
       rust
         rust/src/formal/scalar/elixir.rs
-          sha256 96e80f37784bbbd71ed9fca6d8be0dfe1a618ee8546bd2dbb3fa5dad2ec3294d
+          sha256 675f6cb60d3f1e6e467c4b5feb6e78ae19bff4a671a60703faacdfabdba7f970
           reexports
     api
       comprehension
         implementations
           javascript
-            js/src/formal/dialects/elixir-state.js function comprehension 281
+            js/src/formal/dialects/elixir-state.js function comprehension 390
+      controlledloop
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function controlledLoop 352
       earlyreturns
         implementations
           javascript
-            js/src/formal/dialects/elixir-state.js function earlyReturns 217
+            js/src/formal/dialects/elixir-state.js function earlyReturns 286
           rust
-            rust/src/formal/scalar/elixir.rs function early_returns 188
+            rust/src/formal/scalar/elixir.rs function early_returns 249
       lower
         implementations
           rust
-            rust/src/formal/scalar/elixir.rs function lower 21
+            rust/src/formal/scalar/elixir.rs function lower 23
       lowerstate
         implementations
           javascript
-            js/src/formal/dialects/elixir-state.js function lowerState 68
+            js/src/formal/dialects/elixir-state.js function lowerState 164
       statetuple
         implementations
           javascript
-            js/src/formal/dialects/elixir-state.js function stateTuple 5
+            js/src/formal/dialects/elixir-state.js function stateTuple 7
   'module:js/src/formal/dialects/fortran.js'
     kind module
     files

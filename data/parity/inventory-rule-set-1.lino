@@ -1456,7 +1456,7 @@ modules:
     files
       shared
         data/ontology/definitions.lino
-          sha256 c70019d5322d704744c510208ab53a9a8dffe79d133b9688e1474bc515e1fa2a
+          sha256 9a6f38a43bf3e57d29eb54ab85cf306edf1342ce39f648925736f44cbdbafabe
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files
@@ -1474,7 +1474,7 @@ modules:
     files
       shared
         data/runtime/agda-equations.json
-          sha256 e85ab19a2e20743518de8dfb1836831e7960c566488f8bb831e2bfcd932c93c0
+          sha256 4c5689246b1a9012efe2485c14f6f191c708705193b7557e0c1a515b23a73722
   'rule-set:data/runtime/c-array-append.json'
     kind rule-set
     files
