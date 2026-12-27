@@ -312,7 +312,11 @@ jobs:
         run: bash scripts/run-with-budget-warning.sh 600 "Bun test suite" bash scripts/test-bun.sh
 
   language-parity:
-    name: Language parity and open requirements
+    name: Language parity and open requirements (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [programs, 1/4, 2/4, 3/4, 4/4]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -323,12 +327,15 @@ jobs:
       - name: Install parity dependencies
         run: bash scripts/run-with-budget-warning.sh 120 "Parity dependencies" npm ci --no-audit --no-fund
       - name: Check every whole program against every registered profile
+        if: matrix.shard == 'programs'
         run: bash scripts/run-with-budget-warning.sh 360 "Program parity" node scripts/check-program-parity.mjs
-      - name: Check typed operators against registered profiles
-        if: ${{ !cancelled() }}
-        run: bash scripts/run-with-budget-warning.sh 90 "Typed operators" node scripts/parity/operators.mjs --summary
+      - name: Check every typed operator from each source edition to all target editions
+        if: matrix.shard != 'programs'
+        env:
+          UT_OPERATOR_SHARD: ${{ matrix.shard }}
+        run: bash scripts/run-with-budget-warning.sh 450 "Typed operators" node scripts/parity/operators.mjs --directions --summary
       - name: Check active parity requirements and their archive
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: node scripts/check-active-requirements.mjs --parity
 
   rosetta-inventory:

@@ -789,8 +789,14 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
   expect(parity).not.toContain('needs:');
   expect(parity).not.toContain('continue-on-error');
   expectOrdered(parity, [
+    'fail-fast: false',
+    'shard: [programs, 1/4, 2/4, 3/4, 4/4]',
+    "if: matrix.shard == 'programs'",
     'node scripts/check-program-parity.mjs',
-    'if: ${{ !cancelled() }}',
+    "if: matrix.shard != 'programs'",
+    'UT_OPERATOR_SHARD: ${{ matrix.shard }}',
+    'node scripts/parity/operators.mjs --directions --summary',
+    "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'node scripts/check-active-requirements.mjs --parity',
   ]);
   expect(getJobBlock(workflow, 'pipeline-status')).toContain(

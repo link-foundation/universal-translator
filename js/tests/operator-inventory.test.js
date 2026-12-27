@@ -4,10 +4,13 @@ import { createTranslator } from '../src/index.js';
 import { termsUnder } from '../src/meta/ontology.js';
 import {
   inventoryRow,
+  operatorDirections,
   operatorProbes,
   operatorProfiles,
   probeProgram,
 } from '../../scripts/parity/operators.mjs';
+
+import { selectShard } from '../../scripts/shard-selection.mjs';
 
 const probes = [...operatorProbes()];
 const divide = probes.find(({ operator }) => operator === 'divide');
@@ -226,4 +229,47 @@ it('checks exact promoted literals without accepting changed types or values', (
     inventoryRow(altered, ['rust'], probe).failures[0].stage,
     'meaning'
   );
+});
+
+it('partitions every source and executes actual text translations across editions', () => {
+  const t = createTranslator();
+  const profiles = ['python@2', 'python@3', 'javascript@es5'];
+  const edges = [];
+  const run = (source, from, to) => {
+    edges.push([from, to]);
+    return t.translate(source, from, to);
+  };
+  for (const shard of ['1/2', '2/2']) {
+    const inputs = selectShard(profiles, 'operator', shard).map((id) => [
+      id,
+      run,
+    ]);
+    for (const row of operatorDirections(t, profiles, divide, inputs)) {
+      assert.deepEqual(row.passed, profiles);
+    }
+  }
+  assert.deepEqual(
+    edges.sort(),
+    profiles.flatMap((a) => profiles.map((b) => [a, b])).sort()
+  );
+  for (const shard of ['0/2', '3/2', '1/4', '']) {
+    assert.throws(
+      () => selectShard(profiles, 'operator', shard),
+      /Invalid operator shard/u
+    );
+  }
+});
+
+it('rejects changed output even after an identical target read succeeded', () => {
+  const t = createTranslator();
+  const bad = () =>
+    t.fromMeta(probeProgram({ ...divide, operator: 'multiply' }), 'python@3');
+  const rows = [
+    ...operatorDirections(t, ['python@3'], divide, [
+      ['python@2', t.translate],
+      ['javascript', bad],
+    ]),
+  ];
+  assert.deepEqual(rows[0].passed, ['python@3']);
+  assert.equal(rows[1].failures[0].stage, 'meaning');
 });
