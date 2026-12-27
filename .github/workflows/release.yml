@@ -697,6 +697,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.rosetta-inventory.outputs.shards) }}
     env:
+      INSTALL_ROSETTA_SCALARS: 'true'
       UT_JS_RUNTIME: bun
       LUA: lua5.4
     steps:
@@ -718,7 +719,7 @@ jobs:
         run: |
           chmod +x target/debug/universal-translator
           PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" bash scripts/run-with-budget-warning.sh 3600 "Rosetta Code conformance shard" \
-            bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
+            bash scripts/with-scalar-compilers.sh bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
 
   docker-build:
     name: Docker Image Build Check

@@ -36,7 +36,7 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/native-debs
-        key: native-debs-noble-${{ runner.arch }}-${{ hashFiles('scripts/install-native-tools.sh') }}
+        key: native-debs-noble-${{ runner.arch }}-${{ env.INSTALL_ROSETTA_SCALARS || 'false' }}-${{ hashFiles('scripts/install-native-tools.sh') }}
         # Older downloads are eligible only after matching the SHA-256
         # supplied by the current signed Ubuntu indexes.
         restore-keys: native-debs-noble-${{ runner.arch }}-

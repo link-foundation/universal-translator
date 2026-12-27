@@ -124,6 +124,56 @@ function runWithStubs(script, stubs, { args = [], env = {}, home = {} } = {}) {
   }
 }
 
+itUnless(sandboxed, noPosixShell)(
+  'provides the scalar compilers inside the Rosetta conformance command',
+  () => {
+    const shard = workflow
+      .split('  rosetta-conformance:')[1]
+      .split('  docker-build:')[0];
+    expect(shard).toContain("INSTALL_ROSETTA_SCALARS: 'true'");
+    expect(shard).toContain('bash scripts/with-scalar-compilers.sh');
+    const apt = runWithStubs(
+      'scripts/install-native-tools.sh',
+      {
+        sudo: 'case " $* " in *" install "*) echo "$*" >> "$CALLS"; exit 42;; esac',
+      },
+      { env: { INSTALL_ROSETTA_SCALARS: 'true' } }
+    );
+    expect(apt.status).toBe(42);
+    for (const dependency of [
+      'elixir',
+      'agda-bin',
+      'agda-stdlib',
+      'ghc',
+      'crystal',
+    ]) {
+      expect(apt.calls.split(/\s+/u)).toContain(dependency);
+    }
+    const result = runWithStubs(
+      'scripts/with-scalar-compilers.sh',
+      {
+        kova: 'echo kova',
+        blood: 'echo blood',
+        rattle: 'echo "rattle $RATTLE_LIBRARY"',
+        curl: 'exit 93',
+        git: 'exit 94',
+      },
+      {
+        env: { RATTLE_LIBRARY: '/path with spaces' },
+        args: [
+          'bash',
+          '-c',
+          'kova && blood && rattle && echo "$1" && exit 17',
+          'sh',
+          '3/64',
+        ],
+      }
+    );
+    expect(result.status).toBe(17);
+    expect(result.stdout).toBe('kova\nblood\nrattle /path with spaces\n3/64\n');
+  }
+);
+
 describe('native translation setup scripts', () => {
   it('runs the scripts from the workflow steps', () => {
     const nativeTools = step(workflow, 'Set up native translation toolchains');
