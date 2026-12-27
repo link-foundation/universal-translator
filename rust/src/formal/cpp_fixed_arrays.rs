@@ -1,6 +1,7 @@
 //! Read-only projections of constant C++ std::array aggregates.
+use super::rules::parts_to_value;
 use crate::meta::{Node, number, text};
-use crate::source_origins::inherit;
+use crate::source_origins::combine_origins;
 use std::collections::HashMap;
 
 struct Array<'a> {
@@ -141,40 +142,54 @@ fn read(mut item: &Node, arrays: &mut Arrays<'_>) -> Option<Node> {
     arrays.get_mut(item.str("name")?)?.project(&indices, size)
 }
 
-fn output(value: &Node, arrays: &mut Arrays<'_>) -> Option<Node> {
+fn output(value: &Node, arrays: &mut Arrays<'_>, to: &str) -> Option<Vec<Node>> {
     let inputs = if value.is("Interpolation") {
         value.nodes("parts")
     } else {
         vec![value]
     };
-    let mut parts: Vec<Node> = Vec::new();
+    let mut parts = Vec::new();
     for item in inputs {
         let mut result = read(item, arrays)?;
-        result.origin.clone_from(&item.origin);
-        if result.is("Text")
-            && let Some(last) = parts.last_mut()
-            && last.is("Text")
-        {
-            let merged = format!("{}{}", last.str("value")?, result.str("value")?);
-            *last = inherit(text(merged), last);
-        } else {
-            let ty = if result.is("Text") { "text" } else { "integer" };
-            parts.push(result.with("type", ty));
+        if to == "bash" && result.is("Number") {
+            result = text((result.number("value")? as i64).to_string());
         }
+        result.origin.clone_from(&item.origin);
+        let ty = if result.is("Text") { "text" } else { "integer" };
+        parts.push(result.with("type", ty));
     }
-    let result = if parts.len() == 1 {
-        parts.pop()?
-    } else {
-        value.clone().with("parts", parts)
-    };
-    Some(inherit(result, value))
+    Some(parts)
+}
+
+// Only side-effect-free literal fields can be combined here. Keep the
+// line boundary that stream readers and line-oriented targets observe.
+fn flush(pending: &mut Vec<Node>, statements: &mut Vec<Node>, newline: bool) {
+    if pending.is_empty() {
+        return;
+    }
+    let origins: Vec<_> = pending.iter().filter_map(|s| s.origin.clone()).collect();
+    let parts = pending
+        .drain(..)
+        .flat_map(|s| s.node_list("parts"))
+        .collect();
+    let mut value = parts_to_value(parts);
+    if value.str("type").is_none() {
+        value = value.with("type", "text");
+    }
+    value.origin = combine_origins(&origins);
+    let mut print = Node::new("Print")
+        .with("value", value)
+        .with("newline", newline);
+    print.origin = combine_origins(&origins);
+    statements.push(print);
 }
 
 // Require a closed sequence of projections. No references escape, and
 // printing size_t directly avoids signed conversion and arithmetic.
-fn lower_main(main: &Node) -> Option<Node> {
+fn lower_main(main: &Node, to: &str) -> Option<Node> {
     let mut arrays = Arrays::new();
     let mut statements = Vec::new();
+    let mut pending = Vec::new();
     for item in main.nodes("statements") {
         if item.is("Declaration")
             && item.flag("cppFixedArray") == Some(true)
@@ -187,9 +202,13 @@ fn lower_main(main: &Node) -> Option<Node> {
                 return None;
             }
         } else if item.is("Print") {
-            let value = output(item.node("value")?, &mut arrays)?;
-            statements.push(item.clone().with("value", value));
+            let parts = output(item.node("value")?, &mut arrays, to)?;
+            pending.push(item.clone().with("parts", parts));
+            if item.flag("newline") == Some(true) {
+                flush(&mut pending, &mut statements, true);
+            }
         } else if item.is("Blank") || item.is("Comment") {
+            flush(&mut pending, &mut statements, false);
             statements.push(item.clone());
         } else {
             return None;
@@ -198,6 +217,7 @@ fn lower_main(main: &Node) -> Option<Node> {
     if arrays.is_empty() || arrays.values().any(|v| !v.used) {
         return None;
     }
+    flush(&mut pending, &mut statements, false);
     Some(main.clone().with("statements", statements))
 }
 
@@ -207,7 +227,7 @@ pub(super) fn lower(program: Node, to: &str) -> Node {
             .texts("imports")
             .iter()
             .any(|s| s == "#include <array>")
-        && let Some(main) = program.node("main").and_then(lower_main)
+        && let Some(main) = program.node("main").and_then(|main| lower_main(main, to))
     {
         return program.with("main", main);
     }

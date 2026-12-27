@@ -6,7 +6,7 @@ fn read_nested_values_extents_and_zero_initialized_elements() {
     let original = include_str!("../../examples/programs/library/cpp-fixed-array.cpp");
     let mixed = original.replace("numbers.at(1).at(0)", "numbers.at(1)[0]");
     for source in [original, &mixed] {
-        for target in ["javascript", "python", "rust", "wat"] {
+        for target in ["javascript", "python", "rust", "wat", "bash", "gml", "llvm"] {
             let report =
                 check_equivalence(&t, (source, "cpp"), (None, target), Options::default()).unwrap();
             assert!(report.equivalent, "{target}: {:?}", report.differences);

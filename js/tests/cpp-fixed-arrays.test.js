@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 
@@ -46,5 +47,23 @@ it('retains C++ arrays when a projection could discard effects or a bounds check
     source.replace('"one"', '"one\\0hidden"'),
   ]) {
     expect(() => translator.translate(changed, 'cpp', 'python')).toThrow();
+  }
+});
+
+it('preserves one line assembled by successive stream insertions', () => {
+  const split = readFileSync(
+    'examples/programs/library/cpp-fixed-array.cpp',
+    'utf8'
+  );
+  for (const to of ['bash', 'gml', 'wat', 'llvm', 'nasm']) {
+    const result = checkEquivalence(translator, {
+      source: split,
+      from: 'cpp',
+      to,
+    });
+    expect(result.differences).toEqual([]);
+    if (to === 'bash') {
+      expect(result.translation).toContain('3 apple[] 2 3 0');
+    }
   }
 });

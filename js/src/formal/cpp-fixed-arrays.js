@@ -1,5 +1,11 @@
 import { number, text } from '../meta/tree.js';
-import { inheritOrigin } from '../translation/source-origins.js';
+import { partsToValue } from './print-rules.js';
+import {
+  inheritOrigin,
+  combineOrigins,
+  sourceOrigin,
+  withOrigin,
+} from '../translation/source-origins.js';
 
 // The array type carries the extent at each level. Keep only explicitly
 // initialized elements, even for a very large value-initialized tail.
@@ -110,35 +116,69 @@ function project(array, item, index) {
 
 // Only consume a closed series of reads. size_t values here are printed
 // directly so no signed arithmetic, alias or implicit conversion is lost.
-function output(expression, arrays) {
-  const parts = [];
-  for (const part of expression.kind === 'Interpolation'
-    ? expression.parts
-    : [expression]) {
+function output(expression, arrays, to) {
+  const values = [];
+  const parts =
+    expression.kind === 'Interpolation' ? expression.parts : [expression];
+  for (const part of parts) {
     const value =
       part.kind === 'Text' || integer(part) ? part : read(part, arrays);
     if (!value?.kind) {
       return undefined;
     }
-    const previous = parts.at(-1);
-    if (previous?.kind === 'Text' && value.kind === 'Text') {
-      parts[parts.length - 1] = inheritOrigin(
-        text(previous.value + value.value),
-        previous
-      );
+    // Bash loses placeholder boundaries when expanding constant fields.
+    const field =
+      to === 'bash' && value.kind === 'Number'
+        ? text(String(value.value))
+        : value;
+    values.push(
+      inheritOrigin(
+        { ...field, type: field.kind === 'Text' ? 'text' : 'integer' },
+        part
+      )
+    );
+  }
+  return values;
+}
+
+// A stream reader can only recover the line boundary. Each field here
+// is a proven literal. No action or read can intervene between writes.
+function lines(statements) {
+  const result = [];
+  let fields = [];
+  let origins = [];
+  function flush(newline) {
+    if (!origins.length) {
+      return;
+    }
+    const value = partsToValue(fields);
+    value.type ??= 'text';
+    const origin = combineOrigins(origins);
+    result.push(
+      withOrigin(
+        { kind: 'Print', value: withOrigin(value, origin), newline },
+        origin
+      )
+    );
+    origins = [];
+    fields = [];
+  }
+  for (const item of statements) {
+    if (item.kind !== 'Print') {
+      flush(false);
+      result.push(item);
     } else {
-      parts.push(
-        inheritOrigin(
-          { ...value, type: value.kind === 'Text' ? 'text' : 'integer' },
-          part
-        )
-      );
+      for (const part of item.parts) {
+        fields.push(part);
+      }
+      origins.push(sourceOrigin(item));
+      if (item.newline) {
+        flush(true);
+      }
     }
   }
-  return inheritOrigin(
-    parts.length === 1 ? parts[0] : { ...expression, parts },
-    expression
-  );
+  flush(false);
+  return result;
 }
 
 export function lowerCppFixedArrays(program, to) {
@@ -149,10 +189,10 @@ export function lowerCppFixedArrays(program, to) {
   ) {
     return program;
   }
-  return lowerReads(program);
+  return lowerReads(program, to);
 }
 
-function lowerReads(program) {
+function lowerReads(program, to) {
   const arrays = new Map();
   const statements = [];
   for (const item of program.main.statements) {
@@ -169,11 +209,16 @@ function lowerReads(program) {
       }
       arrays.set(item.name, { ...type, elements });
     } else if (item.kind === 'Print') {
-      const value = output(item.value, arrays);
+      const value = output(item.value, arrays, to);
       if (!value) {
         return program;
       }
-      statements.push(inheritOrigin({ ...item, value }, item));
+      statements.push(
+        inheritOrigin(
+          { kind: item.kind, parts: value, newline: item.newline },
+          item
+        )
+      );
     } else if (['Blank', 'Comment'].includes(item.kind)) {
       statements.push(item);
     } else {
@@ -183,6 +228,9 @@ function lowerReads(program) {
   if (!arrays.size || [...arrays.values()].some((array) => !array.used)) {
     return program;
   }
-  const main = inheritOrigin({ ...program.main, statements }, program.main);
+  const main = inheritOrigin(
+    { ...program.main, statements: lines(statements) },
+    program.main
+  );
   return inheritOrigin({ ...program, main }, program);
 }
