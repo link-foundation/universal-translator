@@ -940,6 +940,15 @@ async function tracesTheGutterOnlyInDebugMode() {
       await typeInMonaco(tab, 'print(1)');
     };
     await visit(false);
+    // Native page selection must skip the gutter even when a selection
+    // begins outside Monaco. The gutter still handles line clicks.
+    const margin = tab.locator('#source-text .margin');
+    assert.equal(
+      await margin.evaluate(
+        (element) => globalThis.getComputedStyle(element).userSelect
+      ),
+      'none'
+    );
     await clickGutter();
     await tab.evaluate(
       () =>

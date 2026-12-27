@@ -1,8 +1,40 @@
 # Gutter selection investigation
 
-Requirement 16.17 in [PR 17](https://github.com/link-foundation/universal-translator/pull/17)
-remains open. The original solid blue block below the source lines has not
-appeared in the recorded Chromium, desktop WebKit and Apple Safari runs.
+## Page selection in WebKit
+
+A page-wide selection reproduced the solid blue block below the final
+source line in WebKit 27.2. Click outside the editor, then select all on
+the page. The earlier tests used Select All with the editor focused.
+The original Safari screenshot does not establish the user's gesture.
+
+With the original C++ example and C target, the last line ended at 252 CSS
+pixels in a 51-pixel-wide gutter. A rectangle starting at (2, 260), 46 by
+360 pixels, contained 16,560 blue pixels (`#1d3d5e`) during page selection.
+Excluding Monaco's margin from native selection restored the background
+(`#141f25`) across the same rectangle. Page selection remained active and
+clicking line 12 selected the closing brace in both runs. The app used the
+real translation worker with execution worker requests blocked for the
+memory-constrained WebKit runs. These are WebKit captures, and the colors
+differ from the original Safari screenshot.
+
+[Before](../../../dev/log/issues/89/pulls/91/gutter-before.png) ·
+[After](../../../dev/log/issues/89/pulls/91/gutter-after.png)
+
+The focused regression uses the app's Monaco loader and stylesheet with
+text above and below the editor. It compares the blank gutter pixels before
+and during page-wide selection and verifies a line click. With the app's
+Vite server running on port 5176, run the following from the repository
+root with Playwright WebKit installed.
+
+```sh
+mkdir -p /tmp/gutter-selection
+node experiments/issue-89-gutter-selection.mjs /tmp/gutter-selection
+```
+
+## Earlier editor-focused tests
+
+The earlier checks for requirement 16.17 in [PR 17](https://github.com/link-foundation/universal-translator/pull/17)
+did not reproduce the block in Chromium, desktop WebKit or Apple Safari.
 
 `experiments/issue-16-gutter-selection.mjs` makes five bounded WebKit selections
 around the source margin and final line. Run it against the example application's
