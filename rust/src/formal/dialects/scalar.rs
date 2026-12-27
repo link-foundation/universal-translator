@@ -10,6 +10,30 @@ mod workers;
 pub(super) struct Scalar;
 
 impl ParserDialect for Scalar {
+    fn program(&self, p: &mut Parser) -> Parsed {
+        let program = p.base_program()?;
+        if p.syntax.id != "kova" {
+            return Ok(program);
+        }
+        let mut items = program.node_list("items");
+        let count = items.len();
+        items.retain(|item| !(item.is("Import") && item.str("text") == Some("import std::math")));
+        if count == items.len() {
+            let mut power = false;
+            crate::meta::walk(&program, |item| {
+                power |= item.is("Call") && item.str("callee") == Some("math::pow")
+            });
+            if power {
+                return Err(GrammarError::syntax(
+                    "Expected import std::math for math::pow",
+                    p.current().line,
+                ));
+            }
+            return Ok(program);
+        }
+        Ok(program.with("items", items))
+    }
+
     // Rattle combines scalar tail expressions with Rust borrowing syntax.
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.syntax.id == "rattle" {
@@ -613,6 +637,14 @@ impl EmitterDialect for Scalar {
         let main = !body.nodes("statements").is_empty();
         let functions = p.nodes("functions");
         let helpers = crate::formal::runtime_operations::definitions(e);
+        let mut math = false;
+        if e.id() == "kova" {
+            crate::meta::walk(p, |item| {
+                math |= item.is("Binary")
+                    && item.str("operator") == Some("power")
+                    && item.str("type") == Some("real")
+            });
+        }
         let wrapped = e.id() == "elixir" && (!functions.is_empty() || !helpers.is_empty());
         match e.id() {
             "agda" => {
@@ -641,7 +673,8 @@ impl EmitterDialect for Scalar {
             }
             "blood" => e.line("namespace main"),
             "kova"
-                if main
+                if math
+                    || main
                     || p.nodes("functions").iter().any(|f| {
                         f.flag("stdio") == Some(true)
                             || f.flag("fs") == Some(true)
@@ -649,6 +682,9 @@ impl EmitterDialect for Scalar {
                     }) =>
             {
                 e.line("import std");
+                if math {
+                    e.line("import std::math");
+                }
                 if e.runtime_operations
                     .iter()
                     .any(|(k, _)| *k == "RandomBelow")

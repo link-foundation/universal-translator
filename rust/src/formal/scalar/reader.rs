@@ -461,7 +461,10 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             i += 1;
             continue;
         }
-        if (id == "blood" && at(ts, i, &["namespace"])) || (id == "kova" && at(ts, i, &["import"]))
+        if (id == "blood" && at(ts, i, &["namespace"]))
+            || (id == "kova"
+                && at(ts, i, &["import"])
+                && !at(ts, i, &["import", "std", "::", "math"]))
         {
             i += 1;
             while ts.get(i).is_some_and(code) {

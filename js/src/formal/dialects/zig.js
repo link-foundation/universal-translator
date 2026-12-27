@@ -652,6 +652,21 @@ function readStoredArray(reader) {
   return undefined;
 }
 
+function powerCall(value, line) {
+  if (value.kind !== 'Call' || value.callee !== 'std.math.pow') {
+    return value;
+  }
+  const [type, left, right] = value.arguments;
+  if (
+    value.arguments.length !== 3 ||
+    type.kind !== 'Name' ||
+    type.name !== 'f64'
+  ) {
+    throw new SyntaxError('Expected std.math.pow(f64, base, exponent)', line);
+  }
+  return { ...value, arguments: [left, right] };
+}
+
 const parser = (Base) =>
   class ZigParser extends rangeParser(printParser(Base)) {
     statement() {
@@ -764,7 +779,7 @@ const parser = (Base) =>
         }
         return { ...value, catchUnreachable: true };
       }
-      return value;
+      return powerCall(value, this.peek().line);
     }
 
     // @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only

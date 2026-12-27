@@ -331,8 +331,25 @@ function isComprehension(id, s) {
   return id === 'elixir' && ['CountingLoop', 'ForEach'].includes(s.kind);
 }
 
-function kovaImports(emitter, program) {
+function kovaImports(emitter, program, main) {
+  let math = false;
+  walk(program, (item) => {
+    math ||=
+      item.kind === 'Binary' &&
+      item.operator === 'power' &&
+      item.type === 'real';
+  });
+  if (
+    !math &&
+    !main &&
+    !program.functions.some((f) => f.stdio || f.fs || f.net)
+  ) {
+    return;
+  }
   emitter.line('import std');
+  if (math) {
+    emitter.line('import std::math');
+  }
   if (emitter.runtimeOperations.has('RandomBelow')) {
     emitter.line('import std::random');
   }
@@ -527,11 +544,8 @@ export const scalarWriter = (Base) =>
       if (this.id === 'blood') {
         this.line('namespace main');
       }
-      if (
-        this.id === 'kova' &&
-        (main || program.functions.some((f) => f.stdio || f.fs || f.net))
-      ) {
-        kovaImports(this, program);
+      if (this.id === 'kova') {
+        kovaImports(this, program, main);
       }
       if (wrapped) {
         this.line('defmodule Main do');

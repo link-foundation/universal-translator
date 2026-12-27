@@ -360,6 +360,22 @@ impl ParserDialect for Zig {
 
     fn postfix(&self, p: &mut Parser) -> Parsed {
         let value = p.base_postfix()?;
+        if value.is("Call") && value.str("callee") == Some("std.math.pow") {
+            let invalid = || {
+                GrammarError::syntax(
+                    "Expected std.math.pow(f64, base, exponent)",
+                    p.current().line,
+                )
+            };
+            let [ty, left, right]: [Node; 3] = value
+                .node_list("arguments")
+                .try_into()
+                .map_err(|_| invalid())?;
+            if !ty.is("Name") || ty.str("name") != Some("f64") {
+                return Err(invalid());
+            }
+            return Ok(value.with("arguments", vec![left, right]));
+        }
         if value.str("callee") == Some("common_library.appendValue")
             && p.state::<RangeState>().numeric_library
         {

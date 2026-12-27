@@ -415,7 +415,7 @@ function nativeTokens(tokens, id) {
 
     if (
       (id === 'blood' && at('namespace')) ||
-      (id === 'kova' && at('import'))
+      (id === 'kova' && at('import') && !at('import', 'std', '::', 'math'))
     ) {
       while (tokens[i + 1] && isCode(tokens[i + 1])) {
         i += 1;
@@ -635,6 +635,25 @@ export const scalarReader = (Base) =>
         surfaceTokens(tokens, syntax.id, syntax.variableSigil === '$'),
         syntax
       );
+    }
+    program() {
+      const program = super.program();
+      if (this.syntax.id === 'kova') {
+        const imported = (item) =>
+          item.kind === 'Import' && item.text === 'import std::math';
+        if (!program.items.some(imported)) {
+          walk(program, (item) => {
+            if (item.kind === 'Call' && item.callee === 'math::pow') {
+              throw new SyntaxError(
+                'Expected import std::math for math::pow',
+                this.peek().line
+              );
+            }
+          });
+        }
+        program.items = program.items.filter((item) => !imported(item));
+      }
+      return program;
     }
     functionDefinition() {
       const method = super.functionDefinition();
