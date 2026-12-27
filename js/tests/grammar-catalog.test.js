@@ -443,6 +443,45 @@ it('round-trips real GameMaker syntax from the licensed catalog grammar', async 
   }
 });
 
+it('uses the pinned CDN only for a bare raw 403 and checks the digest', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'grammar-403-'));
+  const revision = 'a'.repeat(40);
+  const file = {
+    name: 'scanner.c',
+    url: `https://raw.githubusercontent.com/gdamore/tree-sitter-d/${revision}/src/scanner.c`,
+    sha256: createHash('sha256').update('source').digest('hex'),
+  };
+  const mirror = `https://cdn.jsdelivr.net/gh/gdamore/tree-sitter-d@${revision}/src/scanner.c`;
+  const read = (bytes, headers) => (url) => {
+    if (url.href === mirror) {
+      return new globalThis.Response(bytes);
+    }
+    assert.equal(url.hostname, 'raw.githubusercontent.com');
+    return new globalThis.Response(null, { status: 403, headers });
+  };
+  try {
+    await assert.rejects(
+      artifact(file, directory, read('source', { 'retry-after': '65' })),
+      /HTTP 403/u
+    );
+    await assert.rejects(
+      artifact(
+        { ...file, url: file.url.replace(revision, 'main') },
+        directory,
+        read('source')
+      ),
+      /HTTP 403/u
+    );
+    await assert.rejects(
+      artifact(file, directory, read('changed')),
+      /SHA-256/u
+    );
+    assert.equal(await artifact(file, directory, read('source')), 'source');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('retries a raw server failure against the same pinned contents and verifies the bytes', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'grammar-503-'));
   const revision = 'a'.repeat(40);

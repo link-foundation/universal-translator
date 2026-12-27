@@ -16,7 +16,7 @@ export const safeName = (name) =>
 
 // A raw content edge can keep serving a 503 for the entire retry window.
 // The contents API serves the same immutable revision through a different host.
-function pinnedContents(url) {
+function pinnedContents(url, cdn = false) {
   if (url.origin !== 'https://raw.githubusercontent.com') {
     return;
   }
@@ -28,6 +28,11 @@ function pinnedContents(url) {
     !parts.length
   ) {
     return;
+  }
+  if (cdn) {
+    return new URL(
+      `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${revision}/${parts.join('/')}`
+    );
   }
   return new URL(
     `https://api.github.com/repos/${owner}/${repo}/contents/${parts.join('/')}?ref=${revision}`
@@ -73,11 +78,26 @@ export async function artifact(file, directory, fetchResponse) {
     bytes = await retryRead(async () => {
       const contents = alternate;
       alternate = undefined;
-      const response = contents
+      let response = contents
         ? await fetchResponse(contents, {
             headers: { Accept: 'application/vnd.github.raw+json' },
           })
         : await fetchResponse(url);
+      // A cold runner can get persistent bare 403s for public raw files.
+      // As in update-meta-grammar, only mirror immutable, digest-pinned
+      // sources. Preserve explicit rate limits and all other refusals.
+      if (
+        !contents &&
+        response.status === 403 &&
+        !response.headers?.get('retry-after') &&
+        response.headers?.get('x-ratelimit-remaining') !== '0'
+      ) {
+        const mirror = pinnedContents(url, true);
+        if (mirror) {
+          await response.body?.cancel();
+          response = await fetchResponse(mirror);
+        }
+      }
       if (!response.ok) {
         if (!contents && response.status >= 500) {
           alternate = pinnedContents(url);
