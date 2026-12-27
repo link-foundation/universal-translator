@@ -30,6 +30,10 @@ pub enum HostIo {
         operation: &'static str,
         name: &'static str,
     },
+    Power {
+        integer_base: bool,
+        typed: bool,
+    },
     AbsoluteInteger,
     AbsoluteReal,
     AbsoluteRealF64,
@@ -135,6 +139,13 @@ impl HostIo {
         }
     }
 
+    pub(super) fn power(integer_base: bool, target: &str) -> Self {
+        Self::Power {
+            integer_base,
+            typed: matches!(target, "jvm" | "cil" | "llvm"),
+        }
+    }
+
     pub(super) fn machine_value(
         node: &Node,
         target: &str,
@@ -233,6 +244,15 @@ impl HostIo {
         match self {
             Self::Collection { name, .. } => name,
             Self::ShowBoolean => "show_boolean",
+            Self::Power {
+                integer_base,
+                typed,
+            } => match (integer_base, typed) {
+                (true, true) => "power_integer_real_f64",
+                (true, false) => "power_integer_real",
+                (false, true) => "power_real_f64",
+                (false, false) => "power_real",
+            },
             Self::AbsoluteInteger => "absolute_integer",
             Self::AbsoluteReal => "absolute_real",
             Self::AbsoluteRealF64 => "absolute_real_f64",
@@ -268,6 +288,14 @@ impl HostIo {
                 Self::RandomBelow,
                 Self::AbsoluteInteger,
                 Self::ShowBoolean,
+                Self::Power {
+                    integer_base: true,
+                    typed,
+                },
+                Self::Power {
+                    integer_base: false,
+                    typed,
+                },
                 if typed {
                     Self::AbsoluteRealF64
                 } else {
@@ -291,6 +319,16 @@ impl HostIo {
         let mut args = vec![integer; self.parameters()];
         let mut result = if self.returns_array() { array } else { integer };
         match self {
+            Self::Power {
+                integer_base,
+                typed: true,
+            } => {
+                if !integer_base {
+                    args[0] = real;
+                }
+                args[1] = real;
+                result = real;
+            }
             Self::AbsoluteRealF64 => {
                 args[0] = real;
                 result = real;
@@ -325,7 +363,8 @@ impl HostIo {
         match self {
             Self::Collection { operation, .. } => OPERATIONS[operation].arity,
             Self::ReadByte | Self::ReadCharacter | Self::ReadLine => 0,
-            Self::TcpListen
+            Self::Power { .. }
+            | Self::TcpListen
             | Self::TcpConnect
             | Self::TcpSend
             | Self::TcpReceive
@@ -341,6 +380,12 @@ impl HostIo {
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        if let Self::Power { .. } = self {
+            let [base, exponent]: [Node; 2] = args
+                .try_into()
+                .map_err(|_| GrammarError::new("Machine power requires a base and exponent"))?;
+            return Ok(crate::meta::binary("power", base, exponent).with("type", "real"));
+        }
         if let Self::Collection { operation, .. } = self {
             return Ok(Node::new("CollectionCall")
                 .with("operation", operation)

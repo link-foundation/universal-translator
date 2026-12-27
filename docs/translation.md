@@ -104,6 +104,7 @@ Run WebAssembly text with WABT and
 The runner supplies stdin, files, and arguments through WebAssembly host imports.
 Native Linux assembly and LLVM IR translations link with
 `common-library/machine_host_io.c` using the System V x86-64 or AArch64 ABI.
+Link with `-pthread -lm` for threading and real-valued powers.
 The [native verifier](../examples/programs/verify-native.mjs) provides the matching
 assembler and linker commands, including loading the runtime with `lli`.
 CIL and Jasmin JVM translations run with `common-library/MachineHostIO.cs`

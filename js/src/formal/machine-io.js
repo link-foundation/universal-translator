@@ -85,6 +85,24 @@ for (const [operation, { arity, stores, result }] of collectionOperations) {
   }
 }
 register('show_boolean', { kind: 'ShowBoolean', parameters: 1 });
+const power = { kind: 'Binary', parameters: 2 };
+for (const name of ['power_integer_real', 'power_real']) {
+  register(name, power);
+  register(`${name}_f64`, {
+    ...power,
+    realInput: true,
+    realBase: name === 'power_real',
+    realResult: true,
+  });
+}
+
+// Distinct signatures preserve the base sort without inserting a conversion
+// that would turn a source integer into a real during lifting.
+export function machinePowerName(base, target) {
+  const name = base === 'integer' ? 'power_integer_real' : 'power_real';
+  return typed(target) ? `${name}_f64` : name;
+}
+
 const absolute = { kind: 'AbsoluteValue', parameters: 1 };
 register('absolute_integer', absolute);
 register('absolute_real', absolute);
@@ -149,6 +167,9 @@ export function machineValueName(node, target, types) {
 export function hostTypes(name, integer, real, array) {
   const spec = operations.get(name);
   const args = Array(machineIoParameters(name)).fill(integer);
+  if (spec.realBase) {
+    args[0] = real;
+  }
   if (spec.realInput) {
     args[args.length - 1] = real;
   }
@@ -172,7 +193,7 @@ export const machineIoOperations = new Set(available.map(([name]) => name));
 export const machineIoOperationsFor = (target) => [
   ...machineIoOperations,
   ...[...values.keys()].filter((name) =>
-    typed(target) ? name !== 'absolute_real' : !name.endsWith('_f64')
+    typed(target) ? !name.endsWith('_real') : !name.endsWith('_f64')
   ),
   ...(extraMachineIoNames.get(target)?.values() ?? []),
 ];
@@ -219,6 +240,10 @@ function liftHostOperation(name, args) {
       operation: operations.get(name).operation,
       arguments: args,
     });
+  }
+  if (kind === 'Binary') {
+    const [left, right] = args;
+    return node('Binary', { operator: 'power', left, right, type: 'real' });
   }
   if (kind === 'AbsoluteValue') {
     return node(kind, {

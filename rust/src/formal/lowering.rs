@@ -850,6 +850,18 @@ impl<'a> FunctionLowering<'a> {
                 if operator == "power" {
                     let left = field(node, "left")?;
                     let right = field(node, "right")?;
+                    if self.host_io
+                        && right.str("type") == Some("real")
+                        && matches!(left.str("type"), Some("integer" | "real"))
+                    {
+                        self.value(left)?;
+                        self.value(right)?;
+                        self.emit(Instruction::HostIo(HostIo::power(
+                            left.str("type") == Some("integer"),
+                            self.target,
+                        )));
+                        return Ok(());
+                    }
                     let Some(exponent) = super::stepped_range::integer_literal(right).filter(|n| {
                         *n > 0
                             && right.str("type") == Some("integer")

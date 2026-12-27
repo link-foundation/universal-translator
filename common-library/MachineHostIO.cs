@@ -204,6 +204,8 @@ public static class MachineHostIO
 
     public static long show_boolean(long x) => text_value(x == 0 ? "false" : "true");
     public static long absolute_integer(long x) => x == long.MinValue ? x : Math.Abs(x);
+    public static double power_integer_real_f64(long x, double y) => Math.Pow(x, y);
+    public static double power_real_f64(double x, double y) => Math.Pow(x, y);
     public static double absolute_real_f64(double x) => Math.Abs(x);
 
     private static readonly List<SortedDictionary<long, long>> Maps = new();

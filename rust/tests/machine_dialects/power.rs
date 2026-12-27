@@ -24,6 +24,26 @@ fn round_trips_positive_integer_powers_of_integer_and_real_bases() {
 }
 
 #[test]
+fn round_trips_real_exponents_with_distinct_base_types() {
+    let translator = Translator::new();
+    let source = "const degree = 0.5;
+console.log(9 ** degree);
+console.log(2.25 ** degree);
+console.log(4 ** 2.5);
+console.log(0.25 ** 1.5);";
+    for target in machine_target_ids() {
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{target}: {:?}", report.differences);
+    }
+}
+
+#[test]
 fn evaluates_each_base_once_using_exponentiation_by_squaring() {
     let text = Translator::new()
         .translate(SOURCE, "javascript", "jvm", Mode::default())
@@ -47,9 +67,9 @@ fn evaluates_each_base_once_using_exponentiation_by_squaring() {
 }
 
 #[test]
-fn rejects_nonpositive_variable_and_fractional_exponents() {
+fn rejects_nonpositive_and_variable_integer_exponents() {
     let translator = Translator::new();
-    for exponent in ["0", "-1", "n", "2.5"] {
+    for exponent in ["0", "-1", "n"] {
         let source = format!("const n = 3; console.log(2 ** {exponent});");
         assert!(
             translator

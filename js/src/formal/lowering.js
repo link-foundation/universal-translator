@@ -29,6 +29,7 @@ import {
   machineIoName,
   machineIoParameters,
   machineValueName,
+  machinePowerName,
 } from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
 import {
@@ -610,18 +611,12 @@ class FunctionLowering {
     }
   }
 
-  binary(node) {
-    if (this.hostIo && node.operator === 'add' && node.type === 'text') {
-      this.textPart(node.left);
-      this.textPart(node.right);
-      this.emit('host-io', 'join_text');
-    } else if (
-      node.operator === 'power' &&
+  power(node) {
+    if (
       node.right.kind === 'Number' &&
       node.right.type === 'integer' &&
       Number.isSafeInteger(node.right.value) &&
-      node.right.value > 0 &&
-      ['integer', 'real'].includes(node.left.type)
+      node.right.value > 0
     ) {
       this.value(node.left);
       const slot = this.privateSlot('machinePower', node.left.type);
@@ -633,6 +628,25 @@ class FunctionLowering {
       )) {
         this.emit(op, operand);
       }
+    } else if (this.hostIo && node.right.type === 'real') {
+      this.value(node.left);
+      this.value(node.right);
+      this.emit('host-io', machinePowerName(node.left.type, this.target));
+    } else {
+      throw unsupported('the binary operator "power"');
+    }
+  }
+
+  binary(node) {
+    if (this.hostIo && node.operator === 'add' && node.type === 'text') {
+      this.textPart(node.left);
+      this.textPart(node.right);
+      this.emit('host-io', 'join_text');
+    } else if (
+      node.operator === 'power' &&
+      ['integer', 'real'].includes(node.left.type)
+    ) {
+      this.power(node);
     } else if (Object.hasOwn(arithmetic, node.operator)) {
       this.valueAs(node.left, node.type);
       this.valueAs(node.right, node.type);

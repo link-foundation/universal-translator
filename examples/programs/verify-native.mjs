@@ -192,7 +192,7 @@ function machineHostSources(file, execution) {
     /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
       source
     )
-      ? [join(libraryFolder, 'machine_host_io.c'), '-pthread']
+      ? [join(libraryFolder, 'machine_host_io.c'), '-pthread', '-lm']
       : [];
   return [...cRandomReplayArgs(execution), ...sources];
 }

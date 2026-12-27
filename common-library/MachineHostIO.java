@@ -210,6 +210,8 @@ public final class MachineHostIO {
 
     public static long show_boolean(long x) { return text_value(x == 0 ? "false" : "true"); }
     public static long absolute_integer(long x) { return Math.abs(x); }
+    public static double power_integer_real_f64(long x, double y) { return Math.pow(x, y); }
+    public static double power_real_f64(double x, double y) { return Math.pow(x, y); }
     public static double absolute_real_f64(double x) { return Math.abs(x); }
 
     private static final ArrayList<TreeMap<Long, Long>> maps = new ArrayList<>();

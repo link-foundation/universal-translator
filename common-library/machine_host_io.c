@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
 #include <inttypes.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -502,6 +503,19 @@ static double as_double(value bits) {
     double number;
     memcpy(&number, &bits, sizeof(bits));
     return number;
+}
+
+double ut_host_power_integer_real_f64(int64_t base, double exponent) {
+    return pow((double)base, exponent);
+}
+double ut_host_power_real_f64(double base, double exponent) {
+    return pow(base, exponent);
+}
+value ut_host_power_integer_real(int64_t base, value exponent) {
+    return as_bits(ut_host_power_integer_real_f64(base, as_double(exponent)));
+}
+value ut_host_power_real(value base, value exponent) {
+    return as_bits(ut_host_power_real_f64(as_double(base), as_double(exponent)));
 }
 
 double ut_host_absolute_real_f64(double x) { return as_double(ut_host_absolute_real(as_bits(x))); }

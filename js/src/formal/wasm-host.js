@@ -55,6 +55,15 @@ export function wasmOutput(sink, binarySink) {
 // Both execution hosts use opaque, interned i64 handles. Keep Unicode
 // scalar indexing and ordering independent of the host's UTF-16 encoding.
 export function wasmValueOperations(text, intern, array, limit) {
+  const word = new DataView(new ArrayBuffer(8));
+  const real = (bits) => {
+    word.setBigInt64(0, bits);
+    return word.getFloat64(0);
+  };
+  const power = (base, exponent) => {
+    word.setFloat64(0, base ** real(exponent));
+    return word.getBigInt64(0);
+  };
   const scalars = {
     text_scalar_characters: (value) => array([...text(value)]),
     text_scalar_length(value) {
@@ -122,6 +131,8 @@ export function wasmValueOperations(text, intern, array, limit) {
     ...wasmLoopback(text, intern, limit),
     ...wasmCollections(text, array, scalars.text_scalar_compare, limit),
     show_boolean: (value) => intern(value === 0n ? 'false' : 'true'),
+    power_integer_real: (base, exponent) => power(Number(base), exponent),
+    power_real: (base, exponent) => power(real(base), exponent),
     absolute_integer: (value) => (value < 0n ? -value : value),
     absolute_real: (bits) => bits & 0x7fff_ffff_ffff_ffffn,
   };

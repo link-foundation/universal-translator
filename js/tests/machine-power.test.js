@@ -3,6 +3,7 @@ import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds } from '../src/formal/machine.js';
 import { checkEquivalence } from '../src/translation/equivalence.js';
 import { readJvm } from '../src/formal/machine-reader.js';
+import { wasmValueOperations } from '../src/formal/wasm-host.js';
 import { foldPowers } from '../src/formal/machine-power.js';
 
 const translator = createGrammarTranslator();
@@ -12,7 +13,7 @@ console.log(1.25 ** 3);
 console.log(3 ** 1);
 console.log(2 ** 13);`;
 
-describe('positive integer powers in machine code', () => {
+describe('powers in machine code', () => {
   for (const to of machineTargetIds) {
     it(`recovers integer and real powers from ${to}`, () => {
       const result = checkEquivalence(translator, {
@@ -23,7 +24,31 @@ describe('positive integer powers in machine code', () => {
       expect(result.differences).toEqual([]);
       expect(result.equivalent).toBe(true);
     });
+    it(`recovers real exponents and distinct base types from ${to}`, () => {
+      const report = checkEquivalence(translator, {
+        source: `const degree = 0.5;
+console.log(9 ** degree);
+console.log(2.25 ** degree);
+console.log(4 ** 2.5);
+console.log(0.25 ** 1.5);`,
+        from: 'javascript',
+        to,
+      });
+      expect(report.differences).toEqual([]);
+      expect(report.equivalent).toBe(true);
+    });
   }
+
+  it('interprets WebAssembly real arguments as binary64 words', () => {
+    const host = wasmValueOperations();
+    const buffer = new DataView(new ArrayBuffer(8));
+    const bits = (value) => {
+      buffer.setFloat64(0, value);
+      return buffer.getBigInt64(0);
+    };
+    expect(host.power_integer_real(9n, bits(0.5))).toBe(bits(3));
+    expect(host.power_real(bits(0.25), bits(1.5))).toBe(bits(0.125));
+  });
 
   it('evaluates each base once using exponentiation by squaring', () => {
     const { main } = readJvm(translator.translate(source, 'javascript', 'jvm'));
@@ -46,8 +71,8 @@ describe('positive integer powers in machine code', () => {
     expect(foldPowers(main)).toBe(main);
   });
 
-  it('rejects nonpositive, variable and fractional exponents', () => {
-    for (const exponent of ['0', '-1', 'n', '2.5']) {
+  it('rejects nonpositive and variable integer exponents', () => {
+    for (const exponent of ['0', '-1', 'n']) {
       expect(() =>
         translator.translate(
           `const n = 3; console.log(2 ** ${exponent});`,
