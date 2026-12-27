@@ -1,3 +1,5 @@
+import { lowerCppGlobals } from './cpp-globals.js';
+import { lowerCppScoped } from './cpp-scoped.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { node, text, rewrite } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
@@ -714,4 +716,10 @@ export function cppFileItems(program) {
   return [...declarations, ...program.functions].sort(
     (a, b) => order(a) - order(b)
   );
+}
+
+// Apply the same semantic lowering before target adaptation and when
+// comparing an independently read translation against its source.
+export function lowerCppProgram(program, to) {
+  return lowerCppGlobals(lowerCppScoped(program, to), to);
 }

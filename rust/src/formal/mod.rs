@@ -22,6 +22,7 @@ pub(crate) mod comment_syntax;
 pub mod common_library;
 pub(crate) mod cpp_globals;
 pub(crate) mod cpp_library;
+pub(crate) mod cpp_scoped;
 mod dart_async;
 pub mod dialects;
 pub(crate) mod documentation;

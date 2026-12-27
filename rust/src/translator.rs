@@ -654,7 +654,7 @@ impl Translator {
             Self::require_route_support(&transformed, to)?;
             transformed = common_library::use_common_library(transformed)?;
         }
-        let transformed = crate::formal::cpp_globals::lower_globals(transformed, &settings.to);
+        let transformed = crate::formal::cpp_library::lower_cpp_program(transformed, &settings.to);
         let transformed = self.in_identifier_language(transformed, options)?;
         self.report("transformed", &transformed);
         if crate::questions::lookup(&transformed).is_some() {

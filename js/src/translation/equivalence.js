@@ -1,4 +1,4 @@
-import { lowerCppGlobals } from '../formal/cpp-globals.js';
+import { lowerCppProgram } from '../formal/cpp-library.js';
 import {
   lexicalReadBack,
   lowerBranchLocals,
@@ -185,7 +185,7 @@ export function checkEquivalence(
       splitVersion(to).id
     );
   }
-  program = lowerCppGlobals(program, splitVersion(to).id);
+  program = lowerCppProgram(program, splitVersion(to).id);
   program = lowerBranchLocals(
     program,
     splitVersion(from).id,

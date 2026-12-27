@@ -262,3 +262,7 @@ pub(crate) fn cpp_file_items(program: &Node) -> Vec<&Node> {
     items.sort_by(|left, right| order(left).total_cmp(&order(right)));
     items
 }
+
+pub(crate) fn lower_cpp_program(program: Node, to: &str) -> Node {
+    super::cpp_globals::lower_globals(super::cpp_scoped::lower_scoped(program, to), to)
+}
