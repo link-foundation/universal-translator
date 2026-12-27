@@ -322,9 +322,7 @@ pub(crate) fn raise_inferred(program: Node) -> Node {
 fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
     let mut needed = false;
     walk(&program, |n| {
-        needed |= if reading && indexed_append(helper) {
-            end_store(n, helper).is_some()
-        } else if reading {
+        needed |= if reading {
             n.is("Declaration") && n.str("name").is_some_and(|s| s.starts_with("ut_used_"))
         } else {
             n.is("ArrayAppend")
