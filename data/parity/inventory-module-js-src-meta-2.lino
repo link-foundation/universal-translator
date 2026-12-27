@@ -1,4 +1,62 @@
 modules:
+  'module:js/src/meta/real-reductions.js'
+    kind module
+    files
+      javascript
+        js/src/meta/real-reductions.js
+          sha256 d75c54bde787c1f8847749b8b3a041ddf66bbe06870c536238b257300684bb76
+          reexports
+      rust
+        rust/src/meta/real_reductions.rs
+          sha256 da6656dcc39417a6554a92b39f382b46a53f3e6f237409750591b2a8331551b1
+          reexports
+    api
+      basharithmetic
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function bashArithmetic 373
+          rust
+            rust/src/meta/real_reductions.rs function bash_arithmetic 321
+      bashoperators
+        implementations
+          javascript
+            js/src/meta/real-reductions.js VariableDeclarator bashOperators 204
+          rust
+            rust/src/meta/real_reductions.rs function bash_operators 219
+      bashrealhelper
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function bashRealHelper 219
+          rust
+            rust/src/meta/real_reductions.rs function bash_real_helper 237
+      lift
+        implementations
+          rust
+            rust/src/meta/real_reductions.rs function lift 169
+      liftreduction
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function liftReduction 163
+      normalizereduction
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function normalizeReduction 197
+      plan
+        implementations
+          rust
+            rust/src/meta/real_reductions.rs function plan 135
+      planreduction
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function planReduction 131
+      valid
+        implementations
+          rust
+            rust/src/meta/real_reductions.rs function valid 87
+      validvectors
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function validVectors 65
   'module:js/src/meta/rocq-selection.js'
     kind module
     files
@@ -1432,47 +1490,3 @@ modules:
         implementations
           javascript
             js/src/meta/vb-pascal-selections.js function vbPascalSelection 4
-  'module:js/src/meta/wasm-selection.js'
-    kind module
-    files
-      javascript
-        js/src/meta/wasm-selection.js
-          sha256 3ac3e409e310cabe5a6e6d8eb1f37ab54dd6e29425011e99cb788f519b6f7225
-          reexports
-      rust
-        rust/src/meta/wasm_selection.rs
-          sha256 7d446950b1681e16ea91a8a431177ff27bc95e9d5c473612a4c73679130b5aa8
-          reexports
-    api
-      opcode
-        implementations
-          rust
-            rust/src/meta/wasm_selection.rs function opcode 31
-      projectionops
-        implementations
-          javascript
-            js/src/meta/wasm-selection.js function projectionOps 5
-          rust
-            rust/src/meta/wasm_selection.rs function projection_ops 12
-      read
-        implementations
-          rust
-            rust/src/meta/wasm_selection.rs function read 83
-      readwasmprojection
-        implementations
-          javascript
-            js/src/meta/wasm-selection.js function readWasmProjection 52
-      render
-        implementations
-          rust
-            rust/src/meta/wasm_selection.rs function render 44
-      validwasmbindings
-        implementations
-          javascript
-            js/src/meta/wasm-selection.js function validWasmBindings 16
-          rust
-            rust/src/meta/wasm_selection.rs function valid_wasm_bindings 40
-      wasmprojection
-        implementations
-          javascript
-            js/src/meta/wasm-selection.js function wasmProjection 23

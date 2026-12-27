@@ -32,28 +32,28 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 e8ce3fc5b0c1bfd37defbcec852caf5206c7866009b7dd8403761c089238494d
+          sha256 462c67b80e957659c5ca5dac950a4275693925bf4a963dd010d879a870d7521b
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 b92c1ff3438d906d3a0d8a8ea1995817b9a6b0a0b39d5997578f22a4c10c73d3
+          sha256 f1a11ce9cd5654acd63fb55238d14dd8e6fdcaeff94c9f7e9735881871f5c40d
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 451
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 489
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 400
+            js/src/meta/agda-equations.js function agdaPlan 437
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 366
+            js/src/meta/agda-equations.js function application 403
       booleancomparison
         implementations
           javascript
@@ -74,14 +74,22 @@ modules:
         implementations
           rust
             rust/src/meta/agda_equations.rs function lines 12
+      needsnumeric
+        implementations
+          javascript
+            js/src/meta/agda-equations.js function needsNumeric 82
       network
         implementations
           javascript
             js/src/meta/agda-equations.js VariableDeclarator network 14
+      numeric
+        implementations
+          javascript
+            js/src/meta/agda-equations.js VariableDeclarator numeric 76
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 403
+            rust/src/meta/agda_equations.rs function plan 435
       predicates
         implementations
           javascript
@@ -97,37 +105,41 @@ modules:
       runtimefeatures
         implementations
           javascript
-            js/src/meta/agda-equations.js function runtimeFeatures 270
+            js/src/meta/agda-equations.js function runtimeFeatures 298
           rust
-            rust/src/meta/agda_equations.rs function runtime_features 362
+            rust/src/meta/agda_equations.rs function runtime_features 381
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 477
+            rust/src/meta/agda_equations.rs function supports 514
   'module:js/src/meta/agda-reader.js'
     kind module
     files
       javascript
         js/src/meta/agda-reader.js
-          sha256 bbf096b1eb08f37b8553fac5eaf5eea2e2f58017b8878799930935aba8077a71
+          sha256 2b6df5790a28e3eafa9ad380858fd91170ff438e84f9075317c4f39ebd8ebb01
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 8f9662e4aa88300ee96b85d07bfcb380e1cf787e9842b5af5a3fd305f8c9a70e
+          sha256 b343bad7b1430ac7f5e38deb0c358779701c945b44cdd311eaa38c14107339bf
           reexports
     api
+      needsnumeric
+        implementations
+          rust
+            rust/src/meta/agda_reader.rs function needs_numeric 335
       read
         implementations
           rust
-            rust/src/meta/agda_reader.rs function read 383
+            rust/src/meta/agda_reader.rs function read 420
       readagda
         implementations
           javascript
-            js/src/meta/agda-reader.js function readAgda 400
+            js/src/meta/agda-reader.js function readAgda 424
       withinlimits
         implementations
           rust
-            rust/src/meta/agda_reader.rs function within_limits 325
+            rust/src/meta/agda_reader.rs function within_limits 362
   'module:js/src/meta/agda-selection.js'
     kind module
     files
@@ -499,7 +511,7 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 9c0f16ab14933e7f21d79eb81cd1876a255e850ea009a4e09ff5160525f2227e
+          sha256 735ad75e87ffed93fe73e12ab11e5cad6f123a75441cd90d3aa697689d01c70e
           reexports
         js/src/meta/ontology.js
           sha256 61e27e1dac0a814f7a16178b48319ae39fbd8dafd92761bdc1143596e0470aae
@@ -1439,59 +1451,3 @@ modules:
         implementations
           rust
             rust/src/meta/range_selection.rs function supports 12
-  'module:js/src/meta/real-reductions.js'
-    kind module
-    files
-      javascript
-        js/src/meta/real-reductions.js
-          sha256 dcd74cd6f39a18038ef7da0c84437f2bb976702d8522ac8f2d0e547ee19da6ed
-          reexports
-      rust
-        rust/src/meta/real_reductions.rs
-          sha256 6e12f86ecfaabba458b0d474cdf1596a3db9c61bbc3d3291e41d1f90c7290118
-          reexports
-    api
-      basharithmetic
-        implementations
-          javascript
-            js/src/meta/real-reductions.js function bashArithmetic 324
-          rust
-            rust/src/meta/real_reductions.rs function bash_arithmetic 283
-      bashoperators
-        implementations
-          javascript
-            js/src/meta/real-reductions.js VariableDeclarator bashOperators 204
-      bashrealhelper
-        implementations
-          javascript
-            js/src/meta/real-reductions.js function bashRealHelper 205
-          rust
-            rust/src/meta/real_reductions.rs function bash_real_helper 218
-      lift
-        implementations
-          rust
-            rust/src/meta/real_reductions.rs function lift 169
-      liftreduction
-        implementations
-          javascript
-            js/src/meta/real-reductions.js function liftReduction 163
-      normalizereduction
-        implementations
-          javascript
-            js/src/meta/real-reductions.js function normalizeReduction 197
-      plan
-        implementations
-          rust
-            rust/src/meta/real_reductions.rs function plan 135
-      planreduction
-        implementations
-          javascript
-            js/src/meta/real-reductions.js function planReduction 131
-      valid
-        implementations
-          rust
-            rust/src/meta/real_reductions.rs function valid 87
-      validvectors
-        implementations
-          javascript
-            js/src/meta/real-reductions.js function validVectors 65
