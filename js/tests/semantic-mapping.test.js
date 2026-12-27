@@ -337,13 +337,13 @@ it('maps repeated SQL recovery comments to their original byte ranges', () => {
   }
 });
 
-it('keeps equal argument occurrences distinct across machine expansion', () => {
+it('keeps equal argument occurrences distinct in machine and natural languages', () => {
   const source =
     'function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\n';
   const references = (text) =>
     [...text.matchAll(/alpha/gu)].slice(1).map((match) => match.index);
   const options = { layout: 'target' };
-  for (const language of machineTargetIds) {
+  for (const language of [...machineTargetIds, ...naturalLanguageIds()]) {
     const forward = translator.translatePartial(
       source,
       'javascript',
@@ -375,5 +375,27 @@ it('keeps equal argument occurrences distinct across machine expansion', () => {
         actual[index],
       ]);
     }
+  }
+});
+
+it('tracks indented natural expressions after Unicode and CRLF in bytes', () => {
+  const source =
+    'Если истина, сделать это:\r\n  Написать «😀猫» и закончить строку.\r\n  Написать 19 плюс 19 и закончить строку.\r\n';
+  const result = translator.translatePartial(source, 'russian', 'javascript', {
+    layout: 'target',
+  });
+  const occurrences = (text) => {
+    const bytes = Buffer.from(text);
+    return [bytes.indexOf('19'), bytes.lastIndexOf('19')];
+  };
+  const targets = occurrences(result.text);
+  expect(targets[0] < targets[1]).toBe(true);
+  for (const [index, start] of occurrences(source).entries()) {
+    const pairs = result.regionMap.filter(
+      (p) => p.source.start === start && p.source.end === start + 2
+    );
+    expect(pairs.map((p) => p.target)).toEqual([
+      { start: targets[index], end: targets[index] + 2 },
+    ]);
   }
 });

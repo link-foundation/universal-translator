@@ -126,9 +126,15 @@ fn same_literal(template: &Token, token: &Token) -> bool {
         }
 }
 
+type TokenLocation<'a> = (
+    &'a crate::source_origins::SourceLocator,
+    &'a [(usize, usize)],
+);
+
 /// Reads one sentence against the templates of a language.
 pub struct SentenceReader<'a> {
     language: &'a Language,
+    location: Option<TokenLocation<'a>>,
     memo: RefCell<HashMap<(usize, usize, usize), Option<Node>>>,
     definition_error: RefCell<Option<String>>,
 }
@@ -139,6 +145,7 @@ impl<'a> SentenceReader<'a> {
     pub fn new(language: &'a Language) -> Self {
         SentenceReader {
             language,
+            location: None,
             memo: RefCell::new(HashMap::new()),
             definition_error: RefCell::new(None),
         }
@@ -292,7 +299,13 @@ impl<'a> SentenceReader<'a> {
             return known.clone();
         }
         self.memo.borrow_mut().insert(key, None);
-        let result = self.parse_expression(tokens, start, end, level);
+        let mut result = self.parse_expression(tokens, start, end, level);
+        // Keep the innermost span when grouping returns a child unchanged.
+        if let (Some(item), Some((locator, spans))) = (&mut result, self.location)
+            && item.origin.is_none()
+        {
+            item.origin = Some(locator.range(spans[start].0, spans[end - 1].1));
+        }
         self.memo.borrow_mut().insert(key, result.clone());
         result
     }
@@ -533,7 +546,11 @@ impl<'a> SentenceReader<'a> {
             return expression;
         }
         let normalized = normalize(&tokens[from..to], self.language, case);
-        Self::new(self.language).expression(&normalized, 0, normalized.len(), level)
+        let mut nested = Self::new(self.language);
+        nested.location = self
+            .location
+            .map(|(locator, spans)| (locator, &spans[from..to]));
+        nested.expression(&normalized, 0, normalized.len(), level)
     }
 
     fn names(&self, tokens: &[Token], start: usize, end: usize) -> Option<Vec<String>> {
@@ -614,16 +631,23 @@ impl<'a> SentenceReader<'a> {
         text: &str,
         keys: &[&'static str],
     ) -> Result<Option<(&'static str, Captured)>, String> {
-        let tokens = self.language.tokenize(text)?;
+        self.read_tokens(&self.language.tokenize(text)?, keys)
+    }
+
+    fn read_tokens(
+        &self,
+        tokens: &[Token],
+        keys: &[&'static str],
+    ) -> Result<Option<(&'static str, Captured)>, String> {
         self.memo.borrow_mut().clear();
         *self.definition_error.borrow_mut() = None;
         for key in keys {
             for template in self.language.variants(key) {
                 let mut reader = |template: &[Token], slot: &str, from: usize, to: usize| {
-                    self.slot(&tokens, slot, from, to, template)
+                    self.slot(tokens, slot, from, to, template)
                 };
                 if let Some(slots) =
-                    self.match_template(template, &tokens, 0, tokens.len(), &mut reader)
+                    self.match_template(template, tokens, 0, tokens.len(), &mut reader)
                 {
                     return Ok(Some((key, slots)));
                 }
@@ -887,6 +911,7 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
 /// it opens a block.
 struct Line {
     index: usize,
+    indentation: usize,
     depth: f64,
     note: Option<String>,
     text: String,
@@ -928,6 +953,7 @@ fn read_lines(source: &str, language: &Language) -> Vec<Line> {
             if let Some(note) = pattern.captures(text) {
                 return Line {
                     index,
+                    indentation,
                     depth,
                     note: Some(note[1].to_owned()),
                     text: text.to_owned(),
@@ -949,6 +975,7 @@ fn read_lines(source: &str, language: &Language) -> Vec<Line> {
                 .map_or(text, |sentence| sentence.trim_matches(is_space));
             Line {
                 index,
+                indentation,
                 depth,
                 note: None,
                 text: sentence.to_owned(),
@@ -974,13 +1001,30 @@ fn comment(text: &str) -> Node {
 
 struct ProgramReader<'a> {
     language: &'a Language,
-    sentences: SentenceReader<'a>,
     lines: Vec<Line>,
     position: usize,
     source: crate::source_origins::SourceLocator,
 }
 
 impl ProgramReader<'_> {
+    fn sentence(
+        &self,
+        line: &Line,
+        keys: &[&'static str],
+    ) -> Result<Option<(&'static str, Captured)>, String> {
+        let offset = self.source.line_start(line.index) + line.indentation;
+        let mut spans = Vec::new();
+        let tokens = super::tokens::tokenize_with_spans(
+            &line.text,
+            &self.language.spelling(),
+            false,
+            |start, end| spans.push((offset + start, offset + end)),
+        )?;
+        let mut reader = SentenceReader::new(self.language);
+        reader.location = Some((&self.source, &spans));
+        reader.read_tokens(&tokens, keys)
+    }
+
     fn fail<T>(&self, line: &Line, message: &str) -> Result<T, String> {
         Err(format!(
             "{}, line {}: {message}: \"{}\"",
@@ -1039,7 +1083,7 @@ impl ProgramReader<'_> {
     ) -> Result<Option<Node>, String> {
         let line = &self.lines[index];
         if !line.opens_block {
-            return match self.sentences.sentence(&line.text, &STATEMENT_KEYS)? {
+            return match self.sentence(line, &STATEMENT_KEYS)? {
                 None => self.fail(line, "No sentence template matches"),
                 Some(("nothing", _)) => Ok(None),
                 Some((key, slots)) => match statement_from_sentence(key, slots) {
@@ -1048,7 +1092,7 @@ impl ProgramReader<'_> {
                 },
             };
         }
-        let Some((key, mut slots)) = self.sentences.sentence(&line.text, &BLOCK_KEYS)? else {
+        let Some((key, mut slots)) = self.sentence(line, &BLOCK_KEYS)? else {
             return self.fail(line, "No block template matches");
         };
         let body = self.block(depth + 1.0)?;
@@ -1182,7 +1226,7 @@ impl ProgramReader<'_> {
             } else {
                 ["object-field", "nothing"]
             };
-            let Some((key, mut slots)) = self.sentences.sentence(&line.text, &keys)? else {
+            let Some((key, mut slots)) = self.sentence(line, &keys)? else {
                 return self.fail(line, "Expected a field or method");
             };
             if key == "nothing" {
@@ -1231,7 +1275,7 @@ impl ProgramReader<'_> {
             });
         };
         let heading = if line.opens_block {
-            self.sentences.sentence(&line.text, &FUNCTION_KEYS)?
+            self.sentence(line, &FUNCTION_KEYS)?
         } else {
             None
         };
@@ -1311,7 +1355,7 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
     if !source.trim().contains('\n') {
         let tokens = super::tokens::tokenize(source.trim(), &language.spelling(), false)?;
         if tokens.len() == 1
-            && let Some(expression) =
+            && let Some(mut expression) =
                 SentenceReader::new(language).expression(&tokens, 0, tokens.len(), 0)
             && (!expression.is("Name")
                 || source
@@ -1320,22 +1364,21 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
                     .next()
                     .is_some_and(char::is_alphabetic))
         {
+            let locator = crate::source_origins::SourceLocator::new(source);
+            let start = source.chars().take_while(|c| c.is_whitespace()).count();
+            let origin = locator.range(start, start + source.trim().chars().count());
+            let line = origin.lines[0];
+            expression.origin = Some(origin);
             return Ok(Node::new("Program")
                 .with("comments", Value::List(Vec::new()))
                 .with("imports", Value::List(Vec::new()))
                 .with("functions", Value::List(Vec::new()))
                 .with(
                     "main",
-                    block(vec![
-                        crate::source_origins::SourceLocator::new(source).at_line(
-                            Node::new("Evaluate").with("expression", expression),
-                            source
-                                .chars()
-                                .take_while(|c| c.is_whitespace())
-                                .filter(|c| *c == '\n')
-                                .count(),
-                        ),
-                    ]),
+                    block(vec![locator.at_line(
+                        Node::new("Evaluate").with("expression", expression),
+                        line,
+                    )]),
                 ));
         }
     }
@@ -1343,7 +1386,6 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
     // index; it is read back as the loop over the elements it stands for.
     ProgramReader {
         language,
-        sentences: SentenceReader::new(language),
         lines: read_lines(source, language),
         position: 0,
         source: crate::source_origins::SourceLocator::new(source),

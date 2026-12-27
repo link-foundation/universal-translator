@@ -314,7 +314,7 @@ fn repeated_sql_recovery_comments_keep_their_original_byte_ranges() {
 }
 
 #[test]
-fn equal_argument_occurrences_stay_distinct_through_machine_expansion() {
+fn equal_argument_occurrences_stay_distinct_in_machine_and_natural_languages() {
     fn references(text: &str) -> Vec<universal_translator::ByteRange> {
         text.match_indices("alpha")
             .skip(1)
@@ -326,7 +326,10 @@ fn equal_argument_occurrences_stay_distinct_through_machine_expansion() {
     }
     let translator = Translator::new();
     let source = "function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\n";
-    for language in machine_target_ids() {
+    for language in machine_target_ids()
+        .into_iter()
+        .chain(natural_language_ids())
+    {
         let forward = translator
             .translate_partial(source, "javascript", language, options(), false)
             .unwrap();
@@ -353,5 +356,28 @@ fn equal_argument_occurrences_stay_distinct_through_machine_expansion() {
                 "{language}: {matches:?}"
             );
         }
+    }
+}
+
+#[test]
+fn indented_natural_expressions_after_unicode_and_crlf_use_byte_offsets() {
+    let source = "Если истина, сделать это:\r\n  Написать «😀猫» и закончить строку.\r\n  Написать 19 плюс 19 и закончить строку.\r\n";
+    let result = Translator::new()
+        .translate_partial(source, "russian", "javascript", options(), false)
+        .unwrap();
+    let targets = result
+        .text
+        .match_indices("19")
+        .map(|(start, _)| start)
+        .collect::<Vec<_>>();
+    assert_eq!(targets.len(), 2);
+    for (index, (start, _)) in source.match_indices("19").enumerate() {
+        let pairs = result
+            .region_map
+            .iter()
+            .filter(|pair| pair.source.start == start && pair.source.end == start + 2)
+            .map(|pair| (pair.target.start, pair.target.end))
+            .collect::<Vec<_>>();
+        assert_eq!(pairs, [(targets[index], targets[index] + 2)]);
     }
 }

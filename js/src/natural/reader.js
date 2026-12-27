@@ -24,7 +24,12 @@ import { notePattern, sentenceLines } from './lines.js';
 import { queryKeys, queryNode } from '../meta/queries.js';
 import { collectionKeys, collectionNode } from '../meta/collection-phrases.js';
 import { normalize, slotCase } from './agreement.js';
-import { attachComments, withOrigin } from '../translation/source-origins.js';
+import {
+  attachComments,
+  sourceLocator,
+  sourceOrigin,
+  withOrigin,
+} from '../translation/source-origins.js';
 import { matchDefinition } from './definitions.js';
 import { captureSort } from '../meta/natural-syntax.js';
 
@@ -58,8 +63,9 @@ const sameLiteral = (template, token) =>
       template.value === token.value);
 
 export class SentenceReader {
-  constructor(language) {
+  constructor(language, locate) {
     this.language = language;
+    this.locate = locate;
   }
 
   // Neutral name of a written name token, or undefined.
@@ -145,10 +151,13 @@ export class SentenceReader {
     const key = `${start}:${end}:${level}`;
     if (!this.memo.has(key)) {
       this.memo.set(key, null);
-      this.memo.set(
-        key,
-        this.parseExpression(tokens, start, end, level) ?? null
-      );
+      const result = this.parseExpression(tokens, start, end, level) ?? null;
+      // Parentheses and precedence may return the same node. Keep its
+      // innermost span, even when identical words occur in other slots.
+      if (result && this.locate && !sourceOrigin(result)) {
+        withOrigin(result, this.locate(start, end));
+      }
+      this.memo.set(key, result);
     }
     return this.memo.get(key) ?? undefined;
   }
@@ -342,7 +351,9 @@ export class SentenceReader {
       this.language,
       grammaticalCase
     );
-    return new SentenceReader(this.language).expression(
+    const locate =
+      this.locate && ((start, end) => this.locate(from + start, from + end));
+    return new SentenceReader(this.language, locate).expression(
       normalized,
       0,
       normalized.length,
@@ -405,8 +416,14 @@ export class SentenceReader {
   }
 
   // The first template among `keys` that matches the whole sentence.
-  sentence(text, keys) {
-    const tokens = tokenize(text, this.language);
+  sentence(text, keys, location) {
+    const spans = [];
+    const tokens = tokenize(text, this.language, {
+      onToken: location && ((start, end) => spans.push([start, end])),
+    });
+    this.locate =
+      location &&
+      ((start, end) => location(spans[start][0], spans[end - 1][1]));
     this.memo = new Map();
     for (const key of keys) {
       for (const template of this.language.compiled[key]) {
@@ -593,32 +610,35 @@ function markHeadings(lines) {
 // One line of text: depth, the sentence without its end mark, and whether it
 // opens a block.
 function readLines(source, language) {
-  const lines = sentenceLines(source, language).map(({ raw, index }) => {
-    const content = raw.trimEnd();
-    const indentation = content.length - content.trimStart().length;
-    const text = content.trim();
-    const note = notePattern(language).exec(text);
-    if (note) {
-      return { index, depth: indentation / 2, note: note[1] };
+  const lines = sentenceLines(source, language).map(
+    ({ raw, index, offset }) => {
+      const content = raw.trimEnd();
+      const indentation = content.length - content.trimStart().length;
+      const text = content.trim();
+      const note = notePattern(language).exec(text);
+      if (note) {
+        return { index, depth: indentation / 2, note: note[1] };
+      }
+      const opensBlock = text.endsWith(language.blockEnd);
+      const endMark = opensBlock
+        ? language.blockEnd
+        : text.endsWith('?')
+          ? '?'
+          : language.sentenceEnd;
+      const sentence = text.endsWith(endMark)
+        ? text.slice(0, -endMark.length).trim()
+        : text;
+      return {
+        index,
+        depth: indentation / 2,
+        offset: offset + indentation,
+        text: sentence,
+        opensBlock,
+        unmarked: Boolean(text) && !text.endsWith(endMark),
+        blank: !text,
+      };
     }
-    const opensBlock = text.endsWith(language.blockEnd);
-    const endMark = opensBlock
-      ? language.blockEnd
-      : text.endsWith('?')
-        ? '?'
-        : language.sentenceEnd;
-    const sentence = text.endsWith(endMark)
-      ? text.slice(0, -endMark.length).trim()
-      : text;
-    return {
-      index,
-      depth: indentation / 2,
-      text: sentence,
-      opensBlock,
-      unmarked: Boolean(text) && !text.endsWith(endMark),
-      blank: !text,
-    };
-  });
+  );
   return markHeadings(lines);
 }
 
@@ -626,6 +646,12 @@ class ProgramReader {
   constructor(language) {
     this.language = language;
     this.sentences = new SentenceReader(language);
+  }
+
+  sentence(line, keys) {
+    return this.sentences.sentence(line.text, keys, (start, end) =>
+      this.locate(line.offset + start, line.offset + end)
+    );
   }
 
   fail(line, message) {
@@ -674,7 +700,7 @@ class ProgramReader {
 
   statement(line, depth, statements) {
     if (!line.opensBlock) {
-      const sentence = this.sentences.sentence(line.text, statementKeys);
+      const sentence = this.sentence(line, statementKeys);
       if (!sentence) {
         this.fail(line, 'No sentence template matches');
       }
@@ -682,7 +708,7 @@ class ProgramReader {
         ? undefined
         : statementFromSentence(sentence);
     }
-    const sentence = this.sentences.sentence(line.text, blockKeys);
+    const sentence = this.sentence(line, blockKeys);
     if (!sentence) {
       this.fail(line, 'No block template matches');
     }
@@ -737,6 +763,7 @@ class ProgramReader {
 
   read(source) {
     this.source = source;
+    this.locate = sourceLocator(source);
     this.lines = readLines(source, this.language);
     this.position = 0;
     const program = node('Program', {
@@ -790,8 +817,8 @@ class ProgramReader {
         items.push(node('Comment', { text: line.note }));
         continue;
       }
-      const match = this.sentences.sentence(
-        line.text,
+      const match = this.sentence(
+        line,
         line.opensBlock
           ? ['object-method', 'object-method-without-parameters']
           : ['object-field', 'nothing']
@@ -839,8 +866,7 @@ class ProgramReader {
         statements: notes,
       };
     }
-    const heading =
-      line.opensBlock && this.sentences.sentence(line.text, functionKeys);
+    const heading = line.opensBlock && this.sentence(line, functionKeys);
     if (heading && line.depth === 0) {
       this.position += 1;
       if (classKeys.includes(heading.key)) {
@@ -894,6 +920,9 @@ export function readNatural(source, id, language = naturalLanguage(id)) {
       expression &&
       (expression.kind !== 'Name' || /^\p{L}/u.test(source.trim()))
     ) {
+      const start = source.length - source.trimStart().length;
+      const origin = sourceLocator(source)(start, start + source.trim().length);
+      withOrigin(expression, origin);
       return node('Program', {
         comments: [],
         imports: [],
@@ -901,10 +930,7 @@ export function readNatural(source, id, language = naturalLanguage(id)) {
         main: block([
           withOrigin(node('Evaluate', { expression }), {
             source,
-            lines: [
-              source.slice(0, source.indexOf(source.trim())).split('\n')
-                .length - 1,
-            ],
+            lines: origin.lines,
           }),
         ]),
       });

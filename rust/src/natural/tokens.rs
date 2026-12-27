@@ -270,6 +270,15 @@ fn single(text: &str) -> Option<char> {
 
 /// The tokens of a sentence, or of a template when `templates` is set.
 pub fn tokenize(source: &str, spelling: &Spelling, templates: bool) -> Result<Vec<Token>, String> {
+    tokenize_with_spans(source, spelling, templates, |_, _| {})
+}
+
+pub(super) fn tokenize_with_spans(
+    source: &str,
+    spelling: &Spelling,
+    templates: bool,
+    mut on_token: impl FnMut(usize, usize),
+) -> Result<Vec<Token>, String> {
     let mut separators: Vec<char> = single(spelling.list_separator).into_iter().collect();
     separators.push(',');
     let mut joiners = vec!['-', '\'', '’'];
@@ -290,6 +299,7 @@ pub fn tokenize(source: &str, spelling: &Spelling, templates: bool) -> Result<Ve
             continue;
         }
         let (token, end) = read_token(&characters, index, &context, tokens.last())?;
+        on_token(index, end);
         tokens.push(token);
         index = end;
     }

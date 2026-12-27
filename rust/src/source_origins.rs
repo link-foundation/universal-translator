@@ -134,6 +134,10 @@ impl SourceLocator {
         }
     }
 
+    pub(crate) fn line_start(&self, index: usize) -> usize {
+        self.starts[index]
+    }
+
     pub(crate) fn range(&self, start: usize, end: usize) -> Arc<SourceOrigin> {
         let first = self.starts.partition_point(|offset| *offset <= start) - 1;
         let last = self
