@@ -628,6 +628,10 @@ export const withArrays = (Base) =>
       if (['Call', 'Index'].includes(array.kind)) {
         return computedElement(this, array, index);
       }
+      // A cell subscript returns the text, while parentheses retain the cell.
+      if (this.id === 'matlab' && array.type === 'array<text>') {
+        return `${this.variable(array.name)}{${this.writtenIndex(index)}}`;
+      }
       // An input scalar can contain a raw NUL. Extract the element of
       // the list, as single brackets would leave a one-element list.
       if (this.id === 'r' && type === 'text' && this.uses.has('input-lines')) {

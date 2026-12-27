@@ -17,22 +17,21 @@ enum Status {
 fn status(target: &str) -> Option<Status> {
     // Only C-ABI machine entries accept a value return directly.
     Some(match target {
-        "objc" | "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
+        "fortran" | "objc" | "llvm" | "arm64" | "gas" | "nasm" => Status::Native,
         "zig" | "lean" => Status::Typed,
         "ada" => Status::Exit("Ada.Command_Line.Set_Exit_Status"),
         "elixir" => Status::Exit("System.halt"),
         "pascal" => Status::Exit("Halt"),
         "python" => Status::Exit("sys.exit"),
         "javascript" | "typescript" => Status::Exit("process.exit"),
-        "rust" => Status::Exit("std::process::exit"),
+        "rust" | "rattle" => Status::Exit("std::process::exit"),
         "go" => Status::Exit("os.Exit"),
         "java" | "groovy" => Status::Exit("System.exit"),
         "csharp" | "vb" => Status::Exit("System.Environment.Exit"),
         "kotlin" => Status::Exit("kotlin.system.exitProcess"),
         "scala" => Status::Exit("scala.sys.exit"),
-        "swift" | "dart" | "d" | "bash" | "crystal" | "ruby" | "php" | "julia" | "perl" => {
-            Status::Exit("exit")
-        }
+        "matlab" | "swift" | "dart" | "d" | "bash" | "crystal" | "ruby" | "php" | "julia"
+        | "perl" => Status::Exit("exit"),
         "r" | "nim" => Status::Exit("quit"),
         "lua" => Status::Exit("os.exit"),
         _ if crate::natural::is_natural_language(target) => Status::Native,

@@ -510,6 +510,11 @@ impl Emitter {
             });
         }
         let array = receiver.str("name").unwrap_or_default();
+        // A cell subscript returns the text, while parentheses retain the cell.
+        if self.id() == "matlab" && receiver.str("type") == Some("array<text>") {
+            let index = self.written_index(field(expression, "index")?)?;
+            return Ok(format!("{}{{{index}}}", self.variable(array)));
+        }
         if self.id() == "r"
             && expression.str("type") == Some("text")
             && self.uses.contains("input-lines")

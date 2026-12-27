@@ -104,6 +104,19 @@ impl ParserDialect for Fortran {
     /// Statements: if, do while, counted do, print, write, call and
     /// assignments.
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("stop")
+            && p.kind(1) == TokenType::Number
+            && p.is_at(",", 2)
+            && p.state::<Result_>().name.is_none()
+        {
+            p.position += 1;
+            let value = p.expression()?;
+            p.expect(",")?;
+            p.expect("quiet")?;
+            p.expect("=")?;
+            p.expect(".true.")?;
+            return Ok(Node::new("Return").with("value", value));
+        }
         if p.is("block") && p.kind(1) == TokenType::Newline {
             return if p.is_at("logical", 2) {
                 guards::read(p)
@@ -1036,6 +1049,15 @@ impl EmitterDialect for Fortran {
     /// A function returns by setting its result variable.
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         if let Some(value) = statement.node("value") {
+            // Quiet termination sets the process status without a diagnostic.
+            if e.state::<Result_>().name.is_none()
+                && value.is("Number")
+                && let Some(status) = value.number("value")
+                && status.fract() == 0.0
+                && (0.0..=255.0).contains(&status)
+            {
+                return Ok(format!("stop {status}, quiet=.true."));
+            }
             let value = e.expression(value)?;
             let result = e.state::<Result_>().name.clone().unwrap_or_default();
             e.line(&format!("{result} = {value}"));

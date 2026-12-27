@@ -98,6 +98,9 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         "pascal",
         "ada",
         "elixir",
+        "fortran",
+        "matlab",
+        "rattle",
         "crystal",
         "r",
         "bash",
@@ -124,12 +127,22 @@ fn c_entry_point_retains_argument_bindings_and_types() {
         ("zig", "std.process.Init) u8"),
         ("lean", "IO UInt32 := do"),
         ("ada", "Ada.Command_Line.Set_Exit_Status"),
+        ("fortran", "stop 7, quiet=.true."),
+        ("matlab", "argument_values{3}"),
     ] {
         let output = translator
             .from_meta(&program, to, None, Mode::default())
             .unwrap();
         assert!(output.contains(required), "{output}");
     }
+    let fortran = translator
+        .from_meta(&program, "fortran", None, Mode::default())
+        .unwrap();
+    assert!(
+        translator
+            .to_meta(&fortran.replace("quiet=.true.", "quiet=.false."), "fortran")
+            .is_err()
+    );
     let changed = python.replace("exit(7)", "exit(0)");
     let check = universal_translator::check_equivalence(
         &translator,

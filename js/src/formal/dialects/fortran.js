@@ -422,11 +422,29 @@ function readStatement(parser) {
   return parser.actionStatement();
 }
 
+function quietStop(parser) {
+  if (
+    parser.result !== undefined ||
+    !parser.is('stop') ||
+    parser.peek(1).type !== 'number' ||
+    !parser.is(',', 2)
+  ) {
+    return undefined;
+  }
+  parser.next();
+  const value = parser.expression();
+  parser.expect(',');
+  parser.expect('quiet');
+  parser.expect('=');
+  parser.expect('.true.');
+  return node('Return', { value });
+}
+
 // Free-form statements and procedures.
 const statements = (Base) =>
   class FortranStatements extends output(Base) {
     statement() {
-      return readStatement(this);
+      return quietStop(this) ?? readStatement(this);
     }
 
     actionStatement(conditional = false) {
@@ -866,6 +884,16 @@ const statementEmitter = (Base) =>
     }
 
     returnStatement({ value }) {
+      // Fortran 2018 quiet termination sets the status without an extra diagnostic.
+      if (
+        this.result === undefined &&
+        value?.kind === 'Number' &&
+        Number.isInteger(value.value) &&
+        value.value >= 0 &&
+        value.value <= 255
+      ) {
+        return `stop ${value.value}, quiet=.true.`;
+      }
       if (value) {
         this.line(`${this.result} = ${this.expression(value)}`);
       }

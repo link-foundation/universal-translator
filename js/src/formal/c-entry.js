@@ -4,7 +4,14 @@ import { inheritOrigin } from '../translation/source-origins.js';
 
 // Only C-ABI machine entries can return an integer directly. JVM, CIL and
 // WebAssembly main functions are void and must not receive a value return.
-const nativeStatus = new Set(['llvm', 'arm64', 'gas', 'nasm', 'objc']);
+const nativeStatus = new Set([
+  'llvm',
+  'arm64',
+  'gas',
+  'nasm',
+  'objc',
+  'fortran',
+]);
 // Returning a status from main runs Zig's deferred stdout flush and
 // lets Lean finish its IO action before the runtime exits.
 const typedStatus = new Set(['zig', 'lean']);
@@ -25,6 +32,8 @@ const exits = new Map(
     javascript: 'process.exit',
     typescript: 'process.exit',
     rust: 'std::process::exit',
+    rattle: 'std::process::exit',
+    matlab: 'exit',
     go: 'os.Exit',
     java: 'System.exit',
     csharp: 'System.Environment.Exit',

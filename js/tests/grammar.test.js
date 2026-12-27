@@ -39,6 +39,29 @@ it('reads fixed-width Unicode escapes in JavaScript and TypeScript text', () => 
   }
 });
 
+function assertNativeStatuses(main) {
+  for (const [to, required] of [
+    ['swift', 'import Foundation'],
+    ['dart', "import 'dart:io';"],
+    ['d', 'import core.stdc.stdlib : exit;'],
+    ['zig', 'std.process.Init) u8'],
+    ['lean', 'IO UInt32 := do'],
+    ['ada', 'Ada.Command_Line.Set_Exit_Status (7);'],
+    ['fortran', 'stop 7, quiet=.true.'],
+    ['matlab', 'argument_values{3}'],
+  ]) {
+    const output = translator.fromMeta(main, to);
+    assert.ok(output.includes(required), output);
+  }
+  const fortran = translator.fromMeta(main, 'fortran');
+  assert.throws(() =>
+    translator.toMeta(
+      fortran.replace('quiet=.true.', 'quiet=.false.'),
+      'fortran'
+    )
+  );
+}
+
 describe('C-family entry point', () => {
   it('returns the converted LLVM main status', () => {
     const ir = translator.translate('int main(){return 7;}', 'c', 'llvm');
@@ -107,6 +130,9 @@ describe('C-family entry point', () => {
       'pascal',
       'ada',
       'elixir',
+      'fortran',
+      'matlab',
+      'rattle',
       'crystal',
       'r',
       'bash',
@@ -124,17 +150,7 @@ describe('C-family entry point', () => {
       });
       assert.ok(check.equivalent, to);
     }
-    for (const [to, required] of [
-      ['swift', 'import Foundation'],
-      ['dart', "import 'dart:io';"],
-      ['d', 'import core.stdc.stdlib : exit;'],
-      ['zig', 'std.process.Init) u8'],
-      ['lean', 'IO UInt32 := do'],
-      ['ada', 'Ada.Command_Line.Set_Exit_Status (7);'],
-    ]) {
-      const output = translator.fromMeta(main, to);
-      assert.ok(output.includes(required), output);
-    }
+    assertNativeStatuses(main);
     const changed = checkEquivalence(translator, {
       source: input,
       from: 'c',

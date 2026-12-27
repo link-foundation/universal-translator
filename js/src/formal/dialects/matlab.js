@@ -7,6 +7,7 @@
 import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { SyntaxError } from '../lexer.js';
+import { offset } from '../arrays.js';
 import { loopControlAction } from '../loop-control.js';
 import { isReal } from '../numbers.js';
 import {
@@ -150,6 +151,17 @@ function readOutput(parser) {
     value: parser.merged(value),
     newline,
   });
+}
+
+function readCell(parser) {
+  if (parser.peek().type !== 'name' || !parser.is('{', 1)) {
+    return undefined;
+  }
+  const array = node('Name', { name: parser.expectName() });
+  parser.expect('{');
+  const index = offset(parser.expression(), -1);
+  parser.expect('}');
+  return node('Index', { array, index });
 }
 
 // Statements: if, while, for, fprintf, return, assignments and calls.
@@ -314,7 +326,7 @@ const statements = (Base) =>
         const parts = formatParts(format, values, line);
         return this.merged(node('Interpolation', { parts }));
       }
-      return super.primary();
+      return readCell(this) ?? super.primary();
     }
   };
 

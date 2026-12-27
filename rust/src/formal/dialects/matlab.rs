@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 
 use super::shared::each_statement;
 use super::{EmitterDialect, ParserDialect};
+use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::loop_control;
@@ -257,6 +258,13 @@ impl ParserDialect for Matlab {
 
     /// rem(a, b) is the remainder and sprintf(format, ...) is text.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.kind(0) == TokenType::Name && p.is_at("{", 1) {
+            let array = Node::new("Name").with("name", p.expect_name()?);
+            p.expect("{")?;
+            let index = offset(p.expression()?, -1);
+            p.expect("}")?;
+            return Ok(Node::new("Index").with("array", array).with("index", index));
+        }
         if p.accept("@") {
             if !p.is("(") {
                 return Ok(Node::new("FunctionReference").with("name", p.expect_name()?));
