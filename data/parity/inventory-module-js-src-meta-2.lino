@@ -230,21 +230,21 @@ modules:
     files
       javascript
         js/src/meta/source-layout.js
-          sha256 ee90921a3d5ccae5837e15d094db3334080b72cdadc104caeb820423a2b077fe
+          sha256 d1f3a16c21ad9139626fab76615d50578515da2d761950722fe5ebadb8fea556
           reexports
       rust
         rust/src/meta/source_layout.rs
-          sha256 4b222e3339c9cd4c203094cc897a9755624ca6c183d2ba3b57cae0afd4259f15
+          sha256 e98d5673c7d6334fc96235a2c827d6a193edfadf63540f40236b5c694f87c597
           reexports
     api
       concrete
         implementations
           rust
-            rust/src/meta/source_layout.rs function concrete 141
+            rust/src/meta/source_layout.rs function concrete 159
       dictionarymeta
         implementations
           javascript
-            js/src/meta/source-layout.js function dictionaryMeta 276
+            js/src/meta/source-layout.js function dictionaryMeta 296
       fragment
         implementations
           rust
@@ -252,11 +252,11 @@ modules:
       layout
         implementations
           rust
-            rust/src/meta/source_layout.rs function layout 146
+            rust/src/meta/source_layout.rs function layout 164
       materializemeta
         implementations
           javascript
-            js/src/meta/source-layout.js function materializeMeta 242
+            js/src/meta/source-layout.js function materializeMeta 262
       retain
         implementations
           rust
@@ -264,23 +264,23 @@ modules:
       retainlayout
         implementations
           javascript
-            js/src/meta/source-layout.js function retainLayout 136
+            js/src/meta/source-layout.js function retainLayout 156
       toast
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_ast 170
+            rust/src/meta/source_layout.rs function to_ast 188
       todictionary
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_dictionary 211
+            rust/src/meta/source_layout.rs function to_dictionary 229
       tosequence
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_sequence 177
+            rust/src/meta/source_layout.rs function to_sequence 195
       withlayout
         implementations
           rust
-            rust/src/meta/source_layout.rs function with_layout 160
+            rust/src/meta/source_layout.rs function with_layout 178
   'module:js/src/meta/sql-integers.js'
     kind module
     files
@@ -1116,11 +1116,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-vector.js
-          sha256 f04a953f667a9b863b6c1e8a89ad55d214f2d2d9c45993a5df0bb0adf86944cf
+          sha256 93149b32a0a40ec3fb99e65bc772297e9a9c5198729a21fce1ee4855109d1900
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 f0743626c1148a5bf80746652d998797b03798863b5f5b31179a85ab491310b6
+          sha256 fccf946ad3d93cdd30b7b2014b34b893ffa95d08955a0dfd539ba2c264626e1f
           reexports
     api
       arrayliteral
@@ -1130,31 +1130,31 @@ modules:
       arraytype
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function array_type 230
+            rust/src/meta/sqlite_vector.rs function array_type 241
       creates
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function creates 222
+            rust/src/meta/sqlite_vector.rs function creates 233
       init
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function init 137
+            rust/src/meta/sqlite_vector.rs function init 145
       lifteach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function liftEach 348
+            js/src/meta/sqlite-vector.js function liftEach 347
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 472
+            rust/src/meta/sqlite_vector.rs function lift_each 488
       lowereach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function lowerEach 324
+            js/src/meta/sqlite-vector.js function lowerEach 323
           rust
-            rust/src/meta/sqlite_vector.rs function lower_each 410
+            rust/src/meta/sqlite_vector.rs function lower_each 426
       new
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function new 287
+            rust/src/meta/sqlite_vector.rs function new 301
       newvector
         implementations
           javascript
@@ -1162,19 +1162,19 @@ modules:
       resolve
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function resolve 336
+            rust/src/meta/sqlite_vector.rs function resolve 350
       term
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function term 66
+            rust/src/meta/sqlite_vector.rs function term 81
       update
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function update 186
+            rust/src/meta/sqlite_vector.rs function update 194
       vectormemory
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function vectorMemory 208
+            js/src/meta/sqlite-vector.js function vectorMemory 207
       vectorterm
         implementations
           javascript
@@ -1186,17 +1186,17 @@ modules:
       width
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function width 329
+            rust/src/meta/sqlite_vector.rs function width 343
       words
         implementations
           javascript
             js/src/meta/sqlite-vector.js function words 175
           rust
-            rust/src/meta/sqlite_vector.rs function words 226
+            rust/src/meta/sqlite_vector.rs function words 237
       write
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function write 364
+            rust/src/meta/sqlite_vector.rs function write 378
   'module:js/src/meta/text-repetition.js'
     kind module
     files

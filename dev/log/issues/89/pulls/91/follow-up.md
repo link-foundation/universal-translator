@@ -573,3 +573,18 @@ with multiline comments on files, declarations and actions. Each
 logical comment has one layout range and a concrete token per line.
 LF and CRLF round-trip. A lone carriage return becomes LF. The paired
 Rust tests await hosted execution.
+
+## Nested indices and source ownership
+
+Three remaining SQLite inputs for pages 2998, 10882 and 14162
+[matched their pinned observations](typed-recipes.md). There are now
+734 populated contracts, 474 partial and 585 absent. The 1,059 incomplete
+contracts remain failures. Filling a contract does not verify all pairs.
+
+The [layout audit](trivia.md) passed 1,109 cases after correcting the
+sequence order on eight profiles. The [region audit](regions.md) passed
+420 cases after tracing compound arguments through inlining. The
+[query tests](questions.md) cover SQLite delimiters and qualified aliases.
+The regenerated inventory lists 5,238 entries with no known engine
+omissions. The inventory tracks implementation surfaces separately from
+the behavioral and open requirements checks.

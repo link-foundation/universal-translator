@@ -10,7 +10,7 @@ bun --smol test js/tests/{comment-mapping,region-mapping,semantic-mapping,issue-
 The audit enumerates profiles from the language, edition, natural-language,
 machine and query registries. It prints one JSON object per case and exits
 with a failure status if any assertion fails. The JavaScript run produced
-419 rows for 139 profiles. The expanded suite, including layout and style, passed 53 tests.
+420 rows for 139 profiles. The expanded suite, including layout and style, passed 53 tests.
 
 ## What the checks establish
 
@@ -75,7 +75,14 @@ The regression covers single-expression helpers with unchanged statement
 counts. It also checks that leaves keep separate identities when both
 readers lack a range for the enclosing expression.
 
-The programs job runs all 419 checks. It now fails on missing references,
+Passing the compound argument `0 - alpha` twice also exposed false
+links to the extra operands of the inlined helper. Both mappers now
+replay the entire argument and accept only ranges found in the source.
+The check covers repeated uses of the second argument and a single use
+of the first. Nested calls and unused parameters still failed translation
+in the probes.
+
+The programs job runs all 420 checks. It now fails on missing references,
 even when an entire sample has lost its detailed regions. This covers
 the tested programs and does not establish precision for every production
 or source-target pair.

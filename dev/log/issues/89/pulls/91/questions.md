@@ -77,3 +77,12 @@ SQL predicate with a LINQ continuation that reuses the range name. Native
 SQLite returned `[(21, 'Lin')]` for the original and emitted queries.
 The focused Bun suite passed 51 tests. Mixed wildcard lists and joins
 remain outside this check.
+
+## Delimited SQLite identifiers
+
+Both readers accept bracketed and backtick-quoted identifiers, escaped
+backticks, delimited aliases without `AS`, and qualified references to
+aliases named `true` or `false`. The tests reject hidden qualifiers
+and unterminated identifiers. SQLite returned the expected rows for
+five original queries and their five emitted forms. The focused Bun
+suite passed 85 tests.

@@ -299,3 +299,18 @@ The seven programs matched their pinned results, bringing the SQLite
 suite to 114 runs across 108 programs. The other 459 controlled inputs
 still fail explicitly. All five independent SQLite batches passed in
 `js/tests/rosetta-priority-inputs.test.js`.
+
+### Nested vector indices
+
+The recursive query validator treated an inner read such as
+`order[order[0]]` as an unknown operand. Both readers now resolve
+each nested index before checking its parent. The outer read, write
+or allocation still needs an integer index. A text element is rejected
+even if its storage shares the same representation.
+
+The SQLite action and flow tests passed 122 cases. Running
+`UT_SQL_TRACE=1 bun --smol experiments/issue-89/sql-survey.mjs 2998 10882 14162`
+now gives three successful comparisons. The five independent readback
+batches passed. Native SQLite and translated JavaScript matched all
+117 observations across 111 programs. The other 456 controlled inputs
+still report errors.

@@ -8,7 +8,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.2 Complete concrete layout and comment coverage
 
-- [ ] Audit grammar productions that carry comments and trivia across formal, natural, query and machine grammars. The [registry audit](../dev/log/issues/89/pulls/91/trivia.md) exercises five layouts per profile and comments above and inside a function in each of the 138 non-query profiles. Further grammar-specific cases remain open.
+- [ ] Audit grammar productions that carry comments and trivia across formal, natural, query and machine grammars. The [registry audit](../dev/log/issues/89/pulls/91/trivia.md) exercises five layouts per profile and three more in each of the 138 non-query profiles, including simultaneous file, declaration and main statement comments. Further grammar-specific cases remain open.
 - [ ] Verify lossless source bytes around translated comments in every applicable production and edition.
 - [ ] Verify terminology, grammatical agreement and distinct source regions for comments split or reordered by a target.
 

@@ -303,7 +303,7 @@ modules:
           sha256 76f65137e9a3da8e0a26a1da773c8e28f6297ce396fd4a2b9c0a0695deab3097
           reexports
         js/src/formal/languages.js
-          sha256 496a99c941d8a111105d0ef6868cfeaa3688deec4ec0612c7a36203707340660
+          sha256 0b8f7a0d3b69ef32fce63d8bbad5b8d3ed18ff7f3570b3e8b6e98fe700f351a2
           reexports
       rust
         rust/src/formal/languages.rs
@@ -313,7 +313,7 @@ modules:
           sha256 609433d71250b284f70f65ed4690164b25f91008fcc8c72662239414d9eacca8
           reexports
         rust/src/formal/query_languages.rs
-          sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
+          sha256 8a45598b7d495930c44cecec5c6e6248beae2931acb416faf28fe4198b22b156
           reexports
         rust/src/formal/scalar.rs
           sha256 b89a6b4db48d0604659aae6e9c5f11671104bb0cb77a095c47119428387224a0
@@ -390,12 +390,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 f0f4eff9819071b0ac9df4aab50c98f3afc3b71c8f820ef92da142069852940c
+          sha256 5a92a53865e3ff53fd34dadaa105fd9c4cbcdad337b7a61cf57b33dee9d715b6
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 59459e57037d0c2539d43649743fb614a49e2864e2868cf90ec6e6840306bb8f
+          sha256 b23a2c64c34c9b8db425c611e953cae7325e36b0447ac759cb453193ca9570a3
           reexports
     api
       bashdelimiterend
