@@ -34,6 +34,8 @@ const comparisons = new Set([
 const fixedTypes = new Map([
   ...[...ioOperations].map(([kind, { result }]) => [kind, result]),
   ['Text', 'text'],
+  ['RegexLiteral', 'object'],
+  ['RegexTest', 'boolean'],
   ['Interpolation', 'text'],
   ['CppCharacterConcat', 'text'],
   ['Boolean', 'boolean'],

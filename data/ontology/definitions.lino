@@ -58,11 +58,11 @@ definitions:
       include scalar-input-types
       terms nothing
   scalar-literals:
-    terms Number Text Boolean
+    terms Number Text Boolean RegexLiteral
   scalar-expressions:
     union
       include scalar-literals
-      terms Name Call Binary Unary Interpolation TextLength TextItem TextSlice TextCharacters TextCompare TextUtf8Length TextUtf16Length
+      terms Name Call Binary Unary Interpolation RegexTest TextLength TextItem TextSlice TextCharacters TextCompare TextUtf8Length TextUtf16Length
   value-statements:
     terms Declaration Assignment
   trivia:

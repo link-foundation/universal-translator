@@ -1968,6 +1968,19 @@ ontology:
     carries value type
     value count
     type number
+  RegexLiteral:
+    is expression
+    carries value type
+    value word
+    type object
+    gloss 'a stateless regular expression with absolute anchors and repetition bounds'
+  RegexTest:
+    is expression
+    carries arguments type
+    arguments expressions
+    type boolean
+    yields boolean
+    gloss 'test whether a regular expression matches a text without updating a match cursor'
   Text:
     is expression
     carries value type

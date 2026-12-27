@@ -1,3 +1,4 @@
+import { resolveRegexTests } from './regex.js';
 import { readPointerUnit } from './c-pointers.js';
 import { pointerAliases } from './pointer-aliases.js';
 import { recoverPythonTests } from './python-recovery.js';
@@ -68,6 +69,7 @@ export function parseSource(source, syntax, LanguageParser) {
   validateRestCalls(parser);
   validateDReferences(tree, parser);
   bindCrystalReferences(tree, parser);
+  resolveRegexTests(tree, syntax.id, tokens);
   if (
     completeDrawLanguages.has(syntax.id) &&
     runtimeOperations.bindings.length

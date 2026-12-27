@@ -351,6 +351,11 @@ function elixir(tokens) {
       continue;
     }
 
+    if (at('Regex', '.', 'match', '?', '(')) {
+      out.push(word(t, 'Regex.match?'));
+      i += 3;
+      continue;
+    }
     if (at('defmodule') && matches(tokens, i + 2, 'do')) {
       moduleName = tokens[i + 1].value;
       moduleEnd = tokens.findLastIndex((x) => isCode(x) && x.value === 'end');

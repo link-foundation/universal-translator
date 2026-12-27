@@ -1,3 +1,4 @@
+import { emitRegex } from './regex.js';
 import { writeDartAsync } from './dart-async.js';
 import { scalarSelection } from '../meta/scalar-selections.js';
 import { agdaPlan } from '../meta/agda-equations.js';
@@ -285,6 +286,9 @@ class BaseEmitter {
   }
 
   specialExpression(expression) {
+    if (['RegexLiteral', 'RegexTest'].includes(expression.kind)) {
+      return emitRegex(this, expression);
+    }
     if (ioOperations.has(expression.kind)) {
       return writeIo(this, expression);
     }

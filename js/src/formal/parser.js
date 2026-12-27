@@ -1,3 +1,4 @@
+import { regexLiteral } from './regex.js';
 import { readDartAsync } from './dart-async.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import { readAgda } from '../meta/agda-reader.js';
@@ -1286,6 +1287,8 @@ class BaseParser extends FunctionParser {
     switch (token.type) {
       case 'number':
         return numberLiteral(token.value, this.syntax.id);
+      case 'regex':
+        return regexLiteral(token);
       case 'text':
         return this.textLiteral(token);
       case 'name':
