@@ -16,15 +16,14 @@ console.log(!flag);
 console.log(0 === 1);
 console.log(1 !== 0);`;
 
-const shortCircuit = `function probe() {
-  console.log(44);
-  return 1 < 2;
-}
-if (false && probe()) { console.log(0); }
-if (true || probe()) { console.log(1); }
-const flag = true;
-if (flag === false) { console.log(2); }
-if (flag !== false) { console.log(3); }`;
+const shortCircuit = [
+  'function probe() { console.log(44); return 1 < 2; }',
+  'if (false && probe()) { console.log(0); }',
+  'if (true || probe()) { console.log(1); }',
+  'const flag = true;',
+  'if (flag === false) { console.log(2); }',
+  'if (flag !== false) { console.log(3); }',
+].join('\n');
 
 describe('Boolean operands in machine branches', () => {
   for (const to of machineTargetIds) {

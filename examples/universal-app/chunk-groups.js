@@ -34,7 +34,7 @@ const chunkGroups = [
   ],
   [
     'translator-machine',
-    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io|stepped-range)\.)[^\\/]+)?|lowering)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](machine(?:-(?!(?:targets|io|stepped-range|power)\.)[^\\/]+)?|lowering)\.js$/,
   ],
   ['translator-runtime-data', /[\\/]data[\\/]runtime[\\/].*\.json$/],
   [
