@@ -1,4 +1,14 @@
 import {
+  vbPascalSelection,
+  readVbPascalSelection,
+} from './vb-pascal-selections.js';
+import { cProjection, readCProjection } from './c-selection.js';
+import {
+  rangeTargets,
+  rangeProjection,
+  readRangeProjection,
+} from './range-selection.js';
+import {
   javaTargets,
   javaProjection,
   readJavaProjection,
@@ -8,6 +18,26 @@ import patterns from '../../../data/runtime/scalar-selections.json' with { type:
 import { scalarKeywords } from './scalar-keywords.js';
 import { name, node, text } from './tree.js';
 import { sourceTree } from '../translation/source-syntax.js';
+
+const profiles = new Map([
+  ...['vb', 'pascal'].map((id) => [
+    id,
+    [vbPascalSelection, readVbPascalSelection],
+  ]),
+  ...['c', 'cpp', 'objc'].map((id) => [id, [cProjection, readCProjection]]),
+  ['rocq', [rocqProjection, readRocqProjection]],
+  ...[...javaTargets].map((id) => [
+    id,
+    [
+      (slots, eager) => javaProjection(slots, eager, id === 'java@1.4'),
+      (source, _, version) => readJavaProjection(source, version),
+    ],
+  ]),
+  ...[...rangeTargets].map((id) => [
+    id,
+    [rangeProjection, readRangeProjection],
+  ]),
+]);
 
 function valid(id, { input, row, key }) {
   const reserved = scalarKeywords[id].split(' ');
@@ -35,7 +65,7 @@ export function scalarSelectionCapabilities(meta, target, present) {
 
 export function scalarSelection(program, id) {
   if (
-    (id !== 'rocq' && !javaTargets.has(id) && !Object.hasOwn(patterns, id)) ||
+    (!profiles.has(id) && !Object.hasOwn(patterns, id)) ||
     program.functions?.length ||
     program.definitions?.length ||
     program.imports?.length ||
@@ -75,11 +105,9 @@ function project(query, id) {
     row: variable.replaceAll('-', '_'),
     key: projection.index.value,
   };
-  if (id === 'rocq') {
-    return rocqProjection(slots, eager !== false);
-  }
-  if (javaTargets.has(id)) {
-    return javaProjection(slots, eager !== false, id === 'java@1.4');
+  if (profiles.has(id)) {
+    const [render] = profiles.get(id);
+    return render(slots, eager !== false, id);
   }
   if (!valid(id, slots)) {
     return;
@@ -118,11 +146,9 @@ function matchSelection(code, lines, id) {
 }
 
 function readProjection(source, id, version) {
-  if (id === 'java') {
-    return readJavaProjection(source, version);
-  }
-  if (id === 'rocq') {
-    return readRocqProjection(source);
+  if (profiles.has(id)) {
+    const [, read] = profiles.get(id);
+    return read(source, id, version);
   }
   if (!Object.hasOwn(patterns, id)) {
     return;

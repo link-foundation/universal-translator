@@ -10,6 +10,8 @@ static PATTERNS: LazyLock<BTreeMap<String, Productions>> = LazyLock::new(|| {
         .expect("selection grammar")
 });
 static IDENT: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[a-z][a-zA-Z0-9_]*$").unwrap());
+static MIXED_IDENT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("^[a-zA-Z][a-zA-Z0-9_]*$").unwrap());
 static FIELD: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[A-Za-z_][A-Za-z_0-9 ]*$").unwrap());
 
 fn valid(id: &str, input: &str, row: &str, key: &str) -> bool {
@@ -22,7 +24,9 @@ fn valid(id: &str, input: &str, row: &str, key: &str) -> bool {
 }
 
 pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
-    if id != "rocq" && !super::java_selection::supports(id) && !PATTERNS.contains_key(id) {
+    let native = matches!(id, "rocq" | "vb" | "pascal" | "c" | "cpp" | "objc")
+        || super::java_selection::supports(id);
+    if !native && !super::range_selection::supports(id) && !PATTERNS.contains_key(id) {
         return None;
     }
     if !program.is("Program")
@@ -62,35 +66,31 @@ pub(crate) fn plan(program: &Node, id: &str) -> Option<String> {
         .str("value")?;
     let input = source.str("name")?.replace('-', "_");
     let row = variable.replace('-', "_");
-    if id == "rocq" || super::java_selection::supports(id) {
-        if !IDENT.is_match(&input) || !IDENT.is_match(&row) || !FIELD.is_match(key) {
+    let eager = query.flag("eager") != Some(false);
+    if super::range_selection::supports(id) {
+        return super::range_selection::render(&input, &row, key, eager, id);
+    }
+    if native {
+        let identifier = if matches!(id, "vb" | "pascal") {
+            &MIXED_IDENT
+        } else {
+            &IDENT
+        };
+        if !identifier.is_match(&input) || !identifier.is_match(&row) || !FIELD.is_match(key) {
             return None;
         }
-        if id != "rocq" {
-            return Some(super::java_selection::render(
-                &input,
-                &row,
-                key,
-                query.flag("eager") != Some(false),
-                id == "java@1.4",
-            ));
-        }
-        return Some(super::rocq_selection::render(
-            &input,
-            &row,
-            key,
-            query.flag("eager") != Some(false),
-        ));
+        return Some(match id {
+            "c" | "cpp" | "objc" => super::c_selection::render(&input, &row, key, eager)?,
+            "rocq" => super::rocq_selection::render(&input, &row, key, eager),
+            "vb" | "pascal" => super::vb_pascal_selections::render(&input, &row, key, eager, id),
+            _ => super::java_selection::render(&input, &row, key, eager, id == "java@1.4"),
+        });
     }
     let grammar = PATTERNS.get(id)?;
     if !valid(id, &input, &row, key) {
         return None;
     }
-    let mode = if query.flag("eager") == Some(false) {
-        "deferred"
-    } else {
-        "eager"
-    };
+    let mode = if eager { "eager" } else { "deferred" };
     Some(
         grammar
             .get(mode)?
@@ -129,6 +129,12 @@ pub(crate) fn read(source: &str, id: &str, version: Option<&str>) -> Option<Node
         super::rocq_selection::read(source)?
     } else if id == "java" {
         super::java_selection::read(source, version)?
+    } else if matches!(id, "c" | "cpp" | "objc") {
+        super::c_selection::read(source)?
+    } else if super::range_selection::supports(id) {
+        super::range_selection::read(source, id)?
+    } else if matches!(id, "vb" | "pascal") {
+        super::vb_pascal_selections::read(source, id)?
     } else {
         PATTERNS.get(id)?.iter().find_map(|(mode, lines)| {
             let (input, row, key) = parse(source.trim(), &lines.join("\n"))?;

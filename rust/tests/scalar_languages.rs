@@ -613,3 +613,31 @@ fn java_projection_preserves_sql_snapshot_and_deferred_linq_view() {
         );
     }
 }
+
+#[test]
+fn c_family_projections_preserve_field_keys_and_cursor_semantics() {
+    let t = Translator::new();
+    for target in ["c", "cpp", "objc"] {
+        for (source, from) in [
+            ("SELECT title FROM books;", "sql"),
+            ("from entry in books select entry.title;", "csharp"),
+        ] {
+            let check = |translation: Option<&str>| {
+                universal_translator::check_equivalence(
+                    &t,
+                    (source, from),
+                    (translation, target),
+                    universal_translator::Options::default(),
+                )
+                .unwrap()
+            };
+            let checked = check(None);
+            assert!(checked.equivalent);
+            let code = checked.translation;
+            assert_eq!(code.contains("int ut_next("), from == "csharp");
+            assert_eq!(code.contains("size_t capacity"), from == "sql");
+            let changed = code.replace("\"title\"", "\"author\"");
+            assert!(!check(Some(&changed)).equivalent);
+        }
+    }
+}
