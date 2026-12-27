@@ -63,6 +63,7 @@ pub(crate) mod sqlite_recursions;
 pub(crate) mod sqlite_regex;
 mod sqlite_specialize;
 pub(crate) mod sqlite_stream;
+mod sqlite_text_inputs;
 pub(crate) mod sqlite_vector;
 pub(crate) mod text_repetition;
 pub mod tree;
