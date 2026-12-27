@@ -5,7 +5,12 @@ import textBuilding from '../../../data/runtime/text-building.json' with { type:
 import { files, operation, symbols } from './recipe-operations.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { expandSteps } from './typed-braces.mjs';
-import { callbackTypes, id, scopedRows } from './recipe-signatures.mjs';
+import {
+  callbackTypes,
+  id,
+  scopedRows,
+  specializeEmptyArrays,
+} from './recipe-signatures.mjs';
 
 const scalars = {
   int: 'i64',
@@ -52,48 +57,6 @@ function spelling(type, writable = false) {
     return `[]${writable ? '' : 'const '}${spelling(type.slice(0, -2))}`;
   }
   throw new Error(`Unsupported Zig type ${type}`);
-}
-
-// Empty Python lists use a zero-length allocation with a dummy integer
-// fill. A nonempty literal passed to the same parameter supplies the
-// element type without changing any value or evaluating another argument.
-function specializeEmptyArrays(rows) {
-  const fills = new Map();
-  const pending = [];
-  function visit(term) {
-    if (!term || typeof term !== 'object') {
-      return;
-    }
-    if (term[0] === 'call') {
-      const { callee, arguments: args } = term[1];
-      args[1].forEach(([kind, fields], i) => {
-        const slot = `${callee[1]}:${i}`;
-        if (kind === 'array') {
-          const first = fields.elements[1][0];
-          if (first[0] === 'text') {
-            fills.set(slot, ['text', '']);
-          }
-          if (first[0] === 'number' && /[.eE]/u.test(first[1])) {
-            fills.set(slot, ['number', '0.0']);
-          }
-        }
-        if (
-          kind === 'new-array' &&
-          fields.length[0] === 'number' &&
-          fields.length[1] === '0' &&
-          fields.fill[0] === 'number' &&
-          fields.fill[1] === '0'
-        ) {
-          pending.push([slot, fields]);
-        }
-      });
-    }
-    Object.values(term).forEach(visit);
-  }
-  visit(rows);
-  for (const [slot, fields] of pending) {
-    fields.fill = fills.get(slot) ?? fields.fill;
-  }
 }
 
 // Count uses separately from declarations. Zig rejects both unused
