@@ -312,10 +312,10 @@ jobs:
       - name: Install parity dependencies
         run: bash scripts/run-with-budget-warning.sh 120 "Parity dependencies" npm ci --no-audit --no-fund
       - name: Check every whole program against every registered profile
-        run: bash scripts/run-with-budget-warning.sh 480 "Program parity" node scripts/check-program-parity.mjs
+        run: bash scripts/run-with-budget-warning.sh 360 "Program parity" node scripts/check-program-parity.mjs
       - name: Check typed operators against registered profiles
         if: ${{ !cancelled() }}
-        run: bash scripts/run-with-budget-warning.sh 300 "Typed operators" node scripts/parity/operators.mjs --summary
+        run: bash scripts/run-with-budget-warning.sh 90 "Typed operators" node scripts/parity/operators.mjs --summary
       - name: Check active parity requirements and their archive
         if: ${{ !cancelled() }}
         run: node scripts/check-active-requirements.mjs --parity
