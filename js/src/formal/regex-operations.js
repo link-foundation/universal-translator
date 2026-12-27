@@ -138,6 +138,15 @@ export function emitRegex(writer, expression) {
 
 // The reader has resolved the supported calls to RegexTest. A remaining
 // method on a regex must not survive erasure of its original binding.
+function unsupportedRegex(item, literal, context) {
+  const message = `Unsupported regex ${context} ${literal.value}`;
+  const line = sourceOrigin(item)?.lines[0] ?? sourceOrigin(literal)?.lines[0];
+  if (line === undefined) {
+    throw new Error(message);
+  }
+  throw new SyntaxError(message, line + 1);
+}
+
 function checkCall(item, bindings) {
   const dot = item.callee.indexOf('.');
   if (dot < 0) {
@@ -146,19 +155,19 @@ function checkCall(item, bindings) {
   const receiver =
     dot === 0 ? item.arguments[0] : bindings.get(item.callee.slice(0, dot));
   if (receiver?.kind === 'RegexLiteral') {
-    const message = `Unsupported regex call ${item.callee} on ${receiver.value}`;
-    const line =
-      sourceOrigin(item)?.lines[0] ?? sourceOrigin(receiver)?.lines[0];
-    if (line === undefined) {
-      throw new Error(message);
-    }
-    throw new SyntaxError(message, line + 1);
+    unsupportedRegex(item, receiver, `call ${item.callee} on`);
   }
 }
 
-function checkUses(item, bindings) {
+function checkUses(item, bindings, nativeValues) {
+  if (!nativeValues) {
+    const literal = item.kind === 'Name' ? bindings.get(item.name) : item;
+    if (literal?.kind === 'RegexLiteral') {
+      unsupportedRegex(item, literal, 'value');
+    }
+  }
   if (item.kind === 'Block') {
-    checkStatements(item.statements, new Map(bindings));
+    checkStatements(item.statements, new Map(bindings), nativeValues);
     return;
   }
   if (['Function', 'Lambda', 'BlockLambda'].includes(item.kind)) {
@@ -166,19 +175,28 @@ function checkUses(item, bindings) {
     for (const parameter of item.parameters) {
       local.delete(parameter.name ?? parameter);
     }
-    checkUses(item.body, local);
+    checkUses(item.body, local, nativeValues);
     return;
   }
   if (item.kind === 'Call') {
     checkCall(item, bindings);
   }
-  visitChildren(item, (child) => checkUses(child, bindings));
+  // Only a test receiver and a direct literal binding have portable forms.
+  const permitted = item.kind === 'RegexTest' ? item.arguments[0] : undefined;
+  visitChildren(item, (child) => {
+    if (child !== permitted) {
+      checkUses(child, bindings, nativeValues);
+    }
+  });
 }
 
-function checkStatements(items, bindings) {
+function checkStatements(items, bindings, nativeValues) {
   for (const item of items) {
-    checkUses(item, bindings);
-    if (item.kind === 'Declaration' || item.kind === 'Assignment') {
+    const binds = item.kind === 'Declaration' || item.kind === 'Assignment';
+    if (!binds || item.value?.kind !== 'RegexLiteral') {
+      checkUses(item, bindings, nativeValues);
+    }
+    if (binds) {
       const value = item.value;
       const bound = value?.kind === 'Name' ? bindings.get(value.name) : value;
       if (bound?.kind === 'RegexLiteral') {
@@ -190,10 +208,10 @@ function checkStatements(items, bindings) {
   }
 }
 
-export function checkRegexCalls(program) {
+export function checkRegexCalls(program, target) {
   const globals = new Map();
-  checkStatements(program.main.statements, globals);
+  checkStatements(program.main.statements, globals, target === 'elixir');
   for (const fn of program.functions) {
-    checkUses(fn, globals);
+    checkUses(fn, globals, target === 'elixir');
   }
 }

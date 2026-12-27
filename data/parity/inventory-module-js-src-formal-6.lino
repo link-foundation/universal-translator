@@ -1429,11 +1429,11 @@ modules:
     files
       javascript
         js/src/formal/regex-lowering.js
-          sha256 b5b9306eccbff27c772b1d8a69af1fa1ed9fdcf7fd0be2187eb368d2cad9d92f
+          sha256 f7e15d33b02559e3eca2c647d95d0d74f88e801b18180a75345b895c247a3016
           reexports
       rust
         rust/src/formal/regex_lowering.rs
-          sha256 21ae70b28b7148bb2395237034f0b667f773706b6b2b451ee2fc53561348d6e1
+          sha256 f51603b120f7060940bb7da1e45d8449fafc40266c55e25b8932d99fef2a780a
           reexports
     api
       lower
@@ -1449,17 +1449,17 @@ modules:
     files
       javascript
         js/src/formal/regex-operations.js
-          sha256 a719c10e8696a5786e5584f3b850b5d78607b643bcaccd0aad16ccff4a2971a0
+          sha256 39b731d3b8776357facb01bcf5f8a848e0196ddc3b065ef697a1fff59cf1756e
           reexports
       rust
         rust/src/formal/regex_operations.rs
-          sha256 0303244e462121af57e19fabca279b73c8dee6c1509829d2e91eb89287e55628
+          sha256 cc07d400a1b48bb1bba6e9c51da0723b7e182c0565cbd8953a48d005d7916113
           reexports
     api
       checkregexcalls
         implementations
           javascript
-            js/src/formal/regex-operations.js function checkRegexCalls 193
+            js/src/formal/regex-operations.js function checkRegexCalls 211
           rust
             rust/src/formal/regex_operations.rs function check_regex_calls 174
       emitregex

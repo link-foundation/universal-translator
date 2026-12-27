@@ -171,23 +171,29 @@ pub(super) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
 // regex receivers before their bindings disappear during specialization.
 type Receivers<'a> = HashMap<&'a str, &'a Node>;
 
-pub(super) fn check_regex_calls(program: &Node) -> Result<()> {
+pub(super) fn check_regex_calls(program: &Node, target: &str) -> Result<()> {
+    let native_values = target == "elixir";
     let mut globals = Receivers::new();
     if let Some(main) = program.node("main") {
-        check_statements(main, &mut globals)?;
+        check_statements(main, &mut globals, native_values)?;
     }
     for function in program.nodes("functions") {
-        check_uses(function, &globals)?;
+        check_uses(function, &globals, native_values)?;
     }
     Ok(())
 }
 
-fn check_statements<'a>(block: &'a Node, scope: &mut Receivers<'a>) -> Result<()> {
+fn check_statements<'a>(
+    block: &'a Node,
+    scope: &mut Receivers<'a>,
+    native_values: bool,
+) -> Result<()> {
     for item in block.nodes("statements") {
-        check_uses(item, scope)?;
-        if matches!(item.kind.as_str(), "Declaration" | "Assignment")
-            && let Some(id) = item.str("name")
-        {
+        let binds = matches!(item.kind.as_str(), "Declaration" | "Assignment");
+        if !binds || !item.node("value").is_some_and(|v| v.is("RegexLiteral")) {
+            check_uses(item, scope, native_values)?;
+        }
+        if binds && let Some(id) = item.str("name") {
             let bound = item.node("value").and_then(|value| {
                 if value.is("Name") {
                     scope.get(value.str("name")?).copied()
@@ -205,9 +211,19 @@ fn check_statements<'a>(block: &'a Node, scope: &mut Receivers<'a>) -> Result<()
     Ok(())
 }
 
-fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>) -> Result<()> {
+fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>, native_values: bool) -> Result<()> {
+    if !native_values {
+        let literal = if item.is("Name") {
+            item.str("name").and_then(|id| scope.get(id).copied())
+        } else {
+            Some(item)
+        };
+        if let Some(pattern) = literal.filter(|node| node.is("RegexLiteral")) {
+            return Err(unsupported_regex(item, pattern, "value"));
+        }
+    }
     if item.is("Block") {
-        return check_statements(item, &mut scope.clone());
+        return check_statements(item, &mut scope.clone(), native_values);
     }
     if matches!(item.kind.as_str(), "Function" | "Lambda" | "BlockLambda") {
         let mut local = scope.clone();
@@ -220,19 +236,25 @@ fn check_uses<'a>(item: &'a Node, scope: &Receivers<'a>) -> Result<()> {
             local.remove(id.as_str());
         }
         if let Some(body) = item.node("body") {
-            check_uses(body, &local)?;
+            check_uses(body, &local, native_values)?;
         }
         return Ok(());
     }
     if item.is("Call") {
         check_call(item, scope)?;
     }
+    if item.is("RegexTest") {
+        for subject in item.nodes("arguments").into_iter().skip(1) {
+            check_uses(subject, scope, native_values)?;
+        }
+        return Ok(());
+    }
     for value in item.fields.values() {
         match value {
-            Value::Node(child) => check_uses(child, scope)?,
+            Value::Node(child) => check_uses(child, scope, native_values)?,
             Value::List(items) => {
                 for child in items.iter().filter_map(Value::as_node) {
-                    check_uses(child, scope)?;
+                    check_uses(child, scope, native_values)?;
                 }
             }
             _ => {}
@@ -252,12 +274,20 @@ fn check_call(item: &Node, scope: &Receivers<'_>) -> Result<()> {
         scope.get(id).copied()
     };
     if let Some(literal) = receiver.filter(|v| v.is("RegexLiteral")) {
-        let pattern = literal.str("value").unwrap_or_default();
-        let mut error = GrammarError::new(format!("Unsupported regex call {callee} on {pattern}"));
-        error.line = [item, literal]
-            .iter()
-            .find_map(|n| n.origin.as_ref()?.lines.first().map(|line| line + 1));
-        return Err(error);
+        return Err(unsupported_regex(
+            item,
+            literal,
+            &format!("call {callee} on"),
+        ));
     }
     Ok(())
+}
+
+fn unsupported_regex(item: &Node, literal: &Node, context: &str) -> GrammarError {
+    let pattern = literal.str("value").unwrap_or_default();
+    let mut error = GrammarError::new(format!("Unsupported regex {context} {pattern}"));
+    error.line = [item, literal]
+        .iter()
+        .find_map(|n| n.origin.as_ref()?.lines.first().map(|line| line + 1));
+    error
 }

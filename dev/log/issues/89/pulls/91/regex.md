@@ -25,6 +25,10 @@ removing a binding. The regression in `js/tests/regex-literals.test.js`
 and `rust/tests/regex_literals.rs` expects the call, literal and call line
 for a named method, the wrong argument count and an inline method.
 It also checks that TypeScript can still print the original calls.
+Returning a literal or a regex variable to Python or SQL previously lost
+the pattern and location or produced a dangling global name. The paired
+tests now require the original literal and the return line in the error.
+The check distinguishes a test receiver from a value passed as its subject.
 
 ## Preserve the final newline distinction
 

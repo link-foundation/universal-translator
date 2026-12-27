@@ -182,3 +182,24 @@ fn isolates_shadowed_mutable_regex_bindings_in_python() {
         "{python}"
     );
 }
+
+#[test]
+fn reports_the_pattern_and_use_site_for_unsupported_first_class_regex_values() {
+    for input in [
+        "function get() {\n  return /^a$/;\n}",
+        "const p = /^a$/;\nfunction get() { return p; }",
+        "function get() { const p = /^a$/;\n  return p;\n}",
+    ] {
+        for target in ["python", "sql"] {
+            let error = translate(input, "typescript", target, Mode::default())
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains("Unsupported regex value /^a$/") && error.contains("line 2"),
+                "{error}"
+            );
+        }
+        let output = translate(input, "typescript", "typescript", Mode::default()).unwrap();
+        assert!(output.contains("/^a$/"), "{output}");
+    }
+}

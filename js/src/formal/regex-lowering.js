@@ -336,7 +336,7 @@ export function lowerRegex(program, target) {
   if (!hasRegex) {
     return program;
   }
-  checkRegexCalls(program);
+  checkRegexCalls(program, target);
   if (target === 'sql') {
     return program;
   }

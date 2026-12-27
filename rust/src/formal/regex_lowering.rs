@@ -392,7 +392,7 @@ pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarErro
     if !has_regex {
         return Ok(program);
     }
-    super::regex_operations::check_regex_calls(&program)?;
+    super::regex_operations::check_regex_calls(&program, target)?;
     if target == "sql" {
         return Ok(program);
     }

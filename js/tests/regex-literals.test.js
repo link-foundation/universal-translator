@@ -68,3 +68,18 @@ it('identifies dangling regex calls with the pattern and line', () => {
     expect(translate(input, 'typescript')).toContain(call);
   }
 });
+
+it('reports the pattern and use site for unsupported first-class regex values', () => {
+  for (const input of [
+    'function get() {\n  return /^a$/;\n}',
+    'const p = /^a$/;\nfunction get() { return p; }',
+    'function get() { const p = /^a$/;\n  return p;\n}',
+  ]) {
+    for (const target of ['python', 'sql']) {
+      expect(() => translate(input, target)).toThrow(
+        /Unsupported regex value .*\/\^a\$\/.*line 2/u
+      );
+    }
+    expect(translate(input, 'typescript')).toContain('/^a$/');
+  }
+});
