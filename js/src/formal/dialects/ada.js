@@ -348,26 +348,24 @@ const expressions = (Base) =>
       }
       const value = super.primary();
       const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
-      if (name === 'long_long_integer' && this.is("'") && this.is('(', 1)) {
+      if (!name || !this.is("'")) {
+        return value;
+      }
+      if (name === 'long_long_integer' && this.is('(', 1)) {
         this.position += 2;
         const operand = this.expression();
         this.expect(')');
         return operand;
       }
-      if (name && this.is("'") && this.is('access', 1)) {
+      if (this.is('access', 1)) {
         this.position += 2;
         return node('FunctionReference', { name: value.name });
       }
-      if (
-        arrayTypes.has(adaTypes.get(name)) &&
-        this.is("'") &&
-        this.is('[', 1)
-      ) {
+      if (arrayTypes.has(adaTypes.get(name)) && this.is('[', 1)) {
         return this.qualifiedArray();
       }
       if (
         ['long_long_integer', 'boolean'].includes(name) &&
-        this.is("'") &&
         this.is('image', 1)
       ) {
         this.position += 2;
@@ -828,6 +826,23 @@ function allocatedArray(emitter, name, kind, bounds, fill) {
   return `${name} : ${kind} renames ${pointer}'(new ${kind}'[${bounds} => ${fill}]).all;`;
 }
 
+function qualifyIndices(expression, indices) {
+  // A loop index has a constrained subtype. Qualify it with the full
+  // integer type so GNAT accepts comparisons outside that range.
+  if (expression.kind === 'Binary' && expression.type === 'boolean') {
+    for (const side of ['left', 'right']) {
+      const part = expression[side];
+      if (part.kind === 'Name' && indices.includes(part.name)) {
+        expression = {
+          ...expression,
+          [side]: { ...part, name: `Long_Long_Integer'(${part.name})` },
+        };
+      }
+    }
+  }
+  return expression;
+}
+
 const textEmitter = (Base) =>
   class AdaTextEmitter extends outputEmitter(Base) {
     quote(value) {
@@ -923,19 +938,7 @@ const textEmitter = (Base) =>
     // Ada writes a space between a subprogram and its arguments, and calls
     // a subprogram without parameters by its name alone.
     expression(expression, parent = 0) {
-      // A loop index has a constrained subtype. Qualify it with the full
-      // integer type so GNAT accepts comparisons outside that range.
-      if (expression.kind === 'Binary' && expression.type === 'boolean') {
-        for (const side of ['left', 'right']) {
-          const part = expression[side];
-          if (part.kind === 'Name' && this.indices.includes(part.name)) {
-            expression = {
-              ...expression,
-              [side]: { ...part, name: `Long_Long_Integer'(${part.name})` },
-            };
-          }
-        }
-      }
+      expression = qualifyIndices(expression, this.indices);
       if (expression.kind === 'ProcessArguments') {
         return writeRuntimeOperation(this, expression);
       }
@@ -977,6 +980,21 @@ function vectorDeclaration(emitter, type, name, value) {
   }
   emitter.uses.add(owner);
   return `${name} : ${owner}.Vector := ${owner}.Create (${emitter.expression(value)});`;
+}
+
+// The loop declares its own variable, of the type its range names
+// (literal bounds alone would make it an Integer).
+function writeCountingLoop(emitter, { variable, start, end, body }) {
+  const last = emitter.expression(add(end, number(-1)));
+  const range = `${emitter.type('integer')} range ${emitter.expression(start)} .. ${last}`;
+  emitter.line(`for ${variable} in ${range} loop`);
+  emitter.indices.push(variable);
+  try {
+    emitter.indented(body);
+  } finally {
+    emitter.indices.pop();
+  }
+  emitter.line('end loop;');
 }
 
 const statementEmitter = (Base) =>
@@ -1079,16 +1097,8 @@ const statementEmitter = (Base) =>
 
     indices = [];
 
-    // The loop declares its own variable, of the type its range names
-    // (literal bounds alone would make it an Integer).
-    countingLoop({ variable, start, end, body }) {
-      const last = this.expression(add(end, number(-1)));
-      const range = `${this.type('integer')} range ${this.expression(start)} .. ${last}`;
-      this.line(`for ${variable} in ${range} loop`);
-      this.indices.push(variable);
-      this.indented(body);
-      this.indices.pop();
-      this.line('end loop;');
+    countingLoop(loop) {
+      writeCountingLoop(this, loop);
     }
 
     // Name : Long_Long_Integer;
