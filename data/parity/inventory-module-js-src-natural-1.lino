@@ -42,7 +42,7 @@ modules:
     files
       javascript
         js/src/natural/catalog.js
-          sha256 335d8e1f31db233897ed3c8e8b7737e8789a897aba1a5fdebc4017653856de9f
+          sha256 99dbb309884f25089b60cbfa2288336caaea20182c462baedd221d53d5ba893d
           reexports
         js/src/natural/sources-vocabulary.js
           sha256 98ac58a19a534ee23ead84ce0f5cbd8ce640fd7ad071cf4c1ad7f79164354b4a
@@ -52,13 +52,13 @@ modules:
           reexports
       rust
         rust/src/natural/catalog.rs
-          sha256 fe0479099284b0ac99ad6e9aee4ad161d2d063f2c671936329c1406c0dd251b0
+          sha256 c09ec4a3d9666eea14356b8be62d3d50781db3574eb6484699969ad7208d59c9
           reexports
     api
       compilenaturallanguage
         implementations
           rust
-            rust/src/natural/catalog.rs function compile_natural_language 971
+            rust/src/natural/catalog.rs function compile_natural_language 974
       default
         implementations
           javascript
@@ -76,7 +76,7 @@ modules:
           javascript
             js/src/natural/catalog.js function isNaturalLanguage 454
           rust
-            rust/src/natural/catalog.rs function is_natural_language 958
+            rust/src/natural/catalog.rs function is_natural_language 961
       isownnaturallanguage
         implementations
           javascript
@@ -86,13 +86,13 @@ modules:
           javascript
             js/src/natural/catalog.js function naturalLanguage 446
           rust
-            rust/src/natural/catalog.rs function natural_language 950
+            rust/src/natural/catalog.rs function natural_language 953
       naturallanguageids
         implementations
           javascript
             js/src/natural/catalog.js function naturalLanguageIds 456
           rust
-            rust/src/natural/catalog.rs function natural_language_ids 963
+            rust/src/natural/catalog.rs function natural_language_ids 966
       naturallanguagesource
         implementations
           javascript
@@ -146,7 +146,7 @@ modules:
           javascript
             js/src/natural/catalog.js function withTemplates 460
           rust
-            rust/src/natural/catalog.rs function with_templates 991
+            rust/src/natural/catalog.rs function with_templates 994
   'module:js/src/natural/comments.js'
     kind module
     files

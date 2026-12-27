@@ -117,6 +117,7 @@ const portPaths = new Map([
     ['formal/parser/text_literals.rs', 'formal/interpolation.rs'],
   ],
   ['formal/parser.js', ['formal/parser/mod.rs']],
+  ['formal/rust-power-parser.js', ['formal/parser/rust_power.rs']],
   ['formal/constant-writes.js', ['formal/parser/concrete/constant_writes.rs']],
   ['formal/query-parser.js', ['formal/parser/queries.rs']],
   ['formal/question-parser.js', ['formal/parser/questions.rs']],

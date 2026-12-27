@@ -511,7 +511,7 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 735ad75e87ffed93fe73e12ab11e5cad6f123a75441cd90d3aa697689d01c70e
+          sha256 d9d78fa4e2161834609fa1d7d0a0282950842a4d994069af4b8bf2bd0a5a9000
           reexports
         js/src/meta/ontology.js
           sha256 61e27e1dac0a814f7a16178b48319ae39fbd8dafd92761bdc1143596e0470aae
@@ -854,11 +854,11 @@ modules:
     files
       javascript
         js/src/meta/integer-arithmetic.js
-          sha256 cb759ae88741338fbdd1d7589b287908583c08c7a5ebeec3bfe478f3b31f3e1f
+          sha256 0a5993441cc7f378a50b4abbeaa5fd0d08511dcc2c449d1ab777984c41dc6b66
           reexports
       rust
         rust/src/meta/integer_arithmetic.rs
-          sha256 e26fa6ea221d6d7b0192d0771f2f74edd19cbfccf4e8bac495d53f9734cdfc0f
+          sha256 0a94d3f09b55a347419a58e303ddcd2bd78e8e4c8773bd666512a400a256f11b
           reexports
     api
       floordivision
@@ -876,11 +876,11 @@ modules:
       lower
         implementations
           rust
-            rust/src/meta/integer_arithmetic.rs function lower 190
+            rust/src/meta/integer_arithmetic.rs function lower 194
       lowerintegerarithmetic
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function lowerIntegerArithmetic 89
+            js/src/meta/integer-arithmetic.js function lowerIntegerArithmetic 91
       normalizemachineintegerzero
         implementations
           javascript
@@ -896,11 +896,11 @@ modules:
       raise
         implementations
           rust
-            rust/src/meta/integer_arithmetic.rs function raise 236
+            rust/src/meta/integer_arithmetic.rs function raise 240
       raiseintegerarithmetic
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 165
+            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 173
   'module:js/src/meta/io.js'
     kind module
     files

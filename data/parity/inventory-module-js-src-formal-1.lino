@@ -158,17 +158,17 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 66c1fbdfe886d99b72f555f187e3fc0c9f286c4b0627c42876939d465ac12913
+          sha256 1004140693f3087f2f6d2600a015df206ac45e08a11b70d8ff108b4fac308d1a
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 2eb9a237d6093040681a5a7ac928e6c91476d99198af7530bc4edce41e3298a8
+          sha256 eb8284945f0247ca48db424fc75e836786924464b7088936d53c66c661e8ae92
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 859
+            rust/src/formal/parser/arrays.rs function announcement_length 879
       arrayliteral
         implementations
           rust
@@ -180,11 +180,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 794
+            rust/src/formal/parser/arrays.rs function declaration 814
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1009
+            rust/src/formal/parser/arrays.rs function element_assignment 1029
       elementlist
         implementations
           rust
@@ -196,11 +196,11 @@ modules:
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 953
+            rust/src/formal/parser/arrays.rs function is_element_assignment 973
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 866
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 886
       perlarrayreference
         implementations
           rust
@@ -208,19 +208,19 @@ modules:
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 941
+            rust/src/formal/parser/arrays.rs function simple_statement 961
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 870
+            rust/src/formal/parser/arrays.rs function typed_declaration 890
       unary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function unary 735
+            rust/src/formal/parser/arrays.rs function unary 755
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1061
+            js/src/formal/array-parser.js function withArrays 1072
   'module:js/src/formal/array-returns.js'
     kind module
     files

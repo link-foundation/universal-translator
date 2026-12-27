@@ -946,7 +946,7 @@ modules:
     files
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.sh
-          sha256 a91f490733cf4981557c13e93c6280da73e54fb427bacc85ad9d97f984fc3f78
+          sha256 19f45a20f3819b594477ef9b352a2dc095fc55c15d7cf16e176ec34bf05a17c1
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.swift'
     kind golden
     files

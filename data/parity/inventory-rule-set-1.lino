@@ -976,7 +976,7 @@ modules:
     files
       shared
         data/integer-arithmetic.json
-          sha256 1dbb92b35507b267a375028f898ddd582022a7bcdf273278667b7020c90aa5a8
+          sha256 d7f349d892e7b3b49faaa48e2dba27bd415187733ac4577d61b00e62d682f997
   'rule-set:data/io-operations.json'
     kind rule-set
     files
@@ -1456,7 +1456,7 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 0f71c3e60a8707448703cc39411d563a17919305b1dc23f0473d9f754135434c
+          sha256 08b80de4fa9104f4da5ba58c4f677a33c2c68613a85a7185e934a45b07e49c87
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
@@ -1468,7 +1468,7 @@ modules:
     files
       shared
         data/ontology/natural-syntax.lino
-          sha256 ef10a691dbd8ec98c0d29e21524266f1678e90e41d3201cc129fb691e5410155
+          sha256 bca7d30d628ac549e5f705d40fd048d1e403981ab6cc162d8d37afcd2ae9b5a3
   'rule-set:data/ontology/stream-operations.lino'
     kind rule-set
     files

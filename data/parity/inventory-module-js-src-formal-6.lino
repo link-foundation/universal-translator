@@ -1,4 +1,152 @@
 modules:
+  'module:js/src/formal/numbers.js'
+    kind module
+    files
+      javascript
+        js/src/formal/numbers.js
+          sha256 6a74b526325012ce28a7ca3440a92ab39ed0487ce84892faf345d2de7359af11
+          reexports
+      rust
+        rust/src/formal/numbers.rs
+          sha256 def5ae772a0e615ba626c386a1e0759d9a0732ee29ebb26df8e7104cf7c2dbaa
+          reexports
+    api
+      approximatenumber
+        implementations
+          rust
+            rust/src/formal/numbers.rs function approximate_number 226
+      arithmeticoperator
+        implementations
+          javascript
+            js/src/formal/numbers.js function arithmeticOperator 100
+          rust
+            rust/src/formal/numbers.rs function arithmetic_operator 112
+      binarylevels
+        implementations
+          javascript
+            js/src/formal/numbers.js function binaryLevels 54
+      casttext
+        implementations
+          javascript
+            js/src/formal/numbers.js function castText 341
+      comparisons
+        implementations
+          javascript
+            js/src/formal/numbers.js VariableDeclarator comparisons 204
+      gmlprecedence
+        implementations
+          javascript
+            js/src/formal/numbers.js function gmlPrecedence 46
+          rust
+            rust/src/formal/numbers.rs function gml_precedence 45
+      gmlprecedencestep
+        implementations
+          javascript
+            js/src/formal/numbers.js VariableDeclarator gmlPrecedenceStep 44
+      initialvalue
+        implementations
+          rust
+            rust/src/formal/numbers.rs function initial_value 493
+      isreal
+        implementations
+          javascript
+            js/src/formal/numbers.js function isReal 228
+          rust
+            rust/src/formal/numbers.rs function is_real 251
+      needsbinary64operands
+        implementations
+          javascript
+            js/src/formal/numbers.js function needsBinary64Operands 297
+          rust
+            rust/src/formal/numbers.rs function needs_binary64_operands 336
+      negateliteral
+        implementations
+          javascript
+            js/src/formal/numbers.js function negateLiteral 18
+      numberliteral
+        implementations
+          javascript
+            js/src/formal/numbers.js function numberLiteral 10
+      numbertext
+        implementations
+          rust
+            rust/src/formal/numbers.rs function number_text 219
+      plaindivision
+        implementations
+          rust
+            rust/src/formal/numbers.rs function plain_division 394
+      realexpression
+        implementations
+          rust
+            rust/src/formal/numbers.rs function real_expression 409
+      realnumbertext
+        implementations
+          rust
+            rust/src/formal/numbers.rs function real_number_text 243
+      realtext
+        implementations
+          javascript
+            js/src/formal/numbers.js function realText 214
+          rust
+            rust/src/formal/numbers.rs function real_text 233
+      realtype
+        implementations
+          rust
+            rust/src/formal/numbers.rs function real_type 179
+      realtypename
+        implementations
+          rust
+            rust/src/formal/numbers.rs function real_type_name 456
+      realtypes
+        implementations
+          javascript
+            js/src/formal/numbers.js VariableDeclarator realTypes 159
+      realvalue
+        implementations
+          javascript
+            js/src/formal/numbers.js function realValue 330
+          rust
+            rust/src/formal/numbers.rs function real_value 373
+      roundgoproduct
+        implementations
+          javascript
+            js/src/formal/numbers.js function roundGoProduct 285
+          rust
+            rust/src/formal/numbers.rs function round_go_product 320
+      rusttype
+        implementations
+          rust
+            rust/src/formal/numbers.rs function rust_type 381
+      slashisreal
+        implementations
+          javascript
+            js/src/formal/numbers.js function slashIsReal 88
+          rust
+            rust/src/formal/numbers.rs function slash_is_real 97
+      slashoperator
+        implementations
+          javascript
+            js/src/formal/numbers.js function slashOperator 93
+          rust
+            rust/src/formal/numbers.rs function slash_operator 102
+      symbol
+        implementations
+          rust
+            rust/src/formal/numbers.rs function symbol 57
+      withbinary64operands
+        implementations
+          rust
+            rust/src/formal/numbers.rs function with_binary64_operands 347
+      withrealoperands
+        implementations
+          javascript
+            js/src/formal/numbers.js function withRealOperands 268
+          rust
+            rust/src/formal/numbers.rs function with_real_operands 301
+      withreals
+        implementations
+          javascript
+            js/src/formal/numbers.js function withReals 348
   'module:js/src/formal/objects.js'
     kind module
     files
@@ -280,25 +428,31 @@ modules:
     files
       javascript
         js/src/formal/power.js
-          sha256 dd3950d988925cf2aaad8cc2e7151c5843da4841bd8d6aa17b30d697dd0e7ca0
+          sha256 3020593112ae9208508fe421e58d66fefc86ac40f9cebdaa046c6a49b73427c5
           reexports
       rust
         rust/src/formal/power.rs
-          sha256 e6f47589e2a967b881d2a645876db3c2973904720a3ae5b51f6345b8cb76c3f7
+          sha256 5bf78bfa78eb9275efd5cd9a4bb9d6188be801aafa07a4ca0e4d34e3f0d12e62
           reexports
     api
+      leftpower
+        implementations
+          javascript
+            js/src/formal/power.js function leftPower 31
+          rust
+            rust/src/formal/power.rs function left_power 16
       powersymbol
         implementations
           javascript
-            js/src/formal/power.js function powerSymbol 18
+            js/src/formal/power.js function powerSymbol 21
           rust
             rust/src/formal/power.rs function power_symbol 6
       writepower
         implementations
           javascript
-            js/src/formal/power.js function writePower 22
+            js/src/formal/power.js function writePower 67
           rust
-            rust/src/formal/power.rs function write_power 15
+            rust/src/formal/power.rs function write_power 71
   'module:js/src/formal/print-rules.js'
     kind module
     files
@@ -1001,11 +1155,11 @@ modules:
     files
       javascript
         js/src/formal/runtime-operations.js
-          sha256 2caca7ef7b703468069d1ad252c745cfb17c922a9862c80485e3d3401175717e
+          sha256 3a9e13771bb0e23c89886272edbea80d2eaa77b7bb52bb32a2b99105e72f3681
           reexports
       rust
         rust/src/formal/runtime_operations.rs
-          sha256 7ce59d2bb2cc2ecebe08f2bb7be479e672044abdc1229f5c5ff28ed87504a4fb
+          sha256 753e9df39d8c0774b6cd02845b37fee5e2a21022f79fd940a422eee232f3f3ef
           reexports
     api
       abshelper
@@ -1015,121 +1169,127 @@ modules:
       assertcompletedraws
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function assert_complete_draws 368
+            rust/src/formal/runtime_operations.rs function assert_complete_draws 376
       assertcompleterandomdraws
         implementations
           javascript
-            js/src/formal/runtime-operations.js function assertCompleteRandomDraws 372
+            js/src/formal/runtime-operations.js function assertCompleteRandomDraws 374
       bindingis
         implementations
           javascript
-            js/src/formal/runtime-operations.js function bindingIs 290
+            js/src/formal/runtime-operations.js function bindingIs 292
       bindingoperation
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function binding_operation 232
+            rust/src/formal/runtime_operations.rs function binding_operation 240
       checkpythonslices
         implementations
           javascript
-            js/src/formal/runtime-operations.js function checkPythonSlices 968
+            js/src/formal/runtime-operations.js function checkPythonSlices 986
           rust
-            rust/src/formal/runtime_operations.rs function check_python_slices 969
+            rust/src/formal/runtime_operations.rs function check_python_slices 987
       completedrawlanguages
         implementations
           javascript
-            js/src/formal/runtime-operations.js VariableDeclarator completeDrawLanguages 303
+            js/src/formal/runtime-operations.js VariableDeclarator completeDrawLanguages 305
       definitions
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function definitions 755
+            rust/src/formal/runtime_operations.rs function definitions 773
       escapetextcontrols
         implementations
           javascript
-            js/src/formal/runtime-operations.js function escapeTextControls 121
+            js/src/formal/runtime-operations.js function escapeTextControls 123
       integerfragment
         implementations
           javascript
-            js/src/formal/runtime-operations.js function integerFragment 638
+            js/src/formal/runtime-operations.js function integerFragment 648
           rust
-            rust/src/formal/runtime_operations.rs function integer_fragment 206
+            rust/src/formal/runtime_operations.rs function integer_fragment 213
       israndombinding
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function is_random_binding 250
+            rust/src/formal/runtime_operations.rs function is_random_binding 258
       israndomruntimebinding
         implementations
           javascript
-            js/src/formal/runtime-operations.js function isRandomRuntimeBinding 295
+            js/src/formal/runtime-operations.js function isRandomRuntimeBinding 297
       isruntimeheading
         implementations
           javascript
-            js/src/formal/runtime-operations.js function isRuntimeHeading 278
+            js/src/formal/runtime-operations.js function isRuntimeHeading 280
           rust
-            rust/src/formal/runtime_operations.rs function is_runtime_heading 243
+            rust/src/formal/runtime_operations.rs function is_runtime_heading 251
       lowerequality
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function lower_equality 1052
+            rust/src/formal/runtime_operations.rs function lower_equality 1070
       lowertextequality
         implementations
           javascript
-            js/src/formal/runtime-operations.js function lowerTextEquality 1031
+            js/src/formal/runtime-operations.js function lowerTextEquality 1049
+      needsrealremainder
+        implementations
+          javascript
+            js/src/formal/runtime-operations.js function needsRealRemainder 700
+          rust
+            rust/src/formal/runtime_operations.rs function needs_real_remainder 593
       prepare
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function prepare 585
+            rust/src/formal/runtime_operations.rs function prepare 600
       prepareruntimeoperations
         implementations
           javascript
-            js/src/formal/runtime-operations.js function prepareRuntimeOperations 692
+            js/src/formal/runtime-operations.js function prepareRuntimeOperations 710
       preparesource
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function prepare_source 254
+            rust/src/formal/runtime_operations.rs function prepare_source 262
       recognize
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function recognize 435
+            rust/src/formal/runtime_operations.rs function recognize 443
       recognizereceivers
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function recognize_receivers 1008
+            rust/src/formal/runtime_operations.rs function recognize_receivers 1026
       recognizeruntimehelpers
         implementations
           javascript
-            js/src/formal/runtime-operations.js function recognizeRuntimeHelpers 419
+            js/src/formal/runtime-operations.js function recognizeRuntimeHelpers 421
       recognizetextreceivers
         implementations
           javascript
-            js/src/formal/runtime-operations.js function recognizeTextReceivers 996
+            js/src/formal/runtime-operations.js function recognizeTextReceivers 1014
       requirescompletedraws
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function requires_complete_draws 314
+            rust/src/formal/runtime_operations.rs function requires_complete_draws 322
       runtimeoperationdefinitions
         implementations
           javascript
-            js/src/formal/runtime-operations.js function runtimeOperationDefinitions 791
+            js/src/formal/runtime-operations.js function runtimeOperationDefinitions 809
       runtimeoperationsource
         implementations
           javascript
-            js/src/formal/runtime-operations.js function runtimeOperationSource 209
+            js/src/formal/runtime-operations.js function runtimeOperationSource 211
       supports
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function supports 174
+            rust/src/formal/runtime_operations.rs function supports 181
       supportsruntimeoperation
         implementations
           javascript
-            js/src/formal/runtime-operations.js function supportsRuntimeOperation 162
+            js/src/formal/runtime-operations.js function supportsRuntimeOperation 164
       write
         implementations
           rust
-            rust/src/formal/runtime_operations.rs function write 786
+            rust/src/formal/runtime_operations.rs function write 804
       writeruntimeoperation
         implementations
           javascript
-            js/src/formal/runtime-operations.js function writeRuntimeOperation 853
+            js/src/formal/runtime-operations.js function writeRuntimeOperation 871
   'module:js/src/formal/rust-maps.js'
     kind module
     files
@@ -1156,6 +1316,24 @@ modules:
         implementations
           javascript
             js/src/formal/rust-maps.js function rustMaps 15
+  'module:js/src/formal/rust-power-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rust-power-parser.js
+          sha256 b1b8fe987273a4657cb32175bb12e09cc42df44f58cb8137cc204dd2ca371aed
+          reexports
+      rust
+        rust/src/formal/parser/rust_power.rs
+          sha256 2a548b0694fd626de4fe92584c1a76165d355aad1b312c0b2131c235699c9c03
+          reexports
+    api
+      rustpower
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function rustPower 67
+          rust
+            rust/src/formal/parser/rust_power.rs function rust_power 57
   'module:js/src/formal/rust-print.js'
     kind module
     files
@@ -1293,199 +1471,3 @@ modules:
         implementations
           javascript
             js/src/formal/rust-texts.js function withOwnedTexts 133
-  'module:js/src/formal/sql-values.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sql-values.js
-          sha256 d42e06e752d645289d735f19e40305dbfa6c6c0a7aa16a2bc9bc7de0c20dacf6
-          reexports
-      rust
-        rust/src/formal/sql_values.rs
-          sha256 d6da9d03b9e5758ad90277ed0771c49da0ba1ba7df3624ab7a859dc129904722
-          reexports
-    api
-      expression
-        implementations
-          rust
-            rust/src/formal/sql_values.rs function expression 330
-      prelude
-        implementations
-          rust
-            rust/src/formal/sql_values.rs function prelude 380
-      prepareemitter
-        implementations
-          rust
-            rust/src/formal/sql_values.rs function prepare_emitter 265
-      preparesource
-        implementations
-          rust
-            rust/src/formal/sql_values.rs function prepare_source 31
-      recognize
-        implementations
-          rust
-            rust/src/formal/sql_values.rs function recognize 223
-      recognizesqlvalues
-        implementations
-          javascript
-            js/src/formal/sql-values.js function recognizeSqlValues 141
-      sqlvaluesource
-        implementations
-          javascript
-            js/src/formal/sql-values.js function sqlValueSource 23
-      validatebindings
-        implementations
-          rust
-            rust/src/formal/sql_values.rs function validate_bindings 152
-      withsqlvaluewriter
-        implementations
-          javascript
-            js/src/formal/sql-values.js function withSqlValueWriter 198
-  'module:js/src/formal/sqlite-actions.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-actions.js
-          sha256 1931609b189bac3b7b780287e1ea79a0cbcc1088ed2a8b450b3987dbe8b736b5
-          reexports
-      rust
-        rust/src/formal/sqlite_actions.rs
-          sha256 b5f5772948257c994b43bf7b6876fb257768c60585619332704e52fa5569b573
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_actions.rs function read 409
-      readactions
-        implementations
-          javascript
-            js/src/formal/sqlite-actions.js function readActions 349
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_actions.rs function write 62
-      writeactions
-        implementations
-          javascript
-            js/src/formal/sqlite-actions.js function writeActions 56
-  'module:js/src/formal/sqlite-draw-loop.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-draw-loop.js
-          sha256 314025316787e9aa0bcfaf030ae959108bd2dedd87964d8ffdac11cee09cd214
-          reexports
-      rust
-        rust/src/formal/sqlite_draw_loop.rs
-          sha256 0795c9859be053b5594f06dc048fd0eb05f01080d27206b6b66bd1fdd6565f3b
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_draw_loop.rs function read 53
-      readdrawloop
-        implementations
-          javascript
-            js/src/formal/sqlite-draw-loop.js function readDrawLoop 46
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_draw_loop.rs function write 104
-      writedrawloop
-        implementations
-          javascript
-            js/src/formal/sqlite-draw-loop.js function writeDrawLoop 89
-  'module:js/src/formal/sqlite-files.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-files.js
-          sha256 7f637bc64ec794c405dd2ff6ed0fc32bba6317794dc5b2b697b158d3814bf91f
-          reexports
-      rust
-        rust/src/formal/sqlite_files.rs
-          sha256 21673acdf520e6e12a5ed7f727bbe9b0992c64869be57528ad03ca4a47323b48
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_files.rs function read 173
-      readsqlitefiles
-        implementations
-          javascript
-            js/src/formal/sqlite-files.js function readSqliteFiles 140
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_files.rs function write 26
-      writesqlitefiles
-        implementations
-          javascript
-            js/src/formal/sqlite-files.js function writeSqliteFiles 17
-  'module:js/src/formal/sqlite-flow.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-flow.js
-          sha256 130538abdf539cdd6a1a54f9f40c6905ae951bbf98ce0c0a30b01c9b703b9c48
-          reexports
-      rust
-        rust/src/formal/sqlite_flow.rs
-          sha256 53badb644b655df49a78182083227376c0ff8966a1274a1cbae8a11a56e3bd15
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_flow.rs function read 160
-      readintegerflow
-        implementations
-          javascript
-            js/src/formal/sqlite-flow.js function readIntegerFlow 125
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_flow.rs function write 17
-      writeintegerflow
-        implementations
-          javascript
-            js/src/formal/sqlite-flow.js function writeIntegerFlow 17
-  'module:js/src/formal/sqlite-indexed-array.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-indexed-array.js
-          sha256 87abd088784a400ba7797981fc7b86cd9e3c65f03bf21dd91363317ac5b033c2
-          reexports
-      rust
-        rust/src/formal/sqlite_indexed_array.rs
-          sha256 a8859cc183b1640c76ef70c653828d75af89392b712f9b9dcf116813e724599b
-          reexports
-    api
-      expand
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function expand 15
-      layout
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function layout 28
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function read 69
-      readindexedarray
-        implementations
-          javascript
-            js/src/formal/sqlite-indexed-array.js function readIndexedArray 38
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function write 144
-      writeindexedarray
-        implementations
-          javascript
-            js/src/formal/sqlite-indexed-array.js function writeIndexedArray 84

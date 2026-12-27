@@ -13,7 +13,7 @@ modules:
           sha256 20ec95609614e29aaed88869435c83c85e4f752bc7e68d71748f2ce6bc99a638
           reexports
         js/src/formal/wasm-host.js
-          sha256 4e77a1acb63ec0ec4fea49707500a8e40f5d79ec472c0bcee34b5d7616daa962
+          sha256 df3280c10499e426a2775d2baa1ced6f3dbfdfd0f96ffad7f9ab756340a98d1d
           reexports
         js/src/formal/wasm-loopback.js
           sha256 2521f0d4eab3fc615a0b0a5a7b5c5768efb4eff2abe18dd3e1907e0edf43e9a8
@@ -140,7 +140,7 @@ modules:
       drawbelow
         implementations
           javascript
-            js/src/formal/wasm-host.js function drawBelow 130
+            js/src/formal/wasm-host.js function drawBelow 141
       editrules
         implementations
           javascript
