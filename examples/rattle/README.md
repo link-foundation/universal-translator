@@ -107,3 +107,13 @@ supports trait signatures, methods with no parameters or `&self`, and
 bodies that return a field of `self` or a struct with integer initializers.
 It rejects other method expressions. The compiler accepts the example
 through MIR. A separate proof is needed to establish the postcondition.
+
+### Proof parameters and integer widths
+
+In [below](limit/src/lib.rt), the caller provides a logical bound as a
+`ghost limit: { ℕ }` parameter. The executable routine has one argument.
+Its parameter and result remain `u8` after translation. The signature check
+rejects renaming an argument or changing its type under the existing clauses.
+Both readers also distinguish `requires*` and `ensures*` from ordinary
+preconditions and postconditions, and handle `for` with a quoted binder.
+The syntax checks leave memory and other proof obligations to Rattle.

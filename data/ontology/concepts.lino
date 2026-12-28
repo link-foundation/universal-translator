@@ -3415,10 +3415,11 @@ ontology:
     term word
   RattleRoutine:
     is node
-    carries name attributes signature conditions proofs
+    carries name attributes signature integerTypes conditions proofs
     name word
     attributes word
     signature word
+    integerTypes words
     conditions nodes
     proofs nodes
   RattleProof:
@@ -3428,8 +3429,9 @@ ontology:
     term word
   RattleClause:
     is node
-    carries keyword binder term
+    carries keyword starred binder term
     keyword word
+    starred boolean
     binder word
     term word
   CTranslationUnit:

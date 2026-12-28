@@ -31,13 +31,13 @@ it('retains Rattle contracts alongside a typed executable body in all routes', (
 it('preserves ordered clauses with nested terms, named binders and ghost imports', () => {
   const text = `ghost { from A use B };\n${source.replace(
     'ensures',
-    'requires { x ≡ x }\n    ghost y { f { "}" } }\n    ensures'
+    'requires { x ≡ x }\n    ghost y: { f { "}" } }\n    ensures'
   )}\nfn main() {\n}\n`;
   const output = translator.translate(text, 'rattle', 'rattle');
   assert.match(output, /^ghost \{ from A use B \};\n#\[total\]/u);
   assert.ok(
     output.includes(
-      'requires { x ≡ x }\n    ghost y { f { "}" } }\n    ensures'
+      'requires { x ≡ x }\n    ghost y: { f { "}" } }\n    ensures'
     )
   );
   assert.ok(output.includes('fn main()'));
@@ -284,4 +284,53 @@ impl<T> Score for Card<T> {
   assert.equal(impl.parameters[0].name, 'T');
   assert.equal(impl.members[1].body.name, 'rank');
   assert.equal(translator.fromMeta(tree, 'rattle'), code);
+});
+
+it('keeps proof parameters out of a narrow integer routine signature', () => {
+  const code = readFileSync('examples/rattle/limit/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  assert.deepEqual(
+    tree.functions[0].parameters.map(({ name }) => name),
+    ['x']
+  );
+  const [routine] = tree.rattle.routines;
+  assert.deepEqual(routine.integerTypes, ['u8', 'u8']);
+  assert.equal(routine.conditions[0].binder, 'limit');
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('    x\n', '    return x;\n')
+  );
+  routine.integerTypes[0] = 'i32';
+  assert.throws(
+    () => translator.fromMeta(tree, 'rattle'),
+    /signature changed/u
+  );
+  for (const invalid of [
+    'ghost limit',
+    'ghost',
+    'ghost* limit:',
+    'always* limit',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(code.replace('ghost limit:', invalid), 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});
+
+it('distinguishes starred memory contracts from named and quoted clauses', () => {
+  const clauses =
+    'requires* before { region x }\n    ensures* { region result }\n    for "entry" { x ≡ x }';
+  const code = source.replace('ensures { result ≡ x }', clauses);
+  const tree = translator.toMeta(code, 'rattle');
+  const items = tree.rattle.routines[0].conditions;
+  assert.deepEqual(
+    items.map(({ starred }) => starred),
+    [true, true, false]
+  );
+  assert.equal(items[2].binder, '"entry"');
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('    x\n', '    return x;\n')
+  );
 });

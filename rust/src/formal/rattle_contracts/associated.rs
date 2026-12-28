@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 // Leave ordinary generated impl blocks with the executable reader.
 pub(super) fn has_obligations(source: &str) -> bool {
     static OBLIGATION: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"#\s*\[\s*total\b|\b(?:ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b").unwrap()
+        Regex::new(r#"\bfor\s+["']|#\s*\[\s*total\b|\b(?:ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     OBLIGATION.is_match(source)
 }

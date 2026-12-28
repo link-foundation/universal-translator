@@ -1,0 +1,8 @@
+#[total]
+pub fn below(x: u8) -> u8
+    ghost limit: { ℕ }
+    requires input { x < limit }
+    ensures { result < limit }
+{
+    x
+}

@@ -14,7 +14,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -74,15 +74,72 @@ function proposition(source, token) {
   return term;
 }
 
+const quoted = (word) => /^(?:"[\s\S]*"|'[\s\S]*')$/u.test(word);
+
+function isClause(tokens, pos) {
+  const word = tokens[pos]?.word;
+  return clauses.has(word) || (word === 'for' && quoted(tokens[pos + 1]?.word));
+}
+
 function readClause(source, tokens, pos) {
   const keyword = tokens[pos].word;
-  const index = tokens[pos + 1]?.word === '{' ? pos + 1 : pos + 2;
-  const binder = index === pos + 1 ? '' : tokens[pos + 1]?.word;
-  if (binder && !/^[A-Za-z_]\w*$/u.test(binder)) {
-    invalid('invalid AnTT binder');
+  const starred = tokens[pos + 1]?.word === '*';
+  if (starred && keyword !== 'requires' && keyword !== 'ensures') {
+    invalid('unexpected starred clause');
+  }
+  let index = pos + (starred ? 2 : 1);
+  let binder = '';
+  if (keyword === 'for') {
+    binder = tokens[index++].word;
+  } else if (tokens[index]?.word !== '{') {
+    binder = identifier(tokens[index++]);
+  }
+  if (keyword === 'ghost') {
+    if (!binder || tokens[index++]?.word !== ':') {
+      invalid('expected ghost parameter name and colon');
+    }
   }
   const term = proposition(source, tokens[index]);
-  return { clause: { kind: 'RattleClause', keyword, binder, term }, index };
+  return {
+    clause: { kind: 'RattleClause', keyword, starred, binder, term },
+    index,
+  };
+}
+
+function clauseText({ keyword, starred, binder, term }) {
+  const label = binder ? ` ${binder}` : '';
+  const colon = keyword === 'ghost' ? ':' : '';
+  return `${keyword}${starred ? '*' : ''}${label}${colon} { ${term} }`;
+}
+
+// The scalar emitter maps each integer to i64. Retain the declared widths
+// of parameters and results since an AnTT contract depends on their range.
+const integerType = /^(?:u|i)(?:8|16|32|64|128|size)$/u;
+
+function integerSlots(header) {
+  return header.filter(
+    ({ word }, i) =>
+      integerType.test(word) &&
+      (header[i - 1]?.word === ':' ||
+        (header[i - 1]?.word === '>' && header[i - 2]?.word === '-'))
+  );
+}
+
+function checkedHeader(text, tokens, node) {
+  const types = node.integerTypes ?? [];
+  let header = '';
+  let cursor = tokens[0].start;
+  for (const [i, slot] of integerSlots(tokens).entries()) {
+    if (slot.word === 'i64' && integerType.test(types[i])) {
+      header += text.slice(cursor, slot.start) + types[i];
+      cursor = slot.end;
+    }
+  }
+  header += text.slice(cursor, tokens.at(-1).end);
+  if (node.signature !== header.replaceAll(/\s/gu, '')) {
+    invalid('signature changed during emission');
+  }
+  return header;
 }
 
 function routine(source, tokens, pos, start) {
@@ -97,12 +154,15 @@ function routine(source, tokens, pos, start) {
   while (
     tokens[index] &&
     tokens[index].word !== '{' &&
-    !clauses.has(tokens[index].word)
+    !isClause(tokens, index)
   ) {
     index++;
   }
   const headerEnd = tokens[index]?.start;
-  while (clauses.has(tokens[index]?.word)) {
+  const integerTypes = integerSlots(tokens.slice(pos, index)).map(
+    ({ word }) => word
+  );
+  while (isClause(tokens, index)) {
     const result = readClause(source, tokens, index);
     conditions.push(result.clause);
     index = result.index + 1;
@@ -116,6 +176,7 @@ function routine(source, tokens, pos, start) {
       name,
       attributes,
       conditions,
+      integerTypes,
       signature: source
         .slice(tokens[pos].start, headerEnd)
         .replaceAll(/\s/gu, ''),
@@ -459,7 +520,7 @@ function readMethod(code, tokens, cursor, trait) {
   expectToken(tokens, cursor, '>');
   const result = readType(tokens, cursor);
   const conditions = [];
-  while (clauses.has(tokens[cursor.pos]?.word)) {
+  while (isClause(tokens, cursor.pos)) {
     const item = readClause(code, tokens, cursor.pos);
     conditions.push(item.clause);
     cursor.pos = item.index + 1;
@@ -555,8 +616,8 @@ function writeMember(item, trait) {
   }
   const prefix = item.attributes ? `${item.attributes} ` : '';
   let text = `    ${prefix}fn ${item.name}(${item.receiver}) -> ${typeText(item.result)}`;
-  for (const { keyword, binder, term } of item.conditions) {
-    text += `\n        ${keyword}${binder ? ` ${binder}` : ''} { ${term} }`;
+  for (const clause of item.conditions) {
+    text += `\n        ${clauseText(clause)}`;
   }
   if (!item.body && trait) {
     return `${text};\n`;
@@ -582,7 +643,7 @@ function readStructure(source, tokens, pos, start) {
   const word = tokens[pos]?.word;
   if (
     (word === 'trait' || word === 'impl') &&
-    /#\s*\[\s*total\b|\b(?:ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /\bfor\s+["']|#\s*\[\s*total\b|\b(?:ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )
   ) {
@@ -703,18 +764,15 @@ export function writeContracts(text, contracts) {
       continue;
     }
     remaining.delete(name);
-    const { index, declaration } = routine(text, tokens, pos, start);
-    if (node.signature !== declaration.signature) {
-      invalid('signature changed during emission');
-    }
-    const header = text.slice(start, tokens[index].start).trimEnd();
+    const { index } = routine(text, tokens, pos, start);
+    const header = checkedHeader(text, tokens.slice(pos, index), node);
     parts.push(
       text.slice(cursor, start),
       node.attributes ? `${node.attributes} ` : '',
       header
     );
-    for (const { keyword, binder, term } of node.conditions) {
-      parts.push(`\n    ${keyword}${binder ? ` ${binder}` : ''} { ${term} }`);
+    for (const clause of node.conditions) {
+      parts.push(`\n    ${clauseText(clause)}`);
     }
     parts.push(node.conditions.length ? '\n' : ' ');
     cursor = tokens[index].start;

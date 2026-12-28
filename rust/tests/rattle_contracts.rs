@@ -39,7 +39,7 @@ fn contract_round_trip() {
 #[test]
 fn nested_terms_and_ghost_imports() {
     let clauses = r#"requires { x ≡ x }
-    ghost y { f { "}" } }
+    ghost y: { f { "}" } }
     ensures"#;
     let text = "ghost { from A use B };\n".to_owned()
         + &SOURCE.replace("ensures", clauses)
@@ -324,5 +324,44 @@ impl<T> Score for Card<T> {
         t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
             .unwrap(),
         code
+    );
+}
+
+#[test]
+fn typed_ghost_is_not_a_runtime_argument() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/limit/src/lib.rt");
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let routine = tree.node("rattle").unwrap().nodes("routines")[0];
+    assert_eq!(routine.texts("integerTypes"), ["u8", "u8"]);
+    assert_eq!(routine.nodes("conditions")[0].str("binder"), Some("limit"));
+    assert_eq!(
+        t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
+            .unwrap(),
+        code.replace("    x\n", "    return x;\n")
+    );
+    for invalid in ["ghost limit", "ghost", "ghost* limit:", "always* limit"] {
+        assert!(
+            t.to_meta(&code.replace("ghost limit:", invalid), "rattle")
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn starred_memory_and_quoted_clauses() {
+    let t = Translator::new();
+    let clauses = "requires* before { region x }\n    ensures* { region result }\n    for \"entry\" { x ≡ x }";
+    let code = SOURCE.replace("ensures { result ≡ x }", clauses);
+    let tree = t.to_meta(&code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("routines")[0].nodes("conditions");
+    assert_eq!(items[0].flag("starred"), Some(true));
+    assert_eq!(items[1].flag("starred"), Some(true));
+    assert_eq!(items[2].flag("starred"), Some(false));
+    assert_eq!(items[2].str("binder"), Some("\"entry\""));
+    assert_eq!(
+        t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
+            .unwrap(),
+        code.replace("    x\n", "    return x;\n")
     );
 }

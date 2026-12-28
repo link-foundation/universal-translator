@@ -77,3 +77,17 @@ the replayable random helper. That changed its signature and exposed a
 bitwise operator to the scalar parser on line 27. Both readers now exclude
 the exact helper definitions that the runtime reader validates. Changing
 a helper still fails validation. The contract tests exercise both cases.
+
+### Typed proof parameters
+
+The [limit example](../../../../../../examples/rattle/limit/src/lib.rt)
+initially failed with `expected a braced AnTT proposition` at the colon.
+The compiler [parses a ghost name and colon](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/compiler/syntax/src/parser/signatures.rt#L281-L303)
+before the type. After correcting the clause parser, writing the same example
+failed the signature check because the shared scalar writer widened both
+`u8` positions to `i64`. The writers now retain integer widths on the routine
+and verify the reconstructed signature before restoring its contracts.
+Run `node bin/universal-translator.js translate rattle rattle examples/rattle/limit/src/lib.rt --all-or-nothing`.
+The source and nonempty JavaScript output both passed interface and MIR
+checking with the pinned compiler. The tests also exercise starred and
+quoted clauses at the syntax level.

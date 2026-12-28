@@ -20,7 +20,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b").unwrap()
+        Regex::new(r#"\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -96,30 +96,54 @@ fn proposition<'a>(source: &'a str, token: Option<&Token<'_>>) -> Result<&'a str
     Ok(term)
 }
 
+fn is_clause(tokens: &[Token<'_>], index: usize) -> bool {
+    let keyword = token(tokens, index);
+    let name = token(tokens, index + 1);
+    CLAUSES.contains(&keyword)
+        || (keyword == "for"
+            && name.len() >= 2
+            && name.starts_with(['"', '\''])
+            && name.as_bytes().first() == name.as_bytes().last())
+}
+
 fn conditions(
     source: &str,
     tokens: &[Token<'_>],
     pos: &mut usize,
 ) -> Result<Vec<Node>, GrammarError> {
-    static BINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_]\w*$").unwrap());
     let word = |i| token(tokens, i);
     let mut index = *pos;
     let mut conditions = Vec::new();
-    while CLAUSES.contains(&word(index)) {
+    while is_clause(tokens, index) {
         let keyword = word(index);
         index += 1;
+        let starred = word(index) == "*";
+        if starred {
+            if !matches!(keyword, "requires" | "ensures") {
+                return Err(invalid("unexpected starred clause"));
+            }
+            index += 1;
+        }
         let binder = if word(index) == "{" {
             ""
         } else {
-            if !BINDER.is_match(word(index)) {
-                return Err(invalid("invalid AnTT binder"));
+            let name = word(index);
+            if keyword != "for" {
+                identifier(name)?;
             }
             index += 1;
-            word(index - 1)
+            name
         };
+        if keyword == "ghost" {
+            if binder.is_empty() || word(index) != ":" {
+                return Err(invalid("expected ghost parameter name and colon"));
+            }
+            index += 1;
+        }
         conditions.push(
             Node::new("RattleClause")
                 .with("keyword", keyword)
+                .with("starred", starred)
                 .with("binder", binder)
                 .with("term", proposition(source, tokens.get(index))?),
         );
@@ -127,6 +151,41 @@ fn conditions(
     }
     *pos = index;
     Ok(conditions)
+}
+
+// The scalar writer uses i64 for an integer. Restore only the integer
+// parameter and result positions, then compare the entire signature.
+fn integer_type(name: &str) -> bool {
+    name.strip_prefix(['u', 'i'])
+        .is_some_and(|size| matches!(size, "8" | "16" | "32" | "64" | "128" | "size"))
+}
+
+fn integer_slots<'a, 'b>(header: &'b [Token<'a>]) -> impl Iterator<Item = &'b Token<'a>> {
+    header.iter().enumerate().filter_map(|(index, slot)| {
+        let typed = matches!(
+            &header[..index],
+            [.., Token { word: ":", .. }] | [.., Token { word: "-", .. }, Token { word: ">", .. }]
+        );
+        (typed && integer_type(slot.word)).then_some(slot)
+    })
+}
+
+fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<String, GrammarError> {
+    let mut header = String::new();
+    let mut cursor = tokens[0].start;
+    for (slot, ty) in integer_slots(tokens).zip(node.texts("integerTypes")) {
+        if slot.word == "i64" && integer_type(&ty) {
+            header.push_str(&text[cursor..slot.start]);
+            header.push_str(&ty);
+            cursor = slot.end;
+        }
+    }
+    header.push_str(&text[cursor..tokens.last().unwrap().end]);
+    let signature = header.split_whitespace().collect::<String>();
+    if node.str("signature") != Some(signature.as_str()) {
+        return Err(invalid("signature changed during emission"));
+    }
+    Ok(header)
 }
 
 fn routine(
@@ -142,13 +201,16 @@ fn routine(
         index += 1;
     }
     index += 1;
-    while index < tokens.len() && word(index) != "{" && !CLAUSES.contains(&word(index)) {
+    while index < tokens.len() && word(index) != "{" && !is_clause(tokens, index) {
         index += 1;
     }
     let header_end = tokens
         .get(index)
         .ok_or_else(|| invalid("missing function body"))?
         .start;
+    let widths = integer_slots(&tokens[pos..index])
+        .map(|t| t.word.to_owned())
+        .collect::<Vec<_>>();
     let conditions = conditions(source, tokens, &mut index)?;
     if word(index) != "{" {
         return Err(invalid(&format!("expected body for {name}")));
@@ -159,6 +221,7 @@ fn routine(
     let declaration = Node::new("RattleRoutine")
         .with("name", name)
         .with("attributes", source[start..tokens[pos].start].trim())
+        .with("integerTypes", widths)
         .with("signature", signature)
         .with("conditions", conditions);
     Ok((declaration, header_end, index))
@@ -591,8 +654,14 @@ fn write_conditions(conditions: &[&Node], indent: &str, output: &mut String) {
             clause.str("keyword").unwrap_or_default()
         )
         .unwrap();
+        if clause.flag("starred") == Some(true) {
+            output.push('*');
+        }
         if let Some(name) = clause.str("binder").filter(|s| !s.is_empty()) {
             write!(output, " {name}").unwrap();
+        }
+        if clause.str("keyword") == Some("ghost") {
+            output.push(':');
         }
         write!(output, " {{ {} }}", clause.str("term").unwrap_or_default()).unwrap();
     }
@@ -638,16 +707,14 @@ pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
         else {
             continue;
         };
-        let (generated, _, index) = routine(&text, &tokens, pos, token.start)?;
-        if generated.str("signature") != node.str("signature") {
-            return Err(invalid("signature changed during emission"));
-        }
+        let (_, _, index) = routine(&text, &tokens, pos, token.start)?;
+        let header = checked_header(&text, &tokens[pos..index], node)?;
         output.push_str(&text[cursor..token.start]);
         if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
             write!(output, "{attrs} ").unwrap();
         }
         cursor = tokens[index].start;
-        output.push_str(text[token.start..cursor].trim_end());
+        output.push_str(&header);
         let conditions = node.nodes("conditions");
         write_conditions(&conditions, "    ", &mut output);
         output.push(if conditions.is_empty() { ' ' } else { '\n' });
