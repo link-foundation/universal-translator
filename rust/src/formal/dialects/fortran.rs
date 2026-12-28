@@ -196,17 +196,19 @@ impl ParserDialect for Fortran {
                 return Ok(Node::new("ArrayLiteral").with("elements", elements));
             }
             let scope = &p.state::<Result_>().text_scope;
-            let declared = |v: &Node, names: &HashSet<String>| {
+            let declared = |v: &Node, ty: &str| {
+                let names = if ty == "array" {
+                    &scope.integer_arrays
+                } else {
+                    &scope.integer
+                };
                 v.is("Name")
                     && v.str("name")
                         .is_some_and(|id| names.contains(&id.to_ascii_lowercase()))
             };
             if let [array, value] = elements.as_slice()
-                && declared(array, &scope.integer_arrays)
-                && (declared(value, &scope.integer)
-                    || (value.is("Number")
-                        && value.str("type") != Some("real")
-                        && value.number("value").is_some_and(|n| n.fract() == 0.0)))
+                && declared(array, "array")
+                && crate::formal::c_array_growth::integer_append_value(value, &declared)
             {
                 return Ok(Node::new("Call")
                     .with("callee", "$integerAppend")

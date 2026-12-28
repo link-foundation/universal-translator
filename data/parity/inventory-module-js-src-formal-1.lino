@@ -417,11 +417,11 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 9936ba5a23596dcf794f15c20b0f4c448c0d41c03acf1daa00a820d2f9b66ffb
+          sha256 de491e3ff788c93d16fe2c5aabc8c963cf03edc0ddd6b27bc3864986988cd928
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 955e5ddadb0397ca6ae695a6373c25a23f0686868b532124659b96b20e018bc4
+          sha256 eee58fbb8ca5bf7a52f093c259eafaa90c51fbf7baf0384f95bfd42d6af09fd6
           reexports
     api
       boundedgrowth
@@ -430,16 +430,22 @@ modules:
             js/src/formal/c-array-growth.js function boundedGrowth 308
           rust
             rust/src/formal/c_array_growth.rs function bounded_growth 313
+      integerappendvalue
+        implementations
+          javascript
+            js/src/formal/c-array-growth.js function integerAppendValue 415
+          rust
+            rust/src/formal/c_array_growth.rs function integer_append_value 361
       linkedappend
         implementations
           javascript
-            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 486
+            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 512
       localgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function localGrowth 642
+            js/src/formal/c-array-growth.js function localGrowth 668
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 712
+            rust/src/formal/c_array_growth.rs function local_growth 738
       raiseinferred
         implementations
           rust
@@ -453,9 +459,9 @@ modules:
       validatedappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function validateDAppends 461
+            js/src/formal/c-array-growth.js function validateDAppends 485
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 491
+            rust/src/formal/c_array_growth.rs function validate_d_appends 517
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files

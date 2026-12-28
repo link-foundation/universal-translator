@@ -146,14 +146,14 @@ modules:
           sha256 327b604227dd79354b83bd4c9dca8c2a3bcebeb38c128a740fd890143af3dbb2
           reexports
         js/src/formal/dialects/bash.js
-          sha256 6a05492bf87cfddf09ab9b31d32ae23f57646326f4257a81eb37aa66cd1c3f4d
+          sha256 a95a055b525e25effcac791a7ce439d6218a2d6d80a55de835bfc209ed304c62
           reexports
       rust
         rust/src/formal/dialects/bash.rs
-          sha256 f5fa73af0f338b19ab305048d6e7c0e543feb5ef4d5974b2fd957ef526dd9b71
+          sha256 6a43b2ee06401bc8af02ecaf74c4b6193b4fefe6571b0174fc6580fab489987f
           reexports
         rust/src/formal/dialects/bash/words.rs
-          sha256 f9f9e001df1fa5c13347a5f07c2edcf937b052b7df1668d2d6ea2a154c5c1dea
+          sha256 3c39234f18bc5fb72fe49e78e75fba238af727964360f3ec074db509b1b44377
           reexports
     api
       adjacent
@@ -173,7 +173,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method assignment 1352
+            rust/src/formal/dialects/bash.rs trait-method assignment 1364
       atcommandend
         implementations
           javascript
@@ -181,7 +181,7 @@ modules:
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1330
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1343
       bashnumber
         implementations
           javascript
@@ -205,11 +205,11 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method counting_loop 1392
+            rust/src/formal/dialects/bash.rs trait-method counting_loop 1404
       declaration
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method declaration 1333
+            rust/src/formal/dialects/bash.rs trait-method declaration 1345
       emitparameters
         implementations
           rust
@@ -217,20 +217,20 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method expression_in 1160
+            rust/src/formal/dialects/bash.rs trait-method expression_in 1172
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method function_definition 679
-            rust/src/formal/dialects/bash.rs trait-method function_definition 1412
+            rust/src/formal/dialects/bash.rs trait-method function_definition 691
+            rust/src/formal/dialects/bash.rs trait-method function_definition 1424
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method if_statement 1365
+            rust/src/formal/dialects/bash.rs trait-method if_statement 1377
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method interpolation 1195
+            rust/src/formal/dialects/bash.rs trait-method interpolation 1207
       joinreplies
         implementations
           javascript
@@ -258,24 +258,24 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method primary 781
+            rust/src/formal/dialects/bash.rs trait-method primary 793
       print
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print 1283
+            rust/src/formal/dialects/bash.rs trait-method print 1295
       printerror
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print_error 1313
+            rust/src/formal/dialects/bash.rs trait-method print_error 1325
       program
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method program 614
-            rust/src/formal/dialects/bash.rs trait-method program 1423
+            rust/src/formal/dialects/bash.rs trait-method program 623
+            rust/src/formal/dialects/bash.rs trait-method program 1435
       quote
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method quote 1148
+            rust/src/formal/dialects/bash.rs trait-method quote 1160
       quoted
         implementations
           rust
@@ -299,16 +299,16 @@ modules:
       setrandomdrawbindings
         implementations
           rust
-            rust/src/formal/dialects/bash.rs function set_random_draw_bindings 198
+            rust/src/formal/dialects/bash.rs function set_random_draw_bindings 207
       statement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method statement 699
-            rust/src/formal/dialects/bash.rs trait-method statement 1238
+            rust/src/formal/dialects/bash.rs trait-method statement 711
+            rust/src/formal/dialects/bash.rs trait-method statement 1250
       terminator
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method terminator 1139
+            rust/src/formal/dialects/bash.rs trait-method terminator 1151
       textarguments
         implementations
           rust
@@ -328,7 +328,7 @@ modules:
       variable
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method variable 1143
+            rust/src/formal/dialects/bash.rs trait-method variable 1155
       variableword
         implementations
           javascript
@@ -336,7 +336,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method while_statement 1383
+            rust/src/formal/dialects/bash.rs trait-method while_statement 1395
       word
         implementations
           rust
@@ -440,28 +440,28 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 cffd5c7d3dd051d1117aff81bd45ed788499927478e0145f4fd7457528f515a3
+          sha256 9bcf83e41d3baa204e0f5f431ea5170ffb9001908706d6af69ab46a55e6a5de9
           reexports
         js/src/formal/dialects/fortran/output-imports.js
           sha256 df6fb3640b6eeb05d23968a2c1f31bd4c45751ef92cc55c02716c78d18689b10
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
-          sha256 be572df32b607941db24c62cdf60034b9a337d778fa72a0893e14cfd96a8eb64
+          sha256 9d410a97a1051c4ab262b27e2b8c52100ac7d3269f2f4f762b632394f29a653f
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method binary 1009
+            rust/src/formal/dialects/fortran.rs trait-method binary 1011
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1221
+            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1223
       declaration
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method declaration 1185
+            rust/src/formal/dialects/fortran.rs trait-method declaration 1187
       emitoutputimports
         implementations
           javascript
@@ -473,23 +473,23 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method expression_in 1040
+            rust/src/formal/dialects/fortran.rs trait-method expression_in 1042
       fortran
         implementations
           javascript
-            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1309
+            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1305
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method function_definition 1232
+            rust/src/formal/dialects/fortran.rs trait-method function_definition 1234
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method if_statement 1194
+            rust/src/formal/dialects/fortran.rs trait-method if_statement 1196
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method interpolation 965
+            rust/src/formal/dialects/fortran.rs trait-method interpolation 967
       primary
         implementations
           rust
@@ -497,41 +497,41 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print 1095
+            rust/src/formal/dialects/fortran.rs trait-method print 1097
       printerror
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print_error 1129
+            rust/src/formal/dialects/fortran.rs trait-method print_error 1131
       program
         implementations
           rust
             rust/src/formal/dialects/fortran.rs trait-method program 118
-            rust/src/formal/dialects/fortran.rs trait-method program 1292
+            rust/src/formal/dialects/fortran.rs trait-method program 1294
       quote
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method quote 941
+            rust/src/formal/dialects/fortran.rs trait-method quote 943
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method return_statement 1167
+            rust/src/formal/dialects/fortran.rs trait-method return_statement 1169
       statement
         implementations
           rust
             rust/src/formal/dialects/fortran.rs trait-method statement 150
-            rust/src/formal/dialects/fortran.rs trait-method statement 1154
+            rust/src/formal/dialects/fortran.rs trait-method statement 1156
       terminator
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method terminator 936
+            rust/src/formal/dialects/fortran.rs trait-method terminator 938
       unary
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method unary 996
+            rust/src/formal/dialects/fortran.rs trait-method unary 998
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method while_statement 1213
+            rust/src/formal/dialects/fortran.rs trait-method while_statement 1215
   'module:js/src/formal/dialects/fortran/arguments.js'
     kind module
     files

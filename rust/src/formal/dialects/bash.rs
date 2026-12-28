@@ -165,6 +165,15 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
         }
         values.used = false;
         let mut restored = statement.clone();
+        // Joining REPLY must preserve the distinction between a whole
+        // array copy and a scalar read.
+        if statement
+            .node("value")
+            .and_then(|v| v.flag("bashArrayCopy"))
+            == Some(true)
+        {
+            restored.set("bashArrayCopy", true);
+        }
         for key in VALUE_FIELDS {
             if let Some(value) = statement.node(key) {
                 restored.set(key, restore(value, &mut values));
@@ -672,7 +681,10 @@ impl ParserDialect for Bash {
                 return Err(GrammarError::syntax(LAZY_DRAW_ERROR, p.current().line));
             }
         }
-        Ok(source)
+        Ok(crate::meta::rewrite(source, |mut term| {
+            term.remove("bashArrayCopy");
+            term
+        }))
     }
 
     /// The leading local commands bind the function's positional arguments.

@@ -1149,6 +1149,64 @@ fn round_trips_conditional_local_appends_and_refuses_aliases() {
 }
 
 #[test]
+fn fortran_integer_constructor_checks_operand_declarations() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = "const data = [2]; const out = []; let sign = 0 - 1; if (sign < 0) out.push(sign * data[0]); console.log(out.length);";
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    let output = translator
+        .translate(input, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&output, "fortran").unwrap()),
+        None
+    );
+    let real = output.replace("integer(8) :: sign", "real(8) :: sign");
+    assert!(
+        translator
+            .to_meta(&real, "fortran")
+            .unwrap_err()
+            .to_string()
+            .contains("Expected an integer array and scalar")
+    );
+}
+
+#[test]
+fn recognizes_growth_of_a_fresh_array_returned_by_a_function() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = "function clone(data) {
+  const part = [];
+  for (let i = 0; i < data.length; i++) part.push(data[i]);
+  return part;
+}
+const copy = clone([4, 5]);
+copy.push(7);
+console.log(copy[2]);";
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    for target in ["bash", "matlab", "gml", "fortran"] {
+        let output = translator
+            .translate(input, "javascript", target, Mode::default())
+            .unwrap();
+        if target == "bash" {
+            let scalar = output.replace(r#"copy=("${REPLY[@]}")"#, "copy=$REPLY");
+            assert!(
+                translator
+                    .to_meta(&scalar, target)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("Expected Bash array binding")
+            );
+        }
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+}
+
+#[test]
 fn recovers_machine_buffers_only_if_capacity_and_ownership_are_intact() {
     use universal_translator::meta::ontology::terms_of;
     let translator = Translator::new();

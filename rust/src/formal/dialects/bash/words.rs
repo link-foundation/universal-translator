@@ -47,7 +47,7 @@ pub(super) fn word(p: &mut Parser) -> Parsed {
         if p.is_at(")", 1)
             && let Some(identifier) = array_expansion(p.peek(0), "[@]}")
         {
-            let copy = name(identifier);
+            let copy = name(identifier).with("bashArrayCopy", true);
             p.position += 2;
             return Ok(copy);
         }
@@ -498,7 +498,8 @@ pub(super) fn validate_appends(items: Vec<&Node>, line: usize) -> Parsed<()> {
             return Err(GrammarError::syntax("Expected Bash array binding", line));
         }
         if (item.is("Declaration") || item.is("Assignment"))
-            && item.node("value").is_some_and(|v| v.is("ArrayLiteral"))
+            && (item.node("value").is_some_and(|v| v.is("ArrayLiteral"))
+                || item.flag("bashArrayCopy") == Some(true))
             && let Some(id) = item.str("name")
         {
             arrays.insert(id);

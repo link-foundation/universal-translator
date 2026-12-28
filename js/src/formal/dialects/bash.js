@@ -222,6 +222,11 @@ export function joinReplies(statements) {
     }
     values.used = false;
     const restored = inheritOrigin({ ...statement }, statement);
+    // Joining REPLY replaces the name with the producing call. Remember
+    // whether the assignment copied the whole array or read a scalar.
+    if (statement.value?.bashArrayCopy) {
+      restored.bashArrayCopy = true;
+    }
     for (const field of valueFields) {
       if (statement[field]?.kind) {
         restored[field] = restore(statement[field], values);
@@ -349,7 +354,10 @@ const words = (Base) =>
         if (copy && this.is(')', 1)) {
           this.next();
           this.next();
-          return node('Name', { name: arrayBinding(copy[1]) });
+          return node('Name', {
+            name: arrayBinding(copy[1]),
+            bashArrayCopy: true,
+          });
         }
         const elements = [];
         while (!this.accept(')')) {
@@ -508,6 +516,11 @@ function readCommandStatement(parser) {
 
 // Statements: assignments, local declarations, loops, if, output and commands.
 // Only direct initializers establish an array on every path to an append.
+function stripArrayCopy(term) {
+  delete term.bashArrayCopy;
+  return term;
+}
+
 function validateAppends(items, line) {
   const arrays = new Set();
   for (const item of items) {
@@ -524,7 +537,7 @@ function validateAppends(items, line) {
     });
     if (
       ['Declaration', 'Assignment'].includes(item.kind) &&
-      item.value?.kind === 'ArrayLiteral'
+      (item.value?.kind === 'ArrayLiteral' || item.bashArrayCopy)
     ) {
       arrays.add(item.name);
     }
@@ -753,7 +766,7 @@ const parser = (Base) =>
       if (this.tokens.some((token) => token.value === '+=')) {
         validateAppends(program, this.peek().line);
       }
-      return source;
+      return rewrite(source, stripArrayCopy);
     }
 
     // The leading local commands bind the function's positional arguments.

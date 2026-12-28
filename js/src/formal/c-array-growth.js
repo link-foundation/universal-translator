@@ -339,8 +339,8 @@ export function boundedGrowth(program, reading, { untyped = false } = {}) {
 
 // A resize can move the backing store. Only grow a local that owns its
 // storage. An argument or alias may still point at the old allocation.
-function ownedResult(fn) {
-  if (fn.returnType !== 'array' || !fn.body) {
+function ownedResult(fn, untyped = false) {
+  if ((!untyped && fn.returnType !== 'array') || !fn.body) {
     return false;
   }
   const fresh = new Set();
@@ -410,11 +410,35 @@ const ownsArray = (n, producers, reading, target) =>
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
 
+// Both sides of a Fortran integer(8) array constructor must be
+// unambiguous before inference, which runs after syntax recovery.
+export function integerAppendValue(value, typeOf) {
+  switch (value.kind) {
+    case 'Name':
+      return typeOf(value) === 'integer';
+    case 'Number':
+      return value.type !== 'real' && Number.isInteger(value.value);
+    case 'Index':
+      return typeOf(value.array) === 'array';
+    case 'Binary':
+      return (
+        ['add', 'subtract', 'multiply'].includes(value.operator) &&
+        integerAppendValue(value.left, typeOf) &&
+        integerAppendValue(value.right, typeOf)
+      );
+    default:
+      return false;
+  }
+}
+
 function writableAppend(n, target) {
   if (target === 'fortran' && n.array.type !== 'array') {
     return false;
   }
-  if (target === 'fortran' && !['Name', 'Number'].includes(n.value.kind)) {
+  if (
+    target === 'fortran' &&
+    !integerAppendValue(n.value, (v) => v.kind === 'Name' && v.type)
+  ) {
     return false;
   }
   return elementType(n.array.type) === n.value.type;
@@ -463,7 +487,9 @@ export function validateDAppends(tree, language, tokens) {
     return;
   }
   const functions = tree.items.filter((item) => item.kind === 'Function');
-  const producers = new Set(functions.filter(ownedResult).map((fn) => fn.name));
+  const producers = new Set(
+    functions.filter((fn) => ownedResult(fn)).map((fn) => fn.name)
+  );
   const fragment = block(tree.items.filter((item) => item.kind !== 'Function'));
   for (const { body, parameters = [] } of [...functions, { body: fragment }]) {
     if (!body) {
@@ -672,7 +698,8 @@ export function localGrowth(program, target, reading = false) {
     program.functions
       .filter((f) =>
         ownedResult(
-          reading && f.body ? { ...f, body: readGrowth(f.body, helper) } : f
+          reading && f.body ? { ...f, body: readGrowth(f.body, helper) } : f,
+          reading && indexedAppend(helper) && !f.returnType
         )
       )
       .map((f) => f.name)

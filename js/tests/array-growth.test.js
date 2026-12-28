@@ -1036,6 +1036,46 @@ for (const target of ['fortran', 'gml', 'lean', 'matlab']) {
   });
 }
 
+it('proves integer operands of a Fortran array constructor from their declarations', () => {
+  const source =
+    'const data = [2]; const out = []; let sign = 0 - 1; if (sign < 0) out.push(sign * data[0]); console.log(out.length);';
+  const expected = translator.toMeta(source, 'javascript');
+  const output = translator.fromMeta(expected, 'fortran');
+  expect(
+    meaningDifference(expected, translator.toMeta(output, 'fortran'))
+  ).toBeUndefined();
+  expect(() =>
+    translator.toMeta(
+      output.replace('integer(8) :: sign', 'real(8) :: sign'),
+      'fortran'
+    )
+  ).toThrow(/Expected an integer array and scalar/u);
+});
+
+it('recognizes growth of a fresh array returned by a function', () => {
+  const input = `function clone(data) {
+  const part = [];
+  for (let i = 0; i < data.length; i++) part.push(data[i]);
+  return part;
+}
+const copy = clone([4, 5]);
+copy.push(7);
+console.log(copy[2]);`;
+  const expected = translator.toMeta(input, 'javascript');
+  for (const target of ['bash', 'matlab', 'gml', 'fortran']) {
+    const output = translator.fromMeta(expected, target);
+    if (target === 'bash') {
+      const scalar = output.replace('copy=("${REPLY[@]}")', 'copy=$REPLY');
+      expect(() => translator.toMeta(scalar, target)).toThrow(
+        /Expected Bash array binding/u
+      );
+    }
+    expect(
+      meaningDifference(expected, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+});
+
 it('recovers machine buffers only when capacity and ownership are intact', () => {
   const source =
     'let utsize1=2; let a=[7]; while (utsize1 < 24) { if(utsize1>3) a.push(utsize1); utsize1+=1; } console.log(a.length); console.log(a[1]);';

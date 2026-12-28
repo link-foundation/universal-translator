@@ -14,6 +14,7 @@ import {
   subtract,
   text as textNode,
 } from '../../meta/tree.js';
+import { integerAppendValue } from '../c-array-growth.js';
 import { offset } from '../arrays.js';
 import { guardedAccess, readGuard } from './fortran/guards.js';
 import { arrayArguments, readArrayBlock } from './fortran/arguments.js';
@@ -60,12 +61,7 @@ function integerConstructor(parser) {
   if (
     elements.length !== 2 ||
     typeOf(array) !== 'array' ||
-    !(
-      typeOf(value) === 'integer' ||
-      (value.kind === 'Number' &&
-        value.type !== 'real' &&
-        Number.isInteger(value.value))
-    )
+    !integerAppendValue(value, typeOf)
   ) {
     throw new SyntaxError(
       'Expected an integer array and scalar',

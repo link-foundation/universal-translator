@@ -356,13 +356,35 @@ fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
     })
 }
 
+/// Fortran array constructors need a provably integer scalar even before
+/// inference. On read, resolve names against the procedure declarations.
+pub(crate) fn integer_append_value(value: &Node, declared: &impl Fn(&Node, &str) -> bool) -> bool {
+    match value.kind.as_str() {
+        "Name" => declared(value, "integer"),
+        "Number" => {
+            value.str("type") != Some("real")
+                && value.number("value").is_some_and(|n| n.fract() == 0.0)
+        }
+        "Index" => value.node("array").is_some_and(|a| declared(a, "array")),
+        "Binary" => {
+            matches!(value.str("operator"), Some("add" | "subtract" | "multiply"))
+                && ["left", "right"].iter().all(|key| {
+                    value
+                        .node(key)
+                        .is_some_and(|v| integer_append_value(v, declared))
+                })
+        }
+        _ => false,
+    }
+}
+
 // An append can invalidate every pointer to the old allocation. Accept
 // only independent results, never a borrowed parameter or an alias of it.
 fn owned_result(function: &Node, reading: bool, helper: Option<&str>) -> bool {
-    let Some(body) = function
-        .node("body")
-        .filter(|_| function.str("returnType") == Some("array"))
-    else {
+    let Some(body) = function.node("body").filter(|_| {
+        function.str("returnType") == Some("array")
+            || (reading && indexed_append(helper) && function.str("returnType").is_none())
+    }) else {
         return false;
     };
     let candidate = reading.then(|| read_growth(body, helper));
@@ -473,7 +495,11 @@ fn growable_locals(
         {
             if (!reading && value.str("type") != element_type(array))
                 || (!reading && target == "fortran" && array.str("type") != Some("array"))
-                || (!reading && target == "fortran" && !value.is("Name") && !value.is("Number"))
+                || (!reading
+                    && target == "fortran"
+                    && !integer_append_value(value, &|n, ty| {
+                        n.is("Name") && n.str("type") == Some(ty)
+                    }))
                 || (!matches!(target, "ada" | "pascal" | "d" | "zig")
                     && names_of(value, str::to_owned).contains(&id))
             {
