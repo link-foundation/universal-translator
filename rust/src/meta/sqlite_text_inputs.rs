@@ -126,6 +126,7 @@ struct Info {
     constants: Vec<String>,
     plain: BTreeSet<String>,
     compared: BTreeSet<String>,
+    comparisons: BTreeSet<char>,
 }
 
 impl Info {
@@ -182,6 +183,12 @@ impl Info {
                     }
                     "TextCompare" => {
                         for arg in v.nodes("arguments") {
+                            if arg.is("Text")
+                                && let Some(s) = literal(arg, 2)
+                                && s.chars().count() == 1
+                            {
+                                info.comparisons.extend(s.chars());
+                            }
                             if arg.is("Name") && params.contains(&arg.str("name")?) {
                                 info.compared.insert(arg.str("name")?.to_owned());
                             }
@@ -256,7 +263,7 @@ struct Tables {
 impl Tables {
     fn build(params: &[&str], rows: &[Vec<&Node>], info: &Info) -> Option<Self> {
         let mut tables = Self::default();
-        let mut characters = BTreeSet::new();
+        let mut characters = info.comparisons.clone();
         for (i, &key) in params.iter().enumerate() {
             if info.inputs.contains(key) || info.compared.contains(key) {
                 for row in rows {
@@ -427,6 +434,16 @@ impl Tables {
 
     fn term(&mut self, v: Node, info: &Info) -> Option<Node> {
         match v.kind.as_str() {
+            "Name" if v.str("type") == Some("boolean") => {
+                Some(binary("equal", name(v.str("name")?), number(1.0)))
+            }
+            "Unary"
+                if v.str("operator") == Some("not")
+                    && v.node("operand")?.is("Binary")
+                    && v.node("operand")?.str("operator") == Some("equal") =>
+            {
+                Some(v.node("operand")?.clone().with("operator", "notEqual"))
+            }
             "Binary" if v.str("operator") == Some("floorDivide") => {
                 super::sqlite_helper::floor_term(&v)
             }
@@ -637,6 +654,18 @@ impl Tables {
                 continue;
             }
             match item.kind.as_str() {
+                "Declaration" if item.str("type") == Some("boolean") => {
+                    if item.flag("mutable") == Some(true) {
+                        return None;
+                    }
+                    let key = item.str("name")?;
+                    statements.push(declare(key, "integer", number(0.0)).with("mutable", true));
+                    statements.push(branch(
+                        item.node("value")?.clone(),
+                        vec![assign(key, number(1.0))],
+                        None,
+                    ));
+                }
                 "Assignment"
                     if item.str("operator")? == "=" && item.node("value")?.is("Interpolation") =>
                 {

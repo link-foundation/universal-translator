@@ -112,10 +112,18 @@ function inspect(fn) {
   const constants = new Set();
   const plain = new Set();
   const compared = new Set();
+  const comparisons = new Set();
   const parameters = new Set(names);
   function inspectComparison(v) {
     if (v.kind === 'TextCompare') {
       for (const arg of v.arguments) {
+        if (
+          arg.kind === 'Text' &&
+          [...arg.value].length === 1 &&
+          sqliteWritesUnescaped(arg.value)
+        ) {
+          comparisons.add(arg.value);
+        }
         if (arg.kind === 'Name' && parameters.has(arg.name)) {
           compared.add(arg.name);
         }
@@ -177,7 +185,16 @@ function inspect(fn) {
   for (const key of inputs) {
     plain.delete(key);
   }
-  return { aliases, lengths, letters, inputs, constants, plain, compared };
+  return {
+    aliases,
+    lengths,
+    letters,
+    inputs,
+    constants,
+    plain,
+    compared,
+    comparisons,
+  };
 }
 
 // Each invocation gets an independent vector. An out-of-range index cannot
@@ -187,7 +204,7 @@ function tables(fn, rows, info) {
   const inner = [];
   const refs = new Map();
   const literals = new Map();
-  const characters = new Set();
+  const characters = new Set(info.comparisons);
   const columns = fn.parameters.map((p, i) => {
     const values = rows.map((row) => row[i]);
     if (info.inputs.has(p.name) || info.compared.has(p.name)) {
@@ -393,6 +410,9 @@ function track(item, key) {
 }
 
 function binding(v, info, refs) {
+  if (v.type === 'boolean') {
+    return bin('equal', name(v.name), number(1));
+  }
   if (info.aliases.has(v.name)) {
     return info.aliases.get(v.name);
   }
@@ -402,11 +422,37 @@ function binding(v, info, refs) {
   return info.plain.has(v.name) ? refs.get(v.name) : v;
 }
 
+function arithmetic(v) {
+  if (
+    v.kind === 'Unary' &&
+    v.operator === 'not' &&
+    v.operand.kind === 'Binary' &&
+    v.operand.operator === 'equal'
+  ) {
+    return { ...v.operand, operator: 'notEqual' };
+  }
+  if (v.kind === 'Binary' && v.operator === 'floorDivide') {
+    return floorTerm(v);
+  }
+  return v;
+}
+
+// Boolean locals need a fresh value on every pass through the input loop.
+function localState(item, info) {
+  if (item.kind === 'Declaration' && item.type === 'boolean') {
+    check(!item.mutable);
+    return [
+      { ...declare(item.name, 'integer', number(0)), mutable: true },
+      branch(item.value, [assign(item.name, number(1))]),
+    ];
+  }
+  if (info.lengths.has(item.name)) {
+    return [item, track(item, info.lengths.get(item.name))];
+  }
+}
+
 function rewriteTerms(fn, info, refs, source, letter, project) {
   return rewrite(fn.body.statements, (v) => {
-    if (v.kind === 'Binary' && v.operator === 'floorDivide') {
-      return floorTerm(v);
-    }
     if (v.kind === 'Name') {
       return binding(v, info, refs);
     }
@@ -435,7 +481,7 @@ function rewriteTerms(fn, info, refs, source, letter, project) {
     if (v.kind === 'Interpolation') {
       return format(v.parts.map(project));
     }
-    return v;
+    return arithmetic(v);
   });
 }
 
@@ -522,8 +568,9 @@ function specialize(fn, rows) {
   function lower(body, depth) {
     const statements = [];
     for (const item of body) {
-      if (info.lengths.has(item.name)) {
-        statements.push(item, track(item, info.lengths.get(item.name)));
+      const state = localState(item, info);
+      if (state) {
+        statements.push(...state);
       } else if (item.kind === 'Return') {
         statements.push(...output(item.value));
         if (depth) {
