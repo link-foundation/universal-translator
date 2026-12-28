@@ -38,5 +38,13 @@
     "created_at": "2026-12-27T21:04:16Z",
     "updated_at": "2026-12-27T21:04:16Z",
     "body": "I applied the [request to use up to 24 parallel sub-agents](https://github.com/link-foundation/universal-translator/pull/91#issuecomment-8130071403). This session provides four concurrent slots including the lead, so three GPT-6.3 Astra agents are running at low effort. They are checking SQLite array bounds, Bash array parsing, and comment and layout coverage across profiles. I am handling integration, CI investigation, and the remaining parity work. The full 24-agent concurrency is unavailable here."
+  },
+  {
+    "id": 8159456778,
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/91#issuecomment-8159456778",
+    "user": "konard",
+    "created_at": "2026-12-28T18:02:26Z",
+    "updated_at": "2026-12-28T18:02:26Z",
+    "body": "Please change the default CI/CD checks in this PR so they test translation only.\n\nFor example, when translating Python into Rust, check that the translator can read the Python source and produce Rust code. At most, check that the generated Rust has valid syntax. The default workflow should stop there. It should never compile or run the generated Rust program or compare its output with an expected result.\n\nApply this to every supported language and both translator implementations.\n\n- Remove the requirement to install target language compilers and runtimes for routine CI/CD. Keep the tools needed to build and test the translator itself.\n- Disable compilation and execution of generated programs and reference examples by default, including any output comparisons that run those programs. Some examples can take hours to finish.\n- Keep the existing compilation and execution checks available for a one-time, explicitly requested CI run or a manual experiment. Ordinary pushes, pull requests and releases should neither trigger those checks nor require their results.\n\nPlease verify this on a clean runner without the target language toolchains installed. A translation error must still fail CI. A missing target compiler or runtime must not block it. Please also confirm that the optional checks can still be run on demand."
   }
 ]

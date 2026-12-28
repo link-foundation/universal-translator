@@ -84,8 +84,8 @@ from `experiments/issue-57-session/install-legacy-runtimes.sh` on PATH.
 The hosted Linux runners lack Swift 1. Both matrix runs and an explicit
 `bun experiments/issue-89/regex-native.mjs swift@1` require a compiler
 that reports Swift 1.x and fail if it is missing. The native job uploads the
-translator first so independent Rosetta Code checks can still run. Both
-release paths require the native job to succeed.
+translator first so independent Rosetta Code checks can still run. Only an explicit
+`native` dispatch requires this job. Releases check translation independently.
 
 ## Kova and Blood
 
