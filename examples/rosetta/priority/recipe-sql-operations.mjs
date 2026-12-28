@@ -200,8 +200,20 @@ export function trackAssignment(flow, key, value, scope) {
   }
 }
 
+function literalState(text, prefix, marker) {
+  if (text === prefix) {
+    return '0';
+  }
+  return text === marker ? '2' : '1';
+}
+
 export function stringPresence(value, scope, flow, key) {
-  const { prefix } = flow.flags.get(key);
+  const { prefix, marker } = flow.flags.get(key);
+  if (marker) {
+    return value[0] === 'text'
+      ? literalState(value[1], prefix, marker)
+      : undefined;
+  }
   if (prefix) {
     // A nonempty suffix cannot restore a string to its initial prefix.
     // Other replacements could be shorter and later grow back to it.
@@ -236,6 +248,9 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
     if (flag?.prefix === args.right[1]) {
       return `(${flag.key} ${operator} 0)`;
     }
+    if (flag?.marker === args.right[1]) {
+      return `(${flag.key} ${operator} 2)`;
+    }
   }
   if (
     flow.scalars &&
@@ -269,11 +284,18 @@ export function trackBinding(flow, name, scope, value) {
     flow.strings.add(key);
     const tests = flow.tested.get(name);
     if (tests?.has('') || tests?.has(value[1])) {
-      const prefix = tests.has('') ? '' : value[1];
-      flow.flags.set(key, {
-        key: flow.bind(value[1] === prefix ? '0' : '1'),
-        prefix,
-      });
+      trackTextTests(flow, key, tests, value[1]);
     }
   }
+}
+
+function trackTextTests(flow, key, tests, initial) {
+  const prefix = tests.has('') ? '' : initial;
+  const other = tests.size === 2 && !prefix && [...tests].find(Boolean);
+  const marker = other && Array.from(other).length === 1 ? other : undefined;
+  flow.flags.set(key, {
+    key: flow.bind(literalState(initial, prefix, marker)),
+    prefix,
+    marker,
+  });
 }

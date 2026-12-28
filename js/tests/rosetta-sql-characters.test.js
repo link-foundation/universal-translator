@@ -106,3 +106,46 @@ it('rejects a multi-character branch in a scalar copy chain', () => {
     /Unsupported recursive SQLite query|Unsupported SQL recipe/u
   );
 });
+
+it('distinguishes an empty buffer, a single marker and a longer scalar sequence', () => {
+  const append = [
+    1,
+    'assign',
+    { name: output, value: binary('add', output, letter) },
+  ];
+  const marker = text('🐈');
+  verify(
+    [
+      [
+        0,
+        'function',
+        { name: name('suffix'), parameters: ['params', [input]] },
+      ],
+      [1, 'declare', { name: output, value: text('') }],
+      [
+        1,
+        'declare',
+        { name: letter, value: call('scalar-at', input, number(0)) },
+      ],
+      [1, 'if', { condition: binary('equal', output, text('')) }],
+      [2, ...append.slice(1)],
+      [
+        1,
+        'if',
+        {
+          condition: binary('greater', call('scalar-length', input), number(1)),
+        },
+      ],
+      [2, ...append.slice(1)],
+      [1, 'if', { condition: binary('equal', output, marker) }],
+      [2, 'return-value', { value: text('single') }],
+      [1, 'return-value', { value: output }],
+      ...['🐈', '🐈🐈', 'x'].map((s) => [
+        0,
+        'print-line',
+        { value: call('suffix', text(s)) },
+      ]),
+    ],
+    'single\n🐈🐈\nx\n'
+  );
+});

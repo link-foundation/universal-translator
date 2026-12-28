@@ -77,6 +77,13 @@ function compatible(items, bindings, names) {
     if (['equal', 'not-equal'].includes(node[0])) {
       const { left, right } = node[1];
       if (
+        right[0] === 'name' &&
+        names.has(right[1]) &&
+        left[1]?.callee?.[1] === 'scalar-at'
+      ) {
+        return safe(left);
+      }
+      if (
         left[0] === 'name' &&
         names.has(left[1]) &&
         right[0] === 'text' &&
@@ -134,6 +141,28 @@ function tables(flow, alphabet, quote) {
   return ranges;
 }
 
+function guardedAppends(flow, writes) {
+  // A guarded buffer must update its state whenever a named scalar is
+  // appended. Group those scalars into the same bounded output tables.
+  const appended = new Set();
+  for (const [name, group] of writes) {
+    if (flow.tested.has(name)) {
+      for (const {
+        value: [kind, args],
+      } of group) {
+        if (
+          kind === 'add' &&
+          args.left[1] === name &&
+          args.right[0] === 'name'
+        ) {
+          appended.add(args.right[1]);
+        }
+      }
+    }
+  }
+  return appended;
+}
+
 export function mutableCharacters(flow, items, params, body, quote) {
   const inputs = new Map();
   params.forEach(([, name], i) => {
@@ -143,13 +172,14 @@ export function mutableCharacters(flow, items, params, body, quote) {
     }
   });
   const writes = definitions(items);
+  const appended = guardedAppends(flow, writes);
   const lookup = characters(writes, inputs);
   const bindings = new Map();
   const names = new Set();
   const all = new Set();
   for (const [name, group] of writes) {
     if (
-      group.length < 2 ||
+      (group.length < 2 && !appended.has(name)) ||
       !group.some(({ value: [kind] }) => kind === 'call' || kind === 'name')
     ) {
       continue;
@@ -172,11 +202,33 @@ export function mutableCharacters(flow, items, params, body, quote) {
 
 export function appendCharacterLookup(flow, key, scalar) {
   for (const { low, high, array } of flow.characters.ranges) {
-    flow.emit({
+    const match = flow.emit({
       test: `((${scalar} >= ${low}) AND (${scalar} <= ${high}))`,
-      next: flow.steps.length + 2,
     });
     const letter = flow.element(array, `(${scalar} - ${low})`);
     flow.emit({ key, value: `printf('%s%s', ${key}, ${letter})` });
+    const flag = flow.flags.get(key);
+    if (flag) {
+      appendedState(flow, flag, scalar);
+    }
+    match.next = flow.steps.length;
   }
+}
+
+// Empty, other nonempty and exactly the tested scalar have distinct states.
+// Once the buffer contains a character, appending cannot yield one scalar.
+export function appendedState(flow, flag, scalar) {
+  if (!flag.marker) {
+    flow.emit({ key: flag.key, value: '1' });
+    return;
+  }
+  const code = flag.marker.codePointAt(0);
+  const same = flow.emit({
+    test: `((${flag.key} = 0) AND (${scalar} = ${code}))`,
+  });
+  flow.emit({ key: flag.key, value: '2' });
+  const set = flow.emit({});
+  same.next = flow.steps.length;
+  flow.emit({ key: flag.key, value: '1' });
+  set.next = flow.steps.length;
 }

@@ -19,6 +19,7 @@ import { streamTextArray } from './recipe-sql-stream.mjs';
 import {
   mutableCharacters,
   appendCharacterLookup,
+  appendedState,
 } from './recipe-sql-characters.mjs';
 import { branchTest, predicateCalls, splitLoop } from './recipe-sql-guards.mjs';
 import {
@@ -1051,7 +1052,7 @@ class Flow {
       this.emit({ key, value: `printf('%s%s', ${key}, ${quote(ch)})` });
       // An empty slice executes no character writes and preserves the flag.
       if (flag) {
-        this.emit({ key: flag.key, value: '1' });
+        appendedState(this, flag, scalar);
       }
       match.next = this.steps.length;
     }
@@ -1068,6 +1069,16 @@ class Flow {
     }
     this.arrayWrite(key, key.length, term(right));
     this.emit({ key: key.length, value: `(${key.length} + 1)` });
+  }
+  scalarSuffix([kind, args], term) {
+    if (kind !== 'add') {
+      return false;
+    }
+    const { right } = args;
+    return (
+      ['scalar-at', 'scalar-slice'].includes(right[1]?.callee?.[1]) ||
+      (right[0] === 'name' && this.scalars?.has(term(right)))
+    );
   }
   assign(name, value, scope, term) {
     const key = term(name);
@@ -1088,11 +1099,7 @@ class Flow {
     }
     trackAssignment(this, key, value, scope);
     if (this.flags.has(key)) {
-      const suffix = value[0] === 'add' && value[1].right[1]?.callee?.[1];
-      if (
-        ['scalar-at', 'scalar-slice'].includes(suffix) &&
-        this.append(key, value, term)
-      ) {
+      if (this.scalarSuffix(value, term) && this.append(key, value, term)) {
         return;
       }
       this.emit({
