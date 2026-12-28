@@ -61,7 +61,7 @@ function argumentsByColumn(fn, main) {
 }
 
 // Keep the guards in source order, with one exit per base case.
-function guards(items, names, result, flag = ready, state = 1) {
+function guards(items, names, result, flag, state, tail) {
   const tests = [];
   for (const item of items) {
     const body = item.then?.statements;
@@ -70,14 +70,22 @@ function guards(items, names, result, flag = ready, state = 1) {
       item.otherwise ||
       body?.length !== 1 ||
       body[0].kind !== 'Return' ||
-      !scalar(item.condition, names) ||
-      !scalar(body[0].value, names)
+      !scalar(item.condition, names)
     ) {
       return;
     }
+    const exit = body[0].value;
+    if (!scalar(exit, names)) {
+      const steps = tail?.(exit);
+      if (!steps) {
+        return;
+      }
+      tests.push(branch(item.condition, [...steps, resume()]));
+      continue;
+    }
     tests.push(
       branch(item.condition, [
-        assign(result, body[0].value),
+        assign(result, exit),
         assign(flag, number(state)),
         resume(),
       ])
@@ -86,40 +94,88 @@ function guards(items, names, result, flag = ready, state = 1) {
   return tests;
 }
 
-function transitions(fn, keys) {
+// A directly nested argument uses the same continuation as a named
+// intermediate. All other arguments must be pure scalar expressions.
+function nestedCall(fn, keys) {
   const names = new Set(keys);
   const items = fn.body.statements;
   const inner = items.at(-2);
   const tail = items.at(-1);
   if (
-    items.length < 3 ||
-    inner.kind !== 'Declaration' ||
-    inner.type !== 'integer' ||
-    inner.mutable ||
-    names.has(inner.name) ||
-    inner.name.startsWith('utframe') ||
-    !call(inner.value, fn, names) ||
+    items.length < 2 ||
     tail.kind !== 'Return' ||
-    !call(tail.value, fn, new Set([...keys, inner.name]))
+    tail.value.kind !== 'Call'
   ) {
     return;
   }
-  const tests = guards(items.slice(0, -2), names, inner.name);
-  if (!tests) {
+  if (inner.kind === 'Declaration') {
+    if (
+      inner.type !== 'integer' ||
+      inner.mutable ||
+      names.has(inner.name) ||
+      inner.name.startsWith('utframe') ||
+      !call(inner.value, fn, names) ||
+      !call(tail.value, fn, new Set([...keys, inner.name]))
+    ) {
+      return;
+    }
+    return {
+      result: inner.name,
+      descend: inner.value,
+      outer: tail.value,
+      tests: items.slice(0, -2),
+    };
+  }
+  return directCall(fn, names, tail.value, items.slice(0, -1));
+}
+
+function directCall(fn, names, expr, tests) {
+  const result = 'utframeresult';
+  const args = expr.arguments;
+  const index = args.findIndex((arg) => arg.kind === 'Call');
+  if (
+    index < 0 ||
+    !call(args[index], fn, names) ||
+    args.some((arg, i) => i !== index && !scalar(arg, names))
+  ) {
     return;
   }
+  const outer = {
+    ...expr,
+    arguments: args.map((arg, i) => (i === index ? name(result) : arg)),
+  };
+  if (!call(outer, fn, new Set([...names, result]))) {
+    return;
+  }
+  return { result, descend: args[index], outer, tests };
+}
+
+function transitions(fn, keys) {
+  const nested = nestedCall(fn, keys);
+  if (!nested?.tests.length) {
+    return;
+  }
+  const { result, outer } = nested;
+  const names = new Set(keys);
   // Evaluate all arguments before replacing any of the current bindings.
   const transfer = (expr) => [
     ...expr.arguments.map((arg, i) => assign(next(i), arg)),
     ...keys.map((key, i) => assign(key, name(next(i)))),
   ];
+  // A guarded tail call replaces the arguments without pushing a frame.
+  const tests = guards(nested.tests, names, result, ready, 1, (expr) =>
+    call(expr, fn, names) ? transfer(expr) : undefined
+  );
+  if (!tests) {
+    return;
+  }
   const unwind = branch(binary('equal', name(ready), number(1)), [
     branch(binary('equal', name(depth), number(0)), [
       node('LoopControl', { action: 'break' }),
     ]),
     assign(depth, binary('subtract', name(depth), number(1))),
     ...keys.map((key, i) => assign(key, at(stack(i), depth))),
-    ...transfer(tail.value),
+    ...transfer(outer),
     assign(ready, number(0)),
     resume(),
   ]);
@@ -135,15 +191,15 @@ function transitions(fn, keys) {
     ...tests,
     ...descend,
     assign(depth, binary('add', name(depth), number(1))),
-    ...transfer(inner.value),
+    ...transfer(nested.descend),
   ]);
   return [
-    variable(inner.name, number(0)),
+    variable(result, number(0)),
     node('While', {
       condition: binary('greaterOrEqual', name(depth), number(0)),
       body,
     }),
-    node('Print', { value: name(inner.name), newline: true }),
+    node('Print', { value: name(result), newline: true }),
   ];
 }
 

@@ -101,7 +101,14 @@ fn transfer(args: Vec<&Node>, keys: &[&str]) -> Vec<Node> {
         .collect()
 }
 
-fn guard(item: &Node, keys: &[&str], result: &str, flag: &str, state: f64) -> Option<Node> {
+fn guard(
+    item: &Node,
+    keys: &[&str],
+    result: &str,
+    flag: &str,
+    state: f64,
+    function: Option<&Node>,
+) -> Option<Node> {
     let [exit]: [&Node; 1] = item.node("then")?.nodes("statements").try_into().ok()?;
     let condition = item.node("condition")?;
     let value = exit.node("value")?;
@@ -109,9 +116,14 @@ fn guard(item: &Node, keys: &[&str], result: &str, flag: &str, state: f64) -> Op
         || item.node("otherwise").is_some()
         || !exit.is("Return")
         || !scalar(condition, keys)
-        || !scalar(value, keys)
     {
         return None;
+    }
+    // A guarded tail call replaces arguments without pushing a frame.
+    if !scalar(value, keys) {
+        let mut steps = transfer(call(value, function?, keys)?, keys);
+        steps.push(jump("continue"));
+        return Some(branch(condition.clone(), steps));
     }
     Some(branch(
         condition.clone(),
@@ -123,26 +135,53 @@ fn guard(item: &Node, keys: &[&str], result: &str, flag: &str, state: f64) -> Op
     ))
 }
 
+// A directly nested argument uses the same continuation as a named
+// intermediate. All other arguments must be pure scalar expressions.
+fn direct_call<'a>(outer: &'a Node, keys: &[&str], result: &str) -> Option<(&'a Node, Node)> {
+    let args = outer.nodes("arguments");
+    let index = args.iter().position(|arg| arg.is("Call"))?;
+    let mut lifted = vec![];
+    for (i, &arg) in args.iter().enumerate() {
+        if i == index {
+            lifted.push(name(result));
+        } else if scalar(arg, keys) {
+            lifted.push(arg.clone());
+        } else {
+            return None;
+        }
+    }
+    Some((args[index], outer.clone().with("arguments", lifted)))
+}
+
 fn transitions(function: &Node, keys: &[&str]) -> Option<Vec<Node>> {
     let items = function.node("body")?.nodes("statements");
     let [guards @ .., inner, tail] = items.as_slice() else {
         return None;
     };
-    let result = inner.str("name")?;
-    if guards.is_empty()
-        || !inner.is("Declaration")
-        || inner.str("type")? != "integer"
-        || inner.flag("mutable") == Some(true)
-        || keys.contains(&result)
-        || result.starts_with("utframe")
-        || !tail.is("Return")
-    {
+    if !tail.is("Return") {
         return None;
     }
-    let descend = call(inner.node("value")?, function, keys)?;
+    let outer = tail.node("value")?;
+    let (result, inner_call, outer_call, guards) = if inner.is("Declaration") {
+        let result = inner.str("name")?;
+        if guards.is_empty()
+            || inner.str("type")? != "integer"
+            || inner.flag("mutable") == Some(true)
+            || keys.contains(&result)
+            || result.starts_with("utframe")
+        {
+            return None;
+        }
+        (result, inner.node("value")?, outer.clone(), guards)
+    } else {
+        let result = "utframeresult";
+        let (nested, lifted) = direct_call(outer, keys, result)?;
+        (result, nested, lifted, &items[..items.len() - 1])
+    };
+    let descend = call(inner_call, function, keys)?;
     let mut names = keys.to_vec();
     names.push(result);
-    let resume = call(tail.node("value")?, function, &names)?;
+    let resume = call(&outer_call, function, &names)?;
     let mut unwind = vec![
         branch(
             binary("equal", name(DEPTH), number(0.0)),
@@ -160,7 +199,7 @@ fn transitions(function: &Node, keys: &[&str]) -> Option<Vec<Node>> {
     unwind.push(jump("continue"));
     let mut body = vec![branch(binary("equal", name(READY), number(1.0)), unwind)];
     for item in guards {
-        body.push(guard(item, keys, result, READY, 1.0)?);
+        body.push(guard(item, keys, result, READY, 1.0, Some(function))?);
     }
     for (i, &key) in keys.iter().enumerate() {
         body.push(
@@ -320,7 +359,7 @@ fn dispatch_function(
     }
     let mut steps = vec![];
     for item in guards {
-        steps.push(bind(guard(item, &[key], VALUE, PC, 0.0)?, key, VALUE));
+        steps.push(bind(guard(item, &[key], VALUE, PC, 0.0, None)?, key, VALUE));
     }
     let mut expr = tail.node("value")?;
     if expr.is("Binary") {

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { it } from 'test-anywhere';
+import task from '../../examples/rosetta/1390.json' with { type: 'json' };
+import {
+  assertBehavior,
+  fixtureObserver,
+} from '../../scripts/check-rosetta.mjs';
+import { checkEquivalence, createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+
+it('preserves direct nested arguments and guarded tail calls', () => {
+  for (const from of ['javascript', 'rust']) {
+    const source =
+      from === 'javascript'
+        ? task.source
+        : translator.translate(task.source, 'javascript', from);
+    const result = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(result.equivalent);
+    assert.match(result.translation, /json_extract\(v_utframestack1,/u);
+    const readback = translator.translate(
+      result.translation,
+      'sql',
+      'javascript'
+    );
+    assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+  }
+});
+
+it('supports a nested first argument and bounds saved frames', () => {
+  const source = `function grow(x, y) {
+  if (y === 0) {
+    return x + 2;
+  }
+  if (x === 0) {
+    return grow(1, y - 1);
+  }
+  return grow(grow(x - 1, y), y - 1);
+}
+
+console.log(grow(2, 1));
+console.log(grow(0, 2));
+`;
+  const sql = translator.translate(source, 'javascript', 'sql');
+  const readback = translator.translate(sql, 'sql', 'javascript');
+  assertBehavior(fixtureObserver(), readback, 'javascript', [
+    { stdout: '7\n5\n' },
+  ]);
+  for (const bad of [
+    source.replace('grow(2, 1)', 'grow(65, 1)'),
+    source.replace('y), y - 1', 'y), grow(0, 0)'),
+  ]) {
+    assert.throws(
+      () => translator.translate(bad, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
+});
