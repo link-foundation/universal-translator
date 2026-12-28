@@ -228,3 +228,22 @@ it('keeps computed replacements after the writes they depend on', () => {
     translator.toMeta(source.replace('let', 'const'), 'javascript')
   ).toThrow('Cannot reassign constant');
 });
+
+it('snapshots PHP copies after stores at known immutable indices', () => {
+  const write = (binding) =>
+    translator.translate(
+      String.raw`<?php $xs = [1]; ${binding} $xs[$i] = 4; $ys = $xs; $xs[0] = 7; echo $ys[0] . "\n";`,
+      'php',
+      'javascript'
+    );
+  for (const binding of ['$i = 0;', '$j = 0; $i = $j;']) {
+    const output = write(binding);
+    expect(output).toContain('const ys = [xs[0]];');
+    expect(
+      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+    ).toBe('4\n');
+  }
+  for (const binding of ['$i = 1;', '$i = 0; $i = 1;']) {
+    expect(write(binding)).not.toContain('const ys = [xs[0]];');
+  }
+});

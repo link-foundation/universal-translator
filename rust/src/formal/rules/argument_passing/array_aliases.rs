@@ -5,7 +5,7 @@ use crate::meta::{rewrite, rewrite_opt};
 #[derive(Default)]
 struct Storage {
     owners: HashMap<String, String>,
-    scalars: HashSet<String>,
+    scalars: HashMap<String, Option<f64>>,
     literals: HashMap<String, Node>,
     stores: HashSet<String>,
     resized: HashSet<String>,
@@ -18,7 +18,7 @@ impl Storage {
         walk(line, |item| {
             safe &= match item.kind.as_str() {
                 "Name" => item.str("name").is_some_and(|name| {
-                    self.owners.contains_key(name) || self.scalars.contains(name)
+                    self.owners.contains_key(name) || self.scalars.contains_key(name)
                 }),
                 "IndexAssignment" | "ArrayAppend" => {
                     let receiver = if item.is("ArrayAppend") {
@@ -30,7 +30,7 @@ impl Storage {
                         let Some(owner) = self.owners.get(name) else {
                             return false;
                         };
-                        if copy && !in_bounds(item, &self.literals[name]) {
+                        if copy && !in_bounds(item, &self.literals[name], &self.scalars) {
                             self.resized.insert(name.to_owned());
                         }
                         self.stores
@@ -57,7 +57,7 @@ impl Storage {
                 continue;
             }
             let name = line.str("name")?;
-            if data.owners.contains_key(name) || data.scalars.contains(name) {
+            if data.owners.contains_key(name) || data.scalars.contains_key(name) {
                 return None;
             }
             let value = line.node("value")?;
@@ -65,7 +65,12 @@ impl Storage {
             if matches!(kind, "integer" | "real" | "text" | "boolean")
                 && value.str("type") == Some(kind)
             {
-                data.scalars.insert(name.to_owned());
+                let index = if kind == "integer" && line.flag("mutable") == Some(false) {
+                    numeric_index(value, &data.scalars)
+                } else {
+                    None
+                };
+                data.scalars.insert(name.to_owned(), index);
                 continue;
             }
             if !kind.starts_with("array") {
@@ -105,7 +110,7 @@ impl Storage {
         };
         let alias = self.owners.get(name);
         let stored = self.stores.contains(name);
-        if item.is("Declaration") && !self.scalars.contains(name) {
+        if item.is("Declaration") && !self.scalars.contains_key(name) {
             if alias.is_some() {
                 if !copy {
                     return None;
@@ -127,13 +132,23 @@ impl Storage {
     }
 }
 
-fn in_bounds(store: &Node, literal: &Node) -> bool {
+// A scalar name can prove a store stays within the PHP snapshot only
+// when its immutable initializer resolves to a known integer.
+fn numeric_index(index: &Node, scalars: &HashMap<String, Option<f64>>) -> Option<f64> {
+    match index.kind.as_str() {
+        "Name" => *scalars.get(index.str("name")?)?,
+        "Number" => index.number("value"),
+        _ => None,
+    }
+}
+
+fn in_bounds(store: &Node, literal: &Node, scalars: &HashMap<String, Option<f64>>) -> bool {
     let Some(elements) = literal.get("elements").and_then(|value| value.as_list()) else {
         return false;
     };
-    let index = store.node("index").filter(|index| index.is("Number"));
-    index
-        .and_then(|index| index.number("value"))
+    store
+        .node("index")
+        .and_then(|index| numeric_index(index, scalars))
         .is_some_and(|value| value.fract() == 0.0 && value >= 0.0 && value < elements.len() as f64)
 }
 

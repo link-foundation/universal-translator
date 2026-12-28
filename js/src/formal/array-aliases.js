@@ -70,7 +70,7 @@ function snapshot(source, literal, modified) {
 
 function storage(lines, copy) {
   const owners = new Map();
-  const scalars = new Set();
+  const scalars = new Map();
   const literals = new Map();
   const stores = new Set();
   const aliases = new Map();
@@ -88,7 +88,7 @@ function storage(lines, copy) {
 }
 
 function declareLocal(
-  { name, value, type },
+  { name, value, type, mutable },
   { owners, scalars, stores, copy, literals, resized },
   aliases
 ) {
@@ -96,7 +96,7 @@ function declareLocal(
     return false;
   }
   if (scalar.has(type) && value.type === type) {
-    scalars.add(name);
+    scalars.set(name, immutableIndex(value, mutable, scalars));
     return true;
   }
   if (!type?.startsWith('array')) {
@@ -151,20 +151,34 @@ function localStatement(
       return;
     }
     stores.add(copy ? name : owners.get(name));
-    if (copy && !inBounds(current.index, literals.get(name).elements.length)) {
+    if (
+      copy &&
+      !inBounds(current.index, literals.get(name).elements.length, scalars)
+    ) {
       resized.add(name);
     }
   });
   return safe;
 }
 
-function inBounds(index, length) {
-  return (
-    index?.kind === 'Number' &&
-    Number.isInteger(index.value) &&
-    index.value >= 0 &&
-    index.value < length
-  );
+// A scalar name can prove a store stays within the PHP snapshot only
+// when its immutable initializer resolves to a known integer.
+function immutableIndex(value, mutable, scalars) {
+  return value.type === 'integer' && mutable === false
+    ? numericIndex(value, scalars)
+    : undefined;
+}
+
+function numericIndex(index, scalars) {
+  if (index?.kind === 'Name') {
+    return scalars.get(index.name);
+  }
+  return index?.kind === 'Number' ? index.value : undefined;
+}
+
+function inBounds(index, length, scalars) {
+  const value = numericIndex(index, scalars);
+  return Number.isInteger(value) && value >= 0 && value < length;
 }
 
 // Give each new allocation a separate local. Visit the initializer before

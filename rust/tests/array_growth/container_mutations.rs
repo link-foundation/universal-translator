@@ -265,3 +265,26 @@ fn keeps_computed_replacements_after_the_writes_they_depend_on() {
             .is_err()
     );
 }
+
+#[test]
+fn snapshots_php_copies_after_stores_at_known_immutable_indices() {
+    let translator = Translator::new();
+    let write = |binding: &str| {
+        let source = format!(
+            r#"<?php $xs = [1]; {binding} $xs[$i] = 4; $ys = $xs; $xs[0] = 7; echo $ys[0] . "\n";"#
+        );
+        translator
+            .translate(&source, "php", "javascript", Mode::default())
+            .unwrap()
+    };
+    for binding in ["$i = 0;", "$j = 0; $i = $j;"] {
+        let output = write(binding);
+        assert!(output.contains("const ys = [xs[0]];"), "{output}");
+        assert!(output.contains("xs[i] = 4;"), "{output}");
+        assert!(output.contains("console.log(ys[0]);"), "{output}");
+    }
+    for binding in ["$i = 1;", "$i = 0; $i = 1;"] {
+        let output = write(binding);
+        assert!(!output.contains("const ys = [xs[0]];"), "{output}");
+    }
+}
