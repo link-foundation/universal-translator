@@ -1,4 +1,6 @@
 //! Retain AnTT propositions as proof obligations, separate from runtime code.
+mod associated;
+
 use crate::meta::{GrammarError, Node};
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
@@ -94,27 +96,14 @@ fn proposition<'a>(source: &'a str, token: Option<&Token<'_>>) -> Result<&'a str
     Ok(term)
 }
 
-fn routine(
+fn conditions(
     source: &str,
     tokens: &[Token<'_>],
-    pos: usize,
-    start: usize,
-) -> Result<(Node, usize, usize), GrammarError> {
+    pos: &mut usize,
+) -> Result<Vec<Node>, GrammarError> {
     static BINDER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_]\w*$").unwrap());
-    let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
-    let name = word(pos + 1);
-    let mut index = pos + 2;
-    while index < tokens.len() && word(index) != ")" {
-        index += 1;
-    }
-    index += 1;
-    while index < tokens.len() && word(index) != "{" && !CLAUSES.contains(&word(index)) {
-        index += 1;
-    }
-    let header_end = tokens
-        .get(index)
-        .ok_or_else(|| invalid("missing function body"))?
-        .start;
+    let word = |i| token(tokens, i);
+    let mut index = *pos;
     let mut conditions = Vec::new();
     while CLAUSES.contains(&word(index)) {
         let keyword = word(index);
@@ -136,6 +125,31 @@ fn routine(
         );
         index += 1;
     }
+    *pos = index;
+    Ok(conditions)
+}
+
+fn routine(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: usize,
+    start: usize,
+) -> Result<(Node, usize, usize), GrammarError> {
+    let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
+    let name = word(pos + 1);
+    let mut index = pos + 2;
+    while index < tokens.len() && word(index) != ")" {
+        index += 1;
+    }
+    index += 1;
+    while index < tokens.len() && word(index) != "{" && !CLAUSES.contains(&word(index)) {
+        index += 1;
+    }
+    let header_end = tokens
+        .get(index)
+        .ok_or_else(|| invalid("missing function body"))?
+        .start;
+    let conditions = conditions(source, tokens, &mut index)?;
     if word(index) != "{" {
         return Err(invalid(&format!("expected body for {name}")));
     }
@@ -330,6 +344,18 @@ fn type_text(node: &Node) -> Result<String, GrammarError> {
     }
 }
 
+fn type_parameters(tokens: &[Token<'_>], index: &mut usize) -> Result<Vec<Node>, GrammarError> {
+    let mut seen = HashSet::new();
+    type_list(tokens, index, |i| {
+        let name = identifier(token(tokens, *i))?;
+        if !seen.insert(name) {
+            return Err(invalid("duplicate type parameter"));
+        }
+        *i += 1;
+        Ok(Node::new("RattleTypeParameter").with("name", name))
+    })
+}
+
 // Keep ghost fields attached to their type, separate from runtime storage.
 fn structure(
     source: &str,
@@ -338,15 +364,7 @@ fn structure(
     start: usize,
 ) -> Result<Option<(Node, usize)>, GrammarError> {
     let mut index = pos + 2;
-    let mut seen = HashSet::new();
-    let parameters = type_list(tokens, &mut index, |i| {
-        let name = identifier(token(tokens, *i))?;
-        if !seen.insert(name) {
-            return Err(invalid("duplicate type parameter"));
-        }
-        *i += 1;
-        Ok(Node::new("RattleTypeParameter").with("name", name))
-    })?;
+    let parameters = type_parameters(tokens, &mut index)?;
     let Some(body) = tokens.get(index).filter(|t| t.word == "{") else {
         return Ok(None);
     };
@@ -403,11 +421,7 @@ fn structure(
     )))
 }
 
-fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError> {
-    if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
-        write!(output, "{attrs} ").unwrap();
-    }
-    write!(output, "struct {}", node.str("name").unwrap_or_default()).unwrap();
+fn write_parameters(node: &Node, output: &mut String) {
     let params = node
         .nodes("parameters")
         .into_iter()
@@ -416,6 +430,14 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     if !params.is_empty() {
         write!(output, "<{}>", params.join(", ")).unwrap();
     }
+}
+
+fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
+        write!(output, "{attrs} ").unwrap();
+    }
+    write!(output, "struct {}", node.str("name").unwrap_or_default()).unwrap();
+    write_parameters(node, output);
     output.push_str(" {\n");
     for field in node.nodes("fields") {
         let name = field.str("name").unwrap_or_default();
@@ -442,6 +464,24 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     }
     output.push_str("}\n");
     Ok(())
+}
+
+fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, GrammarError> {
+    let word = |i| token(tokens, i);
+    while word(pos) == "#" && word(pos + 1) == "[" {
+        pos += 2;
+        while pos < tokens.len() && word(pos) != "]" {
+            pos += 1;
+        }
+        if pos == tokens.len() {
+            return Err(invalid("unclosed attribute"));
+        }
+        pos += 1;
+    }
+    if word(pos) == "pub" {
+        pos += 1;
+    }
+    Ok(pos)
 }
 
 pub(crate) fn read(
@@ -491,22 +531,15 @@ pub(crate) fn read(
             continue;
         }
         let first = pos;
-        while word(pos) == "#" && word(pos + 1) == "[" {
-            pos += 2;
-            while pos < tokens.len() && word(pos) != "]" {
-                pos += 1;
+        pos = after_attributes(&tokens, pos)?;
+        let item = match word(pos) {
+            "struct" => structure(source, &tokens, pos, start)?,
+            "trait" | "impl" if associated::has_obligations(source) => {
+                Some(associated::read(source, &tokens, pos, start)?)
             }
-            if pos == tokens.len() {
-                return Err(invalid("unclosed attribute"));
-            }
-            pos += 1;
-        }
-        if word(pos) == "pub" {
-            pos += 1;
-        }
-        if word(pos) == "struct"
-            && let Some((node, index)) = structure(source, &tokens, pos, start)?
-        {
+            _ => None,
+        };
+        if let Some((node, index)) = item {
             structures.push(node);
             erase(start, tokens[index].end);
             pos = index + 1;
@@ -550,6 +583,21 @@ pub(crate) fn require(meta: &Node, target: &str) -> Result<(), GrammarError> {
     Ok(())
 }
 
+fn write_conditions(conditions: &[&Node], indent: &str, output: &mut String) {
+    for clause in conditions {
+        write!(
+            output,
+            "\n{indent}{}",
+            clause.str("keyword").unwrap_or_default()
+        )
+        .unwrap();
+        if let Some(name) = clause.str("binder").filter(|s| !s.is_empty()) {
+            write!(output, " {name}").unwrap();
+        }
+        write!(output, " {{ {} }}", clause.str("term").unwrap_or_default()).unwrap();
+    }
+}
+
 pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
     static EMPTY_MAIN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\n+fn main\(\) \{\s*\}\s*$").unwrap());
@@ -572,7 +620,11 @@ pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
         .unwrap();
     }
     for node in contracts.nodes("structures") {
-        write_structure(node, &mut output)?;
+        if node.is("RattleStruct") {
+            write_structure(node, &mut output)?;
+        } else {
+            associated::write(node, &mut output)?;
+        }
     }
     let tokens = top_level(&text, false)?;
     let mut cursor = 0;
@@ -597,18 +649,7 @@ pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
         cursor = tokens[index].start;
         output.push_str(text[token.start..cursor].trim_end());
         let conditions = node.nodes("conditions");
-        for clause in &conditions {
-            write!(
-                output,
-                "\n    {}",
-                clause.str("keyword").unwrap_or_default()
-            )
-            .unwrap();
-            if let Some(name) = clause.str("binder").filter(|s| !s.is_empty()) {
-                write!(output, " {name}").unwrap();
-            }
-            write!(output, " {{ {} }}", clause.str("term").unwrap_or_default()).unwrap();
-        }
+        write_conditions(&conditions, "    ", &mut output);
         output.push(if conditions.is_empty() { ' ' } else { '\n' });
         if !node.nodes("proofs").is_empty() {
             write_proofs(&text[cursor..tokens[index].end], node, &mut output)?;

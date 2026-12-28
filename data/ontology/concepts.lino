@@ -3333,6 +3333,49 @@ ontology:
     ghosts nodes
     routines nodes
     structures nodes
+  RattleTrait:
+    is node
+    carries attributes name parameters members
+    attributes word
+    name word
+    parameters nodes
+    members nodes
+  RattleImpl:
+    is node
+    carries attributes parameters owner traitType members
+    attributes word
+    parameters nodes
+    owner node
+    traitType node
+    members nodes
+  RattleAssociatedGhost:
+    is node
+    carries name term
+    name word
+    term word
+  RattleMethod:
+    is node
+    carries attributes name receiver result conditions body
+    attributes word
+    name word
+    receiver word
+    result node
+    conditions nodes
+    body node
+  RattleConstruction:
+    is node
+    carries name fields
+    name word
+    fields nodes
+  RattleProjection:
+    is node
+    carries name
+    name word
+  RattleInitializer:
+    is node
+    carries name value
+    name word
+    value word
   RattleStruct:
     is node
     carries name attributes parameters fields

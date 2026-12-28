@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 363c6adee20bf1a9bd4cbb65254764b593c9304c035635ba1eb14443d5cbb13f
+          sha256 b016bf3eff270529c48b827392f8e96d9d09f5256fc057062a62d9140f01aebb
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 1585335280c57d900fe729dfa02949602b6975ff16d68bfd54f2f1cc21a176eb
+          sha256 bf57bb35c6f9a3e61006ede7587e17fab01f4d547dfad31a33523887f334c2cd
           reexports
     api
       hascontracts
@@ -184,31 +184,31 @@ modules:
       present
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function present 19
+            rust/src/formal/rattle_contracts.rs function present 21
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 447
+            rust/src/formal/rattle_contracts.rs function read 487
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 385
+            js/src/formal/rattle-contracts.js function readContracts 604
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 544
+            rust/src/formal/rattle_contracts.rs function require 577
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 456
+            js/src/formal/rattle-contracts.js function requireContracts 675
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 553
+            rust/src/formal/rattle_contracts.rs function write 601
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 462
+            js/src/formal/rattle-contracts.js function writeContracts 681
   'module:js/src/formal/real-printing.js'
     kind module
     files

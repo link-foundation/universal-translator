@@ -92,3 +92,18 @@ The reader records each type parameter, nested type arguments and constant
 array lengths separately. Try `node bin/universal-translator.js translate rattle rattle examples/rattle/block/src/lib.rt --all-or-nothing` to check the
 declaration. The proof refers to the logical length, so changing the array
 capacity in the tree leaves the proof text unchanged.
+
+### Traits and implementations
+
+[Counter](model/src/lib.rt) defines a trait with a ghost function. The
+trait declares its type with `:` and the implementation supplies its value
+with `=`. The constructor promises that the new counter starts at one.
+Run `node bin/universal-translator.js translate rattle rattle examples/rattle/model/src/lib.rt --all-or-nothing`
+to translate the example.
+
+The tree keeps the initializer separate from the postcondition. Changing
+the initializer alone leaves the original obligation in place. The reader
+supports trait signatures, methods with no parameters or `&self`, and
+bodies that return a field of `self` or a struct with integer initializers.
+It rejects other method expressions. The compiler accepts the example
+through MIR. A separate proof is needed to establish the postcondition.

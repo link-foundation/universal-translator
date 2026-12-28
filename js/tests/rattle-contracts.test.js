@@ -227,3 +227,61 @@ it('keeps verified runtime cfg attributes out of proof metadata', () => {
     /Unexpected character/u
   );
 });
+
+it('retains associated ghost types, their definitions and constructor values', () => {
+  const code = readFileSync('examples/rattle/model/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [trait, counter, definition, impl] = tree.rattle.structures;
+  assert.equal(trait.members[0].term, 'Self → ℕ');
+  assert.equal(counter.fields[1].name, 'bounded');
+  assert.equal(definition.traitType.name, 'Score');
+  assert.equal(definition.members[0].term, 'λ counter. counter.count');
+  assert.equal(impl.owner.name, 'Counter');
+  const [start] = impl.members;
+  assert.equal(start.attributes, '#[total] pub');
+  assert.equal(start.conditions[0].term, 'result.count ≡ 1');
+  assert.equal(start.body.fields[0].value, '1');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  assert.throws(() => translator.fromMeta(tree, 'rust'), /cannot preserve/u);
+  start.conditions[0].term = 'result.count ≡ 2';
+  start.body.fields[0].value = '2';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('≡ 1', '≡ 2').replace('count: 1', 'count: 2')
+  );
+  for (const invalid of [
+    code.replace('ghost value:', 'ghost value ='),
+    code.replace('ghost value =', 'ghost value:'),
+    code.replace('ℕ };', 'ℕ }'),
+    code.replace('ℕ };', 'ℕ }; ghost value: { ℕ };'),
+    code.replace('count: 1', 'count: 1, count: 2'),
+    code.replace('count: 1', 'count: 1 + 2'),
+    code.replace('Counter { count: 1 }', 'self.count'),
+  ]) {
+    assert.throws(
+      () => translator.toMeta(invalid, 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});
+
+it('preserves Rattle trait signatures and projections on generic implementations', () => {
+  const code = `trait Score {
+    ghost value: { Self → ℕ };
+    fn score(&self) -> u8
+        ensures { result ≡ value self.now };
+}
+impl<T> Score for Card<T> {
+    ghost value = { λ card. card.rank };
+    fn score(&self) -> u8 {
+        self.rank
+    }
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  const [trait, impl] = tree.rattle.structures;
+  assert.equal(trait.members[1].body, undefined);
+  assert.equal(impl.parameters[0].name, 'T');
+  assert.equal(impl.members[1].body.name, 'rank');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+});

@@ -345,13 +345,9 @@ function isGhostImport(tokens, pos) {
   return tokens[pos].word === 'ghost' && tokens[pos + 1]?.word === '{';
 }
 
-function readInvariant(source, tokens, pos, start) {
-  if (tokens[pos]?.word !== 'struct') {
-    return undefined;
-  }
-  const cursor = { pos: pos + 2 };
+function typeParameters(tokens, cursor) {
   const names = new Set();
-  const parameters = typeList(tokens, cursor, () => {
+  return typeList(tokens, cursor, () => {
     const name = identifier(tokens[cursor.pos++]);
     if (names.has(name)) {
       invalid('duplicate type parameter');
@@ -359,6 +355,14 @@ function readInvariant(source, tokens, pos, start) {
     names.add(name);
     return { kind: 'RattleTypeParameter', name };
   });
+}
+
+function readInvariant(source, tokens, pos, start) {
+  if (tokens[pos]?.word !== 'struct') {
+    return undefined;
+  }
+  const cursor = { pos: pos + 2 };
+  const parameters = typeParameters(tokens, cursor);
   const body = tokens[cursor.pos];
   if (body?.word !== '{') {
     return undefined;
@@ -380,6 +384,221 @@ function readInvariant(source, tokens, pos, start) {
       fields: readFields(code, members),
     },
   };
+}
+
+// Ghost declarations in a trait give types, whereas the corresponding
+// implementation gives values. A constructor's body remains executable.
+function expectToken(tokens, cursor, word) {
+  if (tokens[cursor.pos++]?.word !== word) {
+    invalid(`expected ${word}`);
+  }
+}
+
+function constructorFields(code, body) {
+  const tokens = topLevel(code.slice(body.start + 1, body.end - 1));
+  const fields = [];
+  const names = new Set();
+  const cursor = { pos: 0 };
+  while (cursor.pos < tokens.length) {
+    const name = identifier(tokens[cursor.pos++]);
+    if (names.has(name)) {
+      invalid('duplicate initializer');
+    }
+    names.add(name);
+    expectToken(tokens, cursor, ':');
+    const value = tokens[cursor.pos++]?.word;
+    if (!value || !/^[0-9]+$/u.test(value)) {
+      invalid('expected integer initializer');
+    }
+    fields.push({ kind: 'RattleInitializer', name, value });
+    if (cursor.pos < tokens.length) {
+      expectToken(tokens, cursor, ',');
+    }
+  }
+  return fields;
+}
+
+function methodBody(source, body, receiver) {
+  if (body?.word !== '{') {
+    invalid('expected method body');
+  }
+  const code = source.slice(body.start + 1, body.end - 1);
+  const tokens = topLevel(code);
+  if (
+    tokens.length === 3 &&
+    receiver &&
+    tokens[0].word === 'self' &&
+    tokens[1].word === '.'
+  ) {
+    return { kind: 'RattleProjection', name: identifier(tokens[2]) };
+  }
+  if (tokens.length !== 2 || tokens[1].word !== '{') {
+    invalid('unsupported associated expression');
+  }
+  return {
+    kind: 'RattleConstruction',
+    name: identifier(tokens[0]),
+    fields: constructorFields(code, tokens[1]),
+  };
+}
+
+function readMethod(code, tokens, cursor, trait) {
+  const start = tokens[cursor.pos].start;
+  cursor.pos = afterAttributes(tokens, cursor.pos);
+  const attributes = code.slice(start, tokens[cursor.pos]?.start).trim();
+  expectToken(tokens, cursor, 'fn');
+  const name = identifier(tokens[cursor.pos++]);
+  expectToken(tokens, cursor, '(');
+  const receiver = tokens[cursor.pos]?.word === '&' ? '&self' : '';
+  if (receiver) {
+    cursor.pos++;
+    expectToken(tokens, cursor, 'self');
+  }
+  expectToken(tokens, cursor, ')');
+  expectToken(tokens, cursor, '-');
+  expectToken(tokens, cursor, '>');
+  const result = readType(tokens, cursor);
+  const conditions = [];
+  while (clauses.has(tokens[cursor.pos]?.word)) {
+    const item = readClause(code, tokens, cursor.pos);
+    conditions.push(item.clause);
+    cursor.pos = item.index + 1;
+  }
+  const node = {
+    kind: 'RattleMethod',
+    attributes,
+    name,
+    receiver,
+    result,
+    conditions,
+  };
+  if (trait && tokens[cursor.pos]?.word === ';') {
+    cursor.pos++;
+  } else {
+    node.body = methodBody(code, tokens[cursor.pos++], receiver);
+  }
+  return node;
+}
+
+function readMembers(code, trait) {
+  const tokens = topLevel(code);
+  const members = [];
+  const names = new Set();
+  const cursor = { pos: 0 };
+  while (cursor.pos < tokens.length) {
+    let item;
+    if (tokens[cursor.pos].word === 'ghost') {
+      cursor.pos++;
+      const name = identifier(tokens[cursor.pos++]);
+      expectToken(tokens, cursor, trait ? ':' : '=');
+      const term = proposition(code, tokens[cursor.pos++]);
+      expectToken(tokens, cursor, ';');
+      item = { kind: 'RattleAssociatedGhost', name, term };
+    } else {
+      item = readMethod(code, tokens, cursor, trait);
+    }
+    if (names.has(item.name)) {
+      invalid('duplicate associated member');
+    }
+    names.add(item.name);
+    members.push(item);
+  }
+  return members;
+}
+
+function readAssociated(source, tokens, pos, start) {
+  const word = tokens[pos]?.word;
+  const attributes = source.slice(start, tokens[pos].start).trim();
+  const trait = word === 'trait';
+  const cursor = { pos: pos + 1 };
+  const node = trait
+    ? {
+        kind: 'RattleTrait',
+        attributes,
+        name: identifier(tokens[cursor.pos++]),
+      }
+    : { kind: 'RattleImpl', attributes };
+  node.parameters = typeParameters(tokens, cursor);
+  if (!trait) {
+    node.owner = readType(tokens, cursor);
+    if (tokens[cursor.pos]?.word === 'for') {
+      cursor.pos++;
+      node.traitType = node.owner;
+      node.owner = readType(tokens, cursor);
+    }
+  }
+  const body = tokens[cursor.pos];
+  if (body?.word !== '{') {
+    invalid('expected associated members');
+  }
+  node.members = readMembers(source.slice(body.start + 1, body.end - 1), trait);
+  return { index: cursor.pos, node };
+}
+
+function writeBody(body) {
+  if (body.kind === 'RattleProjection') {
+    return `self.${body.name}`;
+  }
+  if (body.kind !== 'RattleConstruction') {
+    invalid('unexpected associated expression');
+  }
+  const fields = body.fields.map(({ name, value }) => `${name}: ${value}`);
+  return `${body.name} { ${fields.join(', ')} }`;
+}
+
+function writeMember(item, trait) {
+  if (item.kind === 'RattleAssociatedGhost') {
+    return `    ghost ${item.name}${trait ? ':' : ' ='} { ${item.term} };\n`;
+  }
+  if (item.kind !== 'RattleMethod') {
+    invalid('unexpected associated member');
+  }
+  const prefix = item.attributes ? `${item.attributes} ` : '';
+  let text = `    ${prefix}fn ${item.name}(${item.receiver}) -> ${typeText(item.result)}`;
+  for (const { keyword, binder, term } of item.conditions) {
+    text += `\n        ${keyword}${binder ? ` ${binder}` : ''} { ${term} }`;
+  }
+  if (!item.body && trait) {
+    return `${text};\n`;
+  }
+  return `${text}${item.conditions.length ? '\n    ' : ' '}{\n        ${writeBody(item.body)}\n    }\n`;
+}
+
+function writeAssociated(node) {
+  const trait = node.kind === 'RattleTrait';
+  const prefix = node.attributes ? `${node.attributes} ` : '';
+  const params = angles(node.parameters.map((p) => p.name));
+  const target = node.traitType ? `${typeText(node.traitType)} for ` : '';
+  const header = trait
+    ? `trait ${node.name}${params}`
+    : `impl${params} ${target}${typeText(node.owner)}`;
+  const body = node.members
+    .map((member) => writeMember(member, trait))
+    .join('');
+  return `${prefix}${header} {\n${body}}\n`;
+}
+
+function readStructure(source, tokens, pos, start) {
+  const word = tokens[pos]?.word;
+  if (
+    (word === 'trait' || word === 'impl') &&
+    /#\s*\[\s*total\b|\b(?:ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+      source
+    )
+  ) {
+    return readAssociated(source, tokens, pos, start);
+  }
+  return readInvariant(source, tokens, pos, start);
+}
+
+function writeItem(node) {
+  if (node.kind === 'RattleStruct') {
+    return writeStructure(node);
+  }
+  if (node.kind === 'RattleTrait' || node.kind === 'RattleImpl') {
+    return writeAssociated(node);
+  }
+  return invalid('unexpected declaration');
 }
 
 export function readContracts(source, syntax) {
@@ -416,7 +635,7 @@ export function readContracts(source, syntax) {
       continue;
     }
     pos = afterAttributes(tokens, pos);
-    const structure = readInvariant(source, tokens, pos, start);
+    const structure = readStructure(source, tokens, pos, start);
     if (structure) {
       structures.push(structure.node);
       pos = structure.index;
@@ -470,7 +689,7 @@ export function writeContracts(text, contracts) {
   const tokens = topLevel(text);
   const parts = contracts.ghosts.map(({ term }) => `ghost { ${term} };\n`);
   for (const node of contracts.structures ?? []) {
-    parts.push(writeStructure(node));
+    parts.push(writeItem(node));
   }
   let cursor = 0;
   for (let pos = 0; pos < tokens.length; pos++) {

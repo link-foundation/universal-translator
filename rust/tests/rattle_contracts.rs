@@ -245,3 +245,84 @@ fn verified_runtime_cfg_attributes_are_not_proof_metadata() {
     assert_ne!(changed, output);
     assert!(t.to_meta(&changed, "rattle").is_err());
 }
+
+#[test]
+fn associated_ghost_and_constructor_contracts() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/model/src/lib.rt");
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("structures");
+    assert_eq!(items[0].nodes("members")[0].str("term"), Some("Self → ℕ"));
+    assert_eq!(items[1].nodes("fields")[1].str("name"), Some("bounded"));
+    assert_eq!(
+        items[2].node("traitType").unwrap().str("name"),
+        Some("Score")
+    );
+    assert_eq!(
+        items[2].nodes("members")[0].str("term"),
+        Some("λ counter. counter.count")
+    );
+    let start = items[3].nodes("members")[0];
+    assert_eq!(start.str("attributes"), Some("#[total] pub"));
+    assert_eq!(
+        start.nodes("conditions")[0].str("term"),
+        Some("result.count ≡ 1")
+    );
+    assert_eq!(
+        start.node("body").unwrap().nodes("fields")[0].str("value"),
+        Some("1")
+    );
+    assert_eq!(
+        t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
+            .unwrap(),
+        code
+    );
+    assert!(
+        t.from_meta(&tree, "rust", None, universal_translator::Mode::default())
+            .is_err()
+    );
+    for invalid in [
+        code.replace("ghost value:", "ghost value ="),
+        code.replace("ghost value =", "ghost value:"),
+        code.replace("ℕ };", "ℕ }"),
+        code.replace("ℕ };", "ℕ }; ghost value: { ℕ };"),
+        code.replace("count: 1", "count: 1, count: 2"),
+        code.replace("count: 1", "count: 1 + 2"),
+        code.replace("Counter { count: 1 }", "self.count"),
+    ] {
+        assert!(t.to_meta(&invalid, "rattle").is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn trait_signatures_and_generic_impl_projections() {
+    let t = Translator::new();
+    let code = "trait Score {
+    ghost value: { Self → ℕ };
+    fn score(&self) -> u8
+        ensures { result ≡ value self.now };
+}
+impl<T> Score for Card<T> {
+    ghost value = { λ card. card.rank };
+    fn score(&self) -> u8 {
+        self.rank
+    }
+}
+";
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("structures");
+    assert!(items[0].nodes("members")[1].node("body").is_none());
+    assert_eq!(items[1].nodes("parameters")[0].str("name"), Some("T"));
+    assert_eq!(
+        items[1].nodes("members")[1]
+            .node("body")
+            .unwrap()
+            .str("name"),
+        Some("rank")
+    );
+    assert_eq!(
+        t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
+            .unwrap(),
+        code
+    );
+}

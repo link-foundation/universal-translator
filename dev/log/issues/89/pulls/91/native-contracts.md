@@ -56,3 +56,24 @@ parameters. The input and the translated declaration both passed the
 compiler's interface and MIR checks. Regression tests also check a
 qualified type with nested arguments, malformed arrays and duplicate
 parameters.
+
+### Associated ghost members
+
+The [Counter example](../../../../../../examples/rattle/model/src/lib.rt)
+failed with `expected function` on the public trait. Both translators now
+keep the type declaration and the implementation of the ghost member in
+separate nodes, and record the executable constructor fields independently
+of its postcondition. The source and JavaScript round trip passed the
+pinned compiler's interface and MIR stages. The [example guide](../../../../../../examples/rattle/README.md#traits-and-implementations)
+lists the method forms covered. The regression tests reject duplicate
+members, swapped declaration and assignment operators, missing semicolons
+and unsupported expressions.
+
+### Runtime helpers
+
+Rosetta pages 2206 and 22873 reproduced a failure while reading generated
+Rattle. The contract extractor consumed the configuration attributes on
+the replayable random helper. That changed its signature and exposed a
+bitwise operator to the scalar parser on line 27. Both readers now exclude
+the exact helper definitions that the runtime reader validates. Changing
+a helper still fails validation. The contract tests exercise both cases.
