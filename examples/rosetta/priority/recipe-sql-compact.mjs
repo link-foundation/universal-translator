@@ -1,12 +1,16 @@
 import { render } from './recipe-sql-render.mjs';
 
 // Preserve the original plan (including its inline and batch alternatives)
-// whenever it fits. Retry in a wider workspace only on column exhaustion.
+// whenever it fits. Retry exhausted plans with fewer temporary bindings.
 export function planQuery(Flow, functions, tested, body) {
   try {
     return new Flow(functions, tested).query(body);
   } catch (error) {
-    if (error.message !== 'Unsupported SQL recipe: column count') {
+    if (
+      !/^Unsupported SQL recipe: (column|transition) count$/u.test(
+        error.message
+      )
+    ) {
       throw error;
     }
     const batch = new Flow(functions, tested, 64);

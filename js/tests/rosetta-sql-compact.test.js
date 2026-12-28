@@ -98,3 +98,54 @@ it('keeps cyclic, increasing and repeated numeric inputs compact across large ba
     .join('');
   assertBehavior(fixtureObserver(), js, 'javascript', [{ stdout }]);
 });
+
+it('allocates positive vectors per call but preserves zero lengths in the same batch', () => {
+  const callee = name('sizes');
+  const n = name('n');
+  const total = name('total');
+  const add = (left, right) => ['add', { left, right }];
+  const vectors = Array.from({ length: 5 }, (_, i) => name(`items${i}`));
+  const rows = [
+    [0, 'function', { name: callee, parameters: ['params', [n]] }],
+    [1, 'declare', { name: total, value: number(0) }],
+    ...vectors.map((key, i) => [
+      1,
+      'declare',
+      {
+        name: key,
+        value: [
+          'new-array',
+          { length: i ? add(n, number(i)) : n, fill: number(i) },
+        ],
+      },
+    ]),
+    // The original reset loops push this plan past 128 transitions.
+    ...Array.from({ length: 95 }, () => [
+      1,
+      'assign',
+      { name: total, value: add(total, number(1)) },
+    ]),
+    [
+      1,
+      'return-value',
+      {
+        value: vectors.reduce(
+          (sum, array) => add(sum, ['length', { array }]),
+          total
+        ),
+      },
+    ],
+    ...[2, 0, 3].map((size) => [
+      0,
+      'print-line',
+      {
+        value: ['call', { callee, arguments: ['items', [number(size)]] }],
+      },
+    ]),
+  ];
+  const sql = sqlSource(rows);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  assertBehavior(fixtureObserver(), js, 'javascript', [
+    { stdout: '115\n105\n120\n' },
+  ]);
+});

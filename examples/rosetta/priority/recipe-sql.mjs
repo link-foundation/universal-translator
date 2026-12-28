@@ -453,8 +453,10 @@ class Flow {
     }
   }
 
-  // The reader only allows top-level array allocation. Hoist immutable
-  // tables and reserve space for mutable arrays outside the batch loop.
+  // Hoist constant tables. A compact plan can allocate a fresh vector
+  // at each call when its length is provably positive. SQLite printf
+  // always writes a final element, so a possible empty vector still
+  // needs a separately tracked length and a reserved workspace.
   batchTables(items, projection, inputs) {
     const constants = new Map();
     for (const item of items) {
@@ -475,16 +477,19 @@ class Flow {
         this.write(item, constants, (v) => this.expression(v, constants));
       }
       if (kind === 'new-array' && value.fill[0] === 'number') {
-        const sizes =
-          vectorWidths(value.length, items, inputs) ??
-          (projection ? undefined : [1024]);
+        const widths = vectorWidths(value.length, items, inputs);
+        const sizes = widths ?? (projection ? undefined : [1024]);
         if (
           !sizes ||
           sizes.some((n) => !Number.isInteger(n) || n < 0 || n > 1024)
         ) {
           unsupported('vector workspace');
         }
-        this.tables.set(item, this.bind(filledArray(Math.max(1, ...sizes), 0)));
+        const local = this.compact && widths?.every((n) => n > 0);
+        this.tables.set(
+          item,
+          local ? null : this.bind(filledArray(Math.max(1, ...sizes), 0))
+        );
       }
     }
     return constants;
@@ -924,6 +929,9 @@ class Flow {
   }
   resetArray(item, term) {
     const key = this.tables.get(item);
+    if (key === null) {
+      return { array: this.bind(term(item.value)) };
+    }
     const length = this.bind(term(item.value[1].length));
     const counter = this.bind('0');
     const start = this.steps.length;
