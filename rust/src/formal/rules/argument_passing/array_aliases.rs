@@ -1,6 +1,6 @@
 //! Resolve nonescaping array aliases before a target can copy or move them.
 use super::{HashMap, HashSet, Node, walk};
-use crate::meta::{rewrite, rewrite_opt};
+use crate::meta::{Value, rewrite, rewrite_opt};
 
 #[derive(Default)]
 struct Storage {
@@ -230,9 +230,8 @@ fn separate_bindings(main: &Node) -> Node {
 
 // Process splits backwards so a rebind also redirects later tests. Limit
 // continuation copying to eight paths. Storage::analyze checks the result.
-fn path_bindings(main: &Node) -> Option<Node> {
-    let lines = main.nodes("statements");
-    let splits: Vec<_> = lines
+fn binding_splits(main: &Node) -> Vec<usize> {
+    main.nodes("statements")
         .iter()
         .enumerate()
         .filter(|(_, line)| {
@@ -244,12 +243,13 @@ fn path_bindings(main: &Node) -> Option<Node> {
                 })
         })
         .map(|(index, _)| index)
-        .collect();
+        .collect()
+}
+
+fn path_bindings(main: &Node, splits: Vec<usize>) -> Option<Node> {
+    let lines = main.nodes("statements");
     let split = *splits.first()?;
-    if splits.len() > 3
-        || splits.last()? + 1 == lines.len()
-        || lines[..split].iter().any(|s| s.is("Assignment"))
-    {
+    if splits.last()? + 1 == lines.len() || lines[..split].iter().any(|s| s.is("Assignment")) {
         return None;
     }
     let arrays: HashMap<_, _> = lines[..split]
@@ -385,6 +385,222 @@ fn path_statements(
     Some(statements)
 }
 
+// Each literal in a loop-free program needs only one slice. Use a scalar
+// offset per binding and account for every array use so offsets never escape.
+#[derive(Default)]
+struct BufferPlan {
+    arrays: HashSet<String>,
+    scalars: HashMap<String, Option<f64>>,
+    references: isize,
+    minimum: usize,
+    maximum: Option<usize>,
+    size: usize,
+}
+
+impl BufferPlan {
+    fn access(&mut self, item: &Node) -> Option<()> {
+        if item.is("Index") {
+            let array = item.node("array")?;
+            if !array.is("Name") || !self.arrays.contains(array.str("name")?) {
+                return None;
+            }
+            self.references -= 1;
+        } else if !self.arrays.contains(item.str("name")?)
+            || item.node("value")?.str("type") != Some("integer")
+        {
+            return None;
+        }
+        let index = numeric_index(item.node("index")?, &self.scalars)?;
+        if index.fract() != 0.0 || !(0.0..16384.0).contains(&index) {
+            return None;
+        }
+        self.maximum = self.maximum.max(Some(index as usize));
+        Some(())
+    }
+
+    fn binding(&mut self, item: &Node) -> Option<()> {
+        if item.is("Assignment")
+            && (item.str("operator") != Some("=") || !self.arrays.contains(item.str("name")?))
+        {
+            return None;
+        }
+        let value = item.node("value")?;
+        if value.str("type") != Some("array") {
+            return None;
+        }
+        self.references -= 1;
+        (value.is("ArrayLiteral") || (value.is("Name") && self.arrays.contains(value.str("name")?)))
+            .then_some(())
+    }
+
+    fn check(&mut self, item: &Node, line: &Node) -> Option<()> {
+        match item.kind.as_str() {
+            "If" => (item.node("then")?.is("Block")
+                && item.node("otherwise").is_none_or(|body| body.is("Block")))
+            .then_some(()),
+            "Declaration" => {
+                if !std::ptr::eq(item, line)
+                    || item.str("type")? != item.node("value")?.str("type")?
+                {
+                    return None;
+                }
+                match item.str("type")? {
+                    "array" => self.binding(item),
+                    "integer" | "boolean" | "text" | "real" => Some(()),
+                    _ => None,
+                }
+            }
+            "Assignment" => self.binding(item),
+            "Index" | "IndexAssignment" => self.access(item),
+            "Name" => {
+                let name = item.str("name")?;
+                if self.arrays.contains(name) {
+                    self.references += 1;
+                    Some(())
+                } else {
+                    self.scalars.contains_key(name).then_some(())
+                }
+            }
+            "ArrayLiteral" => {
+                self.references += 1;
+                let elements = item.nodes("elements");
+                self.minimum = self.minimum.min(elements.len());
+                self.size += elements.len();
+                elements
+                    .iter()
+                    .all(|e| e.str("type") == Some("integer"))
+                    .then_some(())
+            }
+            "Block" | "Print" | "Number" | "Text" | "Boolean" | "Binary" | "Unary" => Some(()),
+            _ => None,
+        }
+    }
+
+    fn validate(main: &Node) -> Option<()> {
+        let mut plan = Self {
+            minimum: usize::MAX,
+            ..Self::default()
+        };
+        for line in main.nodes("statements") {
+            let mut safe = true;
+            walk(line, |item| safe = safe && plan.check(item, line).is_some());
+            if !safe || plan.references != 0 || plan.size > 16384 {
+                return None;
+            }
+            if line.is("Declaration") {
+                let name = line.str("name")?;
+                if plan.arrays.contains(name) || plan.scalars.contains_key(name) {
+                    return None;
+                }
+                if line.str("type") == Some("array") {
+                    plan.arrays.insert(name.to_owned());
+                } else {
+                    let index = if line.str("type") == Some("integer")
+                        && line.flag("mutable") == Some(false)
+                    {
+                        numeric_index(line.node("value")?, &plan.scalars)
+                    } else {
+                        None
+                    };
+                    plan.scalars.insert(name.to_owned(), index);
+                }
+            }
+        }
+        (plan.maximum? < plan.minimum).then_some(())
+    }
+}
+
+// Allocate in source order, independent of the traversal order of If fields.
+// Compute the new elements while the pre-assignment offset is still live.
+fn buffer_block(block: &mut Node, elements: &mut Vec<Node>, buffer: &str) -> Option<()> {
+    let Value::List(lines) = block.remove("statements")? else {
+        return None;
+    };
+    let mut statements = Vec::new();
+    for entry in lines {
+        let Value::Node(mut line) = entry else {
+            return None;
+        };
+        if line.is("If") {
+            for key in ["then", "otherwise"] {
+                if let Some(Value::Node(body)) = line.fields.get_mut(key) {
+                    buffer_block(body, elements, buffer)?;
+                }
+            }
+        } else if line.is("Block") {
+            buffer_block(&mut line, elements, buffer)?;
+        } else if (line.is("Declaration") || line.is("Assignment"))
+            && line.node("value")?.str("type") == Some("array")
+        {
+            let value = line.node("value")?;
+            let offset = if value.is("Name") {
+                value.clone().with("type", "integer")
+            } else {
+                let start = elements.len();
+                for e in value.nodes("elements") {
+                    elements.push(reserve_element(e, elements.len(), buffer, &mut statements)?);
+                }
+                crate::meta::number(start as f64).with("type", "integer")
+            };
+            line.set("value", offset);
+            if line.is("Declaration") {
+                line.set("type", "integer");
+                line.remove("elementsAssigned");
+            }
+        }
+        statements.push(line);
+    }
+    block.set("statements", statements);
+    Some(())
+}
+
+fn buffer_bindings(main: Node) -> Option<Node> {
+    BufferPlan::validate(&main)?;
+    let used = crate::meta::for_each::used_names(&main, &[]);
+    let mut next = 0;
+    while used.contains(&format!("utbuffer{next}")) {
+        next += 1;
+    }
+    let buffer = format!("utbuffer{next}");
+    let mut changed = rewrite(main, |mut item| {
+        if item.is("Index") || item.is("IndexAssignment") {
+            let base = if item.is("Index") {
+                item.node("array").unwrap()
+            } else {
+                &item
+            };
+            let offset = crate::meta::name(base.str("name").unwrap()).with("type", "integer");
+            let index = crate::meta::add(offset, item.node("index").unwrap().clone())
+                .with("type", "integer");
+            item.set("index", index);
+            if item.is("Index") {
+                item.set("array", crate::meta::name(&buffer).with("type", "array"));
+            } else {
+                item.set("name", buffer.clone());
+            }
+        }
+        item
+    });
+    let mut elements = Vec::new();
+    buffer_block(&mut changed, &mut elements, &buffer)?;
+    let declaration = Node::new("Declaration")
+        .with("name", buffer)
+        .with("type", "array")
+        .with("mutable", false)
+        .with("elementsAssigned", true)
+        .with(
+            "value",
+            Node::new("ArrayLiteral")
+                .with("type", "array")
+                .with("elements", elements),
+        );
+    let Value::List(lines) = changed.fields.get_mut("statements")? else {
+        return None;
+    };
+    lines.insert(0, Value::Node(declaration));
+    Some(changed)
+}
+
 // The first growth pass runs before type inference. Recover unresolved
 // statement calls on typed aliases only if storage analysis below also
 // confirms their provenance and the absence of escapes.
@@ -501,7 +717,14 @@ pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
         main.clone()
     } else {
         let typed = typed_bindings(main, language);
-        separate_bindings(&path_bindings(&typed).unwrap_or(typed))
+        let splits = binding_splits(&typed);
+        if splits.len() > 3 {
+            return match buffer_bindings(typed) {
+                Some(changed) => program.with("main", changed),
+                None => program,
+            };
+        }
+        separate_bindings(&path_bindings(&typed, splits).unwrap_or(typed))
     };
     if let Some(storage) = Storage::analyze(&bindings.nodes("statements"), copy)
         && let Some(changed) = rewrite_opt(bindings, |item| storage.apply(item, copy))

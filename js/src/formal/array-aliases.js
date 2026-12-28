@@ -4,7 +4,7 @@
 import { librarySpellings } from '../meta/ontology.js';
 import { usedNames } from '../meta/for-each.js';
 import { inheritOrigin } from '../translation/source-origins.js';
-import { rewrite, walk } from '../meta/tree.js';
+import { add, name, number, rewrite, walk } from '../meta/tree.js';
 
 const shared = new Set([
   'javascript',
@@ -223,8 +223,8 @@ function separateBindings(main) {
 
 // Work backwards so an earlier rebind also redirects the condition and
 // initializers of each later branch. Each split copies the continuation,
-// so limit expansion to eight paths. Storage checks the complete result.
-function pathBindings(main) {
+// so switch to buffer offsets beyond eight paths.
+function bindingSplits(main) {
   const lines = main.statements;
   const splits = [];
   for (const [index, line] of lines.entries()) {
@@ -237,11 +237,12 @@ function pathBindings(main) {
       splits.push(index);
     }
   }
-  if (
-    !splits.length ||
-    splits.length > 3 ||
-    splits.at(-1) === lines.length - 1
-  ) {
+  return splits;
+}
+
+function pathBindings(main, splits) {
+  const lines = main.statements;
+  if (!splits.length || splits.at(-1) === lines.length - 1) {
     return main;
   }
   const prefix = lines.slice(0, splits[0]);
@@ -364,6 +365,200 @@ function pathStatements(lines, suffix, arrays, prefix, used) {
   return [...lines.slice(0, split), ...writes, ...tail];
 }
 
+// Long chains use integer offsets into a single local buffer. Each literal
+// has a unique slice because a loop-free program evaluates it at most once.
+// Account for every array reference: offsets must never escape as values.
+function bufferAccess(item, state) {
+  if (item.kind === 'Index') {
+    if (item.array.kind !== 'Name' || !state.arrays.has(item.array.name)) {
+      return false;
+    }
+    state.references--;
+  } else if (!state.arrays.has(item.name) || item.value.type !== 'integer') {
+    return false;
+  }
+  if (!inBounds(item.index, 16384, state.scalars)) {
+    return false;
+  }
+  state.maximum = Math.max(
+    state.maximum,
+    numericIndex(item.index, state.scalars)
+  );
+  return true;
+}
+
+function bufferBinding(item, state) {
+  const { value } = item;
+  if (
+    item.kind === 'Assignment' &&
+    (item.operator !== '=' || !state.arrays.has(item.name))
+  ) {
+    return false;
+  }
+  if (value?.type !== 'array') {
+    return false;
+  }
+  state.references--;
+  return (
+    value.kind === 'ArrayLiteral' ||
+    (value.kind === 'Name' && state.arrays.has(value.name))
+  );
+}
+
+function bufferDeclaration(item, line, state) {
+  return (
+    item === line &&
+    item.value?.type === item.type &&
+    (scalar.has(item.type) ||
+      (item.type === 'array' && bufferBinding(item, state)))
+  );
+}
+
+function bufferItem(item, line, state) {
+  switch (item.kind) {
+    case 'If':
+      return (
+        item.then?.kind === 'Block' &&
+        (!item.otherwise || item.otherwise.kind === 'Block')
+      );
+    case 'Declaration':
+      return bufferDeclaration(item, line, state);
+    case 'Assignment':
+      return bufferBinding(item, state);
+    case 'Index':
+    case 'IndexAssignment':
+      return bufferAccess(item, state);
+    case 'Name':
+      if (state.arrays.has(item.name)) {
+        state.references++;
+        return true;
+      }
+      return state.scalars.has(item.name);
+    case 'ArrayLiteral':
+      state.references++;
+      state.minimum = Math.min(state.minimum, item.elements.length);
+      state.size += item.elements.length;
+      return item.elements.every((e) => e.type === 'integer');
+    default:
+      return (
+        simple.has(item.kind) && !['Length', 'ArrayAppend'].includes(item.kind)
+      );
+  }
+}
+
+function safeBuffer(lines) {
+  const arrays = new Set();
+  const scalars = new Map();
+  const state = {
+    arrays,
+    scalars,
+    minimum: Infinity,
+    maximum: -1,
+    size: 0,
+    references: 0,
+  };
+  for (const line of lines) {
+    let safe = true;
+    walk(line, (item) => {
+      safe &&= bufferItem(item, line, state);
+    });
+    if (!safe || state.references || state.size > 16384) {
+      return false;
+    }
+    if (line.kind === 'Declaration') {
+      if (arrays.has(line.name) || scalars.has(line.name)) {
+        return false;
+      }
+      if (line.type === 'array') {
+        arrays.add(line.name);
+      } else {
+        scalars.set(
+          line.name,
+          immutableIndex(line.value, line.mutable, scalars)
+        );
+      }
+    }
+  }
+  return state.maximum >= 0 && state.maximum < state.minimum;
+}
+
+function bufferBlock(block, elements, buffer) {
+  block.statements = block.statements.flatMap((line) =>
+    bufferStatement(line, elements, buffer)
+  );
+}
+
+function bufferStatement(line, elements, buffer) {
+  if (line.kind === 'Block') {
+    bufferBlock(line, elements, buffer);
+  } else if (line.kind === 'If') {
+    bufferBlock(line.then, elements, buffer);
+    if (line.otherwise) {
+      bufferBlock(line.otherwise, elements, buffer);
+    }
+  }
+  if (
+    !['Assignment', 'Declaration'].includes(line.kind) ||
+    line.value?.type !== 'array'
+  ) {
+    return [line];
+  }
+  const writes = [];
+  if (line.value.kind === 'Name') {
+    line.value.type = 'integer';
+  } else {
+    const start = elements.length;
+    for (const element of line.value.elements) {
+      elements.push(reserveElement(element, elements.length, buffer, writes));
+    }
+    line.value = { ...number(start), type: 'integer' };
+  }
+  if (line.kind === 'Declaration') {
+    line.type = 'integer';
+    delete line.elementsAssigned;
+  }
+  // Complete all computed elements while the old binding is still live.
+  return [...writes, line];
+}
+
+function bufferBindings(main) {
+  if (!safeBuffer(main.statements)) {
+    return undefined;
+  }
+  const used = usedNames(main);
+  let next = 0;
+  while (used.has(`utbuffer${next}`)) {
+    next++;
+  }
+  const buffer = `utbuffer${next}`;
+  const elements = [];
+  const changed = rewrite(main, (item) => {
+    if (item.kind === 'Index' || item.kind === 'IndexAssignment') {
+      const base = item.kind === 'Index' ? item.array.name : item.name;
+      item.index = {
+        ...add({ ...name(base), type: 'integer' }, item.index),
+        type: 'integer',
+      };
+      if (item.kind === 'Index') {
+        item.array.name = buffer;
+      } else {
+        item.name = buffer;
+      }
+    }
+    return item;
+  });
+  bufferBlock(changed, elements, buffer);
+  changed.statements.unshift({
+    kind: 'Declaration',
+    name: buffer,
+    type: 'array',
+    mutable: false,
+    elementsAssigned: true,
+    value: { kind: 'ArrayLiteral', type: 'array', elements },
+  });
+  return changed;
+}
+
 // Pre-inference growth recognition deliberately leaves calls on names of
 // unknown type alone. Recover only standalone, typed alias calls here.
 // Storage analysis must still prove the whole receiver chain is local.
@@ -445,9 +640,15 @@ export function resolveArrayAliases(program, language) {
   if (existingAppend) {
     return program;
   }
-  const bindings = copy
-    ? program.main
-    : separateBindings(pathBindings(typedBindings(program.main, language)));
+  const typed = copy ? program.main : typedBindings(program.main, language);
+  const splits = copy ? [] : bindingSplits(typed);
+  if (splits.length > 3) {
+    const lowered = bufferBindings(typed);
+    return lowered
+      ? inheritOrigin({ ...program, main: lowered }, program)
+      : program;
+  }
+  const bindings = copy ? typed : separateBindings(pathBindings(typed, splits));
   const changes = storage(bindings.statements, copy);
   if (!changes) {
     return program;

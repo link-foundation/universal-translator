@@ -293,3 +293,43 @@ fn snapshots_php_copies_after_stores_at_known_immutable_indices() {
         assert!(!output.contains("const ys = [xs[0]];"), "{output}");
     }
 }
+
+#[test]
+fn long_chains_stay_linear_when_switching_between_new_and_existing_arrays() {
+    let translator = Translator::new();
+    let branch = "if (xs[0] === 1) { xs = [xs[0] + 1, xs[1] + 1]; } else { xs = ys; } ";
+    for count in [12, 13] {
+        let source = format!(
+            "let xs = [1, 2]; const ys = xs; const utbuffer0 = 7; {}ys[0] = utbuffer0; console.log(xs[0]); console.log(xs[1]);",
+            branch.repeat(count)
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let pool = meta.node("main").unwrap().nodes("statements")[0];
+        assert_eq!(pool.str("name"), Some("utbuffer1"));
+        assert_eq!(
+            pool.node("value").unwrap().nodes("elements").len(),
+            2 * (count + 1)
+        );
+        let php = translator
+            .translate(&source, "javascript", "php", Mode::default())
+            .unwrap();
+        assert_eq!(php.matches("if (").count(), count);
+        let read = translator.to_meta(&php, "php").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{php}");
+    }
+}
+
+#[test]
+fn avoids_offset_lowering_for_escaping_arrays_and_out_of_slice_indices() {
+    let translator = Translator::new();
+    let branch = "if (xs[0] === 1) xs = [2]; ";
+    for read in ["xs", "xs[1]", "xs.length"] {
+        let source = format!(
+            "let xs = [1, 2]; const ys = xs; {}ys[0] = 7; console.log({read});",
+            branch.repeat(4)
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let first = meta.node("main").unwrap().nodes("statements")[0];
+        assert_eq!(first.str("name"), Some("xs"));
+    }
+}

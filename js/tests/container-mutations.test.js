@@ -260,3 +260,36 @@ it('preserves the original alias on every path through successive rebindings', (
     'const xs = [1]; const utarray0 = [4]; const utarray1 = [3]; if (xs[0] === 2) { if (xs[0] === 2) { xs[0] = 7; console.log(utarray0[0]); } else { xs[0] = 7; console.log(utarray1[0]); } } else { if (xs[0] === 2) { xs[0] = 7; console.log(utarray0[0]); } else { xs[0] = 7; console.log(xs[0]); } }';
   compareStorage(source, direct);
 });
+
+it('keeps long chains linear while switching between new and existing arrays', () => {
+  const branch =
+    'if (xs[0] === 1) { xs = [xs[0] + 1, xs[1] + 1]; } else { xs = ys; } ';
+  for (const [count, stdout] of [
+    [12, '7\n2\n'],
+    [13, '2\n3\n'],
+  ]) {
+    const source = `let xs = [1, 2]; const ys = xs; const utbuffer0 = 7; ${branch.repeat(count)}ys[0] = utbuffer0; console.log(xs[0]); console.log(xs[1]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    const [pool] = meta.main.statements;
+    expect(pool.name).toBe('utbuffer1');
+    expect(pool.value.elements.length).toBe(2 * (count + 1));
+    const php = translator.translate(source, 'javascript', 'php');
+    expect(php.split('if (').length - 1).toBe(count);
+    expect(
+      meaningDifference(meta, translator.toMeta(php, 'php'))
+    ).toBeUndefined();
+    const output = translator.translate(source, 'javascript', 'javascript');
+    expect(
+      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+    ).toBe(stdout);
+  }
+});
+
+it('avoids offset lowering for escaping arrays and out-of-slice indices', () => {
+  const branch = 'if (xs[0] === 1) xs = [2]; ';
+  for (const read of ['xs', 'xs[1]', 'xs.length']) {
+    const source = `let xs = [1, 2]; const ys = xs; ${branch.repeat(4)}ys[0] = 7; console.log(${read});`;
+    const { statements } = translator.toMeta(source, 'javascript').main;
+    expect(statements[0].name).toBe('xs');
+  }
+});
