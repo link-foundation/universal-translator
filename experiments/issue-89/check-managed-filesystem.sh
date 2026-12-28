@@ -47,7 +47,7 @@ class Probe {
 JAVA
 cat checks >> Probe.java
 echo '    } }' >> Probe.java
-javac -J-Xmx96m -J-XX:ActiveProcessorCount=1 -encoding UTF-8 *.java
+javac -J-Xmx96m -J-XX:ActiveProcessorCount=1 -encoding UTF-8 ./*.java
 java -Xmx96m -XX:ActiveProcessorCount=1 Probe
 
 export DOTNET_PROCESSOR_COUNT=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
