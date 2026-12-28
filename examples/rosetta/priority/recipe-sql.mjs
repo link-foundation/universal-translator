@@ -820,7 +820,7 @@ class Flow {
     if (kind === 'array') {
       const values = a.elements[1].map(sub).map(scalarTerm);
       if (values.length > 64 && values.every((v) => /^-?\d+$/u.test(v))) {
-        return largeArray(this, values, filledArray);
+        return { array: largeArray(this, values, filledArray) };
       }
       if (values.length > 64) {
         unsupported('large array');

@@ -234,7 +234,10 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
 
 export function trackBinding(flow, name, scope, value) {
   const key = scope.get(name);
-  if (value[0] === 'element' && textElements(flow, scope, value[1].array)) {
+  if (
+    value[0] === 'join' ||
+    (value[0] === 'element' && textElements(flow, scope, value[1].array))
+  ) {
     flow.strings.add(key);
     return;
   }
