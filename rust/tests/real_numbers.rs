@@ -1480,3 +1480,18 @@ mod powers;
 
 #[path = "real_numbers/python_lists.rs"]
 mod python_lists;
+
+#[test]
+fn bash_passes_separately_counted_text_arrays() {
+    let source = r#"function pair(i, a, b, j) {
+      return a[i] + b[j];
+    }
+    const labels = ["a b", "*", ""];
+    console.log(pair(0, labels, ["end", " * "], 1));
+    console.log(pair(2, labels, ["$PATH", "other"], 0));"#;
+    read_back(source, "bash");
+    let script = translate(source, "javascript", "bash");
+    assert!(script.contains("builtin shift"));
+    let changed = script.replace("shift", "echo");
+    assert!(Translator::new().to_meta(&changed, "bash").is_err());
+}

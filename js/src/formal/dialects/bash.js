@@ -268,12 +268,89 @@ function numericVector(parser) {
   throw new SyntaxError('Expected a packed Bash numeric array', token.line);
 }
 
+// A count followed by separate words preserves empty and multiword entries.
+// Read the count only at a declared text vector position.
+function textVector(parser) {
+  const token = parser.next();
+  if (token.type === 'text' && token.quote === '"') {
+    const match = /^\$\{#([a-zA-Z_]\w*)\[@\]\}$/u.exec(token.value);
+    const next = parser.peek();
+    if (match && next.quote === '"' && next.value === `\${${match[1]}[@]}`) {
+      parser.next();
+      return node('Name', { name: match[1] });
+    }
+  }
+  if (token.type !== 'number' || !/^(?:0|[1-9]\d*)$/u.test(token.value)) {
+    throw new SyntaxError('Expected a Bash text array count', token.line);
+  }
+  const elements = [];
+  while (elements.length < Number(token.value)) {
+    if (atCommandEnd(parser) || parser.is(')')) {
+      throw new SyntaxError('Missing Bash text array element', token.line);
+    }
+    elements.push(parser.word());
+  }
+  return node('ArrayLiteral', { elements });
+}
+
+function readTextParameter(
+  parser,
+  expected,
+  parameter,
+  names,
+  texts,
+  parameters
+) {
+  if (
+    parser.peek().quote === '"' &&
+    parser.peek().value === `\${@:${expected + 1}:$${expected}}`
+  ) {
+    if (names.has(parameter) || expected > 9) {
+      throw new SyntaxError(
+        'Invalid Bash text array parameter',
+        parser.peek().line
+      );
+    }
+    names.add(parameter);
+    texts.add(parameters.length);
+    parameters.push({ name: parameter, type: 'array<text>' });
+    parser.next();
+    parser.expect(')');
+    parser.expect(';');
+    parser.expect('builtin');
+    parser.expect('shift');
+    const count = parser.next();
+    if (
+      count.quote !== '"' ||
+      count.value !== `$(($${expected}+${expected}))`
+    ) {
+      throw new SyntaxError('Expected shift past Bash text array', count.line);
+    }
+    return true;
+  }
+  return false;
+}
+
+function commandArgument(parser, callee, index) {
+  if (parser.textVectors?.get(callee)?.has(index)) {
+    return textVector(parser);
+  }
+  return parser.vectorPositions?.get(callee)?.has(index)
+    ? numericVector(parser)
+    : parser.word();
+}
+
 function positionalLocal(parser) {
   if (!parser.is('local')) {
     return false;
   }
   const start = parser.is('(', 3) ? 4 : 3;
-  return parser.is('$', start) && parser.peek(start + 1).type === 'number';
+  return (
+    (parser.is('$', start) && parser.peek(start + 1).type === 'number') ||
+    (start === 4 &&
+      parser.peek(start).quote === '"' &&
+      parser.peek(start).value.startsWith('${@:'))
+  );
 }
 
 function bracedValue(parser) {
@@ -324,6 +401,7 @@ const words = (Base) =>
       );
       parser.scalarParameters = this.scalarParameters;
       parser.vectorPositions = this.vectorPositions;
+      parser.textVectors = this.textVectors;
       parser.randomDrawBindings = this.randomDrawBindings;
       const base = token.rawSpan && token.rawSpan[0] + 1 + start;
       return nestedParser(this, parser, base);
@@ -407,11 +485,8 @@ const words = (Base) =>
     command() {
       const callee = this.expectName();
       const values = [];
-      const positions = this.vectorPositions?.get(callee);
       while (!this.is(')') && !atCommandEnd(this)) {
-        values.push(
-          positions?.has(values.length) ? numericVector(this) : this.word()
-        );
+        values.push(commandArgument(this, callee, values.length));
       }
       return node('Call', { callee, arguments: values });
     }
@@ -743,6 +818,7 @@ const parser = (Base) =>
     program() {
       const items = [];
       this.vectorPositions = new Map();
+      this.textVectors = new Map();
       while (this.peek().type !== 'end') {
         this.gatherComments(items);
         if (this.peek().type === 'end') {
@@ -806,6 +882,8 @@ const parser = (Base) =>
       this.gatherComments(statements);
       this.scalarParameters = new Set();
       const vectors = new Set();
+      const texts = new Set();
+      let position = 0;
       const names = new Set();
       while (positionalLocal(this)) {
         this.next();
@@ -813,9 +891,23 @@ const parser = (Base) =>
           const parameter = this.next().value;
           this.expect('=');
           const vector = this.accept('(');
+          const expected = ++position;
+          if (
+            vector &&
+            readTextParameter(
+              this,
+              expected,
+              parameter,
+              names,
+              texts,
+              parameters
+            )
+          ) {
+            position = 0;
+            break;
+          }
           this.expect('$');
           const argument = this.next();
-          const expected = parameters.length + 1;
           if (
             expected > 9 ||
             argument.type !== 'number' ||
@@ -855,6 +947,7 @@ const parser = (Base) =>
         this.gatherComments(statements);
       }
       this.vectorPositions.set(name, vectors);
+      this.textVectors.set(name, texts);
       statements.push(...this.statementsUntil(() => this.is('}')));
       const body = block(joinReplies(statements));
       validateLengthBindings(body, this.peek().line);
@@ -1314,12 +1407,24 @@ const emitter = (Base) =>
       this.comments(item, 'comments');
       this.line(`${item.name}() {`);
       if (item.parameters.length) {
-        const locals = item.parameters.map(({ name, type }, index) =>
-          numericArray(type)
-            ? `${name}=($${index + 1})`
-            : `${name}=$${index + 1}`
-        );
-        this.line(`${this.unit}local ${locals.join(' ')}`);
+        const locals = [];
+        for (const { name, type } of item.parameters) {
+          const index = locals.length + 1;
+          if (type === 'array<text>') {
+            locals.push(`${name}=("\${@:${index + 1}:$${index}}")`);
+            this.line(
+              `${this.unit}local ${locals.join(' ')}; builtin shift "$(($${index}+${index}))"`
+            );
+            locals.length = 0;
+          } else {
+            locals.push(
+              numericArray(type) ? `${name}=($${index})` : `${name}=$${index}`
+            );
+          }
+        }
+        if (locals.length) {
+          this.line(`${this.unit}local ${locals.join(' ')}`);
+        }
       }
       this.inFunction = true;
       this.indented(item.body);

@@ -120,6 +120,173 @@ fn numeric_word(word: &str) -> Option<Node> {
         .then(|| number(n))
 }
 
+fn positional_local(p: &Parser) -> bool {
+    let start = if p.is_at("(", 3) { 4 } else { 3 };
+    p.is("local")
+        && ((p.is_at("$", start) && p.kind(start + 1) == TokenType::Number)
+            || (start == 4
+                && p.peek(start).quote == Some('"')
+                && p.value(start).starts_with("${@:")))
+}
+
+pub(super) fn parameters(p: &mut Parser, function: &str) -> Parsed<(Vec<Node>, Vec<Node>)> {
+    let mut parameters = Vec::new();
+    let mut statements = Vec::new();
+    p.gather_comments(&mut statements);
+    let mut scalar_parameters = HashSet::new();
+    let mut vectors = HashSet::new();
+    let mut names = HashSet::new();
+    let mut texts = HashSet::new();
+    let mut expected = 0;
+    while positional_local(p) {
+        p.position += 1;
+        while p.kind(0) == TokenType::Name && p.is_at("=", 1) {
+            let parameter = p.next()?.value;
+            p.expect("=")?;
+            let vector = p.accept("(");
+            expected += 1;
+            if vector
+                && p.peek(0).quote == Some('"')
+                && p.value(0) == format!("${{@:{}:${expected}}}", expected + 1)
+            {
+                if expected > 9 || !names.insert(parameter.clone()) {
+                    return Err(GrammarError::syntax(
+                        "Invalid Bash text array parameter",
+                        p.current().line,
+                    ));
+                }
+                texts.insert(parameters.len());
+                parameters.push(
+                    Node::new("Parameter")
+                        .with("name", parameter)
+                        .with("type", "array<text>"),
+                );
+                p.position += 1;
+                for token in [")", ";", "builtin", "shift"] {
+                    p.expect(token)?;
+                }
+                let count = p.next()?;
+                if count.quote != Some('"') || count.value != format!("$((${expected}+{expected}))")
+                {
+                    return Err(GrammarError::syntax(
+                        "Expected shift past Bash text array",
+                        count.line,
+                    ));
+                }
+                expected = 0;
+                break;
+            }
+            p.expect("$")?;
+            let argument = p.next()?;
+
+            if expected > 9
+                || argument.kind != TokenType::Number
+                || argument.value != expected.to_string()
+            {
+                return Err(GrammarError::syntax(
+                    format!("Expected Bash positional argument ${expected}"),
+                    argument.line,
+                ));
+            }
+            if !names.insert(parameter.clone()) {
+                return Err(GrammarError::syntax(
+                    format!("Duplicate Bash parameter \"{parameter}\""),
+                    argument.line,
+                ));
+            }
+            let binding = Node::new("Parameter").with("name", parameter.clone());
+            if vector {
+                p.expect(")")?;
+                vectors.insert(parameters.len());
+                parameters.push(binding.with("type", "array"));
+            } else {
+                scalar_parameters.insert(parameter);
+                parameters.push(binding);
+            }
+        }
+        if !p.is(";") && !matches!(p.kind(0), TokenType::Newline | TokenType::Comment) {
+            return Err(GrammarError::syntax(
+                "Expected end of Bash local declaration",
+                p.current().line,
+            ));
+        }
+        p.skip_lines_keeping(&mut statements);
+        p.gather_comments(&mut statements);
+    }
+    p.state::<ReadScope>()
+        .vector_positions
+        .insert(function.to_owned(), vectors);
+    p.state::<ReadScope>()
+        .text_vectors
+        .insert(function.to_owned(), texts);
+    p.state::<ReadScope>().scalar_parameters = scalar_parameters;
+    Ok((parameters, statements))
+}
+
+pub(super) fn emit_parameters(e: &mut super::Emitter, item: &Node) {
+    let mut locals = Vec::new();
+    for parameter in item.nodes("parameters") {
+        let identifier = parameter.str("name").unwrap_or_default();
+        let position = locals.len() + 1;
+        match parameter.str("type") {
+            Some("array<text>") => {
+                locals.push(format!(
+                    "{identifier}=(\"${{@:{}:${position}}}\")",
+                    position + 1
+                ));
+                e.line(&format!(
+                    "{}local {}; builtin shift \"$((${position}+{position}))\"",
+                    e.unit,
+                    locals.join(" ")
+                ));
+                locals.clear();
+            }
+            Some("array" | "array<real>") => locals.push(format!("{identifier}=(${position})")),
+            _ => locals.push(format!("{identifier}=${position}")),
+        }
+    }
+    if !locals.is_empty() {
+        e.line(&format!("{}local {}", e.unit, locals.join(" ")));
+    }
+}
+
+// Text arrays carry their count and each element in a separate word.
+pub(super) fn text_vector(p: &mut Parser) -> Parsed {
+    let token = p.next()?;
+    if token.quote == Some('"')
+        && let Some(identifier) = token
+            .value
+            .strip_prefix("${#")
+            .and_then(|s| s.strip_suffix("[@]}"))
+        && array_expansion(p.peek(0), "[@]}") == Some(identifier)
+    {
+        p.position += 1;
+        return Ok(name(identifier));
+    }
+    let Some(count) = token
+        .value
+        .parse::<usize>()
+        .ok()
+        .filter(|n| token.kind == TokenType::Number && n.to_string() == token.value)
+    else {
+        return Err(GrammarError::syntax(
+            "Expected a Bash text array count",
+            token.line,
+        ));
+    };
+    let mut elements = Vec::new();
+    while elements.len() < count {
+        if super::at_command_end(p) || p.is(")") {
+            return Err(GrammarError::syntax(
+                "Missing Bash text array element",
+                token.line,
+            ));
+        }
+        elements.push(word(p)?);
+    }
+    Ok(Node::new("ArrayLiteral").with("elements", elements))
+}
+
 // Only an array binding unpacks a space-separated word of numbers.
 pub(super) fn numeric_vector(p: &mut Parser) -> Parsed {
     let token = p.next()?;

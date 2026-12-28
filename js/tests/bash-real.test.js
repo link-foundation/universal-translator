@@ -221,3 +221,23 @@ it('evaluates text commands in the selected Bash elif test', () => {
   assert.match(bash, /elif \{/u);
   assert.equal(run(bash), task.runs[0].stdout);
 });
+
+it('passes each Bash text array as a count and separately quoted words', () => {
+  const program = translator.toMeta(
+    `function pair(i, a, b, j) {
+      return a[i] + b[j];
+    }
+    const labels = ["a b", "*", ""];
+    console.log(pair(0, labels, ["end", " * "], 1));
+    console.log(pair(2, labels, ["$PATH", "other"], 0));`,
+    'javascript'
+  );
+  const written = checkProgram(program);
+  assert.equal(run(written), 'a b * \n$PATH\n');
+  assert.throws(() =>
+    translator.toMeta(written.replace('shift', 'echo'), 'bash')
+  );
+  assert.throws(() =>
+    translator.toMeta(written.replace("2 'end'", "99 'end'"), 'bash')
+  );
+});

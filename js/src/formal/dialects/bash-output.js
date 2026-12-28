@@ -111,6 +111,17 @@ export const numericArray = (type) =>
   type === 'array' || type === 'array<real>';
 
 export function commandWord(emitter, value, nested) {
+  if (value.type === 'array<text>') {
+    if (value.kind === 'Name') {
+      return `"\${#${value.name}[@]}" "\${${value.name}[@]}"`;
+    }
+    if (value.kind === 'ArrayLiteral') {
+      return [
+        value.elements.length,
+        ...value.elements.map((item) => emitter.word(item)),
+      ].join(' ');
+    }
+  }
   if (value.kind === 'Name' && numericArray(value.type)) {
     return `"\${${value.name}[*]}"`;
   }

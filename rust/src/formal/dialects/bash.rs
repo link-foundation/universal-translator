@@ -191,6 +191,7 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
 struct ReadScope {
     scalar_parameters: HashSet<String>,
     random_draw_bindings: HashSet<String>,
+    text_vectors: HashMap<String, HashSet<usize>>,
     vector_positions: HashMap<String, HashSet<usize>>,
 }
 
@@ -335,16 +336,19 @@ fn substitution(p: &mut Parser) -> Parsed {
     ))
 }
 
-fn positional_local(p: &Parser) -> bool {
-    let start = if p.is_at("(", 3) { 4 } else { 3 };
-    p.is("local") && p.is_at("$", start) && p.kind(start + 1) == TokenType::Number
-}
-
 /// A command and its arguments, up to the end of the command.
 fn command(p: &mut Parser) -> Parsed {
     let callee = p.expect_name()?;
     let mut values = Vec::new();
     while !p.is(")") && !at_command_end(p) {
+        if p.state::<ReadScope>()
+            .text_vectors
+            .get(&callee)
+            .is_some_and(|indices| indices.contains(&values.len()))
+        {
+            values.push(words::text_vector(p)?);
+            continue;
+        }
         let vector = p
             .state::<ReadScope>()
             .vector_positions
@@ -678,59 +682,7 @@ impl ParserDialect for Bash {
         p.expect(")")?;
         p.expect("{")?;
         p.skip_lines();
-        let mut parameters = Vec::new();
-        let mut statements = Vec::new();
-        p.gather_comments(&mut statements);
-        let mut scalar_parameters = HashSet::new();
-        let mut vectors = HashSet::new();
-        let mut names = HashSet::new();
-        while positional_local(p) {
-            p.position += 1;
-            while p.kind(0) == TokenType::Name && p.is_at("=", 1) {
-                let parameter = p.next()?.value;
-                p.expect("=")?;
-                let vector = p.accept("(");
-                p.expect("$")?;
-                let argument = p.next()?;
-                let expected = parameters.len() + 1;
-                if expected > 9
-                    || argument.kind != TokenType::Number
-                    || argument.value != expected.to_string()
-                {
-                    return Err(GrammarError::syntax(
-                        format!("Expected Bash positional argument ${expected}"),
-                        argument.line,
-                    ));
-                }
-                if !names.insert(parameter.clone()) {
-                    return Err(GrammarError::syntax(
-                        format!("Duplicate Bash parameter \"{parameter}\""),
-                        argument.line,
-                    ));
-                }
-                let binding = Node::new("Parameter").with("name", parameter.clone());
-                if vector {
-                    p.expect(")")?;
-                    vectors.insert(parameters.len());
-                    parameters.push(binding.with("type", "array"));
-                } else {
-                    scalar_parameters.insert(parameter);
-                    parameters.push(binding);
-                }
-            }
-            if !p.is(";") && !matches!(p.kind(0), TokenType::Newline | TokenType::Comment) {
-                return Err(GrammarError::syntax(
-                    "Expected end of Bash local declaration",
-                    p.current().line,
-                ));
-            }
-            p.skip_lines_keeping(&mut statements);
-            p.gather_comments(&mut statements);
-        }
-        p.state::<ReadScope>()
-            .vector_positions
-            .insert(function.clone(), vectors);
-        p.state::<ReadScope>().scalar_parameters = scalar_parameters;
+        let (parameters, mut statements) = words::parameters(p, &function)?;
         statements.extend(p.statements_until(&|parser| parser.is("}"))?);
         let body = block(join_replies(statements));
         p.state::<ReadScope>().scalar_parameters.clear();
@@ -877,7 +829,18 @@ fn resolve(e: &mut Emitter, identifier: &str) -> String {
 fn command_line(e: &mut Emitter, call: &Node, nested: bool) -> Result<String> {
     let mut pieces = vec![call.str("callee").unwrap_or_default().to_owned()];
     for value in call.nodes("arguments") {
-        if value.is("Name") && matches!(value.str("type"), Some("array" | "array<real>")) {
+        if value.str("type") == Some("array<text>") && value.is("Name") {
+            let identifier = resolve(e, value.str("name").unwrap_or_default());
+            pieces.push(format!(
+                "\"${{#{identifier}[@]}}\" \"${{{identifier}[@]}}\""
+            ));
+        } else if value.str("type") == Some("array<text>") && value.is("ArrayLiteral") {
+            let elements = value.nodes("elements");
+            pieces.push(elements.len().to_string());
+            for element in elements {
+                pieces.push(word_of(e, element, false)?);
+            }
+        } else if value.is("Name") && matches!(value.str("type"), Some("array" | "array<real>")) {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
             pieces.push(format!("\"${{{identifier}[*]}}\""));
         } else if let Some(literal) = words::packed_literal(value) {
@@ -1436,24 +1399,7 @@ impl EmitterDialect for Bash {
     fn function_definition(&self, e: &mut Emitter, item: &Node) -> Result<()> {
         e.comments(item, "comments");
         e.line(&format!("{}() {{", item.str("name").unwrap_or_default()));
-        let parameters = item.nodes("parameters");
-        if !parameters.is_empty() {
-            let locals = parameters
-                .iter()
-                .enumerate()
-                .map(|(index, parameter)| {
-                    let identifier = parameter.str("name").unwrap_or_default();
-                    let position = index + 1;
-                    if matches!(parameter.str("type"), Some("array" | "array<real>")) {
-                        format!("{identifier}=(${position})")
-                    } else {
-                        format!("{identifier}=${position}")
-                    }
-                })
-                .collect::<Vec<_>>();
-            let line = format!("{}local {}", e.unit, locals.join(" "));
-            e.line(&line);
-        }
+        words::emit_parameters(e, item);
         e.state::<Script>().in_function = true;
         indented(e, field(item, "body")?)?;
         e.state::<Script>().in_function = false;
