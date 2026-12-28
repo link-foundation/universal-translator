@@ -157,3 +157,35 @@ fn sqlite_checks_array_bounds_for_an_indexed_floor_dividend() {
     assert!(result.translation.contains("json_extract(v_values,"));
     assert!(check(&source.replace("show(1)", "show(2)")).is_err());
 }
+
+#[test]
+fn sqlite_preserves_guarded_calls_in_interpolated_results() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/5187.json")).unwrap();
+    let translator = Translator::new();
+    let source = task["source"].as_str().unwrap();
+    for input in [
+        (source, "javascript"),
+        (task["sources"]["rust"].as_str().unwrap(), "rust"),
+    ] {
+        let result =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(result.equivalent);
+        assert!(result.translation.contains("v_utleafresult5"));
+        assert!(result.translation.contains("json_extract(v_utarg0,"));
+        assert!(result.translation.contains("json_extract(v_utarg1,"));
+    }
+    for changed in [
+        source.replace("holidays(2076, 2)", "holidays(2077, 2)"),
+        source.replace("holidays(2076, 2)", "holidays(2076, 3)"),
+        source.replace("year", "utleafinput1"),
+        source.replace("return 300 + day", "return 300 + year"),
+    ] {
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

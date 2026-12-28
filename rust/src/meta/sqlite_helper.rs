@@ -1,5 +1,6 @@
 //! Specialize one closed, non-recursive integer helper at a single eager
 //! call site. Copy parameters once and stop an active loop on return.
+use super::sqlite_guarded_results::{column, guarded_results};
 use super::{Node, binary, block, name, number, rewrite, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -443,8 +444,8 @@ fn integer_function(function: &Node, single: bool) -> Option<()> {
         || !function
             .node("body")?
             .nodes("statements")
-            .last()?
-            .is("Return")
+            .last()
+            .is_some_and(|last| last.is("Return") && last.node("value").is_some())
     {
         return None;
     }
@@ -654,45 +655,9 @@ fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Opti
     let mut vectors = Vec::new();
     let mut body = Vec::new();
     for (i, param) in params.iter().enumerate() {
-        // Long consecutive columns need no literal vector. Check every input
-        // before reconstructing it from the zero-based loop counter.
-        if rows.len() > 64 {
-            let first = rows[0][i];
-            let start = first.number("value")?;
-            for (j, row) in rows.iter().enumerate() {
-                let value = row[i].number("value")?;
-                if value.fract() != 0.0
-                    || value.abs() > super::tree::MAX_SAFE_INTEGER
-                    || value.to_bits() == (-0.0_f64).to_bits()
-                    || value != start + j as f64
-                {
-                    return None;
-                }
-            }
-            body.push(declare(
-                param.str("name")?,
-                binary("add", first.clone(), name("utcall")),
-            ));
-            continue;
-        }
-        let key = format!("utarg{i}");
-        let elements = rows.iter().map(|row| row[i].clone()).collect::<Vec<Node>>();
-        vectors.push(
-            Node::new("Declaration")
-                .with("name", key.as_str())
-                .with("type", "array")
-                .with("mutable", false)
-                .with(
-                    "value",
-                    Node::new("ArrayLiteral").with("elements", elements),
-                ),
-        );
-        body.push(declare(
-            param.str("name")?,
-            Node::new("Index")
-                .with("array", name(&key))
-                .with("index", name("utcall")),
-        ));
+        let values = rows.iter().map(|row| row[i].clone()).collect();
+        let value = column(values, &format!("utarg{i}"), &mut vectors)?;
+        body.push(declare(param.str("name")?, value));
     }
     body.extend(if predicate.is_some() {
         branch_body(function)?
@@ -728,6 +693,17 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
         || !main.nodes("parameters").is_empty()
     {
         return None;
+    }
+    if functions.len() == 2
+        && let Some(i) = functions
+            .iter()
+            .position(|f| f.str("returnType") == Some("text"))
+    {
+        let wrapper = functions[i];
+        let leaf = functions[1 - i];
+        integer_function(wrapper, true)?;
+        integer_function(leaf, false)?;
+        return literal_calls(&guarded_results(wrapper, leaf)?, main, None);
     }
     if functions.len() == 2
         && let Some(predicate) = functions
