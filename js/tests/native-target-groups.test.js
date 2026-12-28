@@ -209,7 +209,9 @@ describe('native target cost groups', () => {
     ).toBe(3);
     expect(workflow).toContain('      - native-translation\n');
   });
+});
 
+describe('native target workers', () => {
   for (const commonLibrary of [false, true]) {
     itUnless(sandboxed, noPosixShell)(
       `forwards the group to workers (commonLibrary=${commonLibrary})`,

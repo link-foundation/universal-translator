@@ -135,7 +135,7 @@ function collector(intern) {
 // A direct SQLite helper can reorder or repeat equal arguments. Replay
 // its substitutions only for a single returned arithmetic expression per
 // function, with no statements inserted by the lowering pass.
-function inlinedSql(program) {
+function sqlIdentityHelpers(program) {
   if (!program.functions?.length) {
     return undefined;
   }
@@ -155,6 +155,14 @@ function inlinedSql(program) {
     } else if (!['Binary', 'Unary'].includes(value?.kind)) {
       return undefined;
     }
+  }
+  return identities;
+}
+
+function inlinedSql(program) {
+  const identities = sqlIdentityHelpers(program);
+  if (!identities) {
+    return undefined;
   }
   if (identities.size) {
     // Rewrite transfers the call's origin to the replacement root. Narrow
