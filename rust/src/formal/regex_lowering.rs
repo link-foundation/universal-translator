@@ -155,7 +155,11 @@ fn remove_captured(program: &mut Node, inlined: &HashSet<String>) {
     let position = |v: &Node| v.origin.as_ref()?.spans.first().map(|span| span.0);
     let mut names = HashSet::new();
     let mut captures = HashSet::new();
-    walk(program, |item| {
+    // After inlining, names in functions belong to their own scopes.
+    let Some(main) = program.node("main") else {
+        return;
+    };
+    walk(main, |item| {
         if item.is("Name")
             && let Some(id) = item.str("name")
         {

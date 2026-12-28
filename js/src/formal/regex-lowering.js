@@ -309,7 +309,8 @@ function omitInlinedBindings(program, inlined) {
       }
     }
   });
-  walk(program, (item) => {
+  // After inlining, names in functions belong to their own scopes.
+  walk(program.main, (item) => {
     if (item.kind === 'Name') {
       referenced.add(item.name);
     }

@@ -322,3 +322,18 @@ fn preserves_an_independent_declaration_with_the_same_regex() {
         );
     }
 }
+
+#[test]
+fn ignores_shadowing_parameters_when_checking_regex_uses_in_main() {
+    let source = format!(
+        "const pattern = {LITERAL};\nfunction get() {{ return pattern; }}\nfunction echo(pattern: string): string {{ return pattern; }}"
+    );
+    let output = elixir(&source);
+    assert!(!output.contains("pattern ="), "{output}");
+    let output = elixir(&format!("{source}\nconst valid = pattern.test(\"abc\");"));
+    assert!(output.contains(&format!("pattern = {SIGIL}")), "{output}");
+    assert!(
+        output.contains("Regex.match?(pattern, \"abc\")"),
+        "{output}"
+    );
+}

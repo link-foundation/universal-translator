@@ -160,3 +160,13 @@ function test(v: string): boolean { return ${receiver}.test(v); }`;
     expect(output).toContain(`Regex.match?(${sigil}, v)`);
   }
 });
+
+it('ignores shadowing parameters when checking regex uses in main', () => {
+  const source = `${declaration}
+function get() { return pattern; }
+function echo(pattern: string): string { return pattern; }`;
+  expect(translate(source)).not.toContain('pattern =');
+  const output = translate(`${source}\nconst valid = pattern.test("abc");`);
+  expect(output).toContain(`pattern = ${sigil}`);
+  expect(output).toContain('Regex.match?(pattern, "abc")');
+});
