@@ -14,7 +14,9 @@ function sourceFor(id) {
   ).source;
 }
 
-for (const id of [6120, 6990, 7241, 7293, 9670, 9740, 11937, 13641, 14323]) {
+for (const id of [
+  6120, 6990, 7241, 7293, 9670, 9740, 11937, 13641, 13823, 14323,
+]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
     const rust = translator.translate(source, 'javascript', 'rust');

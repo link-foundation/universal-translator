@@ -43,7 +43,16 @@ function argumentsOf(item, fn) {
       call.callee === fn.name &&
       call.arguments.length === fn.parameters.length
   );
-  return call.arguments.map((arg) => {
+  return call.arguments.map((arg, i) => {
+    if (fn.parameters[i].type === 'integer') {
+      check(
+        arg.kind === 'Number' &&
+          arg.type === 'integer' &&
+          Number.isSafeInteger(arg.value) &&
+          !Object.is(arg.value, -0)
+      );
+      return arg;
+    }
     check(
       arg.kind === 'Text' &&
         arg.value.length <= 128 &&
@@ -73,7 +82,10 @@ function inspect(fn) {
   }
   let count = 0;
   walk(fn.body, (v) => {
-    check(++count <= 256 && !['Call', 'LoopControl', 'Print'].includes(v.kind));
+    check(++count <= 256 && !['Call', 'LoopControl'].includes(v.kind));
+    if (v.kind === 'Print') {
+      check(fn.returnType === 'integer' && v.newline);
+    }
     if (v.kind === 'Declaration' || v.kind === 'CountingLoop') {
       const key = v.name ?? v.variable;
       check(!names.has(key));
@@ -122,6 +134,7 @@ function tables(fn, rows, info) {
   const columns = fn.parameters.map((p, i) => {
     const values = rows.map((row) => row[i]);
     if (info.inputs.has(p.name) || info.compared.has(p.name)) {
+      check(p.type === 'text');
       for (const value of values) {
         for (const ch of value) {
           characters.add(ch);
@@ -147,7 +160,10 @@ function tables(fn, rows, info) {
     if (!info.inputs.has(p.name)) {
       check(info.plain.has(p.name));
       const ref = at(key, name(cursor));
-      if (info.compared.has(p.name)) {
+      if (p.type === 'integer') {
+        outer.push(vector(key, values));
+        refs.set(p.name, ref);
+      } else if (info.compared.has(p.name)) {
         const ranks = values.map((s) => {
           const rank = chars.indexOf(s);
           check(rank >= 0);
@@ -438,7 +454,8 @@ function textFunction(fn, fields) {
     fn.parameters?.length &&
     fn.parameters.length <= 4 &&
     !fn.comments?.length &&
-    fn.parameters.every((p) => p.type === 'text') &&
+    fn.parameters.some((p) => p.type === 'text') &&
+    fn.parameters.every((p) => ['text', 'integer'].includes(p.type)) &&
     Object.keys(fn).every((key) => fields.has(key))
   );
 }

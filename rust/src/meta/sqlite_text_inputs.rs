@@ -2,7 +2,9 @@
 //! Scalar ranks preserve Unicode order. Rank zero is the empty character
 //! returned by indexing at the end of an input.
 use super::sql_values::{text_value, writes_unescaped};
-use super::{Node, Value, binary, block, name, number, rewrite, text, walk};
+use super::{
+    Node, Value, binary, block, name, number, rewrite, text, tree::MAX_SAFE_INTEGER, walk,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 const CURSOR: &str = "utinputrow";
@@ -69,18 +71,33 @@ fn literal(v: &Node) -> Option<&str> {
     (s.encode_utf16().count() <= 128 && writes_unescaped(s)).then_some(s)
 }
 
-fn arguments<'a>(item: &'a Node, function: &Node, count: usize) -> Option<Vec<&'a str>> {
+fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Vec<&'a Node>> {
     let call = item.node("value")?;
     let args = call.nodes("arguments");
     if !item.is("Print")
         || !item.flag("newline")?
         || !call.is("Call")
         || call.str("callee")? != function.str("name")?
-        || args.len() != count
+        || args.len() != params.len()
     {
         return None;
     }
-    args.into_iter().map(literal).collect()
+    for (arg, param) in args.iter().zip(params) {
+        if param.str("type")? == "integer" {
+            let n = arg.number("value")?;
+            if !arg.is("Number")
+                || arg.str("type")? != "integer"
+                || n.fract() != 0.0
+                || n.abs() > MAX_SAFE_INTEGER
+                || n.to_bits() == (-0.0_f64).to_bits()
+            {
+                return None;
+            }
+        } else {
+            literal(arg)?;
+        }
+    }
+    Some(args)
 }
 
 #[derive(Default)]
@@ -93,7 +110,7 @@ struct Info {
 }
 
 impl Info {
-    fn inspect(body: &Node, params: &[&str]) -> Option<Self> {
+    fn inspect(body: &Node, params: &[&str], integer_result: bool) -> Option<Self> {
         let mut names: BTreeSet<String> = params.iter().map(|p| p.to_string()).collect();
         if names.len() != params.len() {
             return None;
@@ -104,7 +121,10 @@ impl Info {
         walk(body, |v| {
             count += 1;
             valid = valid.and_then(|()| {
-                if count > 256 || matches!(v.kind.as_str(), "Call" | "LoopControl" | "Print") {
+                if count > 256
+                    || matches!(v.kind.as_str(), "Call" | "LoopControl")
+                    || (v.is("Print") && !(integer_result && v.flag("newline")?))
+                {
                     return None;
                 }
                 match v.kind.as_str() {
@@ -185,13 +205,13 @@ struct Tables {
 }
 
 impl Tables {
-    fn build(params: &[&str], rows: &[Vec<&str>], info: &Info) -> Option<Self> {
+    fn build(params: &[&str], rows: &[Vec<&Node>], info: &Info) -> Option<Self> {
         let mut tables = Self::default();
         let mut characters = BTreeSet::new();
         for (i, &key) in params.iter().enumerate() {
             if info.inputs.contains(key) || info.compared.contains(key) {
                 for row in rows {
-                    characters.extend(row[i].chars());
+                    characters.extend(text_value(row[i])?.chars());
                 }
             }
         }
@@ -217,13 +237,18 @@ impl Tables {
                 let value = if info.compared.contains(param) {
                     let ranks = rows
                         .iter()
-                        .map(|row| tables.rank(row[i]))
+                        .map(|row| tables.rank(text_value(row[i])?))
                         .collect::<Option<Vec<_>>>()?;
                     tables.outer.push(vector(&key, "array", ranks));
                     Node::new("ScalarRank").with("value", item)
                 } else {
-                    let elements = rows.iter().map(|row| text(row[i])).collect();
-                    tables.outer.push(vector(&key, "array<text>", elements));
+                    let elements = rows.iter().map(|row| row[i].clone()).collect();
+                    let ty = if rows.first()?[i].is("Number") {
+                        "array"
+                    } else {
+                        "array<text>"
+                    };
+                    tables.outer.push(vector(&key, ty, elements));
                     item
                 };
                 tables.plain.insert(param.to_owned(), value);
@@ -253,11 +278,11 @@ impl Tables {
 
     // Copy only this row's characters. Even the end sentinel must not
     // expose the next call's input through the shared backing vector.
-    fn column(&mut self, key: &str, param: &str, rows: &[Vec<&str>], i: usize) -> Option<()> {
+    fn column(&mut self, key: &str, param: &str, rows: &[Vec<&Node>], i: usize) -> Option<()> {
         let mut starts = vec![number(0.0)];
         let mut data = Vec::new();
         for row in rows {
-            data.extend(self.codes(row[i])?);
+            data.extend(self.codes(text_value(row[i])?)?);
             if data.len() > 256 {
                 return None;
             }
@@ -608,7 +633,10 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
             .get("comments")
             .and_then(Value::as_list)
             .is_some_and(|items| !items.is_empty())
-        || params.iter().any(|p| p.str("type") != Some("text"))
+        || !params.iter().any(|p| p.str("type") == Some("text"))
+        || params
+            .iter()
+            .any(|p| !matches!(p.str("type"), Some("text" | "integer")))
         || function.fields.keys().any(|key| {
             !matches!(
                 key.as_str(),
@@ -618,8 +646,8 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     {
         return None;
     }
-    let params = params
-        .into_iter()
+    let names = params
+        .iter()
         .map(|p| p.str("name"))
         .collect::<Option<Vec<_>>>()?;
     let calls = main
@@ -632,9 +660,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     }
     let rows = calls
         .into_iter()
-        .map(|item| arguments(item, function, params.len()))
+        .map(|item| arguments(item, function, &params))
         .collect::<Option<Vec<_>>>()?;
     let body = function.node("body")?;
-    let info = Info::inspect(body, &params)?;
-    Tables::build(&params, &rows, &info)?.specialize(body, &info, rows.len())
+    let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
+    Tables::build(&names, &rows, &info)?.specialize(body, &info, rows.len())
 }
