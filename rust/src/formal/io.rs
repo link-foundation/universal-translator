@@ -182,7 +182,8 @@ pub(crate) fn supports_file_append(target: &str) -> bool {
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
     let (id, _) = split_version(target);
-    supports_streams(id)
+    super::machine_io::supports(id)
+        || supports_streams(id)
         || matches!(
             id,
             "agda"

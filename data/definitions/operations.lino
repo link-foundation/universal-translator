@@ -14,51 +14,39 @@ operations:
     stream true
   library-append-file:
     parameters path contents
-    machine false
     stream true
   library-is-file:
     parameters path
-    machine false
     filesystem true
   library-is-directory:
     parameters path
-    machine false
     filesystem true
   library-is-symlink:
     parameters path
-    machine false
     filesystem true
   library-list-directory:
     parameters path
-    machine false
     filesystem true
   library-real-path:
     parameters path
-    machine false
     filesystem true
   library-file-size:
     parameters path
-    machine false
     filesystem true
   library-make-directory:
     parameters path
-    machine false
     filesystem true
   library-remove-file:
     parameters path
-    machine false
     filesystem true
   library-remove-directory:
     parameters path
-    machine false
     filesystem true
   library-rename-path:
     parameters path destination
-    machine false
     filesystem true
   library-try-truncate-file:
     parameters path size
-    machine false
     filesystem true
     borrows path
   library-read-file-bytes:

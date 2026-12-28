@@ -185,7 +185,7 @@ fn compound(operator: &str) -> Option<&'static str> {
 fn is_array_value(value: &Node) -> bool {
     matches!(
         value.kind.as_str(),
-        "ArrayLiteral" | "NewArray" | "ReadFileLines" | "ProcessArguments"
+        "ArrayLiteral" | "NewArray" | "ReadFileLines" | "ListDirectory" | "ProcessArguments"
     ) || value
         .str("type")
         .is_some_and(|kind| kind.starts_with("array"))

@@ -7,6 +7,35 @@ const SHARED_MEMORY: &[u8] =
 const MEMORY_TEXT: &[u8] = include_bytes!("../../examples/programs/binary/wasm-memory-text.wasm");
 
 #[test]
+fn wasm_filesystem_effects_run_once_and_leave_a_zero_word() {
+    let fixture = include_bytes!("../../examples/programs/binary/wasm-host-io.wasm");
+    // The fixture passes two text handles to write_file and prints its return word.
+    // Both replacement imports are one byte longer. The import section and field
+    // lengths still fit their single-byte encodings.
+    let start = fixture
+        .windows(10)
+        .position(|s| s == b"write_file")
+        .unwrap();
+    let section = fixture.windows(3).position(|s| s == [2, 125, 7]).unwrap();
+    for name in ["append_file", "rename_path"] {
+        let mut bytes = fixture.to_vec();
+        bytes[section + 1] += 1;
+        bytes[start - 1] += 1;
+        bytes.splice(start..start + 10, name.bytes());
+        let machine = read_wasm_binary(&bytes).unwrap();
+        let mut effects =
+            machine.main.code.windows(3).filter(
+                |window| matches!(&window[0], Instruction::HostIo(op) if op.name() == name),
+            );
+        assert_eq!(
+            &effects.next().unwrap()[1..],
+            &[Instruction::Pop, Instruction::Push(0.0)]
+        );
+        assert!(effects.next().is_none());
+    }
+}
+
+#[test]
 fn omits_storage_for_an_unused_mutable_global() {
     let input = [
         0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 6, 6, 1, 127, 1, 65, 0, 11, 7,

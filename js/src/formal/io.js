@@ -259,6 +259,7 @@ export function supportsFileAppend(target) {
 export function supportsFilesystem(target) {
   const { id } = splitVersion(target);
   return (
+    machineTargetIds.includes(id) ||
     supportsStreams(id) ||
     [
       'agda',

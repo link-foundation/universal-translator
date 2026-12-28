@@ -14,6 +14,7 @@
 // "and", for example). The condition is rebuilt from the last comparison
 // back to the first.
 
+import { ioOperations } from '../meta/io.js';
 import { isLiteralEmptyArray, walk } from '../meta/tree.js';
 import { foldPowers } from './machine-power.js';
 import { readMachineSymbol } from './names.js';
@@ -124,6 +125,22 @@ function negate(condition) {
     );
   }
   return { kind: 'Unary', operator: 'not', operand: condition };
+}
+
+// Jump recognition works backwards. Once label sharing has been resolved,
+// fold each short-circuit chain in source order, as the expression parser does.
+function logicalChain(value) {
+  const { operator } = value;
+  if (value.kind !== 'Binary' || !['and', 'or'].includes(operator)) {
+    return value;
+  }
+  let result = logicalChain(value.left);
+  let rest = value.right;
+  while (rest.kind === 'Binary' && rest.operator === operator) {
+    result = binary(operator, result, logicalChain(rest.left));
+    rest = rest.right;
+  }
+  return inheritOrigin(binary(operator, result, logicalChain(rest)), value);
 }
 
 const both = (left, right) =>
@@ -655,7 +672,7 @@ class FunctionLifting {
     if (next === ALWAYS) {
       throw liftError('a condition that is always true');
     }
-    return next;
+    return logicalChain(next);
   }
 
   expression(stack, operation, operands, origin) {
@@ -1048,7 +1065,7 @@ function isTruthValue(expression, booleanFunctions) {
         ['and', 'or'].includes(expression.operator)
       );
     default:
-      return false;
+      return ioOperations.get(expression.kind)?.result === 'boolean';
   }
 }
 

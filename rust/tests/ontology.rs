@@ -3121,6 +3121,13 @@ appendFile("history.txt", "last");
         "vb",
         "swift",
         "swift@1",
+        "nasm",
+        "gas",
+        "arm64",
+        "wat",
+        "jvm",
+        "cil",
+        "llvm",
         "english",
     ] {
         let written = translator
@@ -3133,10 +3140,6 @@ appendFile("history.txt", "last");
             "{language} {written}"
         );
     }
-    let rejected = translator
-        .unsupported_concepts(source, "javascript", "wat", Options::default())
-        .unwrap();
-    assert!(rejected.iter().any(|(term, _)| term == "file-append"));
     let other = translator
         .to_meta(r#"appendFile("a", "b");"#, "javascript")
         .unwrap();
@@ -3204,6 +3207,13 @@ removeDirectory("docs");
         "python",
         "rust",
         "typescript",
+        "nasm",
+        "gas",
+        "arm64",
+        "wat",
+        "jvm",
+        "cil",
+        "llvm",
         "english",
     ] {
         let written = translator
@@ -3222,10 +3232,6 @@ removeDirectory("docs");
             "{language} {written}"
         );
     }
-    let rejected = translator
-        .unsupported_concepts(source, "javascript", "wat", Options::default())
-        .unwrap();
-    assert!(rejected.iter().any(|(term, _)| term == "filesystem"));
     let unrelated = translator
         .to_meta(
             "program main\n    call make_directory('docs')\nend program main\n",
@@ -3351,7 +3357,7 @@ function make(n) { const data = new Array(n).fill(1); return data; } const a = m
 }
 
 #[test]
-fn machine_targets_round_trip_boolean_output_and_typed_collections() {
+fn machine_targets_round_trip_boolean_output_typed_collections_and_filesystem_calls() {
     let translator = Translator::new();
     for source in [
         "const flag = true; console.log(7 < 9); console.log(false); console.log(flag); console.log(9.2 < 8.5);",
@@ -3361,6 +3367,21 @@ const items = mapCreate();
 mapSet(items, "key", -3.5);
 console.log(mapHas(items, "key"));
 console.log(Math.abs(mapGet(items, "key")));
+"#,
+        r#"
+import { appendFile, isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+makeDirectory("docs");
+appendFile("docs/a", "abc");
+const entries = listDirectory("docs");
+console.log(entries[0]);
+console.log(isDirectory("docs"));
+console.log(isFile("docs/a"));
+console.log(isSymlink("docs/a"));
+console.log(realPath("docs/a"));
+console.log(tryTruncateFile("docs/a", fileSize("docs/a") - 1));
+renamePath("docs/a", "docs/b");
+removeFile("docs/b");
+removeDirectory("docs");
 "#,
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();

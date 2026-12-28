@@ -1,4 +1,5 @@
 // The version-1 binary encoding described by the WebAssembly core spec.
+import { machineFileEffect } from './machine-io.js';
 import { readWorkerDispatch } from './machine-reader-wasm-workers.js';
 import {
   i32AddProcedure,
@@ -1168,10 +1169,7 @@ function readBody(reader, type, context) {
       dispatch.checkOperation(instruction, produced);
     }
     code.push(...prefix, instruction);
-    if (
-      instruction[0] === 'host-io' &&
-      ['write_byte', 'write_file', 'write_file_bytes'].includes(instruction[1])
-    ) {
+    if (instruction[0] === 'host-io' && machineFileEffect(instruction[1])) {
       // Emit the effect here. The native host returns the numeric constant zero.
       code.push(['pop']);
       if (reader.offset < reader.end && reader.source[reader.offset] === 0x1a) {

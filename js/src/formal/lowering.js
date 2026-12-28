@@ -447,6 +447,7 @@ class FunctionLowering {
           'ArrayLiteral',
           'NewArray',
           'ReadFileLines',
+          'ListDirectory',
           'ProcessArguments',
         ].includes(kind)
       ) {

@@ -157,7 +157,18 @@ fn cond_node(condition: &Part) -> Node {
     match condition {
         Part::Always => Node::new("Always"),
         Part::Leaf(node) => node.clone(),
-        Part::Binary(operator, left, right) => binary(operator, cond_node(left), cond_node(right)),
+        Part::Binary(operator, left, right) => {
+            // Rebuild left-associative chains after resolving shared jump labels.
+            let mut value = cond_node(left);
+            let mut rest = right.as_ref();
+            while let Part::Binary(next, head, tail) = rest
+                && next == operator
+            {
+                value = binary(operator, value, cond_node(head));
+                rest = tail.as_ref();
+            }
+            binary(operator, value, cond_node(rest))
+        }
     }
 }
 
@@ -1308,7 +1319,7 @@ fn is_truth_value(expression: &Node, boolean_functions: &HashSet<String>) -> boo
         "Unary" => operator == "not",
         "Call" => boolean_functions.contains(expression.str("callee").unwrap_or_default()),
         "Binary" => opposite(operator).is_some() || operator == "and" || operator == "or",
-        _ => false,
+        _ => crate::meta::io::result(&expression.kind) == Some("boolean"),
     }
 }
 

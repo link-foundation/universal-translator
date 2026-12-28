@@ -1,3 +1,4 @@
+import { machineTargetIds } from '../src/formal/machine-targets.js';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
@@ -344,14 +345,13 @@ appendFile("history.txt", "last");
     'vb',
     'swift',
     'swift@1',
+    ...machineTargetIds,
     'english',
   ]) {
     const output = translator.translate(program, 'javascript', target);
     const back = translator.toMeta(output, target);
     expect(meaningDifference(meta, back)).toBe(undefined);
   }
-  const rejected = translator.unsupportedConcepts(program, 'javascript', 'wat');
-  expect(rejected.map(({ concept }) => concept)).toContain('file-append');
   const unrelated = translator.toMeta('appendFile("a", "b");', 'javascript');
   expect(termsOf(unrelated).has('file-append')).toBe(false);
 });
@@ -415,6 +415,7 @@ removeDirectory("docs");
     'python',
     'rust',
     'typescript',
+    ...machineTargetIds,
     'english',
   ]) {
     const written = translator.translate(program, 'javascript', target);
@@ -427,11 +428,6 @@ removeDirectory("docs");
     const back = translator.toMeta(written, target);
     expect(meaningDifference(meta, back)).toBe(undefined);
   }
-  expect(
-    translator
-      .unsupportedConcepts(program, 'javascript', 'wat')
-      .map(({ concept }) => concept)
-  ).toContain('filesystem');
   const unrelated = translator.toMeta(
     "program main\n    call make_directory('docs')\nend program main\n",
     'fortran'

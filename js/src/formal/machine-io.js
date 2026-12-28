@@ -44,6 +44,16 @@ for (const [name, kind] of scalarOperations) {
   operations.set(name, { kind, parameters: runtimeOperations[kind].arity });
 }
 
+// The host ABI returns zero after an effect. Emit the effect before using
+// or discarding that value, so a following read sees the changed filesystem.
+export function machineFileEffect(name) {
+  const spec = ioOperations.get(operations.get(name)?.kind);
+  return (
+    name === 'write_byte' ||
+    (spec?.result === 'nothing' && (spec.stream || spec.filesystem))
+  );
+}
+
 const available = [...operations].filter(([, spec]) => spec.machine !== false);
 const commonMachineIoNames = new Map(
   available.map(([name, { kind }]) => [kind, name])
@@ -183,6 +193,7 @@ export function hostTypes(name, integer, real, array) {
 export const machineArrayResults = new Set([
   'process_arguments',
   'read_file_lines',
+  'list_directory',
   'read_file_bytes',
   'text_scalar_characters',
   'map_keys',

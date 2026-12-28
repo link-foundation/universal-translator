@@ -53,6 +53,18 @@ pub enum HostIo {
     ReadFile,
     ReadFileLines,
     WriteFile,
+    AppendFile,
+    IsFile,
+    IsDirectory,
+    IsSymlink,
+    ListDirectory,
+    RealPath,
+    FileSize,
+    MakeDirectory,
+    RemoveFile,
+    RemoveDirectory,
+    RenamePath,
+    TryTruncateFile,
     ProcessArguments,
     JoinText,
     ShowInteger,
@@ -73,7 +85,7 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 26] = [
+    const OPERATIONS: &'static [(&'static str, &'static str, Self)] = &[
         ("thread_start", "ThreadStart", Self::ThreadStart),
         ("thread_join", "ThreadJoin", Self::ThreadJoin),
         ("tcp_listen", "TcpListen", Self::TcpListen),
@@ -90,6 +102,22 @@ impl HostIo {
         ("read_file", "ReadFile", Self::ReadFile),
         ("read_file_lines", "ReadFileLines", Self::ReadFileLines),
         ("write_file", "WriteFile", Self::WriteFile),
+        ("append_file", "AppendFile", Self::AppendFile),
+        ("is_file", "IsFile", Self::IsFile),
+        ("is_directory", "IsDirectory", Self::IsDirectory),
+        ("is_symlink", "IsSymlink", Self::IsSymlink),
+        ("list_directory", "ListDirectory", Self::ListDirectory),
+        ("real_path", "RealPath", Self::RealPath),
+        ("file_size", "FileSize", Self::FileSize),
+        ("make_directory", "MakeDirectory", Self::MakeDirectory),
+        ("remove_file", "RemoveFile", Self::RemoveFile),
+        ("remove_directory", "RemoveDirectory", Self::RemoveDirectory),
+        ("rename_path", "RenamePath", Self::RenamePath),
+        (
+            "try_truncate_file",
+            "TryTruncateFile",
+            Self::TryTruncateFile,
+        ),
         (
             "process_arguments",
             "ProcessArguments",
@@ -345,11 +373,26 @@ impl HostIo {
         (result, args)
     }
 
+    /// These effects return a zero word in the host ABI and no value in Meta.
+    pub(super) fn is_file_effect(self) -> bool {
+        matches!(
+            self,
+            Self::WriteFile
+                | Self::WriteFileBytes
+                | Self::AppendFile
+                | Self::MakeDirectory
+                | Self::RemoveFile
+                | Self::RemoveDirectory
+                | Self::RenamePath
+        )
+    }
+
     pub(super) fn returns_array(self) -> bool {
         matches!(
             self,
             Self::ProcessArguments
                 | Self::ReadFileLines
+                | Self::ListDirectory
                 | Self::ReadFileBytes
                 | Self::TextScalarCharacters
                 | Self::Collection {
@@ -369,6 +412,9 @@ impl HostIo {
             | Self::TcpSend
             | Self::TcpReceive
             | Self::WriteFile
+            | Self::AppendFile
+            | Self::RenamePath
+            | Self::TryTruncateFile
             | Self::WriteFileBytes
             | Self::JoinText
             | Self::DecodeFloat64LE

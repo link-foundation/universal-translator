@@ -414,7 +414,7 @@ impl Operation {
                 operation: "map-keys",
                 ..
             } => (Operands::Uniform(Integer), ValueKind::TextArray),
-            HostIo::ReadFileLines | HostIo::TextScalarCharacters => {
+            HostIo::ReadFileLines | HostIo::ListDirectory | HostIo::TextScalarCharacters => {
                 (Operands::Uniform(Text), ValueKind::TextArray)
             }
             HostIo::Collection { operation, .. } => {
@@ -426,7 +426,9 @@ impl Operation {
                 };
                 (operands, Integer)
             }
-            HostIo::TcpListen | HostIo::TcpConnect => (Operands::Pair(Text, Integer), Integer),
+            HostIo::TcpListen | HostIo::TcpConnect | HostIo::TryTruncateFile => {
+                (Operands::Pair(Text, Integer), Integer)
+            }
             HostIo::TcpSend => (Operands::Pair(Integer, Text), Integer),
             HostIo::TcpReceive => (Operands::Uniform(Integer), Text),
             HostIo::ThreadStart
@@ -441,7 +443,16 @@ impl Operation {
             HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
             HostIo::ReadFileBytes => (Operands::Uniform(Text), byte_storage),
             HostIo::WriteFileBytes => (Operands::Pair(Text, byte_storage), Integer),
-            HostIo::WriteFile => (Operands::Uniform(Text), Integer),
+            HostIo::WriteFile
+            | HostIo::AppendFile
+            | HostIo::IsFile
+            | HostIo::IsDirectory
+            | HostIo::IsSymlink
+            | HostIo::FileSize
+            | HostIo::MakeDirectory
+            | HostIo::RemoveFile
+            | HostIo::RemoveDirectory
+            | HostIo::RenamePath => (Operands::Uniform(Text), Integer),
             HostIo::TextScalarAt => (Operands::Pair(Text, Integer), Text),
             HostIo::TextScalarSlice => (Operands::Triple(Text, Integer, Integer), Text),
             HostIo::TextUtf16Length
@@ -1094,7 +1105,7 @@ fn read_body(
         let instruction = operation.instruction;
         let writes_output = matches!(
             &instruction,
-            Instruction::HostIo(HostIo::WriteByte | HostIo::WriteFile | HostIo::WriteFileBytes)
+            Instruction::HostIo(op) if *op == HostIo::WriteByte || op.is_file_effect()
         );
         let materialize = operation.result.is_some()
             && (dispatch.is_none() || !Dispatch::is_deferred(&instruction))

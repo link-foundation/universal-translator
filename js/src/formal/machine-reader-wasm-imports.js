@@ -1,5 +1,6 @@
 // Value kinds and host signatures for the binary WebAssembly reader.
 import { collectionOperations } from '../meta/collections.js';
+import { ioOperations } from '../meta/io.js';
 import { machineTextLengths } from './machine-io.js';
 
 const integerValue = 'integer';
@@ -118,6 +119,19 @@ const hostImports = new Map([
     // Integer collections use i64 handles. Map keys carry a text handle.
     ['map_keys', integerValue, 'text array'],
     ['read_file_lines', textValue, 'text array'],
+    ...[...ioOperations]
+      .filter(([kind, spec]) => spec.filesystem || kind === 'AppendFile')
+      .map(([, spec]) => [
+        spec.name.replaceAll('-', '_'),
+        spec.parameters.map((param) =>
+          param === 'size' ? integerValue : textValue
+        ),
+        spec.result === 'array<text>'
+          ? 'text array'
+          : spec.result === 'text'
+            ? textValue
+            : integerValue,
+      ]),
     ['process_arguments', integerValue, 'text array'],
     ['text_scalar_characters', textValue, 'text array'],
     ...[...collectionOperations]

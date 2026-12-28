@@ -457,6 +457,29 @@ describe('WebAssembly binary text handles', () => {
     );
   });
 
+  it('separates filesystem effects from their ABI zero result', () => {
+    const start = hostIo.indexOf('write_file');
+    const section = hostIo.indexOf(Buffer.from([2, 125, 7]));
+    expect(start).toBeGreaterThan(section);
+    expect(section).toBeGreaterThan(0);
+    for (const name of ['append_file', 'rename_path']) {
+      const bytes = Buffer.concat([
+        hostIo.subarray(0, start),
+        Buffer.from(name),
+        hostIo.subarray(start + 'write_file'.length),
+      ]);
+      bytes[section + 1]++;
+      bytes[start - 1]++;
+      const { code } = readWasmBinary(bytes).main;
+      const effects = code.filter(
+        ([op, id]) => op === 'host-io' && id === name
+      );
+      expect(effects.length).toBe(1);
+      const next = code.indexOf(effects[0]) + 1;
+      expect(code.slice(next, next + 2)).toEqual([['pop'], ['push', 0]]);
+    }
+  });
+
   it('rejects integer reinterpretation of text handles and invalid text memory ranges', () => {
     const inputCall = Buffer.from([0x41, 16, 0x41, 9, 0x10, 0, 0x10, 1]);
     const offset = hostIo.indexOf(inputCall);
