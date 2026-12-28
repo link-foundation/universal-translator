@@ -117,10 +117,11 @@ impl MainBody<'_, '_, '_> {
                         Label(done),
                         Load(slot),
                     ]);
-                    return self.push(Value::Number(
+                    self.push(Value::Number(
                         Long,
                         Some(IntegerBounds { lower: 0, upper: 1 }),
-                    ));
+                    ))?;
+                    return Ok(true);
                 }
                 "text_scalar_length" => Some(IntegerBounds {
                     lower: 0,
