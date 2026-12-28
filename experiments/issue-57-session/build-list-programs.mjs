@@ -155,7 +155,10 @@ function classification(id, syntax, year) {
 
 function iterationBody(id, syntax, print, page, add) {
   if (page === 1173) {
-    add(1, print.replace(id === 'bash' ? '@' : '%s', 'sample'));
+    add(
+      1,
+      print.replace(id === 'bash' ? '@' : '%s', `${syntax.prefix ?? ''}sample`)
+    );
   } else {
     const year = page === 5330;
     const out = (label) =>
