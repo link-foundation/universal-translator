@@ -105,7 +105,8 @@ export function assemble(id, source, bindings, keys) {
   const start = source.indexOf(id === 'blood' ? 'pub fn main' : 'fn main');
   const imports =
     source.slice(0, start) +
-    (id === 'kova' && bindings.length ? 'import std::fs\n' : '');
+    (id === 'kova' && bindings.length ? 'import std::fs\n' : '') +
+    (id === 'kova' && library.includes('utf8::') ? 'import std::utf8\n' : '');
   let main = source.slice(start);
   if (bindings.length) {
     if (id === 'blood') {

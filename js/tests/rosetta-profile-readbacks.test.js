@@ -10,6 +10,7 @@ import {
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'test-anywhere';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
@@ -92,6 +93,20 @@ describe('Independent Rosetta inputs', () => {
     const { blood, kova } = integerInputs('n = 0 - 99\nn = n + 1\nprint(n)\n');
     assert.match(blood, /let n: i64 = 0\n +n = 0 - 99\n +n = n \+ 1/u);
     assert.match(kova, /var n: i64 = 0\n +n = 0 - 99\n +n = n \+ 1/u);
+  });
+
+  it('keeps Kova locals distinct from main and imports Unicode helpers without file input', () => {
+    const { kova } = integerInputs(
+      'utmain = 1\nmain = utmain + 1\nprint(main)\n'
+    );
+    assert.match(kova, /ututmain = utmain \+ 1/u);
+    assert.doesNotMatch(kova, /var main:/u);
+    const { sources } = JSON.parse(
+      readFileSync(new URL('../../examples/rosetta/832.json', import.meta.url))
+    );
+    const lengths = classicInputs(832, sources.python).kova;
+    assert.match(lengths, /import std::utf8/u);
+    assert.match(lengths, /utf8::count/u);
   });
 
   it('rejects stale and overlapping supplemental inputs', async () => {

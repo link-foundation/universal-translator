@@ -31,6 +31,31 @@ function roundTrip(source, language) {
   return written;
 }
 
+it('keeps Kova scalar offsets distinct from a position function and reads earlier helpers', () => {
+  const source = [
+    '// Universal Translator Unicode scalar operation: ut_scalar_at',
+    runtime.javascript.TextItem.replaceAll('@NAME@', 'ut_scalar_at'),
+    'function position(i) { return ut_scalar_at("abc", i); }',
+    'console.log(position(1));',
+  ].join('\n');
+  const written = roundTrip(source, 'kova');
+  expect(written).toContain('fn position(');
+  expect(written).toContain(
+    'for ut_scalar_position, scalar in utf8::code_points'
+  );
+  const legacy = written
+    .replaceAll('ut_scalar_position', 'position')
+    .replace('fn position(', 'fn lookup(')
+    .replace('position(1)', 'lookup(1)');
+  const expected = translator.toMeta(
+    source.replaceAll('position(', 'lookup('),
+    'javascript'
+  );
+  expect(meaningDifference(expected, translator.toMeta(legacy, 'kova'))).toBe(
+    undefined
+  );
+});
+
 for (const language of ['blood', 'kova']) {
   it(`propagates ${language} character input through a function call`, () => {
     const written = roundTrip(read, language);

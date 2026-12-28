@@ -15,6 +15,7 @@ export function fixtureLocals(program, id) {
   const needsPrefix = (name) =>
     (['fortran', 'pascal'].includes(language) &&
       name.toLowerCase() === 'search') ||
+    (language === 'kova' && name === 'main') ||
     (reserved.has(name) && !(language === 'fortran' && name === 'size'));
   const occupied = new Set(program.names);
   const replacements = new Map();

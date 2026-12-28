@@ -105,6 +105,6 @@ parity:
     data/parity/inventory-rule-set-1.lino
       sha256 57a55eaa2cb82f33d84ace316e8af4934a46d430854361545f32061fafddb3fe
     data/parity/inventory-rule-set-2.lino
-      sha256 e8115f9b18a74c737bad2ac94cbfbf44a7a28fb9bc8ab115f5cae1b9e75e9c2a
+      sha256 e01b112cd789faa31091a7e270b1293425a780c461e395118acbc047814677bf
     data/parity/inventory-support-1.lino
       sha256 4c9bc851a346a1169587776eb657b8ee85b6680af32b8366104d6377023e1606
