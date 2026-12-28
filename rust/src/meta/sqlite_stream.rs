@@ -20,6 +20,10 @@ pub(crate) const OPERATORS: &[(&str, &str)] = &[
     ("lessOrEqual", "<="),
     ("greaterOrEqual", ">="),
 ];
+pub(crate) const DIVISIONS: &[(&str, &str)] = &[
+    ("divide", "ut_integer_divide"),
+    ("floorDivide", "ut_floor_divide"),
+];
 pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
     ("TextItem", "ut_scalar_at", "text", &["text", "integer"]),
     (
@@ -73,8 +77,24 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
             let n = expr.number("value")?;
             (n.abs() <= 9_007_199_254_740_991.0 && n.fract() == 0.0).then_some("integer")
         }
+        "Interpolation" => {
+            let parts = expr.nodes("parts");
+            ((2..=32).contains(&parts.len())
+                && parts
+                    .into_iter()
+                    .all(|p| matches!(recurse(p), Some("integer" | "text"))))
+            .then_some("text")
+        }
         "Binary" => {
             let op = expr.str("operator")?;
+            if DIVISIONS.iter().any(|(key, _)| *key == op) {
+                let rhs = expr.node("right")?;
+                return (rhs.is("Number")
+                    && rhs.number("value")? > 0.0
+                    && recurse(expr.node("left")?)? == "integer"
+                    && recurse(rhs)? == "integer")
+                    .then_some("integer");
+            }
             let operand = if matches!(op, "and" | "or") {
                 "boolean"
             } else {
@@ -116,8 +136,157 @@ fn read(value: &Node) -> bool {
     (value.is("ReadLine") || value.is("ReadCharacter")) && value.nodes("arguments").is_empty()
 }
 
+fn eof_condition(expr: &Node, line: &str) -> Option<bool> {
+    let left = expr.node("left")?;
+    let right = expr.node("right")?;
+    match expr.str("operator")? {
+        "or" => Some(eof_condition(left, line)? || eof_condition(right, line)?),
+        "equal" if left.is("TextCompare") && right.is_number(0.0) => {
+            let args = left.nodes("arguments");
+            let [input, text] = args.as_slice() else {
+                return None;
+            };
+            (input.is_name(line) && text.is("Text")).then_some(text.str("value")?.is_empty())
+        }
+        _ => None,
+    }
+}
+
+fn offset(expr: &Node, key: &str, op: &str) -> bool {
+    expr.str("operator") == Some(op)
+        && expr.node("left").is_some_and(|v| v.is_name(key))
+        && expr.node("right").is_some_and(|v| v.is_number(1.0))
+}
+
+fn midpoint<'a>(step: &'a Step, first: &str, last: &str) -> Option<&'a str> {
+    let key = step.key.as_deref()?;
+    let value = step.value.as_ref()?;
+    let half = value.node("right")?;
+    let gap = half.node("left")?;
+    (key != first
+        && key != last
+        && value.str("operator")? == "add"
+        && value.node("left")?.is_name(first)
+        && half.str("operator")? == "floorDivide"
+        && half.node("right")?.is_number(2.0)
+        && gap.str("operator")? == "subtract"
+        && gap.node("left")?.is_name(last)
+        && gap.node("right")?.is_name(first))
+    .then_some(key)
+}
+
+// Keep both bounds inside the initial interval while the loop continues.
+// Midpoint +/- 1 may cross a bound by one, which ends the loop.
+fn bounded_range(steps: &[Step], start: usize, first: &str, last: &str) -> Option<()> {
+    let prefix = &steps[..start];
+    let initial = |key: &str| {
+        let init = prefix.iter().rfind(|s| s.key.as_deref() == Some(key))?;
+        init.value.as_ref()?.number("value")
+    };
+    let low = initial(first)?;
+    let high = initial(last)?;
+    if prefix.iter().any(|s| s.guard.is_some())
+        || [low - 1.0, high + 1.0, high - low]
+            .iter()
+            .any(|n| n.abs() > 9_007_199_254_740_991.0)
+    {
+        return None;
+    }
+    let body = &steps[start + 1..];
+    let mid = midpoint(body.first()?, first, last);
+    for (index, step) in body.iter().enumerate() {
+        let Some(key) = step.key.as_deref() else {
+            continue;
+        };
+        let value = step.value.as_ref()?;
+        if key == first {
+            if !offset(value, last, "add") && !offset(value, mid?, "add") {
+                return None;
+            }
+        } else if key == last {
+            if !offset(value, mid?, "subtract") {
+                return None;
+            }
+        } else if index != 0 && Some(key) == mid {
+            return None;
+        }
+    }
+    Some(())
+}
+
+fn exits_on_eof(
+    guard: &Node,
+    writes: &BTreeMap<&str, usize>,
+    steps: &[Step],
+    start: usize,
+) -> Option<()> {
+    let left = guard.node("left")?;
+    let right = guard.node("right")?;
+    let op = guard.str("operator")?;
+    if op == "and" {
+        return exits_on_eof(left, writes, steps, start)
+            .or_else(|| exits_on_eof(right, writes, steps, start));
+    }
+    let key = left.str("name")?;
+    let index = *writes.get(key)?;
+    let value = steps[index].value.as_ref()?;
+    if !left.is("Name") {
+        return None;
+    }
+    match op {
+        "equal" if right.is("Number") && value.is("Number") => {
+            (value.number("value")? != right.number("value")?).then_some(())
+        }
+        "lessOrEqual" if right.is("Name") => {
+            let last = right.str("name")?;
+            if key == last
+                || !offset(value, last, "add")
+                || writes.get(last).is_some_and(|i| *i > index)
+            {
+                return None;
+            }
+            bounded_range(steps, start, key, last)
+        }
+        _ => None,
+    }
+}
+
+// Follow only the EOF path. No branch may skip the read, and only the
+// final writes reaching the back edge can prove that the guard is false.
+fn interactive_scan(guard: &Node, steps: &[Step], start: usize) -> Option<()> {
+    let mut line = None;
+    let mut writes = BTreeMap::new();
+    let mut i = start + 1;
+    while let Some(step) = steps.get(i) {
+        if step.next <= i {
+            return None;
+        }
+        if let Some(test) = &step.guard {
+            i = if eof_condition(test, line?)? {
+                i + 1
+            } else {
+                step.next
+            };
+            continue;
+        }
+        if let Some(key) = step.key.as_deref() {
+            if let Some(input) = line {
+                if key == input {
+                    return None;
+                }
+                writes.insert(key, i);
+            } else if step.value.as_ref()?.is("ReadLine") {
+                line = Some(key);
+            }
+        }
+        i = step.next;
+    }
+    line?;
+    exits_on_eof(guard, &writes, steps, start)
+}
+
 // Each pass must consume another input or advance the bounded cursor.
-fn scan(item: &Node, scope: &Scope) -> Option<()> {
+fn scan(item: &Node, scope: &Scope, steps: &[Step], start: usize) -> Option<()> {
     let guard = item.node("condition")?;
     let body = item.node("body")?.nodes("statements");
     if guard.str("operator")? == "notEqual" && guard.node("left")?.is("TextCompare") {
@@ -133,6 +302,9 @@ fn scan(item: &Node, scope: &Scope) -> Option<()> {
             && last.is("Assignment")
             && read(last.node("value")?))
         .then_some(());
+    }
+    if interactive_scan(guard, steps, start).is_some() {
+        return Some(());
     }
     let bound = if guard.str("operator") == Some("and") {
         guard.node("left")?
@@ -269,7 +441,7 @@ impl Builder<'_> {
             return Some(());
         }
         if item.is("While") {
-            scan(item, &scope)?;
+            scan(item, &scope, &self.query.flow.steps, start)?;
             self.add(Step::default())?;
             self.query.flow.steps.last_mut()?.next = start;
         }

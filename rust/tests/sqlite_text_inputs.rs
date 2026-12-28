@@ -322,3 +322,59 @@ fn sqlite_preserves_character_streams() {
         }
     }
 }
+
+#[test]
+fn sqlite_proves_interactive_exits_and_preserves_ranked_lines() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/6116.json"),
+        include_str!("../../examples/rosetta/6175.json"),
+        include_str!("../../examples/rosetta/12055.json"),
+        include_str!("../../examples/rosetta/12312.json"),
+        include_str!("../../examples/rosetta/13411.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent);
+        let sql = report.translation;
+        assert!(sql.contains("ut_read_line()"));
+        if source.contains("last = 100;") {
+            let wide = source.replace("last = 100;", "last = 9007199254740991;");
+            assert!(
+                translator
+                    .translate(&wide, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
+        if sql.contains("ut_floor_divide(") {
+            assert!(
+                translator
+                    .to_meta(&sql.replace(", 2)", ", 0)"), "sql")
+                    .is_err()
+            );
+        } else {
+            assert!(sql.contains("ut_join("));
+        }
+    }
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/12055.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for changed in [
+        source.replacen("active = 0;", "active = 1;", 1),
+        source.replacen("active = 0;", "active = 0; active = 1;", 1),
+        source.replace("choice === \"\"", "choice === \"stop\""),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

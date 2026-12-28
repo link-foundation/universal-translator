@@ -7,7 +7,7 @@ use super::{
 use crate::meta::{
     GrammarError, Node, name, number,
     sqlite_flow::{FLOW_LIMIT, Step},
-    sqlite_stream::{self, OPERATIONS, OPERATORS, Program, Query},
+    sqlite_stream::{self, DIVISIONS, OPERATIONS, OPERATORS, Program, Query},
     text,
 };
 
@@ -29,7 +29,25 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         }
         "Text" => format!("'{}'", value.str("value").unwrap().replace('\'', "''")),
         "Name" => column(query, value.str("name").unwrap()),
+        "Interpolation" => {
+            let parts = value
+                .nodes("parts")
+                .into_iter()
+                .map(write)
+                .collect::<Vec<_>>();
+            format!("ut_join({})", parts.join(", "))
+        }
         "Binary" => {
+            if let Some((_, function)) = DIVISIONS
+                .iter()
+                .find(|(key, _)| Some(*key) == value.str("operator"))
+            {
+                return format!(
+                    "{function}({}, {})",
+                    write(value.node("left").unwrap()),
+                    write(value.node("right").unwrap())
+                );
+            }
             let op = OPERATORS
                 .iter()
                 .find(|(key, _)| Some(*key) == value.str("operator"))
@@ -220,6 +238,31 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
     if id == "ut_read_line" {
         consume(p, "( )")?;
         return Ok(read_line());
+    }
+    if id == "ut_join" {
+        p.expect("(")?;
+        let mut parts = Vec::new();
+        loop {
+            if parts.len() == 32 {
+                return Err(invalid());
+            }
+            parts.push(expression(p, query, helper, depth + 1)?);
+            if !p.accept(",") {
+                break;
+            }
+        }
+        p.expect(")")?;
+        return Ok(Node::new("Interpolation")
+            .with("parts", parts)
+            .with("type", "text"));
+    }
+    if let Some((operator, _)) = DIVISIONS.iter().find(|(_, function)| *function == id) {
+        p.expect("(")?;
+        let left = expression(p, query, helper, depth + 1)?;
+        p.expect(",")?;
+        let right = expression(p, query, helper, depth + 1)?;
+        p.expect(")")?;
+        return Ok(crate::meta::binary(operator, left, right));
     }
     let (kind, _, _, params) = OPERATIONS
         .iter()

@@ -3,6 +3,7 @@ import { name, node, number, text } from '../meta/tree.js';
 import { flowLimit, readFlowBlock } from '../meta/sqlite-flow.js';
 import {
   planStream,
+  streamDivisions,
   streamOperations,
   streamOperators,
 } from '../meta/sqlite-stream.js';
@@ -26,7 +27,12 @@ function render(expr, types, helper) {
       return `'${expr.value.replaceAll("'", "''")}'`;
     case 'Name':
       return column(types, expr.name);
+    case 'Interpolation':
+      return `ut_join(${expr.parts.map(write).join(', ')})`;
     case 'Binary':
+      if (streamDivisions.has(expr.operator)) {
+        return `${streamDivisions.get(expr.operator)}(${write(expr.left)}, ${write(expr.right)})`;
+      }
       return `(${write(expr.left)} ${streamOperators.get(expr.operator)} ${write(expr.right)})`;
     case 'ReadCharacter':
       return 'ut_read_character()';
@@ -135,6 +141,25 @@ function operation(parser, context, depth) {
   if (id === 'ut_read_line') {
     consume(parser, '( )');
     return readLine();
+  }
+  if (id === 'ut_join') {
+    parser.expect('(');
+    const parts = [];
+    do {
+      check(parts.length < 32);
+      parts.push(expression(parser, context, depth + 1));
+    } while (parser.accept(','));
+    parser.expect(')');
+    return node('Interpolation', { parts, type: 'text' });
+  }
+  const division = [...streamDivisions].find(([, fn]) => fn === id);
+  if (division) {
+    parser.expect('(');
+    const left = expression(parser, context, depth + 1);
+    parser.expect(',');
+    const right = expression(parser, context, depth + 1);
+    parser.expect(')');
+    return node('Binary', { operator: division[0], left, right });
   }
   const op = [...streamOperations].find(([, spec]) => spec[0] === id);
   check(op);

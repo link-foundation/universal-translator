@@ -552,7 +552,7 @@ describe('SQLite line-consuming scalar queries', () => {
       assert.throws(() => translator.toMeta(changed, 'sql'));
     }
   });
-  for (const page of [4486, 9809]) {
+  for (const page of [4486, 6116, 6175, 9809, 12055, 12312, 13411]) {
     it(`round trips guarded input scans for ${page}`, async () => {
       const { source, runs } = (
         await import(`../../examples/rosetta/${page}.json`, {
@@ -596,6 +596,61 @@ describe('SQLite line-consuming scalar queries', () => {
       );
     });
   }
+});
+
+describe('SQLite interactive queries', () => {
+  it('keeps midpoint and exit updates in the safe integer range', async () => {
+    const { source } = (
+      await import('../../examples/rosetta/6116.json', {
+        with: { type: 'json' },
+      })
+    ).default;
+    const changed = source.replace('last = 100;', 'last = 9007199254740991;');
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  });
+  it('checks the exit on EOF and rejects later writes that undo it', async () => {
+    const { source } = (
+      await import('../../examples/rosetta/12055.json', {
+        with: { type: 'json' },
+      })
+    ).default;
+    const sql = check(source).translation;
+    assert.match(sql, /ut_join\(/u);
+    assert.throws(() =>
+      translator.toMeta(
+        sql.replace("ut_compare(t_choice, '')", "ut_compare(t_choice, 'x')"),
+        'sql'
+      )
+    );
+    for (const changed of [
+      source.replace('active = 0;', 'active = 1;'),
+      source.replace('active = 0;', 'active = 0; active = 1;'),
+      source.replace('choice === ""', 'choice === "stop"'),
+    ]) {
+      assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+    }
+  });
+  it('keeps signed division modes and embedded zeros in stream outputs', () => {
+    const source = [
+      "import { readLine } from './common-library.mjs';",
+      'const line = readLine();',
+      'const n = 0 - 7;',
+      'const a = Math.floor(n / 2);',
+      'const b = Math.trunc(n / 2);',
+      'console.log(`${line}.${a}:${b}`);',
+    ].join('\n');
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const sql = report.translation;
+    assert.match(sql, /ut_floor_divide\(i_n, 2\)/u);
+    assert.match(sql, /ut_integer_divide\(i_n, 2\)/u);
+    assertBehavior(fixtureObserver(), sql, 'sql', [
+      { input: 'a\0b\n', stdout: 'a\0b.-4:-3\n' },
+    ]);
+    assert.throws(() =>
+      translator.toMeta(sql.replace('i_n, 2', 'i_n, 0'), 'sql')
+    );
+  });
   it('stops on an empty input line and slices by Unicode scalar value', async () => {
     const { source } = (
       await import('../../examples/rosetta/13399.json', {

@@ -25,6 +25,10 @@ export const streamOperations = new Map([
   ['TextUtf16Length', ['ut_utf16_length', 'integer', 'text']],
   ['TextCompare', ['ut_compare', 'integer', 'text', 'text']],
 ]);
+export const streamDivisions = new Map([
+  ['divide', 'ut_integer_divide'],
+  ['floorDivide', 'ut_floor_divide'],
+]);
 const identifier = (key) => /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u.test(key);
 const binary = (operator, left, right) =>
   node('Binary', { operator, left, right });
@@ -32,6 +36,25 @@ function requireStream(valid) {
   if (!valid) {
     throw new RangeError('Unsupported SQLite input flow');
   }
+}
+
+function binaryType({ operator, left, right }, recurse) {
+  if (operator === 'and' || operator === 'or') {
+    requireStream(recurse(left) === 'boolean' && recurse(right) === 'boolean');
+    return 'boolean';
+  }
+  requireStream(streamOperators.has(operator) || streamDivisions.has(operator));
+  requireStream(recurse(left) === 'integer' && recurse(right) === 'integer');
+  if (streamDivisions.has(operator)) {
+    requireStream(right.kind === 'Number' && right.value > 0);
+    return 'integer';
+  }
+  if (operator === 'remainder') {
+    requireStream(right.kind === 'Number' && right.value !== 0);
+  }
+  return ['add', 'subtract', 'multiply', 'remainder'].includes(operator)
+    ? 'integer'
+    : 'boolean';
 }
 
 function scalar(expr, scope, depth = 0) {
@@ -50,25 +73,14 @@ function scalar(expr, scope, depth = 0) {
     case 'Number':
       requireStream(Number.isSafeInteger(expr.value));
       return 'integer';
-    case 'Binary':
-      if (expr.operator === 'and' || expr.operator === 'or') {
-        requireStream(
-          recurse(expr.left) === 'boolean' && recurse(expr.right) === 'boolean'
-        );
-        return 'boolean';
-      }
-      requireStream(streamOperators.has(expr.operator));
-      if (expr.operator === 'remainder') {
-        requireStream(expr.right.kind === 'Number' && expr.right.value !== 0);
-      }
+    case 'Interpolation':
+      requireStream(expr.parts.length >= 2 && expr.parts.length <= 32);
       requireStream(
-        recurse(expr.left) === 'integer' && recurse(expr.right) === 'integer'
+        expr.parts.every((part) => ['integer', 'text'].includes(recurse(part)))
       );
-      return ['add', 'subtract', 'multiply', 'remainder'].includes(
-        expr.operator
-      )
-        ? 'integer'
-        : 'boolean';
+      return 'text';
+    case 'Binary':
+      return binaryType(expr, recurse);
     default: {
       const spec = streamOperations.get(expr.kind);
       requireStream(spec && expr.arguments.length === spec.length - 2);
@@ -102,8 +114,131 @@ function lineScan(item) {
   return false;
 }
 
-function scan(item) {
-  if (!lineScan(item)) {
+function eofCondition(expr, line) {
+  if (expr.operator === 'or') {
+    return eofCondition(expr.left, line) || eofCondition(expr.right, line);
+  }
+  requireStream(
+    expr.operator === 'equal' &&
+      expr.left.kind === 'TextCompare' &&
+      expr.right.kind === 'Number' &&
+      expr.right.value === 0
+  );
+  const [input, text] = expr.left.arguments;
+  requireStream(
+    input.kind === 'Name' && input.name === line && text.kind === 'Text'
+  );
+  return text.value === '';
+}
+
+const named = (expr, key) => expr.kind === 'Name' && expr.name === key;
+const offset = (expr, key, op) =>
+  expr.operator === op &&
+  named(expr.left, key) &&
+  expr.right.kind === 'Number' &&
+  expr.right.value === 1;
+
+function midpointName({ key: mid, value }, first, last) {
+  const half = value?.right;
+  const gap = half?.left;
+  const midpoint =
+    mid &&
+    mid !== first &&
+    mid !== last &&
+    value.operator === 'add' &&
+    named(value.left, first) &&
+    half.operator === 'floorDivide' &&
+    half.right.kind === 'Number' &&
+    half.right.value === 2 &&
+    gap.operator === 'subtract' &&
+    named(gap.left, last) &&
+    named(gap.right, first);
+  return midpoint ? mid : undefined;
+}
+
+// Keep both bounds inside the initial interval while the loop continues.
+// Midpoint +/- 1 may cross a bound by one, which ends the loop.
+function boundedRange(steps, start, first, last) {
+  const prefix = steps.slice(0, start);
+  const initial = (key) => {
+    const expr = prefix.findLast((step) => step.key === key)?.value;
+    return expr?.kind === 'Number' ? expr.value : NaN;
+  };
+  const low = initial(first);
+  const high = initial(last);
+  if (
+    prefix.some((step) => step.guard) ||
+    ![low - 1, high + 1, high - low].every(Number.isSafeInteger)
+  ) {
+    return false;
+  }
+  const mid = midpointName(steps[start + 1], first, last);
+  return steps.slice(start + 1).every((step, index) => {
+    if (step.key === first) {
+      return (
+        offset(step.value, last, 'add') ||
+        (mid && offset(step.value, mid, 'add'))
+      );
+    }
+    if (step.key === last) {
+      return mid && offset(step.value, mid, 'subtract');
+    }
+    return !mid || index === 0 || step.key !== mid;
+  });
+}
+
+function exitsOnEof(guard, writes, steps, start) {
+  if (guard.operator === 'and') {
+    return (
+      exitsOnEof(guard.left, writes, steps, start) ||
+      exitsOnEof(guard.right, writes, steps, start)
+    );
+  }
+  const { left, right } = guard;
+  if (left.kind !== 'Name' || !writes.has(left.name)) {
+    return false;
+  }
+  const index = writes.get(left.name);
+  const { value } = steps[index];
+  if (guard.operator === 'equal' && right.kind === 'Number') {
+    return value.kind === 'Number' && value.value !== right.value;
+  }
+  return (
+    guard.operator === 'lessOrEqual' &&
+    right.kind === 'Name' &&
+    left.name !== right.name &&
+    offset(value, right.name, 'add') &&
+    !(writes.get(right.name) > index) &&
+    boundedRange(steps, start, left.name, right.name)
+  );
+}
+
+// Follow only the EOF path. No branch may skip the read, and only the
+// final writes reaching the back edge can prove that the guard is false.
+function interactiveScan(guard, steps, start) {
+  let line;
+  const writes = new Map();
+  for (let i = start + 1; i < steps.length;) {
+    const step = steps[i];
+    requireStream(step.next > i);
+    if (step.guard) {
+      requireStream(line);
+      i = eofCondition(step.guard, line) ? i + 1 : step.next;
+      continue;
+    }
+    if (step.key && !line && step.value.kind === 'ReadLine') {
+      line = step.key;
+    } else if (line && step.key) {
+      requireStream(step.key !== line);
+      writes.set(step.key, i);
+    }
+    i = step.next;
+  }
+  return line && exitsOnEof(guard, writes, steps, start);
+}
+
+function scan(item, steps, start) {
+  if (!lineScan(item) && !interactiveScan(item.condition, steps, start)) {
     cursorScan(item);
   }
 }
@@ -217,7 +352,7 @@ function query(body, helper, parameter) {
       return;
     }
     if (item.kind === 'While') {
-      scan(item);
+      scan(item, steps, start);
       add({});
       steps.at(-1).next = start;
     }

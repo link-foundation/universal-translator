@@ -132,6 +132,48 @@ static void emit(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     sqlite3_result_null(ctx);
 }
 
+/* A format string or group_concat would lose embedded NULs or row order.
+ * Append the byte-counted text of each typed interpolation part. */
+static void join_parts(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    sqlite3_str *out = sqlite3_str_new(sqlite3_context_db_handle(ctx));
+    for (int i = 0; i < argc; ++i) {
+        const unsigned char *part = sqlite3_value_text(args[i]);
+        if (!part) {
+            sqlite3_free(sqlite3_str_finish(out));
+            sqlite3_result_error(ctx, "invalid interpolation part", -1);
+            return;
+        }
+        int size = sqlite3_value_bytes(args[i]);
+        if (size) sqlite3_str_append(out, (const char *)part, size);
+    }
+    int error = sqlite3_str_errcode(out);
+    int size = sqlite3_str_length(out);
+    char *result = sqlite3_str_finish(out);
+    if (error != SQLITE_OK) {
+        sqlite3_free(result);
+        sqlite3_result_error_code(ctx, error);
+    } else if (!size) {
+        sqlite3_free(result);
+        sqlite3_result_text(ctx, "", 0, SQLITE_STATIC);
+    } else {
+        sqlite3_result_text(ctx, result, size, sqlite3_free);
+    }
+}
+
+/* Division by a positive literal cannot overflow. C truncates toward zero,
+ * so floor division needs one further step for a negative remainder. */
+static void quotient(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)argc;
+    if (sqlite3_value_type(args[0]) != SQLITE_INTEGER ||
+        sqlite3_value_type(args[1]) != SQLITE_INTEGER || sqlite3_value_int64(args[1]) <= 0) {
+        sqlite3_result_error(ctx, "expected integers and a positive divisor", -1);
+        return;
+    }
+    sqlite3_int64 n = sqlite3_value_int64(args[0]);
+    sqlite3_int64 d = sqlite3_value_int64(args[1]);
+    sqlite3_result_int64(ctx, n / d - (sqlite3_user_data(ctx) != NULL && n % d < 0));
+}
+
 /* SQLite length() and substr() stop at embedded zero. Use explicit UTF-8
  * lengths throughout. Scalar order is byte order for well-formed UTF-8. */
 static void compare(sqlite3_context *ctx, int argc, sqlite3_value **args) {
@@ -189,7 +231,7 @@ __declspec(dllexport)
 int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *api) {
     SQLITE_EXTENSION_INIT2(api)
     (void)error;
-    static int utf16;
+    static int utf16, floor_mode;
     const int io = SQLITE_UTF8 | SQLITE_DIRECTONLY;
     const int pure = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS;
     int rc = sqlite3_create_function(db, "ut_read_line", 0, io, NULL, read_line, NULL, NULL);
@@ -204,6 +246,9 @@ int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *ap
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_emit", 1, io, NULL, emit, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_write", 1, io, &fragment, emit, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_compare", 2, pure, NULL, compare, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_join", -1, pure, NULL, join_parts, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_integer_divide", 2, pure, NULL, quotient, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_floor_divide", 2, pure, &floor_mode, quotient, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_at", 2, pure, NULL, scalar, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_slice", 3, pure, NULL, scalar, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_length", 1, pure, NULL, scalar, NULL, NULL);
