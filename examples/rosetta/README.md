@@ -13,7 +13,8 @@ afterward and assert that entries are `absent` (including dangling symlinks).
 All three fields are arrays of relative paths. For tasks that also need
 absolute paths, `rootArgument: true` creates a temporary `root/` in this
 run and prepends its absolute path with a trailing separator to the program
-arguments. This keeps file mutations inside the test directory.
+arguments. Use that path for absolute file operations in the test directory.
+Native programs run with the caller's permissions. Only run trusted sources.
 
 Use `symlinks` to create relative symbolic links after the input files and
 directories are in place. For example, `{"original":"sub/file"}` makes
@@ -45,6 +46,16 @@ an uncorrelated subquery's result. The runner loads
 [the stream extension](../../common-library/sqlite_io.c) and uses `.read`
 to leave standard input available. The extension counts Unicode scalars
 and UTF-16 code units separately, and keeps embedded zeros.
+
+For scripts that call [POSIX file operations](../../common-library/sqlite_paths.h),
+the runner builds the extension with `-DUT_SQLITE_PATHS`. These operations
+can list directories, inspect links, write files, rename paths and remove
+files or directories. The in-memory database does not isolate those changes.
+For example, [page 475](475.json) checks file types in both the working
+directory and the temporary root. The runner binds `:ut_arguments` to a
+JSON array of arguments without the program name, leaving stdin available
+for the script. Run `bun --smol experiments/issue-89/sql-recipes.mjs` to
+check the independent SQLite scripts against the recorded observations.
 
 Run the SQLite observations and check the translations in both directions
 with the following commands. Supply the Rust executable in place of `-`
