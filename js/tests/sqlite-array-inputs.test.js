@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import water from '../../examples/rosetta/11503.json' with { type: 'json' };
 import pathSum from '../../examples/rosetta/9920.json' with { type: 'json' };
 import linear from '../../examples/rosetta/10834.json' with { type: 'json' };
@@ -104,4 +105,24 @@ it('preserves guarded reads, empty output, carry division and early predicate ex
   ]) {
     checkRows(task);
   }
+});
+
+it('floors named integers in array loops, including negative values', () => {
+  checkRows(plot);
+  checkRows({
+    source: `function bucket(a) {
+  let total = 0;
+  for (let i = 0; i < a.length; i++) {
+    const n = a[i] - 5;
+    total += Math.floor(n / 3);
+  }
+  return total;
+}
+
+console.log(bucket([1, 2]));
+console.log(bucket([5, 9]));
+console.log(bucket([4]));
+`,
+    runs: [{ stdout: '-3\n1\n-1\n' }],
+  });
 });
