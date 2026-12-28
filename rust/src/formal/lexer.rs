@@ -1209,7 +1209,9 @@ impl<'a> Lexer<'a> {
         let multiline = quote == '`' || matches!(self.syntax.id, "rocq" | "sql" | "vb");
         let raw_gml = self.syntax.id == "gml" && prefix.is_none();
         let style = interpolation_style(self.syntax, quote, prefix);
-        let (raw, end) = if super::interpolation::has_nested_quotes(style) {
+        let (raw, end) = if super::interpolation::has_nested_quotes(style)
+            || (self.syntax.id == "lean" && style == InterpolationStyle::Braces)
+        {
             let end =
                 super::interpolation::braced_delimiter_end(&self.source, start + 1, quote, style)
                     .ok_or_else(|| {

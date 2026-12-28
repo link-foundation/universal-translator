@@ -14,3 +14,15 @@ fn keeps_subtraction_signed_in_lean_output_and_interpolation() {
         .unwrap();
     assert_eq!(restored, source);
 }
+
+#[test]
+fn reads_quoted_lean_arguments_inside_interpolation_fields() {
+    let lean = r#"def main : IO Unit := do
+  let text : String := "digits"
+  IO.println s!"{text}{(String.length "012{345")}"
+"#;
+    let restored = Translator::new()
+        .translate(lean, "lean", "javascript", Mode::default())
+        .unwrap();
+    assert!(restored.contains(r#"${text}${ut_scalar_length("012{345")}"#));
+}

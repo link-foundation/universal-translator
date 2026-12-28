@@ -893,8 +893,10 @@ class Lexer {
       }
       return { raw: this.source.slice(start + 1, end), end: end + 1 };
     }
-    if (hasNestedQuotes(style)) {
-      const end = bracedDelimiterEnd(this.source, start + 1, quote, style);
+    const scanner =
+      this.syntax.id === 'lean' && style === 'braces' ? 'lean' : style;
+    if (hasNestedQuotes(scanner)) {
+      const end = bracedDelimiterEnd(this.source, start + 1, quote, scanner);
       if (end === undefined) {
         throw new SyntaxError(
           `Unterminated ${this.syntax.label} text literal`,

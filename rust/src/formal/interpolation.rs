@@ -290,7 +290,7 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
     )
 }
 
-// A quoted argument inside a field opens its own context. In C#, VB and Scala only
+// A quoted argument inside a field opens its own context. In C#, VB, Lean and Scala only
 // a prefixed string interpolates. Plain strings can contain unmatched braces.
 pub(super) fn braced_delimiter_end(
     source: &[char],
@@ -307,7 +307,8 @@ pub(super) fn braced_delimiter_end(
     let scala = style == InterpolationStyle::DollarDoubled;
     let dart = style == InterpolationStyle::Dart;
     let julia = style == InterpolationStyle::DollarParentheses;
-    let slash_comments = !ruby && !vb && !julia;
+    let lean = style == InterpolationStyle::Braces;
+    let slash_comments = !ruby && !vb && !julia && !lean;
     let nested_comments = matches!(
         style,
         InterpolationStyle::Kotlin
@@ -372,6 +373,8 @@ pub(super) fn braced_delimiter_end(
                 let prefix = source.get(index.wrapping_sub(1));
                 let interpolates = if dollar_prefix {
                     prefix == Some(&'$')
+                } else if lean {
+                    source[..index].ends_with(&['s', '!'])
                 } else if scala {
                     prefix == Some(&'s')
                 } else {
