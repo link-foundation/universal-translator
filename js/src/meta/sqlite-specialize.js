@@ -10,6 +10,15 @@ function requireKnown(value) {
   }
   return value;
 }
+function staticElement(array, index) {
+  requireKnown(
+    Array.isArray(array) &&
+      index?.kind === 'Number' &&
+      index.value >= 0 &&
+      index.value < array.length
+  );
+  return array[index.value];
+}
 function indexed(nodes) {
   const table = new Map(nodes.map((n) => [n.name, n]));
   requireKnown(table.size === nodes.length);
@@ -120,17 +129,8 @@ class Specialization {
       case 'ArrayLiteral':
         requireKnown(expr.elements.length <= 16);
         return expr.elements.map((v) => scalar(get(v)));
-      case 'Index': {
-        const array = get(expr.array);
-        const index = get(expr.index);
-        requireKnown(
-          Array.isArray(array) &&
-            index?.kind === 'Number' &&
-            index.value >= 0 &&
-            index.value < array.length
-        );
-        return array[index.value];
-      }
+      case 'Index':
+        return staticElement(get(expr.array), get(expr.index));
       case 'Binary': {
         requireKnown(['multiply', 'add', 'subtract'].includes(expr.operator));
         const left = scalar(get(expr.left));
