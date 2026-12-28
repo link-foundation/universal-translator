@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 import { planIntegerFlow } from '../src/meta/sqlite-flow.js';
+import pairs from '../../examples/rosetta/22236.json' with { type: 'json' };
 import callbacks from '../../examples/rosetta/10163.json' with { type: 'json' };
 import postTest from '../../examples/rosetta/1175.json' with { type: 'json' };
 import squares from '../../examples/rosetta/14023.json' with { type: 'json' };
@@ -28,6 +29,16 @@ const check = (source, translation) =>
     translation,
   });
 describe('SQLite integer control flow', () => {
+  it('preserves callback argument order for static array reads', () => {
+    const result = check(pairs.source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const sql = result.translation;
+    assert.ok(sql.includes('(11 - 3)') && sql.includes('(3 - 11)'));
+    assertPortableOutput(translator.toMeta(sql, 'sql'), pairs.runs[0].stdout);
+    const swapped = sql.replace('(3 - 11)', '(11 - 3)');
+    assert.equal(check(pairs.source, swapped).equivalent, false);
+    assert.throws(() => check(pairs.source.replace('inputs[1]', 'inputs[2]')));
+  });
   it('specializes named callbacks inside independent counted loops', () => {
     const result = check(callbacks.source);
     assert.ok(result.equivalent, JSON.stringify(result.differences));

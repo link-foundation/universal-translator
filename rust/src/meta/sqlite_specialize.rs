@@ -183,6 +183,16 @@ impl<'a> Compiler<'a> {
                         .collect::<Option<Vec<_>>>()?,
                 ))
             }
+            "Index" => {
+                let Binding::Array(array) = get(expr.node("array")?)? else {
+                    return None;
+                };
+                let index = integer_literal(&get(expr.node("index")?)?.scalar()?)?;
+                if index < 0.0 {
+                    return None;
+                }
+                array.get(index as usize).cloned().map(Binding::Integer)
+            }
             "Binary" if matches!(expr.str("operator")?, "multiply" | "add" | "subtract") => {
                 let left = get(expr.node("left")?)?.scalar()?;
                 let right = get(expr.node("right")?)?.scalar()?;

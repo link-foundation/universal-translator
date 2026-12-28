@@ -276,3 +276,26 @@ fn sqlite_specializes_named_callbacks_inside_independent_counted_loops() {
     let changed = source.replace("pong, 0", "pong, 2");
     assert!(!check(&changed, Some(&result.translation)).equivalent);
 }
+
+#[test]
+fn sqlite_preserves_callback_argument_order_for_static_array_reads() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/rosetta/22236.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let check = |source: &str, sql: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (sql, "sql"),
+            Options::default(),
+        )
+    };
+    let result = check(source, None).unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    assert!(sql.contains("(11 - 3)") && sql.contains("(3 - 11)"));
+    let swapped = sql.replace("(3 - 11)", "(11 - 3)");
+    assert!(!check(source, Some(&swapped)).unwrap().equivalent);
+    assert!(check(&source.replace("inputs[1]", "inputs[2]"), None).is_err());
+}
