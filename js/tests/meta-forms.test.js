@@ -26,6 +26,32 @@ it('keeps nested byte ranges when generalizing a saved concrete tree', () => {
   assert.deepEqual(saved, JSON.parse(JSON.stringify(parsed)));
 });
 
+it('restores grouped comment ranges when generalizing a saved tree', () => {
+  const input = `// π 😀
+
+// π 😀
+function plus(a) {
+  return a + 5;
+}
+// π 😀
+console.log(plus(2));`;
+  for (const language of ['english', 'wat']) {
+    const text = t
+      .translate(input, from, language)
+      .replaceAll(/\r?\n/gu, '\r\n');
+    const parsed = t.toMeta(text, language, { form: 'specialized' });
+    const saved = JSON.parse(JSON.stringify(parsed));
+    for (const representation of ['dictionary', 'sequence']) {
+      const options = { representation };
+      assert.deepEqual(
+        t.generalizeMeta(saved, options),
+        t.generalizeMeta(parsed, options),
+        language
+      );
+    }
+  }
+});
+
 it('can edit a specialized tree and generalize it without parsing its source again', () => {
   const parsed = t.toMeta(source, from, { form: 'specialized' });
   assert.equal(parsed.kind, 'SourceProgram');

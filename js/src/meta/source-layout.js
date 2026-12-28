@@ -6,6 +6,7 @@ import {
   commentOrigins,
   inheritOrigin,
   sourceLocator,
+  trackComments,
   withOrigin,
 } from '../translation/source-origins.js';
 import { reconstructConcrete } from '../translation/concrete-syntax.js';
@@ -225,6 +226,36 @@ function ordered(program) {
   return { ...rest, kind: 'SequenceProgram', items };
 }
 
+// Grouped comments are strings. Only their parent's layout survives JSON,
+// and identical text can occur at several different byte offsets.
+function restoreComments(tree, references, locate) {
+  if (!Array.isArray(references)) {
+    return;
+  }
+  for (const key of ['comments', 'mainComments']) {
+    const texts = tree[key];
+    if (
+      !Array.isArray(texts) ||
+      !texts.length ||
+      commentOrigins(texts).length
+    ) {
+      continue;
+    }
+    const positions = new Array(texts.length);
+    for (const ref of references) {
+      if (
+        ref?.field === key &&
+        Number.isInteger(ref.index) &&
+        ref.index >= 0 &&
+        ref.index < texts.length
+      ) {
+        positions[ref.index] = locate(ref.start, ref.end);
+      }
+    }
+    trackComments(texts, positions);
+  }
+}
+
 function copy(tree, include, locate) {
   if (!tree || typeof tree !== 'object') {
     return tree;
@@ -250,9 +281,12 @@ function copy(tree, include, locate) {
     }
   }
   inheritOrigin(result, tree);
-  if (locate && !sourceOrigin(result) && tree.layout?.kind === 'Layout') {
-    const { start, end } = tree.layout;
-    withOrigin(result, locate(start, end));
+  if (locate && tree.layout?.kind === 'Layout') {
+    const { start, end, references } = tree.layout;
+    if (!sourceOrigin(result)) {
+      withOrigin(result, locate(start, end));
+    }
+    restoreComments(result, references, locate);
   }
   return result;
 }
