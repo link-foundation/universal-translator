@@ -11,11 +11,17 @@ const previousPrefix = legacyPrefix.replace(
   () => data.lineInput.join('\n')
 );
 // Keep exact earlier preludes readable, including the pinned Rosetta sources.
-const prefix = Object.entries(data.collectionUpdates).reduce(
+const collectionPrefix = Object.entries(data.collectionUpdates).reduce(
   (library, [before, after]) => library.replaceAll(before, () => after),
   previousPrefix
 );
-export const libraryPrefixes = [prefix, previousPrefix, legacyPrefix];
+const prefix = collectionPrefix.replace(data.legacyScalarItem, data.scalarItem);
+export const libraryPrefixes = [
+  prefix,
+  collectionPrefix,
+  previousPrefix,
+  legacyPrefix,
+];
 const random = `${data.random.join('\n')}\n`;
 export const booleanComparison = `${data.booleanComparison.join('\n')}\n`;
 export const byteStream = `${data.byteStream.join('\n')}\n`;

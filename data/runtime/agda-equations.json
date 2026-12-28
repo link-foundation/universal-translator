@@ -770,6 +770,8 @@
     "executeStatus : Flow Int → IO ⊤",
     "executeStatus code = code >>= finishStatus"
   ],
+  "legacyScalarItem": "T.singleton (T.index x0 (fromInteger x1))",
+  "scalarItem": "if x1 < 0 || x1 >= toInteger (T.length x0) then T.empty else T.singleton (T.index x0 (fromInteger x1))",
   "collectionUpdates": {
     "fmap head (R.readIORef x0)": "fmap (\\xs -> case xs of { x:_ -> x; [] -> error \"empty collection\" }) (R.readIORef x0)",
     "(tail xs,head xs)": "case xs of { x:rest -> (rest,x); [] -> error \"empty collection\" }"

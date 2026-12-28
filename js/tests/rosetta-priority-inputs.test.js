@@ -5,7 +5,10 @@ import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import { priorityLanguages } from '../../scripts/rosetta-coverage.mjs';
 import { it } from 'test-anywhere';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
-import { priorityInputs } from '../../examples/rosetta/priority/supplemental.mjs';
+import {
+  classicInputs,
+  priorityInputs,
+} from '../../examples/rosetta/priority/supplemental.mjs';
 import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
 import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
@@ -320,4 +323,26 @@ it('loads only the selected direction sources and resolves a lesson across shard
   const all = await directionContracts(catalog, selected, priorityLanguages);
   assert.equal(all.get(8030).source, original(19).source);
   assert.deepEqual(all.get(117).sources, original(117).sources);
+});
+
+it('reads CRLF and returns empty text past the last scalar in independent Agda inputs', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/1541.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const sources = classicInputs(1541, fixture.sources.python);
+  verifySource({ ...fixture, sources }, 'agda', javascriptEngine());
+  const palindrome = sources.agda;
+  const sentences = readbackProfiles.agda.render(recipe(13967));
+  assert.ok(
+    palindrome.includes("finish (case acc of { '\\r':xs -> xs; _ -> acc })")
+  );
+  for (const source of [palindrome, sentences]) {
+    assert.ok(
+      source.includes('if x1 < 0 || x1 >= toInteger (T.length x0) then T.empty')
+    );
+  }
+  checkInput('agda', 13967);
 });

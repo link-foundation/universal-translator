@@ -3,9 +3,9 @@
 use super::{
     Node,
     agda_equations::{
-        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, FILESYSTEM,
-        FLOOR_DIVISION, GROWTH, IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX,
-        PREVIOUS_PREFIX, RANDOM,
+        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COLLECTION_PREFIX, COMMAND_LINE, DATA,
+        FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES,
+        PREFIX, PREVIOUS_PREFIX, RANDOM,
     },
     block, number, text, walk,
 };
@@ -517,6 +517,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let normalized = source.replace("\r\n", "\n");
     let Some(rest) = normalized
         .strip_prefix(PREFIX.as_str())
+        .or_else(|| normalized.strip_prefix(COLLECTION_PREFIX.as_str()))
         .or_else(|| normalized.strip_prefix(PREVIOUS_PREFIX.as_str()))
         .or_else(|| normalized.strip_prefix(LEGACY_PREFIX.as_str()))
     else {
@@ -752,8 +753,10 @@ mod tests {
         assert_eq!(current.matches("error \"empty collection\"").count(), 4);
         assert!(!current.contains("fmap head"));
         assert!(!current.contains("tail xs,head xs"));
+        assert!(current.contains("x1 >= toInteger (T.length x0) then T.empty"));
         for prefix in [
             current,
+            super::COLLECTION_PREFIX.as_str(),
             super::PREVIOUS_PREFIX.as_str(),
             super::LEGACY_PREFIX.as_str(),
         ] {

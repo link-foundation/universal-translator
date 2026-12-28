@@ -1,5 +1,6 @@
 // Render the controlled Python statements directly as Agda IO equations.
 // The only shared Agda code is the public runtime library.
+import { agdaLibrary } from './agda-integers.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
 import runtime from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { recipeTree } from './recipe-range.mjs';
@@ -185,8 +186,8 @@ function expressions(type, features, helpers) {
   }
   function call(a) {
     const key = a.callee[1];
-    if (key === 'random-below') {
-      features.add('random');
+    if (key === 'scalar-at' || key === 'random-below') {
+      features.add(key === 'scalar-at' ? 'scalarItem' : 'random');
     }
     if (key.endsWith('-radix')) {
       unsupported(key);
@@ -458,13 +459,8 @@ export function agdaSource(rows) {
     'random',
     'numeric',
   ].filter((key) => features.has(key));
-  const library = [...runtime.library];
-  if (features.has('lineInput')) {
-    const start = library.indexOf(runtime.legacyLineInput[0]);
-    library.splice(start, runtime.legacyLineInput.length, ...runtime.lineInput);
-  }
   return [
-    ...library,
+    agdaLibrary(features.has('lineInput'), features.has('scalarItem')),
     ...modules.flatMap((key) => runtime[key]),
     '',
     ...definitions,

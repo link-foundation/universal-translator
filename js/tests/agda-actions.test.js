@@ -388,10 +388,16 @@ it('accepts the previous Agda line reader and requires the character helper', ()
   expect(code).not.toContain('fmap head');
   expect(code).not.toContain('tail xs,head xs');
   expect(code.match(/error "empty collection"/gu).length).toBe(4);
+  expect(code).toContain('x1 >= toInteger (T.length x0) then T.empty');
+  for (const previous of libraryPrefixes.slice(2)) {
+    expect(previous).toContain('fmap head');
+    expect(previous).toContain('tail xs,head xs');
+  }
   for (const previous of libraryPrefixes.slice(1)) {
     const old = previous + code.slice(prefix.length);
-    expect(old).toContain('fmap head');
-    expect(old).toContain('tail xs,head xs');
+    expect(previous).not.toContain(
+      'x1 >= toInteger (T.length x0) then T.empty'
+    );
     expect(translator.translate(old, 'agda', 'javascript')).toContain(
       'readLine()'
     );

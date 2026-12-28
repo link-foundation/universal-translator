@@ -2,7 +2,21 @@
 // Python fixture's statements without consulting the translation engine.
 import runtime from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 
-const library = runtime.library.join('\n');
+export function agdaLibrary(lineInput, scalarItem) {
+  let library = runtime.library.join('\n');
+  if (lineInput || scalarItem) {
+    library = library.replace(runtime.legacyLineInput.join('\n'), () =>
+      runtime.lineInput.join('\n')
+    );
+  }
+  if (scalarItem) {
+    for (const [before, after] of Object.entries(runtime.collectionUpdates)) {
+      library = library.replaceAll(before, () => after);
+    }
+    library = library.replace(runtime.legacyScalarItem, runtime.scalarItem);
+  }
+  return library;
+}
 const operators = {
   '+': 'addI',
   '-': 'subtractI',
@@ -131,6 +145,7 @@ export function agdaInteger({ names, statements, bindings = [] }) {
   }
   code.push('done', ')'.repeat(counts[0]));
   const body = code.join('');
+  const library = agdaLibrary(bindings.length > 0, body.includes('(scalar '));
   return withinLimit(body)
     ? { agda: `${library}\n\nmain : IO ⊤\nmain = ${body}\n` }
     : {};

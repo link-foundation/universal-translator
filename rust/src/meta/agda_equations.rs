@@ -22,6 +22,12 @@ pub(super) static LEGACY_PREFIX: LazyLock<String> = LazyLock::new(|| lines("libr
 pub(super) static PREVIOUS_PREFIX: LazyLock<String> =
     LazyLock::new(|| LEGACY_PREFIX.replace(&lines("legacyLineInput"), &lines("lineInput")));
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| {
+    COLLECTION_PREFIX.replace(
+        DATA["legacyScalarItem"].as_str().unwrap(),
+        DATA["scalarItem"].as_str().unwrap(),
+    )
+});
+pub(super) static COLLECTION_PREFIX: LazyLock<String> = LazyLock::new(|| {
     let mut library = PREVIOUS_PREFIX.clone();
     for (before, after) in DATA["collectionUpdates"].as_object().unwrap() {
         library = library.replace(before.as_str(), after.as_str().unwrap());
