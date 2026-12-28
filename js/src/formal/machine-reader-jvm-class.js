@@ -309,6 +309,11 @@ class MethodBody extends JvmArrayOperations {
   }
 
   integerInstruction(opcode) {
+    if (opcode === 0x58) {
+      this.pop('long');
+      this.code.push(['pop']);
+      return;
+    }
     if (opcode === 0x94) {
       readJvmLongComparison(this);
       return;
@@ -875,7 +880,7 @@ class MethodBody extends JvmArrayOperations {
       opcode === 0x75
     ) {
       this.arithmetic(opcode);
-    } else if ([0x84, 0x85, 0x88, 0x94, 0xc4].includes(opcode)) {
+    } else if ([0x58, 0x84, 0x85, 0x88, 0x94, 0xc4].includes(opcode)) {
       this.integerInstruction(opcode);
     } else if (
       opcode === 0xbc ||

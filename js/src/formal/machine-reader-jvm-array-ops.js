@@ -2,6 +2,7 @@ import { jvmArrayIndex, jvmArrayLength } from './machine-reader-jvm-arrays.js';
 
 const arrayElementOpcodes = new Map([
   [0x2e, ['[I', false]],
+  [0x2f, ['[J', false]],
   [0x31, ['[D', false]],
   [0x33, ['[Z', false]],
   [0x4f, ['[I', true]],
@@ -115,6 +116,11 @@ export class JvmArrayOperations {
       } else {
         this.storeArrayElement(array, index, descriptor === '[Z', value);
       }
+    } else if (descriptor === '[J') {
+      // The only supported long arrays contain MachineHostIO text handles.
+      this.code.push(['load-element']);
+      this.push({ type: 'text-handle', width: 2 });
+      this.materialize('text');
     } else if (real) {
       this.pushDouble(['load-real-element'], true);
     } else {

@@ -1278,3 +1278,49 @@ it('resets temporary StringBuilders per iteration and formats signed ints', () =
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, '-1, 0, 1, 2\nmin=-1, max=2147483647\n');
 });
+
+it('lifts ordinary MachineHostIO file calls, numeric results and directory entries', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/binary/JvmHostFiles.class',
+      import.meta.url
+    )
+  );
+  const { code, slotTypes } = readJvmClass(source).main;
+  expect(
+    code.filter(([kind]) => kind === 'host-io').map(([, name]) => name)
+  ).toEqual([
+    'make_directory',
+    'write_file',
+    'append_file',
+    'read_file',
+    'is_file',
+    'is_symlink',
+    'file_size',
+    'is_directory',
+    'real_path',
+    'try_truncate_file',
+    'list_directory',
+    'rename_path',
+    'remove_file',
+    'remove_directory',
+    'write_byte',
+  ]);
+  for (const name of ['write_file', 'append_file', 'write_byte']) {
+    const next =
+      code.findIndex(([op, call]) => op === 'host-io' && call === name) + 1;
+    expect(code.slice(next, next + 2)).toEqual([['pop'], ['push', 0]]);
+  }
+  expect(slotTypes.includes('array<text>')).toBe(true);
+  const { differences, translation } = checkEquivalence(createTranslator(), {
+    source,
+    from: 'jvm-class',
+    to: 'javascript',
+  });
+  expect(differences).toEqual([]);
+  assert.match(translation, /if \(tryTruncateFile\(.+, 1\)\) \{\s+\w+ = 1;/);
+
+  // iaload cannot read a long text handle from the directory array.
+  const invalid = replaceBytes([0x2b, 0x03, 0x2f], [0x2b, 0x03, 0x2e], source);
+  expect(() => readJvmClass(invalid)).toThrow('array element opcode');
+});

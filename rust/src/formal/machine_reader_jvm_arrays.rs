@@ -93,6 +93,7 @@ impl MainBody<'_, '_, '_> {
     pub(super) fn array_element(&mut self, opcode: u8) -> Result<()> {
         let (descriptor, write) = match opcode {
             0x2e => ("[I", false),
+            0x2f => ("[J", false),
             0x31 => ("[D", false),
             0x33 => ("[Z", false),
             0x4f => ("[I", true),
@@ -126,6 +127,13 @@ impl MainBody<'_, '_, '_> {
             )?;
         } else {
             self.check_array_index(id, write, real);
+        }
+        if descriptor == "[J" {
+            // The only supported long arrays contain MachineHostIO text handles.
+            self.code.push(Instruction::LoadElement);
+            self.push(Value::Number(Kind::TextHandle, None))?;
+            self.materialize(Some("text"));
+            return Ok(());
         }
         if real {
             return if write {

@@ -1010,7 +1010,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         }
         match opcode {
             0x02..=0x0a | 0x0e..=0x14 => self.literal(opcode)?,
-            0x2e | 0x31 | 0x33 | 0x4f | 0x52 | 0x54 => self.array_element(opcode)?,
+            0x2e | 0x2f | 0x31 | 0x33 | 0x4f | 0x52 | 0x54 => self.array_element(opcode)?,
             0x60..=0x61 | 0x64..=0x65 | 0x68..=0x69 | 0x6c..=0x6d | 0x70..=0x71 | 0x74..=0x75 => {
                 self.arithmetic(opcode)?
             }
@@ -1038,6 +1038,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                 self.push(Value::PrintStream {
                     error: field.1 == "err",
                 })?;
+            }
+            0x58 => {
+                self.pop(Kind::Long)?;
+                self.code.push(Instruction::Pop);
             }
             0x57 => {
                 let kind = match self.stack.last() {
