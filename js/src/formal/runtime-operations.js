@@ -125,7 +125,7 @@ export function escapeTextControls(value, target) {
   if (target === 'zig') {
     return value.replace(/\p{Cc}/gu, (c) => {
       const byte = c.codePointAt(0);
-      return byte < 128 ? '\\x' + byte.toString(16).padStart(2, '0') : c;
+      return byte < 128 ? `\\x${byte.toString(16).padStart(2, '0')}` : c;
     });
   }
   if (target === 'swift') {

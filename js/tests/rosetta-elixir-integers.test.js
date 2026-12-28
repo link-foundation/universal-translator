@@ -11,8 +11,8 @@ it('compiles nested Elixir output with its enclosing tuple bindings', () => {
     );
     const { sources } = JSON.parse(readFileSync(file, 'utf8'));
     const { elixir } = integerInputs(sources.python);
-    assert.match(elixir, /^defmodule Main do\n  def main\(\) do\n/u);
-    assert.match(elixir, /\n  end\nend\nMain\.main\(\)\n$/u);
+    assert.match(elixir, /^defmodule Main do\n {2}def main\(\) do\n/u);
+    assert.match(elixir, /\n {2}end\nend\nMain\.main\(\)\n$/u);
   }
 });
 

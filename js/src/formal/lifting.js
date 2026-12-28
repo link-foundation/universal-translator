@@ -581,7 +581,9 @@ class FunctionLifting {
 
   isBoolean(expression) {
     if (expression.kind === 'Name') {
-      return expression.type === 'boolean' || this.booleans.has(expression.name);
+      return (
+        expression.type === 'boolean' || this.booleans.has(expression.name)
+      );
     }
     return isTruthValue(expression, this.booleanFunctions);
   }
