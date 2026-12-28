@@ -457,16 +457,22 @@ describe('Scala type annotations', () => {
   }
 });
 
-it('avoids shadowing the Fortran SIGN intrinsic', () => {
-  const report = checkEquivalence(createTranslator(), {
-    source: 'function sign(n) { return n; } console.log(sign(1));',
-    from: 'javascript',
-    to: 'fortran',
+for (const name of ['sign', 'rank', 'Rank']) {
+  it(`avoids shadowing the Fortran ${name} intrinsic`, () => {
+    const report = checkEquivalence(createTranslator(), {
+      source: `function ${name}(n) { return n; } console.log(${name}(1));`,
+      from: 'javascript',
+      to: 'fortran',
+    });
+    expect(report.equivalent).toBe(true);
+    expect(report.translation.toLowerCase()).toContain(
+      `function ${name.toLowerCase()}_(`
+    );
+    expect(report.translation.toLowerCase()).toContain(
+      `${name.toLowerCase()}_(1_8)`
+    );
   });
-  expect(report.equivalent).toBe(true);
-  expect(report.translation).toContain('function sign_(');
-  expect(report.translation).toContain('sign_(1_8)');
-});
+}
 
 it('keeps a user function distinct from the GameMaker mean builtin', () => {
   const result = checkEquivalence(createTranslator(), {

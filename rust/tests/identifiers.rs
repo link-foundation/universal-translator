@@ -554,19 +554,23 @@ fn separates_escaped_names_from_scala_type_annotations() {
 }
 
 #[test]
-fn avoids_shadowing_the_fortran_sign_intrinsic() {
+fn avoids_shadowing_fortran_intrinsics() {
     use universal_translator::check_equivalence;
-    let input = "function sign(n) { return n; } console.log(sign(1));";
-    let report = check_equivalence(
-        &Translator::new(),
-        (input, "javascript"),
-        (None, "fortran"),
-        Options::default(),
-    )
-    .unwrap();
-    assert!(report.equivalent);
-    assert!(report.translation.contains("function sign_("));
-    assert!(report.translation.contains("sign_(1_8)"));
+    for name in ["sign", "rank", "Rank"] {
+        let input = format!("function {name}(n) {{ return n; }} console.log({name}(1));");
+        let report = check_equivalence(
+            &Translator::new(),
+            (input.as_str(), "javascript"),
+            (None, "fortran"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent);
+        let name = name.to_ascii_lowercase();
+        let translation = report.translation.to_ascii_lowercase();
+        assert!(translation.contains(&format!("function {name}_(")));
+        assert!(translation.contains(&format!("{name}_(1_8)")));
+    }
 }
 
 #[test]
