@@ -1102,3 +1102,29 @@ registration scan mistook a condition inside a multiline sample for test
 control flow. Quoting each sample line separately retains the input
 bytes. All 40 affected tests passed locally, along with the new Ada
 case and machine Boolean checks.
+
+### SQLite text copies on page 20284
+
+An assignment such as `const previous = left` stores a snapshot of
+`left`. The SQL generator knew that a string literal occupied a text
+column but treated a direct copy as an integer expression. The reader
+also lost the text type when reconstructing the local. Both planners now
+infer the type of a direct copy from the earlier declaration. They check
+every assignment, including unreachable writes, and account for each
+stored text value in the existing memory budget. Changing the initial
+string `"0"` to the number `0` while retaining later text writes is a
+negative test in both engines.
+
+Before the fix, the independent input failed at the text column check and
+the source program failed at the declaration check. Using interpolation
+for every translated copy changed the recovered expression, which the
+equivalence check caught. Direct copies now round trip as names.
+
+- `bun --smol experiments/issue-89/sql-recipes.mjs` verified 154 pinned
+  runs for 138 independently written SQL inputs, including page 20284.
+- `bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 20284` verified
+  the JavaScript translator with JavaScript and generated Rust inputs,
+  SQLite execution and JavaScript readback.
+- `bun --smol test js/tests/sqlite-flow.test.js js/tests/rosetta-sql-compact.test.js js/tests/rosetta-priority-inputs.test.js`
+  passed 117 tests. Cargo packages all 377 referenced inputs including
+  page 20284 for `cargo test -j 1 --test sqlite_recursive_text`.
