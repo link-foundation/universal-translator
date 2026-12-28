@@ -12,6 +12,12 @@ export const validator = `function valid(value: string): boolean {
   return pattern.test(value);
 }`;
 
+export const captured = `const pattern: RegExp =
+  ${literal};
+export function valid(value: string): boolean {
+  return pattern.test(value);
+}`;
+
 const translator = process.env.UT_RUST ? null : createTranslator();
 export const translate = translator
   ? (input, from, to) =>

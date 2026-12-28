@@ -13,6 +13,7 @@ import {
   inputs,
   expected,
   declaration,
+  captured,
   validator,
   translate,
 } from './regex-validator.mjs';
@@ -27,7 +28,7 @@ const profiles = [
 ];
 // The SQL profile emits a parameterized query for each form. Run the query
 // itself, including embedded newlines, independently of the SQL reader.
-function checkSQLite(validator, standalone) {
+function checkSQLite(local, moduleTarget, standalone) {
   const output = execFileSync(
     'python3',
     [
@@ -42,14 +43,15 @@ print(json.dumps([[bool(db.execute(query, {key: value}).fetchone()[0])
       encoding: 'utf8',
       input: JSON.stringify([
         [
-          [validator, 'value'],
+          [local, 'value'],
+          [moduleTarget, 'value'],
           [standalone, 'subject'],
         ],
         inputs,
       ]),
     }
   );
-  assert.deepEqual(JSON.parse(output), [expected, expected]);
+  assert.deepEqual(JSON.parse(output), [expected, expected, expected]);
 }
 
 const selected = process.argv.length > 2 ? process.argv.slice(2) : profiles;
@@ -66,11 +68,24 @@ for (const id of selected) {
       inputs.map((value) => valid(value)),
       expected
     );
+    stage = 'emit captured validator';
+    const moduleTarget = translate(captured, 'typescript', id);
+    stage = 'read captured validator';
+    const moduleJs =
+      moduleTarget === target
+        ? output
+        : translate(moduleTarget, id, 'javascript');
+    stage = 'execute captured validator';
+    const check = runInNewContext(`${moduleJs}\nvalid`);
+    assert.deepEqual(
+      inputs.map((value) => check(value)),
+      expected
+    );
     stage = 'emit standalone literal';
     const standalone = translate(declaration, 'typescript', id);
     if (id.split('@')[0] === 'sql') {
       stage = 'execute SQLite predicates';
-      checkSQLite(target, standalone);
+      checkSQLite(target, moduleTarget, standalone);
     }
     stage = 'read standalone literal';
     const readback = translate(standalone, id, 'javascript');

@@ -52,9 +52,9 @@ original bounds before restoring a predicate.
 | Requirement | Reproduction and evidence |
 | --- | --- |
 | Strict literal and function translation | `bun test js/tests/regex*.test.js` and the paired Rust lexer and literal suites cover standalone bindings, local constants, module declarations in either order, inline tests and diagnostics. |
-| Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` checks the standalone literal, the typed validator and four more ways to bind or inline the expression. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
+| Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` checks the standalone literal, local and captured typed validators, a function returning the expression and four more ways to bind or inline it. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
 | Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on ten inputs in Python and SQLite, including a NUL and repetitions with upper bounds. It also checks mutable bindings across branches, shadowed names, helper collisions and a modified SQL predicate. |
-| Every registered profile | `bun experiments/issue-89/regex-profiles.mjs` translates both forms to every profile and executes the JavaScript readback against all five values. Use `UT_RUST=target/debug/universal-translator` to run the Rust CLI path. |
+| Every registered profile | `bun experiments/issue-89/regex-profiles.mjs` translates the standalone literal and both typed validators to every profile and executes the JavaScript readback against all five values. Use `UT_RUST=target/debug/universal-translator` to run the Rust CLI path. |
 | Native execution | `bun experiments/issue-89/regex-native.mjs --target-group=other` and the groups `scala`, `kotlin` and `groovy-dotnet` select the 40 base targets and 19 explicit editions. Run `UT_RUST=target/debug/universal-translator bun experiments/issue-89/regex-native.mjs --all` for the Rust engine. SQLite, Elixir, Agda, Crystal, Kova, Blood and Rattle have separate checks. |
 
 In [CI run 52191999947](https://github.com/link-foundation/universal-translator/actions/runs/52191999947), Scala and Kotlin shared a runner for 55 common
