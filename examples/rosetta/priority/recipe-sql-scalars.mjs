@@ -3,7 +3,7 @@ function indexedNames(node, names) {
   if (!node || typeof node !== 'object') {
     return;
   }
-  if (node.callee?.[1] === 'scalar-at') {
+  if (['scalar-at', 'scalar-slice'].includes(node.callee?.[1])) {
     const [kind, name] = node.arguments[1][0];
     if (kind === 'name') {
       names.add(name);

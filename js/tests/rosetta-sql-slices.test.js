@@ -77,6 +77,18 @@ it('decodes a returned slice into fresh text for every call', () => {
   check([[1, 'return-value', { value: slice }]], '😀a\né\n\n\nab\nabc\n');
 });
 
+it('indexes a local literal used only through scalar slices', () => {
+  const tokens = name('tokens');
+  const value = call('scalar-slice', tokens, name('start'), name('end'));
+  check(
+    [
+      [1, 'declare', { name: tokens, value: ['text', '😀IV'] }],
+      [1, 'return-value', { value }],
+    ],
+    '😀I\n😀IV\n\nIV\n😀I\n😀IV\n'
+  );
+});
+
 it('updates presence only when a scalar or slice adds characters', () => {
   const output = name('output');
   const empty = ['text', ''];
