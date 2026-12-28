@@ -825,6 +825,30 @@ modules:
           rust
             rust/src/formal/dialects/mod.rs trait-method while_statement 132
             rust/src/formal/dialects/mod.rs trait-method while_statement 200
+  'module:js/src/formal/dialects/kova-counters.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/kova-counters.js
+          sha256 2e549057127dd629cf33ea5180af24f09c5de1c90e8615366542caafc1d71563
+          reexports
+      rust
+        rust/src/formal/dialects/scalar/counters.rs
+          sha256 ea25fc1a8f73bc6c3a218d6f5e26e1a09b131103175d189fc9eac8caaaffeb0c
+          reexports
+    api
+      counternote
+        implementations
+          javascript
+            js/src/formal/dialects/kova-counters.js function counterNote 18
+          rust
+            rust/src/formal/dialects/scalar/counters.rs function counter_note 18
+      namecounters
+        implementations
+          javascript
+            js/src/formal/dialects/kova-counters.js function nameCounters 52
+          rust
+            rust/src/formal/dialects/scalar/counters.rs function name_counters 62
   'module:js/src/formal/dialects/kova-workers.js'
     kind module
     files
@@ -1427,51 +1451,3 @@ modules:
             js/src/formal/dialects/scalar-io.js function signature 88
           rust
             rust/src/formal/dialects/scalar/io.rs function signature 76
-  'module:js/src/formal/dialects/scalar-reader.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dialects/scalar-reader.js
-          sha256 7dbe99d7e4ccaddff546c1dfe0260c9faa804a3874fe1b70a4572dfa8c2912de
-          reexports
-      rust
-        rust/src/formal/scalar/reader.rs
-          sha256 379ced8a47f3680f87f83a47b2e4653b5bac623c6406d57d4b263346106ebdb7
-          reexports
-    api
-      at
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function at 16
-      attachedcalls
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function attached_calls 520
-      close
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function close 35
-      code
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function code 13
-      normalize
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function normalize 629
-      normalizefield
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function normalize_field 348
-      scalarreader
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 881
-      symbol
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function symbol 29
-      word
-        implementations
-          rust
-            rust/src/formal/scalar/reader.rs function word 32

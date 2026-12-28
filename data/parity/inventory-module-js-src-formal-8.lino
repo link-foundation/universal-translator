@@ -1,4 +1,426 @@
 modules:
+  'module:js/src/formal/subprogram-closures.js'
+    kind module
+    files
+      javascript
+        js/src/formal/subprogram-closures.js
+          sha256 c7e079654b3e2ec14acc2f7db2846b05b26a053ef88aedf3501aa9b5ec094ec5
+          reexports
+      rust
+        rust/src/formal/subprogram_closures.rs
+          sha256 5aa8477a7d4ac542618c849c2a623ff7d65d237ecf3776d5b4066fc1f8ea7532
+          reexports
+    api
+      prelude
+        implementations
+          rust
+            rust/src/formal/subprogram_closures.rs function prelude 90
+      prepare
+        implementations
+          rust
+            rust/src/formal/subprogram_closures.rs function prepare 109
+      read
+        implementations
+          rust
+            rust/src/formal/subprogram_closures.rs function read 152
+      readsubprogramclosures
+        implementations
+          javascript
+            js/src/formal/subprogram-closures.js function readSubprogramClosures 123
+      subprogramprelude
+        implementations
+          javascript
+            js/src/formal/subprogram-closures.js function subprogramPrelude 59
+      subprogramsource
+        implementations
+          javascript
+            js/src/formal/subprogram-closures.js function subprogramSource 77
+      unusedparameters
+        implementations
+          javascript
+            js/src/formal/subprogram-closures.js function unusedParameters 47
+          rust
+            rust/src/formal/subprogram_closures.rs function unused_parameters 71
+      write
+        implementations
+          rust
+            rust/src/formal/subprogram_closures.rs function write 30
+      writesubprogramclosures
+        implementations
+          javascript
+            js/src/formal/subprogram-closures.js function writeSubprogramClosures 14
+  'module:js/src/formal/text-building.js'
+    kind module
+    files
+      javascript
+        js/src/formal/text-building.js
+          sha256 120c442e57ebe974ccec578bd801e8f9af0ee59aaa43c4b73c750724e92596bf
+          reexports
+      rust
+        rust/src/formal/text_building.rs
+          sha256 4e44095695df091ba4c7963f77ca43ef942a470bc4816a73bf470bdd998f1a2e
+          reexports
+    api
+      adacontrols
+        implementations
+          javascript
+            js/src/formal/text-building.js VariableDeclarator adaControls 343
+      buildstext
+        implementations
+          javascript
+            js/src/formal/text-building.js function buildsText 121
+      cinterpolation
+        implementations
+          rust
+            rust/src/formal/text_building.rs function c_interpolation 118
+      constructedtext
+        implementations
+          javascript
+            js/src/formal/text-building.js function constructedText 186
+          rust
+            rust/src/formal/text_building.rs function constructed_text 150
+      cprelude
+        implementations
+          rust
+            rust/src/formal/text_building.rs function c_prelude 98
+      ctextinterpolation
+        implementations
+          javascript
+            js/src/formal/text-building.js function cTextInterpolation 396
+      ctextprelude
+        implementations
+          javascript
+            js/src/formal/text-building.js function cTextPrelude 422
+      dotconcatenation
+        implementations
+          javascript
+            js/src/formal/text-building.js function dotConcatenation 79
+      exactintegertext
+        implementations
+          javascript
+            js/src/formal/text-building.js function exactIntegerText 49
+      finishnative
+        implementations
+          rust
+            rust/src/formal/text_building.rs function finish_native 346
+      finishnativetext
+        implementations
+          javascript
+            js/src/formal/text-building.js function finishNativeText 371
+      luaconcatenation
+        implementations
+          javascript
+            js/src/formal/text-building.js function luaConcatenation 61
+      nametextbuilder
+        implementations
+          javascript
+            js/src/formal/text-building.js function nameTextBuilder 93
+      niminterpolation
+        implementations
+          javascript
+            js/src/formal/text-building.js function nimInterpolation 13
+      preparectext
+        implementations
+          javascript
+            js/src/formal/text-building.js function prepareCText 390
+      prepareemitter
+        implementations
+          rust
+            rust/src/formal/text_building.rs function prepare_emitter 41
+      preparesource
+        implementations
+          rust
+            rust/src/formal/text_building.rs function prepare_source 89
+      recognizebuilttextcalls
+        implementations
+          javascript
+            js/src/formal/text-building.js function recognizeBuiltTextCalls 202
+      recognizecalls
+        implementations
+          rust
+            rust/src/formal/text_building.rs function recognize_calls 206
+      recognizenative
+        implementations
+          rust
+            rust/src/formal/text_building.rs function recognize_native 264
+      recognizenativetext
+        implementations
+          javascript
+            js/src/formal/text-building.js function recognizeNativeText 348
+      recognizeruntimecalls
+        implementations
+          rust
+            rust/src/formal/text_building.rs function recognize_runtime_calls 210
+      requiresconcatenation
+        implementations
+          javascript
+            js/src/formal/text-building.js function requiresConcatenation 29
+          rust
+            rust/src/formal/text_building.rs function requires_concatenation 29
+      runtimelines
+        implementations
+          rust
+            rust/src/formal/text_building.rs function runtime_lines 81
+      textbuildingsource
+        implementations
+          javascript
+            js/src/formal/text-building.js function textBuildingSource 144
+      textruntimelines
+        implementations
+          javascript
+            js/src/formal/text-building.js function textRuntimeLines 136
+  'module:js/src/formal/text-repetition.js'
+    kind module
+    files
+      javascript
+        js/src/formal/text-repetition.js
+          sha256 50c63fb349c5ade7f2b50c4cd3786577c07068adb190c3b07bebd5a8e4d0e839
+          reexports
+      rust
+        rust/src/formal/text_repetition.rs
+          sha256 97242cd9608463a6281f149760cfb76e3716e91a9e601375cb5757c286d35467
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/text_repetition.rs function lower 16
+      lowertextrepetition
+        implementations
+          javascript
+            js/src/formal/text-repetition.js function lowerTextRepetition 7
+  'module:js/src/formal/token-pattern.js'
+    kind module
+    files
+      javascript
+        js/src/formal/token-pattern.js
+          sha256 e980985fc13a76fbec18c971d94b7bc1fdff7e3afe3246e5c71f3e13c8ad5c85
+          reexports
+      rust
+        rust/src/formal/token_pattern.rs
+          sha256 da582fa019f3a2373f6b928e62e842cec38c41511045d233748b4a1c74796562
+          reexports
+    api
+      boundary
+        implementations
+          javascript
+            js/src/formal/token-pattern.js function boundary 60
+          rust
+            rust/src/formal/token_pattern.rs function boundary 63
+      capture
+        implementations
+          rust
+            rust/src/formal/token_pattern.rs function capture 16
+      emit
+        implementations
+          javascript
+            js/src/formal/token-pattern.js function emit 50
+          rust
+            rust/src/formal/token_pattern.rs function emit 44
+      match
+        implementations
+          javascript
+            js/src/formal/token-pattern.js function match 19
+  'module:js/src/formal/type-metadata.js'
+    kind module
+    files
+      javascript
+        js/src/formal/type-metadata.js
+          sha256 5c64835a827466dc4f6f81c5364a6dccd162784e9a3ffb3bffb72ecc4ed08f59
+          reexports
+      rust
+        rust/src/formal/parser/types.rs
+          sha256 aced8eee7d0e6facd842da2dcfa27b7c3a5580b892c405ee31a424f62f76c91e
+          reexports
+        rust/src/formal/type_metadata.rs
+          sha256 4418dc1d1185543cee2da8c9a3219743809e52ba6ea704d7c1ee8ae3822cf78e
+          reexports
+    api
+      metadatasignature
+        implementations
+          rust
+            rust/src/formal/type_metadata.rs function metadata_signature 89
+      namedtype
+        implementations
+          javascript
+            js/src/formal/type-metadata.js function namedType 194
+          rust
+            rust/src/formal/type_metadata.rs function named_type 5
+      nativehandletype
+        implementations
+          javascript
+            js/src/formal/type-metadata.js function nativeHandleType 15
+      prefixtype
+        implementations
+          javascript
+            js/src/formal/type-metadata.js function prefixType 73
+          rust
+            rust/src/formal/parser/types.rs function prefix_type 37
+      sourcetype
+        implementations
+          javascript
+            js/src/formal/type-metadata.js function sourceType 109
+          rust
+            rust/src/formal/parser/types.rs function source_type 80
+      withtypemetadata
+        implementations
+          javascript
+            js/src/formal/type-metadata.js function withTypeMetadata 214
+      writeannotations
+        implementations
+          rust
+            rust/src/formal/type_metadata.rs function write_annotations 75
+  'module:js/src/formal/variadic.js'
+    kind module
+    files
+      javascript
+        js/src/formal/variadic.js
+          sha256 a4997ea8a9c1e13cdbe0494b61a891f196a1119fbb9e7228c9fa50656c25b4f5
+          reexports
+      rust
+        rust/src/formal/parser/variadic.rs
+          sha256 c205fd7a81d66be2aca11e0d2824897392fe12d35055fc0fbc07841b4554b214
+          reexports
+    api
+      checkrestbody
+        implementations
+          javascript
+            js/src/formal/variadic.js function checkRestBody 102
+          rust
+            rust/src/formal/parser/variadic.rs function check_rest_body 122
+      directarguments
+        implementations
+          rust
+            rust/src/formal/parser/variadic.rs function direct_arguments 83
+      restarguments
+        implementations
+          javascript
+            js/src/formal/variadic.js function restArguments 42
+      restparameter
+        implementations
+          javascript
+            js/src/formal/variadic.js function restParameter 14
+          rust
+            rust/src/formal/parser/variadic.rs function rest_parameter 58
+      validaterestcalls
+        implementations
+          javascript
+            js/src/formal/variadic.js function validateRestCalls 145
+          rust
+            rust/src/formal/parser/variadic.rs function validate_rest_calls 160
+  'module:js/src/formal/versions.js'
+    kind module
+    files
+      javascript
+        js/src/formal/versions.js
+          sha256 c986a7b3155f9bb6f3ddd88fb4037d3f6ac69d783b4b75f98f687457c8e152d9
+          reexports
+            splitVersion
+      rust
+        rust/src/formal/versions.rs
+          sha256 0cd42a578d69aa90916930922b7ee7ad6a96a79ae4c92901535b72d63b7e8c16
+          reexports
+    api
+      languageversions
+        implementations
+          javascript
+            js/src/formal/versions.js VariableDeclarator languageVersions 13
+      mergesyntax
+        implementations
+          javascript
+            js/src/formal/versions.js function mergeSyntax 182
+      pythonutf8declaration
+        implementations
+          javascript
+            js/src/formal/versions.js VariableDeclarator pythonUtf8Declaration 11
+      registerlanguageversion
+        implementations
+          javascript
+            js/src/formal/versions.js function registerLanguageVersion 198
+      unregisterlanguageversion
+        implementations
+          javascript
+            js/src/formal/versions.js function unregisterLanguageVersion 216
+      versionsof
+        implementations
+          javascript
+            js/src/formal/versions.js function versionsOf 143
+          rust
+            rust/src/formal/versions.rs function versions_of 213
+      versionsyntax
+        implementations
+          javascript
+            js/src/formal/versions.js function versionSyntax 166
+      withversion
+        implementations
+          rust
+            rust/src/formal/versions.rs function with_version 226
+  'module:js/src/formal/wide-accumulators.js'
+    kind module
+    files
+      javascript
+        js/src/formal/wide-accumulators.js
+          sha256 89f719e27e178e6348925a1c4141aec7f9ceb3a04b4e1b62cee7342e4f225c1a
+          reexports
+      rust
+        rust/src/formal/wide_accumulators.rs
+          sha256 811dfa36e06e427e5f2370b70031eb17dc84de506a6f1e729c88b737c2ad9f1f
+          reexports
+    api
+      checkcasts
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function checkCasts 293
+          rust
+            rust/src/formal/wide_accumulators.rs function check_casts 352
+      declaration
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function declaration 359
+          rust
+            rust/src/formal/wide_accumulators.rs function declaration 24
+      javaindexoperand
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function javaIndexOperand 507
+          rust
+            rust/src/formal/wide_accumulators.rs function java_index_operand 555
+      operation
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function operation 426
+          rust
+            rust/src/formal/wide_accumulators.rs function operation 456
+      scalarsyntax
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function scalarSyntax 217
+          rust
+            rust/src/formal/wide_accumulators.rs function scalar_syntax 265
+      typename
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function typeName 355
+          rust
+            rust/src/formal/wide_accumulators.rs function type_name 20
+      variadicvalue
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function variadicValue 289
+          rust
+            rust/src/formal/wide_accumulators.rs function variadic_value 343
+      wideargument
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function wideArgument 283
+          rust
+            rust/src/formal/wide_accumulators.rs function wide_argument 336
+      widen
+        implementations
+          javascript
+            js/src/formal/wide-accumulators.js function widen 319
+          rust
+            rust/src/formal/wide_accumulators.rs function widen 379
   'module:js/src/formal/writer-support.js'
     kind module
     files

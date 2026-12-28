@@ -4,6 +4,7 @@ use crate::formal::emitter::{Format, field};
 use crate::meta::{GrammarError, Node, Value};
 
 mod borrows;
+mod counters;
 mod elixir_callbacks;
 mod handles;
 mod io;
@@ -11,6 +12,15 @@ mod workers;
 pub(super) struct Scalar;
 
 impl ParserDialect for Scalar {
+    fn items(&self, p: &mut Parser, done: &dyn Fn(&Parser) -> bool) -> Parsed<Vec<Node>> {
+        let items = p.base_items(done)?;
+        Ok(if p.syntax.id == "kova" {
+            counters::name_counters(p, items)
+        } else {
+            items
+        })
+    }
+
     fn program(&self, p: &mut Parser) -> Parsed {
         let program = p.base_program()?;
         if p.syntax.id != "kova" {
@@ -525,6 +535,13 @@ impl EmitterDialect for Scalar {
                 let from = e.expression(start)?;
                 let to = e.expression_in(end, 5.0)?;
                 return comprehension(e, s, &format!("{from}..({to} - 1)//1"));
+            }
+            "kova" => {
+                if let Some(note) = counters::counter_note(s) {
+                    e.line(&note);
+                    return e.base_counting_loop(&s.clone().with("variable", "_"));
+                }
+                return e.base_counting_loop(s);
             }
             _ => return e.base_counting_loop(s),
         }

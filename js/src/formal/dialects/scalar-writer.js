@@ -1,3 +1,4 @@
+import { counterNote } from './kova-counters.js';
 import { workerBody } from './kova-workers.js';
 import { scalarHandles } from './scalar-handles.js';
 import { scalarIO, signature, capabilityCall } from './scalar-io.js';
@@ -352,6 +353,11 @@ const withOutputAndControlFlow = (Base) =>
       this.closeBlock();
     }
     countingLoop(loop) {
+      const note = this.id === 'kova' && counterNote(loop);
+      if (note) {
+        this.line(note);
+        return super.countingLoop({ ...loop, variable: '_' });
+      }
       if (this.id !== 'agda') {
         return super.countingLoop(loop);
       }

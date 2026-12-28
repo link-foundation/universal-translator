@@ -34,6 +34,7 @@ const portPaths = new Map([
   ],
   ['formal/dialects/scalar-borrows.js', ['formal/dialects/scalar/borrows.rs']],
   ['formal/dialects/scalar-handles.js', ['formal/dialects/scalar/handles.rs']],
+  ['formal/dialects/kova-counters.js', ['formal/dialects/scalar/counters.rs']],
   ['formal/dialects/kova-workers.js', ['formal/dialects/scalar/workers.rs']],
   [
     'formal/dialects/scalar-io.js',

@@ -1,3 +1,4 @@
+import { nameCounters } from './kova-counters.js';
 import { isPathBinding } from '../runtime-operations.js';
 import { elixirCallback, elixirInvocation } from './elixir-callbacks.js';
 import { taskTokens } from './kova-workers.js';
@@ -885,6 +886,10 @@ export const scalarReader = (Base) =>
         surfaceTokens(tokens, syntax.id, syntax.variableSigil === '$'),
         syntax
       );
+    }
+    items(done) {
+      const items = super.items(done);
+      return this.syntax.id === 'kova' ? nameCounters(this, items) : items;
     }
     statement() {
       // A tail fn expression would otherwise be read as a command call.

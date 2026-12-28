@@ -36,3 +36,28 @@ print(n)
         );
     }
 }
+
+#[test]
+fn discard_unread_counters_and_name_anonymous_ones_without_capture() {
+    let t = Translator::new();
+    let source = "word = \"\"\nfor index in range(3):\n    word += \"a\"\nprint(word)\n";
+    let kova = t
+        .translate(source, "python", "kova", Mode::default())
+        .unwrap();
+    assert!(kova.contains("for _ in i64(0)..<3"), "{kova}");
+    assert!(same_meaning(
+        &t.to_meta(source, "python").unwrap(),
+        &t.to_meta(&kova, "kova").unwrap()
+    ));
+    let native = kova
+        .lines()
+        .filter(|line| !line.contains("// Universal Translator unused counter: "))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replace("word", "kova_unused0");
+    let back = t
+        .translate(&native, "kova", "python", Mode::default())
+        .unwrap();
+    assert!(back.contains("for kova_unused1 in range(3)"), "{back}");
+    assert!(back.contains("print(kova_unused0)"), "{back}");
+}
