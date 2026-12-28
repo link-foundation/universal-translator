@@ -217,9 +217,14 @@ it('evaluates text commands in the selected Bash elif test', () => {
   const task = JSON.parse(
     readFileSync(new URL('../../examples/rosetta/401.json', import.meta.url))
   );
-  const bash = checkProgram(translator.toMeta(task.source, 'javascript'));
+  // Exercise the first branch, the elif and neither without spawning a
+  // command for every letter of the full native conformance case.
+  const source = task.source.slice(0, task.source.indexOf('console.log('));
+  const bash = checkProgram(
+    translator.toMeta(`${source}console.log(cases("aA!"));`, 'javascript')
+  );
   assert.match(bash, /elif \{/u);
-  assert.equal(run(bash), task.runs[0].stdout);
+  assert.equal(run(bash), 'AA!\naa!\nAa!\n');
 });
 
 it('passes each Bash text array as a count and separately quoted words', () => {
