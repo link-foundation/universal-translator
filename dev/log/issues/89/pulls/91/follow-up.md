@@ -1167,3 +1167,27 @@ length, and accepts reassignment only from a call returning that slice.
   databases. All 28 focused JavaScript tests passed after the fix.
 
 The [native conformance and SQLite follow-up](native-follow-up.md) records the next runs and the remaining gaps.
+
+## Bitmap file output and SQLite inputs after 444bc3b1b
+
+The [bitmap shard](https://github.com/link-foundation/universal-translator/actions/runs/52402724619/job/162107073025)
+reported unsupported array growth for page 1548 at lines 465–482.
+The PPM encoder appends numbers calculated by an integer helper.
+Fortran readback now verifies that procedure's argument and return
+types before lifting the array constructor. Machine targets also need
+to trim the raster to its logical size before passing it to the encoder.
+The lowering allows this when the call is the last use in the declaring
+function's outer block. A later append or read still rejects this path.
+
+Run `bun test js/tests/array-growth.test.js` and
+`(cd rust && cargo test -j 1 --test array_growth)`. The 119 JavaScript
+tests passed. For each of the JavaScript and Rust inputs, the JavaScript
+translator produced all seven machine formats and Fortran, with successful
+readback. WebAssembly and Fortran each passed the six file observations
+for each source. These results cover generated programs. Independent inputs
+for this page remain incomplete.
+
+The [SQLite checks](sqlite.md#unicode-lookup-tables-and-numeric-columns)
+cover six additional pages. This changes the expected contract counts from
+820 populated and 390 partial to 826 populated and 384 partial. The 583
+missing contracts still need independent behavioral specifications.

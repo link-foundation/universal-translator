@@ -55,3 +55,38 @@ changes the step on page 8727 and checks that the renderer rejects it.
 An unreviewed script must fail rendering or recursive-query validation.
 The survey reports those two stages separately. The paired Rust job must
 still verify each newly listed script.
+
+## Unicode lookup tables and numeric columns
+
+Six additional pages have reviewed SQLite inputs. The generator and
+the translators have separate implementations. A missing SQL input on
+each page prevented the inventory from checking the whole row.
+
+| Page | Failure | Regression check |
+| --- | --- | --- |
+| 11571 | Repeated arguments included the same word list. Scalar indexing and concatenation lost the distinction between text and numbers. | Share the immutable list and read the Unicode literal by scalar index. Reject a modified list or an invalid index. |
+| 12615, 12617 | The recursive query mixed a text result and a numeric fallback after a conditional return. | Track the text result along each reachable return path. |
+| 12639, 12643 | Measuring the accumulating string used the vector length operation on a text column. | Count scalars at the point of each append, including conditional writes. |
+| 13979 | The planner rejected numeric arrays alongside a Unicode digit table. Three calls to the decimal formatter declared identically named locals. | Keep each call's argument bindings and temporaries private. Check the bound of the third array separately. |
+
+On page 3847 the fraction formatter can now use the same local name
+as the calling function. A reference to the caller's scale without a
+local declaration still fails. The JavaScript tests check the translated
+behavior of this case. The Rust tests check equivalence and rejection.
+
+Run these commands at the repository root. The first verifies translation
+and readback in the JavaScript engine. The next two also run native SQLite.
+
+```sh
+pages="11571 12615 12617 12639 12643 13979"
+bun --smol experiments/issue-89/priority-page.mjs $pages --readback
+bun --smol experiments/issue-89/sql-recipes.mjs $pages
+bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs $pages
+```
+
+All six passed generated and independent readback for 131 profiles.
+All six independent SQLite scripts and their JavaScript translations
+passed the pinned runs. The JavaScript planner also produced working
+SQLite for both JavaScript and Rust source inputs. The full independent
+SQL translation check covered 199 scripts. The hosted Rust checks run
+separately.
