@@ -1,4 +1,5 @@
 import { translationOnly } from './translation-only.js';
+import zodiac from '../../examples/rosetta/11571.json' with { type: 'json' };
 import allocation from '../../examples/rosetta/9712.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -307,6 +308,34 @@ it('binds indexed text helper arguments before appending a guarded result', () =
     deconvolution.source.replace('fraction(values[t]', 'fraction(values[n]'),
     deconvolution.source.replace('let x = a;', 'a = 0; let x = a;'),
     deconvolution.source.replaceAll(/\btop\b/gu, 'scale'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
+it('batches integer arguments with shared words and literal Unicode scalars', () => {
+  for (const from of ['javascript', 'rust']) {
+    const source =
+      from === 'javascript'
+        ? zodiac.source
+        : translator.translate(zodiac.source, 'javascript', from);
+    const checked = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(checked.equivalent);
+    assert.equal(checked.translation.match(/'Rat'/gu)?.length, 1);
+    assert.match(checked.translation, /json_array\('甲', '乙'/u);
+    const readback = translator.translate(
+      checked.translation,
+      'sql',
+      'javascript'
+    );
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), readback, 'javascript', zodiac.runs);
+    }
+  }
+  for (const changed of [
+    zodiac.source.replace('"Rat"', '"Mouse"'),
+    zodiac.source.replace('pos % 10', '10'),
+    zodiac.source.replace('const pos =', 'animals[0] = "Mouse"; const pos ='),
   ]) {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }

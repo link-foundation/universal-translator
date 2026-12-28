@@ -851,46 +851,105 @@ fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
     Some(statements)
 }
 
-// Bind a single closed call directly. Lengths belong to each individual
+// Collect one or more closed calls. Lengths belong to each individual
 // literal and are only constant for read-only inputs.
-fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
-    let [item]: [&Node; 1] = super::sqlite_recurrence::executable_statements(main)
-        .try_into()
-        .ok()?;
-    let call = printed_call(item)?;
-    let params = function.nodes("parameters");
-    let args = call.nodes("arguments");
-    if !item.is("Print")
-        || !call.is("Call")
-        || call.str("callee")? != function.str("name")?
-        || function.str("returnType")? != "text"
-        || params.len() > 5
-        || args.len() != params.len()
+fn closed_calls<'a>(main: &'a Node, function: &Node) -> Option<Vec<Vec<&'a Node>>> {
+    let items = super::sqlite_recurrence::executable_statements(main);
+    let arity = function.nodes("parameters").len();
+    if !(1..=64).contains(&items.len()) || function.str("returnType")? != "text" || arity > 5 {
+        return None;
+    }
+    items
+        .into_iter()
+        .map(|item| {
+            let call = printed_call(item)?;
+            let args = call.nodes("arguments");
+            (item.is("Print")
+                && call.is("Call")
+                && call.str("callee")? == function.str("name")?
+                && args.len() == arity)
+                .then_some(args)
+        })
+        .collect()
+}
+
+fn shared_vector(calls: &[Vec<&Node>], i: usize, ty: &str) -> Option<Node> {
+    let arg = calls[0][i];
+    let elements = arg.nodes("elements");
+    if !matches!(ty, "array" | "array<text>")
+        || !arg.is("ArrayLiteral")
+        || arg.str("type")? != ty
+        || !(1..=64).contains(&elements.len())
+        || !elements.iter().all(|v| {
+            if ty == "array" {
+                integer(v)
+            } else {
+                v.is("Text")
+            }
+        })
+        || !calls.iter().all(|args| args[i] == arg)
     {
         return None;
     }
+    Some(arg.clone())
+}
+
+// Split literals into Unicode scalars once. Flow validation still proves
+// the bounds of each indexed read for each row.
+fn scalar_lookups(items: Vec<Node>, bindings: &mut Vec<Node>) -> Vec<Node> {
+    let mut keys = BTreeMap::new();
+    rewrite(block(items), |v| {
+        if v.is("TextItem")
+            && let [literal, index] = v.nodes("arguments").as_slice()
+            && literal.is("Text")
+            && let Some(value) = literal.str("value")
+            && (1..=64).contains(&value.chars().count())
+        {
+            let id = keys.len();
+            let key = keys.entry(value.to_owned()).or_insert_with(|| {
+                let key = format!("utarrayliteral{id}");
+                let chars: Vec<_> = value
+                    .chars()
+                    .map(|ch| super::text(ch.to_string()))
+                    .collect();
+                bindings.push(declare(
+                    &key,
+                    "array<text>",
+                    Node::new("ArrayLiteral").with("elements", chars),
+                ));
+                key
+            });
+            return at(key, (*index).clone()).with("type", "text");
+        }
+        v
+    })
+    .node_list("statements")
+}
+
+fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
+    let calls = closed_calls(main, function)?;
+    let params = function.nodes("parameters");
+    let mut columns = vec![Vec::new(); params.len()];
+    let mut names = BTreeSet::new();
     let mut lengths = BTreeMap::new();
     let mut bindings = Vec::new();
-    for (param, arg) in params.iter().zip(args) {
+    let mut locals = Vec::new();
+    for (i, param) in params.iter().enumerate() {
         let ty = param.str("type")?;
         let key = param.str("name")?;
-        let elements = arg.nodes("elements");
-        if !matches!(ty, "array" | "array<text>")
-            || !arg.is("ArrayLiteral")
-            || arg.str("type")? != ty
-            || !(1..=64).contains(&elements.len())
-            || !elements.iter().all(|v| {
-                if ty == "array" {
-                    integer(v)
-                } else {
-                    v.is("Text")
-                }
-            })
-        {
+        if key.starts_with("utarray") || !names.insert(key) {
             return None;
         }
-        lengths.insert(key, elements.len());
-        bindings.push(declare(key, ty, arg.clone()));
+        if ty == "integer" && calls.iter().all(|args| integer(args[i])) {
+            let column = format!("{SCALARS}{}", locals.len());
+            columns[i] = calls.iter().map(|args| args[i].clone()).collect();
+            bindings.push(vector(&column, columns[i].clone()));
+            locals.push(declare(key, ty, at(&column, name(ROW))));
+            continue;
+        }
+        let arg = shared_vector(&calls, i, ty)?;
+        lengths.insert(key, arg.nodes("elements").len());
+        bindings.push(declare(key, ty, arg));
     }
     let mut changed = false;
     let body = rewrite(function.node("body")?.clone(), |v| {
@@ -911,7 +970,14 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
         return None;
     }
     let bound = function.clone().with("body", body);
-    bindings.extend(body_of(&bound, "", &Helpers::new(), &[])?);
+    let items = body_of(&bound, "", &Helpers::new(), &columns)?;
+    let single = calls.len() == 1 && locals.is_empty();
+    locals.extend(scalar_lookups(items, &mut bindings));
+    if single {
+        bindings.extend(locals);
+    } else {
+        bindings.push(counted(ROW, number(calls.len() as f64), locals));
+    }
     Some(bindings)
 }
 

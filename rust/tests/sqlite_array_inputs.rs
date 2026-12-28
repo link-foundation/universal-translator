@@ -375,3 +375,32 @@ fn sqlite_binds_indexed_text_helper_arguments_before_appending_a_guarded_result(
         );
     }
 }
+
+#[test]
+fn sqlite_batches_integer_arguments_with_shared_words_and_literal_scalars() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/11571.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert_eq!(checked.translation.matches("'Rat'").count(), 1);
+        assert!(checked.translation.contains("json_array('甲', '乙'"));
+    }
+    for changed in [
+        source.replacen("\"Rat\"", "\"Mouse\"", 1),
+        source.replace("pos % 10", "10"),
+        source.replace("const pos =", "animals[0] = \"Mouse\"; const pos ="),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

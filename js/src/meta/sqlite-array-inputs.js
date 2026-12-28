@@ -4,7 +4,7 @@ import { integerCallInputs } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { inlineArrayUpdates } from './sqlite-array-updates.js';
 import { textTables } from './sqlite-text-tables.js';
-import { block, name, node, number, rewrite, walk } from './tree.js';
+import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 const scalars = 'utarrayscalars';
 const row = 'utarrayrow';
@@ -745,46 +745,95 @@ function literalVector(arg, type) {
   );
 }
 
-function singleCall(main, fn) {
+function closedCalls(main, fn) {
   const calls = main.statements.filter(
     (s) => !['Blank', 'Comment'].includes(s.kind)
   );
-  const call = calls[0]?.value;
   if (
     fn.parameters.length > 5 ||
-    calls.length !== 1 ||
-    calls[0].kind !== 'Print' ||
-    !calls[0].newline ||
-    call?.kind !== 'Call' ||
-    call.callee !== fn.name ||
+    !calls.length ||
+    calls.length > 64 ||
     fn.returnType !== 'text' ||
-    call.arguments.length !== fn.parameters.length
+    !calls.every(
+      (s) =>
+        s.kind === 'Print' &&
+        s.newline &&
+        s.value?.kind === 'Call' &&
+        s.value.callee === fn.name &&
+        s.value.arguments.length === fn.parameters.length
+    )
   ) {
     return;
   }
-  return call;
+  return calls.map((s) => s.value.arguments);
 }
 
-// A single closed call can bind literal text and integer arrays directly.
-// Keep their independent lengths and reject assignments to the inputs.
+// Index Unicode scalars as text, using one immutable table per literal.
+// The flow planner still checks the bounds of each individual access.
+function scalarLookups(items, bindings) {
+  const keys = new Map();
+  return rewrite(items, (v) => {
+    if (v.kind !== 'TextItem' || v.arguments[0].kind !== 'Text') {
+      return v;
+    }
+    const [literal, index] = v.arguments;
+    const chars = Array.from(literal.value);
+    if (!chars.length || chars.length > 64) {
+      return v;
+    }
+    if (!keys.has(literal.value)) {
+      const key = `utarrayliteral${keys.size}`;
+      keys.set(literal.value, key);
+      bindings.push(
+        declare(
+          key,
+          'array<text>',
+          node('ArrayLiteral', { elements: chars.map(text) })
+        )
+      );
+    }
+    return { ...at(keys.get(literal.value), index), type: 'text' };
+  });
+}
+
+// Hoist identical, read-only arrays. Varying integer arguments are columns
+// of the call table, read afresh at the start of each loop iteration.
 function bindArrays(main, fn) {
-  const call = singleCall(main, fn);
-  if (!call) {
+  const calls = closedCalls(main, fn);
+  if (!calls) {
     return;
   }
   const bindings = [];
+  const locals = [];
+  const columns = [];
   const lengths = new Map();
+  const names = new Set();
   for (const [i, p] of fn.parameters.entries()) {
-    const arg = call.arguments[i];
+    if (names.has(p.name) || p.name.startsWith('utarray')) {
+      return;
+    }
+    names.add(p.name);
+    const args = calls.map((values) => values[i]);
+    if (p.type === 'integer' && args.every(integer)) {
+      const key = scalars + columns.length;
+      bindings.push(vector(key, args));
+      locals.push(declare(p.name, p.type, at(key, name(row))));
+      columns.push(args);
+      continue;
+    }
+    const first = args[0];
     if (
-      lengths.has(p.name) ||
-      p.name.startsWith('utarray') ||
-      !literalVector(arg, p.type)
+      !args.every(
+        (arg) =>
+          literalVector(arg, p.type) &&
+          arg.elements.length === first.elements.length &&
+          arg.elements.every((v, j) => v.value === first.elements[j].value)
+      )
     ) {
       return;
     }
-    lengths.set(p.name, arg.elements.length);
-    bindings.push(declare(p.name, p.type, arg));
+    lengths.set(p.name, first.elements.length);
+    bindings.push(declare(p.name, p.type, first));
   }
   let changed = false;
   const body = rewrite(fn.body, (v) => {
@@ -799,8 +848,14 @@ function bindArrays(main, fn) {
     }
     return v;
   });
-  const items = !changed && bodyOf({ ...fn, body }, '', new Map(), []);
-  return items && [...bindings, ...items];
+  const items = !changed && bodyOf({ ...fn, body }, '', new Map(), columns);
+  if (!items) {
+    return;
+  }
+  const statements = [...locals, ...scalarLookups(items, bindings)];
+  return calls.length === 1 && !columns.length
+    ? [...bindings, ...statements]
+    : [...bindings, loop(row, number(calls.length), statements)];
 }
 
 // A scratch table can grow between increasing calls when its capacity is
