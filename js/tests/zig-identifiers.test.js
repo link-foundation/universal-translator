@@ -26,3 +26,14 @@ it('decodes Unicode and UTF-8 escapes in Zig identifiers', () => {
   expect(read(String.raw`\u{394}`)[0].name).toBe('Δ');
   expect(() => read(String.raw`\xff`)).toThrow();
 });
+
+it('avoids Zig primitive integer type names in declarations and references', () => {
+  const source =
+    'for (let i1 = 0; i1 < 3; i1++) { const u17 = i1; console.log(u17); }';
+  const zig = translator.translate(source, 'javascript', 'zig');
+  expect(zig).toContain('var i1_: i64');
+  expect(zig).toContain('const u17_: i64 = i1_;');
+  const back = translator.toMeta(zig, 'zig').main.statements[0];
+  expect(back.variable).toBe('i1');
+  expect(back.body.statements[0].name).toBe('u17');
+});

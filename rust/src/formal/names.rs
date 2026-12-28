@@ -312,6 +312,10 @@ fn is_declarable(spelled: &str, language: &str) -> bool {
 pub(super) fn is_reserved(spelled: &str, language: &str) -> bool {
     let lower = spelled.to_lowercase();
     crate::meta::scalar_keywords::is_reserved(&lower, language)
+        || (language == "zig"
+            && lower
+                .strip_prefix(['i', 'u'])
+                .is_some_and(|bits| !bits.is_empty() && bits.bytes().all(|b| b.is_ascii_digit())))
         || RESERVED_WORDS.iter().any(|(id, words)| {
             *id == language
                 && words

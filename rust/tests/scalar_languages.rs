@@ -1203,3 +1203,18 @@ fn agda_reads_back_computed_divisors_and_grouped_output() {
         assert!(!check(Some(&changed)).equivalent);
     }
 }
+
+#[test]
+fn zig_avoids_primitive_integer_type_names() {
+    let translator = Translator::new();
+    let source = "for (let i1 = 0; i1 < 3; i1++) { const u17 = i1; console.log(u17); }";
+    let zig = translator
+        .translate(source, "javascript", "zig", Mode::default())
+        .unwrap();
+    assert!(zig.contains("var i1_: i64"));
+    assert!(zig.contains("const u17_: i64 = i1_;"));
+    assert!(same_meaning(
+        &translator.to_meta(source, "javascript").unwrap(),
+        &translator.to_meta(&zig, "zig").unwrap()
+    ));
+}

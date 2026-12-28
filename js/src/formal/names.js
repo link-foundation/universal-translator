@@ -223,6 +223,7 @@ const reservedSuffixes = { ada: '_Value', agda: 'Value', nim: 'Value' };
 // Kova requires this entry-point parameter name even though it is not a keyword.
 const reservedName = (language, lower) =>
   (language === 'kova' && lower === 'args') ||
+  (language === 'zig' && /^[iu][0-9]+$/u.test(lower)) ||
   reservedWords[language]?.has(lower);
 
 // A spelled name that does not collide with a reserved word of the language.
