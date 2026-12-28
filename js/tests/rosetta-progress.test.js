@@ -895,8 +895,8 @@ describe('independent programs and expected observations', () => {
   }
   // These independent programs are written directly in the contract files.
   const standalone = [
-    272, 403, 451, 552, 634, 1180, 1595, 2312, 2330, 2437, 5191, 5351, 6667,
-    7032, 7361, 7414, 8013, 10805, 10848, 12142,
+    272, 403, 451, 552, 634, 1180, 1595, 2312, 2330, 2437, 3157, 5191, 5351,
+    6667, 7032, 7361, 7414, 8013, 10805, 10848, 12142, 14052,
   ];
   const pages = [...generated.keys(), ...standalone];
   it('documents every four-language case once with the matching file', async () => {
