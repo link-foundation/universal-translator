@@ -473,6 +473,22 @@ fn writes_gamemaker_templates_as_opengml_string_expressions() {
 }
 
 #[test]
+fn keeps_literal_separators_between_gamemaker_integer_writes() {
+    let translator = Translator::new();
+    let page: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1180.json")).unwrap();
+    let result = universal_translator::check_equivalence(
+        &translator,
+        (page["source"].as_str().unwrap(), "javascript"),
+        (None, "gml"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    assert!(result.translation.contains(r#"ut_print_integer(", ");"#));
+}
+
+#[test]
 fn preserves_the_numeric_file_status_without_a_gamemaker_newline() {
     let translator = Translator::new();
     let status = "process.stdout.write(String(0));";

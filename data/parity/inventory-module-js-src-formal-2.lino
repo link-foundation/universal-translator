@@ -544,11 +544,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/gml.js
-          sha256 ca597c14e1804e69148fe310b45ad13d149dbea41c4be92291a40a26722b04bf
+          sha256 4261cd0493c167f12efeb1121b40e481238fbcc44c30f97c6caeceaa7654149a
           reexports
       rust
         rust/src/formal/dialects/gml.rs
-          sha256 e04ad95d05ca346807271140fc82d370859e00525ed4bb17fddbb38c5167215c
+          sha256 c030446df4dd027aaf24f3188880b84f9aab029e476aaf726a57a7ac6f35e073
           reexports
     api
       countingloop
@@ -558,11 +558,11 @@ modules:
       gml
         implementations
           javascript
-            js/src/formal/dialects/gml.js VariableDeclarator gml 276
+            js/src/formal/dialects/gml.js VariableDeclarator gml 278
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/gml.rs trait-method interpolation 304
+            rust/src/formal/dialects/gml.rs trait-method interpolation 311
       print
         implementations
           rust

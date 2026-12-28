@@ -379,6 +379,22 @@ for (let width = 1; width < 6; width++) {
   }
 });
 
+it('keeps literal separators between GameMaker integer writes', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/1180.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'gml',
+  });
+  assert.ok(result.equivalent);
+  assert.match(result.translation, /ut_print_integer\(", "\);/u);
+});
+
 it('preserves GameMaker stdout fragments and leaves other file writes intact', () => {
   const source = readFileSync(
     new URL(

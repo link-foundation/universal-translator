@@ -1257,3 +1257,18 @@ for the paired implementation. `bun experiments/issue-89/priority-page.mjs 1180`
 reports the page populated. That check examines the selected source and binary
 inputs and leaves full inventory, native execution and semantic parity to the
 separate mandatory checks.
+
+### GameMaker separators on page 1180
+
+Run `bun --smol experiments/issue-89/priority-page.mjs --readback 1180`.
+With the independent SQLite input in place, all inputs were present but
+GameMaker rejected the comma and space with
+`GameMaker Language writes whole lines only (show_debug_message)`.
+The generated file writer already uses `string(value)` for integer output.
+Both emitters now send literal separators through the same writer when it is
+present. The independent GameMaker recipe uses that stream as well.
+
+All 131 generated and independent text profiles passed the JavaScript
+readback check for page 1180. The six focused GameMaker and OpenGML tests in
+`js/tests/ontology.test.js` passed. The paired Rust regression is in
+`rust/tests/ontology.rs`. Native OpenGML execution is checked separately.

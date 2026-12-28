@@ -284,7 +284,14 @@ impl EmitterDialect for GameMaker {
 
     /// `show_debug_message` ends every line it writes.
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
-        if crate::formal::runtime_operations::integer_fragment(statement) {
+        // The integer helper writes string(value) through a file handle.
+        // Keep literal separators on the same stream between integers.
+        let separator = statement.flag("newline") == Some(false)
+            && statement.node("value").is_some_and(is_text)
+            && e.runtime_operations
+                .iter()
+                .any(|(kind, _)| *kind == "PrintInteger");
+        if separator || crate::formal::runtime_operations::integer_fragment(statement) {
             let item = Node::new("PrintInteger")
                 .with("arguments", vec![field(statement, "value")?.clone()]);
             let call = crate::formal::runtime_operations::write(e, &item)?;

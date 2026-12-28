@@ -254,7 +254,9 @@ const emitter = (Base) =>
     print({ value, newline }) {
       if (!newline) {
         const output = this.runtimeOperations.get('PrintInteger');
-        if (output && integerFragment(value)) {
+        // The integer helper writes string(value) through a file handle.
+        // Keep literal separators on the same stream between integers.
+        if (output && (integerFragment(value) || isText(value))) {
           return `${output}(${this.expression(value)});`;
         }
         throw new Error(

@@ -23,10 +23,18 @@ import {
   attachWasm,
   wasmFile,
 } from '../../examples/rosetta/priority/wasm-inputs.mjs';
-import { caseProblems } from '../../scripts/check-rosetta.mjs';
+import {
+  caseProblems,
+  fixtureObserver,
+  javascriptEngine,
+  rosettaTargets,
+  verifyContract,
+  verifySource,
+} from '../../scripts/check-rosetta.mjs';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 
-const pages = new Set(process.argv.slice(2).map(Number));
+const args = process.argv.slice(2);
+const pages = new Set(args.filter((arg) => arg !== '--readback').map(Number));
 if (!pages.size) {
   throw new Error('Pass controlled page IDs');
 }
@@ -79,5 +87,30 @@ for (const pageid of pages) {
   console.log(pageid, issues.length ? issues.join(', ') : 'populated');
   if (issues.length) {
     process.exitCode = 1;
+  } else if (args.includes('--readback')) {
+    const engine = javascriptEngine();
+    const observe = fixtureObserver();
+    const report = (error) => {
+      console.error(error);
+      process.exitCode = 1;
+    };
+    verifyContract(fixture, tasks.get(pageid), [engine], report, [], {
+      observe,
+      formats: [],
+      readbackTargets: rosettaTargets,
+    });
+    for (const profile of rosettaTargets) {
+      try {
+        verifySource(fixture, profile, engine, observe);
+      } catch (error) {
+        report(`${pageid} ${profile} independent source: ${error.message}`);
+      }
+    }
+    console.log(
+      pageid,
+      'checked generated and independent readbacks for',
+      rosettaTargets.length,
+      'profiles'
+    );
   }
 }
