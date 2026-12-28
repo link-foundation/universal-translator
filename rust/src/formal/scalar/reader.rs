@@ -532,7 +532,25 @@ pub(in crate::formal) fn attached_calls(mut program: Node, line: usize) -> Parse
         }
     }
     let mut error = None;
+    // Calls are visited before their enclosing statements. Only a standalone
+    // append can be represented by an assignment.
+    let mut pending_appends = 0;
     let program = rewrite(program, |mut item| {
+        if item.is("Evaluate")
+            && let Some(call) = item.node("expression")
+            && call.is("Call")
+            && let Some(receiver) = call.str("callee").and_then(|s| s.strip_suffix(".->append"))
+            && !methods.contains_key("append")
+            && !receiver.is_empty()
+            && let [value] = call.nodes("arguments").as_slice()
+        {
+            pending_appends -= 1;
+            let parts = vec![name(receiver), (**value).clone()];
+            return Node::new("Assignment")
+                .with("name", receiver)
+                .with("operator", "=")
+                .with("value", Node::new("Interpolation").with("parts", parts));
+        }
         if item.is("Call")
             && let Some((receiver, member)) = item.str("callee").and_then(|s| s.rsplit_once('.'))
         {
@@ -542,6 +560,15 @@ pub(in crate::formal) fn attached_calls(mut program: Node, line: usize) -> Parse
                 .get(method)
                 .copied()
                 .or_else(|| collection_operator(method));
+            if op.is_none()
+                && mutable
+                && method == "append"
+                && !receiver.is_empty()
+                && item.nodes("arguments").len() == 1
+            {
+                pending_appends += 1;
+                return item;
+            }
             if op.is_none() && mutable && method == "push" {
                 let callee = format!("{receiver}.push");
                 return item.with("callee", callee);
@@ -567,6 +594,12 @@ pub(in crate::formal) fn attached_calls(mut program: Node, line: usize) -> Parse
         }
         item
     });
+    if pending_appends != 0 {
+        return Err(GrammarError::syntax(
+            "Expected a standalone append statement",
+            line,
+        ));
+    }
     error.map_or(Ok(program), Err)
 }
 

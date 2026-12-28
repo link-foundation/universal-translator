@@ -741,6 +741,16 @@ function collectionOperator(method) {
   }
 }
 
+function builtinReceiver(item, member, dot, appends, line) {
+  if (member === '->append' && dot && item.arguments.length === 1) {
+    appends.add(item);
+  } else if (member === '->push') {
+    item.callee = `${item.callee.slice(0, dot)}.push`;
+  } else if (member.startsWith('->')) {
+    throw new SyntaxError(`Invalid receiver for ${member.slice(2)}`, line);
+  }
+}
+
 function attachedCalls(program, line) {
   const methods = new Map();
   for (const item of program.items) {
@@ -753,7 +763,25 @@ function attachedCalls(program, line) {
       methods.set(item.name, op);
     }
   }
+  // Calls are visited before their enclosing statements. Only a standalone
+  // append can be represented by an assignment.
+  const appends = new Set();
   walk(program, (item) => {
+    if (item.kind === 'Evaluate' && appends.delete(item.expression)) {
+      const call = item.expression;
+      const receiver = call.callee.slice(0, -'.->append'.length);
+      delete item.expression;
+      Object.assign(item, {
+        kind: 'Assignment',
+        name: receiver,
+        operator: '=',
+        value: inheritOrigin(
+          node('Interpolation', { parts: [name(receiver), ...call.arguments] }),
+          call
+        ),
+      });
+      return;
+    }
     if (item.kind !== 'Call' || !item.callee.includes('.')) {
       return;
     }
@@ -763,11 +791,8 @@ function attachedCalls(program, line) {
     const mutable = member.startsWith('->');
     const method = mutable ? member.slice(2) : member;
     const op = methods.get(method) ?? collectionOperator(method);
-    if (!op && mutable && method === 'push') {
-      item.callee = `${item.callee.slice(0, dot)}.push`;
-      return;
-    }
-    if (!op && !mutable) {
+    if (!op) {
+      builtinReceiver(item, member, dot, appends, line);
       return;
     }
     if (op !== (mutable ? '->' : '.') || (mutable && !dot)) {
@@ -778,6 +803,9 @@ function attachedCalls(program, line) {
     }
     item.callee = method;
   });
+  if (appends.size) {
+    throw new SyntaxError('Expected a standalone append statement', line);
+  }
 }
 
 function attachedTokens(tokens, i, out) {

@@ -379,7 +379,30 @@ function ownedValue(writer, value) {
     : code;
 }
 
+// Restrict the suffix to simple text that cannot borrow the receiver.
+function kovaAppendSuffix({ kind, name, value }) {
+  if (
+    kind !== 'Assignment' ||
+    value.kind !== 'Interpolation' ||
+    value.parts.length !== 2
+  ) {
+    return null;
+  }
+  const [first, suffix] = value.parts;
+  if (first.kind !== 'Name' || first.name !== name || first.type !== 'text') {
+    return null;
+  }
+  return suffix.kind === 'Text' ||
+    (suffix.kind === 'Name' && suffix.type === 'text' && suffix.name !== name)
+    ? suffix
+    : null;
+}
+
 function scalarBinding(writer, statement) {
+  const suffix = writer.id === 'kova' && kovaAppendSuffix(statement);
+  if (suffix) {
+    return `${statement.name}->append(${writer.valueOfNode(suffix)})`;
+  }
   const prefix = bindingPrefix(writer.id, statement);
   const { name, type, value } = statement;
   const annotation =

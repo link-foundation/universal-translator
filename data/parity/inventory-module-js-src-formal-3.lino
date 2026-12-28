@@ -4,11 +4,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-writer.js
-          sha256 e928826ec316ae53f32deb89014be92352f18bc5b0de4b0c60118e2e03a6ad91
+          sha256 94fef6322f48cbdd3df5e767010983e9cb51a56d10375d0d91614909e3ea0331
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 7317832e484f610d2126f8214b4153f4249cdec0143467ad6d2adf758f215a87
+          sha256 47e265316eeec7793449fbe39430630e92e5321b18fce1d917d5df0ef2266d88
           reexports
     api
       binary
@@ -27,7 +27,7 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method function_definition 69
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 632
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 651
       ifstatement
         implementations
           rust
@@ -48,7 +48,7 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method program 14
-            rust/src/formal/dialects/scalar.rs trait-method program 697
+            rust/src/formal/dialects/scalar.rs trait-method program 716
       scalarrange
         implementations
           javascript
@@ -56,7 +56,7 @@ modules:
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarWriter 501
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 524
       statement
         implementations
           rust

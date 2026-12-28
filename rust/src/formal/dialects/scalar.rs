@@ -532,6 +532,25 @@ impl EmitterDialect for Scalar {
     }
 
     fn statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
+        // Restrict the suffix to simple text that cannot borrow the receiver.
+        if e.id() == "kova"
+            && s.is("Assignment")
+            && let Some(name) = s.str("name")
+            && let Some(item) = s.node("value")
+            && item.is("Interpolation")
+            && let [first, suffix] = item.nodes("parts").as_slice()
+            && first.is("Name")
+            && first.str("name") == Some(name)
+            && first.str("type") == Some("text")
+            && (suffix.is("Text")
+                || (suffix.is("Name")
+                    && suffix.str("type") == Some("text")
+                    && suffix.str("name") != Some(name)))
+        {
+            let argument = value(e, suffix)?;
+            e.line(&format!("{name}->append({argument})"));
+            return Ok(());
+        }
         if e.id() == "elixir" && s.is("ForEach") {
             let items = e.expression(field(s, "array")?)?;
             return comprehension(e, s, &items);
