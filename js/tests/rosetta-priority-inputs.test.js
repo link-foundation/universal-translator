@@ -136,8 +136,22 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 159);
+  assert.ok(sqlitePages.length >= 166);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
+});
+
+it('rejects filters with a changed input cursor, slice step or array index', () => {
+  const lines = recipe(13291);
+  assert.match(sqlSource(lines), /ut_stream\.t_slot0/u);
+  lines.at(-1)[2].name[1] = 'other';
+  assert.throws(() => sqlSource(lines), /Unsupported SQL recipe/u);
+  const slice = recipe(13296);
+  assert.match(sqlSource(slice), /ut_scalar_slice/u);
+  slice.find(([, kind]) => kind === 'for-stepped')[2].step[1] = '-2';
+  assert.throws(() => sqlSource(slice), /Unsupported SQL recipe/u);
+  const counts = recipe(13412);
+  counts.find(([, kind]) => kind === 'set-element')[2].index = ['number', '5'];
+  assert.throws(() => sqlSource(counts), /Unsupported SQL recipe/u);
 });
 
 for (let start = 0; start < sqlitePages.length; start += 16) {

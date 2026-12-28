@@ -1,5 +1,5 @@
-// Compile one pure line helper into a scalar SQLite query. A call must be
-// outside a loop, since SQLite can cache an uncorrelated subquery.
+// Compile one pure line helper into a scalar SQLite query. Inside a
+// filter, refer to the outer row so SQLite cannot cache the first result.
 const ops = new Map([
   ['add', '+'],
   ['subtract', '-'],
@@ -8,6 +8,11 @@ const ops = new Map([
   ['not-equal', '<>'],
   ['greater', '>'],
   ['less', '<'],
+  ['less-or-equal', '<='],
+  ['greater-or-equal', '>='],
+  ['and', 'AND'],
+  ['or', 'OR'],
+  ['remainder', '%'],
 ]);
 function check(ok) {
   if (!ok) {
@@ -33,6 +38,7 @@ function checkDecrement(first, id) {
 class Stream {
   columns = [];
   rows = [];
+  blocks = 0;
   emit(row) {
     check(this.rows.length < 128);
     this.rows.push(row);
@@ -55,7 +61,10 @@ class Stream {
     const sub = (item) => this.term(item, scope, depth + 1);
     if (kind === 'name') {
       const key = scope.get(a);
-      check(key);
+      if (typeof key === 'number') {
+        return ['i', String(key)];
+      }
+      check(typeof key === 'string');
       return [key[0], key];
     }
     if (kind === 'number') {
@@ -66,8 +75,15 @@ class Stream {
       check(!/[\r\n\0]/u.test(a));
       return ['t', `'${a.replaceAll("'", "''")}'`];
     }
+    if (kind === 'element') {
+      return ['i', this.element(a.array, a.index, scope)];
+    }
     if (kind === 'call') {
       const args = a.arguments[1].map(sub);
+      if (is(a.callee, 'name', 'scalar-slice')) {
+        check(args.map(([t]) => t).join('') === 'tii');
+        return ['t', `ut_scalar_slice(${args.map(([, v]) => v).join(', ')})`];
+      }
       const length = is(a.callee, 'name', 'scalar-length');
       check(length || is(a.callee, 'name', 'scalar-at'));
       check(args.map(([t]) => t).join('') === (length ? 't' : 'ti'));
@@ -80,12 +96,22 @@ class Stream {
       check(type === 'i');
       return ['i', `(0 - ${value})`];
     }
+    return this.binary(kind, a, sub);
+  }
+  binary(kind, a, sub) {
     check(ops.has(kind));
     const [type, left] = sub(a.left);
     const [other, right] = sub(a.right);
     check(type === other);
     const op = ops.get(kind);
-    const arithmetic = ['+', '-', '*'].includes(op);
+    if (op === 'AND' || op === 'OR') {
+      check(type === 'b');
+      return ['b', `(${left} ${op} ${right})`];
+    }
+    if (op === '%') {
+      check(/^[1-9]\d*$/u.test(right));
+    }
+    const arithmetic = ['+', '-', '*', '%'].includes(op);
     if (type === 't') {
       check(['=', '<>'].includes(op));
       return ['b', `(ut_compare(${left}, ${right}) ${op} 0)`];
@@ -138,12 +164,94 @@ class Stream {
       this.emit({ key: index, value: `(${index} + 1)`, next: start });
     });
   }
+  element(array, index, scope) {
+    const slots = scope.get(array[1]);
+    const [type, position] = this.term(index, scope);
+    check(
+      array[0] === 'name' &&
+        Array.isArray(slots) &&
+        type === 'i' &&
+        /^\d+$/u.test(position) &&
+        slots[position]
+    );
+    return slots[position];
+  }
+  array(item, scope) {
+    const [kind, name] = item.name;
+    const values = item.value[1].elements[1];
+    check(kind === 'name' && !scope.has(name) && values.length <= 8);
+    const slots = values.map((value) => {
+      const [type, initial] = this.term(value, scope);
+      check(type === 'i');
+      const key = this.column(type);
+      this.emit({ key, value: initial });
+      return key;
+    });
+    scope.set(name, slots);
+  }
+  counted(item, parent, depth) {
+    const { variable, body, start, last } = item;
+    const scope = new Map(parent);
+    check(
+      variable[0] === 'name' &&
+        !scope.has(variable[1]) &&
+        !writes(body, variable[1])
+    );
+    const [type, initial] = this.term(start, scope);
+    check(type === 'i');
+    if (item.kind === 'for-stepped') {
+      // Turn a backwards traversal into a forward counter over a snapshot.
+      check(is(item.step, 'number', '-1') && item.end[0] === 'number');
+      const [, end] = this.term(item.end, scope);
+      const bound = this.column('i');
+      this.emit({ key: bound, value: initial });
+      const index = this.column('i');
+      this.emit({ key: index, value: '0' });
+      const loop = this.rows.length;
+      this.branch(`(${index} < (${bound} - ${end}))`, () => {
+        this.emit({
+          key: this.bind(scope, variable, 'i'),
+          value: `(${bound} - ${index})`,
+        });
+        this.block(body, scope, depth + 1);
+        this.emit({ key: index, value: `(${index} + 1)`, next: loop });
+      });
+      return;
+    }
+    check(
+      !item.step && last[0] === 'subtract' && is(last[1].right, 'number', '1')
+    );
+    const [other, limit] = this.term(last[1].left, scope);
+    check(other === 'i');
+    if (/^\d+$/u.test(initial) && /^\d+$/u.test(limit) && Number(limit) <= 12) {
+      // Resolve short fixed table indices and positive divisors statically.
+      for (let i = Number(initial); i < Number(limit); i++) {
+        this.block(body, new Map(scope).set(variable[1], i), depth + 1);
+      }
+      return;
+    }
+    const bound = this.column('i');
+    this.emit({ key: bound, value: limit });
+    const key = this.bind(scope, variable, 'i');
+    this.emit({ key, value: initial });
+    const loop = this.rows.length;
+    this.branch(`(${key} < ${bound})`, () => {
+      this.block(body, scope, depth + 1);
+      this.emit({ key, value: `(${key} + 1)`, next: loop });
+    });
+  }
   block(items, scope, depth = 0) {
-    check(depth < 15 && items.length);
+    check(depth < 15 && items.length && ++this.blocks <= 256);
     const visit = (body) => this.block(body, new Map(scope), depth + 1);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      if (item.kind === 'while') {
+      if (item.kind === 'return-value') {
+        const [type, value] = this.term(item.value, scope);
+        check(!item.body.length && this.filter && type === 'i');
+        this.emit({ value, returns: true });
+      } else if (item.kind === 'for' || item.kind === 'for-stepped') {
+        this.counted(item, scope, depth);
+      } else if (item.kind === 'while') {
         this.countdown(item, scope, visit, items[i - 1]);
       } else if (item.kind === 'if') {
         const [type, test] = this.term(item.condition, scope);
@@ -163,20 +271,33 @@ class Stream {
           this.branch(test, () => visit(item.body));
         }
       } else {
-        check(!item.body.length && ['declare', 'assign'].includes(item.kind));
-        const [type, value] = this.term(item.value, scope);
-        const key =
-          item.kind === 'declare'
-            ? this.bind(scope, item.name, type)
-            : scope.get(item.name[1]);
-        check(
-          type !== 'b' &&
-            key?.[0] === type &&
-            key !== value &&
-            key !== this.parameter
-        );
-        this.emit({ key, value });
+        this.update(item, scope);
       }
+    }
+  }
+  update(item, scope) {
+    check(!item.body.length);
+    if (item.kind === 'declare' && item.value[0] === 'array') {
+      this.array(item, scope);
+    } else if (item.kind === 'set-element') {
+      const key = this.element(item.name, item.index, scope);
+      const [type, value] = this.term(item.value, scope);
+      check(type === 'i');
+      this.emit({ key, value });
+    } else {
+      check(['declare', 'assign'].includes(item.kind));
+      const [type, value] = this.term(item.value, scope);
+      const key =
+        item.kind === 'declare'
+          ? this.bind(scope, item.name, type)
+          : scope.get(item.name[1]);
+      check(
+        type !== 'b' &&
+          key?.[0] === type &&
+          key !== value &&
+          key !== this.parameter
+      );
+      this.emit({ key, value });
     }
   }
   render(table, helper = false) {
@@ -185,15 +306,17 @@ class Stream {
       0,
       'NULL',
       ...this.columns.map((_, i) =>
-        helper && i === 0 ? 'ut_read_line()' : 'NULL'
+        helper && i === 0 ? (this.filter ?? 'ut_read_line()') : 'NULL'
       ),
     ];
-    const rows = this.rows.map(({ key, value, test, next }, i) => {
+    const rows = this.rows.map(({ key, value, test, next, returns }, i) => {
       const pc = test
         ? `CASE WHEN ${test} THEN ${i + 1} ELSE ${next} END`
-        : (next ?? i + 1);
+        : returns
+          ? this.rows.length
+          : (next ?? i + 1);
       const output =
-        key || test ? 'NULL' : helper ? value : `ut_emit(${value})`;
+        key || test || !value ? 'NULL' : helper ? value : `ut_emit(${value})`;
       const state = [
         pc,
         output,
@@ -310,6 +433,77 @@ function countedOutput(header, loop, functions) {
   return `${stream.render('ut_stream')};\n`;
 }
 
+function filterBranch(header, loop, functions) {
+  check(
+    header.kind === 'declare' &&
+      !header.body.length &&
+      functions.size === 1 &&
+      loop.kind === 'while'
+  );
+  const id = header.name[1];
+  const [op, test] = loop.condition;
+  check(
+    op === 'not-equal' &&
+      is(test.left, 'name', id) &&
+      is(test.right, 'text', '')
+  );
+  const [branch, advance] = loop.body;
+  check(
+    loop.body.length === 2 &&
+      advance.kind === 'assign' &&
+      is(advance.name, 'name', id) &&
+      advance.value[0] === 'read-line' &&
+      !advance.body.length
+  );
+  return branch;
+}
+
+function filteredOutput(header, loop, functions) {
+  const branch = filterBranch(header, loop, functions);
+  const id = header.name[1];
+  check(
+    branch.kind === 'if' &&
+      branch.condition[0] === 'equal' &&
+      branch.body.length === 1
+  );
+  const [output] = branch.body;
+  check(
+    output.kind === 'print-line' &&
+      !output.body.length &&
+      is(output.value, 'name', id)
+  );
+  const { left, right } = branch.condition[1];
+  check(left[0] === 'call' && is(right, 'number', '1'));
+  const { callee, arguments: args } = left[1];
+  check(
+    callee[0] === 'name' &&
+      id !== callee[1] &&
+      args[1].length === 1 &&
+      is(args[1][0], 'name', id) &&
+      functions.has(callee[1])
+  );
+  const stream = new Stream();
+  const line = stream.bind(new Map(), header.name, 't');
+  const helper = new Stream();
+  helper.filter = `ut_stream.${line}`;
+  check(scan(helper, functions.get(callee[1]), false) === 'i');
+  stream.emit({ key: line, value: 'ut_read_line()' });
+  stream.branch(`(ut_compare(${line}, '') <> 0)`, () => {
+    stream.branch(`((${helper.render('fn_i_scan', true)}) = 1)`, () =>
+      stream.emit({ value: line })
+    );
+    stream.emit({ key: line, value: 'ut_read_line()' });
+    stream.emit({ next: 1 });
+  });
+  return `${stream.render('ut_stream')};\n`;
+}
+
+function loopOutput(header, loop, functions) {
+  return header.value?.[0] === 'read-line'
+    ? filteredOutput(header, loop, functions)
+    : countedOutput(header, loop, functions);
+}
+
 export function lineScript(main, functions) {
   if (
     !functions?.size ||
@@ -327,7 +521,7 @@ export function lineScript(main, functions) {
   let helper;
   try {
     if (main.length === 2 && ['for', 'while'].includes(main[1].kind)) {
-      return countedOutput(main[0], main[1], functions);
+      return loopOutput(main[0], main[1], functions);
     }
     check(functions.size === 1);
     for (const item of main) {

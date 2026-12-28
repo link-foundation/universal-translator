@@ -51,9 +51,12 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 159 reviewed
-SQLite programs and 180 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 166 reviewed
+SQLite programs and 201 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+Seven word filters pass the current line to a predicate before reading again.
+[The substring filter](13296.json) visits Unicode slices in reverse order.
+[The vowel counter](13412.json) uses five independent counters per word.
 [Huffman coding](1952.json) indexes a growing sequence of Unicode scalars.
 The selector checks the candidate index before it reads the weight.
 [Block comments](6124.json) compares delimiters after each cursor advance.

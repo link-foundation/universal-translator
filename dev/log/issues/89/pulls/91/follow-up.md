@@ -1415,3 +1415,23 @@ passed native SQLite and both readers using the earlier hosted Rust CLI.
 The JavaScript engine checked generated and independent readback across
 131 text profiles for each. These measurements do not establish full native
 conformance or validate the new Rust lowerer.
+
+### Predicates over an input stream
+
+The nested SQLite query previously required a new read for its parameter.
+A word filter already owns the line that it will print if the test succeeds.
+Another read skips records, and an uncorrelated subquery can reuse the first
+result. Both writers now bind the predicate to the current stream column and
+both readers validate the binding and the unconditional read at the back edge.
+The SQLite extension slices by scalar position, including supplementary
+characters. An embedded empty line ends the filter before any following words.
+
+Run `bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 13289 13291 13296 13339 13394 13399 13412`.
+Both JavaScript and Rust sources translated by the JavaScript engine passed
+native SQLite and JavaScript execution. The independent scripts use reverse
+traversals, early returns, fixed table indices and positive literal divisors.
+The SQL recipe check passed 201 runs for 166 scripts. All seven new pages
+passed the 131 text profiles with `priority-page.mjs --readback`. The
+negative tests in `sqlite-flow`, `sqlite_text_inputs` and
+`rosetta-priority-inputs` cover mismatched columns, extra reads, changed
+steps and invalid indices. Hosted checks are needed for the new Rust code.
