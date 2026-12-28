@@ -234,13 +234,13 @@ modules:
           reexports
       rust
         rust/src/meta/source_layout.rs
-          sha256 e98d5673c7d6334fc96235a2c827d6a193edfadf63540f40236b5c694f87c597
+          sha256 7690be482111c0072d48bd66bce9049133860d633c3b62615c4a4b575e3e1eda
           reexports
     api
       concrete
         implementations
           rust
-            rust/src/meta/source_layout.rs function concrete 159
+            rust/src/meta/source_layout.rs function concrete 223
       dictionarymeta
         implementations
           javascript
@@ -252,11 +252,15 @@ modules:
       layout
         implementations
           rust
-            rust/src/meta/source_layout.rs function layout 164
+            rust/src/meta/source_layout.rs function layout 228
       materializemeta
         implementations
           javascript
             js/src/meta/source-layout.js function materializeMeta 296
+      restore
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function restore 76
       retain
         implementations
           rust
@@ -268,19 +272,19 @@ modules:
       toast
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_ast 188
+            rust/src/meta/source_layout.rs function to_ast 252
       todictionary
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_dictionary 229
+            rust/src/meta/source_layout.rs function to_dictionary 293
       tosequence
         implementations
           rust
-            rust/src/meta/source_layout.rs function to_sequence 195
+            rust/src/meta/source_layout.rs function to_sequence 259
       withlayout
         implementations
           rust
-            rust/src/meta/source_layout.rs function with_layout 178
+            rust/src/meta/source_layout.rs function with_layout 242
   'module:js/src/meta/sql-integers.js'
     kind module
     files

@@ -50,9 +50,11 @@ impl Translator {
 
     /// Generalize a parsed tree, including edits, without re-reading its text.
     pub fn generalize_meta(&self, parsed: &Node) -> Result<Node, GrammarError> {
-        crate::emission_map::source_records(|| self.understand(parsed.clone()))
-            .map(meta::imprecision::mark_imprecision)
-            .map(library::generalize)
+        crate::emission_map::source_records(|| {
+            self.understand(meta::source_layout::restore(parsed.clone()))
+        })
+        .map(meta::imprecision::mark_imprecision)
+        .map(library::generalize)
     }
 
     /// Apply target-specific rules once, before writing the program.

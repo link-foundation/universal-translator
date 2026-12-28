@@ -8,7 +8,7 @@ modules:
           reexports
       rust
         rust/src/translator/forms.rs
-          sha256 6c592dde2fc6a5629617f688baacef1c4ba79363b708b9292dd4a0a7b025719a
+          sha256 ae7bc129f0e9b75deb651cc3722eb5dc51de04cbee850c2b3f17c4c0cfbf07f6
           reexports
     api
       generalizemeta
@@ -30,11 +30,11 @@ modules:
       readsource
         implementations
           rust
-            rust/src/translator/forms.rs function read_source 70
+            rust/src/translator/forms.rs function read_source 72
       specializemeta
         implementations
           rust
-            rust/src/translator/forms.rs function specialize_meta 59
+            rust/src/translator/forms.rs function specialize_meta 61
       typereading
         implementations
           rust

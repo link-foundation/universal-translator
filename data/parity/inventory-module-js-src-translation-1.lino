@@ -922,13 +922,13 @@ modules:
           reexports
       rust
         rust/src/source_origins.rs
-          sha256 ada4bbe6b6f068ec9386a53921dca1a3ef142b3666ef369db18d195ba4ccde83
+          sha256 92058189da09e16297128caa05dd362e2be50364c2cec7f24bde50c5a9524b56
           reexports
     api
       atline
         implementations
           rust
-            rust/src/source_origins.rs function at_line 190
+            rust/src/source_origins.rs function at_line 197
       attachcommentorigins
         implementations
           rust
@@ -943,10 +943,14 @@ modules:
         implementations
           rust
             rust/src/source_origins.rs function attach_comment_texts 64
+      byterange
+        implementations
+          rust
+            rust/src/source_origins.rs function byte_range 147
       childrenmut
         implementations
           rust
-            rust/src/source_origins.rs function children_mut 234
+            rust/src/source_origins.rs function children_mut 241
       combineorigins
         implementations
           javascript
@@ -964,11 +968,11 @@ modules:
           javascript
             js/src/translation/source-origins.js function expressionOrigins 112
           rust
-            rust/src/source_origins.rs function expression_origins 292
+            rust/src/source_origins.rs function expression_origins 299
       inherit
         implementations
           rust
-            rust/src/source_origins.rs function inherit 308
+            rust/src/source_origins.rs function inherit 315
       inheritorigin
         implementations
           javascript
@@ -976,7 +980,7 @@ modules:
       line
         implementations
           rust
-            rust/src/source_origins.rs function line 163
+            rust/src/source_origins.rs function line 170
       linestart
         implementations
           rust
@@ -996,19 +1000,19 @@ modules:
       range
         implementations
           rust
-            rust/src/source_origins.rs function range 146
+            rust/src/source_origins.rs function range 153
       registerorigins
         implementations
           javascript
             js/src/translation/source-origins.js function registerOrigins 178
           rust
-            rust/src/source_origins.rs function register_origins 245
+            rust/src/source_origins.rs function register_origins 252
       remaporigins
         implementations
           javascript
             js/src/translation/source-origins.js function remapOrigins 240
           rust
-            rust/src/source_origins.rs function remap_origins 315
+            rust/src/source_origins.rs function remap_origins 322
       slice
         implementations
           rust

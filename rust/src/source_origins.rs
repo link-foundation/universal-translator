@@ -143,6 +143,13 @@ impl SourceLocator {
         self.starts[index]
     }
 
+    /// Saved layouts use UTF-8 offsets. Only accept ranges on character boundaries.
+    pub(crate) fn byte_range(&self, start: usize, end: usize) -> Option<Arc<SourceOrigin>> {
+        let first = self.offsets.binary_search(&start).ok()?;
+        let last = self.offsets.binary_search(&end).ok()?;
+        (first <= last).then(|| self.range(first, last))
+    }
+
     pub(crate) fn range(&self, start: usize, end: usize) -> Arc<SourceOrigin> {
         let first = self.starts.partition_point(|offset| *offset <= start) - 1;
         let last = self
