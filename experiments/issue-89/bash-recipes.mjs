@@ -217,6 +217,103 @@ check(
   { stdout: '0\n1\n2\n' }
 );
 
+// Preserve two independent binary64 results while building a vector.
+// Recompute the comparison each time the fractional counter changes.
+const half = ['number', '0.5'];
+const sum = ['add', { left: half, right: ['number', '0.75'] }];
+const product = ['multiply', { left: sum, right: ['number', '2.0'] }];
+check(
+  [
+    [0, 'function', { name: callee, parameters: ['params', [parameter]] }],
+    [
+      1,
+      'declare',
+      {
+        name: counter,
+        value: ['element', { array: parameter, index: ['number', '0'] }],
+      },
+    ],
+    [
+      1,
+      'while',
+      {
+        condition: [
+          'less',
+          {
+            left: counter,
+            right: ['element', { array: parameter, index: ['number', '1'] }],
+          },
+        ],
+      },
+    ],
+    [
+      2,
+      'assign',
+      { name: counter, value: ['add', { left: counter, right: half }] },
+    ],
+    [1, 'return-value', { value: counter }],
+    [
+      0,
+      'print-line',
+      {
+        value: [
+          'call',
+          {
+            callee,
+            arguments: [
+              'items',
+              [['array', { elements: ['items', [sum, product]] }]],
+            ],
+          },
+        ],
+      },
+    ],
+  ],
+  { stdout: '2.75\n' }
+);
+
+// An arithmetic test with command substitution must still be able to
+// read a nested subscript when deciding whether to compare two strings.
+const indices = [
+  'array',
+  {
+    elements: [
+      'items',
+      [
+        ['number', '1'],
+        ['number', '0'],
+      ],
+    ],
+  },
+];
+const index = ['element', { array: counter, index: ['number', '0'] }];
+check(
+  [
+    [0, 'declare', { name: counter, value: indices }],
+    [
+      0,
+      'if',
+      {
+        condition: [
+          'and',
+          {
+            left: [
+              'equal',
+              {
+                left: ['element', { array: counter, index }],
+                right: ['number', '0'],
+              },
+            ],
+            right: ['less', { left: ['text', 'a'], right: ['text', 'b'] }],
+          },
+        ],
+      },
+    ],
+    [1, 'print-line', { value: ['text', 'matched'] }],
+  ],
+  { stdout: 'matched\n' }
+);
+
 // A zero-argument procedure writes to stdout through the dispatcher.
 check(
   [

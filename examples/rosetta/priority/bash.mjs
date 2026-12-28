@@ -1,5 +1,6 @@
 // Independent shell inputs from the Python recipe tree. Keep Bash words
-// distinct from arithmetic expressions and pack only dense integer vectors.
+// distinct from arithmetic expressions and pack only dense numeric vectors.
+import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { typedCallbacks } from './typed-callbacks.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
 import { localTextArrays } from './bash-arrays.mjs';
@@ -187,7 +188,7 @@ function commands(helpers, argument, numeric) {
 
 // Calling a predicate directly avoids forking a shell for each iteration.
 // Restrict this to standalone tests so the next call cannot clobber REPLY.
-function loopCondition(term, { numeric, command, type }, emit) {
+function loopCondition(term, { test, command, type }, emit) {
   const negate = term[0] === 'not';
   const predicate = negate ? term[1].operand : term;
   const [key, a] = predicate;
@@ -199,7 +200,7 @@ function loopCondition(term, { numeric, command, type }, emit) {
     emit(command(a));
     return negate ? '(!REPLY)' : 'REPLY';
   }
-  return numeric(term);
+  return test(term);
 }
 
 function literalInteger(a) {
@@ -209,29 +210,73 @@ function literalInteger(a) {
   return a;
 }
 
-function packedVector(term, numeric) {
+// The Bash binary64 helpers take a numeric operator code followed by
+// decimal words. Keep those words out of shell integer arithmetic.
+const arithmeticCodes = ['add', 'subtract', 'multiply', 'divide'];
+const scalarCodes = [
+  'remainder',
+  'power',
+  'negate',
+  'equal',
+  'not-equal',
+  'less',
+  'less-or-equal',
+  'greater',
+  'greater-or-equal',
+];
+
+function realCommand([key, a], helpers, argument) {
+  const arithmetic = arithmeticCodes.includes(key);
+  const fn = arithmetic ? 'ut_real_arithmetic' : 'ut_real_scalar';
+  const kind = arithmetic ? 'RealArithmetic' : 'RealScalar';
+  const code = (arithmetic ? arithmeticCodes : scalarCodes).indexOf(key) + 1;
+  if (!code) {
+    throw new Error('Unknown Bash real operator');
+  }
+  const body = runtime.bash[kind].replaceAll('@NAME@', fn);
+  helpers.set(fn, `# Universal Translator binary64 operation: ${fn}\n${body}`);
+  const args = key === 'negate' ? [a.operand] : [a.left, a.right];
+  return [fn, code, ...args.map(argument)].join(' ');
+}
+
+function packedVector(term, argument) {
   const [key, a] = term;
   if (key === 'new-array' && a.length[0] === 'number' && a.length[1] === '0') {
     return "''";
   }
   if (key === 'array') {
-    if (a.elements[1].some(([item]) => item !== 'number')) {
-      throw new Error('Packed Bash array needs integer literals');
-    }
-    return `'${a.elements[1].map(numeric).join(' ')}'`;
+    return `'${a.elements[1].map(argument).join(' ')}'`;
   }
   return `"\${${name(term)}[*]}"`;
 }
 
-function expressions(signature, emit, helpers, local) {
-  // Bash arithmetic accepts signed 64-bit literals. Use the same range
-  // check and type inference whether or not this recipe uses callbacks.
-  const { type, tags } = callbacks(signature, helpers);
-  const vector = (term) => type(term) === 'int[]';
-  const join = (term) =>
-    term[0] === 'join' || (term[0] === 'add' && type(term) === 'String');
+function integerExpressions({
+  type,
+  helpers,
+  command,
+  argument,
+  fragment,
+  lift,
+  libraryCommand,
+}) {
+  function substitutes([key, a]) {
+    if (key === 'not' || key === 'negate') {
+      return substitutes(a.operand);
+    }
+    if (Object.hasOwn(operators, key)) {
+      return (
+        comparesText(key, a, type) ||
+        substitutes(a.left) ||
+        substitutes(a.right)
+      );
+    }
+    return (
+      ['call', 'call-without-arguments', 'invoke'].includes(key) ||
+      pathNumbers.has(key)
+    );
+  }
 
-  function numeric(term) {
+  function numeric(term, expandIndex) {
     const [key, a] = term;
     if (!['int', 'boolean'].includes(type(term))) {
       throw new Error(`Expected Bash integer: ${key}`);
@@ -246,39 +291,97 @@ function expressions(signature, emit, helpers, local) {
       case 'length':
         return `\${#${name(a.array)}[@]}`;
       case 'element':
-        return `${name(a.array)}[${numeric(a.index)}]`;
+        // Bash can escape nested brackets when an arithmetic test
+        // also contains a command substitution.
+        return expandIndex && a.index[0] === 'element'
+          ? fragment(term)
+          : `${name(a.array)}[${numeric(a.index)}]`;
       case 'invoke':
         return `$(${command(a)}; echo $REPLY)`;
       case 'negate':
-        return `(-(${numeric(a.operand)}))`;
+        return `(-(${numeric(a.operand, expandIndex)}))`;
       case 'not':
-        return `(!${numeric(a.operand)})`;
+        return `(!${numeric(a.operand, expandIndex)})`;
       case 'call':
       case 'call-without-arguments':
         return `$(${command(a)}${
           printed.has(a.callee[1]) ? '' : '; echo $REPLY'
         })`;
       default:
-        return arithmetic(key, a);
+        return arithmetic(key, a, expandIndex);
     }
   }
 
-  function arithmetic(key, a) {
+  function arithmetic(key, a, expandIndex) {
     if (pathNumbers.has(key)) {
-      return `$(${io.libraryCommand(key, pathArguments(key, a))}; echo $REPLY)`;
+      return `$(${libraryCommand(key, pathArguments(key, a))}; echo $REPLY)`;
     }
     if (!Object.hasOwn(operators, key)) {
       throw new Error(`Unknown Bash arithmetic ${key}`);
+    }
+    if (type(a.left) === 'double' || type(a.right) === 'double') {
+      return lift(realCommand([key, a], helpers, argument));
     }
     if (comparesText(key, a, type)) {
       const compare = operation('scalar-compare', 'bash', helpers, '#');
       const call = `${compare} ${argument(a.left)} ${argument(a.right)}`;
       return `($(${call}) ${operators[key]} 0)`;
     }
-    return `(${numeric(a.left)} ${operators[key]} ${numeric(a.right)})`;
+    return `(${numeric(a.left, expandIndex)} ${operators[key]} ${numeric(a.right, expandIndex)})`;
   }
 
-  // Each nested text result gets its own slot so a sibling call cannot
+  const test = (term) => numeric(term, substitutes(term));
+  return { numeric, test };
+}
+
+// The packed literal reader requires canonical decimals. For computed
+// elements and other spellings, build an array before expanding its words.
+function needsTemporary([key, a]) {
+  if (key === 'array') {
+    return a.elements[1].some(([item, value]) => {
+      if (item !== 'number') {
+        return true;
+      }
+      if (!value.includes('.')) {
+        return false;
+      }
+      const number = Number(value);
+      return (
+        value !==
+        (Number.isSafeInteger(number) ? `${number}.0` : String(number))
+      );
+    });
+  }
+  return key === 'call' || key === 'call-without-arguments';
+}
+
+function realArgument(term, { fragment, command, helpers, argument, lift }) {
+  const [key, a] = term;
+  if (key === 'number') {
+    if (!/^-?(?:0|[1-9]\d*)\.\d+$/u.test(a) || !Number.isFinite(Number(a))) {
+      throw new Error('Expected decimal Bash real');
+    }
+    return a;
+  }
+  if (key === 'name' || key === 'element') {
+    return `"${fragment(term)}"`;
+  }
+  const call =
+    key === 'call' || key === 'call-without-arguments'
+      ? command(a)
+      : realCommand(term, helpers, argument);
+  return `"${lift(call)}"`;
+}
+
+function expressions(signature, emit, helpers, local) {
+  // Bash arithmetic accepts signed 64-bit literals. Use the same range
+  // check and type inference whether or not this recipe uses callbacks.
+  const { type, tags } = callbacks(signature, helpers);
+  const vector = (term) => ['int[]', 'double[]'].includes(type(term));
+  const join = (term) =>
+    term[0] === 'join' || (term[0] === 'add' && type(term) === 'String');
+
+  // Each nested result gets its own slot so a sibling call cannot
   // overwrite it. Shell command substitution would strip trailing newlines.
   let serial = 0;
   function lift(call) {
@@ -331,12 +434,15 @@ function expressions(signature, emit, helpers, local) {
       return tag;
     }
     if (vector(term)) {
-      if (key === 'call' || key === 'call-without-arguments') {
+      if (needsTemporary(term)) {
         const temp = `vector${++serial}`;
         emit(`${local()}${temp}=${word(term)}`);
         return `"\${${temp}[*]}"`;
       }
-      return packedVector(term, numeric);
+      return packedVector(term, argument);
+    }
+    if (type(term) === 'double') {
+      return realArgument(term, { fragment, command, helpers, argument, lift });
     }
     if (key === 'number' || key === 'bool') {
       return numeric(term);
@@ -347,7 +453,7 @@ function expressions(signature, emit, helpers, local) {
     return fragment(term);
   }
 
-  const command = commands(helpers, argument, numeric);
+  const command = commands(helpers, argument, (term) => numeric(term));
   const io = libraryOperations(helpers, emit, argument, type, word);
   function word(term) {
     const [key, a] = term;
@@ -381,7 +487,16 @@ function expressions(signature, emit, helpers, local) {
     return term[0] === 'element' ? `"${fragment(term)}"` : word(term);
   }
 
-  return { vector, word, numeric, command, io, type, appendElement };
+  const { numeric, test } = integerExpressions({
+    type,
+    helpers,
+    command,
+    argument,
+    fragment,
+    lift,
+    libraryCommand: io.libraryCommand,
+  });
+  return { vector, word, numeric, command, io, type, appendElement, test };
 }
 
 // Preserve the Boolean sort when a binding is passed to a function.
@@ -483,9 +598,7 @@ function arrayOperations(output, { numeric, word, appendElement }) {
   // establishes an array for += in the Bash reader. Other dense arrays can
   // grow by writing at the first unused index.
   const directArrays = new Set();
-  function allocate(a) {
-    const id = name(a.name);
-    const { length, fill } = a.value[1];
+  function allocate(id, [, { length, fill }]) {
     const counter = `index${lines.length}`;
     emit(`${local()}${id}=()`);
     // Keep empty arrays as direct initializers for Bash append validation.
@@ -559,7 +672,7 @@ export function bashSource(recipe) {
         break;
       }
       case 'if':
-        open(`if (( ${numeric(a.condition)} )); then`, 'fi');
+        open(`if (( ${values.test(a.condition)} )); then`, 'fi');
         break;
       case 'else':
         if (blocks.pop() !== 'fi') {
@@ -604,7 +717,7 @@ export function bashSource(recipe) {
   }
   function assign(key, a) {
     if (key === 'declare' && a.value[0] === 'new-array') {
-      arrays.allocate(a);
+      arrays.allocate(name(a.name), a.value);
     } else if (
       ['and', 'or'].includes(a.value[0]) &&
       ['call', 'call-without-arguments'].includes(a.value[1].right[0])
@@ -656,7 +769,11 @@ export function bashSource(recipe) {
         emit('return');
         break;
       case 'return-value':
-        if (
+        if (a.value[0] === 'new-array') {
+          const temp = `allocated${lines.length}`;
+          arrays.allocate(temp, a.value);
+          emit(`REPLY=("\${${temp}[@]}"); return`);
+        } else if (
           ['call', 'call-without-arguments'].includes(a.value[0]) &&
           !printed.has(a.value[1].callee[1])
         ) {
