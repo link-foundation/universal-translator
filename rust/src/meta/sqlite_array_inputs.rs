@@ -552,10 +552,10 @@ fn body_of(
             return v.with("operator", "divide");
         }
         // Subtract the divisor-signed remainder for an exact quotient,
-        // including negative array elements. Flow validation checks overflow.
+        // including negative values. Flow validation checks overflow.
         if v.is("Binary")
             && v.str("operator") == Some("floorDivide")
-            && let Some(left) = v.node("left").filter(|n| n.is("Index"))
+            && let Some(left) = v.node("left").filter(|n| n.is("Index") || n.is("Name"))
             && let Some(right) = v
                 .node("right")
                 .filter(|n| integer(n) && n.number("value").is_some_and(|d| d > 0.0))

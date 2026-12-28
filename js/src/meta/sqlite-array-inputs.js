@@ -449,16 +449,16 @@ function bodyOf(fn, key, other, helpers, pair) {
     if (lengthDivision(v, lengths)) {
       return { ...v, operator: 'divide' };
     }
-    return indexedDivision(v) ?? shortCircuit(v);
+    return floorDivision(v) ?? shortCircuit(v);
   });
 }
 
 // Subtract the divisor-signed remainder before truncating negative quotients.
-function indexedDivision(v) {
+function floorDivision(v) {
   if (
     v.kind === 'Binary' &&
     v.operator === 'floorDivide' &&
-    v.left.kind === 'Index' &&
+    ['Name', 'Index'].includes(v.left.kind) &&
     integer(v.right) &&
     v.right.value > 0
   ) {
