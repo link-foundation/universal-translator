@@ -13,6 +13,7 @@ import { fortranExpression, fortranProgram } from './typed-fortran.mjs';
 import { vbProgram } from './typed-vb.mjs';
 import { nimProgram, nimExpression } from './typed-nim.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
+import { reserveAppends } from './recipe-appends.mjs';
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
 
@@ -582,7 +583,7 @@ function entryBody(rows) {
 }
 
 export function typedSource(rows, language) {
-  rows = resolveEmptyArrays(entryBody(rows));
+  rows = resolveEmptyArrays(reserveAppends(entryBody(rows)));
   if (
     ['java', 'java@1.4', 'csharp', 'csharp@5', 'd', 'pascal', 'vb'].includes(
       language

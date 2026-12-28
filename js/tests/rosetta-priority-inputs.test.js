@@ -13,6 +13,8 @@ import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
 import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import { readbackProfiles } from '../../examples/rosetta/priority/readback-profiles.mjs';
 import {
+  assertBehavior,
+  fixtureObserver,
   javascriptEngine,
   prepareReadbacks,
   verifySource,
@@ -136,8 +138,27 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 169);
+  assert.ok(sqlitePages.length >= 170);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
+});
+
+it('keeps the current vector length through straight-line SQLite appends', () => {
+  const rows = recipe(2437);
+  const array = rows[4][2].array;
+  const length = ['length', { array }];
+  rows.splice(4, 0, [0, 'print-line', { value: length }]);
+  rows[5][2].value = length;
+  const sql = sqlSource(rows);
+  const js = javascriptEngine().translate(sql, 'sql', 'javascript');
+  const observe = fixtureObserver();
+  const runs = [{ stdout: '17\n1\n17\n1\n2\n' }];
+  assertBehavior(observe, sql, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
+  const premature = ['element', { array, index: ['number', '1'] }];
+  rows.splice(4, 0, [0, 'print-line', { value: premature }]);
+  assert.throws(() => sqlSource(rows), /Unsupported array-append recipe/u);
+  rows.splice(4, 1, [0, 'declare', { name: ['name', 'alias'], value: array }]);
+  assert.throws(() => sqlSource(rows), /Unsupported array-append recipe/u);
 });
 
 it('rejects filters with a changed input cursor, slice step or array index', () => {

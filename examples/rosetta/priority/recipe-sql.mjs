@@ -53,6 +53,7 @@ import {
 // SQLite scripts from the controlled recipe tree. Each recursive row performs
 // one test, write or output. Calls are specialized at their binding sites.
 import { largeArray, packedNumbers } from './recipe-sql-arrays.mjs';
+import { reserveAppends } from './recipe-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
@@ -1323,7 +1324,7 @@ class Flow {
 export function sqlSource(rows) {
   const functions = new Map();
   const main = [];
-  for (const item of recipeTree(rows)) {
+  for (const item of recipeTree(reserveAppends(rows))) {
     if (['function', 'function-without-parameters'].includes(item.kind)) {
       functions.set(item.name[1], item);
     } else {
