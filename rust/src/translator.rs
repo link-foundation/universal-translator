@@ -860,8 +860,14 @@ impl Translator {
             (self.stages.write_natural)(adapted, to)?
         } else if languages::language_syntax(to)?.machine {
             (self.stages.emit_machine)(adapted, to)?
+        } else if split_version(to).0 == "rattle" {
+            crate::formal::rattle_contracts::write(
+                (self.stages.emit)(adapted, to)?,
+                adapted,
+                from.is_none_or(|id| split_version(id).0 == "rattle"),
+            )?
         } else {
-            crate::formal::rattle_contracts::write((self.stages.emit)(adapted, to)?, adapted)?
+            (self.stages.emit)(adapted, to)?
         };
         Ok(self.rules.output(&written, to))
     }

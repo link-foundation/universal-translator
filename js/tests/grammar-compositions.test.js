@@ -233,6 +233,12 @@ pub fn identity(x: i64) -> i64
 { x }`;
   const read = (text) => workspace.parse(text, { sourceId: id });
   assert.ok(read(contract).ok, 'native Rattle contracts');
+  assert.ok(
+    read(
+      `use std::marker::Model;\npub use crate::{Score as Points, sub::{self, *}};\n${contract}`
+    ).ok
+  );
+  assert.equal(read(`use std::;\n${contract}`).ok, false);
   for (const name of [
     'identity',
     'claims',

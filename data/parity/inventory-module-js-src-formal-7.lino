@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 6bc3dde645cea3155ef58c7a71fc8fca289c60fd9095f26da3a442ecd4e0b254
+          sha256 ea922d05c692ee5c6ba64521c3e0dc83564f112360728fc99d1089618186d675
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 cd7d40886d5a4bfd97ee598c63a7d70a0a7ea533494f6221668a53bfb1be85be
+          sha256 a7e443d1e0f18168320a2f48d2de91b002bb8331ddc52f9bd43f3b7b436fcd39
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 de9f43010843ed36c3ae7fa47328dafc92bc9e25bdcbce13fa1d6ca47f9ce8c7

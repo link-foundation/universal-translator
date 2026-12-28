@@ -839,9 +839,13 @@ function writeTarget(stages, adapted, to, from, options) {
   if (natural) {
     return stages.writeNatural(adapted, to);
   }
-  return machine
-    ? stages.emitMachineCode(adapted, to)
-    : writeContracts(stages.emit(adapted, to), adapted.rattle);
+  if (machine) {
+    return stages.emitMachineCode(adapted, to);
+  }
+  const text = stages.emit(adapted, to);
+  return splitVersion(to).id === 'rattle'
+    ? writeContracts(text, adapted, !from || splitVersion(from).id === 'rattle')
+    : text;
 }
 
 // The settings of the rules for a target: the rules adapt to the language;

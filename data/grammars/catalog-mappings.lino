@@ -1405,6 +1405,12 @@ catalog-mappings:
     program
       means Program
   rattle
+    use_declaration
+      means Import
+    use_tree
+      syntax directive
+    use_name
+      syntax directive
     structure
       means RattleStruct
     type_parameters

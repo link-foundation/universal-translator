@@ -102,3 +102,17 @@ targets, starred conditions and typed ghost parameters. Run
 `node --test js/tests/grammar-compositions.test.js` from the root to
 parse all six example libraries and reject malformed contract heads.
 The production coverage test checks the corresponding ontology mappings.
+
+### Imports in executable modules
+
+The [compiler reference's Model example](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/docs/REFERENCE.md#L213-L235)
+lost `use std::marker::Model;` on translation. To reproduce without the
+standard library, prepend `use crate::Score as Points;` to the model
+example and change `impl Score` to `impl Points`. The compiler reports
+`nothing named Points is in scope` at line 8 of the output without
+the import. The original and the translated version with the alias
+passed interface and MIR checks. The Rattle import reader keeps nested
+groups, aliases, globs and public re-exports in the program import list.
+The writer restores those imports before the declarations that depend on
+them. AnTT imports remain separate. Both contract suites test the alias
+and reject incomplete paths, absent semicolons and malformed groups.

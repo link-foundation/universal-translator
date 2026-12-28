@@ -1,4 +1,7 @@
-program = { ghost_import } ( structure | trait_definition | implementation | routine )+ ;
+program = ( use_declaration | ghost_import | structure | trait_definition | implementation | routine )+ ;
+use_declaration = [ "pub" ] "use" use_tree ";" ;
+use_tree = [ "::" ] { use_name "::" } ( "*" | use_name [ "as" ( name | "_" ) ] | "{" [ use_tree { "," use_tree } [ "," ] ] "}" ) ;
+use_name = "crate" | "self" | "super" | "Self" | name ;
 structure = { attribute } [ "pub" ] "struct" name [ type_parameters ] "{" [ data_field { "," data_field } [ "," ] ] "}" ;
 type_parameters = "<" name { "," name } [ "," ] ">" ;
 field_type = "[" field_type ";" capacity "]" | name { "::" name } [ "<" field_type { "," field_type } [ "," ] ">" ] ;

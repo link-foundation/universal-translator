@@ -11,7 +11,70 @@ mod io;
 mod workers;
 pub(super) struct Scalar;
 
+// Native use trees bind names in executable code. Keep them separate
+// from AnTT imports, including aliases inside multiline groups.
+fn use_path(p: &mut Parser, depth: usize) -> Parsed<String> {
+    if depth > 64 {
+        return Err(GrammarError::syntax(
+            "Import group nesting too deep",
+            p.current().line,
+        ));
+    }
+    p.skip_newlines();
+    let mut path = String::new();
+    if p.accept("::") {
+        path.push_str("::");
+    }
+    loop {
+        p.skip_newlines();
+        if p.accept("*") {
+            path.push('*');
+            return Ok(path);
+        }
+        if p.accept("{") {
+            let mut members = Vec::new();
+            p.skip_newlines();
+            while !p.is("}") {
+                members.push(use_path(p, depth + 1)?);
+                p.skip_newlines();
+                if !p.accept(",") {
+                    break;
+                }
+                p.skip_newlines();
+            }
+            p.expect("}")?;
+            path.push('{');
+            path.push_str(&members.join(", "));
+            path.push('}');
+            return Ok(path);
+        }
+        path.push_str(&p.expect_name()?);
+        p.skip_newlines();
+        if !p.accept("::") {
+            if p.accept("as") {
+                p.skip_newlines();
+                path.push_str(" as ");
+                path.push_str(&p.expect_name()?);
+            }
+            return Ok(path);
+        }
+        path.push_str("::");
+    }
+}
+
 impl ParserDialect for Scalar {
+    fn item(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.id != "rattle" || !p.is_at("use", usize::from(p.is("pub"))) {
+            return p.base_item();
+        }
+        let prefix = if p.accept("pub") { "pub use " } else { "use " };
+        p.expect("use")?;
+        let text = format!("{prefix}{}", use_path(p, 0)?);
+        p.skip_newlines();
+        p.expect(";")?;
+        Ok(Node::new("Import").with("text", text))
+    }
+
     fn items(&self, p: &mut Parser, done: &dyn Fn(&Parser) -> bool) -> Parsed<Vec<Node>> {
         let items = p.base_items(done)?;
         Ok(if p.syntax.id == "kova" {

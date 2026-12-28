@@ -365,3 +365,43 @@ fn starred_memory_and_quoted_clauses() {
         code.replace("    x\n", "    return x;\n")
     );
 }
+
+#[test]
+fn executable_imports_and_reexports() {
+    let t = Translator::new();
+    let model =
+        include_str!("../../examples/rattle/model/src/lib.rt").replace("impl Score", "impl Points");
+    let input = format!("use crate::Score as Points;\n{model}");
+    let meta = t.to_meta(&input, "rattle").unwrap();
+    assert_eq!(meta.texts("imports"), ["use crate::Score as Points"]);
+    assert_eq!(
+        t.from_meta_with(&meta, "rattle", Some("rattle"), Options::default())
+            .unwrap(),
+        input
+    );
+    let paths =
+        "use std::marker::Model;\npub use crate::{\n  Score as Points, sub::{self, *},\n};\n";
+    let actual = t
+        .translate_with(
+            &format!("{paths}{SOURCE}"),
+            "rattle",
+            "rattle",
+            Options::default(),
+        )
+        .unwrap();
+    assert_eq!(
+        actual,
+        format!(
+            "use std::marker::Model;\npub use crate::{{Score as Points, sub::{{self, *}}}};\n{}",
+            SOURCE.replace("    x\n", "    return x;\n")
+        )
+    );
+    for bad in [
+        "use crate::;",
+        "use crate::{x y};",
+        "pub use crate::A as ;",
+        "use A",
+    ] {
+        assert!(t.to_meta(&format!("{bad}\n{SOURCE}"), "rattle").is_err());
+    }
+}

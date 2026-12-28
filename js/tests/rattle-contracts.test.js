@@ -334,3 +334,31 @@ it('distinguishes starred memory contracts from named and quoted clauses', () =>
     code.replace('    x\n', '    return x;\n')
   );
 });
+
+it('retains executable imports independently of ghost imports and contract declarations', () => {
+  const model = readFileSync('examples/rattle/model/src/lib.rt', 'utf8');
+  const alias = 'use crate::Score as Points;';
+  const input = `${alias}\n${model.replace('impl Score', 'impl Points')}`;
+  const meta = translator.toMeta(input, 'rattle');
+  assert.deepEqual(meta.imports, [alias.slice(0, -1)]);
+  assert.equal(translator.fromMeta(meta, 'rattle'), input);
+  assert.equal(translator.translate(input, 'rattle', 'rattle'), input);
+  const paths =
+    'use std::marker::Model;\npub use crate::{\n  Score as Points, sub::{self, *},\n};\n';
+  const output = translator.translate(paths + source, 'rattle', 'rattle');
+  assert.equal(
+    output,
+    `use std::marker::Model;\npub use crate::{Score as Points, sub::{self, *}};\n${expected}`
+  );
+  for (const bad of [
+    'use crate::;',
+    'use crate::{x y};',
+    'pub use crate::A as ;',
+    'use A',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(`${bad}\n${source}`, 'rattle'),
+      /Expected/u
+    );
+  }
+});

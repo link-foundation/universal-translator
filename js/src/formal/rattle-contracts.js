@@ -705,7 +705,7 @@ export function readContracts(source, syntax) {
     }
     const word = tokens[pos]?.word;
     if (word !== 'fn') {
-      if (start !== tokens[pos]?.start && word !== 'struct') {
+      if (start !== tokens[pos]?.start && !['struct', 'use'].includes(word)) {
         invalid('expected function');
       }
       continue;
@@ -739,16 +739,27 @@ export function requireContracts(meta, target) {
   }
 }
 
-export function writeContracts(text, contracts) {
+export function writeContracts(
+  text,
+  { rattle: contracts, imports = [] },
+  native
+) {
+  const uses = native
+    ? imports
+        .filter((line) => /^(?:pub )?use /u.test(line))
+        .map((line) => `${line};\n`)
+    : [];
   if (!contracts) {
-    return text;
+    return uses.join('') + text;
   }
   const remaining = new Map(
     contracts.routines.map((node) => [node.name, node])
   );
   const main = remaining.has('main');
   const tokens = topLevel(text);
-  const parts = contracts.ghosts.map(({ term }) => `ghost { ${term} };\n`);
+  const parts = uses.concat(
+    contracts.ghosts.map(({ term }) => `ghost { ${term} };\n`)
+  );
   for (const node of contracts.structures ?? []) {
     parts.push(writeItem(node));
   }

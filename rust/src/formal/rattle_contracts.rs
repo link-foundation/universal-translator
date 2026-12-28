@@ -609,7 +609,7 @@ pub(crate) fn read(
             continue;
         }
         if word(pos) != "fn" {
-            if first != pos && word(pos) != "struct" {
+            if first != pos && !matches!(word(pos), "struct" | "use") {
                 return Err(invalid("expected function"));
             }
             pos += 1;
@@ -667,11 +667,20 @@ fn write_conditions(conditions: &[&Node], indent: &str, output: &mut String) {
     }
 }
 
-pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
+pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, GrammarError> {
     static EMPTY_MAIN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\n+fn main\(\) \{\s*\}\s*$").unwrap());
+    let mut output = String::new();
+    if native {
+        for item in meta.texts("imports") {
+            if item.starts_with("use ") || item.starts_with("pub use ") {
+                writeln!(output, "{item};").unwrap();
+            }
+        }
+    }
     let Some(contracts) = meta.node("rattle") else {
-        return Ok(text);
+        output.push_str(&text);
+        return Ok(output);
     };
     let mut remaining: HashMap<_, _> = contracts
         .nodes("routines")
@@ -679,7 +688,6 @@ pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
         .filter_map(|n| Some((n.str("name")?, n)))
         .collect();
     let main = remaining.contains_key("main");
-    let mut output = String::new();
     for import in contracts.nodes("ghosts") {
         writeln!(
             output,

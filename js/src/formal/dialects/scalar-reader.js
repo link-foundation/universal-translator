@@ -879,6 +879,46 @@ function kova(tokens, i, out, skip) {
   out.push(t);
   return i;
 }
+// Rattle's use trees may span lines and nest groups. Retain them in
+// Program.imports, separately from ghost imports in the proof language.
+function usePath(parser, depth = 0) {
+  if (depth > 64) {
+    throw new SyntaxError('Import group nesting too deep', parser.peek().line);
+  }
+  parser.skipNewlines();
+  let path = parser.accept('::') ? '::' : '';
+  for (;;) {
+    parser.skipNewlines();
+    if (parser.accept('*')) {
+      return `${path}*`;
+    }
+    if (parser.accept('{')) {
+      const members = [];
+      parser.skipNewlines();
+      while (!parser.is('}')) {
+        members.push(usePath(parser, depth + 1));
+        parser.skipNewlines();
+        if (!parser.accept(',')) {
+          break;
+        }
+        parser.skipNewlines();
+      }
+      parser.expect('}');
+      return `${path}{${members.join(', ')}}`;
+    }
+    path += parser.expectName();
+    parser.skipNewlines();
+    if (!parser.accept('::')) {
+      if (parser.accept('as')) {
+        parser.skipNewlines();
+        path += ` as ${parser.expectName()}`;
+      }
+      return path;
+    }
+    path += '::';
+  }
+}
+
 export const scalarReader = (Base) =>
   class ScalarParser extends Base {
     constructor(tokens, syntax) {
@@ -890,6 +930,20 @@ export const scalarReader = (Base) =>
     items(done) {
       const items = super.items(done);
       return this.syntax.id === 'kova' ? nameCounters(this, items) : items;
+    }
+    item() {
+      if (
+        this.syntax.id !== 'rattle' ||
+        !this.is('use', this.is('pub') ? 1 : 0)
+      ) {
+        return super.item();
+      }
+      const prefix = this.accept('pub') ? 'pub use ' : 'use ';
+      this.expect('use');
+      const text = prefix + usePath(this);
+      this.skipNewlines();
+      this.expect(';');
+      return node('Import', { text });
     }
     statement() {
       // A tail fn expression would otherwise be read as a command call.
