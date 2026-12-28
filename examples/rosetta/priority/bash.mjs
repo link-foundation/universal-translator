@@ -528,15 +528,17 @@ function arrayOperations(output, { numeric, word, appendElement }) {
   return { allocate, track, append };
 }
 
-export function bashSource(recipe) {
+function callbackRecipe(recipe) {
   // Specialize closed compositions before emitting Bash command substitutions.
   // Ordinary named callbacks keep their existing numeric dispatch.
   const composed = recipe.some(
     ([, key, a]) => key === 'return-value' && a.value[0] === 'lambda'
   );
-  const { rows, signature } = typedRecipe(
-    proofRadix(composed ? typedCallbacks(recipe) : recipe)
-  );
+  return composed ? typedCallbacks(recipe) : recipe;
+}
+
+export function bashSource(recipe) {
+  const { rows, signature } = typedRecipe(proofRadix(callbackRecipe(recipe)));
   const output = program();
   const { lines, blocks, emit, local, open, close } = output;
   const helpers = new Map();
