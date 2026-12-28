@@ -85,8 +85,15 @@ function textResult(items) {
 // leaving it, propagate the exit through surrounding loops, and execute
 // the rest of the function only if none of the loops returned.
 export function loopResult(items) {
-  const body = finalLoop(items);
-  if (body.at(-1)?.kind !== 'return-value' || !returnsFrom(body)) {
+  // A conditional early return may name a slice, while the fallthrough
+  // returns a different slice. Keep both views until their selected write.
+  const fallback = items.at(-1);
+  const slices =
+    fallback?.kind === 'return-value' &&
+    fallback.value[1]?.callee?.[1] === 'scalar-slice' &&
+    returnsFrom(items.slice(0, -1), true);
+  const body = slices ? items : finalLoop(items);
+  if (body.at(-1)?.kind !== 'return-value' || (!slices && !returnsFrom(body))) {
     return body;
   }
   const result = ['name', Symbol('result')];
@@ -142,7 +149,7 @@ export function loopResult(items) {
     {
       kind: 'declare',
       name: result,
-      value: textResult(body) ? ['text', ''] : zero,
+      value: slices || textResult(body) ? ['text', ''] : zero,
     },
     ...lower(body, false),
     { kind: 'return-value', value: result },

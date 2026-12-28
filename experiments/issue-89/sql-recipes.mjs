@@ -24,6 +24,7 @@ assert.equal(sqlSource(line(['text', "isn't"])), "SELECT 'isn''t';\n");
 // Keep the acceptance boundary explicit. A newly supported recipe must
 // pass both executions before joining the reviewed inputs.
 const pages = new Set(profiles.sql.reviewed);
+const unexpected = [];
 const engine = javascriptEngine();
 const base = new URL('../../examples/rosetta/', import.meta.url);
 const input = createReadStream(new URL('priority/controlled.jsonl', base));
@@ -33,11 +34,16 @@ for await (const record of createInterface({ input })) {
   if (!pages.delete(pageid)) {
     // Some scripts render before the reader can prove the loop bounds.
     // Fail on unexpected parser errors or newly accepted, unreviewed pages.
-    assert.throws(
-      () => checkedTranslation(engine, sqlSource(rows), 'sql', 'javascript'),
-      /Unsupported SQL recipe:|Unsupported recursive SQLite query:/u,
-      String(pageid)
-    );
+    try {
+      checkedTranslation(engine, sqlSource(rows), 'sql', 'javascript');
+      unexpected.push(pageid);
+    } catch (error) {
+      assert.match(
+        error.message,
+        /Unsupported SQL recipe:|Unsupported recursive SQLite query:/u,
+        String(pageid)
+      );
+    }
     continue;
   }
   const before = JSON.stringify(rows);
@@ -157,4 +163,5 @@ for await (const record of createInterface({ input })) {
   count += runs.length;
 }
 assert.equal(pages.size, 0);
+assert.deepEqual(unexpected, []);
 console.log(`Verified ${count} pinned SQL runs on JavaScript and SQLite`);

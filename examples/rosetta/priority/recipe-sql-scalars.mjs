@@ -82,7 +82,7 @@ export function scalarOutput(flow, key, quote) {
 
 // Keep slices as views into the packed input. Clamp the bounds independently
 // so a reversed interval is empty and cannot read into the next argument.
-function sliceView(flow, term, sub) {
+export function sliceView(flow, term, sub) {
   const sliced = term[1]?.callee?.[1] === 'scalar-slice';
   const [input, start, end] = sliced ? term[1].arguments[1] : [term];
   const source = sub(input);

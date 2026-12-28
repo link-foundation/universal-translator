@@ -20,7 +20,20 @@ export function planQuery(Flow, functions, tested, body) {
         value[1].arguments[1].some(([kind]) => kind === 'text')
       )
     ) {
-      return batch.query(body);
+      try {
+        return batch.query(body);
+      } catch (retry) {
+        if (
+          !/^Unsupported SQL recipe: (column|transition) count$/u.test(
+            retry.message
+          )
+        ) {
+          throw retry;
+        }
+        const compact = new Flow(functions, tested, 64);
+        compact.compact = true;
+        return compact.query(body);
+      }
     }
     batch.compact = true;
     if (!batch.packedCalls(body, true)) {

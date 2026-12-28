@@ -1385,3 +1385,33 @@ check the generated SQLite and its JavaScript readback. Both JavaScript
 and Rust source inputs passed. The paired SQLite array tests also check
 negative dividends, negative divisors and a second call with a zero
 divisor. The Cargo fixture audit includes the allocation example.
+
+### Guarded reads and Unicode slices in SQLite
+
+Run `UT_SQL_TRACE=1 bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 1952 6124 10065`.
+The closed-call planner rejected these three programs before emitting SQL.
+The Huffman table reads a growing text buffer. The planner now keeps a
+zero-filled rank vector for each such buffer and verifies its bounds on
+every executed transition. The selector must test the negative sentinel
+before indexing the weights. Lowering the logical condition as branches
+preserves that order. Naming computed allocation lengths also handles
+the empty input without allocating an extra element.
+
+The block-comment scanner must test the end delimiter again whenever its
+cursor moves. The comparison now lives inside the loop, after the bounds
+test. Reversing words needs the updated length after each slice append.
+The generated loop snapshots the end and counts only nonempty ranks.
+The JavaScript engine passed SQLite execution and JavaScript readback for
+both JavaScript and Rust sources. The paired tests in `sqlite-text-inputs`
+and `sqlite_text_inputs` also remove the guard, append multiple scalars and
+change the initial text. These variants must fail closed.
+
+The independent SQL writer shares compact scalar lookup tables and keeps
+slice views until the selected return. Run
+`bun --smol experiments/issue-89/sql-recipes.mjs` to check 159 reviewed
+scripts, 180 pinned runs and the remaining acceptance boundary. New inputs
+1952, 2469, 6124, 9524, 10065, 10223, 10409, 10522, 13055, 14321 and 21712
+passed native SQLite and both readers using the earlier hosted Rust CLI.
+The JavaScript engine checked generated and independent readback across
+131 text profiles for each. These measurements do not establish full native
+conformance or validate the new Rust lowerer.

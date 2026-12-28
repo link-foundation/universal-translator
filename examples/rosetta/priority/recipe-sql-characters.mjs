@@ -117,7 +117,7 @@ function compatible(items, bindings, names) {
 
 // Keep code points for comparisons. For output, each short interval maps
 // to one immutable SQLite text array, indexed only after a bounds check.
-function tables(flow, alphabet, quote) {
+export function characterTables(flow, alphabet, quote) {
   const points = Array.from(alphabet, (ch) => ch.codePointAt(0)).sort(
     (a, b) => a - b
   );
@@ -196,12 +196,21 @@ export function mutableCharacters(flow, items, params, body, quote) {
     }
   }
   if (bindings.size && compatible(items, bindings, names)) {
-    return { bindings, ranges: tables(flow, all, quote), keys: new Set() };
+    return {
+      bindings,
+      ranges: characterTables(flow, all, quote),
+      keys: new Set(),
+    };
   }
 }
 
-export function appendCharacterLookup(flow, key, scalar) {
-  for (const { low, high, array } of flow.characters.ranges) {
+export function appendCharacterLookup(
+  flow,
+  key,
+  scalar,
+  ranges = flow.characters.ranges
+) {
+  for (const { low, high, array } of ranges) {
     const match = flow.emit({
       test: `((${scalar} >= ${low}) AND (${scalar} <= ${high}))`,
     });

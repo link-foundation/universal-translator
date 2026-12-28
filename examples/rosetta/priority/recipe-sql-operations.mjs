@@ -76,7 +76,14 @@ function scalarComparison(flow, scope, args, operator, sub) {
   ) {
     return sliceEquality(flow, left, right, operator, sub);
   }
-  if (!compare && left[0] !== 'text' && right[0] !== 'text') {
+  if (
+    !compare &&
+    left[0] !== 'text' &&
+    right[0] !== 'text' &&
+    ![left, right].some(
+      ([kind, name]) => kind === 'name' && scope.get(name)?.alphabet
+    )
+  ) {
     return;
   }
   const scalar = (arg) => {

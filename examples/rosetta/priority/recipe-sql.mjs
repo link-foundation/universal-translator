@@ -19,12 +19,14 @@ import { prefixCalls } from './recipe-sql-prefixes.mjs';
 import { streamTextArray } from './recipe-sql-stream.mjs';
 import {
   mutableCharacters,
+  characterTables,
   appendCharacterLookup,
   appendedState,
 } from './recipe-sql-characters.mjs';
 import { branchTest, predicateCalls, splitLoop } from './recipe-sql-guards.mjs';
 import {
   appendSlice,
+  sliceView,
   indexedText,
   lookupAlphabet,
   scalarOutput,
@@ -1034,6 +1036,14 @@ class Flow {
     if (this.vectorBinding(item, scope, term)) {
       return;
     }
+    if (this.scalars && value[1]?.callee?.[1] === 'scalar-slice') {
+      scope.set(name[1], sliceView(this, value, term));
+      return;
+    }
+    this.bindLocal(name, value, scope, term);
+  }
+
+  bindLocal(name, value, scope, term) {
     const initial = this.storageTerm(term(value));
     // A local alias of a packed input still addresses just this call's slice.
     if (initial.mutable && initial.offset && !initial.alphabet) {
@@ -1101,6 +1111,11 @@ class Flow {
   }
 
   appendCharacter(key, scalar, alphabet) {
+    if (this.compact && alphabet.size >= 4) {
+      const ranges = characterTables(this, alphabet, quote);
+      appendCharacterLookup(this, key, scalar, ranges);
+      return;
+    }
     const flag = this.flags.get(key);
     for (const ch of alphabet) {
       const match = this.emit({ test: `(${scalar} = ${ch.codePointAt(0)})` });
@@ -1187,8 +1202,18 @@ class Flow {
     if (kind === 'declare') {
       this.declare(item, scope, term);
     } else if (kind === 'save-result') {
+      const key = term(name);
+      if (
+        this.strings.has(key) &&
+        (value[1]?.callee?.[1] === 'scalar-slice' ||
+          (value[0] === 'name' && term(value)?.alphabet))
+      ) {
+        // A saved return exits immediately. Only one arm writes the buffer.
+        appendSlice(this, key, value, term);
+        return;
+      }
       this.emit({
-        key: term(name),
+        key,
         value: this.storageTerm(this.returnValue(value, term, scope)),
       });
     } else if (kind === 'assign') {

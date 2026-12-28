@@ -51,9 +51,14 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 148 reviewed
-SQLite programs and 169 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 159 reviewed
+SQLite programs and 180 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+[Huffman coding](1952.json) indexes a growing sequence of Unicode scalars.
+The selector checks the candidate index before it reads the weight.
+[Block comments](6124.json) compares delimiters after each cursor advance.
+[Reversed words](10065.json) counts the scalars actually appended from a
+slice before deciding whether to insert a space.
 The number-spelling example prepends words from a 68-entry table. The
 Mayan calendar converts individual integers to strings before joining dates.
 A bounded in-order traversal keeps pending right branches on a stack.

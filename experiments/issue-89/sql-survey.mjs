@@ -37,6 +37,9 @@ for (const record of readFileSync(
     assertBehavior(observeProgram, sql, 'sql', runs);
     console.log(pageid, 'OK', sql.length);
   } catch (e) {
+    if (process.env.UT_SQL_TRACE && !e.cause) {
+      console.error(pageid, phase, e.stack.split('\n').slice(0, 9).join('\n'));
+    }
     if (process.env.UT_SQL_TRACE && e.cause) {
       const cause = e.cause;
       console.log(
