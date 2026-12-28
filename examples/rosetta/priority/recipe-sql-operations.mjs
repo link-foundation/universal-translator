@@ -120,9 +120,16 @@ function literalTest(kind, a) {
 
 export function testedStrings(rows) {
   const names = new Map();
+  const measured = new Set();
   function visit(node) {
     if (!node || typeof node !== 'object') {
       return;
+    }
+    if (node.callee?.[1] === 'scalar-length') {
+      const [kind, name] = node.arguments[1][0];
+      if (kind === 'name') {
+        measured.add(name);
+      }
     }
     if (literalTest(node[0], node[1])) {
       const { left, right } = node[1];
@@ -134,7 +141,7 @@ export function testedStrings(rows) {
     Object.values(node).forEach(visit);
   }
   visit(rows);
-  return names;
+  return { names, measured };
 }
 
 export function textElements(flow, scope, array) {
@@ -305,7 +312,10 @@ export function trackBinding(flow, name, scope, value) {
   }
   if (value[0] === 'text') {
     flow.strings.add(key);
-    const tests = flow.tested.get(name);
+    if (flow.tested.measured.has(name)) {
+      flow.lengths.set(key, flow.bind(String(Array.from(value[1]).length)));
+    }
+    const tests = flow.tested.names.get(name);
     if (tests?.has('') || tests?.has(value[1])) {
       trackTextTests(flow, key, tests, value[1]);
     }

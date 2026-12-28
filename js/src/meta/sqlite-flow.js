@@ -140,6 +140,21 @@ const textValue = (value) =>
 const storedText = (value, columns) =>
   textValue(value) || (value?.kind === 'Name' && columns.has(value.name));
 
+function validateProjection(expr, key, guard, keys) {
+  const printable = !guard && (!key || keys.has(key));
+  for (const term of expr.parts ?? [expr]) {
+    if (!printable || term.kind !== 'Name') {
+      walk(term, (node) => {
+        if (node.kind === 'Name' && keys.has(node.name)) {
+          fail(
+            `SQLite flow uses text column ${node.name} in ${term.kind} for ${key ?? 'guard or output'}`
+          );
+        }
+      });
+    }
+  }
+}
+
 // A text column can be projected or interpolated, never coerced to a
 // number. Validate even unreachable assignments before simulating the rows.
 function textColumns(steps) {
@@ -154,21 +169,14 @@ function textColumns(steps) {
     return keys;
   }
   for (const { key, guard, value } of steps) {
-    if (key) {
-      requireFlow(keys.has(key) === storedText(value, keys));
+    if (key && keys.has(key) !== storedText(value, keys)) {
+      fail(`SQLite flow mixes text and ${value?.kind} in ${key}`);
     }
     const expr = guard ?? value;
     if (!expr) {
       continue;
     }
-    const printable = !guard && (!key || keys.has(key));
-    for (const term of expr.parts ?? [expr]) {
-      if (!printable || term.kind !== 'Name') {
-        walk(term, (node) =>
-          requireFlow(node.kind !== 'Name' || !keys.has(node.name))
-        );
-      }
-    }
+    validateProjection(expr, key, guard, keys);
   }
   return keys;
 }

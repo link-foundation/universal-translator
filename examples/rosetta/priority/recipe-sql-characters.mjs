@@ -146,7 +146,7 @@ function guardedAppends(flow, writes) {
   // appended. Group those scalars into the same bounded output tables.
   const appended = new Set();
   for (const [name, group] of writes) {
-    if (flow.tested.has(name)) {
+    if (flow.tested.names.has(name) || flow.tested.measured.has(name)) {
       for (const {
         value: [kind, args],
       } of group) {
@@ -216,17 +216,23 @@ export function appendCharacterLookup(
     });
     const letter = flow.element(array, `(${scalar} - ${low})`);
     flow.emit({ key, value: `printf('%s%s', ${key}, ${letter})` });
-    const flag = flow.flags.get(key);
-    if (flag) {
-      appendedState(flow, flag, scalar);
-    }
+    appendedState(flow, key, scalar);
     match.next = flow.steps.length;
   }
 }
 
 // Empty, other nonempty and exactly the tested scalar have distinct states.
 // Once the buffer contains a character, appending cannot yield one scalar.
-export function appendedState(flow, flag, scalar) {
+export function appendedState(flow, key, scalar) {
+  // Count a scalar only inside the branch that actually appended it.
+  const size = flow.lengths.get(key);
+  if (size) {
+    flow.emit({ key: size, value: `(${size} + 1)` });
+  }
+  const flag = flow.flags.get(key);
+  if (!flag) {
+    return;
+  }
   if (!flag.marker) {
     flow.emit({ key: flag.key, value: '1' });
     return;

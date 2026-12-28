@@ -151,6 +151,13 @@ it('decodes packed text arguments when interpolating SQLite results', () => {
   }
 });
 
+it('keeps early text returns and counts appended scalars in SQLite', () => {
+  for (const page of [12615, 12617, 12639, 12643]) {
+    assert.ok(sqlitePages.includes(page));
+    checkInput('sql', page);
+  }
+});
+
 it('shares only immutable word tables and joins literal Unicode scalars', () => {
   const rows = recipe(11571);
   const sql = sqlSource(rows);

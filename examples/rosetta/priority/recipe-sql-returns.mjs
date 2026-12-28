@@ -72,13 +72,24 @@ function returnsFrom(items, nested = false) {
   );
 }
 
-function textResult(items) {
-  return items.some(
-    (item) =>
-      (item.kind === 'return-value' &&
-        ['text', 'join'].includes(item.value[0])) ||
-      (item.body && textResult(item.body))
-  );
+function textResult(items, outer = []) {
+  const names = new Set(outer);
+  return items.some((item) => {
+    if (item.kind === 'declare' || item.kind === 'return-value') {
+      const [kind, arg] = item.value;
+      const text =
+        ['text', 'join'].includes(kind) || (kind === 'name' && names.has(arg));
+      if (item.kind === 'return-value') {
+        return text;
+      }
+      if (text) {
+        names.add(item.name[1]);
+      } else {
+        names.delete(item.name[1]);
+      }
+    }
+    return item.body && textResult(item.body, names);
+  });
 }
 
 // SQLite flow can break only the innermost loop. Save the value before

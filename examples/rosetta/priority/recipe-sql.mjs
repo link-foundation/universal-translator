@@ -86,6 +86,7 @@ class Flow {
   packedWords = new Map();
   domains = new Map();
   flags = new Map();
+  lengths = new Map();
   integers = new Set();
   emit(fields) {
     if (this.steps.length >= 128) {
@@ -852,6 +853,9 @@ class Flow {
   }
 
   vectorLength(source) {
+    if (this.strings.has(source)) {
+      return this.lengths.get(source) ?? unsupported('unmeasured string');
+    }
     if (source.array) {
       return source.length ?? `json_array_length(${source.array})`;
     }
@@ -1119,14 +1123,11 @@ class Flow {
       appendCharacterLookup(this, key, scalar, ranges);
       return;
     }
-    const flag = this.flags.get(key);
     for (const ch of alphabet) {
       const match = this.emit({ test: `(${scalar} = ${ch.codePointAt(0)})` });
       this.emit({ key, value: `printf('%s%s', ${key}, ${quote(ch)})` });
       // An empty slice executes no character writes and preserves the flag.
-      if (flag) {
-        appendedState(this, flag, scalar);
-      }
+      appendedState(this, key, scalar);
       match.next = this.steps.length;
     }
   }
@@ -1181,6 +1182,12 @@ class Flow {
       unsupported('text assignment');
     }
     trackAssignment(this, key, value, scope);
+    if (this.lengths.has(key)) {
+      if (this.scalarSuffix(value, term) && this.append(key, value, term)) {
+        return;
+      }
+      unsupported('measured string assignment');
+    }
     if (this.flags.has(key)) {
       if (this.scalarSuffix(value, term) && this.append(key, value, term)) {
         return;
