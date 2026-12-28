@@ -30,6 +30,7 @@ pub mod links;
 pub(crate) mod loop_control;
 pub(crate) mod managed_selection;
 pub(crate) mod map_selections;
+pub(crate) mod named_actions;
 pub(crate) mod names;
 pub mod notation;
 pub(crate) mod nullable_selection;

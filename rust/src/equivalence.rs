@@ -210,6 +210,7 @@ pub fn check_equivalence(
     let program =
         normalize_source_integer_zero(program, split_version(from).0, split_version(to).0);
     let program = crate::formal::record_scalars::lower(program, to);
+    let program = crate::meta::named_actions::lower(program, split_version(to).0);
     let program = crate::formal::cpp_library::lower_cpp_program(program, split_version(to).0);
     let program = crate::formal::c_entry::lower(program, split_version(to).0, false);
     let program = crate::formal::function_scope::lower_branch_locals(
