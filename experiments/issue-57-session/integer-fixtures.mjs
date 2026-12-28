@@ -477,7 +477,8 @@ function formalStatement(
   { control, output, name, left, op, right, end },
   id,
   syntax,
-  atom
+  atom,
+  dynamic
 ) {
   if (end) {
     const close = control === 'if' ? syntax.endIf : syntax.endWhile;
@@ -493,7 +494,9 @@ function formalStatement(
   if (id === 'bash') {
     return `${name}=$((${value}))`;
   }
-  return `${atom(name)} ${syntax.assign ?? '='} ${value}${syntax.term ?? ';'}`;
+  const rhs =
+    dynamic && name === dynamic ? `Ut_Input_integer (${value})` : value;
+  return `${atom(name)} ${syntax.assign ?? '='} ${rhs}${syntax.term ?? ';'}`;
 }
 
 function initializeJuliaLocals(statements, add) {
@@ -515,6 +518,17 @@ function initializeJuliaLocals(statements, add) {
   }
 }
 
+function dynamicAdaOperand(statements, names) {
+  // GNAT diagnoses a comparison of two statically initialized locals as
+  // constant. Keep one operand dynamic without changing its integer value.
+  const firstGuard = statements.find((row) => row.control);
+  return firstGuard?.control === 'if' &&
+    names.includes(firstGuard.right) &&
+    names.includes(firstGuard.left)
+    ? firstGuard.left
+    : undefined;
+}
+
 export function structured(program, id, syntax) {
   const { statements, names } = fixtureLocals(program, id);
   const rows = syntax.head ? [syntax.head] : [];
@@ -527,6 +541,14 @@ export function structured(program, id, syntax) {
   }
   if (id === 'julia') {
     initializeJuliaLocals(statements, add);
+  }
+  const dynamic =
+    id === 'ada' ? dynamicAdaOperand(statements, names) : undefined;
+  if (dynamic) {
+    add(
+      0,
+      'function Ut_Input_integer (Item : Long_Long_Integer) return Long_Long_Integer is (Item);'
+    );
   }
   if (syntax.declare) {
     for (const name of names) {
@@ -545,7 +567,8 @@ export function structured(program, id, syntax) {
             item.newline === false
               ? { ...syntax, print: syntax.inline }
               : syntax,
-            atom
+            atom,
+            dynamic
           )
         : syntax.printLiteral(item.literal, item.newline);
     add(item.depth, value);

@@ -20,6 +20,16 @@ import {
 import { exampleRows } from './integer-rows.js';
 import { fixtureTranslator } from './helpers/fixture-translator.js';
 
+it('keeps an initial comparison of independent Ada locals dynamic for GNAT', () => {
+  const guarded = independentSources(
+    'x = 1\ny = 2\nif x < y:\n    x = y\nprint(x)'
+  );
+  expect(guarded.ada).toContain('x := Ut_Input_integer (1);');
+  expect(guarded.ada).toContain('x := Ut_Input_integer (y);');
+  const literal = independentSources('x = 1\nif x < 2:\n    x = 3\nprint(x)');
+  expect(literal.ada).not.toContain('Ut_Input_integer');
+});
+
 it('makes truncation explicit in independent Fortran integer fixtures', () => {
   const sources = independentSources('value = 9876543 // 504\nprint(value)');
   expect(sources.fortran).toContain('((9876543 - mod(9876543, 504)) / 504)');
@@ -118,9 +128,19 @@ describe('pinned integer searches', () => {
       );
       expect(fixture.revision).toBe(revision);
       expect(fixture.source).toBe(`${js}\n`);
-      expect(fixture.sources).toEqual(
-        independentSources(python, sqlTemporaries, narrowRocqState)
+      const sources = independentSources(
+        python,
+        sqlTemporaries,
+        narrowRocqState
       );
+      expect(Object.keys(fixture.sources).sort()).toEqual(
+        Object.keys(sources).sort()
+      );
+      for (const [profile, source] of Object.entries(sources)) {
+        expect({ [profile]: fixture.sources[profile] }).toEqual({
+          [profile]: source,
+        });
+      }
       expect(fixture.runs).toEqual([
         {
           stdout: [...expected, ''].join('\n'),
