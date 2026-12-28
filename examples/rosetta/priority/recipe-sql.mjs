@@ -22,6 +22,7 @@ import {
   compactRead,
   modifiesTable,
   planQuery,
+  sharedWords,
 } from './recipe-sql-compact.mjs';
 import { sequenceCalls } from './recipe-sql-sequences.mjs';
 import { prefixCalls } from './recipe-sql-prefixes.mjs';
@@ -53,6 +54,7 @@ import {
   scalarTables,
   testedStrings,
   trackBinding,
+  literalScalarPair,
   trackAssignment,
   stringPresence,
 } from './recipe-sql-operations.mjs';
@@ -137,6 +139,16 @@ class Flow {
     return this.operation(kind, a, scope, sub);
   }
   operation(kind, a, scope, sub) {
+    if (kind === 'add' && literalScalarPair(a)) {
+      // scalar-at normally yields a packed integer. In a text sum read
+      // Unicode characters directly, without adding their code points.
+      return this.join(a, ([, call]) => {
+        const [[, text], index] = call.arguments[1];
+        const values = Array.from(text, (ch) => ['text', ch]);
+        const table = sub(['array', { elements: ['items', values] }]);
+        return this.element(table, sub(index));
+      });
+    }
     if (
       kind === 'add' &&
       (a.left[0] === 'add' || a.left[0] === 'element') &&
@@ -253,27 +265,36 @@ class Flow {
     const scalars =
       projection || numericBatch ? undefined : scalarTables(this, fn.body);
     const literals = scalars ? scalars.literals : new Set();
+    const argumentsByParam = params.map((_, i) =>
+      body.map(({ value }) => value[1].arguments[1][i])
+    );
+    const shared = params.map(
+      ([, name], i) =>
+        scalars && sharedWords(fn.body, name, argumentsByParam[i])
+    );
     if (
       !literals ||
       (scalars &&
         !body.every(({ value }) =>
           value[1].arguments[1].every(
             ([type], i) =>
-              ['number', 'text'].includes(type) &&
-              type === body[0].value[1].arguments[1][i][0]
+              shared[i] ||
+              (['number', 'text'].includes(type) &&
+                type === argumentsByParam[i][0][0])
           )
         ))
     ) {
       return false;
     }
     const inputs = new Map(
-      params.map(([, name], i) => [
-        name,
-        this.packedInput(
-          body.map(({ value }) => value[1].arguments[1][i]),
-          Boolean(scalars)
-        ),
-      ])
+      params.map(([, name], i) => {
+        const terms = argumentsByParam[i];
+        if (shared[i]) {
+          const table = this.expression(terms[0], new Map());
+          return [name, { read: () => table }];
+        }
+        return [name, this.packedInput(terms, Boolean(scalars))];
+      })
     );
     let items = projection?.items ?? fn.body;
     this.tables = new Map();

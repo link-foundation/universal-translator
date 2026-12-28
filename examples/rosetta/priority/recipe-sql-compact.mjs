@@ -65,3 +65,38 @@ export function modifiesTable(items = [], key) {
     (row) => row.name?.[1] === key || modifiesTable(row.body, key)
   );
 }
+
+// One SQLite column can hold a repeated table across calls only if the
+// function reads individual elements or its length. Reject aliases, writes,
+// and escapes into helpers, even if all invocations pass the same words.
+export function sharedWords(items, name, terms) {
+  const [kind, value] = terms[0];
+  if (kind !== 'array' || modifiesTable(items, name)) {
+    return false;
+  }
+  const words = value.elements[1];
+  if (!words.length || !words.every(([type]) => type === 'text')) {
+    return false;
+  }
+  const literal = JSON.stringify(terms[0]);
+  if (!terms.every((term) => JSON.stringify(term) === literal)) {
+    return false;
+  }
+  function readsOnly(term) {
+    if (!term || typeof term !== 'object') {
+      return true;
+    }
+    if (term[0] === 'name' && term[1] === name) {
+      return false;
+    }
+    if (
+      ['element', 'length'].includes(term[0]) &&
+      term[1].array?.[0] === 'name' &&
+      term[1].array[1] === name
+    ) {
+      return readsOnly(term[1].index);
+    }
+    return Object.values(term).every(readsOnly);
+  }
+  return readsOnly(items);
+}

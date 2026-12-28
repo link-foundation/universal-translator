@@ -280,10 +280,20 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
   }
 }
 
+export function literalScalarPair({ left, right }) {
+  return [left, right].every(
+    ([kind, arg]) =>
+      kind === 'call' &&
+      arg.callee?.[1] === 'scalar-at' &&
+      arg.arguments[1][0][0] === 'text'
+  );
+}
+
 export function trackBinding(flow, name, scope, value) {
   const key = scope.get(name);
   if (
     value[0] === 'join' ||
+    (value[0] === 'add' && literalScalarPair(value[1])) ||
     (value[0] === 'name' && flow.strings.has(scope.get(value[1]))) ||
     (value[0] === 'element' && textElements(flow, scope, value[1].array))
   ) {

@@ -151,6 +151,26 @@ it('decodes packed text arguments when interpolating SQLite results', () => {
   }
 });
 
+it('shares only immutable word tables and joins literal Unicode scalars', () => {
+  const rows = recipe(11571);
+  const sql = sqlSource(rows);
+  assert.equal(sql.match(/'Rat'/gu)?.length, 1);
+  assert.match(sql, /json_array\('甲', '乙'/u);
+  assert.match(sql, /printf\('%s%s', json_extract\(/u);
+  const first = rows.find(([, kind]) => kind === 'print-line');
+  first[2].value[1].arguments[1][1][1].elements[1][0][1] = 'Mouse';
+  assert.throws(() => sqlSource(rows), /Unsupported SQL/u);
+
+  const changed = recipe(11571);
+  const array = changed[0][2].parameters[1][1];
+  changed.splice(1, 0, [
+    1,
+    'set-element',
+    { name: array, index: ['number', '0'], value: ['text', 'Mouse'] },
+  ]);
+  assert.throws(() => sqlSource(changed), /Unsupported SQL/u);
+});
+
 it('reads lines independently for both text processing and CSV rewrites', () => {
   for (const page of [1404, 9630]) {
     assert.ok(sqlitePages.includes(page));
