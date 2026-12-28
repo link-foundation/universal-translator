@@ -15,8 +15,9 @@ function sourceFor(id) {
 }
 
 for (const id of [
-  117, 401, 402, 424, 1454, 6120, 6183, 6990, 7241, 7293, 9670, 9740, 9861,
-  10608, 11937, 12579, 13641, 13823, 14162, 14323, 20278, 20283,
+  117, 401, 402, 424, 1454, 1952, 6120, 6124, 6183, 6990, 7241, 7293, 9670,
+  9740, 9861, 10065, 10608, 11937, 12579, 13641, 13823, 14162, 14323, 20278,
+  20283,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -36,6 +37,20 @@ for (const id of [
     }
   });
 }
+
+it('requires guards and single-scalar appends for indexed text buffers', () => {
+  const source = sourceFor(1952);
+  for (const changed of [
+    source.replace('best < 0 || ', ''),
+    source.replace('letters += c;', 'letters += "ab";'),
+    source.replace('let letters = "";', 'let letters = "z";'),
+  ]) {
+    assert.throws(
+      () => translator.translate(changed, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
+});
 
 it('rejects generated-name collisions and out-of-bounds reads across input rows', () => {
   const source = sourceFor(6990);

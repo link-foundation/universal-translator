@@ -23,7 +23,13 @@ for (const id of inputs.length
         : translator.translate(source, 'javascript', from);
     try {
       const program = translator.toMeta(input, from);
-      const lowered = lowerSqlOutput(program, 'sql');
+      const lowered = lowerSqlOutput(
+        program,
+        'sql',
+        process.env.UT_SQL_TRACE
+          ? (error) => console.error(id, error.stack)
+          : undefined
+      );
       if (process.env.UT_SQL_TRACE) {
         console.error(JSON.stringify(program.functions));
         console.error(JSON.stringify(program.main.statements.slice(0, 2)));

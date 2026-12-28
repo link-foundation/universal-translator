@@ -415,7 +415,7 @@ function bufferedLine(program) {
 
 // SQLite scripts can specialize output procedures called only with literal text.
 // Each argument is inert, and every inlined statement has a single ordered effect.
-export function lowerSqlOutput(program, target) {
+export function lowerSqlOutput(program, target, onRejection) {
   if (target !== 'sql') {
     return program;
   }
@@ -456,10 +456,10 @@ export function lowerSqlOutput(program, target) {
     specializeCalls(program) ??
     fixedPoint(program) ??
     specializeVectors(program) ??
-    specializeOutput(program)
+    specializeOutput(program, onRejection)
   );
 }
-function specializeOutput(program) {
+function specializeOutput(program, onRejection) {
   const { functions, main } = program;
   if (
     !functions?.length ||
@@ -471,7 +471,7 @@ function specializeOutput(program) {
     return program;
   }
   return (
-    specializeTextInputs(program, functionFields) ??
+    specializeTextInputs(program, functionFields, onRejection) ??
     specializeArrayInputs(program, functionFields) ??
     specializeContinuations(program, functionFields) ??
     inlineIntegerHelper(program, functionFields) ??

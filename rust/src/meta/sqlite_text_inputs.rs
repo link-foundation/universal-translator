@@ -121,6 +121,7 @@ fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Ve
 struct Info {
     aliases: BTreeMap<String, Node>,
     lengths: BTreeMap<String, String>,
+    indexed: Vec<String>,
     letters: BTreeSet<String>,
     inputs: BTreeSet<String>,
     constants: Vec<String>,
@@ -199,13 +200,17 @@ impl Info {
                         } else {
                             source
                         };
-                        if v.is("TextLength")
+                        if !v.is("TextSlice")
                             && source.is("Name")
                             && accumulators.contains(source.str("name")?)
                         {
+                            let key = source.str("name")?;
+                            if v.is("TextItem") && !info.indexed.iter().any(|k| k == key) {
+                                info.indexed.push(key.to_owned());
+                            }
                             let id = info.lengths.len();
                             info.lengths
-                                .entry(source.str("name")?.to_owned())
+                                .entry(key.to_owned())
                                 .or_insert_with(|| format!("utinputlength{id}"));
                         } else if source.is("Text") {
                             let s = literal(source, 128)?;
@@ -246,6 +251,7 @@ struct Source {
 struct Tables {
     predicate: bool,
     lengths: BTreeMap<String, String>,
+    indexed: Vec<String>,
     outer: Vec<Node>,
     inner: Vec<Node>,
     inputs: BTreeMap<String, Source>,
@@ -256,6 +262,7 @@ struct Tables {
     slices: usize,
     exits: usize,
     comparisons: usize,
+    sizes: usize,
 }
 
 impl Tables {
@@ -324,6 +331,17 @@ impl Tables {
             tables.outer.push(vector(&slot, "array", data));
             tables.literals.insert(s.clone(), Source { slot, size });
         }
+        // The flow checker proves that all reads and appends fit this vector.
+        for key in &info.indexed {
+            let slot = format!("{}slot", info.lengths.get(key)?);
+            let array = Node::new("NewArray")
+                .with("length", number(tables.chars.len() as f64))
+                .with("fill", number(0.0));
+            tables
+                .inner
+                .push(declare(&slot, "array", array).with("elementsAssigned", true));
+        }
+        tables.indexed.clone_from(&info.indexed);
         Some(tables)
     }
 
@@ -464,10 +482,14 @@ impl Tables {
             }
             "TextItem" => {
                 let [source, index]: [&Node; 2] = v.nodes("arguments").try_into().ok()?;
-                Some(
-                    Node::new("ScalarRank")
-                        .with("value", at(&self.source(source)?.slot, index.clone())),
-                )
+                let rank = if let Some(key) = source.str("name")
+                    && info.indexed.iter().any(|k| k == key)
+                {
+                    at(&format!("{}slot", info.lengths.get(key)?), index.clone())
+                } else {
+                    at(&self.source(source)?.slot, index.clone())
+                };
+                Some(Node::new("ScalarRank").with("value", rank))
             }
             "Binary" if v.node("left")?.is("TextCompare") => {
                 let op = v.str("operator")?;
@@ -519,7 +541,7 @@ impl Tables {
         }
     }
 
-    fn output(&mut self, expr: &Node) -> Option<Vec<Node>> {
+    fn output(&mut self, expr: &Node, counter: Option<&str>) -> Option<Vec<Node>> {
         let mut statements = Vec::new();
         if self.predicate {
             let print = |n| {
@@ -554,9 +576,18 @@ impl Tables {
             let rank = at(&source.slot, name(&i));
             self.slices += 1;
             self.lookup = true;
-            statements.push(declare(&key, "text", text("")).with("mutable", true));
             let append = assign(&key, format(vec![name(&key), at(ALPHABET, rank)]));
-            statements.push(counted(&i, start, end, vec![append]));
+            let mut items = vec![append];
+            let bound = if let Some(counter) = counter {
+                let limit = format!("utinputlimit{suffix}");
+                statements.push(declare(&limit, "integer", end));
+                items.push(Self::track(&items[0], counter, false)?);
+                name(limit)
+            } else {
+                end
+            };
+            statements.push(declare(&key, "text", text("")).with("mutable", true));
+            statements.push(counted(&i, start, bound, items));
             value = name(key);
         }
         statements.push(
@@ -568,6 +599,23 @@ impl Tables {
     }
 
     fn condition(&mut self, test: &Node, statements: &mut Vec<Node>) -> Option<Node> {
+        if test.is("Binary") && matches!(test.str("operator")?, "and" | "or") {
+            // Do not evaluate a guarded index until the left operand allows it.
+            let left = self.condition(test.node("left")?, statements)?;
+            let key = format!("utinputguard{}", self.comparisons);
+            self.comparisons += 1;
+            let mut right = Vec::new();
+            let value = self.condition(test.node("right")?, &mut right)?;
+            let yes = vec![assign(&key, number(1.0))];
+            right.push(branch(value, yes.clone(), None));
+            statements.push(declare(&key, "integer", number(0.0)).with("mutable", true));
+            statements.push(if test.str("operator")? == "and" {
+                branch(left, right, None)
+            } else {
+                branch(left, yes, Some(right))
+            });
+            return Some(binary("equal", name(key), number(1.0)));
+        }
         if !test.is("Binary") || !test.node("left")?.is("TextCompare") {
             return Some(test.clone());
         }
@@ -622,10 +670,13 @@ impl Tables {
 
     // Track the Unicode length only for append-only strings. Rank zero
     // appends the empty string, so it must leave the counter unchanged.
-    fn track(item: &Node, key: &str) -> Option<Node> {
+    fn track(item: &Node, key: &str, indexed: bool) -> Option<Node> {
         let value = item.node("value")?;
         if item.is("Declaration") {
             let size = text_value(value)?.chars().count();
+            if indexed && size != 0 {
+                return None;
+            }
             return Some(declare(key, "integer", number(size as f64)).with("mutable", true));
         }
         if !item.is("Assignment") || item.str("operator")? != "=" || !value.is("Interpolation") {
@@ -636,17 +687,37 @@ impl Tables {
             return None;
         }
         let increment = |n| assign(key, binary("add", name(key), number(n)));
-        if part.is("Text") {
+        if !indexed && part.is("Text") {
             return Some(increment(text_value(part)?.chars().count() as f64));
         }
         if !part.is("Index") || part.node("array")?.str("name")? != ALPHABET {
             return None;
         }
+        let mut update = Vec::new();
+        if indexed {
+            update.push(
+                Node::new("IndexAssignment")
+                    .with("name", format!("{key}slot"))
+                    .with("index", name(key))
+                    .with("value", part.node("index")?.clone()),
+            );
+        }
+        update.push(increment(1.0));
         Some(branch(
             binary("notEqual", part.node("index")?.clone(), number(0.0)),
-            vec![increment(1.0)],
+            update,
             None,
         ))
+    }
+
+    fn appends_slice(item: &Node) -> bool {
+        item.is("Assignment")
+            && item.str("operator") == Some("=")
+            && item.node("value").is_some_and(|v| {
+                v.is("Interpolation")
+                    && matches!(v.nodes("parts").as_slice(), [first, part] if first.is("Name")
+                    && first.str("name") == item.str("name") && part.is("TextSlice"))
+            })
     }
 
     // A return ends one invocation. Unwind one loop at a time, then
@@ -654,12 +725,28 @@ impl Tables {
     fn lower(&mut self, body: Vec<Node>, depth: usize) -> Option<Vec<Node>> {
         let mut statements = Vec::new();
         for item in body {
-            if let Some(key) = item.str("name").and_then(|n| self.lengths.get(n)) {
-                let counter = Self::track(&item, key)?;
-                statements.extend([item, counter]);
-                continue;
+            if let Some(local) = item.str("name")
+                && let Some(key) = self.lengths.get(local)
+            {
+                let indexed = self.indexed.iter().any(|k| k == local);
+                if indexed || !Self::appends_slice(&item) {
+                    let counter = Self::track(&item, key, indexed)?;
+                    statements.extend([item, counter]);
+                    continue;
+                }
             }
             match item.kind.as_str() {
+                "Declaration"
+                    if item.node("value")?.is("NewArray")
+                        && item.node("value")?.node("length")?.is("Binary") =>
+                {
+                    // Select the empty-safe allocator for computed lengths.
+                    let key = format!("utinputsize{}", self.sizes);
+                    self.sizes += 1;
+                    let array = item.node("value")?.clone();
+                    statements.push(declare(&key, "integer", array.node("length")?.clone()));
+                    statements.push(item.with("value", array.with("length", name(key))));
+                }
                 "Declaration" if item.str("type") == Some("boolean") => {
                     if item.flag("mutable") == Some(true) {
                         return None;
@@ -672,29 +759,20 @@ impl Tables {
                         None,
                     ));
                 }
-                "Assignment"
-                    if item.str("operator")? == "=" && item.node("value")?.is("Interpolation") =>
-                {
-                    let parts = item.node("value")?.nodes("parts");
-                    if let [first, part] = parts.as_slice()
-                        && first.is("Name")
-                        && first.str("name")? == item.str("name")?
-                        && part.is("TextSlice")
-                    {
-                        if self.predicate {
-                            return None;
-                        }
-                        let mut result = self.output(part)?;
-                        let expr = result.pop()?.node("value")?.clone();
-                        statements.extend(result);
-                        let key = item.str("name")?;
-                        statements.push(assign(key, format(vec![name(key), expr])));
-                    } else {
-                        statements.push(item);
+                "Assignment" if Self::appends_slice(&item) => {
+                    if self.predicate {
+                        return None;
                     }
+                    let key = item.str("name")?;
+                    let counter = self.lengths.get(key).cloned();
+                    let part = item.node("value")?.nodes("parts")[1];
+                    let mut result = self.output(part, counter.as_deref())?;
+                    let expr = result.pop()?.node("value")?.clone();
+                    statements.extend(result);
+                    statements.push(assign(key, format(vec![name(key), expr])));
                 }
                 "Return" => {
-                    statements.extend(self.output(item.node("value")?)?);
+                    statements.extend(self.output(item.node("value")?, None)?);
                     if depth != 0 {
                         self.exits += 1;
                         statements.push(assign(DONE, number(1.0)));
@@ -725,11 +803,10 @@ impl Tables {
                         .filter(|n| n.is("Binary") && n.str("operator") == Some("and"))
                     {
                         let left = test.node("left")?.clone();
-                        let guard = branch(test.node("right")?.clone(), items, Some(vec![jump(1)]));
-                        statements.push(
-                            item.with("condition", left)
-                                .with("body", block(vec![guard])),
-                        );
+                        let mut guards = Vec::new();
+                        let right = self.condition(test.node("right")?, &mut guards)?;
+                        guards.push(branch(right, items, Some(vec![jump(1)])));
+                        statements.push(item.with("condition", left).with("body", block(guards)));
                     } else {
                         statements.push(item.with("body", block(items)));
                     }
@@ -769,7 +846,7 @@ impl Tables {
                 .push(declare(DONE, "integer", number(0.0)).with("mutable", true));
         }
         self.inner.extend(lowered);
-        let output = self.output(last.node("value")?)?;
+        let output = self.output(last.node("value")?, None)?;
         self.inner.extend(output);
         for item in &self.inner {
             walk(item, |v| {

@@ -11,16 +11,19 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/402.json"),
         include_str!("../../examples/rosetta/424.json"),
         include_str!("../../examples/rosetta/1454.json"),
+        include_str!("../../examples/rosetta/1952.json"),
         include_str!("../../examples/rosetta/9861.json"),
         include_str!("../../examples/rosetta/10608.json"),
         include_str!("../../examples/rosetta/14162.json"),
         include_str!("../../examples/rosetta/20283.json"),
         include_str!("../../examples/rosetta/6120.json"),
+        include_str!("../../examples/rosetta/6124.json"),
         include_str!("../../examples/rosetta/6990.json"),
         include_str!("../../examples/rosetta/7241.json"),
         include_str!("../../examples/rosetta/7293.json"),
         include_str!("../../examples/rosetta/9670.json"),
         include_str!("../../examples/rosetta/9740.json"),
+        include_str!("../../examples/rosetta/10065.json"),
         include_str!("../../examples/rosetta/11937.json"),
         include_str!("../../examples/rosetta/12579.json"),
         include_str!("../../examples/rosetta/13641.json"),
@@ -39,6 +42,25 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("json_extract(v_utinput0,"));
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
+    }
+}
+
+#[test]
+fn sqlite_checks_guards_and_scalar_appends_for_indexed_text() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1952.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for changed in [
+        source.replace("best < 0 || ", ""),
+        source.replace("letters += c;", r#"letters += "ab";"#),
+        source.replace(r#"let letters = "";"#, r#"let letters = "z";"#),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 

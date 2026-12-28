@@ -92,6 +92,7 @@ function inspect(fn) {
   const aliases = new Map();
   const accumulators = new Set();
   const lengths = new Map();
+  const indexed = new Set();
   for (const item of fn.body.statements) {
     if (
       item.kind === 'Declaration' &&
@@ -137,10 +138,13 @@ function inspect(fn) {
       const source =
         input.kind === 'Name' ? (aliases.get(input.name) ?? input) : input;
       if (
-        v.kind === 'TextLength' &&
+        v.kind !== 'TextSlice' &&
         source.kind === 'Name' &&
         accumulators.has(source.name)
       ) {
+        if (v.kind === 'TextItem') {
+          indexed.add(source.name);
+        }
         if (!lengths.has(source.name)) {
           lengths.set(source.name, `utinputlength${lengths.size}`);
         }
@@ -189,6 +193,8 @@ function inspect(fn) {
   }
   return {
     aliases,
+    sizes: 0,
+    indexed,
     lengths,
     letters,
     inputs,
@@ -309,6 +315,21 @@ function tables(fn, rows, info) {
     outer.push(vector(slot, [...data, number(0)]));
     literals.set(s, { slot, size: number(data.length) });
   }
+  // Mirror indexed accumulators with zero-filled rank vectors. The checked
+  // flow must prove every read and write fits, including repeated letters.
+  for (const key of info.indexed) {
+    inner.push({
+      ...declare(
+        `${info.lengths.get(key)}slot`,
+        'array',
+        node('NewArray', {
+          length: number(chars.length),
+          fill: number(0),
+        })
+      ),
+      elementsAssigned: true,
+    });
+  }
   return { outer, inner, refs, literals, chars };
 }
 
@@ -336,6 +357,21 @@ function compare(v, letter) {
 function sliceCondition(info, source) {
   let comparisons = 0;
   return function condition(test, statements) {
+    if (test.kind === 'Binary' && ['and', 'or'].includes(test.operator)) {
+      // SQLite can evaluate both operands of a logical expression. Preserve
+      // the source guard before lowering an indexed read or slice comparison.
+      const left = condition(test.left, statements);
+      const key = `utinputguard${comparisons++}`;
+      const right = [];
+      const value = condition(test.right, right);
+      right.push(branch(value, [assign(key, number(1))]));
+      const yes = [assign(key, number(1))];
+      statements.push(
+        { ...declare(key, 'integer', number(0)), mutable: true },
+        test.operator === 'and' ? branch(left, right) : branch(left, yes, right)
+      );
+      return bin('equal', name(key), number(1));
+    }
     if (test.kind !== 'Binary' || test.left.kind !== 'TextCompare') {
       return test;
     }
@@ -395,7 +431,7 @@ function appendPart(item) {
 
 // Rank zero appends the empty string. Update the counter after the
 // assignment so an index depending on the old length still sees it.
-function track(item, key) {
+function track(item, key, slot) {
   if (item.kind === 'Declaration') {
     return {
       ...declare(key, 'integer', number([...item.value.value].length)),
@@ -404,11 +440,21 @@ function track(item, key) {
   }
   const part = check(appendPart(item));
   const increment = (n) => assign(key, bin('add', name(key), number(n)));
-  if (part.kind === 'Text') {
+  if (!slot && part.kind === 'Text') {
     return increment([...part.value].length);
   }
   check(part.kind === 'Index' && part.array.name === alphabet);
-  return branch(bin('notEqual', part.index, number(0)), [increment(1)]);
+  const update = [increment(1)];
+  if (slot) {
+    update.unshift(
+      node('IndexAssignment', {
+        name: slot,
+        index: name(key),
+        value: part.index,
+      })
+    );
+  }
+  return branch(bin('notEqual', part.index, number(0)), update);
 }
 
 function binding(v, info, refs) {
@@ -441,6 +487,21 @@ function arithmetic(v) {
 
 // Boolean locals need a fresh value on every pass through the input loop.
 function localState(item, info) {
+  if (
+    item.kind === 'Declaration' &&
+    item.value.kind === 'NewArray' &&
+    item.value.length.kind === 'Binary'
+  ) {
+    // Only a bound length selects SQLite's empty-safe allocation form.
+    const key = `utinputsize${info.sizes++}`;
+    return [
+      declare(key, 'integer', item.value.length),
+      {
+        ...item,
+        value: { ...item.value, length: name(key) },
+      },
+    ];
+  }
   if (item.kind === 'Declaration' && item.type === 'boolean') {
     check(!item.mutable);
     return [
@@ -448,8 +509,13 @@ function localState(item, info) {
       branch(item.value, [assign(item.name, number(1))]),
     ];
   }
-  if (info.lengths.has(item.name)) {
-    return [item, track(item, info.lengths.get(item.name))];
+  const key = info.lengths.get(item.name);
+  if (info.indexed.has(item.name)) {
+    check(item.kind !== 'Declaration' || item.value.value === '');
+    return [item, track(item, key, `${key}slot`)];
+  }
+  if (key && appendPart(item)?.kind !== 'TextSlice') {
+    return [item, track(item, key)];
   }
 }
 
@@ -464,7 +530,12 @@ function rewriteTerms(fn, info, refs, source, letter, project) {
     }
     if (v.kind === 'TextItem') {
       return node('ScalarRank', {
-        value: at(source(v.arguments[0]).slot, v.arguments[1]),
+        value: at(
+          info.indexed.has(v.arguments[0].name)
+            ? `${info.lengths.get(v.arguments[0].name)}slot`
+            : source(v.arguments[0]).slot,
+          v.arguments[1]
+        ),
       });
     }
     if (v.kind === 'Binary' && v.left.kind === 'TextCompare') {
@@ -512,6 +583,34 @@ function wholeTextLoop(fn, info) {
   return fn.body.statements.some((item) => item.kind === 'CountingLoop');
 }
 
+function copySlice(value, counter, source, statements, suffix) {
+  const [v, start, end] =
+    value.kind === 'TextSlice'
+      ? value.arguments
+      : [value, number(0), source(value).size];
+
+  const key = `utinputout${suffix}`,
+    i = `utinputi${suffix}`;
+  const append = assign(
+    key,
+    format([name(key), at(alphabet, at(source(v).slot, name(i)))])
+  );
+  const body = [append];
+  let bound = end;
+  if (counter) {
+    // Snapshot the end before the loop changes the receiver's length.
+    const limit = `utinputlimit${suffix}`;
+    statements.push(declare(limit, 'integer', end));
+    bound = name(limit);
+    body.push(track(append, counter));
+  }
+  statements.push(
+    { ...declare(key, 'text', text('')), mutable: true },
+    loop(i, start, bound, body)
+  );
+  return name(key);
+}
+
 function specialize(fn, rows) {
   const info = inspect(fn);
   check(!wholeTextLoop(fn, info));
@@ -539,7 +638,7 @@ function specialize(fn, rows) {
   const last = items.pop();
   check(last?.kind === 'Return' && last.value);
   let slices = 0;
-  function output(expr) {
+  function output(expr, counter) {
     const statements = [];
     if (fn.returnType === 'boolean') {
       const print = (n) => node('Print', { value: number(n), newline: true });
@@ -550,24 +649,8 @@ function specialize(fn, rows) {
       value.kind === 'TextSlice' ||
       (value.kind === 'Name' && info.inputs.has(value.name))
     ) {
-      const [v, start, end] =
-        value.kind === 'TextSlice'
-          ? value.arguments
-          : [value, number(0), source(value).size];
-      const suffix = slices++ || '';
-      const key = `utinputout${suffix}`,
-        i = `utinputi${suffix}`;
       lookup = true;
-      statements.push(
-        { ...declare(key, 'text', text('')), mutable: true },
-        loop(i, start, end, [
-          assign(
-            key,
-            format([name(key), at(alphabet, at(source(v).slot, name(i)))])
-          ),
-        ])
-      );
-      value = name(key);
+      value = copySlice(value, counter, source, statements, slices++ || '');
     }
     statements.push(node('Print', { value, newline: true }));
     return statements;
@@ -575,6 +658,7 @@ function specialize(fn, rows) {
   // A return ends exactly one invocation. Unwind loops one at a time
   // before continuing the outer input loop, without evaluating the suffix.
   let exits = 0;
+
   const condition = sliceCondition(info, source);
   function lower(body, depth) {
     const statements = [];
@@ -591,7 +675,7 @@ function specialize(fn, rows) {
         statements.push(jump(depth));
       } else if (appendPart(item)?.kind === 'TextSlice') {
         check(fn.returnType !== 'boolean');
-        const result = output(item.value.parts[1]);
+        const result = output(item.value.parts[1], info.lengths.get(item.name));
         const part = result.pop().value;
         statements.push(
           ...result,
@@ -611,10 +695,13 @@ function specialize(fn, rows) {
         const nested = lower(item.body.statements, depth + 1);
         const test = item.condition;
         if (test?.kind === 'Binary' && test.operator === 'and') {
+          const guards = [];
+          const right = condition(test.right, guards);
+          guards.push(branch(right, nested, [jump(1)]));
           statements.push({
             ...item,
             condition: test.left,
-            body: block([branch(test.right, nested, [jump(1)])]),
+            body: block(guards),
           });
         } else {
           statements.push({ ...item, body: block(nested) });
@@ -728,7 +815,7 @@ function compose(root, leaf) {
   return { ...root, body: block(statements) };
 }
 
-export function specializeTextInputs(program, fields) {
+export function specializeTextInputs(program, fields, onRejection) {
   if (program.functions.length > 2 || program.mainParameters?.length) {
     return;
   }
@@ -751,5 +838,6 @@ export function specializeTextInputs(program, fields) {
     if (!(error instanceof RangeError)) {
       throw error;
     }
+    onRejection?.(error);
   }
 }
