@@ -942,11 +942,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 76c8901bcc3fb6b9dbb1c49b844b6dea1e392d15ec681a6b71c5bbe4799681ba
+          sha256 08a7492af9f8d4a3484883cc28553e57f2940c46c55069ddf871ca1ee7017bd7
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 50a589b6cfae0f6ba1ada9ca69b83b9b91790e1880ddd8d4e7ebe6162d4068e4
+          sha256 e411b6f0753a2f7a653dca42f777e498f29f800016ec7c413612074084612b8a
           reexports
     api
       declare
@@ -956,17 +956,17 @@ modules:
       floorterm
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function floorTerm 530
+            js/src/meta/sqlite-helper.js function floorTerm 541
           rust
-            rust/src/meta/sqlite_helper.rs function floor_term 521
+            rust/src/meta/sqlite_helper.rs function floor_term 533
       inline
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function inline 806
+            rust/src/meta/sqlite_helper.rs function inline 818
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 779
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 790
       set
         implementations
           rust

@@ -377,20 +377,19 @@ function scalarLeaf(fn) {
   return leafExpression(fn);
 }
 
-const atom = (value) => ['Name', 'Number'].includes(value.kind);
 function inertArgument(value) {
   return (
-    atom(value) ||
+    ['Name', 'Number', 'Call'].includes(value.kind) ||
     (value.kind === 'Binary' &&
-      value.operator === 'subtract' &&
-      value.left.kind === 'Number' &&
-      value.left.value === 0 &&
-      atom(value.right))
+      ['add', 'subtract', 'multiply'].includes(value.operator) &&
+      inertArgument(value.left) &&
+      inertArgument(value.right))
   );
 }
 
-// With several independent arithmetic calls, specialize each at its
-// original site. Reject nested calls before rewriting to bound expansion.
+// Check every call before rewriting, including calls used as arguments.
+// Rewriting visits children first. Count substituted nodes before copying
+// the arguments to retain the original 32 nodes times 3 per operand limit.
 // The ordinary flow planner still checks scope, arithmetic and termination.
 function directHelpers(program) {
   const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
@@ -425,6 +424,18 @@ function directHelpers(program) {
     const args = new Map(
       fn.parameters.map((p, i) => [p.name, part.arguments[i]])
     );
+    const expression = leafExpression(fn);
+    let size = 0;
+    walk(expression, (term) => {
+      if (term.kind === 'Name') {
+        walk(args.get(term.name), () => size++);
+      } else {
+        size++;
+      }
+    });
+    if (size > 96) {
+      unsupported();
+    }
     // A substituted operand belongs to its call site, not the parameter
     // token in the shared body. Copy only the validated arithmetic tree.
     function substitute(term) {
@@ -443,7 +454,7 @@ function directHelpers(program) {
         ? { ...term, operand: substitute(term.operand) }
         : inheritOrigin({ ...term }, term);
     }
-    return substitute(leafExpression(fn));
+    return substitute(expression);
   });
   return { ...program, functions: [], main };
 }

@@ -155,3 +155,23 @@ name to the whole string as well. Both print rules now keep that origin.
 To inspect node kinds and byte ranges without printing source text, set
 `UT_TRACE_REGIONS=1` when running the JavaScript test. The trace is off
 by default.
+
+## Nested SQLite argument sites
+
+The earlier arithmetic probe now accepts `delta(beta, delta(beta, alpha))`
+with a helper returning its first parameter minus its second. The direct
+planner previously rejected every argument containing a call. Each call
+now has to pass the same closure, arity, parameter-use and purity checks,
+including calls in sums, differences and products. The planner counts the
+expanded tree before each substitution. The old limit of 32 nodes with
+at most three nodes per operand gives a 96-node ceiling per result. A chain
+of five doublings needs 63 nodes. A sixth would need 127 and is rejected.
+The separate 64-call budget still applies.
+
+`bun --smol test js/tests/{sqlite-flow,region-mapping,rosetta-sql-sequences}.test.js`
+passed 68 tests. Both occurrences of `beta` link to their own SQLite columns.
+With `alpha = 17` and `beta = 23`, Node and SQLite printed 17 for the
+nested call and 9 for `delta(beta, 2 * delta(beta + 1, alpha))`.
+Run `cargo test -j 1 --test sql_values bounded_nested_helpers` for the
+paired test. Unused parameters still require a plan that evaluates all
+arguments before the call.

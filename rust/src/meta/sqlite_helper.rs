@@ -352,16 +352,16 @@ fn scalar_leaf(function: &Node) -> Option<Node> {
 }
 
 fn inert_argument(value: &Node) -> bool {
-    let atom = |n: &Node| n.is("Name") || n.is("Number");
-    atom(value)
+    matches!(value.kind.as_str(), "Name" | "Number" | "Call")
         || (value.is("Binary")
-            && value.str("operator") == Some("subtract")
-            && value.node("left").is_some_and(|n| n.is_number(0.0))
-            && value.node("right").is_some_and(atom))
+            && matches!(value.str("operator"), Some("add" | "subtract" | "multiply"))
+            && value.node("left").is_some_and(inert_argument)
+            && value.node("right").is_some_and(inert_argument))
 }
 
-// With several independent arithmetic calls, specialize each at its
-// original site. Reject nested calls before rewriting to bound expansion.
+// Check every call before rewriting, including calls used as arguments.
+// Rewriting visits children first. Count substituted nodes before copying
+// the arguments to retain the original 32 nodes times 3 per operand limit.
 // The ordinary flow planner still checks scope, arithmetic and termination.
 fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
     let by_name = functions
@@ -393,7 +393,7 @@ fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
         return None;
     }
     let body = rewrite(main.clone(), |part| {
-        if !part.is("Call") {
+        if !valid || !part.is("Call") {
             return part;
         }
         let (function, expr) = &by_name[part.str("callee").unwrap_or_default()];
@@ -403,6 +403,18 @@ fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
             .map(|p| p.str("name").unwrap_or_default())
             .zip(part.nodes("arguments"))
             .collect::<BTreeMap<_, _>>();
+        let mut size = 0;
+        walk(expr, |term| {
+            if term.is("Name") {
+                walk(args[term.str("name").unwrap_or_default()], |_| size += 1);
+            } else {
+                size += 1;
+            }
+        });
+        if size > 96 {
+            valid = false;
+            return part;
+        }
         rewrite(expr.clone(), |term| {
             if term.is("Name") {
                 args[term.str("name").unwrap_or_default()].clone()
@@ -411,7 +423,7 @@ fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
             }
         })
     });
-    Some(body.node_list("statements"))
+    valid.then(|| body.node_list("statements"))
 }
 
 fn compose(functions: &[&Node], main: &Node) -> Option<Node> {

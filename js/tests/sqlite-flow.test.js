@@ -946,12 +946,54 @@ console.log(delta(alpha, alpha));
   for (const invalid of [
     source.replace('a - b', 'a - alpha'),
     source.replace('a - b', 'a'),
-    source.replace('delta(beta, alpha)', 'delta(beta, delta(beta, alpha))'),
+    source.replace(
+      'delta(beta, alpha)',
+      'delta(beta, delta(beta, readByte()))'
+    ),
     source.replace('delta(beta, alpha)', 'delta(beta, Math.trunc(1 / alpha))'),
     source + 'console.log(delta(beta, alpha));\n'.repeat(61),
   ]) {
     assert.throws(() => check(invalid));
   }
+});
+
+it('bounds nested helper expansion and preserves each argument site in SQLite', () => {
+  const source = `function delta(a, b) { return a - b; }
+const alpha = 17;
+const beta = 23;
+console.log(delta(beta, delta(beta, alpha)));
+`;
+  const sql = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  assert.ok(sql.complete);
+  assert.ok(check(source, sql.text).equivalent);
+  const expr = '(v_beta - (v_beta - v_alpha))';
+  assert.ok(sql.text.includes(expr));
+  const start = sql.text.indexOf(expr);
+  const targets = [...expr.matchAll(/v_\w+/gu)].map((m) => start + m.index);
+  const inputs = [...source.matchAll(/beta|alpha/gu)].slice(2);
+  for (const [i, input] of inputs.entries()) {
+    assert.deepEqual(
+      sql.regionMap
+        .filter(
+          (p) =>
+            p.source.start === input.index &&
+            p.source.end === input.index + input[0].length
+        )
+        .map((p) => p.target.start),
+      [targets[i]]
+    );
+  }
+  const compound = source.replace(
+    'delta(beta, alpha)',
+    '2 * delta(beta + 1, alpha)'
+  );
+  assert.ok(check(compound).equivalent);
+  const doubled = (count) =>
+    `function twice(n) { return n + n; }\nconst x = 1;\nconsole.log(${'twice('.repeat(count)}x${')'.repeat(count)});\n`;
+  assert.ok(check(doubled(5)).equivalent);
+  assert.throws(() => check(doubled(6)));
 });
 
 it('bounds text accumulators independently from integer columns', () => {

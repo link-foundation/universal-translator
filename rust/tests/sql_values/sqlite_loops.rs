@@ -143,7 +143,7 @@ console.log(delta(alpha, alpha));
     for invalid in [
         source.replace("a - b", "a - alpha"),
         source.replace("a - b", "a"),
-        source.replace("delta(beta, alpha)", "delta(beta, delta(beta, alpha))"),
+        source.replace("delta(beta, alpha)", "delta(beta, delta(beta, readByte()))"),
         source.replace("delta(beta, alpha)", "delta(beta, Math.trunc(1 / alpha))"),
         format!(
             "{source}{}",
@@ -156,6 +156,65 @@ console.log(delta(alpha, alpha));
                 .is_err()
         );
     }
+}
+
+#[test]
+fn bounded_nested_helpers_preserve_each_argument_site_in_sqlite() {
+    let source = "function delta(a, b) { return a - b; }
+const alpha = 17;
+const beta = 23;
+console.log(delta(beta, delta(beta, alpha)));
+";
+    let translator = Translator::new();
+    let options = Options {
+        layout: universal_translator::TextLayout::Target,
+        ..Options::default()
+    };
+    let sql = translator
+        .translate_partial(source, "javascript", "sql", options, false)
+        .unwrap();
+    assert!(sql.complete);
+    let expr = "(v_beta - (v_beta - v_alpha))";
+    let start = sql.text.find(expr).unwrap();
+    for name in ["alpha", "beta"] {
+        let column = format!("v_{name}");
+        let inputs = source.match_indices(name).skip(1).map(|(at, _)| at);
+        let targets = expr.match_indices(&column).map(|(at, _)| start + at);
+        let links = inputs.map(|at| {
+            sql.region_map
+                .iter()
+                .filter(|p| p.source.start == at && p.source.end == at + name.len())
+                .map(|p| p.target.start)
+                .collect::<Vec<_>>()
+        });
+        assert!(links.eq(targets.map(|at| vec![at])));
+    }
+    let doubled = |n| {
+        format!(
+            "function twice(n) {{ return n + n; }}\nconst x = 1;\nconsole.log({}x{});\n",
+            "twice(".repeat(n),
+            ")".repeat(n)
+        )
+    };
+    for program in [
+        source.to_owned(),
+        source.replace("delta(beta, alpha)", "2 * delta(beta + 1, alpha)"),
+        doubled(5),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (&program, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    assert!(
+        translator
+            .translate(&doubled(6), "javascript", "sql", Mode::Literal)
+            .is_err()
+    );
 }
 
 #[test]
