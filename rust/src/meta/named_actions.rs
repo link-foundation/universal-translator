@@ -142,6 +142,16 @@ fn specialize(program: &Node) -> Option<(Vec<Node>, Node)> {
             }
         }
         if !actions.is_empty() {
+            // Duplicating decorators or parameter defaults can repeat side effects.
+            if !function.nodes("annotations").is_empty()
+                || parameters.iter().any(|p| {
+                    p.fields
+                        .keys()
+                        .any(|k| !matches!(k.as_str(), "name" | "type"))
+                })
+            {
+                return None;
+            }
             let mut body_size = 0;
             walk(function.node("body")?, |_| body_size += 1);
             consumers.insert(
@@ -204,7 +214,7 @@ fn specialize(program: &Node) -> Option<(Vec<Node>, Node)> {
         references -= bindings.len();
         if valid && !consumer.copies.iter().any(|(tuple, _)| tuple == &bindings) {
             count += 1;
-            let name = format!("bound-action-{count}");
+            let name = format!("bound-action{count}");
             if count > 64 || consumer.body_size > budget || used.contains(&name) {
                 valid = false;
                 return;
@@ -289,8 +299,14 @@ mod tests {
     #[test]
     fn refuses_collisions_shadowing_escapes_and_recursion() {
         let program = repeat();
+        let mut functions = program.node_list("functions");
+        let mut params = functions[2].node_list("parameters");
+        params[0].set("annotations", vec![Node::new("Annotation")]);
+        functions[2].set("parameters", params);
+        let annotated = program.clone().with("functions", functions);
+        assert_eq!(lower(annotated.clone(), "bash"), annotated);
         for extra in [
-            Node::new("Declaration").with("name", "bound-action-1"),
+            Node::new("Declaration").with("name", "bound-action1"),
             Node::new("Declaration").with("name", "ping"),
             Node::new("Assignment").with("name", "action"),
             Node::new("Return").with("value", super::super::name("action")),
