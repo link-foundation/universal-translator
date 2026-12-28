@@ -28,11 +28,34 @@ const integer = (v) =>
   Number.isSafeInteger(v.value) &&
   !Object.is(v.value, -0);
 
+// Boolean calls may be rendered as an explicit numeric choice.
+function printedCall(item) {
+  if (item.kind === 'Print' && item.newline) {
+    return item.value;
+  }
+  if (item.kind !== 'If' || item.condition.type !== 'boolean') {
+    return;
+  }
+  function prints(branch, n) {
+    const statements = branch?.statements ?? [];
+    const [s] = statements;
+    return (
+      statements.length === 1 &&
+      s.kind === 'Print' &&
+      s.newline &&
+      integer(s.value) &&
+      s.value.value === n
+    );
+  }
+  if (prints(item.then, 1) && prints(item.otherwise, 0)) {
+    return item.condition;
+  }
+}
+
 function argument(item, fn, index) {
-  const call = item.value;
+  const call = printedCall(item);
   if (
-    item.kind !== 'Print' ||
-    !item.newline ||
+    (fn.returnType === 'boolean') !== (item.kind === 'If') ||
     call?.kind !== 'Call' ||
     call.callee !== fn.name ||
     call.arguments.length !== fn.parameters.length
@@ -64,7 +87,7 @@ function inputs(main, fn, index) {
     if (
       !elements ||
       starts.length >= 64 ||
-      values.length + elements.length > 64 ||
+      values.length + elements.length > 128 ||
       !elements.every(integer)
     ) {
       return;
@@ -122,7 +145,10 @@ function inspect(body, key, other, pair) {
       lengths.add(id);
     }
   });
-  return valid && (writes || other) ? lengths : undefined;
+  return valid &&
+    (writes || other || body.statements.at(-1)?.value?.type === 'text')
+    ? lengths
+    : undefined;
 }
 
 // Truncation agrees with floor for a nonnegative length and positive divisor.
@@ -242,6 +268,119 @@ function expand(item, helpers) {
   return [...body, { ...result, mutable: true }, updated];
 }
 
+// Track emptiness only for accumulators whose writes have a known text
+// length category. Printing an integer always produces at least one digit.
+function trackText(items) {
+  const keys = new Set();
+  walk(items, (v) => {
+    if (
+      v.kind === 'TextCompare' &&
+      v.arguments[0].kind === 'Name' &&
+      v.arguments[1].kind === 'Text' &&
+      v.arguments[1].value === ''
+    ) {
+      keys.add(v.arguments[0].name);
+    }
+  });
+  if (keys.size !== 1) {
+    return items;
+  }
+  const [key] = keys;
+  const flag = 'utarraynonempty';
+  let valid = true;
+  function mark(item) {
+    if (
+      item.name !== key ||
+      !['Assignment', 'Declaration'].includes(item.kind)
+    ) {
+      return [item];
+    }
+    const { value } = item;
+    let n = 1;
+    if (value.kind === 'Text') {
+      n = Number(value.value.length > 0);
+    } else if (
+      value.kind !== 'Interpolation' ||
+      !value.parts.some(
+        (p) => p.type === 'integer' || (p.kind === 'Text' && p.value.length)
+      )
+    ) {
+      valid = false;
+    }
+    const update =
+      item.kind === 'Declaration'
+        ? { ...declare(flag, 'integer', number(n)), mutable: true }
+        : node('Assignment', { name: flag, value: number(n), operator: '=' });
+    return [item, update];
+  }
+  const result = rewrite(block(items), (v) => {
+    if (v.kind === 'Block') {
+      return block(v.statements.flatMap(mark));
+    }
+    if (
+      v.kind === 'Binary' &&
+      ['equal', 'notEqual'].includes(v.operator) &&
+      v.left.kind === 'TextCompare' &&
+      integer(v.right) &&
+      v.right.value === 0 &&
+      v.left.arguments[0].kind === 'Name' &&
+      v.left.arguments[0].name === key &&
+      v.left.arguments[1].kind === 'Text' &&
+      v.left.arguments[1].value === ''
+    ) {
+      return { ...v, left: name(flag) };
+    }
+    return v;
+  });
+  return valid ? result.statements : items;
+}
+
+// A false return from the outer loop skips both the rest of the loop
+// and the final predicate. Nested loops must keep their own break targets.
+function predicate(items, condition) {
+  const outer = items.pop();
+  if (outer?.kind !== 'While') {
+    return;
+  }
+  const flag = 'utarrayactive';
+  const fail = [
+    node('Assignment', { name: flag, operator: '=', value: number(0) }),
+    node('LoopControl', { action: 'break' }),
+  ];
+  function replace(s) {
+    if (s.kind === 'Return' && s.value?.kind === 'Boolean' && !s.value.value) {
+      return fail;
+    }
+    if (s.kind !== 'If') {
+      return [s];
+    }
+    const branch = (b) => block(b.statements.flatMap(replace));
+    return [
+      {
+        ...s,
+        then: branch(s.then),
+        ...(s.otherwise ? { otherwise: branch(s.otherwise) } : {}),
+      },
+    ];
+  }
+  const print = (n) => node('Print', { value: number(n), newline: true });
+  const test = node('If', {
+    condition,
+    then: block([print(1)]),
+    otherwise: block([print(0)]),
+  });
+  items.push(
+    { ...declare(flag, 'integer', number(1)), mutable: true },
+    { ...outer, body: block(outer.body.statements.flatMap(replace)) },
+    node('If', {
+      condition: binary('equal', name(flag), number(1)),
+      then: block([test]),
+      otherwise: block([print(0)]),
+    })
+  );
+  return true;
+}
+
 function bodyOf(fn, key, other, helpers, pair) {
   let count = 0;
   walk([fn.body, ...helpers.values()], () => {
@@ -261,14 +400,20 @@ function bodyOf(fn, key, other, helpers, pair) {
   if (last?.kind !== 'Return' || !last.value || !lengths) {
     return;
   }
-  items.push(node('Print', { value: last.value, newline: true }));
+  if (fn.returnType === 'boolean') {
+    if (!predicate(items, last.value)) {
+      return;
+    }
+  } else {
+    items.push(node('Print', { value: last.value, newline: true }));
+  }
   const padded = new Set(pair ? [other] : []);
   walk(items, (v) => {
     if (v.kind === 'Declaration' && v.value.kind === 'NewArray') {
       padded.add(v.name);
     }
   });
-  return rewrite(items, (v) => {
+  return rewrite(trackText(items), (v) => {
     if (v.kind === 'NewArray') {
       return { ...v, length: slot(v.length) };
     }
@@ -288,8 +433,23 @@ function bodyOf(fn, key, other, helpers, pair) {
     if (lengthDivision(v, lengths)) {
       return { ...v, operator: 'divide' };
     }
-    return shortCircuit(v);
+    return indexedDivision(v) ?? shortCircuit(v);
   });
+}
+
+// Subtract the divisor-signed remainder before truncating negative quotients.
+function indexedDivision(v) {
+  if (
+    v.kind === 'Binary' &&
+    v.operator === 'floorDivide' &&
+    v.left.kind === 'Index' &&
+    integer(v.right) &&
+    v.right.value > 0
+  ) {
+    const rem = binary('remainder', v.left, v.right);
+    const mod = binary('remainder', binary('add', rem, v.right), v.right);
+    return binary('divide', binary('subtract', v.left, mod), v.right);
+  }
 }
 
 // Preserve the source's short circuit when the first comparison protects
@@ -303,6 +463,20 @@ function shortCircuit(v) {
       otherwise: block([node('LoopControl', { action: 'break' })]),
     });
     return { ...v, condition: left, body: block([test]) };
+  }
+  if (
+    v.kind === 'If' &&
+    v.otherwise &&
+    v.condition.operator === 'or' &&
+    v.condition.right.operator === 'and' &&
+    [...v.then.statements, ...v.otherwise.statements].every((s) =>
+      ['Assignment', 'IndexAssignment'].includes(s.kind)
+    )
+  ) {
+    const { left, right } = v.condition;
+    const last = { ...v, condition: right.right };
+    const inner = { ...v, condition: right.left, then: block([last]) };
+    return { ...v, condition: left, otherwise: block([inner]) };
   }
   if (v.kind === 'If' && !v.otherwise && v.condition.operator === 'and') {
     const { left, right } = v.condition;
@@ -338,8 +512,7 @@ function signature(fn) {
 }
 
 export function specializeArrayInputs(program, fields) {
-  const id = program.main.statements.find((s) => s.kind === 'Print')?.value
-    ?.callee;
+  const id = program.main.statements.map(printedCall).find(Boolean)?.callee;
   const helpers = new Map(program.functions.map((f) => [f.name, f]));
   const fn = helpers.get(id);
   if (
@@ -351,7 +524,8 @@ export function specializeArrayInputs(program, fields) {
         f.kind === 'Function' &&
         !f.comments?.length &&
         Object.keys(f).every((k) => fields.has(k)) &&
-        (f.returnType === 'integer' || (f === fn && f.returnType === 'text'))
+        (f.returnType === 'integer' ||
+          (f === fn && ['text', 'boolean'].includes(f.returnType)))
     )
   ) {
     return;
@@ -374,18 +548,18 @@ export function specializeArrayInputs(program, fields) {
 }
 
 function batch(program, fn, { key, other, pair }, table, items) {
-  const statements = [vector(data, table.values)];
-  const inner = copyInput(key);
+  const statements = chunks(data, table.values);
+  const inner = copyInput(key, table.values.length);
   if (pair) {
     const second = inputs(program.main, fn, 1);
     if (!second) {
       return;
     }
     statements.push(
-      vector(`${data}2`, second.values),
+      ...chunks(`${data}2`, second.values),
       vector(`${offsets}2`, second.starts)
     );
-    inner.push(...copyInput(other, '2'));
+    inner.push(...copyInput(other, second.values.length, '2'));
   } else if (other) {
     statements.push(vector(scalars, table.args));
     inner.push(declare(other, 'integer', at(scalars, name(row))));
@@ -397,13 +571,37 @@ function batch(program, fn, { key, other, pair }, table, items) {
   return { ...program, functions: [], main: { ...program.main, statements } };
 }
 
-function copyInput(key, suffix = '') {
+// Keep each literal within the SQLite writer's 64-element bound. A row
+// can span the split, so choose its source by absolute element position.
+function chunks(key, values) {
+  return values.length <= 64
+    ? [vector(key, values)]
+    : [
+        vector(key, values.slice(0, 64)),
+        vector(`${key}tail`, values.slice(64)),
+      ];
+}
+function copyInput(key, count, suffix = '') {
   const source = `${data}${suffix}`;
   const positions = `${offsets}${suffix}`;
   const start = `utarraystart${suffix}`;
   const length = `${size}${suffix}`;
   const cursor = `utarraycursor${suffix}`;
   const end = at(positions, binary('add', name(row), number(1)));
+  const pos = binary('add', name(start), name(cursor));
+  const copy = (value) =>
+    node('IndexAssignment', { name: key, index: slot(name(cursor)), value });
+  const head = copy(at(source, pos));
+  const step =
+    count <= 64
+      ? head
+      : node('If', {
+          condition: binary('less', pos, number(64)),
+          then: block([head]),
+          otherwise: block([
+            copy(at(`${source}tail`, binary('subtract', pos, number(64)))),
+          ]),
+        });
   return [
     declare(start, 'integer', at(positions, name(row))),
     declare(length, 'integer', binary('subtract', end, name(start))),
@@ -415,12 +613,6 @@ function copyInput(key, suffix = '') {
       ),
       elementsAssigned: true,
     },
-    loop(cursor, name(length), [
-      node('IndexAssignment', {
-        name: key,
-        index: slot(name(cursor)),
-        value: at(source, binary('add', name(start), name(cursor))),
-      }),
-    ]),
+    loop(cursor, name(length), [step]),
   ];
 }

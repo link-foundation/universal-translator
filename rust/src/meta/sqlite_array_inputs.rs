@@ -60,6 +60,29 @@ struct Inputs {
     starts: Vec<Node>,
     args: Vec<Node>,
 }
+// Boolean calls may be rendered as an explicit numeric choice.
+fn printed_call(item: &Node) -> Option<&Node> {
+    if item.is("Print") && item.flag("newline")? {
+        return item.node("value");
+    }
+    let prints = |branch: &Node, n: f64| {
+        let statements = branch.nodes("statements");
+        let [s] = statements.as_slice() else {
+            return false;
+        };
+        s.is("Print")
+            && s.flag("newline") == Some(true)
+            && s.node("value")
+                .is_some_and(|v| integer(v) && v.number("value") == Some(n))
+    };
+    let test = item.node("condition")?;
+    (item.is("If")
+        && test.str("type") == Some("boolean")
+        && prints(item.node("then")?, 1.0)
+        && prints(item.node("otherwise")?, 0.0))
+    .then_some(test)
+}
+
 fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
     let params = function.nodes("parameters");
     let arity = params.len();
@@ -70,7 +93,7 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
         if matches!(item.kind.as_str(), "Blank" | "Comment") {
             continue;
         }
-        let call = item.node("value")?;
+        let call = printed_call(item)?;
         let arguments = call.nodes("arguments");
         if arguments.len() != arity {
             return None;
@@ -83,8 +106,7 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
             args.push(scalar.clone());
         }
         let arg = arguments[index];
-        if !item.is("Print")
-            || !item.flag("newline")?
+        if (function.str("returnType") == Some("boolean")) != item.is("If")
             || !call.is("Call")
             || call.str("callee")? != function.str("name")?
             || !arg.is("ArrayLiteral")
@@ -94,7 +116,7 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
         }
         let elements = arg.nodes("elements");
         if starts.len() >= 64
-            || values.len() + elements.len() > 64
+            || values.len() + elements.len() > 128
             || !elements.iter().all(|v| integer(v))
         {
             return None;
@@ -147,7 +169,13 @@ fn inspect(body: &Node, key: &str, other: Option<&str>, pair: bool) -> Option<BT
             lengths.insert(id.to_owned());
         }
     });
-    (valid && (writes || other.is_some())).then_some(lengths)
+    let returns_text = body
+        .nodes("statements")
+        .last()
+        .and_then(|s| s.node("value"))
+        .and_then(|v| v.str("type"))
+        == Some("text");
+    (valid && (writes || other.is_some() || returns_text)).then_some(lengths)
 }
 
 // Truncation agrees with floor for a nonnegative length and positive divisor.
@@ -283,13 +311,150 @@ fn expand(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
     Some(body)
 }
 
+const NONEMPTY: &str = "utarraynonempty";
+
+fn compared_text(v: &Node) -> Option<&str> {
+    if v.is("TextCompare")
+        && let [a, b] = v.nodes("arguments").as_slice()
+        && a.is("Name")
+        && b.is("Text")
+        && b.str("value") == Some("")
+    {
+        return a.str("name");
+    }
+    None
+}
+
+// Track emptiness only when all writes have a known length category.
+// Printing an integer always produces at least one digit.
+fn track_text(body: Node) -> Option<Node> {
+    let mut keys = BTreeSet::new();
+    walk(&body, |v| {
+        if let Some(key) = compared_text(v) {
+            keys.insert(key.to_owned());
+        }
+    });
+    if keys.len() != 1 {
+        return Some(body);
+    }
+    let key = keys.first()?.as_str();
+    let mut valid = true;
+    let result = rewrite(body, |v| {
+        if v.is("Block") {
+            let mut items = vec![];
+            for item in v.node_list("statements") {
+                if item.str("name") != Some(key)
+                    || !(item.is("Declaration") || item.is("Assignment"))
+                {
+                    items.push(item);
+                    continue;
+                }
+                let Some(value) = item.node("value") else {
+                    valid = false;
+                    return v;
+                };
+                let nonempty = if value.is("Text") {
+                    value.str("value") != Some("")
+                } else {
+                    valid &= value.is("Interpolation")
+                        && value.nodes("parts").iter().any(|p| {
+                            p.str("type") == Some("integer")
+                                || (p.is("Text") && p.str("value") != Some(""))
+                        });
+                    true
+                };
+                let n = number(if nonempty { 1.0 } else { 0.0 });
+                let update = if item.is("Declaration") {
+                    declare(NONEMPTY, "integer", n).with("mutable", true)
+                } else {
+                    Node::new("Assignment")
+                        .with("name", NONEMPTY)
+                        .with("operator", "=")
+                        .with("value", n)
+                };
+                items.extend([item, update]);
+            }
+            return block(items);
+        }
+        if v.is("Binary")
+            && matches!(v.str("operator"), Some("equal" | "notEqual"))
+            && v.node("left").and_then(compared_text) == Some(key)
+            && v.node("right")
+                .is_some_and(|r| integer(r) && r.number("value") == Some(0.0))
+        {
+            return v.with("left", name(NONEMPTY));
+        }
+        v
+    });
+    valid.then_some(result)
+}
+
+const ACTIVE: &str = "utarrayactive";
+
+// Only rewrite false returns in the outer loop. Nested loops must keep
+// their own break targets.
+fn predicate_block(body: &Node) -> Node {
+    let mut items = vec![];
+    for mut s in body.node_list("statements") {
+        if s.is("Return")
+            && s.node("value")
+                .is_some_and(|n| n.is("Boolean") && n.flag("value") == Some(false))
+        {
+            items.push(
+                Node::new("Assignment")
+                    .with("name", ACTIVE)
+                    .with("operator", "=")
+                    .with("value", number(0.0)),
+            );
+            items.push(Node::new("LoopControl").with("action", "break"));
+            continue;
+        }
+        if s.is("If") {
+            for field in ["then", "otherwise"] {
+                if let Some(branch) = s.node(field) {
+                    let updated = predicate_block(branch);
+                    s = s.with(field, updated);
+                }
+            }
+        }
+        items.push(s);
+    }
+    block(items)
+}
+
+fn predicate(items: &mut Vec<Node>, condition: Node) -> Option<()> {
+    let outer = items.pop().filter(|n| n.is("While"))?;
+    let body = predicate_block(outer.node("body")?);
+    let print = |n: f64| {
+        block(vec![
+            Node::new("Print")
+                .with("value", number(n))
+                .with("newline", true),
+        ])
+    };
+    let test = Node::new("If")
+        .with("condition", condition)
+        .with("then", print(1.0))
+        .with("otherwise", print(0.0));
+    items.push(declare(ACTIVE, "integer", number(1.0)).with("mutable", true));
+    items.push(outer.with("body", body));
+    items.push(
+        Node::new("If")
+            .with("condition", binary("equal", name(ACTIVE), number(1.0)))
+            .with("then", block(vec![test]))
+            .with("otherwise", print(0.0)),
+    );
+    Some(())
+}
+
 fn body_of(
-    body: &Node,
+    function: &Node,
     key: &str,
     other: Option<&str>,
     pair: bool,
     helpers: &Helpers<'_>,
 ) -> Option<Vec<Node>> {
+    let body = function.node("body")?;
     let mut count = 0;
     walk(body, |_| count += 1);
     for helper in helpers.values() {
@@ -324,12 +489,16 @@ fn body_of(
     });
     let mut items = body.node_list("statements");
     let last = items.pop().filter(|n| n.is("Return"))?;
-    items.push(
-        Node::new("Print")
-            .with("value", last.node("value")?.clone())
-            .with("newline", true),
-    );
-    let rewritten = rewrite(block(items), |v| {
+    if function.str("returnType") == Some("boolean") {
+        predicate(&mut items, last.node("value")?.clone())?;
+    } else {
+        items.push(
+            Node::new("Print")
+                .with("value", last.node("value")?.clone())
+                .with("newline", true),
+        );
+    }
+    let rewritten = rewrite(track_text(block(items))?, |v| {
         let array = v.node("array").and_then(|a| a.str("name"));
         if v.is("NewArray")
             && let Some(length) = v.node("length").cloned()
@@ -372,6 +541,54 @@ fn body_of(
         if length_division(&v, &lengths) {
             return v.with("operator", "divide");
         }
+        // Subtract the divisor-signed remainder for an exact quotient,
+        // including negative array elements. Flow validation checks overflow.
+        if v.is("Binary")
+            && v.str("operator") == Some("floorDivide")
+            && let Some(left) = v.node("left").filter(|n| n.is("Index"))
+            && let Some(right) = v
+                .node("right")
+                .filter(|n| integer(n) && n.number("value").is_some_and(|d| d > 0.0))
+        {
+            let rem = binary("remainder", left.clone(), right.clone());
+            let modulo = binary(
+                "remainder",
+                binary("add", rem, right.clone()),
+                right.clone(),
+            );
+            return binary(
+                "divide",
+                binary("subtract", left.clone(), modulo),
+                right.clone(),
+            );
+        }
+        if v.is("If")
+            && ["then", "otherwise"].iter().all(|field| {
+                v.node(field).is_some_and(|b| {
+                    b.nodes("statements")
+                        .iter()
+                        .all(|s| s.is("Assignment") || s.is("IndexAssignment"))
+                })
+            })
+            && let Some(test) = v
+                .node("condition")
+                .filter(|t| t.str("operator") == Some("or"))
+            && let Some(right) = test
+                .node("right")
+                .filter(|t| t.str("operator") == Some("and"))
+            && let (Some(a), Some(b), Some(c)) =
+                (test.node("left"), right.node("left"), right.node("right"))
+        {
+            let last = v.clone().with("condition", c.clone());
+            let inner = v
+                .clone()
+                .with("condition", b.clone())
+                .with("then", block(vec![last]));
+            return v
+                .clone()
+                .with("condition", a.clone())
+                .with("otherwise", block(vec![inner]));
+        }
         // Preserve the short circuit if the first guard protects an indexed read.
         if v.is("If")
             && v.node("otherwise").is_none()
@@ -412,8 +629,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let id = main
         .nodes("statements")
         .into_iter()
-        .find(|s| s.is("Print"))?
-        .node("value")?
+        .find_map(printed_call)?
         .str("callee")?;
     let mut helpers = Helpers::new();
     for f in program.nodes("functions") {
@@ -440,7 +656,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         || !program.nodes("definitions").is_empty()
         || !program.nodes("mainParameters").is_empty()
         || !main.nodes("parameters").is_empty()
-        || !matches!(function.str("returnType")?, "text" | "integer")
+        || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
         || params[index].str("type")? != "array"
         || key.starts_with("utarray")
         || other.is_some_and(|s| s == key || s.starts_with("utarray"))
@@ -457,26 +673,36 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     } = inputs(main, function, index)?;
     let count = starts.len() - 1;
     let pair = params.len() == 2 && params[1 - index].str("type")? == "array";
-    let mut inner = copy_input(key, "");
-    let mut statements = vec![vector(DATA, values)];
+    let mut inner = copy_input(key, values.len(), "");
+    let mut statements = chunks(DATA, values);
     if let Some(id) = other {
         if pair {
             let second = inputs(main, function, 1)?;
-            statements.push(vector(&format!("{DATA}2"), second.values));
+            inner.extend(copy_input(id, second.values.len(), "2"));
+            statements.extend(chunks(&format!("{DATA}2"), second.values));
             statements.push(vector(&format!("{OFFSETS}2"), second.starts));
-            inner.extend(copy_input(id, "2"));
         } else {
             statements.push(vector(SCALARS, args));
             inner.push(declare(id, "integer", at(SCALARS, name(ROW))));
         }
     }
-    inner.extend(body_of(function.node("body")?, key, other, pair, &helpers)?);
+    inner.extend(body_of(function, key, other, pair, &helpers)?);
     statements.push(vector(OFFSETS, starts));
     statements.push(counted(ROW, number(count as f64), inner));
     Some(statements)
 }
 
-fn copy_input(key: &str, suffix: &str) -> Vec<Node> {
+// Keep each literal within the SQLite writer's 64-element bound. A row
+// can span the split, so choose its source by absolute element position.
+fn chunks(key: &str, mut values: Vec<Node>) -> Vec<Node> {
+    if values.len() <= 64 {
+        return vec![vector(key, values)];
+    }
+    let tail = values.split_off(64);
+    vec![vector(key, values), vector(&format!("{key}tail"), tail)]
+}
+
+fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
     let data = format!("{DATA}{suffix}");
     let offsets = format!("{OFFSETS}{suffix}");
     let start = format!("{START}{suffix}");
@@ -486,13 +712,26 @@ fn copy_input(key: &str, suffix: &str) -> Vec<Node> {
     let array = Node::new("NewArray")
         .with("length", slot(name(&size)))
         .with("fill", number(0.0));
-    let copy = Node::new("IndexAssignment")
-        .with("name", key)
-        .with("index", slot(name(&cursor)))
-        .with(
-            "value",
-            at(&data, binary("add", name(&start), name(&cursor))),
+    let pos = binary("add", name(&start), name(&cursor));
+    let assign = |value: Node| {
+        Node::new("IndexAssignment")
+            .with("name", key)
+            .with("index", slot(name(&cursor)))
+            .with("value", value)
+    };
+    let head = assign(at(&data, pos.clone()));
+    let copy = if count <= 64 {
+        head
+    } else {
+        let tail = at(
+            &format!("{data}tail"),
+            binary("subtract", pos.clone(), number(64.0)),
         );
+        Node::new("If")
+            .with("condition", binary("less", pos, number(64.0)))
+            .with("then", block(vec![head]))
+            .with("otherwise", block(vec![assign(tail)]))
+    };
     vec![
         declare(&start, "integer", at(&offsets, name(ROW))),
         declare(&size, "integer", binary("subtract", end, name(&start))),

@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import merge from '../../examples/rosetta/889.json' with { type: 'json' };
+import multiply from '../../examples/rosetta/1778.json' with { type: 'json' };
+import equilibrium from '../../examples/rosetta/5859.json' with { type: 'json' };
+import compare from '../../examples/rosetta/8892.json' with { type: 'json' };
+import strongComponents from '../../examples/rosetta/11581.json' with { type: 'json' };
 import fibonacci from '../../examples/rosetta/8727.json' with { type: 'json' };
 import nonoblock from '../../examples/rosetta/10078.json' with { type: 'json' };
 import kolakoski from '../../examples/rosetta/11965.json' with { type: 'json' };
@@ -79,4 +84,16 @@ console.log(combine([1], [5]));
 `,
     runs: [{ stdout: '8\n2\n7\n' }],
   });
+});
+
+it('preserves guarded reads, empty output, carry division and early predicate exits', () => {
+  for (const task of [
+    merge,
+    multiply,
+    equilibrium,
+    compare,
+    strongComponents,
+  ]) {
+    checkRows(task);
+  }
 });
