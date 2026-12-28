@@ -80,6 +80,22 @@ function inspect(fn) {
       }
     }
   }
+  function inspectTextSource(v) {
+    if (['TextItem', 'TextLength', 'TextSlice'].includes(v.kind)) {
+      const [source] = v.arguments;
+      if (source.kind === 'Text') {
+        check(
+          source.value.length <= 128 && sqliteWritesUnescaped(source.value)
+        );
+        constants.add(source.value);
+      } else {
+        check(source.kind === 'Name' && parameters.has(source.name));
+        inputs.add(source.name);
+      }
+    } else if (v.kind === 'Name' && parameters.has(v.name)) {
+      plain.add(v.name);
+    }
+  }
   let count = 0;
   walk(fn.body, (v) => {
     check(++count <= 256 && !['Call', 'LoopControl'].includes(v.kind));
@@ -99,20 +115,7 @@ function inspect(fn) {
       check(!parameters.has(v.name) && !letters.has(v.name));
     }
     inspectComparison(v);
-    if (['TextItem', 'TextLength', 'TextSlice'].includes(v.kind)) {
-      const [source] = v.arguments;
-      if (source.kind === 'Text') {
-        check(
-          source.value.length <= 128 && sqliteWritesUnescaped(source.value)
-        );
-        constants.add(source.value);
-      } else {
-        check(source.kind === 'Name' && parameters.has(source.name));
-        inputs.add(source.name);
-      }
-    } else if (v.kind === 'Name' && parameters.has(v.name)) {
-      plain.add(v.name);
-    }
+    inspectTextSource(v);
   });
   for (const key of names) {
     check(!key.startsWith('utinput'));
