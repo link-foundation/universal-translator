@@ -37,6 +37,8 @@ it('separates the dialect readers and writers from the shared lexer', () => {
     'function-forms.js',
     'function-parser.js',
     'array-parser.js',
+    'c-array-lengths.js',
+    'c-array-storage.js',
     'record-writer.js',
     'objpak-writer.js',
     'query-writer.js',
