@@ -10,7 +10,7 @@ import {
   application,
   growth,
   prefix,
-  legacyPrefix,
+  libraryPrefixes,
   characterInput,
   filesystem,
 } from '../src/meta/agda-equations.js';
@@ -376,10 +376,20 @@ it('accepts the previous Agda line reader and requires the character helper', ()
     "import { readLine } from './common-library.mjs';\nconsole.log(readLine());\n";
   const code = translator.translate(lines, 'javascript', 'agda');
   expect(code.startsWith(prefix)).toBe(true);
-  const old = legacyPrefix + code.slice(prefix.length);
-  expect(translator.translate(old, 'agda', 'javascript')).toContain(
-    'readLine()'
-  );
+  expect(code).not.toContain('fmap head');
+  expect(code).not.toContain('tail xs,head xs');
+  expect(code.match(/error "empty collection"/gu).length).toBe(4);
+  for (const previous of libraryPrefixes.slice(1)) {
+    const old = previous + code.slice(prefix.length);
+    expect(old).toContain('fmap head');
+    expect(old).toContain('tail xs,head xs');
+    expect(translator.translate(old, 'agda', 'javascript')).toContain(
+      'readLine()'
+    );
+  }
+  expect(() =>
+    translator.toMeta(code.replace('x:_ -> x', 'x:_ -> 0'), 'agda')
+  ).toThrow();
   const chars = translator.translate(
     lines.replaceAll('readLine', 'readCharacter'),
     'javascript',

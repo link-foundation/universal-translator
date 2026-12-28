@@ -4,7 +4,7 @@ use super::{
     Node,
     agda_equations::{
         BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, FILESYSTEM, GROWTH,
-        IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX, RANDOM,
+        IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM,
     },
     block, number, text, walk,
 };
@@ -495,6 +495,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let normalized = source.replace("\r\n", "\n");
     let Some(rest) = normalized
         .strip_prefix(PREFIX.as_str())
+        .or_else(|| normalized.strip_prefix(PREVIOUS_PREFIX.as_str()))
         .or_else(|| normalized.strip_prefix(LEGACY_PREFIX.as_str()))
     else {
         return super::agda_selection::read(source);
@@ -716,6 +717,24 @@ fn class_definition(
 #[cfg(test)]
 mod tests {
     use super::application;
+
+    #[test]
+    fn accepts_exact_agda_collection_preludes() {
+        let body = "\nmain : IO ⊤\nmain = (execute (next (line (asText (readLine))) done))\n";
+        let current = super::PREFIX.as_str();
+        assert_eq!(current.matches("error \"empty collection\"").count(), 4);
+        assert!(!current.contains("fmap head"));
+        assert!(!current.contains("tail xs,head xs"));
+        for prefix in [
+            current,
+            super::PREVIOUS_PREFIX.as_str(),
+            super::LEGACY_PREFIX.as_str(),
+        ] {
+            assert!(super::read(&format!("{prefix}{body}")).is_some());
+        }
+        let altered = current.replacen("x:_ -> x", "x:_ -> 0", 1);
+        assert!(super::read(&format!("{altered}{body}")).is_none());
+    }
 
     #[test]
     fn typed_numeric_actions_preserve_promoted_operands() {

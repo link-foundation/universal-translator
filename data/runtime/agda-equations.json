@@ -763,6 +763,10 @@
     "executeStatus : Flow Int → IO ⊤",
     "executeStatus code = code >>= finishStatus"
   ],
+  "collectionUpdates": {
+    "fmap head (R.readIORef x0)": "fmap (\\xs -> case xs of { x:_ -> x; [] -> error \"empty collection\" }) (R.readIORef x0)",
+    "(tail xs,head xs)": "case xs of { x:rest -> (rest,x); [] -> error \"empty collection\" }"
+  },
   "legacyLineInput": ["readLine : IO String", "readLine = Console.getLine"],
   "lineInput": [
     "postulate readLine : IO String",

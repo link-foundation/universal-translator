@@ -13,8 +13,7 @@ import {
   filesystem,
   booleanComparison,
   predicates,
-  prefix,
-  legacyPrefix,
+  libraryPrefixes,
   network,
   random,
 } from './agda-equations.js';
@@ -450,8 +449,8 @@ export function readAgda(source, target) {
     return;
   }
   const normalized = source.replaceAll('\r\n', '\n');
-  const library = normalized.startsWith(prefix) ? prefix : legacyPrefix;
-  if (!normalized.startsWith(library)) {
+  const library = libraryPrefixes.find((entry) => normalized.startsWith(entry));
+  if (!library) {
     return readSelection(source);
   }
   const { rest, flags } = readRuntime(normalized.slice(library.length));

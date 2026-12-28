@@ -19,8 +19,15 @@ pub(super) fn lines(key: &str) -> String {
 }
 pub(super) static NUMERIC: LazyLock<String> = LazyLock::new(|| lines("numeric"));
 pub(super) static LEGACY_PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
-pub(super) static PREFIX: LazyLock<String> =
+pub(super) static PREVIOUS_PREFIX: LazyLock<String> =
     LazyLock::new(|| LEGACY_PREFIX.replace(&lines("legacyLineInput"), &lines("lineInput")));
+pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| {
+    let mut library = PREVIOUS_PREFIX.clone();
+    for (before, after) in DATA["collectionUpdates"].as_object().unwrap() {
+        library = library.replace(before.as_str(), after.as_str().unwrap());
+    }
+    library
+});
 pub(super) static BOOLEAN_COMPARISON: LazyLock<String> =
     LazyLock::new(|| lines("booleanComparison"));
 pub(super) static BYTE_STREAM: LazyLock<String> = LazyLock::new(|| lines("byteStream"));

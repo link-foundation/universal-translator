@@ -6,9 +6,16 @@ import { withOrigin } from '../translation/source-origins.js';
 import { walk } from './tree.js';
 const { types, ops, calls } = data;
 export const legacyPrefix = `${data.library.join('\n')}\n`;
-const prefix = legacyPrefix.replace(data.legacyLineInput.join('\n'), () =>
-  data.lineInput.join('\n')
+const previousPrefix = legacyPrefix.replace(
+  data.legacyLineInput.join('\n'),
+  () => data.lineInput.join('\n')
 );
+// Keep exact earlier preludes readable, including the pinned Rosetta sources.
+const prefix = Object.entries(data.collectionUpdates).reduce(
+  (library, [before, after]) => library.replaceAll(before, () => after),
+  previousPrefix
+);
+export const libraryPrefixes = [prefix, previousPrefix, legacyPrefix];
 const random = `${data.random.join('\n')}\n`;
 export const booleanComparison = `${data.booleanComparison.join('\n')}\n`;
 export const byteStream = `${data.byteStream.join('\n')}\n`;
