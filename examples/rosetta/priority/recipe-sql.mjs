@@ -1069,6 +1069,44 @@ class Flow {
     this.arrayWrite(key, key.length, term(right));
     this.emit({ key: key.length, value: `(${key.length} + 1)` });
   }
+  assign(name, value, scope, term) {
+    const key = term(name);
+    if (key.mutable && key.alphabet) {
+      this.appendScalar(key, value, term);
+      return;
+    }
+    if (key.startsWith?.('(SELECT')) {
+      const next = term(value);
+      if (!next.includes(' || ')) {
+        unsupported('text assignment');
+      }
+      scope.set(name[1], next);
+      return;
+    }
+    if (!scalarTerm(key).startsWith('v_')) {
+      unsupported('text assignment');
+    }
+    trackAssignment(this, key, value, scope);
+    if (this.flags.has(key)) {
+      const suffix = value[0] === 'add' && value[1].right[1]?.callee?.[1];
+      if (
+        ['scalar-at', 'scalar-slice'].includes(suffix) &&
+        this.append(key, value, term)
+      ) {
+        return;
+      }
+      this.emit({
+        key: this.flags.get(key).key,
+        value:
+          stringPresence(value, scope, this, key) ??
+          unsupported('string assignment'),
+      });
+    }
+    if (!this.append(key, value, term)) {
+      this.emit({ key, value: term(value) });
+    }
+  }
+
   write(item, scope, term) {
     if (this.writeCharacter(item, scope, term)) {
       return;
@@ -1082,41 +1120,7 @@ class Flow {
         value: this.returnTerm(this.returnValue(value, term)),
       });
     } else if (kind === 'assign') {
-      const key = term(name);
-      if (key.mutable && key.alphabet) {
-        this.appendScalar(key, value, term);
-        return;
-      }
-      if (key.startsWith?.('(SELECT')) {
-        const next = term(value);
-        if (!next.includes(' || ')) {
-          unsupported('text assignment');
-        }
-        scope.set(name[1], next);
-        return;
-      }
-      if (!scalarTerm(key).startsWith('v_')) {
-        unsupported('text assignment');
-      }
-      trackAssignment(this, key, value, scope);
-      if (this.flags.has(key)) {
-        const suffix = value[0] === 'add' && value[1].right[1]?.callee?.[1];
-        if (
-          ['scalar-at', 'scalar-slice'].includes(suffix) &&
-          this.append(key, value, term)
-        ) {
-          return;
-        }
-        this.emit({
-          key: this.flags.get(key).key,
-          value:
-            stringPresence(value, scope, this, key) ??
-            unsupported('string assignment'),
-        });
-      }
-      if (!this.append(key, value, term)) {
-        this.emit({ key, value: term(value) });
-      }
+      this.assign(name, value, scope, term);
     } else if (kind === 'set-element') {
       this.arrayWrite(term(name), term(item.index), term(value));
     }
