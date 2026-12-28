@@ -158,6 +158,10 @@ it('keeps early text returns and counts appended scalars in SQLite', () => {
   }
 });
 
+it('keeps numeric vectors separate from the Unicode formatter table in SQLite', () => {
+  checkInput('sql', 13979);
+});
+
 it('shares only immutable word tables and joins literal Unicode scalars', () => {
   const rows = recipe(11571);
   const sql = sqlSource(rows);

@@ -278,10 +278,11 @@ class Flow {
       (scalars &&
         !body.every(({ value }) =>
           value[1].arguments[1].every(
-            ([type], i) =>
+            (term, i) =>
               shared[i] ||
-              (['number', 'text'].includes(type) &&
-                type === argumentsByParam[i][0][0])
+              ((['number', 'text'].includes(term[0]) ||
+                numericElements(term)) &&
+                term[0] === argumentsByParam[i][0][0])
           )
         ))
     ) {
@@ -294,7 +295,10 @@ class Flow {
           const table = this.expression(terms[0], new Map());
           return [name, { read: () => table }];
         }
-        return [name, this.packedInput(terms, Boolean(scalars))];
+        return [
+          name,
+          this.packedInput(terms, Boolean(scalars) && terms[0][0] === 'text'),
+        ];
       })
     );
     let items = projection?.items ?? fn.body;
@@ -1154,21 +1158,25 @@ class Flow {
       (right[0] === 'name' && this.scalars?.has(term(right)))
     );
   }
+  assignView(key, value, term) {
+    if (key.alphabet) {
+      this.appendScalar(key, value, term);
+      return true;
+    }
+    if (!key.offset) {
+      return false;
+    }
+    // Indexed writes already updated the caller's slice. A different
+    // array would require a new state layout.
+    if (value[0] !== 'call' || term(value) !== key) {
+      unsupported('input slice reassignment');
+    }
+    return true;
+  }
   assign(name, value, scope, term) {
     const key = term(name);
-    if (key.mutable) {
-      if (key.alphabet) {
-        this.appendScalar(key, value, term);
-        return;
-      }
-      if (key.offset) {
-        // Indexed writes already updated the caller's slice. A different
-        // array would require a new state layout.
-        if (value[0] !== 'call' || term(value) !== key) {
-          unsupported('input slice reassignment');
-        }
-        return;
-      }
+    if (key.mutable && this.assignView(key, value, term)) {
+      return;
     }
     if (key.startsWith?.('(SELECT')) {
       const next = term(value);
@@ -1182,15 +1190,13 @@ class Flow {
       unsupported('text assignment');
     }
     trackAssignment(this, key, value, scope);
-    if (this.lengths.has(key)) {
+    const measured = this.lengths.has(key);
+    if (measured || this.flags.has(key)) {
       if (this.scalarSuffix(value, term) && this.append(key, value, term)) {
         return;
       }
-      unsupported('measured string assignment');
-    }
-    if (this.flags.has(key)) {
-      if (this.scalarSuffix(value, term) && this.append(key, value, term)) {
-        return;
+      if (measured) {
+        unsupported('measured string assignment');
       }
       this.emit({
         key: this.flags.get(key).key,
