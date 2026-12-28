@@ -24,6 +24,7 @@ const characterImportPrefix = [
 
 export const fortranScope = (hostScope) => ({
   types: Object.create(null),
+  boxedArrays: new Set(),
   byteText: new Set(),
   defaultIntegers: new Set(),
   intrinsics: new Set(),
@@ -87,22 +88,12 @@ function isArrayShape(parser) {
 }
 
 export function readDeclaration(parser, scope) {
-  const {
-    types,
-    byteText,
-    defaultIntegers,
-    intrinsics,
-    characterAliases,
-    errorAliases,
-  } = scope;
   const head = parser.next().value.toLowerCase();
   const type = typeWords[head];
   let modifiers = '';
   while (!parser.accept('::')) {
     modifiers += parser.next().value.toLowerCase();
   }
-  const byteCharacter =
-    head === 'character' && assumedLengthCharacter.test(modifiers);
   const arrayType = {
     integer: 'array',
     real: 'array<real>',
@@ -119,17 +110,36 @@ export function readDeclaration(parser, scope) {
       arrayType && (shapeSuffix || modifiers.includes(',dimension(:)'))
         ? arrayType
         : type;
-    types[binding] = bindingType;
-    characterAliases.delete(binding);
-    errorAliases.delete(binding);
-    if (bindingType === 'integer' && modifiers === '') {
-      defaultIntegers.add(binding);
-    }
-    if (head === 'intrinsic') {
-      intrinsics.add(binding);
-    }
-    if (byteCharacter && bindingType === 'text') {
-      byteText.add(binding);
-    }
+    recordBinding(scope, binding, bindingType, head, modifiers);
   } while (parser.accept(','));
+}
+
+function recordBinding(scope, binding, bindingType, head, modifiers) {
+  const {
+    types,
+    byteText,
+    defaultIntegers,
+    intrinsics,
+    characterAliases,
+    errorAliases,
+  } = scope;
+  types[binding] = bindingType;
+  if (head === 'type' && bindingType === 'array<text>') {
+    scope.boxedArrays.add(binding);
+  }
+  characterAliases.delete(binding);
+  errorAliases.delete(binding);
+  if (bindingType === 'integer' && modifiers === '') {
+    defaultIntegers.add(binding);
+  }
+  if (head === 'intrinsic') {
+    intrinsics.add(binding);
+  }
+  if (
+    head === 'character' &&
+    assumedLengthCharacter.test(modifiers) &&
+    bindingType === 'text'
+  ) {
+    byteText.add(binding);
+  }
 }

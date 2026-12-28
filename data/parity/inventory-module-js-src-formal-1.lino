@@ -417,11 +417,11 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 de491e3ff788c93d16fe2c5aabc8c963cf03edc0ddd6b27bc3864986988cd928
+          sha256 846564ab4f0bf794f6c1895bf2ae7860b017b0ea814ab71efdad1c6a220448e4
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 eee58fbb8ca5bf7a52f093c259eafaa90c51fbf7baf0384f95bfd42d6af09fd6
+          sha256 c807783b05d7b83d48a4944da1501f01d4cc39d227dbc7151f4f83e2d786c681
           reexports
     api
       boundedgrowth
@@ -433,19 +433,19 @@ modules:
       integerappendvalue
         implementations
           javascript
-            js/src/formal/c-array-growth.js function integerAppendValue 415
+            js/src/formal/c-array-growth.js function integerAppendValue 416
           rust
             rust/src/formal/c_array_growth.rs function integer_append_value 361
       linkedappend
         implementations
           javascript
-            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 512
+            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 513
       localgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function localGrowth 668
+            js/src/formal/c-array-growth.js function localGrowth 669
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 738
+            rust/src/formal/c_array_growth.rs function local_growth 739
       raiseinferred
         implementations
           rust
@@ -459,9 +459,9 @@ modules:
       validatedappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function validateDAppends 485
+            js/src/formal/c-array-growth.js function validateDAppends 486
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 517
+            rust/src/formal/c_array_growth.rs function validate_d_appends 518
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files

@@ -1,5 +1,6 @@
 //! Declarations and scoped imports for the Fortran reader.
 
+use super::GrammarError;
 use super::{Result_, TextScope};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
@@ -157,6 +158,9 @@ fn declaration(
         scope.error_aliases.remove(&binding);
         if let Some(kind) = kind {
             types.insert(binding.clone(), kind);
+            if head == "type" && kind == "array<text>" {
+                scope.boxed_arrays.insert(binding.clone());
+            }
             if kind == "array" {
                 scope.integer_arrays.insert(binding.clone());
             }
@@ -194,4 +198,68 @@ fn line_has(p: &Parser, symbol: &str) -> bool {
         offset += 1;
     }
     false
+}
+
+pub(super) fn integer_constructor(p: &mut Parser) -> Parsed {
+    p.position += 6;
+    let elements = p.element_list("]")?;
+    if elements.is_empty() {
+        return Ok(Node::new("ArrayLiteral").with("elements", elements));
+    }
+    let scope = &p.state::<Result_>().text_scope;
+    let declared = |v: &Node, ty: &str| {
+        let names = if ty == "array" {
+            &scope.integer_arrays
+        } else {
+            &scope.integer
+        };
+        v.is("Name")
+            && v.str("name")
+                .is_some_and(|id| names.contains(&id.to_ascii_lowercase()))
+    };
+    if let [array, value] = elements.as_slice()
+        && declared(array, "array")
+        && crate::formal::c_array_growth::integer_append_value(value, &declared)
+    {
+        return Ok(Node::new("Call")
+            .with("callee", "$fortranAppend")
+            .with("arguments", elements)
+            .with("type", "array"));
+    }
+    Err(GrammarError::syntax(
+        "Expected an integer array and scalar",
+        p.current().line,
+    ))
+}
+
+pub(super) fn boxed_constructor(p: &mut Parser) -> Parsed {
+    p.position += 3;
+    if p.accept("]") {
+        return Ok(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+    }
+    let array = p.expect_name()?;
+    if !p
+        .state::<Result_>()
+        .text_scope
+        .boxed_arrays
+        .contains(&array.to_ascii_lowercase())
+    {
+        return Err(GrammarError::syntax(
+            "Expected a ut_key array",
+            p.current().line,
+        ));
+    }
+    p.expect(",")?;
+    p.expect("ut_key")?;
+    p.expect("(")?;
+    let value = p.expression()?;
+    p.expect(")")?;
+    p.expect("]")?;
+    Ok(Node::new("Call")
+        .with("callee", "$fortranAppend")
+        .with(
+            "arguments",
+            vec![Node::new("Name").with("name", array), value],
+        )
+        .with("type", "array<text>"))
 }

@@ -87,6 +87,11 @@ pub(crate) fn raise_formal_for_each(program: Node, settings: &Settings) -> Node 
 // Variable-width elements need their own allocatable strings. An empty
 // constructor also needs an explicit type, shared with other call sites.
 fn variable_width(item: &Node) -> bool {
+    if item.is("ArrayAppend")
+        && item.node("array").and_then(|a| a.str("type")) == Some("array<text>")
+    {
+        return true;
+    }
     if !item.is("ArrayLiteral") || item.str("type") != Some("array<text>") {
         return false;
     }

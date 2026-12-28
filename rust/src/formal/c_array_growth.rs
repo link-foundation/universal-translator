@@ -426,7 +426,7 @@ fn owned_result(function: &Node, reading: bool, helper: Option<&str>) -> bool {
 fn element_type(array: &Node) -> Option<&'static str> {
     match array.str("type")? {
         "array" => Some("integer"),
-        "array<text>" => Some("text"),
+        "array<text>" | "array<ut-key>" => Some("text"),
         "array<real>" => Some("real"),
         _ => None,
     }
@@ -494,12 +494,13 @@ fn growable_locals(
             && let Some(value) = n.node("value")
         {
             if (!reading && value.str("type") != element_type(array))
-                || (!reading && target == "fortran" && array.str("type") != Some("array"))
                 || (!reading
                     && target == "fortran"
-                    && !integer_append_value(value, &|n, ty| {
-                        n.is("Name") && n.str("type") == Some(ty)
-                    }))
+                    && array.str("type") != Some("array<text>")
+                    && (array.str("type") != Some("array")
+                        || !integer_append_value(value, &|n, ty| {
+                            n.is("Name") && n.str("type") == Some(ty)
+                        })))
                 || (!matches!(target, "ada" | "pascal" | "d" | "zig")
                     && names_of(value, str::to_owned).contains(&id))
             {
@@ -561,7 +562,7 @@ fn linked_append(target: &str) -> Option<&'static str> {
         "lean" => Some("Array.push"),
         "gml" => Some("array_length"),
         "matlab" => Some("numel"),
-        "fortran" => Some("$integerAppend"),
+        "fortran" => Some("$fortranAppend"),
         "pascal" => Some("System.Insert"),
         "zig" => Some("common_library.appendValue"),
         "csharp" => Some("global::UniversalTranslator.CommonLibrary.Arrays.AppendValue"),

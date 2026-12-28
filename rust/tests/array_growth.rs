@@ -1149,6 +1149,35 @@ fn round_trips_conditional_local_appends_and_refuses_aliases() {
 }
 
 #[test]
+fn fortran_appends_unpadded_text_to_a_fixed_width_initializer() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = r#"const words = ["a"]; let next = "two words "; if (words.length > 0) words.push(next); console.log(words[1]);"#;
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    let output = translator
+        .translate(input, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(output.contains("[ut_key :: words, ut_key(next)]"));
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&output, "fortran").unwrap()),
+        None
+    );
+    let wrong = output.replace("type(ut_key)", "character(len=1)");
+    assert!(
+        translator
+            .to_meta(&wrong, "fortran")
+            .unwrap_err()
+            .to_string()
+            .contains("Expected a ut_key array")
+    );
+    assert!(
+        translator
+            .to_meta(&output.replace("ut_key(next)", "next"), "fortran")
+            .is_err()
+    );
+}
+
+#[test]
 fn fortran_integer_constructor_checks_operand_declarations() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

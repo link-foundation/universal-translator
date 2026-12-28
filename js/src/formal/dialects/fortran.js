@@ -69,7 +69,7 @@ function integerConstructor(parser) {
     );
   }
   return node('Call', {
-    callee: '$integerAppend',
+    callee: '$fortranAppend',
     arguments: elements,
     type: 'array',
   });
@@ -78,10 +78,27 @@ function integerConstructor(parser) {
 function readArrayIndex(parser) {
   if (
     parser.commonLibrary &&
-    ['[', 'ut_key', '::', ']'].every((token, i) => parser.is(token, i))
+    ['[', 'ut_key', '::'].every((token, i) => parser.is(token, i))
   ) {
-    parser.position += 4;
-    return node('ArrayLiteral', { elements: [] });
+    parser.position += 3;
+    if (parser.accept(']')) {
+      return node('ArrayLiteral', { elements: [] });
+    }
+    const array = parser.expectName();
+    if (!parser.fortranTextScope.boxedArrays.has(array.toLowerCase())) {
+      throw new SyntaxError('Expected a ut_key array', parser.peek().line);
+    }
+    parser.expect(',');
+    parser.expect('ut_key');
+    parser.expect('(');
+    const value = parser.expression();
+    parser.expect(')');
+    parser.expect(']');
+    return node('Call', {
+      callee: '$fortranAppend',
+      arguments: [name(array), value],
+      type: 'array<text>',
+    });
   }
   if (
     (parser.is('ut_map_key_text') ||
@@ -1147,6 +1164,16 @@ const expressionEmitter = (Base) =>
       return this.expression(argumentKinds(value));
     }
 
+    appendConstructor(expression) {
+      if (expression.type === 'array<text>') {
+        const [array, item] = expression.arguments;
+        return `[ut_key :: ${this.expression(array)}, ut_key(${this.expression(item)})]`;
+      }
+      return `[integer(8) :: ${expression.arguments
+        .map((item) => this.expression(item))
+        .join(', ')}]`;
+    }
+
     expression(expression, parent = 0) {
       if (
         expression.kind === 'ArrayLiteral' &&
@@ -1157,11 +1184,9 @@ const expressionEmitter = (Base) =>
       }
       if (
         expression.kind === 'Call' &&
-        expression.callee === '$integerAppend'
+        expression.callee === '$fortranAppend'
       ) {
-        return `[integer(8) :: ${expression.arguments
-          .map((item) => this.expression(item))
-          .join(', ')}]`;
+        return this.appendConstructor(expression);
       }
       if (
         this.boxTextArrays &&

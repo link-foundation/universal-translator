@@ -1036,6 +1036,24 @@ for (const target of ['fortran', 'gml', 'lean', 'matlab']) {
   });
 }
 
+it('uses unpadded strings for Fortran appends even with a fixed-width initializer', () => {
+  const source =
+    'const words = ["a"]; let next = "two words "; if (words.length > 0) words.push(next); console.log(words[1]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const output = translator.fromMeta(expected, 'fortran');
+  expect(output).toContain('[ut_key :: words, ut_key(next)]');
+  expect(
+    meaningDifference(expected, translator.toMeta(output, 'fortran'))
+  ).toBeUndefined();
+  const wrong = output.replace('type(ut_key)', 'character(len=1)');
+  expect(() => translator.toMeta(wrong, 'fortran')).toThrow(
+    /Expected a ut_key array/u
+  );
+  expect(() =>
+    translator.toMeta(output.replace('ut_key(next)', 'next'), 'fortran')
+  ).toThrow();
+});
+
 it('proves integer operands of a Fortran array constructor from their declarations', () => {
   const source =
     'const data = [2]; const out = []; let sign = 0 - 1; if (sign < 0) out.push(sign * data[0]); console.log(out.length);';

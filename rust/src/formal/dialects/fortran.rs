@@ -45,6 +45,7 @@ struct TextScope {
     integer: HashSet<String>,
     arrays: HashSet<String>,
     integer_arrays: HashSet<String>,
+    boxed_arrays: HashSet<String>,
     byte_text: HashSet<String>,
     default_integers: HashSet<String>,
     intrinsics: HashSet<String>,
@@ -179,46 +180,15 @@ impl ParserDialect for Fortran {
 
     /// mod(a, b) is the remainder, and logical constants are dotted words.
     fn primary(&self, p: &mut Parser) -> Parsed {
-        if ["[", "integer", "(", "8", ")", "::"]
-            .iter()
-            .enumerate()
-            .all(|(i, token)| {
-                if i == 3 {
-                    p.peek(i).kind == TokenType::Number && p.value(i) == "8"
-                } else {
-                    p.is_at(token, i)
-                }
-            })
+        if p.is("[")
+            && p.is_at("integer", 1)
+            && p.is_at("(", 2)
+            && p.kind(3) == TokenType::Number
+            && p.value(3) == "8"
+            && p.is_at(")", 4)
+            && p.is_at("::", 5)
         {
-            p.position += 6;
-            let elements = p.element_list("]")?;
-            if elements.is_empty() {
-                return Ok(Node::new("ArrayLiteral").with("elements", elements));
-            }
-            let scope = &p.state::<Result_>().text_scope;
-            let declared = |v: &Node, ty: &str| {
-                let names = if ty == "array" {
-                    &scope.integer_arrays
-                } else {
-                    &scope.integer
-                };
-                v.is("Name")
-                    && v.str("name")
-                        .is_some_and(|id| names.contains(&id.to_ascii_lowercase()))
-            };
-            if let [array, value] = elements.as_slice()
-                && declared(array, "array")
-                && crate::formal::c_array_growth::integer_append_value(value, &declared)
-            {
-                return Ok(Node::new("Call")
-                    .with("callee", "$integerAppend")
-                    .with("arguments", elements)
-                    .with("type", "array"));
-            }
-            return Err(GrammarError::syntax(
-                "Expected an integer array and scalar",
-                p.current().line,
-            ));
+            return declarations::integer_constructor(p);
         }
         if let Some(measure) = read_text_intrinsic(p) {
             return Ok(measure);
@@ -259,13 +229,12 @@ impl ParserDialect for Fortran {
         }
         let library = p.state::<Result_>().common_library;
         if library
-            && ["[", "ut_key", "::", "]"]
+            && ["[", "ut_key", "::"]
                 .iter()
                 .enumerate()
                 .all(|(i, token)| p.is_at(token, i))
         {
-            p.position += 4;
-            return Ok(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+            return declarations::boxed_constructor(p);
         }
         if (p.is("ut_map_key_text") || (library && p.is("ut_key"))) && p.is_at("(", 1) {
             p.position += 2;
@@ -1046,12 +1015,17 @@ impl EmitterDialect for Fortran {
         {
             return Ok("[integer(8) ::]".into());
         }
-        if expression.is("Call") && expression.str("callee") == Some("$integerAppend") {
+        if expression.is("Call") && expression.str("callee") == Some("$fortranAppend") {
             let items = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|item| e.expression(item))
                 .collect::<Result<Vec<_>>>()?;
+            if expression.str("type") == Some("array<text>")
+                && let [array, value] = items.as_slice()
+            {
+                return Ok(format!("[ut_key :: {array}, ut_key({value})]"));
+            }
             return Ok(format!("[integer(8) :: {}]", items.join(", ")));
         }
         if expression.is("ArrayLiteral")

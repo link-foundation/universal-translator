@@ -75,6 +75,9 @@ export function raiseForEach(program, { from } = {}) {
 // or there is no first element to supply the constructor's type.
 const utf8 = new globalThis.TextEncoder();
 function variableWidth(item) {
+  if (item.kind === 'ArrayAppend' && item.array.type === 'array<text>') {
+    return true;
+  }
   if (item.kind !== 'ArrayLiteral' || item.type !== 'array<text>') {
     return false;
   }

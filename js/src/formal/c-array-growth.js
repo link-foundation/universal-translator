@@ -398,6 +398,7 @@ function excludeReferences(n, excluded, producers) {
 const elementTypes = new Map([
   ['array', 'integer'],
   ['array<text>', 'text'],
+  ['array<ut-key>', 'text'],
   ['array<real>', 'real'],
 ]);
 const elementType = (type) => elementTypes.get(type);
@@ -433,7 +434,7 @@ export function integerAppendValue(value, typeOf) {
 
 function writableAppend(n, target) {
   if (target === 'fortran' && n.array.type !== 'array') {
-    return false;
+    return n.array.type === 'array<text>' && n.value.type === 'text';
   }
   if (
     target === 'fortran' &&
@@ -513,7 +514,7 @@ export const linkedAppend = new Map([
   ['lean', 'Array.push'],
   ['gml', 'array_length'],
   ['matlab', 'numel'],
-  ['fortran', '$integerAppend'],
+  ['fortran', '$fortranAppend'],
   ['pascal', 'System.Insert'],
   ['zig', 'common_library.appendValue'],
   ['csharp', 'global::UniversalTranslator.CommonLibrary.Arrays.AppendValue'],
