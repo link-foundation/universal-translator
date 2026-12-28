@@ -6,6 +6,33 @@ import { withRandomProgress } from './random-progress.mjs';
 const driver = fileURLToPath(
   new URL('./drivers/ReplayJavaSourceRandom.java', import.meta.url)
 );
+const argumentDriver = fileURLToPath(
+  new URL('./drivers/LegacyJavaArguments.java', import.meta.url)
+);
+
+// Kaffe reads argv as modified UTF-8. A four-byte UTF-8 code point becomes
+// a null argument. Transport the UTF-16 units in ASCII for affected launches.
+function launchLegacy(directory, target, execution, execute) {
+  const launch = (sample) => {
+    const command = ['-classpath', directory];
+    const args = [...target.slice(1), ...sample.args];
+    if (args.some((value) => /[\u{10000}-\u{10ffff}]/u.test(value))) {
+      command.push('LegacyJavaArguments', target[0]);
+      for (const value of args) {
+        command.push(Buffer.from(value, 'utf16le').swap16().toString('hex'));
+      }
+    } else {
+      command.push(target[0], ...args);
+    }
+    return execute('java-1.4', command, {
+      ...sample,
+      args: [],
+      onCompiled: undefined,
+    });
+  };
+  execution.onCompiled?.(launch);
+  return launch(execution);
+}
 
 function replay(directory, className, fixture, launch) {
   const progress = join(directory, 'random-progress');
@@ -26,16 +53,21 @@ export function runJava(tool, file, library, execution, { run, execute }) {
     return execute(tool, [file], execution);
   }
   const directory = dirname(file);
+  const legacyArgs =
+    tool === 'java-1.4' && (execution?.onCompiled || execution?.args.length);
   run(tool === 'java' ? 'javac' : 'javac-1.4', [
     '-d',
     directory,
     file,
     ...library,
     ...(fixture ? [driver] : []),
+    ...(legacyArgs ? [argumentDriver] : []),
   ]);
   const classPathFlag = tool === 'java' ? '-cp' : '-classpath';
   const launch = (target) =>
-    execute(tool, [classPathFlag, directory, ...target], execution);
+    legacyArgs
+      ? launchLegacy(directory, target, execution, execute)
+      : execute(tool, [classPathFlag, directory, ...target], execution);
   return fixture
     ? replay(directory, 'Main', fixture, launch)
     : launch(['Main']);

@@ -1,3 +1,4 @@
+import { runJava } from '../../examples/programs/java-source.mjs';
 import { createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
 import { effectInputs } from '../../examples/rosetta/priority/classic-effects.mjs';
@@ -283,4 +284,45 @@ it('uses Ada character names for terminal controls and preserves their bytes', (
       meaningDifference(meta, translator.toMeta(fixture.source, 'javascript'))
     ).toBe(undefined);
   }
+});
+
+it('transports supplementary arguments when reusing a Java 1.4 compilation', () => {
+  let compiled;
+  const launches = [];
+  runJava(
+    'java-1.4',
+    '/code/Main.java',
+    [],
+    {
+      args: [],
+      onCompiled: (launch) => {
+        compiled = launch;
+      },
+    },
+    {
+      run(compiler, args) {
+        expect(compiler).toBe('javac-1.4');
+        expect(args.at(-1).endsWith('/LegacyJavaArguments.java')).toBe(true);
+      },
+      execute(command, args, execution) {
+        expect(command).toBe('java-1.4');
+        launches.push([...args, ...execution.args]);
+      },
+    }
+  );
+  compiled({ args: ['one two', '', '🦊'] });
+  compiled({ args: ['a', 'é'] });
+  expect(launches).toEqual([
+    ['-classpath', '/code', 'Main'],
+    [
+      '-classpath',
+      '/code',
+      'LegacyJavaArguments',
+      'Main',
+      '006f006e0065002000740077006f',
+      '',
+      'd83edd8a',
+    ],
+    ['-classpath', '/code', 'Main', 'a', 'é'],
+  ]);
 });
