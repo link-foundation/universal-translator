@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import task from '../../examples/rosetta/2206.json' with { type: 'json' };
 import { createTranslator } from '../src/index.js';
@@ -181,4 +182,37 @@ Extraction "extracted.ml" main.
       read(program('stop (HostIO.break_loop tt) ;;'), 'rocq')
     ).toThrow('requires an enclosing breakable loop');
   });
+});
+
+it('keeps LLVM draws next to their single arithmetic or array assignment', () => {
+  for (const id of [6102, 6114, 8935, 9651]) {
+    const path = new URL(`../../examples/rosetta/${id}.json`, import.meta.url);
+    const { source, sources } = JSON.parse(readFileSync(path, 'utf8'));
+    for (const [from, input] of [
+      ['javascript', source],
+      ['rust', sources.rust],
+    ]) {
+      const llvm = translator.translate(input, from, 'llvm');
+      expect(meaningDifference(read(input, from), read(llvm, 'llvm'))).toBe(
+        undefined
+      );
+      if (id === 6102 && from === 'javascript') {
+        const store = llvm
+          .split('\n')
+          .find(
+            (line) =>
+              line.includes('store i64') && line.endsWith('ptr %secret.addr')
+          );
+        expect(typeof store).toBe('string');
+        for (const replacement of [
+          `${store}\n${store}`,
+          `  store i64 0, ptr %secret.addr\n${store}`,
+        ]) {
+          expect(() => read(llvm.replace(store, replacement), 'llvm')).toThrow(
+            /immediate consumer/u
+          );
+        }
+      }
+    }
+  }
 });

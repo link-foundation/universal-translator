@@ -2407,3 +2407,6 @@ mod power;
 
 #[path = "machine_dialects/booleans.rs"]
 mod booleans;
+
+#[path = "machine_dialects/random.rs"]
+mod random;

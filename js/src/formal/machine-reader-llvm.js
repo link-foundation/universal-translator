@@ -97,6 +97,17 @@ const drawUse = new RegExp(
     `|call i32 \\(ptr, \\.\\.\\.\\) @printf\\(ptr @${globalName}, i64 (${localName})\\))$`
 );
 
+const drawMath = new RegExp(
+  `^(${localName}) = (?:add|sub|mul) i64 (\\S+), (\\S+)$`
+);
+const drawAddress = new RegExp(
+  `^(${localName}) = getelementptr i64, ptr (${localName}), i64 (\\S+)$`
+);
+function directDrawUse(line, name) {
+  const match = line?.match(drawUse);
+  return (match?.[1] ?? match?.[2]) === name;
+}
+
 function llvmStringBytes(body) {
   const bytes = [];
   for (let index = 0; index < body.length; index += 1) {
@@ -403,6 +414,41 @@ class LlvmBody {
     }
   }
 
+  // Only cross a single pure instruction. Follow the result to a single
+  // immediate consumer as well, so a later branch cannot skip or replay it.
+  consumesDraw(name) {
+    const next = this.lines[this.index + 1];
+    if (directDrawUse(next, name)) {
+      return true;
+    }
+    const last = this.lines[this.index + 2];
+    const math = next?.match(drawMath);
+    if (math) {
+      const [, result, left, right] = math;
+      const other = left === name ? right : right === name ? left : '';
+      return (
+        /^-?\d+$/u.test(other) &&
+        this.uses.get(result) === 1 &&
+        directDrawUse(last, result)
+      );
+    }
+    return this.drawStore(next, last, name);
+  }
+
+  drawStore(next, last, name) {
+    const address = next?.match(drawAddress);
+    if (!address) {
+      return false;
+    }
+    const [, pointer, array, index] = address;
+    return (
+      this.defs.get(array)?.kind === 'load' &&
+      (this.defs.get(index)?.kind === 'load' || /^-?\d+$/u.test(index)) &&
+      this.uses.get(pointer) === 1 &&
+      last === `store i64 ${name}, ptr ${pointer}`
+    );
+  }
+
   callValue(name, type, callee, args) {
     if (callee === byteReader || callee === byteWriter) {
       this.checkByteCall(name, type, callee, args);
@@ -420,10 +466,9 @@ class LlvmBody {
       }
       // The stack reader otherwise evaluates SSA values at their use, which
       // can move a draw across another effect or into a different branch.
-      const next = this.lines[this.index + 1]?.match(drawUse);
       if (
         this.uses.get(name) &&
-        (this.uses.get(name) !== 1 || (next?.[1] ?? next?.[2]) !== name)
+        (this.uses.get(name) !== 1 || !this.consumesDraw(name))
       ) {
         throw readError(
           'llvm',

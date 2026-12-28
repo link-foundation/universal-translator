@@ -611,6 +611,55 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
+    // Follow at most one pure instruction. Its result must also have
+    // exactly one immediate consumer, before any branch or other effect.
+    fn consumes_draw(&self, name: &str) -> bool {
+        let Some(next) = self.lines.get(self.index + 1) else {
+            return false;
+        };
+        let consumer = pattern_regex(&format!(
+            r"^(?:store i64 ({LOCAL_NAME}), ptr {LOCAL_NAME}\.addr|call i32 \(ptr, \.\.\.\) @printf\(ptr @{GLOBAL_NAME}, i64 ({LOCAL_NAME})\))$"
+        ));
+        let consumes = |line: &str, value: &str| {
+            consumer
+                .captures(line)
+                .and_then(|found| found.get(1).or_else(|| found.get(2)))
+                .is_some_and(|m| m.as_str() == value)
+        };
+        if consumes(next, name) {
+            return true;
+        }
+        let Some(last) = self.lines.get(self.index + 2) else {
+            return false;
+        };
+        let literal = pattern_regex(r"^-?\d+$");
+        let math = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = (?:add|sub|mul) i64 (\S+), (\S+)$"
+        ));
+        if let Some(parts) = math.captures(next) {
+            let other = if &parts[2] == name {
+                &parts[3]
+            } else if &parts[3] == name {
+                &parts[2]
+            } else {
+                return false;
+            };
+            return literal.is_match(other)
+                && self.uses.get(&parts[1]) == Some(&1)
+                && consumes(last, &parts[1]);
+        }
+        let address = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = getelementptr i64, ptr ({LOCAL_NAME}), i64 (\S+)$"
+        ));
+        address.captures(next).is_some_and(|parts| {
+            matches!(self.defs.get(&parts[2]), Some(Node::Load(_)))
+                && (matches!(self.defs.get(&parts[3]), Some(Node::Load(_)))
+                    || literal.is_match(&parts[3]))
+                && self.uses.get(&parts[1]) == Some(&1)
+                && last == &format!("store i64 {name}, ptr {}", &parts[1])
+        })
+    }
+
     fn call_value(&mut self, name: &str, ty: &str, callee: &str, args: &str) -> Result<()> {
         if matches!(callee, BYTE_READER | BYTE_WRITER) {
             self.check_byte_call(name, ty, callee, args)?;
@@ -628,22 +677,16 @@ impl<'a> LlvmBody<'a> {
             }
             // Delaying the SSA value to its use must not move this draw
             // across effects or control flow.
-            if let Some(&uses) = self.uses.get(name).filter(|&&uses| uses != 0) {
-                let consumer = pattern_regex(&format!(
-                    r"^(?:store i64 ({LOCAL_NAME}), ptr {LOCAL_NAME}\.addr|call i32 \(ptr, \.\.\.\) @printf\(ptr @{GLOBAL_NAME}, i64 ({LOCAL_NAME})\))$"
+            if self
+                .uses
+                .get(name)
+                .is_some_and(|&uses| uses != 0 && (uses != 1 || !self.consumes_draw(name)))
+            {
+                return Err(read_error(
+                    "llvm",
+                    name,
+                    "random draw needs an immediate consumer",
                 ));
-                let consumed = self
-                    .lines
-                    .get(self.index + 1)
-                    .and_then(|line| consumer.captures(line))
-                    .and_then(|found| found.get(1).or_else(|| found.get(2)));
-                if uses != 1 || consumed.map(|found| found.as_str()) != Some(name) {
-                    return Err(read_error(
-                        "llvm",
-                        name,
-                        "random draw needs an immediate consumer",
-                    ));
-                }
             }
         }
         let node = self.call_node(callee, args)?;
