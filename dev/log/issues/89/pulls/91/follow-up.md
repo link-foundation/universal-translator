@@ -1165,3 +1165,39 @@ length, and accepts reassignment only from a call returning that slice.
 - The [regex audit](regex.md) includes the SQLite encoding regression.
   The original query misclassified ASCII and non-ASCII input on UTF-16
   databases. All 28 focused JavaScript tests passed after the fix.
+
+## Native conformance on f3bcb3937
+
+[Run 52233868170](https://github.com/link-foundation/universal-translator/actions/runs/52233868170)
+completed all 64 shards. The logs recorded 2,280 missing Swift 1 executions
+(one reference and two translations per populated task) and 76 other
+failures. The table groups those 76 observations by cause. Job numbers and
+line numbers refer to the downloaded individual job logs. Native results in
+this table are local reproductions. The hosted Rust build is needed to verify
+the paired changes since a local build exceeded the container memory limit.
+
+| Job and lines | Pages | Cause and verification |
+| --- | --- | --- |
+| 161545406883, 2359–2416 and 161545407244, 2255 | 20284, 9741 | A later write invalidated a borrowed string. The Blood and Kova writers copy live values. The independent examples and the generated rhythm passed native execution. |
+| 161545406899, 2349–2374 and 161545407474, 2262–2304 | 889, 13091 | Empty and filled Crystal arrays disagreed on integer width. Typed seeds and checked conversions preserve integer writes. Both examples ran natively. The paired readers reject truncating conversions after type inference. |
+| 161545407262, 2212 and 161545407281, 2238 | 401, 9740 | Crystal suppressed the final newline and borrowed string appends needed independent types. Native output includes the empty final line. |
+| 161545407065, 2363–2373 and 161545407247, 2249–2259 | 8192, 18182 | A numeric-only check excluded read-only text arrays. Stored Blood and Kova elements need copies. Kova also requires ownership of decoded scalars when adding them to a list. All five targets ran the three file-based cases on page 18182. |
+| 161545407065, 2393 and 2573 | 20632 | A 901-element Agda list exceeded the nesting bound. The writer joins balanced chunks. JavaScript readback and native Agda type checking passed with the depth limit intact. |
+| 161545407075, 2274–2292 | 18610 | The independent Zig reference lost slice mutability across aliases. Four other writers rejected successive updates to one exclusive array. Blood, Kova, Rattle and Elixir produced all 619 bytes. A local Zig run exceeded the memory limit. |
+| 161545407281, 2260–2268 and 161545407367, 2242–2254 | 10176, 3157 | The reference programs need explicit integer sizes for Crystal array lengths and for arithmetic inside Blood and Kova interpolation. Native runs passed. |
+| 161545407342, 2257 | 8892 | The Fortran argument analysis missed arrays constructed inside predicates. The strict native run printed all seven rows. |
+| 161545407107, 2280–2286 and 161545407399, 2265 | 12093, 12904, 8696 | Rocq repeatedly matched unchanged locals, exceeding 120 seconds. Tracking only written locals gave the expected 1, 514 and 6 rows in under five seconds per compilation locally. |
+| 161545407374, 2264–2317, 161545407383, 2251 and 161545407072, 2243 | 10882, 11920, 832, 1541 | Kova helper names conflicted with a function and an entry point. Separate text fixtures lacked the UTF-8 import. The corrected programs ran natively. The readers still recognize the old helper bodies. |
+| 161545407176, 2230–2232 | 250 | An empty recursive SQL return generated a redundant append that disappeared during readback. Retaining the continuation without that append restored the round trip and native output. |
+| 161545407524, 2219–2252 | 469 | Crystal decimal accumulation overflowed at 32 bits. With a 64-bit seed both Crystal programs and the Kova reference passed all eight inputs, including 9007199254740991. |
+| 161545407345, 2248–2254 | 1200 | GNAT warned that a sign test was always true. Preserve the tested value through the existing identity operation with a literal on either side. GNAT 13.3 passed with `-gnat2022 -gnatwa -gnatwe`. |
+| 161545407399, 2235 and 161545407113, 2235 | 780, 1173 | Blood could not infer an empty real vector or an integer list from traversal alone. Explicit vector types passed the decimal and integer output contracts. |
+
+Reproduce the reference inputs with
+`bun --smol experiments/issue-89/rosetta-inputs.mjs --write` and compare
+the checksums. Run `bun --smol test js/tests/rosetta-priority-inputs.test.js js/tests/blood-kova-runtime.test.js js/tests/scalar-extensions.test.js js/tests/array-growth.test.js js/tests/ada-arithmetic.test.js js/tests/agda-actions.test.js js/tests/sqlite-recursive-text.test.js js/tests/rosetta-profile-readbacks.test.js`.
+For the loop-state cases use
+`bun experiments/issue-57-session/build-integer-search.mjs --check 12093 12904 8696`
+with WABT and a JDK on the path. The mandatory inventory and parity gates
+remain active. These repairs address failures on populated tasks and do
+not supply the 1,033 missing or partial contracts.
