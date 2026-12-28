@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import water from '../../examples/rosetta/11503.json' with { type: 'json' };
+import pathSum from '../../examples/rosetta/9920.json' with { type: 'json' };
+import linear from '../../examples/rosetta/10834.json' with { type: 'json' };
 import ranges from '../../examples/rosetta/5320.json' with { type: 'json' };
 import merge from '../../examples/rosetta/889.json' with { type: 'json' };
 import multiply from '../../examples/rosetta/1778.json' with { type: 'json' };
@@ -89,6 +92,9 @@ console.log(combine([1], [5]));
 
 it('preserves guarded reads, empty output, carry division and early predicate exits', () => {
   for (const task of [
+    water,
+    pathSum,
+    linear,
     merge,
     multiply,
     equilibrium,

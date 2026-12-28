@@ -116,7 +116,7 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
         }
         let elements = arg.nodes("elements");
         if starts.len() >= 64
-            || values.len() + elements.len() > 128
+            || values.len() + elements.len() > 1024
             || !elements.iter().all(|v| integer(v))
         {
             return None;
@@ -135,7 +135,6 @@ fn inspect(body: &Node, key: &str, other: Option<&str>, pair: bool) -> Option<BT
     let mut names = BTreeSet::from([key.to_owned()]);
     names.extend(other.map(str::to_owned));
     let mut lengths = BTreeSet::new();
-    let mut writes = false;
     let mut valid = true;
     let mut count = 0;
     walk(body, |v| {
@@ -158,9 +157,6 @@ fn inspect(body: &Node, key: &str, other: Option<&str>, pair: bool) -> Option<BT
         {
             valid = false;
         }
-        if v.is("IndexAssignment") && id == key {
-            writes = true;
-        }
         if v.is("Declaration")
             && v.flag("mutable") != Some(true)
             && let Some(value) = v.node("value").filter(|n| n.is("Length"))
@@ -169,13 +165,7 @@ fn inspect(body: &Node, key: &str, other: Option<&str>, pair: bool) -> Option<BT
             lengths.insert(id.to_owned());
         }
     });
-    let returns_text = body
-        .nodes("statements")
-        .last()
-        .and_then(|s| s.node("value"))
-        .and_then(|v| v.str("type"))
-        == Some("text");
-    (valid && (writes || other.is_some() || returns_text)).then_some(lengths)
+    valid.then_some(lengths)
 }
 
 // Truncation agrees with floor for a nonnegative length and positive divisor.
@@ -447,6 +437,30 @@ fn predicate(items: &mut Vec<Node>, condition: Node) -> Option<()> {
     Some(())
 }
 
+// A final guarded return and the fallthrough result are mutually exclusive.
+fn finish_output(items: &mut Vec<Node>, result: Node) {
+    let print = |value: Node| {
+        Node::new("Print")
+            .with("value", value)
+            .with("newline", true)
+    };
+    if let Some(guard) = items
+        .last_mut()
+        .filter(|g| g.is("If") && g.node("otherwise").is_none())
+        && let Some(then) = guard.node("then")
+        && let [returned] = then.nodes("statements").as_slice()
+        && returned.is("Return")
+        && let Some(value) = returned.node("value")
+    {
+        *guard = guard
+            .clone()
+            .with("then", block(vec![print(value.clone())]))
+            .with("otherwise", block(vec![print(result)]));
+    } else {
+        items.push(print(result));
+    }
+}
+
 fn body_of(
     function: &Node,
     key: &str,
@@ -492,11 +506,7 @@ fn body_of(
     if function.str("returnType") == Some("boolean") {
         predicate(&mut items, last.node("value")?.clone())?;
     } else {
-        items.push(
-            Node::new("Print")
-                .with("value", last.node("value")?.clone())
-                .with("newline", true),
-        );
+        finish_output(&mut items, last.node("value")?.clone());
     }
     let rewritten = rewrite(track_text(block(items))?, |v| {
         let array = v.node("array").and_then(|a| a.str("name"));
@@ -694,12 +704,16 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
 
 // Keep each literal within the SQLite writer's 64-element bound. A row
 // can span the split, so choose its source by absolute element position.
-fn chunks(key: &str, mut values: Vec<Node>) -> Vec<Node> {
-    if values.len() <= 64 {
-        return vec![vector(key, values)];
+fn chunks(key: &str, values: Vec<Node>) -> Vec<Node> {
+    let mut groups = values.chunks(64);
+    let mut arrays = vec![vector(key, groups.next().unwrap_or_default().to_vec())];
+    for (i, group) in groups.enumerate() {
+        arrays.push(vector(
+            &format!("{key}tail{}", (i + 1) * 64),
+            group.to_vec(),
+        ));
     }
-    let tail = values.split_off(64);
-    vec![vector(key, values), vector(&format!("{key}tail"), tail)]
+    arrays
 }
 
 fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
@@ -719,19 +733,18 @@ fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
             .with("index", slot(name(&cursor)))
             .with("value", value)
     };
-    let head = assign(at(&data, pos.clone()));
-    let copy = if count <= 64 {
-        head
-    } else {
-        let tail = at(
-            &format!("{data}tail"),
-            binary("subtract", pos.clone(), number(64.0)),
-        );
-        Node::new("If")
-            .with("condition", binary("less", pos, number(64.0)))
-            .with("then", block(vec![head]))
-            .with("otherwise", block(vec![assign(tail)]))
-    };
+    let mut copy = assign(at(&data, pos.clone()));
+    for offset in (64..count).step_by(64) {
+        let index = binary("subtract", pos.clone(), number(offset as f64));
+        let tail = at(&format!("{data}tail{offset}"), index);
+        copy = Node::new("If")
+            .with(
+                "condition",
+                binary("less", pos.clone(), number(offset as f64)),
+            )
+            .with("then", block(vec![copy]))
+            .with("otherwise", block(vec![assign(tail)]));
+    }
     vec![
         declare(&start, "integer", at(&offsets, name(ROW))),
         declare(&size, "integer", binary("subtract", end, name(&start))),

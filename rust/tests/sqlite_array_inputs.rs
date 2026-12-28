@@ -93,6 +93,9 @@ fn sqlite_batches_two_arrays_and_checks_the_second_arrays_bounds() {
 fn sqlite_checks_guarded_reads_text_accumulators_and_predicate_exits() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/11503.json"),
+        include_str!("../../examples/rosetta/9920.json"),
+        include_str!("../../examples/rosetta/10834.json"),
         include_str!("../../examples/rosetta/889.json"),
         include_str!("../../examples/rosetta/1778.json"),
         include_str!("../../examples/rosetta/5320.json"),

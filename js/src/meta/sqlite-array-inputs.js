@@ -87,7 +87,7 @@ function inputs(main, fn, index) {
     if (
       !elements ||
       starts.length >= 64 ||
-      values.length + elements.length > 128 ||
+      values.length + elements.length > 1024 ||
       !elements.every(integer)
     ) {
       return;
@@ -117,7 +117,6 @@ function inspect(body, key, other, pair) {
   const arrays = new Set(pair ? [key, other] : [key]);
   const lengths = new Set();
   let valid = true;
-  let writes = false;
   let count = 0;
   walk(body, (v) => {
     const id = v.name ?? v.variable;
@@ -138,17 +137,11 @@ function inspect(body, key, other, pair) {
     ) {
       valid = false;
     }
-    if (v.kind === 'IndexAssignment' && id === key) {
-      writes = true;
-    }
     if (constantLength(v, key)) {
       lengths.add(id);
     }
   });
-  return valid &&
-    (writes || other || body.statements.at(-1)?.value?.type === 'text')
-    ? lengths
-    : undefined;
+  return valid ? lengths : undefined;
 }
 
 // Truncation agrees with floor for a nonnegative length and positive divisor.
@@ -381,6 +374,29 @@ function predicate(items, condition) {
   return true;
 }
 
+// A final guarded return and the fallthrough result are mutually exclusive.
+function finishOutput(items, result) {
+  const print = (value) => node('Print', { value, newline: true });
+  const guard = items.at(-1);
+  const arm = guard?.then?.statements;
+  if (
+    guard?.kind === 'If' &&
+    !guard.otherwise &&
+    arm?.length === 1 &&
+    arm[0].kind === 'Return' &&
+    arm[0].value
+  ) {
+    items.pop();
+    items.push({
+      ...guard,
+      then: block([print(arm[0].value)]),
+      otherwise: block([print(result)]),
+    });
+  } else {
+    items.push(print(result));
+  }
+}
+
 function bodyOf(fn, key, other, helpers, pair) {
   let count = 0;
   walk([fn.body, ...helpers.values()], () => {
@@ -405,7 +421,7 @@ function bodyOf(fn, key, other, helpers, pair) {
       return;
     }
   } else {
-    items.push(node('Print', { value: last.value, newline: true }));
+    finishOutput(items, last.value);
   }
   const padded = new Set(pair ? [other] : []);
   walk(items, (v) => {
@@ -574,12 +590,11 @@ function batch(program, fn, { key, other, pair }, table, items) {
 // Keep each literal within the SQLite writer's 64-element bound. A row
 // can span the split, so choose its source by absolute element position.
 function chunks(key, values) {
-  return values.length <= 64
-    ? [vector(key, values)]
-    : [
-        vector(key, values.slice(0, 64)),
-        vector(`${key}tail`, values.slice(64)),
-      ];
+  const arrays = [vector(key, values.slice(0, 64))];
+  for (let start = 64; start < values.length; start += 64) {
+    arrays.push(vector(`${key}tail${start}`, values.slice(start, start + 64)));
+  }
+  return arrays;
 }
 function copyInput(key, count, suffix = '') {
   const source = `${data}${suffix}`;
@@ -591,17 +606,15 @@ function copyInput(key, count, suffix = '') {
   const pos = binary('add', name(start), name(cursor));
   const copy = (value) =>
     node('IndexAssignment', { name: key, index: slot(name(cursor)), value });
-  const head = copy(at(source, pos));
-  const step =
-    count <= 64
-      ? head
-      : node('If', {
-          condition: binary('less', pos, number(64)),
-          then: block([head]),
-          otherwise: block([
-            copy(at(`${source}tail`, binary('subtract', pos, number(64)))),
-          ]),
-        });
+  let step = copy(at(source, pos));
+  for (let offset = 64; offset < count; offset += 64) {
+    const index = binary('subtract', pos, number(offset));
+    step = node('If', {
+      condition: binary('less', pos, number(offset)),
+      then: block([step]),
+      otherwise: block([copy(at(`${source}tail${offset}`, index))]),
+    });
+  }
   return [
     declare(start, 'integer', at(positions, name(row))),
     declare(length, 'integer', binary('subtract', end, name(start))),
