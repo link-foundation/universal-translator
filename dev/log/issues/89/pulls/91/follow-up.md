@@ -830,3 +830,40 @@ memory limit, so the full counts here come from CI.
 - The workflow splits Scala and Kotlin native checks and keeps the existing
   timing thresholds. The workflow, SQLite renderer, spelling rules and
   workflow tests now fit below the repository's file length warning.
+
+## Checks after 61ca49c40
+
+The [catalog job](https://github.com/link-foundation/universal-translator/actions/runs/52197973947/job/161412982866)
+verified all 1,793 live entries at line 454. It counted 750 populated
+contracts, 460 partial contracts and 583 absent contracts at lines 301–302.
+Line 406 reports the 1,043 incomplete contracts. The other direction
+reported the same gap. The [program job](https://github.com/link-foundation/universal-translator/actions/runs/52197973947/job/161412983203)
+passed 84 programs across 139 profiles at line 309, then failed on nine
+open groups at line 2287. The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52197973947/job/161413798543)
+verified 8,183 typed inputs in four partitions at lines 17785–17788.
+
+- The [Bun run](https://github.com/link-foundation/universal-translator/actions/runs/52197973947/job/161413798588)
+  crossed the 420-second warning threshold at line 13783 and passed 8,166
+  tests in 543 seconds at lines 22432–22436. Pull request tests share two
+  runners. Coverage runs still measure the whole suite together. The
+  inventory reads one direct source map at a time and keeps every profile
+  key available for collision checks.
+- In the SQLite flow tests, 62 bindings and 66 transitions used to fail the
+  fixed 32-column check. The JavaScript and Rust planners and readers allow
+  wider programs within 4,096 state cells. The 63-by-67 case still fails.
+  The distinct powers example now needs only 49 vector elements for its
+  largest input. Both readers and native SQLite matched the pinned runs.
+- The filename extension example compares its buffer with both an empty
+  string and a dot. The original Boolean flag could only represent one
+  comparison. The generator now distinguishes the two literals and other
+  strings, including when appending a named Unicode scalar. The test in
+  `js/tests/rosetta-sql-characters.test.js` failed with `string assignment`
+  before the change. All 92 focused checks passed, and
+  `bun --smol experiments/issue-89/sql-recipes.mjs` verified 148 runs of
+  132 programs in JavaScript and SQLite.
+- Page 7414 had a single parameterless procedure and one file-level call.
+  The typed generators could not infer a result type. The procedure body
+  can run in the entry point when it has no return value or self-reference.
+  The typed regression checks 19 profiles and rejects applying this rule to
+  a recursive procedure or multiple calls. The paired check also reads a
+  Java 8 class file generated from the Java input.

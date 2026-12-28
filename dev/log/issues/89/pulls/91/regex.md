@@ -143,5 +143,5 @@ identify the inlined binding and no references remain. The paired tests in
 `js/tests/regex-literals.test.js` and `rust/tests/regex_literals.rs` exercise
 both an inline receiver and two same-line declarations with equal patterns.
 The JavaScript regression failed before the change. The native Elixir
-probe in `experiments/issue-89/regex-elixir.mjs` exercises seven forms
+probe in `experiments/issue-89/regex-elixir.mjs` exercises eight forms
 against all five requested input strings.
