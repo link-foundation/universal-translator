@@ -162,3 +162,15 @@ console.log(outer(2));`;
   expect(translation).toContain('HostIO.result (report n)');
   expect(translation).toContain('HostIO.result (outer 2)');
 });
+
+it('Rocq escapes by in both parameter declarations and references', () => {
+  const { equivalent, translation } = checkEquivalence(translator, {
+    source:
+      'function offset(bx, by) { return bx - by; } console.log(offset(4, 1));',
+    from: 'javascript',
+    to: 'rocq',
+  });
+  expect(equivalent).toBe(true);
+  expect(translation.includes('(by_ : Z)')).toBe(true);
+  expect(translation.includes('bx - by_')).toBe(true);
+});

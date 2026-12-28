@@ -245,7 +245,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "rocq",
-        "as at cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero",
+        "as at by cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero",
     ),
     ("nasm", "ut_print_real ut_real_remainder"),
     ("gas", "ut_print_real ut_real_remainder"),
@@ -466,4 +466,11 @@ pub(super) fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
             value.split('.').for_each(&mut visit);
         }
     });
+}
+
+#[test]
+fn rocq_escapes_and_restores_by() {
+    let escaped = avoid_reserved("by".to_owned(), "rocq");
+    assert_eq!(escaped, "by_");
+    assert_eq!(restore_reserved(&escaped, "rocq"), "by");
 }
