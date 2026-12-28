@@ -255,11 +255,30 @@ function callColumns(program, ids) {
 
   return columns;
 }
+const bind = (expr, key) =>
+  rewrite(expr, (v) => (v.kind === 'Name' ? name(key) : v));
+
+function deferredArithmetic(expr, keys) {
+  const left = scalar(expr.left, keys);
+  const operand = left ? expr.left : expr.right;
+  if (
+    !scalar(operand, keys) ||
+    !['add', 'subtract', 'multiply'].includes(expr.operator) ||
+    expr.type === 'real'
+  ) {
+    return;
+  }
+  const combine = {
+    ...expr,
+    [left ? 'left' : 'right']: bind(operand, saved),
+    [left ? 'right' : 'left']: name(value),
+  };
+
+  return { combine, callExpr: left ? expr.right : expr.left };
+}
 function dispatchFunction(fn, ids, body) {
   const id = ids.get(fn.name);
   const keys = new Set([fn.parameters[0].name]);
-  const bind = (expr, key) =>
-    rewrite(expr, (v) => (v.kind === 'Name' ? name(key) : v));
   const items = fn.body.statements;
   const tail = items.at(-1);
   if (items.length < 2 || tail.kind !== 'Return') {
@@ -276,20 +295,11 @@ function dispatchFunction(fn, ids, body) {
   }
   let expr = tail.value;
   if (expr.kind === 'Binary') {
-    const left = scalar(expr.left, keys);
-    const operand = left ? expr.left : expr.right;
-    if (
-      !scalar(operand, keys) ||
-      !['add', 'subtract', 'multiply'].includes(expr.operator) ||
-      expr.type === 'real'
-    ) {
+    const deferred = deferredArithmetic(expr, keys);
+    if (!deferred) {
       return;
     }
-    const combine = {
-      ...expr,
-      [left ? 'left' : 'right']: bind(operand, saved),
-      [left ? 'right' : 'left']: name(value),
-    };
+    const { combine, callExpr } = deferred;
     body.push(
       branch(is(ids.size + id), [
         assign(value, combine),
@@ -298,7 +308,7 @@ function dispatchFunction(fn, ids, body) {
       ])
     );
     steps.push(...push(ids.size + id));
-    expr = left ? expr.right : expr.left;
+    expr = callExpr;
   }
   while (target(ids, expr) && target(ids, expr.arguments[0])) {
     steps.push(...push(target(ids, expr)));
@@ -388,6 +398,30 @@ const append = (parts) =>
     output,
     node('Interpolation', { type: 'text', parts: [name(output), ...parts] })
   );
+function appendedParts(stmt, local, fn, names) {
+  if (
+    stmt.kind !== 'Assignment' ||
+    stmt.name !== local ||
+    stmt.operator !== '=' ||
+    stmt.value.kind !== 'Interpolation'
+  ) {
+    return;
+  }
+  const [prefix, ...parts] = stmt.value.parts;
+  if (prefix?.kind !== 'Name' || prefix.name !== local || !parts.length) {
+    return;
+  }
+  for (const part of parts) {
+    if (
+      part.kind !== 'Text' &&
+      !scalar(part, names) &&
+      !call(part, fn, names)
+    ) {
+      return;
+    }
+  }
+  return parts;
+}
 function fragments(fn, keys, local, items) {
   const sequence = [];
   const names = new Set(keys);
@@ -397,26 +431,11 @@ function fragments(fn, keys, local, items) {
       return;
     }
     for (const stmt of guard ? item.then.statements : [item]) {
-      if (
-        stmt.kind !== 'Assignment' ||
-        stmt.name !== local ||
-        stmt.operator !== '=' ||
-        stmt.value.kind !== 'Interpolation'
-      ) {
-        return;
-      }
-      const [prefix, ...parts] = stmt.value.parts;
-      if (prefix?.kind !== 'Name' || prefix.name !== local || !parts.length) {
+      const parts = appendedParts(stmt, local, fn, names);
+      if (!parts) {
         return;
       }
       for (const part of parts) {
-        if (
-          part.kind !== 'Text' &&
-          !scalar(part, names) &&
-          !call(part, fn, names)
-        ) {
-          return;
-        }
         sequence.push({ guard, part });
         if (sequence.length > 64) {
           return;
@@ -427,6 +446,36 @@ function fragments(fn, keys, local, items) {
   if (sequence.some(({ part }) => part.kind === 'Call')) {
     return sequence;
   }
+}
+function textEntry(items, keys, initial, exit) {
+  const body = [];
+  const entry = () => binary('equal', name(ready), number(0));
+  for (const item of items) {
+    const exits = item.then?.statements;
+    if (
+      item.kind !== 'If' ||
+      item.otherwise ||
+      !scalar(item.condition, new Set(keys)) ||
+      exits?.length !== 1 ||
+      exits[0].kind !== 'Return' ||
+      exits[0].value.kind !== 'Text'
+    ) {
+      return;
+    }
+    body.push(
+      branch(entry(), [
+        branch(item.condition, [
+          append([exits[0].value]),
+          assign(ready, number(exit)),
+        ]),
+      ])
+    );
+  }
+  if (initial.value) {
+    body.push(branch(entry(), [append([initial])]));
+  }
+
+  return body;
 }
 function textTransitions(fn, keys) {
   const items = fn.body.statements;
@@ -451,31 +500,15 @@ function textTransitions(fn, keys) {
   if (!sequence) {
     return;
   }
-  const body = [];
-  const entry = () => binary('equal', name(ready), number(0));
-  for (const item of items.slice(0, start)) {
-    const exits = item.then?.statements;
-    if (
-      item.kind !== 'If' ||
-      item.otherwise ||
-      !scalar(item.condition, new Set(keys)) ||
-      exits?.length !== 1 ||
-      exits[0].kind !== 'Return' ||
-      exits[0].value.kind !== 'Text'
-    ) {
-      return;
-    }
-    body.push(
-      branch(entry(), [
-        branch(item.condition, [
-          append([exits[0].value]),
-          assign(ready, number(sequence.length + 1)),
-        ]),
-      ])
-    );
-  }
-  if (local.value.value) {
-    body.push(branch(entry(), [append([local.value])]));
+
+  const body = textEntry(
+    items.slice(0, start),
+    keys,
+    local.value,
+    sequence.length + 1
+  );
+  if (!body) {
+    return;
   }
   const frame = [...keys, ready];
   for (const [i, { part, guard }] of sequence.entries()) {
