@@ -906,3 +906,29 @@ partitions finished below the warning threshold in 181 and 200 seconds.
   12398, 13091, 13804 and 20283. The paired typed probe verified all
   20 page 7414 inputs. The [regex alias regression](regex.md#immutable-aliases)
   passed in the JavaScript profile probe for 139 of 139 profiles.
+
+## Checks after 9796a5ba9
+
+The [inventory](https://github.com/link-foundation/universal-translator/actions/runs/52204874954/job/161435050371)
+counted 758 populated contracts, 452 partial contracts and 583 absent
+contracts at lines 328–329. Line 481 reports an HTTP 403 challenge during
+the separate live check. The [program audit](https://github.com/link-foundation/universal-translator/actions/runs/52204874954/job/161435050355)
+reported zero failures across 84 programs and 139 profiles at line 290
+and nine open groups at line 2268.
+
+- The [Rust check](https://github.com/link-foundation/universal-translator/actions/runs/52204874954/job/161435811689)
+  stopped at line 887 because the regex and layout changes had stale
+  module digests. This also failed the two Bun partitions at lines
+  [5418](https://github.com/link-foundation/universal-translator/actions/runs/52204874954/job/161435811707)
+  and [7735](https://github.com/link-foundation/universal-translator/actions/runs/52204874954/job/161435811694).
+  After regenerating the inventory, the focused tests for regeneration
+  and repository synchronization passed.
+- The [validator job](https://github.com/link-foundation/universal-translator/actions/runs/52204874954/job/161435050136)
+  passed all 139 profiles at line 450. Lines 1042 and 1051 show two
+  different compiler warnings. Agda's own runtime uses an older kind
+  annotation. The native harness now uses Ubuntu's paired GHC when
+  running the packaged Agda. The generated code also used partial list
+  operations for stack and queue reads and removals. A failing assertion
+  reproduced this in the generated prelude. Both writers now match
+  empty collections explicitly and both readers still recognize the
+  two earlier preludes. All 91 JavaScript Agda tests passed locally.
