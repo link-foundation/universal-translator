@@ -872,13 +872,7 @@ class Lexer {
     );
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote !== "'";
-    let value = raw;
-    if (this.syntax.id === 'fortran' && raw.includes('\n')) {
-      value = raw.replace(/&[ \t]*\r?\n[ \t]*&/gu, '');
-      if (value.includes('\n')) {
-        throw new SyntaxError('Unterminated text literal', this.line);
-      }
-    }
+    const value = this.literalValue(raw);
     this.push(identifier ? 'name' : 'text', value, {
       quote,
       style,
@@ -887,6 +881,17 @@ class Lexer {
     this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;
+  }
+
+  literalValue(raw) {
+    if (this.syntax.id !== 'fortran' || !raw.includes('\n')) {
+      return raw;
+    }
+    const value = raw.replace(/&[ \t]*\r?\n[ \t]*&/gu, '');
+    if (value.includes('\n')) {
+      throw new SyntaxError('Unterminated text literal', this.line);
+    }
+    return value;
   }
 
   quotedText(start, quote, doubled, triple, rawGml, style) {

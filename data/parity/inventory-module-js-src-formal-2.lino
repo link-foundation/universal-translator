@@ -354,7 +354,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 f0aecf9d178da88f3e18d58f2172872459df4f81f57429309d0c9cf59baeaca5
+          sha256 81cd89a3606cadf79e504c0181673e1e5c7f9bbdb166cf87516d51c9a6960cfe
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
@@ -384,7 +384,7 @@ modules:
       fortran
         implementations
           javascript
-            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1374
+            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1381
       functiondefinition
         implementations
           rust

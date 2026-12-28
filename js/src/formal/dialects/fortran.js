@@ -898,6 +898,12 @@ function parameterType(type, boxTextArrays) {
 // literal toggle the quote state twice without exposing a break point.
 const encoding = new globalThis.TextEncoder();
 
+// A continued literal needs adjacent ampersands without added spaces.
+// Leave room for the rest of a UTF-8 scalar or a doubled quote.
+function literalBreak(bytes, index, width, quote, hasSpace) {
+  return quote && !hasSpace && width >= 126 && (bytes[index] & 0xc0) !== 0x80;
+}
+
 function wrapFortran(line) {
   const parts = [];
   let start = 0;
@@ -911,13 +917,14 @@ function wrapFortran(line) {
   const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
   const slice = (end) => decoder.decode(bytes.subarray(start, end));
   for (let i = 0; i < bytes.length; i++) {
-    // A continued literal needs adjacent ampersands without added spaces.
-    // Leave room for the rest of a UTF-8 scalar or a doubled quote.
     if (
-      quote &&
-      lastSpace <= start &&
-      prefix.length + i - start >= 126 &&
-      (bytes[i] & 0xc0) !== 0x80
+      literalBreak(
+        bytes,
+        i,
+        prefix.length + i - start,
+        quote,
+        lastSpace > start
+      )
     ) {
       parts.push(`${prefix}${slice(i)}&`);
       start = i;
@@ -928,7 +935,7 @@ function wrapFortran(line) {
       if (ch === quote) {
         quote = '';
       }
-    } else if (ch === "'" || ch === '"') {
+    } else if (['"', "'"].includes(ch)) {
       quote = ch;
     } else if (ch === '!') {
       break;
