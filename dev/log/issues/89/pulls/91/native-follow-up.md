@@ -492,3 +492,26 @@ to compare generated and independent inputs. Both pages passed on 131
 profiles with the JavaScript engine. The independent SQLite check
 `bun --smol experiments/issue-89/sql-recipes.mjs` passed 263 runs on
 185 pages, including the nine log and CSV runs.
+
+### Follow-up on the file line and identifier checks
+
+On [103c8b83e](https://github.com/link-foundation/universal-translator/actions/runs/52347484996),
+the [Cargo check](https://github.com/link-foundation/universal-translator/actions/runs/52347484996/job/161908363154)
+reported missing pages 1404 and 9630 at lines 14666–14668. Adding both
+paths to the package manifest makes
+`bun experiments/issue-57-session/check-cargo-fixtures.mjs` pass for all
+411 fixtures.
+
+The [second Bun partition](https://github.com/link-foundation/universal-translator/actions/runs/52347484996/job/161908363283)
+caught a changed local name in 17 independent Fortran programs, starting
+with 13736 at lines 1839–1846. Only the production writer needs to escape
+RANK in function declarations and calls. The scalar fixture generator never
+calls that intrinsic. Keeping its spelling reproduces all 17 pinned inputs.
+Run `bun test js/tests/rosetta-integer-search.test.js -t 'page 13736'`.
+
+Lines 10611–10616 also showed that changing a word separator from LF to
+vertical tab escaped validation. Both stream readers now check that decoded
+`char` values require this encoding under the writer's rules. The paired
+CSV tests change the final code point in both single and multiple argument
+calls. All 11 focused checks in `sqlite-native` and `sqlite-flow` passed
+locally, including the previously failing word counter.
