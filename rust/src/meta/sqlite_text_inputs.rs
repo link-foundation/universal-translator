@@ -298,7 +298,12 @@ impl Tables {
                         "array<text>"
                     };
                     tables.outer.push(vector(&key, ty, elements));
-                    item
+                    if ty == "array" {
+                        tables.inner.push(declare(param, "integer", item));
+                        name(param)
+                    } else {
+                        item
+                    }
                 };
                 tables.plain.insert(param.to_owned(), value);
             }
@@ -760,20 +765,20 @@ impl Tables {
 }
 
 // Leave straight-line integer calls to the ordinary helper planner.
-// Loop returns need the per-call unwinding in this planner.
-fn early_text_return(function: &Node) -> bool {
+// Text loops need per-call unwinding for returns and rank tables for indexing.
+fn needs_text_loop(function: &Node) -> bool {
     if function.str("returnType") != Some("text") {
         return false;
     }
-    let mut early = false;
+    let mut needs_loop = false;
     if let Some(body) = function.node("body") {
         walk(body, |item| {
             if matches!(item.kind.as_str(), "CountingLoop" | "While") {
-                walk(item, |v| early |= v.is("Return"));
+                walk(item, |v| needs_loop |= v.is("Return") || v.is("TextItem"));
             }
         });
     }
-    early
+    needs_loop
 }
 
 pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
@@ -791,7 +796,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
             .get("comments")
             .and_then(Value::as_list)
             .is_some_and(|items| !items.is_empty())
-        || !(params.iter().any(|p| p.str("type") == Some("text")) || early_text_return(function))
+        || !(params.iter().any(|p| p.str("type") == Some("text")) || needs_text_loop(function))
         || params
             .iter()
             .any(|p| !matches!(p.str("type"), Some("text" | "integer")))

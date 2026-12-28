@@ -219,7 +219,8 @@ function tables(fn, rows, info) {
       const ref = at(key, name(cursor));
       if (p.type === 'integer') {
         outer.push(vector(key, values));
-        refs.set(p.name, ref);
+        inner.push(declare(p.name, 'integer', ref));
+        refs.set(p.name, name(p.name));
       } else if (info.compared.has(p.name)) {
         const ranks = values.map((s) => {
           const rank = chars.indexOf(s);
@@ -589,20 +590,20 @@ function specialize(fn, rows) {
 }
 
 // Leave straight-line integer calls to the ordinary helper planner.
-// Loop returns need the per-call unwinding in this planner.
-function earlyTextReturn(fn) {
+// Text loops need per-call unwinding for returns and rank tables for indexing.
+function needsTextLoop(fn) {
   if (fn.returnType !== 'text') {
     return false;
   }
-  let early = false;
+  let needsLoop = false;
   walk(fn.body, (loopNode) => {
     if (['CountingLoop', 'While'].includes(loopNode.kind)) {
       walk(loopNode.body, (v) => {
-        early ||= v.kind === 'Return';
+        needsLoop ||= v.kind === 'Return' || v.kind === 'TextItem';
       });
     }
   });
-  return early;
+  return needsLoop;
 }
 
 function textFunction(fn, fields) {
@@ -613,7 +614,7 @@ function textFunction(fn, fields) {
     fn.parameters?.length &&
     fn.parameters.length <= 8 &&
     !fn.comments?.length &&
-    (fn.parameters.some((p) => p.type === 'text') || earlyTextReturn(fn)) &&
+    (fn.parameters.some((p) => p.type === 'text') || needsTextLoop(fn)) &&
     fn.parameters.every((p) => ['text', 'integer'].includes(p.type)) &&
     Object.keys(fn).every((key) => fields.has(key))
   );
