@@ -19,7 +19,7 @@ begin
         Numbers : constant Integer_Array (0 .. 7) := [31, 41, 59, 26, 53, 58, 97, 93];
     begin
         Wanted := 53;
-        Position := -1;
+        Position := Ut_Input_integer (-1);
         Current := 0;
         for Index in Long_Long_Integer range 0 .. Numbers'Length - 1 loop
             Number := Ut_Input_integer (Numbers (Index));

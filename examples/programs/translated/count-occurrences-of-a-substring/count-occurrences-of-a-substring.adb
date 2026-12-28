@@ -6,6 +6,8 @@ with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 procedure Main is
     package Long_IO is new Integer_IO (Long_Long_Integer); use Long_IO;
 
+    function Ut_Input_integer (Item : Long_Long_Integer) return Long_Long_Integer is (Item);
+
     -- Universal Translator Unicode scalar operation: ut_scalar_length
     function ut_scalar_length (Text : String) return Long_Long_Integer is
     begin
@@ -37,7 +39,7 @@ procedure Main is
         Index : Long_Long_Integer;
         Size : Long_Long_Integer;
     begin
-        Width := ut_scalar_length(Needle);
+        Width := Ut_Input_integer (ut_scalar_length(Needle));
         if Width = 0 then
             return 0;
         end if;
