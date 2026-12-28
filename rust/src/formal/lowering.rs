@@ -815,6 +815,8 @@ impl<'a> FunctionLowering<'a> {
                         && argument.nodes("elements").is_empty()
                     {
                         self.array_literal(argument, kind)?;
+                    } else if kind == Some("boolean") {
+                        self.branch_operand(argument, false)?;
                     } else {
                         self.value_as(argument, kind == Some("real"))?;
                     }
@@ -1134,7 +1136,7 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         for parameter in item.nodes("parameters") {
             if let Some(kind) = parameter.str("type")
                 && !kind.is_empty()
-                && !matches!(kind, "integer" | "real")
+                && !matches!(kind, "integer" | "real" | "boolean")
                 && !(host_io
                     && matches!(
                         kind,

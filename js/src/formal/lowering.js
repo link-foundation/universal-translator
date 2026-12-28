@@ -595,7 +595,12 @@ class FunctionLowering {
       });
     }
     argumentsToLower.forEach((argument, index) => {
-      this.valueAs(argument, callee.parameters[index]?.type);
+      const type = callee.parameters[index]?.type;
+      if (type === 'boolean') {
+        this.branchOperand(argument, type);
+      } else {
+        this.valueAs(argument, type);
+      }
     });
     this.emit('call', node.callee, node.arguments.length);
   }
@@ -831,12 +836,13 @@ export function lowerProgram(program, { target } = {}) {
         ? [
             'integer',
             'real',
+            'boolean',
             'text',
             'tcp-stream',
             'tcp-listener',
             'thread-handle',
           ]
-        : ['integer', 'real'];
+        : ['integer', 'real', 'boolean'];
       if (
         parameter.type &&
         !supported.includes(parameter.type) &&

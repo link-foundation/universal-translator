@@ -771,10 +771,11 @@ impl<'a> FunctionLifting<'a> {
 
     fn is_boolean(&self, expression: &Node) -> bool {
         if expression.is("Name") {
-            return self
-                .booleans
-                .borrow()
-                .contains(expression.str("name").unwrap_or_default());
+            return expression.str("type") == Some("boolean")
+                || self
+                    .booleans
+                    .borrow()
+                    .contains(expression.str("name").unwrap_or_default());
         }
         is_truth_value(expression, self.boolean_functions)
     }

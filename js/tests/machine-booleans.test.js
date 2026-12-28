@@ -16,6 +16,19 @@ console.log(!flag);
 console.log(0 === 1);
 console.log(1 !== 0);`;
 
+const parameters = `function bit(enabled) {
+  if (enabled) { return 1; }
+  return 0;
+}
+const on = true;
+const off = false;
+console.log(bit(on));
+console.log(bit(off));
+console.log(bit(!on));
+console.log(bit(!off));
+console.log(bit(true));
+console.log(bit(false));`;
+
 const shortCircuit = [
   'function probe() { console.log(44); return 1 < 2; }',
   'if (false && probe()) { console.log(0); }',
@@ -28,7 +41,7 @@ const shortCircuit = [
 describe('Boolean operands in machine branches', () => {
   for (const to of machineTargetIds) {
     it(`keeps literal comparisons distinct from numeric and implicit truth tests in ${to}`, () => {
-      for (const source of [literals, shortCircuit]) {
+      for (const source of [literals, shortCircuit, parameters]) {
         const result = checkEquivalence(translator, {
           source,
           from: 'javascript',
