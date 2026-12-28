@@ -81,3 +81,22 @@ Eval vm_compute in run main.
     )
   ).toThrow('changes type');
 });
+
+it('reads back the independent OpenGML repetition loops', () => {
+  const { sources, runs } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/2710.json', import.meta.url),
+      'utf8'
+    )
+  );
+  // The pinned standalone interpreter predates template strings.
+  expect(sources.gml.includes('$"')).toBe(false);
+  const written = translator.translate(sources.gml, 'gml', 'javascript');
+  expect(
+    meaningDifference(
+      translator.toMeta(sources.gml, 'gml'),
+      translator.toMeta(written, 'javascript')
+    )
+  ).toBe(undefined);
+  expect(native(written)).toBe(runs[0].stdout);
+});

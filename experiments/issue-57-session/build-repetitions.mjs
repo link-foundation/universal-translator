@@ -62,7 +62,7 @@ const texts = {
     string: 'var %s string = ""',
     join: 'fmt.Sprintf("%s%s", part, buffer)',
   },
-  gml: { string: 'var %s = "";', join: '$"{part}{buffer}"' },
+  gml: { string: 'var %s = "";', join: prepend },
   'javascript@es5': { string: 'var %s = "";', join: prepend },
   typescript: { string: 'let %s: string = "";', join: '`${part}${buffer}`' },
   php: { join: '$part . $buffer' },
