@@ -1,0 +1,47 @@
+import { render } from './recipe-sql-render.mjs';
+
+// Preserve the original plan (including its inline and batch alternatives)
+// whenever it fits. Retry only one homogeneous batch in a fresh workspace.
+export function planQuery(Flow, functions, tested, body) {
+  try {
+    return new Flow(functions, tested).query(body);
+  } catch (error) {
+    if (error.message !== 'Unsupported SQL recipe: column count') {
+      throw error;
+    }
+    const batch = new Flow(functions, tested);
+    if (
+      !batch.batchFunction(body, 1024) ||
+      body.some(({ value }) =>
+        value[1].arguments[1].some(([kind]) => kind === 'text')
+      )
+    ) {
+      throw error;
+    }
+    batch.compact = true;
+    if (!batch.packedCalls(body, true)) {
+      throw error;
+    }
+    return render(batch.steps, batch.columns, batch.textTables);
+  }
+}
+
+// The batch cursor and its metadata columns stay fixed throughout the
+// function body. Read offsets, sizes and immutable numbers where used.
+// A writable parameter still needs its own cell for the current call.
+export function compactRead(flow, input, index) {
+  return input.read((key) => flow.element(key, index), index);
+}
+
+export function assigns(items = [], key) {
+  return items.some(
+    (row) =>
+      (row.kind === 'assign' && row.name[1] === key) || assigns(row.body, key)
+  );
+}
+
+export function modifiesTable(items = [], key) {
+  return items.some(
+    (row) => row.name?.[1] === key || modifiesTable(row.body, key)
+  );
+}

@@ -8,6 +8,12 @@ import {
   unsupported,
 } from './recipe-sql-render.mjs';
 import { textRecursion } from './recipe-sql-recursion.mjs';
+import {
+  assigns,
+  compactRead,
+  modifiesTable,
+  planQuery,
+} from './recipe-sql-compact.mjs';
 import { sequenceCalls } from './recipe-sql-sequences.mjs';
 import { streamTextArray } from './recipe-sql-stream.mjs';
 import {
@@ -47,19 +53,6 @@ const operators = {
 };
 function joinsText(kind, a) {
   return kind === 'add' && (a.right[0] === 'text' || a.left[0] === 'text');
-}
-
-function assigns(items = [], key) {
-  return items.some(
-    (row) =>
-      (row.kind === 'assign' && row.name[1] === key) || assigns(row.body, key)
-  );
-}
-
-function modifiesTable(items = [], key) {
-  return items.some(
-    (row) => row.name?.[1] === key || modifiesTable(row.body, key)
-  );
 }
 
 function decreasingLoop(fn) {
@@ -317,9 +310,13 @@ class Flow {
     this.inputLoop(body.length, (select, index) => {
       const scope = new Map(constants);
       for (const [param, input] of inputs) {
-        const value = input.read(select, index);
+        const writable = modifiesTable(items, param);
+        const value =
+          this.compact && !writable
+            ? compactRead(this, input, index)
+            : input.read(select, index);
         scope.set(param, value);
-        if (input.numbers && !modifiesTable(items, param)) {
+        if (input.numbers && !writable) {
           this.integers.add(value);
           this.domains.set(value, input.numbers);
         }
@@ -338,7 +335,7 @@ class Flow {
 
   column(values) {
     if (values.length > 64) {
-      return largeArray(this, values, filledArray);
+      return largeArray(this, values, filledArray, this.compact);
     }
     if (!values.length) {
       unsupported('packed input size');
@@ -1294,6 +1291,6 @@ export function sqlSource(rows) {
 
   return (
     directScript(main, functions) ??
-    `${new Flow(functions, testedStrings(rows)).query(main)}\n`
+    `${planQuery(Flow, functions, testedStrings(rows), main)}\n`
   );
 }

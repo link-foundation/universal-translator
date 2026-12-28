@@ -1,6 +1,6 @@
 // The SQL reader accepts 64 integers per literal and 1024 per mutable
 // vector. Reuse two columns across chunks to stay within the flow budget.
-export function largeArray(flow, values, filledArray) {
+export function largeArray(flow, values, filledArray, compact) {
   if (
     values.length > 1024 ||
     !values.every((v) => /^-?\d+$/u.test(v) && Number.isSafeInteger(Number(v)))
@@ -11,6 +11,12 @@ export function largeArray(flow, values, filledArray) {
     return flow.bind(filledArray(values.length, values[0]));
   }
   const target = flow.bind(filledArray(values.length, 0));
+  // Keep the full allocation and its bounds check. Trailing padding
+  // already has its final value after zero initialization.
+  if (compact) {
+    const last = values.findLastIndex((v) => Number(v) !== 0);
+    values = values.slice(0, last + 1);
+  }
   const cursor = flow.bind('0');
   let input;
   for (let offset = 0; offset < values.length; offset += 64) {
