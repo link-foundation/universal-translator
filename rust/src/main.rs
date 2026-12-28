@@ -13,7 +13,7 @@ use universal_translator::{
 };
 
 const USAGE: &str = "Usage:
-  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator translate <from> <to> [file|-] [--cpp-macros preserve|auto|constexpr|values|visitor|inline] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
   universal-translator discover [file|-]
   universal-translator sync [--root <repository>] [--manifest <file>] [--json]
   universal-translator live [file|-]
@@ -451,6 +451,7 @@ fn checked_batch(input: &str) -> Result<String, String> {
 fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String> {
     let mut file = None;
     let mut mode = None;
+    let mut cpp_macros = None;
     let mut trace = false;
     let mut common_library = false;
     let mut fragment = false;
@@ -493,6 +494,9 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
                 let text =
                     fs::read_to_string(value).map_err(|error| format!("{value}: {error}"))?;
                 rules = Some(CustomRules::from_text(&text)?);
+            }
+            "--cpp-macros" => {
+                cpp_macros = Some(value(argument, cpp_macros.is_some(), &mut arguments)?.parse()?);
             }
             "--mode" => {
                 mode = Some(value(argument, mode.is_some(), &mut arguments)?.parse::<Mode>()?);
@@ -548,6 +552,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     }
     let mut options = Options {
         mode: mode.unwrap_or_default(),
+        cpp_macros: cpp_macros.unwrap_or_default(),
         common_library,
         layout: layout.unwrap_or_default(),
         style,

@@ -1,3 +1,4 @@
+import { cppMacroStrategies } from '../formal/c-macros.js';
 import { isQuestionApi } from '../questions/lookup.js';
 import { readRules } from '../translation/rules-notation.js';
 import { checkStyle } from '../translation/style.js';
@@ -40,6 +41,16 @@ export function questionOptions(body) {
   return body.questionApi ? { questionApi: body.questionApi } : {};
 }
 
+function macroOptions(body) {
+  if (
+    body.cppMacros !== undefined &&
+    !cppMacroStrategies.includes(body.cppMacros)
+  ) {
+    throw new Error(`Unknown C++ macro strategy: ${String(body.cppMacros)}`);
+  }
+  return body.cppMacros ? { cppMacros: body.cppMacros } : {};
+}
+
 export function checkRequest(body, { allowRegexRules = false } = {}) {
   if (!isObject(body)) {
     throw new Error('Send a JSON object');
@@ -79,6 +90,7 @@ export function checkRequest(body, { allowRegexRules = false } = {}) {
     rules,
     options: {
       mode: body.mode,
+      ...macroOptions(body),
       ...questionOptions(body),
       commonLibrary: body.commonLibrary === true,
       commentLanguage: body.commentLanguage,

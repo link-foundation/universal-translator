@@ -8,7 +8,7 @@ modules:
           reexports
       rust
         rust/src/translator/forms.rs
-          sha256 a1b49376117e9b7add9be976cca9bd6436a0e2f897dce8c0a6b6fefcbfd18fb2
+          sha256 707a61e06c7657d44286ba727153dd7f3ae4022c0a5c18e90db847e0c9fa2a0a
           reexports
     api
       generalizemeta
@@ -43,3 +43,27 @@ modules:
         implementations
           javascript
             js/src/translator/forms.js VariableDeclarator writeTyped 12
+  'module:js/src/translator/options.js'
+    kind module
+    files
+      javascript
+        js/src/translator/options.js
+          sha256 9c8a719ee20efc546d20dadd98dc9eacf75f352abed34c5382866eb2f8db1ba0
+          reexports
+      rust
+        rust/src/translator/options.rs
+          sha256 70767ea67e33cfedb6e48031cf4c553e8c68d5f0546b7abd68a88033dd973073
+          reexports
+    api
+      checkcommentlanguages
+        implementations
+          javascript
+            js/src/translator/options.js function checkCommentLanguages 6
+      withcommentlanguage
+        implementations
+          rust
+            rust/src/translator/options.rs function with_comment_language 40
+      withidentifierlanguage
+        implementations
+          rust
+            rust/src/translator/options.rs function with_identifier_language 57

@@ -112,13 +112,13 @@ modules:
     files
       shared
         data/grammars/catalog-mappings.lino
-          sha256 28a509359b2e08fafade17647a47ddd0ae68d30d8f071ff86dfab2c8bb01f4a4
+          sha256 a472060b837c0bf4db4bed038dc84e0ae29c8240d9cab638a630c17aec801c80
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 8830cb874d2caf048c8d890c276f70faf502b25a2014e9d975ba47597cd7350a
+          sha256 6965551944a0514fcab9239e31cdeab32e70d50b416e968ad39fd9d61ef52966
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files
@@ -850,13 +850,25 @@ modules:
     files
       shared
         data/grammars/scalar/keyword-sources.json
-          sha256 dbb5c13a896f1804101f2f4d2454153e9a7c95da1254dda0f3f33866acbae4f8
+          sha256 ba72e9e7f36d500a3b51914a8e1bfb62130b5e7ceb3a23ceac276c0478714d07
   'rule-set:data/grammars/scalar/lexicon.lino'
     kind rule-set
     files
       shared
         data/grammars/scalar/lexicon.lino
           sha256 18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71
+  'rule-set:data/grammars/scalar/rattle-antt.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/rattle-antt.lino
+          sha256 ebf2c8e1a34913173b3a8c444e2154256085f2071e7b511c12b7daf4b5440515
+  'rule-set:data/grammars/scalar/rattle-bindings.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/rattle-bindings.lino
+          sha256 f382ea249e6c79549403c4caf3ad5546a6c873339b9bdd1295ebbde685378bbd
   'rule-set:data/grammars/sources.json'
     kind rule-set
     files
@@ -1481,15 +1493,3 @@ modules:
       shared
         data/ontology/definitions.lino
           sha256 9194e13668da21ce45bdcba63c30d518b8f5292b79ea46f8710dee8960f0675e
-  'rule-set:data/ontology/natural-syntax.lino'
-    kind rule-set
-    files
-      shared
-        data/ontology/natural-syntax.lino
-          sha256 bca7d30d628ac549e5f705d40fd048d1e403981ab6cc162d8d37afcd2ae9b5a3
-  'rule-set:data/ontology/stream-operations.lino'
-    kind rule-set
-    files
-      shared
-        data/ontology/stream-operations.lino
-          sha256 7ddf4800b5d9e6a668191e95841bfdc81f93b29fa1c2966120e0edfe4f69d7f8

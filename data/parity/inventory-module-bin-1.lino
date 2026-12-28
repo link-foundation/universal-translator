@@ -19,7 +19,7 @@ modules:
           sha256 2521f0d4eab3fc615a0b0a5a7b5c5768efb4eff2abe18dd3e1907e0edf43e9a8
           reexports
         js/src/live/api.js
-          sha256 3aa90bcdef55700649d39329d1ddcf3acb4670b4b2b108021d44f40821ad1fbc
+          sha256 18058c0ca7635d247d9b623bc750eef641c7a70ffce9fd18590856c10f14a9b5
           reexports
         js/src/live/bridge.js
           sha256 613d6b3a00050ec459dc4c1fd2d6c687e4a2583007bd585bbbe0ce9a40522236
@@ -52,7 +52,7 @@ modules:
           sha256 43cc87bb530c8ac3e903e84cd56aaa876a6166780f0b88f148d5ebf6e3871c42
           reexports
         js/src/live/request.js
-          sha256 fbfc61a3c91ad2c050c1662af1a2400326a589d6123767e7b89f8db81ade22d2
+          sha256 aa370e2ab01a6e6a893f07b4472db048539ab0e9525e66ddcd31b447de31a300
           reexports
         js/src/live/saved-standards.js
           sha256 f3cf7f4410ca3296d8585d3a106390dba84886262a4793085a7d76bebaeb2586
@@ -91,11 +91,11 @@ modules:
       checkrequest
         implementations
           javascript
-            js/src/live/request.js function checkRequest 43
+            js/src/live/request.js function checkRequest 54
       checkrules
         implementations
           javascript
-            js/src/live/request.js rule-set checkRules 20
+            js/src/live/request.js rule-set checkRules 21
       code
         implementations
           javascript
@@ -144,11 +144,11 @@ modules:
       editrules
         implementations
           javascript
-            js/src/live/api.js rule-set editRules 220
+            js/src/live/api.js rule-set editRules 221
       editstandards
         implementations
           javascript
-            js/src/live/api.js function editStandards 218
+            js/src/live/api.js function editStandards 219
       editvocabulary
         implementations
           javascript
@@ -176,7 +176,7 @@ modules:
       executeprogram
         implementations
           javascript
-            js/src/live/api.js function executeProgram 215
+            js/src/live/api.js function executeProgram 216
       fetch
         implementations
           javascript
@@ -208,7 +208,7 @@ modules:
       isobject
         implementations
           javascript
-            js/src/live/request.js function isObject 15
+            js/src/live/request.js function isObject 16
       languageoptions
         implementations
           javascript
@@ -224,7 +224,7 @@ modules:
       liverequest
         implementations
           javascript
-            js/src/live/api.js function liveRequest 105
+            js/src/live/api.js function liveRequest 106
       loaddefinitions
         implementations
           javascript
@@ -272,7 +272,7 @@ modules:
       questionoptions
         implementations
           javascript
-            js/src/live/request.js function questionOptions 36
+            js/src/live/request.js function questionOptions 37
       questiontrial
         implementations
           javascript
@@ -400,7 +400,7 @@ modules:
       translatelive
         implementations
           javascript
-            js/src/live/api.js function translateLive 172
+            js/src/live/api.js function translateLive 173
       translatepair
         implementations
           javascript
@@ -458,22 +458,22 @@ modules:
     files
       javascript
         bin/universal-translator.js
-          sha256 b6309944654d2bb9dabf7614320b37f59d0e535efb3f31c53e0d679bc5def251
+          sha256 f321c884f8652563b8a3e0c4da3c9a5ee06c766e9c5794d135d991500c2dc0d8
           reexports
       rust
         rust/src/main.rs
-          sha256 80ec2e93ec2b0026b7fa733677e550ad9d8e75b1cf12f4733b7458596ed251d8
+          sha256 9dfa983fd52e22aa126c45121e6cb0393f0065457988c8a7546afb7df3cd32c1
           reexports
     api
       readstandardinput
         implementations
           javascript
-            bin/universal-translator.js function readStandardInput 151
+            bin/universal-translator.js function readStandardInput 153
       runcli
         implementations
           javascript
-            bin/universal-translator.js function runCli 707
+            bin/universal-translator.js function runCli 718
       serveconfiguration
         implementations
           javascript
-            bin/universal-translator.js function serveConfiguration 574
+            bin/universal-translator.js function serveConfiguration 585

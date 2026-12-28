@@ -699,3 +699,7 @@ path = "rust/tests/sqlite_nested_calls.rs"
 [[test]]
 name = "sqlite_recursive_text"
 path = "rust/tests/sqlite_recursive_text.rs"
+
+[[test]]
+name = "c_macros"
+path = "rust/tests/c_macros.rs"

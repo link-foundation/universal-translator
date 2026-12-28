@@ -7,6 +7,7 @@
 // - below the editors, how to translate and what to show.
 
 import { createElement as h } from 'react';
+import { cppMacroStrategies } from '../../../js/src/formal/c-macros.js';
 
 export const modes = ['context-dependent', 'literal', 'same-effect'];
 
@@ -165,6 +166,15 @@ export function Options({ state, update, wrap, onWrap, t }) {
       choices: modes.map((name) => [name, t(`options.${name}`)]),
       onChange: (value) => update({ mode: value }),
     }),
+    state.to === 'cpp' &&
+      ['c', 'cpp', 'auto'].includes(state.from) &&
+      h(Choice, {
+        id: 'cpp-macros',
+        label: 'C++ #define',
+        value: state.cppMacros ?? 'preserve',
+        choices: cppMacroStrategies.map((name) => [name, name]),
+        onChange: (cppMacros) => update({ cppMacros }),
+      }),
     ...StyleOptions({ state, update, t }),
     h(Check, {
       id: 'fragment',

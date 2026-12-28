@@ -410,6 +410,9 @@ fn statements(meta: &Node) -> Vec<Node> {
 
 /// What a whole program read from the source holds.
 fn program_kind(meta: &Node) -> Option<FragmentKind> {
+    if meta.is("CDefinitions") {
+        return Some(FragmentKind::Program);
+    }
     if statements(meta)
         .first()
         .is_some_and(|s| matches!(s.kind.as_str(), "CTranslationUnit" | "ReferenceFragment"))

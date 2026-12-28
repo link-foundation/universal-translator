@@ -83,6 +83,9 @@ impl Translator {
         if let Some(lookup) = crate::questions::read_source(source, from, self.trace.as_ref()) {
             return Ok(wrap(lookup));
         }
+        if let Some(definitions) = crate::formal::c_macros::read(source, split_version(from).0) {
+            return Ok(wrap(definitions));
+        }
         if natural::is_natural_language(from) {
             // Sentence reading supplies semantics alongside the concrete record.
             let language = match self.rules.natural_language(from) {
@@ -135,7 +138,8 @@ impl Translator {
         let from = settings.from.as_str();
         let concrete = source_tree.syntax.take();
         if let Some(Value::Node(read)) = source_tree.remove("program") {
-            let mut typed = if crate::questions::lookup(&read).is_some() {
+            let mut typed = if read.is("CDefinitions") || crate::questions::lookup(&read).is_some()
+            {
                 read
             } else {
                 self.type_reading(read, &settings)

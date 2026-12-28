@@ -9,3 +9,5 @@ Inspect source-specific and shared Meta forms with concrete layout, apply Links 
 Translate supported TypeScript regular expression literals and `.test()` calls to validators, including Elixir expressions that reject a trailing newline. Unsupported patterns report the source location.
 
 Read UTF-8 files as arrays of lines in SQLite streams using the path extension. Preserve empty records, check line indices and round-trip scripts that write the results back to disk.
+
+Translate C macro definitions to C++17 with configurable token tables, value tuples, visitors and inline expressions. Import Rattle contract syntax from the pinned compiler and check native crates on demand.

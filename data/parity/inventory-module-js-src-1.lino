@@ -184,7 +184,7 @@ modules:
             discoverQuestion
       rust
         rust/src/lib.rs
-          sha256 6e234570c37587e8669247081c3a574e0956eb012e4ca576baa7e4383d755b75
+          sha256 4f94e377d66707b65452c0fe99b9eb71a7f487ef90700c082661243c5940a74a
           reexports
         rust/src/natural/mod.rs
           sha256 a59dd911ea7d4f059baf43cc4fe4f5d57ed68e21442e9c8514744682a4f9e412
@@ -336,7 +336,7 @@ modules:
       detectlanguage
         implementations
           rust
-            rust/src/lib.rs function detect_language 126
+            rust/src/lib.rs function detect_language 127
       discovery
         implementations
           javascript
@@ -417,7 +417,7 @@ modules:
       fromstr
         implementations
           rust
-            rust/src/lib.rs trait-method from_str 76
+            rust/src/lib.rs trait-method from_str 77
       generalize
         implementations
           javascript
@@ -626,11 +626,11 @@ modules:
       parsefragment
         implementations
           rust
-            rust/src/lib.rs function parse_fragment 93
+            rust/src/lib.rs function parse_fragment 94
       parsepartial
         implementations
           rust
-            rust/src/lib.rs function parse_partial 121
+            rust/src/lib.rs function parse_partial 122
       preferrednaturalversion
         implementations
           javascript
@@ -833,7 +833,7 @@ modules:
       translate
         implementations
           rust
-            rust/src/lib.rs function translate 87
+            rust/src/lib.rs function translate 88
       translatecomments
         implementations
           javascript
@@ -845,7 +845,7 @@ modules:
       translatefragment
         implementations
           rust
-            rust/src/lib.rs function translate_fragment 100
+            rust/src/lib.rs function translate_fragment 101
       translatelive
         implementations
           javascript
@@ -853,7 +853,7 @@ modules:
       translatepartial
         implementations
           rust
-            rust/src/lib.rs function translate_partial 111
+            rust/src/lib.rs function translate_partial 112
       translateprogramcomments
         implementations
           javascript

@@ -36,6 +36,7 @@ function checkedPair(body, options) {
     fragment,
     allOrNothing,
     mode: settings.mode,
+    ...(settings.cppMacros && { cppMacros: settings.cppMacros }),
     ...(settings.questionApi && { questionApi: settings.questionApi }),
     commonLibrary: settings.commonLibrary,
     layout: settings.layout,

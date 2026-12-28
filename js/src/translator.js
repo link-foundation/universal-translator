@@ -118,6 +118,8 @@ import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
 import { lowerCEntry } from './formal/c-entry.js';
+import { checkCommentLanguages } from './translator/options.js';
+import { readMacros, writeMacros } from './formal/c-macros.js';
 import { adaptNativeCProgram, lowerCppProgram } from './formal/cpp-library.js';
 import {
   pythonUtf8Declaration,
@@ -250,31 +252,6 @@ function inIdentifierLanguage(
 }
 
 // A mode, a target and the common library must go together.
-// A comment or identifier language that does not exist is a wrong option,
-// not a part of the text that could not be read. A translator of one's own
-// may know more.
-function checkCommentLanguages({
-  commentLanguage,
-  commentFrom,
-  identifierLanguage,
-  identifierFrom,
-  translateComment,
-}) {
-  if (translateComment) {
-    return;
-  }
-  for (const id of [
-    commentLanguage,
-    commentFrom,
-    identifierLanguage,
-    identifierFrom,
-  ]) {
-    if (id) {
-      naturalLanguage(id);
-    }
-  }
-}
-
 function checkTarget(to, mode, commonLibrary) {
   if (!modes.includes(mode)) {
     throw new Error(`Unsupported mode "${mode}"`);
@@ -606,7 +583,11 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       return completeResult(whole(source, from, to, options), source);
     } catch (error) {
       // Strict editor requests still need mappings for a successful read.
-      if (options.allOrNothing || requiresWholeProgram(from, to)) {
+      if (
+        options.allOrNothing ||
+        requiresWholeProgram(from, to) ||
+        readMacros(source, splitVersion(from).id)
+      ) {
         throw error;
       }
       return recoverModule(
@@ -829,10 +810,13 @@ function requireRouteSupport(transformed, to) {
   return transformed;
 }
 
-function writeTarget(stages, adapted, to, from, api) {
+function writeTarget(stages, adapted, to, from, options) {
+  if (adapted.kind === 'CDefinitions') {
+    return writeMacros(adapted, splitVersion(to).id, options.cppMacros);
+  }
   const lookup = lookupOf(adapted);
   if (lookup) {
-    return writeLookup(lookup, to, api);
+    return writeLookup(lookup, to, options.questionApi);
   }
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
@@ -930,6 +914,10 @@ function capabilityMethods(toMeta, transform, adapt) {
   // refusals come first. A program is read once and asked about every
   // target.
   const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
+    if (meta.kind === 'CDefinitions') {
+      writeMacros(meta, splitVersion(to).id, options.cppMacros);
+      return [];
+    }
     const lookup = lookupOf(meta);
     if (lookup) {
       writeLookup(lookup, to, options.questionApi);
@@ -976,7 +964,8 @@ function sourceReader({
   // trivia through an ontology rewrite as if they were executable nodes.
   function parseMeta(text, from) {
     const source = custom.source(text, from);
-    const lookup = readLookup(source, from);
+    const lookup =
+      readLookup(source, from) ?? readMacros(source, splitVersion(from).id);
     if (lookup || isNaturalLanguage(from)) {
       const reading =
         lookup ??
@@ -1021,13 +1010,14 @@ function sourceReader({
   function understand(sourceTree) {
     const { language: from, program: reading } = sourceTree;
     if (reading) {
-      const typed = lookupOf(reading)
-        ? reading
-        : applyRules(
-            infer(reading),
-            meaning,
-            isNaturalLanguage(from) ? {} : { from }
-          );
+      const typed =
+        lookupOf(reading) || reading.kind === 'CDefinitions'
+          ? reading
+          : applyRules(
+              infer(reading),
+              meaning,
+              isNaturalLanguage(from) ? {} : { from }
+            );
       trace('typed', typed);
       return typed;
     }
@@ -1079,7 +1069,8 @@ function metaWriter({ complete, writeFragment, writeMeta }) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
   return function fromMeta(meta, to, options = {}) {
-    const typed = complete(meta, to, options.from);
+    const typed =
+      meta.kind === 'CDefinitions' ? meta : complete(meta, to, options.from);
     return options.fragment
       ? writeFragment(typed, to, options)
       : writeMeta(typed, to, options);
@@ -1157,6 +1148,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
       throw new Error(`Expected one lookup question for ${to}`);
     }
     const settings = settingsOf(to, options);
+    if (meta.kind === 'CDefinitions') {
+      return meta;
+    }
     const natural = isNaturalLanguage(to);
     // The common library route is one more meta layer, run last; the
     // declarations naming the route refuse the program before it is taken.
@@ -1208,10 +1202,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
 
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from, options = {}) =>
-    custom.output(
-      writeTarget(stages, adapted, to, from, options.questionApi),
-      to
-    );
+    custom.output(writeTarget(stages, adapted, to, from, options), to);
 
   function writeMeta(meta, to, options = {}) {
     return write(adapt(meta, to, options), to, options.from, options);

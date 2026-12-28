@@ -1,4 +1,32 @@
 modules:
+  'module:js/src/formal/dart-async.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dart-async.js
+          sha256 ff7b551f9b9ffae3430f1ca90f44ae92aad9c4ba84dd40954831b94cab74d064
+          reexports
+      rust
+        rust/src/formal/dart_async.rs
+          sha256 57285646f017dbcef718b9699d336ac57fa4b86542ec0309cd4d8732e44b55c7
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/dart_async.rs function read 115
+      readdartasync
+        implementations
+          javascript
+            js/src/formal/dart-async.js function readDartAsync 113
+      write
+        implementations
+          rust
+            rust/src/formal/dart_async.rs function write 54
+      writedartasync
+        implementations
+          javascript
+            js/src/formal/dart-async.js function writeDartAsync 81
   'module:js/src/formal/dialects/ada-declarations.js'
     kind module
     files

@@ -42,38 +42,9 @@ use crate::style::{Style, apply_style};
 
 mod forms;
 
-/// How a translation is written.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Options {
-    pub mode: Mode,
-    /// Print through the calls of the common library in `common-library/`.
-    pub common_library: bool,
-    /// The required binding for a lookup question. See [`Options::with_question_api`].
-    pub question_api: Option<&'static str>,
-    /// The natural language to translate the comments to. When the source
-    /// and the target are the same programming language, only the comments
-    /// change, in place. Set it with [`Options::with_comment_language`].
-    pub comment_language: Option<&'static str>,
-    /// The natural language the comments are written in (detected when
-    /// absent).
-    pub comment_from: Option<&'static str>,
-    /// The natural language to translate the declared names to. When the
-    /// source and the target are the same programming language, only the
-    /// names change, in place. Set it with
-    /// [`Options::with_identifier_language`].
-    pub identifier_language: Option<&'static str>,
-    /// The natural language the declared names are written in (detected
-    /// when absent).
-    pub identifier_from: Option<&'static str>,
-    /// Whose layout a partial translation between programming languages
-    /// keeps (see [`crate::layout`]).
-    pub layout: TextLayout,
-    /// The brace placement and indent width the target is written in (as
-    /// its emitter writes it when unset); see [`crate::style`].
-    pub style: Style,
-}
-
+mod options;
 pub use crate::layout::TextLayout;
+pub use options::Options;
 
 /// Give a partial translation between programming languages the layout of
 /// its source and the map of its lines.
@@ -196,42 +167,6 @@ fn styled(mut text: String, to: &str, style: Style) -> Result<String, GrammarErr
     }
     python2_output(&mut text, to, &mut Vec::new(), &mut []);
     Ok(text)
-}
-
-impl Options {
-    /// The options that also translate the comments to the natural language
-    /// `to`, from `from` (detected when `None`).
-    pub fn with_comment_language(
-        mut self,
-        to: &str,
-        from: Option<&str>,
-    ) -> Result<Self, GrammarError> {
-        let known = |id: &str| {
-            natural::natural_language(id)
-                .map(|language| language.id.as_str())
-                .map_err(GrammarError::new)
-        };
-        self.comment_language = Some(known(to)?);
-        self.comment_from = from.map(known).transpose()?;
-        Ok(self)
-    }
-
-    /// The options that also translate the declared names to the natural
-    /// language `to`, from `from` (detected when `None`).
-    pub fn with_identifier_language(
-        mut self,
-        to: &str,
-        from: Option<&str>,
-    ) -> Result<Self, GrammarError> {
-        let known = |id: &str| {
-            natural::natural_language(id)
-                .map(|language| language.id.as_str())
-                .map_err(GrammarError::new)
-        };
-        self.identifier_language = Some(known(to)?);
-        self.identifier_from = from.map(known).transpose()?;
-        Ok(self)
-    }
 }
 
 /// The grammar translator with its rule layers.
@@ -533,6 +468,9 @@ impl Translator {
     /// form (calls to the standard library), hold the readings of its
     /// nested texts and leave out empty lists and types.
     fn complete_meta(&self, meta: &Node, to: &str, from: Option<&str>) -> Node {
+        if meta.is("CDefinitions") {
+            return meta.clone();
+        }
         if meta.is("SequenceProgram") {
             return self.complete_meta(&meta.to_dictionary(), to, from);
         }
@@ -677,6 +615,9 @@ impl Translator {
             )));
         }
         let settings = Self::settings_of(to, from, options)?;
+        if meta.is("CDefinitions") {
+            return Ok(meta.clone());
+        }
         let mut transformed = self.transform(meta, &settings);
         transformed = crate::formal::regex_lowering::lower(transformed, &settings.to)?;
         transformed = crate::meta::named_actions::lower(transformed, &settings.to);
@@ -816,6 +757,10 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
+        if meta.is("CDefinitions") {
+            crate::formal::c_macros::write(meta, split_version(to).0, options.cpp_macros)?;
+            return Ok(Vec::new());
+        }
         if let Some(lookup) = crate::questions::lookup(meta) {
             crate::questions::write(lookup, to, options.question_api)?;
             return Ok(Vec::new());
@@ -895,6 +840,11 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<String, GrammarError> {
+        if adapted.is("CDefinitions") {
+            let text =
+                crate::formal::c_macros::write(adapted, split_version(to).0, options.cpp_macros)?;
+            return Ok(self.rules.output(&text, to));
+        }
         if let Some(lookup) = crate::questions::lookup(adapted) {
             let text = crate::questions::write(lookup, to, options.question_api)?;
             return Ok(self.rules.output(&text, to));
@@ -969,7 +919,13 @@ impl Translator {
                         prose: Vec::new(),
                     }
                 }
-                Err(error) if whole_only => return Err(error),
+                Err(error)
+                    if whole_only
+                        || crate::formal::c_macros::read(source, split_version(from).0)
+                            .is_some() =>
+                {
+                    return Err(error);
+                }
                 Err(_) => {
                     let parts = crate::partial::translate_partial(self, source, from, to, options)?;
                     if module_enabled(from, to, options) && !parts.complete {

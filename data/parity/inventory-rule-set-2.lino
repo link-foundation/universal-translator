@@ -1,4 +1,16 @@
 modules:
+  'rule-set:data/ontology/natural-syntax.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/natural-syntax.lino
+          sha256 bca7d30d628ac549e5f705d40fd048d1e403981ab6cc162d8d37afcd2ae9b5a3
+  'rule-set:data/ontology/stream-operations.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/stream-operations.lino
+          sha256 7ddf4800b5d9e6a668191e95841bfdc81f93b29fa1c2966120e0edfe4f69d7f8
   'rule-set:data/real-reductions.json'
     kind rule-set
     files

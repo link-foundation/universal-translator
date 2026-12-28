@@ -4,6 +4,7 @@ import { readFileSync, readSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { makeConfig } from 'lino-arguments';
+import { cppMacroStrategies } from '../js/src/formal/c-macros.js';
 import { questionOptions } from '../js/src/live/request.js';
 import { discoverRequest } from '../js/src/questions/discovery.js';
 import { liveRequest } from '../js/src/live/api.js';
@@ -77,6 +78,7 @@ function usage() {
     '            <to> may name a version: python@2',
     '            Parts that cannot be translated become comments and are listed',
     '            on standard error; --all-or-nothing fails instead',
+    '            --cpp-macros preserve|auto|constexpr|values|visitor|inline selects C++ macro output',
     '            The source language may be "auto" to detect it',
     '            Use "wasm" for the supported WebAssembly version 1 binary subset',
     '            Use "jvm-class" for the supported JVM class file subset',
@@ -190,6 +192,7 @@ function readSource(file) {
 // Options with a value, and the translation option each one sets.
 const valueOptions = {
   '--mode': 'mode',
+  '--cpp-macros': 'cppMacros',
   '--comment-language': 'commentLanguage',
   '--comment-from': 'commentFrom',
   '--identifier-language': 'identifierLanguage',
@@ -209,6 +212,16 @@ const flagOptions = {
   '--check-equivalence': 'checkEquivalence',
   '--candidates': 'candidates',
 };
+
+function setTranslationOption(options, key, argument, value) {
+  if (!value || value.startsWith('-') || options[key] !== undefined) {
+    throw new Error(`Expected a single value for ${argument}`);
+  }
+  if (key === 'cppMacros' && !cppMacroStrategies.includes(value)) {
+    throw new Error(`Unknown C++ macro strategy: ${value}`);
+  }
+  options[key] = value;
+}
 
 function translationArguments(
   args,
@@ -230,10 +243,7 @@ function translationArguments(
     } else if (Object.hasOwn(values, argument)) {
       const key = values[argument];
       const value = args[++index];
-      if (!value || value.startsWith('-') || options[key] !== undefined) {
-        throw new Error(`Expected a single value for ${argument}`);
-      }
-      options[key] = value;
+      setTranslationOption(options, key, argument, value);
     } else if (
       file === undefined &&
       (argument === '-' || !argument.startsWith('-'))
@@ -338,6 +348,7 @@ function translateCommand(
 ) {
   const settings = {
     mode: options.mode,
+    cppMacros: options.cppMacros,
     commonLibrary: options.commonLibrary,
     fragment: options.fragment,
     commentLanguage: options.commentLanguage,

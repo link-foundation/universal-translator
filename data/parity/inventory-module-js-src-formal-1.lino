@@ -666,6 +666,42 @@ modules:
         implementations
           javascript
             js/src/formal/c-exceptions.js function withCExceptions 58
+  'module:js/src/formal/c-macros.js'
+    kind module
+    files
+      javascript
+        js/src/formal/c-macros.js
+          sha256 3aa937b40b9302390fda58958d8db225f3915e276409aadfe6f4219d83f602ea
+          reexports
+      rust
+        rust/src/formal/c_macros.rs
+          sha256 c0981bba5c771913af41e288c276fb4648740f18c65c8cf2dafbbd57ba74f933
+          reexports
+    api
+      cppmacrostrategies
+        implementations
+          javascript
+            js/src/formal/c-macros.js VariableDeclarator cppMacroStrategies 4
+      fromstr
+        implementations
+          rust
+            rust/src/formal/c_macros.rs trait-method from_str 26
+      read
+        implementations
+          rust
+            rust/src/formal/c_macros.rs function read 39
+      readmacros
+        implementations
+          javascript
+            js/src/formal/c-macros.js function readMacros 13
+      write
+        implementations
+          rust
+            rust/src/formal/c_macros.rs function write 216
+      writemacros
+        implementations
+          javascript
+            js/src/formal/c-macros.js function writeMacros 173
   'module:js/src/formal/c-pointers.js'
     kind module
     files
@@ -1451,31 +1487,3 @@ modules:
         implementations
           javascript
             js/src/formal/cpp-strings.js function lowerCppStrings 207
-  'module:js/src/formal/dart-async.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dart-async.js
-          sha256 ff7b551f9b9ffae3430f1ca90f44ae92aad9c4ba84dd40954831b94cab74d064
-          reexports
-      rust
-        rust/src/formal/dart_async.rs
-          sha256 57285646f017dbcef718b9699d336ac57fa4b86542ec0309cd4d8732e44b55c7
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/dart_async.rs function read 115
-      readdartasync
-        implementations
-          javascript
-            js/src/formal/dart-async.js function readDartAsync 113
-      write
-        implementations
-          rust
-            rust/src/formal/dart_async.rs function write 54
-      writedartasync
-        implementations
-          javascript
-            js/src/formal/dart-async.js function writeDartAsync 81

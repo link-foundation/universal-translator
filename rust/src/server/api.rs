@@ -211,6 +211,12 @@ fn options_field(
         style: style_field(body)?,
         ..Options::default()
     };
+    if let Some(value) = body.get("cppMacros") {
+        options.cpp_macros = value
+            .as_str()
+            .ok_or("Expected a C++ macro strategy")?
+            .parse()?;
+    }
     if let Some(api) = body.get("questionApi") {
         options = options
             .with_question_api(api.as_str().ok_or("Unknown questionApi")?)

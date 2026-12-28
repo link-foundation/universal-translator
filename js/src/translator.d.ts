@@ -6,6 +6,9 @@ export interface TranslationOptions {
   /** Select a system or data-model binding for a lookup question. */
   questionApi?: import('./questions/lookup.js').QuestionApi;
   mode?: TranslationMode;
+  /** Representation of C macro definitions when targeting C++17. */
+  cppMacros?:
+    'preserve' | 'auto' | 'constexpr' | 'values' | 'visitor' | 'inline';
   /** Print through the operations of `common-library/` instead of the
    * target's own output statements. */
   commonLibrary?: boolean;

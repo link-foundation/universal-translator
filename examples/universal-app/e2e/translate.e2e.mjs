@@ -143,6 +143,20 @@ async function translatesBetweenVersions() {
   await page.uncheck('#all-or-nothing');
 }
 
+async function translatesCMacros() {
+  await choose('source', 'c');
+  await choose('target', 'cpp');
+  await page.uncheck('#fragment');
+  await page.fill(
+    '#source-text',
+    '#define ROWS(X) X(one, Pair(1,2)) X(two, Pair(3,4))'
+  );
+  assert.match(await output().inputValue(), /#define ROWS/u);
+  await page.selectOption('#cpp-macros', 'constexpr');
+  assert.match(await output().inputValue(), /"one", "Pair\(1,2\)"/u);
+  await page.selectOption('#cpp-macros', 'preserve');
+}
+
 async function translatesLeanFragment() {
   const lean = readFileSync(
     new URL('../../translation/sum-to.lean', import.meta.url),
@@ -1327,6 +1341,7 @@ try {
     state: 'attached',
   });
   await translatesBetweenVersions();
+  await translatesCMacros();
   await translatesLeanFragment();
   await detectsAndTranslatesPartially();
   await editsMetaRules();

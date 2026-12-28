@@ -15,6 +15,7 @@ mod c_array_storage;
 pub(crate) mod c_closures;
 pub(crate) mod c_entry;
 mod c_exceptions;
+pub(crate) mod c_macros;
 mod c_pointers;
 mod c_stdio;
 mod callable_writer;
