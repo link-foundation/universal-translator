@@ -263,7 +263,7 @@ function expand(item, helpers) {
 
 // Track emptiness only for accumulators whose writes have a known text
 // length category. Printing an integer always produces at least one digit.
-function trackText(items) {
+export function trackText(items) {
   const keys = new Set();
   walk(items, (v) => {
     if (

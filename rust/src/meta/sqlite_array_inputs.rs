@@ -317,7 +317,7 @@ fn compared_text(v: &Node) -> Option<&str> {
 
 // Track emptiness only when all writes have a known length category.
 // Printing an integer always produces at least one digit.
-fn track_text(body: Node) -> Option<Node> {
+pub(super) fn track_text(body: Node) -> Option<Node> {
     let mut keys = BTreeSet::new();
     walk(&body, |v| {
         if let Some(key) = compared_text(v) {

@@ -9,6 +9,8 @@ fn sqlite_preserves_ordered_text_results() {
         include_str!("../../examples/rosetta/6441.json"),
         include_str!("../../examples/rosetta/13556.json"),
         include_str!("../../examples/rosetta/13299.json"),
+        include_str!("../../examples/rosetta/10666.json"),
+        include_str!("../../examples/rosetta/18063.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();

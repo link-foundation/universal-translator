@@ -2,6 +2,7 @@
 // call site in a closed program. Parameters are copied once per invocation.
 // A return skips the rest of the block and exits an enclosing while.
 import { inheritOrigin } from '../translation/source-origins.js';
+import { trackText } from './sqlite-array-inputs.js';
 import { rangeHelper } from './sqlite-range-helper.js';
 import { planSqliteRecurrences } from './sql-recurrence.js';
 import { block, name, node, number, rewrite, walk } from './tree.js';
@@ -490,7 +491,12 @@ export function floorTerm(term) {
   if (
     term.type !== 'integer' ||
     !inertNumerator(left) ||
-    !['Number', 'Name'].includes(right.kind)
+    !(
+      ['Number', 'Name'].includes(right.kind) ||
+      (right.kind === 'Index' &&
+        right.array.kind === 'Name' &&
+        inertNumerator(right.index))
+    )
   ) {
     unsupported();
   }
@@ -551,12 +557,12 @@ function textBody(fn) {
     if (
       (v.kind === 'Return' && v !== result) ||
       ['LoopControl', 'Call'].includes(v.kind) ||
-      /^(?:utcall|utarg[0-9]+)$/u.test(v.name ?? v.variable)
+      /^(?:utcall|utarraynonempty|utarg[0-9]+)$/u.test(v.name ?? v.variable)
     ) {
       unsupported();
     }
   });
-  const items = rewrite(fn.body.statements, textTerm);
+  const items = trackText(rewrite(fn.body.statements, textTerm));
   const last = items.pop();
   if (!last.value) {
     unsupported();

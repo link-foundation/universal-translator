@@ -488,7 +488,10 @@ pub(super) fn floor_term(term: &Node) -> Option<Node> {
     let right = term.node("right")?;
     if term.str("type")? != "integer"
         || !inert_numerator(left)
-        || !matches!(right.kind.as_str(), "Name" | "Number")
+        || !(matches!(right.kind.as_str(), "Name" | "Number")
+            || (right.is("Index")
+                && right.node("array").is_some_and(|a| a.is("Name"))
+                && right.node("index").is_some_and(inert_numerator)))
     {
         return None;
     }
@@ -516,7 +519,7 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
             .or_else(|| part.str("variable"))
             .unwrap_or_default();
         if matches!(part.kind.as_str(), "LoopControl" | "Call")
-            || key == "utcall"
+            || matches!(key, "utcall" | "utarraynonempty")
             || key
                 .strip_prefix("utarg")
                 .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
@@ -539,7 +542,8 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
     if !valid || returns != 1 {
         return None;
     }
-    let mut items = body.node("body")?.node_list("statements");
+    let mut items =
+        super::sqlite_array_inputs::track_text(body.node("body")?.clone())?.node_list("statements");
     let ret = items.pop()?;
     items.push(
         Node::new("Print")
