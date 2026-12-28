@@ -8,6 +8,7 @@ import {
   unsupported,
 } from './recipe-sql-render.mjs';
 import { textRecursion } from './recipe-sql-recursion.mjs';
+import { sequenceCalls } from './recipe-sql-sequences.mjs';
 import { streamTextArray } from './recipe-sql-stream.mjs';
 import {
   mutableCharacters,
@@ -642,6 +643,9 @@ class Flow {
   }
 
   query(body) {
+    if (sequenceCalls(this, body)) {
+      return render(this.steps, this.columns, this.textTables);
+    }
     return this.predicateQuery(body) ?? this.valueQuery(body);
   }
 
