@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
+import {
+  assertBehavior,
+  checkedTranslation,
+  fixtureObserver,
+  javascriptEngine,
+} from '../../scripts/check-rosetta.mjs';
 
 const name = (id) => ['name', id];
 const text = (value) => ['text', value];
@@ -45,7 +51,19 @@ it('requires the argument binding, index and a unit stride for an argument proje
   ];
   assert.match(sqlSource(program), /json_each/u);
   output.value = text('item');
-  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+  // A literal must not be mistaken for a reference to the projected item.
+  // The general loop can emit it once per argument, including zero times.
+  const sql = sqlSource(program);
+  assert.doesNotMatch(sql, /json_each/u);
+  assert.match(sql, /ut_emit\('item'\)/u);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const runs = [
+    { args: [], stdout: '' },
+    { args: ['one', 'two'], stdout: 'item\nitem\n' },
+  ];
+  const observe = fixtureObserver();
+  assertBehavior(observe, sql, 'sql', runs);
+  assertBehavior(observe, js, 'javascript', runs);
   output.value = name('item');
   access.index = text('index');
   assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
