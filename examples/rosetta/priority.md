@@ -51,8 +51,8 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 120 reviewed
-SQLite programs and 126 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 121 reviewed
+SQLite programs and 127 runs. They include argument handling, early returns,
 recursive queries, Unicode scalar scans, indexed text arrays and appends.
 Each source comes from the controlled recipe. The check runs the SQLite
 script and its JavaScript readback against the pinned observations.
