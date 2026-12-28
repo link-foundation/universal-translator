@@ -11,11 +11,11 @@ assert.equal(
   crystalSource([
     output(['integer-divide', { left: number(-5), right: number(2) }]),
   ]),
-  'puts((-5_i64 // 2_i64))\n'
+  'print((-5_i64 // 2_i64), "\\n")\n'
 );
 assert.equal(
   crystalSource([output(['text', '#{var0}'])]),
-  'puts("\\#{var0}")\n'
+  'print("\\#{var0}", "\\n")\n'
 );
 assert.throws(() => crystalSource([output(number(1n << 63n))]), /Int64/u);
 assert.match(

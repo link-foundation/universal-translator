@@ -242,7 +242,9 @@ function statement(key, a, value) {
     case 'print':
       return `print(${value(a.value)})`;
     case 'print-line':
-      return `puts(${value(a.value)})`;
+      // puts suppresses a newline when the computed string already has
+      // one. print with a separate terminator preserves both line breaks.
+      return `print(${value(a.value)}, "\\n")`;
     default:
       throw new Error(`Unsupported Crystal statement ${key}`);
   }

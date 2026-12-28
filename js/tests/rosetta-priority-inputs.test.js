@@ -346,3 +346,9 @@ it('reads CRLF and returns empty text past the last scalar in independent Agda i
   }
   checkInput('agda', 13967);
 });
+
+it('keeps the final empty line of a Crystal string case result', () => {
+  const { crystal } = priorityInputs(recipe(401), 401);
+  assert.ok(crystal.includes('print(var0(""), "\\n")'));
+  checkInput('crystal', 401);
+});
