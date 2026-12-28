@@ -18,8 +18,8 @@ import {
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 import { exampleRows } from './integer-rows.js';
+import { fixtureTranslator } from './helpers/fixture-translator.js';
 
-const engine = javascriptEngine();
 it('keeps size local to scalar Fortran fixtures without calling the array intrinsic', () => {
   const program = { names: ['size', 'count', 'utcount'], statements: [] };
   expect(fixtureLocals(program, 'fortran').names).toEqual([
@@ -123,7 +123,7 @@ describe('pinned integer searches', () => {
         },
       ]);
       const observe = fixtureObserver();
-      for (const target of [
+      for (const from of [
         'javascript',
         'python',
         'go',
@@ -133,7 +133,8 @@ describe('pinned integer searches', () => {
         'rocq',
         'sql',
       ]) {
-        verifySource(fixture, target, engine, observe);
+        const engine = javascriptEngine(fixtureTranslator(from, 'javascript'));
+        verifySource(fixture, from, engine, observe);
       }
     });
   }

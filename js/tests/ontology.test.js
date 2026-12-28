@@ -11,6 +11,7 @@ import {
   queryLanguageIds,
 } from '../src/index.js';
 import { wholePrograms } from '../../scripts/parity/programs.mjs';
+import { fixtureTranslator } from './helpers/fixture-translator.js';
 import contract from '../../data/conformance/reference.json' with { type: 'json' };
 import {
   fieldSort,
@@ -1202,12 +1203,9 @@ describe('capability reporting and translation of whole examples', () => {
       // inspected by shape-sensitive writers such as SQLite.
       const reference = contract.programs[file.replaceAll('\\', '/')];
       for (const target of allTargets) {
-        const [refusal] = translator.unsupportedConcepts(
-          source,
-          language,
-          target
-        );
-        const translate = () => translator.translate(source, language, target);
+        const reader = fixtureTranslator(language, target);
+        const [refusal] = reader.unsupportedConcepts(source, language, target);
+        const translate = () => reader.translate(source, language, target);
         const pair = `${file} (${language} → ${target})`;
         if (reference) {
           const expected = Object.entries(reference.refusals).find(([, ids]) =>
@@ -1226,7 +1224,7 @@ describe('capability reporting and translation of whole examples', () => {
         } else {
           const translation = translate();
           if (reference) {
-            const result = checkEquivalence(translator, {
+            const result = checkEquivalence(reader, {
               source,
               from: language,
               to: target,
