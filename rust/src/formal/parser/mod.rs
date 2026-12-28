@@ -1708,8 +1708,10 @@ impl Parser {
 
     fn exponent(&mut self, id: &str) -> Parsed {
         if left_power(id) {
+            let start = self.position;
             return if self.accept("-") {
-                Ok(negate_operand(self.postfix()?))
+                let exponent = negate_operand(self.postfix()?);
+                Ok(self.locate_rule("exponent", start, exponent))
             } else {
                 self.postfix()
             };
@@ -1978,7 +1980,7 @@ pub fn number_literal(written: &str) -> Node {
     }
 }
 
-fn negate_operand(operand: Node) -> Node {
+fn negate_operand(mut operand: Node) -> Node {
     if !operand.is("Number") {
         return Node::new("Unary")
             .with("operator", "negate")
@@ -1992,5 +1994,8 @@ fn negate_operand(operand: Node) -> Node {
         ),
         None => Value::Number(-operand.number("value").unwrap_or(0.0)),
     };
+    // Folding replaces the operand. Let the enclosing unary or exponent
+    // production locate the new number, including the minus sign.
+    operand.origin = None;
     operand.with("value", value)
 }

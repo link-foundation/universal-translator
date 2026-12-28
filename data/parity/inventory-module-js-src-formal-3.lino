@@ -1064,7 +1064,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 dce0671e172d192a5b4fb9c66efddfdcaba74d5f27b53b0206114cbafaec3217
+          sha256 f5d02ca8141310ff1ebb33b416de07776ca641aa600fad859cd7e67b6b4ff8a2
           reexports
     api
       accept
@@ -1112,7 +1112,7 @@ modules:
       basepostfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_postfix 1784
+            rust/src/formal/parser/mod.rs function base_postfix 1786
       baseprogram
         implementations
           rust
@@ -1312,7 +1312,7 @@ modules:
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 1972
+            rust/src/formal/parser/mod.rs function number_literal 1974
       parameterlist
         implementations
           rust
@@ -1335,7 +1335,7 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function postfix 1730
+            rust/src/formal/parser/mod.rs function postfix 1732
       postfixcall
         implementations
           javascript
@@ -1353,7 +1353,7 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function primary 1889
+            rust/src/formal/parser/mod.rs function primary 1891
       program
         implementations
           rust

@@ -26,6 +26,26 @@ it('keeps nested byte ranges when generalizing a saved concrete tree', () => {
   assert.deepEqual(saved, JSON.parse(JSON.stringify(parsed)));
 });
 
+it('includes the minus sign on saved exponents in left-associative grammars', () => {
+  for (const [language, text] of [
+    ['matlab', 'disp(2 ^ -3);'],
+    [
+      'vb',
+      'Module Program\nSub Main()\nConsole.WriteLine(2 ^ -3)\nEnd Sub\nEnd Module\n',
+    ],
+  ]) {
+    const parsed = t.toMeta(text, language, { form: 'specialized' });
+    const restored = t.generalizeMeta(JSON.parse(JSON.stringify(parsed)));
+    const call = restored.main.statements.at(-1).expression;
+    const { start, end } = call.arguments[0].right.layout;
+    assert.equal(
+      Buffer.from(text).subarray(start, end).toString(),
+      '-3',
+      language
+    );
+  }
+});
+
 it('restores grouped comment ranges when generalizing a saved tree', () => {
   const input = `// π 😀
 

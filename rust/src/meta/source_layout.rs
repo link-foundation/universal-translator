@@ -370,6 +370,32 @@ mod tests {
     }
 
     #[test]
+    fn saved_negative_exponents_include_the_sign() {
+        let translator = Translator::new();
+        for (language, source) in [
+            ("matlab", "disp(2 ^ -3);"),
+            (
+                "vb",
+                "Module Program\nSub Main()\nConsole.WriteLine(2 ^ -3)\nEnd Sub\nEnd Module\n",
+            ),
+        ] {
+            let restored = round_trip(&translator, source, language);
+            let call = restored
+                .node("main")
+                .unwrap()
+                .nodes("statements")
+                .last()
+                .unwrap()
+                .node("expression")
+                .unwrap();
+            let exponent = call.nodes("arguments")[0].node("right").unwrap().layout();
+            let start = position(&exponent, "start").unwrap();
+            let end = position(&exponent, "end").unwrap();
+            assert_eq!(&source[start..end], "-3", "{language}");
+        }
+    }
+
+    #[test]
     fn saved_comment_ranges_use_the_field_and_index() {
         let translator = Translator::new();
         let input = "// π 😀\n\n// π 😀\nfunction plus(a) {\n  return a + 5;\n}\n// π 😀\nconsole.log(plus(2));";
