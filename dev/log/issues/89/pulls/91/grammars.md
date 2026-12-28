@@ -168,8 +168,9 @@ independent compiler acceptance.
 
 The [workflow](../../../../../../.github/workflows/grammars.yml) runs the
 full catalog round trip on hosted runners. Local checks covered the lightweight inspection,
-eight online native imports, focused tests and workflow policy. Full
-catalog conversion on the new head still requires a hosted run. A future
-change should review each newly unmapped production against its source,
-add explicit mappings and test independent positive and negative programs
-with a native compiler or interpreter before claiming semantic parity.
+eight online native imports, focused tests and workflow policy. The
+[hosted conversion on 704a62569](https://github.com/link-foundation/universal-translator/actions/runs/52258656083/job/161606933027)
+converted all 53 inputs at line 362. The comparison at line 502 found
+no new unmapped Tree-sitter productions. These checks establish catalog
+consistency. Semantic parity still needs independent positive and negative
+programs for each production with a native compiler or interpreter.

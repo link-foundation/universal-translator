@@ -119,9 +119,11 @@ whitespace between instructions leaves the AST unchanged. The formal
 lexers also leave the carriage return in CRLF outside the comment token,
 which the concrete syntax tests check in both engines.
 
-These are executed JavaScript observations for the sampled programs. Paired
-source-layout regression tests exercise both implementations. Rust execution
-is pending CI. The counts measure observed rule names in these cases. They
+These are executed JavaScript observations for the sampled programs. The
+[Rust job on f3bcb3937](https://github.com/link-foundation/universal-translator/actions/runs/52233868170/job/161530772505)
+passed `blank_lines_between_machine_instructions_preserve_meaning_and_bytes`,
+`saved_comment_ranges_use_the_field_and_index` and the nested byte range
+tests. The counts measure observed rule names in these cases. They
 do not establish exhaustive grammar coverage, translation of every comment,
 or formatting preservation after semantic edits.
 
@@ -134,4 +136,4 @@ paired concrete syntax tests check the comment production's UTF-8
 range, the following call and byte reconstruction, including CRLF
 inside the comment. The focused JavaScript check passed with
 `bun --smol test js/tests/concrete-syntax.test.js -t 'Lua long'`.
-Rust execution is pending CI.
+The same Rust job passed `lua_long_comments_end_at_the_matching_bracket_level`.
