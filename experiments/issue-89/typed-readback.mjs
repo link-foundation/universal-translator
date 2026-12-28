@@ -20,13 +20,19 @@ const language = process.argv[2];
 const recipes = entries(controlledFile);
 // Include excluded pages here so new capabilities surface during development.
 const independent = Object.hasOwn(readbackProfiles, language);
+const survey = process.argv.includes('--survey');
 const pages = new Set(
-  (independent ? recipes : entries(typedFile)).map(({ pageid }) => pageid)
+  (independent || survey ? recipes : entries(typedFile)).map(
+    ({ pageid }) => pageid
+  )
 );
 const render = independent
   ? readbackProfiles[language].render
   : (rows) => typedSource(rows, language);
-const selected = process.argv.slice(3).map(Number);
+const selected = process.argv
+  .slice(3)
+  .filter((id) => id !== '--survey')
+  .map(Number);
 let passed = 0;
 for (const { pageid, rows } of recipes) {
   if (!pages.has(pageid) || (selected.length && !selected.includes(pageid))) {

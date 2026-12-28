@@ -150,27 +150,47 @@ function block(rows, { value, types: type, helpers }, result) {
     line(end.pop());
     return flag;
   }
+  function append(a) {
+    const array = value(a.array);
+    let item = value(a.value);
+    if (a.value[0] === 'call') {
+      const tmp = `item${locals.size}`;
+      locals.set(tmp, declared(type(a.value)));
+      line(`${tmp} = ${item}`);
+      item = tmp;
+    }
+    if (type(a.array) === 'String[]') {
+      return `call ut_append_text(${array}, ${item})`;
+    }
+    return `${array} = [integer(8) :: ${array}, ${item}]`;
+  }
+
+  function store(a) {
+    const target = `${value(a.name)}(${value(a.index)} + 1)`;
+    const item = value(a.value);
+    if (type(a.name) !== 'String[]') {
+      return `${target} = ${item}`;
+    }
+    // gfortran can capture a deferred-length function result from the
+    // wrong scope inside the structure constructor. Evaluate it once.
+    if (a.value[0] === 'call') {
+      const tmp = `word${locals.size}`;
+      locals.set(tmp, declared('String'));
+      line(`${tmp} = ${item}`);
+      return `${target} = ut_key(${tmp})`;
+    }
+    return `${target} = ut_key(${item})`;
+  }
+
   function simple(key, a) {
     switch (key) {
       case 'declare':
       case 'assign':
-        return `${value(a.name)} = ${value(a.value)}`;
-      case 'set-element': {
-        const target = `${value(a.name)}(${value(a.index)} + 1)`;
-        const item = value(a.value);
-        if (type(a.name) !== 'String[]') {
-          return `${target} = ${item}`;
-        }
-        // gfortran can capture a deferred-length function result from the
-        // wrong scope inside the structure constructor. Evaluate it once.
-        if (a.value[0] === 'call') {
-          const tmp = `word${locals.size}`;
-          locals.set(tmp, declared('String'));
-          line(`${tmp} = ${item}`);
-          return `${target} = ut_key(${tmp})`;
-        }
-        return `${target} = ut_key(${item})`;
-      }
+        return `${value(a.name)} = ${guard(a.value)}`;
+      case 'array-append':
+        return append(a);
+      case 'set-element':
+        return store(a);
       case 'return-value':
         return `${result} = ${value(a.value)}`;
       case 'evaluate':
@@ -273,14 +293,15 @@ export function fortranProgram(rows, context) {
       const [depth, k, a] = rows[i++];
       body.push([depth - 1, k, a]);
     }
+    const returnsValue = body.some(([, k]) => k === 'return-value');
+    const kind = returnsValue ? 'function' : 'subroutine';
+    const suffix = returnsValue ? ` result(${result})` : '';
     methods.push(
-      `recursive function ${value(name)}(${args
-        .map(value)
-        .join(', ')}) result(${result})`,
+      `recursive ${kind} ${value(name)}(${args.map(value).join(', ')})${suffix}`,
       ...args.map((p) => `  ${declared(type(p), true)} :: ${value(p)}`),
-      `  ${declared(type(name))} :: ${result}`,
+      ...(returnsValue ? [`  ${declared(type(name))} :: ${result}`] : []),
       ...block(body, context, result),
-      `end function ${value(name)}`
+      `end ${kind} ${value(name)}`
     );
   }
   const main = block(rows.slice(i), context);

@@ -27,17 +27,18 @@ export const typedProfiles = [
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 
-export function typedInputs(
-  { pageid, revision, pythonSha256, rows },
-  test,
-  jvm
-) {
+function checkRecipe({ pageid, revision, pythonSha256 }, test) {
   if (
     test?.revision !== revision ||
     digest(test.sources.python) !== pythonSha256
   ) {
     throw new Error(`Stale typed recipe ${pageid}`);
   }
+}
+
+export function typedInputs(recipe, test, jvm) {
+  checkRecipe(recipe, test);
+  const { pageid, revision, pythonSha256, rows } = recipe;
   const sources = Object.fromEntries(
     typedProfiles.map((id) => [id, typedSource(rows, id)])
   );
@@ -63,6 +64,20 @@ function fortranRecords(fortranManifest) {
   return fortran;
 }
 
+function attachClass(test, pageid, jvm) {
+  if (jvm !== undefined) {
+    const binaries = (test.binaries ??= {});
+    if (
+      Object.hasOwn(binaries, 'jvm-class') ||
+      !jvm.startsWith('yv66vg') ||
+      Buffer.from(jvm, 'base64').toString('base64') !== jvm
+    ) {
+      throw new Error(`Unexpected JVM fixture on ${pageid}`);
+    }
+    binaries['jvm-class'] = test.runs.map(() => jvm);
+  }
+}
+
 export function attachTyped(contracts, lines, manifest, fortranManifest) {
   const fortran = fortranRecords(fortranManifest);
   const recipes = new Map(
@@ -71,7 +86,15 @@ export function attachTyped(contracts, lines, manifest, fortranManifest) {
       return [recipe.pageid, recipe];
     })
   );
-  for (const line of manifest.trimEnd().split('\n')) {
+  function checkedFortran(recipe) {
+    const source = typedSource(recipe.rows, 'fortran');
+    if (digest(source) !== fortran.get(recipe.pageid)) {
+      throw new Error(`Changed Fortran input on ${recipe.pageid}`);
+    }
+    fortran.delete(recipe.pageid);
+    return source;
+  }
+  for (const line of manifest ? manifest.trimEnd().split('\n') : []) {
     const { pageid, sha256, jvm } = JSON.parse(line);
     const test = contracts.get(pageid);
     if (!recipes.has(pageid)) {
@@ -80,12 +103,7 @@ export function attachTyped(contracts, lines, manifest, fortranManifest) {
     const { sources, entry } = typedInputs(recipes.get(pageid), test, jvm);
     // Page 7796 already supplies a standalone program in its contract.
     if (fortranManifest !== undefined && !test.sources.fortran) {
-      const source = typedSource(recipes.get(pageid).rows, 'fortran');
-      if (digest(source) !== fortran.get(pageid)) {
-        throw new Error(`Changed Fortran input on ${pageid}`);
-      }
-      sources.fortran = source;
-      fortran.delete(pageid);
+      sources.fortran = checkedFortran(recipes.get(pageid));
     }
     recipes.delete(pageid);
     if (sha256 !== entry.sha256) {
@@ -96,20 +114,18 @@ export function attachTyped(contracts, lines, manifest, fortranManifest) {
         throw new Error(`Duplicate ${id} input on ${pageid}`);
       }
     }
-    if (jvm !== undefined) {
-      const binaries = (test.binaries ??= {});
-      if (
-        Object.hasOwn(binaries, 'jvm-class') ||
-        !jvm.startsWith('yv66vg') ||
-        Buffer.from(jvm, 'base64').toString('base64') !== jvm
-      ) {
-        throw new Error(`Unexpected JVM fixture on ${pageid}`);
-      }
-      binaries['jvm-class'] = test.runs.map(() => jvm);
-    }
+    attachClass(test, pageid, jvm);
     Object.assign(test.sources, sources);
   }
-  if (fortran.size) {
-    throw new Error(`Unexpected Fortran page ${fortran.keys().next().value}`);
+  // A Fortran input can be verified before the other typed profiles.
+  // Keep the same revision, ownership and digest checks on isolated shards.
+  for (const pageid of fortran.keys()) {
+    const recipe = recipes.get(pageid);
+    const test = contracts.get(pageid);
+    if (!recipe || !test || Object.hasOwn(test.sources, 'fortran')) {
+      throw new Error(`Unexpected Fortran page ${pageid}`);
+    }
+    checkRecipe(recipe, test);
+    test.sources.fortran = checkedFortran(recipe);
   }
 }

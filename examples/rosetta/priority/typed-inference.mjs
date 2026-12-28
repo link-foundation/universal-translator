@@ -59,15 +59,26 @@ export const id = ([key, value]) => {
   return value;
 };
 
-export function literal(key, data) {
+function numericLiteral(data, language) {
+  const real = /[.eE]/u.test(data);
+  const overflow =
+    language === 'fortran'
+      ? !real &&
+        (BigInt(data) > 9223372036854775807n ||
+          BigInt(data) < -9223372036854775807n)
+      : Math.abs(Number(data)) > 2147483647;
+  if (!Number.isFinite(Number(data)) || overflow) {
+    throw new Error('number outside int range');
+  }
+  return real ? 'double' : 'int';
+}
+
+export function literal(key, data, language = '') {
   if (Object.hasOwn(system, key)) {
     return system[key][0];
   }
   if (key === 'number') {
-    if (!Number.isFinite(Number(data)) || Math.abs(Number(data)) > 2147483647) {
-      throw new Error('number outside int range');
-    }
-    return /[.eE]/u.test(data) ? 'double' : 'int';
+    return numericLiteral(data, language);
   }
   if (key === 'text' || key === 'join' || key === 'format-text') {
     return 'String';
@@ -90,7 +101,7 @@ function numericType(key, left, right) {
       : 'int';
   }
 }
-export function infer(rows) {
+export function infer(rows, language = '') {
   const names = new Map(Object.entries(primitives));
   const parameters = new Map();
   for (const [, k, a] of rows) {
@@ -135,7 +146,7 @@ export function infer(rows) {
     if (numeric.has(key)) {
       return numericType(key, type(a.left), type(a.right));
     }
-    return literal(key, a);
+    return literal(key, a, language);
   }
   function visit(term) {
     if (!Array.isArray(term)) {

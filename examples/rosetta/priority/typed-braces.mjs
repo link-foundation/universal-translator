@@ -207,7 +207,7 @@ function expressions(rows, language, custom) {
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
-  const types = infer(rows);
+  const types = infer(rows, language);
   const joinText = cpp || swift || ['scala', 'd', 'dart'].includes(language);
   const helpers = new Map();
   const comment =
@@ -425,7 +425,10 @@ export function entryBody(rows) {
 
 export function typedSource(rows, language) {
   rows = typedCallbacks(rows);
-  rows = resolveEmptyArrays(reserveAppends(entryBody(rows)));
+  rows = entryBody(rows);
+  rows = resolveEmptyArrays(
+    language === 'fortran' ? rows : reserveAppends(rows)
+  );
   if (
     ['java', 'java@1.4', 'csharp', 'csharp@5', 'd', 'pascal', 'vb'].includes(
       language

@@ -30,6 +30,7 @@ function load(pageid) {
   tests.set(pageid, test);
   return test;
 }
+const existingFortran = new Set(fortran.map((line) => JSON.parse(line).pageid));
 for (const line of typed) {
   load(JSON.parse(line).pageid);
 }
@@ -43,10 +44,15 @@ for (const pageid of process.argv.slice(2).map(Number)) {
   const recipe = recipes.get(pageid);
   const test = load(pageid);
   typed.push(JSON.stringify(typedInputs(recipe, test).entry));
-  if (!test.sources.fortran) {
+  if (!test.sources.fortran && !existingFortran.has(pageid)) {
     const source = typedSource(recipe.rows, 'fortran');
     const sha256 = createHash('sha256').update(source).digest('hex');
     fortran.push(JSON.stringify({ pageid, sha256 }));
+  }
+}
+for (const id of existingFortran) {
+  if (!tests.has(id)) {
+    load(id);
   }
 }
 const manifest = (rows) =>

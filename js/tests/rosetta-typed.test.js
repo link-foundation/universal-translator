@@ -520,3 +520,65 @@ it('rejects recursive action expansion in a typed callback fixture', () => {
     /Recursive or mismatched procedure call/u
   );
 });
+
+it('checks independent Fortran pages without requiring a Java input', () => {
+  const engine = javascriptEngine();
+  for (const id of [252, 1982, 5351, 7117, 8047, 10591, 20594]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      '',
+      line(fortranFile, id)
+    );
+    assert.deepEqual(Object.keys(test.sources).sort(), ['fortran', 'python']);
+    const source = test.sources.fortran;
+    const js = checkedTranslation(engine, source, 'fortran', 'javascript');
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+});
+
+it('pins the revision, Python source and digest on Fortran-only shards', () => {
+  const id = 8047;
+  const evidence = line(fortranFile, id);
+  const attach = (test, manifest = evidence) =>
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      '',
+      manifest
+    );
+  const test = contract(id);
+  assert.throws(() => attach({ ...test, revision: 0 }), /Stale typed recipe/u);
+  assert.throws(
+    () => attach({ ...test, sources: { python: 'pass' } }),
+    /Stale typed recipe/u
+  );
+  assert.throws(
+    () => attach(test, JSON.stringify({ pageid: id, sha256: 'stale' })),
+    /Changed Fortran/u
+  );
+  assert.throws(
+    () => attach(test, [evidence, evidence].join('\n')),
+    /Duplicate Fortran/u
+  );
+  attach(test);
+  assert.match(test.sources.fortran, /call ut_append_text\(/u);
+  assert.throws(() => attach(test), /Unexpected Fortran/u);
+});
+
+it('accepts 64-bit Fortran literals without widening 32-bit recipe profiles', () => {
+  const print = (number) => [[0, 'print-line', { value: ['number', number] }]];
+  assert.match(
+    typedSource(print('9223372036854775807'), 'fortran'),
+    /9223372036854775807_8/u
+  );
+  assert.throws(
+    () => typedSource(print('9223372036854775808'), 'fortran'),
+    /outside int range/u
+  );
+  assert.throws(
+    () => typedSource(print('2147483648'), 'java'),
+    /outside int range/u
+  );
+});

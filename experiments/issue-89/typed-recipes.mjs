@@ -50,12 +50,18 @@ if (shards.length > 1 || (shards.length && flags.has('--add-classes'))) {
 const shard = shards[0]?.slice('--shard='.length);
 const lines = readFileSync(controlledFile, 'utf8').trimEnd().split('\n');
 const manifest = readFileSync(typedFile, 'utf8');
-const tests = new Map(
-  manifest
+const fortran = readFileSync(fortranFile, 'utf8');
+const pageIds = (text) =>
+  text
     .trimEnd()
     .split('\n')
-    .map((line) => {
-      const { pageid } = JSON.parse(line);
+    .map((line) => JSON.parse(line).pageid);
+const typed = new Set(pageIds(manifest));
+const pagesWithInput = new Set([...typed, ...pageIds(fortran)]);
+const tests = new Map(
+  [...pagesWithInput]
+    .sort((a, b) => a - b)
+    .map((pageid) => {
       const file = new URL(
         `../../examples/rosetta/${pageid}.json`,
         import.meta.url
@@ -66,7 +72,7 @@ const tests = new Map(
       return [pageid, { revision, sources, runs }];
     })
 );
-attachTyped(tests, lines, manifest, readFileSync(fortranFile, 'utf8'));
+attachTyped(tests, lines, manifest, fortran);
 const engine = process.env.UT_RUST
   ? rustEngine(process.env.UT_RUST)
   : javascriptEngine();
@@ -99,14 +105,20 @@ function compileClass(source) {
 }
 
 function verify(pageid, test) {
-  const targets = [...inputs];
+  const targets = typed.has(pageid) ? [...inputs] : ['fortran'];
   if (!profile && test.binaries?.['jvm-class']) {
     targets.push('jvm-class');
   }
   // Check the independent inputs directly. No generated source can stand in
   // for a missing input. Binary classes keep the byte-preserving CLI path.
   const readers = engines.map((reader) =>
-    prepareChecked(reader, test, [], false, inputs)
+    prepareChecked(
+      reader,
+      test,
+      [],
+      false,
+      typed.has(pageid) ? inputs : targets
+    )
   );
   const observe = fixtureObserver();
   let passed = 0;
@@ -158,7 +170,7 @@ function addClasses() {
   );
   for (const id of selected) {
     const test = tests.get(id);
-    if (!test || test.binaries) {
+    if (!typed.has(id) || !test || test.binaries) {
       throw new Error(`Expected a typed page without a binary fixture: ${id}`);
     }
     const bytes = compileClass(test.sources.java);
@@ -181,15 +193,16 @@ if (flags.has('--add-classes')) {
 } else {
   let total = 0;
   // Keep all inputs of a page together so both readers share its observations.
+  const eligible = inputs.includes('fortran') ? tests : typed;
   const pages = selectTaskShard(
-    selected.length ? selected : [...tests.keys()],
+    selected.length ? selected : [...eligible.keys()],
     shard
   );
   if (shard) {
     console.log(`Checking shard ${shard} with ${pages.length} typed pages`);
   }
   for (const pageid of pages) {
-    if (!tests.has(pageid)) {
+    if (!eligible.has(pageid)) {
       throw new Error(`Missing typed page ${pageid}`);
     }
     if (process.env.ROSETTA_VERBOSE === '1') {

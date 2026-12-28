@@ -27,18 +27,31 @@ const recipes = new Map(records(controlledFile).map((r) => [r.pageid, r]));
 const engine = javascriptEngine();
 const args = process.argv.slice(2);
 const selected = new Set(args.filter((v) => !v.startsWith('--')).map(Number));
+if (process.env.UT_TRANSLATION_ONLY === '1') {
+  throw new Error(
+    'Native verification is required. For translation only use typed-recipes.mjs --profile=fortran'
+  );
+}
 const write = args.includes('--write');
-if (write && selected.size) {
+const candidate = args.includes('--candidate');
+if (write && (selected.size || candidate)) {
   throw new Error('Only write the complete manifest');
 }
-const known = new Map(
-  write ? [] : records(fortranFile).map((r) => [r.pageid, r.sha256])
-);
-const entries = records(typedFile).filter(
-  (r) => !selected.size || selected.has(r.pageid)
-);
-if (selected.size && entries.length !== selected.size) {
-  throw new Error('Unknown typed fixture');
+if (candidate && !selected.size) {
+  throw new Error('Select controlled recipes to verify');
+}
+const known = new Map(records(fortranFile).map((r) => [r.pageid, r.sha256]));
+const supported = new Set([
+  ...records(typedFile).map(({ pageid }) => pageid),
+  ...known.keys(),
+]);
+const entries = [...(selected.size ? selected : supported)]
+  .sort((a, b) => a - b)
+  .map((pageid) => ({ pageid }));
+for (const { pageid } of entries) {
+  if (!recipes.has(pageid) || (!candidate && !supported.has(pageid))) {
+    throw new Error(`Unknown Fortran fixture ${pageid}`);
+  }
 }
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const cwd = mkdtempSync(join(tmpdir(), 'ut-fortran-'));
@@ -83,7 +96,12 @@ try {
       const source =
         test.sources.fortran ?? typedSource(recipe.rows, 'fortran');
       const sha256 = digest(source);
-      if (!write && !test.sources.fortran && known.get(pageid) !== sha256) {
+      if (
+        !write &&
+        !candidate &&
+        !test.sources.fortran &&
+        known.get(pageid) !== sha256
+      ) {
         throw new Error('Unverified Fortran source');
       }
       if (args.includes('--show')) {
@@ -91,27 +109,32 @@ try {
       }
       const js = checkedTranslation(engine, source, 'fortran', 'javascript');
       assertBehavior(observeProgram, js, 'javascript', test.runs);
-      writeFileSync(join(cwd, 'main.f90'), source);
-      run(
-        'gfortran',
-        [
-          '-std=f2018',
-          '-fcheck=all',
-          '-ftrapv',
-          'main.f90',
-          'common_library.o',
-          'fortran_filesystem.o',
-          'paths.o',
-          '-o',
-          'main',
-        ],
-        { cwd }
-      );
-      checkNativeBatch(
-        [{ source, entry, runs: test.runs }],
-        'fortran',
-        join(cwd, 'main')
-      );
+      if (test.runs.some((run) => run.randomDraws)) {
+        // Use the standard preprocessor and controlled native draw driver.
+        assertBehavior(observeProgram, source, 'fortran', test.runs);
+      } else {
+        writeFileSync(join(cwd, 'main.f90'), source);
+        run(
+          'gfortran',
+          [
+            '-std=f2018',
+            '-fcheck=all',
+            '-ftrapv',
+            'main.f90',
+            'common_library.o',
+            'fortran_filesystem.o',
+            'paths.o',
+            '-o',
+            'main',
+          ],
+          { cwd }
+        );
+        checkNativeBatch(
+          [{ source, entry, runs: test.runs }],
+          'fortran',
+          join(cwd, 'main')
+        );
+      }
       if (!test.sources.fortran) {
         accepted.push(JSON.stringify({ pageid, sha256 }));
       }
@@ -123,6 +146,11 @@ try {
           .slice(0, 460)
           .replaceAll('\n', ' ')
       );
+    }
+  }
+  if (candidate) {
+    for (const entry of accepted) {
+      console.log(entry);
     }
   }
   console.log('Verified', entries.length - failed, 'rejected', failed);

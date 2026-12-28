@@ -75,7 +75,7 @@ for (const pageid of pages) {
     fixture.sources,
     priorityInputs(JSON.parse(lines[0]).rows, pageid)
   );
-  if (typed.has(pageid)) {
+  if (typed.has(pageid) || fortran.has(pageid)) {
     attachTyped(tests, lines, typed.get(pageid), fortran.get(pageid));
   }
   if (jvm.has(pageid)) {
