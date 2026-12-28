@@ -90,6 +90,10 @@ def main : IO Unit := do
       translate(['translate', 'auto', ...target], sumTo),
       `${name} explicit and detected Lean`
     );
+    if (translationOnly) {
+      assert.ok(translated.trim());
+      continue;
+    }
     const rust = `${translated}
 fn main() {
     for n in [0, 1, 6, 10] {
@@ -106,7 +110,8 @@ const [rustExecutable, option] = process.argv
   .slice(2)
   .filter((argument) => argument !== '--native-logic');
 assert.equal(option, undefined, 'Expected at most a Rust translator path');
-const nativeLogic = process.argv.includes('--native-logic');
+const translationOnly = process.env.UT_TRANSLATION_ONLY === '1';
+const nativeLogic = !translationOnly && process.argv.includes('--native-logic');
 const js = (args, input) => run(javascriptRuntime, [cli, ...args], input);
 const translators = [['JavaScript', js]];
 if (rustExecutable) {
@@ -115,7 +120,8 @@ if (rustExecutable) {
 }
 
 const nativeTarget = (language) =>
-  nativeLogic || language === 'JavaScript' || language === 'Rust';
+  !translationOnly &&
+  (nativeLogic || language === 'JavaScript' || language === 'Rust');
 const directory = mkdtempSync(join(tmpdir(), 'portable-translations-'));
 try {
   verifySumTo(directory, translators, nativeLogic);
@@ -167,6 +173,10 @@ try {
       ['translate-program', 'lean', 'javascript'],
       leanWithTheorems
     );
+    if (translationOnly) {
+      assert.ok(translated.trim());
+      continue;
+    }
     assert.equal(
       runTarget(directory, 'JavaScript', translated),
       "0\n42\nC:\\draft's\n",

@@ -11,7 +11,8 @@ import {
 const translator = createTranslator();
 const cli = process.env.WASM_RUST_TRANSLATOR;
 const rust = cli && rustEngine(cli);
-const assembler = await wabt();
+const translationOnly = process.env.UT_TRANSLATION_ONLY === '1';
+const assembler = translationOnly ? null : await wabt();
 const selected = new Set(process.argv.slice(2));
 let passed = 0;
 let total = 0;
@@ -23,6 +24,16 @@ for (const { task, language: from, path } of referencePrograms()) {
   try {
     const source = readFileSync(path, 'utf8');
     const wat = translator.translate(source, from, 'wat');
+    if (translationOnly) {
+      if (
+        !wat.trim() ||
+        (rust && !rust.translate(source, from, 'wat').trim())
+      ) {
+        throw new Error('Empty WAT translation');
+      }
+      passed++;
+      continue;
+    }
     const module = assembler.parseWat(`${task}.wat`, wat);
     try {
       module.validate();

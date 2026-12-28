@@ -249,22 +249,24 @@ assert_eq!(answer_key(${JSON.stringify(input)}), ${JSON.stringify(answerKey(inpu
   ),
   '}',
 ].join('\n');
-const directory = mkdtempSync(join(tmpdir(), 'self-translation-'));
-try {
-  const executable = join(directory, 'verify');
-  execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
-    input: program,
-  });
-  const contents = [objpakRuntime, ontologySources]
-    .map((entries) => `${Object.entries(entries).flat().join('\0')}\0`)
-    .join('');
-  assert.deepEqual(
-    execFileSync(executable),
-    Buffer.from(vocabulary + contents)
-  );
-  console.log(
-    'Rust matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
-  );
-} finally {
-  rmSync(directory, { recursive: true, force: true });
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const directory = mkdtempSync(join(tmpdir(), 'self-translation-'));
+  try {
+    const executable = join(directory, 'verify');
+    execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
+      input: program,
+    });
+    const contents = [objpakRuntime, ontologySources]
+      .map((entries) => `${Object.entries(entries).flat().join('\0')}\0`)
+      .join('');
+    assert.deepEqual(
+      execFileSync(executable),
+      Buffer.from(vocabulary + contents)
+    );
+    console.log(
+      'Rust matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

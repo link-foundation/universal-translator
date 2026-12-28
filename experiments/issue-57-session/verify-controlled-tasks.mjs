@@ -52,7 +52,10 @@ for (const page of pages.length
       process.exitCode = 1;
     },
     profiles,
-    { observe, formats: [] }
+    {
+      observe: process.env.UT_TRANSLATION_ONLY === '1' ? null : observe,
+      formats: [],
+    }
   );
   console.log(
     page,

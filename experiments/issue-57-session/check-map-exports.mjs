@@ -77,24 +77,26 @@ ${setup}
     assert_eq!(api.system_meta_types.entries(), &[("same".into(), "y".into())]);
 }
 `;
-const directory = mkdtempSync(join(tmpdir(), 'map-exports-'));
-try {
-  const binary = join(directory, 'probe');
-  execFileSync(
-    'rustc',
-    ['--edition=2021', '-Dwarnings', '-C', 'debuginfo=0', '-', '-o', binary],
-    { input }
-  );
-  const result = execFileSync(binary, [], { encoding: 'utf8' });
-  const expected = [
-    ...[...ioOperations].map(([key, row]) => [key, row.result, row.rustType]),
-    ...systemRustTypes,
-    ...systemMetaTypes,
-  ].map((row) => row.join('|'));
-  assert.equal(result, [...expected, ''].join('\n'));
-  console.log(
-    `Matched ${rows.length} shared rows, both ordered maps, mutation and duplicate keys.`
-  );
-} finally {
-  rmSync(directory, { recursive: true, force: true });
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const directory = mkdtempSync(join(tmpdir(), 'map-exports-'));
+  try {
+    const binary = join(directory, 'probe');
+    execFileSync(
+      'rustc',
+      ['--edition=2021', '-Dwarnings', '-C', 'debuginfo=0', '-', '-o', binary],
+      { input }
+    );
+    const result = execFileSync(binary, [], { encoding: 'utf8' });
+    const expected = [
+      ...[...ioOperations].map(([key, row]) => [key, row.result, row.rustType]),
+      ...systemRustTypes,
+      ...systemMetaTypes,
+    ].map((row) => row.join('|'));
+    assert.equal(result, [...expected, ''].join('\n'));
+    console.log(
+      `Matched ${rows.length} shared rows, both ordered maps, mutation and duplicate keys.`
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

@@ -1,4 +1,4 @@
-// Translate the TypeScript validator and execute its JavaScript readback.
+// Translate the TypeScript validator and optionally execute its JavaScript readback.
 // The separate Elixir probe executes the actual native sigil.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -57,6 +57,19 @@ print(json.dumps(results))`,
   }
 }
 
+const translationOnly = process.env.UT_TRANSLATION_ONLY === '1';
+function checkValidator(js) {
+  assert.ok(js.trim());
+  if (translationOnly) {
+    return;
+  }
+  const valid = runInNewContext(`${js}\nvalid`);
+  assert.deepEqual(
+    inputs.map((value) => valid(value)),
+    expected
+  );
+}
+
 const selected = process.argv.length > 2 ? process.argv.slice(2) : profiles;
 let passed = 0;
 for (const id of selected) {
@@ -65,21 +78,12 @@ for (const id of selected) {
     const target = translate(validator, 'typescript', id);
     stage = 'read';
     const output = translate(target, id, 'javascript');
-    stage = 'execute';
-    const valid = runInNewContext(`${output}\nvalid`);
-    assert.deepEqual(
-      inputs.map((value) => valid(value)),
-      expected
-    );
-    stage = 'translate and execute aliased validator';
+    stage = 'check validator';
+    checkValidator(output);
+    stage = 'check aliased validator';
     const aliasTarget = translate(aliased, 'typescript', id);
     if (aliasTarget !== target) {
-      const js = translate(aliasTarget, id, 'javascript');
-      const validate = runInNewContext(`${js}\nvalid`);
-      assert.deepEqual(
-        inputs.map((value) => validate(value)),
-        expected
-      );
+      checkValidator(translate(aliasTarget, id, 'javascript'));
     }
     stage = 'emit captured validator';
     const moduleTarget = translate(captured, 'typescript', id);
@@ -88,28 +92,27 @@ for (const id of selected) {
       moduleTarget === target
         ? output
         : translate(moduleTarget, id, 'javascript');
-    stage = 'execute captured validator';
-    const check = runInNewContext(`${moduleJs}\nvalid`);
-    assert.deepEqual(
-      inputs.map((value) => check(value)),
-      expected
-    );
+    stage = 'check captured validator';
+    checkValidator(moduleJs);
     stage = 'emit standalone literal';
     const standalone = translate(declaration, 'typescript', id);
-    if (id.split('@')[0] === 'sql') {
+    if (!translationOnly && id.split('@')[0] === 'sql') {
       stage = 'execute SQLite predicates';
       checkSQLite(target, moduleTarget, aliasTarget, standalone);
     }
     stage = 'read standalone literal';
     const readback = translate(standalone, id, 'javascript');
-    stage = 'execute standalone literal';
-    const pattern = runInNewContext(`${readback}\npattern`);
-    assert.deepEqual(
-      inputs.map((value) =>
-        typeof pattern === 'function' ? pattern(value) : pattern.test(value)
-      ),
-      expected
-    );
+    assert.ok(readback.trim());
+    if (!translationOnly) {
+      stage = 'execute standalone literal';
+      const pattern = runInNewContext(`${readback}\npattern`);
+      assert.deepEqual(
+        inputs.map((value) =>
+          typeof pattern === 'function' ? pattern(value) : pattern.test(value)
+        ),
+        expected
+      );
+    }
     console.log('ok', id);
     passed++;
   } catch (error) {

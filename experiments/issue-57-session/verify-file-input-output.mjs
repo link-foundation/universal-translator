@@ -30,6 +30,7 @@ const engines =
     ? [javascriptEngine(), rustEngine(binary)]
     : [javascriptEngine()];
 
+const translationOnly = process.env.UT_TRANSLATION_ONLY === '1';
 const sources = { javascript: test.source, ...test.sources };
 const natural = new Set(naturalLanguageIds());
 const byteTargets = [
@@ -58,7 +59,7 @@ const byteTargets = [
   'go',
   'kotlin',
   'swift',
-  ...(available('swiftc-1') ? ['swift@1'] : []),
+  ...(translationOnly || available('swiftc-1') ? ['swift@1'] : []),
   'scala',
   'scala@2.9',
   'groovy',
@@ -122,7 +123,7 @@ if (phase === 'sources' || phase === 'all') {
     ? [[selected, sources[selected]]]
     : Object.entries(sources).filter(([target]) => inGroup(target));
   for (const [target, source] of sourceCases) {
-    if (target === 'swift@1' && !available('swiftc-1')) {
+    if (!translationOnly && target === 'swift@1' && !available('swiftc-1')) {
       for (const engine of engines) {
         verifySource(test, target, engine);
         const swift = checkedTranslation(
@@ -309,7 +310,9 @@ writeFileBytes("output.bin", [0, 128, 255]);
         'javascript',
         target
       );
-      assert.throws(() => observeProgram(bad, target, run));
+      if (!translationOnly) {
+        assert.throws(() => observeProgram(bad, target, run));
+      }
       console.log(
         `Verified file lengths, mutations and byte ranges for ${target} with ${engine.name}`
       );
@@ -333,10 +336,12 @@ writeFileBytes("output.bin", [0, 128, 255]);
       'javascript',
       'wat'
     );
-    assert.throws(
-      () => observeProgram(invalid, 'wat', run),
-      /byte.*integer|integer.*byte/i
-    );
+    if (!translationOnly) {
+      assert.throws(
+        () => observeProgram(invalid, 'wat', run),
+        /byte.*integer|integer.*byte/i
+      );
+    }
     console.log(
       `Verified mutable and literal WebAssembly byte arrays with ${engine.name}`
     );

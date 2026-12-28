@@ -28,7 +28,9 @@ const fixtures = new Set(await readdir(root));
 function checkTask(test, engine) {
   const executions = new Map();
   const failures = {};
-  function observe(source, target, run) {
+  const observe =
+    process.env.UT_TRANSLATION_ONLY === '1' ? null : observeJavaScript;
+  function observeJavaScript(source, target, run) {
     if (target !== 'javascript') {
       throw new Error('Expected JS');
     }

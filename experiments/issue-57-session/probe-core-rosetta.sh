@@ -7,7 +7,9 @@ export LUA=${LUA:-lua5.3}
 bun experiments/issue-57-session/go-switch.mjs "$translator"
 bun experiments/issue-57-session/sqlite-while-output.mjs "$translator"
 bun experiments/issue-57-session/sqlite-for-output.mjs "$translator"
-bun experiments/issue-57-session/lua-stepped-range.mjs "$translator"
+if [[ ${UT_TRANSLATION_ONLY:-} != 1 ]]; then
+  bun experiments/issue-57-session/lua-stepped-range.mjs "$translator"
+fi
 bun scripts/check-rosetta.mjs probe 19 pascal,ada,d,nim "$translator"
 bun scripts/check-rosetta.mjs probe 96 pascal,ada,d,nim "$translator"
 bun scripts/check-rosetta.mjs probe 563 \

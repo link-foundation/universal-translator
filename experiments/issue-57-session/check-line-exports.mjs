@@ -53,10 +53,11 @@ for (const parameterCount of [0, 1, 4]) {
     }
   }
 }
-const directory = mkdtempSync(join(tmpdir(), 'line-exports-'));
-try {
-  const binary = join(directory, 'probe');
-  const input = `pub mod lines {\n${output}}
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const directory = mkdtempSync(join(tmpdir(), 'line-exports-'));
+  try {
+    const binary = join(directory, 'probe');
+    const input = `pub mod lines {\n${output}}
 fn check(input: (usize, Option<&str>, Option<&[&str]>), header: &[&str], cases: &[(&[&str], &[&str], bool)]) {
     assert_eq!(lines::wasm_text_signature_lines(input), header);
     for &(raw, expected, borrowed) in cases {
@@ -67,14 +68,15 @@ fn check(input: (usize, Option<&str>, Option<&[&str]>), header: &[&str], cases: 
     }
 }
 fn main(){\n${checks.join('\n')}\n}\n`;
-  execFileSync('rustc', ['--edition=2021', '-Dwarnings', '-', '-o', binary], {
-    input,
-    timeout: 30000,
-  });
-  execFileSync(binary, [], { timeout: 30000 });
-  console.log(
-    `Matched marker, ${count / 6} line expansions and ${count} suffix and ownership checks against JavaScript.`
-  );
-} finally {
-  rmSync(directory, { recursive: true, force: true });
+    execFileSync('rustc', ['--edition=2021', '-Dwarnings', '-', '-o', binary], {
+      input,
+      timeout: 30000,
+    });
+    execFileSync(binary, [], { timeout: 30000 });
+    console.log(
+      `Matched marker, ${count / 6} line expansions and ${count} suffix and ownership checks against JavaScript.`
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

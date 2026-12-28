@@ -77,7 +77,7 @@ for (let index = 0; index < recipes.length; index += 16) {
         const js = checkedTranslation(engine, source, profile, 'javascript');
         assertBehavior(observe, js, 'javascript', runs);
       }
-      if (!readbackOnly) {
+      if (!readbackOnly && process.env.UT_TRANSLATION_ONLY !== '1') {
         stage = 'native';
         if (
           process.env.UT_MACHINE_HOST_DIR &&

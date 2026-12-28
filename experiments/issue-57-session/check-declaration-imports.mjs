@@ -61,26 +61,28 @@ assert!(node.externals.is_none());
  assert!(matches!(mapping.get("b"),Some(SyntaxRole {syntax_role}) if syntax_role=="delimiter"));
 }
 `;
-const temp = mkdtempSync(join(tmpdir(), 'check-declarations-'));
-try {
-  const binary = join(temp, 'check');
-  execFileSync(
-    'rustc',
-    [
-      '--edition=2021',
-      '-Dwarnings',
-      '-Cpanic=abort',
-      '-Ccodegen-units=1',
-      '-',
-      '-o',
-      binary,
-    ],
-    { input, timeout: 30000 }
-  );
-  execFileSync(binary, [], { timeout: 30000 });
-  console.log(
-    'Verified five declaration modules, method and parser types and ordered union maps'
-  );
-} finally {
-  rmSync(temp, { recursive: true, force: true });
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const temp = mkdtempSync(join(tmpdir(), 'check-declarations-'));
+  try {
+    const binary = join(temp, 'check');
+    execFileSync(
+      'rustc',
+      [
+        '--edition=2021',
+        '-Dwarnings',
+        '-Cpanic=abort',
+        '-Ccodegen-units=1',
+        '-',
+        '-o',
+        binary,
+      ],
+      { input, timeout: 30000 }
+    );
+    execFileSync(binary, [], { timeout: 30000 });
+    console.log(
+      'Verified five declaration modules, method and parser types and ordered union maps'
+    );
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 }

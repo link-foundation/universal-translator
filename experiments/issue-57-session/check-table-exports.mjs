@@ -10,16 +10,17 @@ import { translateTableModule } from './table-exports.mjs';
 
 const source = readSource('rust/src/natural/levels.rs');
 const { output } = translateTableModule(source, 'rust');
-const api = await import(
-  `data:text/javascript;base64,${Buffer.from(output).toString('base64')}`
-);
-const keys = [
-  ...new Set([
-    'unknown',
-    ...Array.from(source.matchAll(/"([\w-]+)"/gu), (m) => m[1]),
-  ]),
-];
-const input = `mod tables {
+if (process.env.UT_TRANSLATION_ONLY !== '1') {
+  const api = await import(
+    `data:text/javascript;base64,${Buffer.from(output).toString('base64')}`
+  );
+  const keys = [
+    ...new Set([
+      'unknown',
+      ...Array.from(source.matchAll(/"([\w-]+)"/gu), (m) => m[1]),
+    ]),
+  ];
+  const input = `mod tables {
 ${source}}
 use tables::*;
 fn main(){
@@ -36,33 +37,34 @@ fn main(){
     }
 }
 `;
-const directory = mkdtempSync(join(tmpdir(), 'table-exports-'));
-try {
-  const binary = join(directory, 'probe');
-  execFileSync('rustc', ['--edition=2021', '-Dwarnings', '-', '-o', binary], {
-    input,
-    timeout: 30000,
-  });
-  const result = execFileSync(binary, keys, {
-    encoding: 'utf8',
-    timeout: 30000,
-  });
-  const rows = api.LEVELS.map((row) =>
-    [row.name, row.templates.join(','), row.associativity].join('|')
-  );
-  const queries = keys.map((key) =>
-    [
-      api.levelIndex(key),
-      api.levelOfTemplate(key),
-      api.binaryTemplate(key),
-      api.unaryTemplate(key),
-      api.operatorOfTemplate(key),
-    ].join('|')
-  );
-  assert.equal(result, [...rows, ...queries, ''].join('\n'));
-  console.log(
-    `Matched ${rows.length} records and ${5 * keys.length} ordered lookups against Rust.`
-  );
-} finally {
-  rmSync(directory, { recursive: true, force: true });
+  const directory = mkdtempSync(join(tmpdir(), 'table-exports-'));
+  try {
+    const binary = join(directory, 'probe');
+    execFileSync('rustc', ['--edition=2021', '-Dwarnings', '-', '-o', binary], {
+      input,
+      timeout: 30000,
+    });
+    const result = execFileSync(binary, keys, {
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    const rows = api.LEVELS.map((row) =>
+      [row.name, row.templates.join(','), row.associativity].join('|')
+    );
+    const queries = keys.map((key) =>
+      [
+        api.levelIndex(key),
+        api.levelOfTemplate(key),
+        api.binaryTemplate(key),
+        api.unaryTemplate(key),
+        api.operatorOfTemplate(key),
+      ].join('|')
+    );
+    assert.equal(result, [...rows, ...queries, ''].join('\n'));
+    console.log(
+      `Matched ${rows.length} records and ${5 * keys.length} ordered lookups against Rust.`
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

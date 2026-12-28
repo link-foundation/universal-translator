@@ -15,6 +15,7 @@ const source = readFileSync(
   ),
   'utf8'
 );
+const translationOnly = process.env.UT_TRANSLATION_ONLY === '1';
 const samples = [
   Buffer.from(Array.from({ length: 256 }, (_, byte) => byte)),
   Buffer.alloc(0),
@@ -64,6 +65,9 @@ for (const engine of engines) {
   ]) {
     const translated = engine.translate(source, 'javascript', target);
     engine.assertMeaning(source, translated, 'javascript', target);
+    if (translationOnly) {
+      continue;
+    }
     for (const bytes of target === 'r' ? rSamples : samples) {
       const { stdout, files } = observeProgram(translated, target, {
         files: {
@@ -93,6 +97,10 @@ for (const engine of engines) {
   console.log(`PASS ${engine.name} emitted UTF-8 Python 2 source`);
 }
 
+// The remaining probes exercise native library failures only.
+if (translationOnly) {
+  process.exit(0);
+}
 for (const target of ['python', 'python@2']) {
   const invalidPythonWrite = `from common_library import write_file_bytes
 try:

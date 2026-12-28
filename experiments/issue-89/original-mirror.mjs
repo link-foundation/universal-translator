@@ -162,6 +162,16 @@ for (const row of rows) {
       { input: source, encoding: 'utf8', timeout: 10000 }
     ),
   };
+  if (process.env.UT_TRANSLATION_ONLY === '1') {
+    for (const [engine, program] of Object.entries(programs)) {
+      assert.ok(
+        program.trim(),
+        `Empty ${engine} translation for ${row.pageid}`
+      );
+    }
+    console.log('Translated', row.pageid, 'with both translators');
+    continue;
+  }
   const originalOutput = observe(source, row.original, row.pageid, language);
   for (const engine of ['javascript', 'rust']) {
     const expected = row[engine];
