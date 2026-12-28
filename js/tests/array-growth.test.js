@@ -1221,3 +1221,38 @@ for (const [source, append] of [
     );
   });
 }
+
+it('trims spare machine storage at both returns and byte writes', () => {
+  const source = `import { writeFileBytes } from "./common-library.mjs";
+function build(n) {
+  const bytes = [];
+  bytes.push(n);
+  bytes.push(n+1);
+  return bytes;
+}
+const out = build(4);
+out.push(out[0]);
+out[1] = 8;
+writeFileBytes("file", out);`;
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of ['wat', 'nasm', 'gas', 'arm64', 'cil', 'jvm', 'llvm']) {
+    const output = translator.fromMeta(meta, target);
+    expect(
+      meaningDifference(meta, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+  const text = translator.fromMeta(meta, 'wat');
+  const changed = text.replaceAll(
+    'i64.load\n    i64.ge_s',
+    'i64.load\n    i64.gt_s'
+  );
+  expect(changed).not.toEqual(text);
+  expect(termsOf(translator.toMeta(changed, 'wat')).has('array-growth')).toBe(
+    false
+  );
+  const alias =
+    'function borrow(a) { return a; } const orig=[1]; const out=borrow(orig); out.push(2); console.log(orig.length);';
+  expect(() => translator.translate(alias, 'javascript', 'wat')).toThrow(
+    'array-growth'
+  );
+});

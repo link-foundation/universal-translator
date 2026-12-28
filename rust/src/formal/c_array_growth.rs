@@ -390,7 +390,10 @@ fn owned_result(function: &Node, reading: bool, helper: Option<&str>) -> bool {
         return false;
     };
     let candidate = reading.then(|| read_growth(body, helper));
-    let body = candidate.as_ref().unwrap_or(body);
+    returns_owned_array(function, candidate.as_ref().unwrap_or(body))
+}
+
+pub(super) fn returns_owned_array(function: &Node, body: &Node) -> bool {
     let mut forbidden: HashSet<_> = function
         .nodes("parameters")
         .into_iter()

@@ -417,11 +417,11 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 bdf88764f303f208d0768b4ab53c362263dff60552d42f26bae5a6ae73e92864
+          sha256 6d7427d7a3bf1b36639ce21ffd2947d49133153368893be150798fad654d1f99
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 49a90dea9b568cfed4200ac5ae54ac0f8bbc78571ea4eb537ba4e7996d8b4a6d
+          sha256 55d48ed542b299aaa30f2382c821cd0658ce7a496449ea897b91fa5c7a452cac
           reexports
     api
       boundedgrowth
@@ -435,7 +435,7 @@ modules:
           javascript
             js/src/formal/c-array-growth.js function checkFortranAppends 449
           rust
-            rust/src/formal/c_array_growth.rs function check_fortran_appends 529
+            rust/src/formal/c_array_growth.rs function check_fortran_appends 532
       integerappendvalue
         implementations
           javascript
@@ -451,11 +451,19 @@ modules:
           javascript
             js/src/formal/c-array-growth.js function localGrowth 707
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 772
+            rust/src/formal/c_array_growth.rs function local_growth 775
+      ownedresult
+        implementations
+          javascript
+            js/src/formal/c-array-growth.js function ownedResult 342
       raiseinferred
         implementations
           rust
             rust/src/formal/c_array_growth.rs function raise_inferred 318
+      returnsownedarray
+        implementations
+          rust
+            rust/src/formal/c_array_growth.rs function returns_owned_array 396
       usesfixedappendstorage
         implementations
           javascript
@@ -467,7 +475,7 @@ modules:
           javascript
             js/src/formal/c-array-growth.js function validateDAppends 512
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 544
+            rust/src/formal/c_array_growth.rs function validate_d_appends 547
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files

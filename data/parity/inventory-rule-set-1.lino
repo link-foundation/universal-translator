@@ -1480,7 +1480,7 @@ modules:
     files
       shared
         data/ontology/array-operations.lino
-          sha256 d6bfe4f3410e24d8cc8e8ba8096d6255bf502b17f1221902b4fba473a2e8b0ab
+          sha256 bce16b0ebab9751f63d0e28c55630517630940af4d84a902bb84ca055be73a89
   'rule-set:data/ontology/concepts.lino'
     kind rule-set
     files

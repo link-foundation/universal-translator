@@ -1387,3 +1387,44 @@ fn fortran_local_appends_keep_each_text_length_and_integer_expression() {
         assert!(error.to_string().contains("owned local array"), "{error}");
     }
 }
+
+#[test]
+fn trims_spare_machine_storage_at_returns_and_byte_writes() {
+    use universal_translator::{meta::ontology::terms_of, translator::meaning_difference};
+    let source = r#"import { writeFileBytes } from "./common-library.mjs";
+function build(n) {
+  const bytes = [];
+  bytes.push(n);
+  bytes.push(n+1);
+  return bytes;
+}
+const out = build(4);
+out.push(out[0]);
+out[1] = 8;
+writeFileBytes("file", out);"#;
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "nasm", "gas", "arm64", "cil", "jvm", "llvm"] {
+        let output = t
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+    let text = t
+        .from_meta(&meta, "wat", Some("javascript"), Mode::default())
+        .unwrap();
+    let changed = text.replace("i64.load\n    i64.ge_s", "i64.load\n    i64.gt_s");
+    assert_ne!(changed, text);
+    assert!(!terms_of(&t.to_meta(&changed, "wat").unwrap()).contains("array-growth"));
+    let alias = "function borrow(a) { return a; } const orig=[1]; const out=borrow(orig); out.push(2); console.log(orig.length);";
+    assert!(
+        t.translate(alias, "javascript", "wat", Mode::default())
+            .unwrap_err()
+            .to_string()
+            .contains("array-growth")
+    );
+}

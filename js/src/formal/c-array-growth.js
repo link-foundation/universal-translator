@@ -339,7 +339,7 @@ export function boundedGrowth(program, reading, { untyped = false } = {}) {
 
 // A resize can move the backing store. Only grow a local that owns its
 // storage. An argument or alias may still point at the old allocation.
-function ownedResult(fn, untyped = false) {
+export function ownedResult(fn, untyped = false) {
   if ((!untyped && fn.returnType !== 'array') || !fn.body) {
     return false;
   }
