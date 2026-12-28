@@ -438,8 +438,25 @@ function rewriteTerms(fn, info, refs, source, letter, project) {
   });
 }
 
+// A counted loop over a whole text argument belongs to the repetition
+// planner. Its structural and cumulative cost checks must remain decisive.
+function wholeTextLoop(fn, info) {
+  if (
+    fn.returnType !== 'text' ||
+    info.inputs.size ||
+    info.compared.size ||
+    fn.parameters.length !== 2 ||
+    !fn.parameters.some((p) => p.type === 'text') ||
+    !fn.parameters.some((p) => p.type === 'integer')
+  ) {
+    return false;
+  }
+  return fn.body.statements.some((item) => item.kind === 'CountingLoop');
+}
+
 function specialize(fn, rows) {
   const info = inspect(fn);
+  check(!wholeTextLoop(fn, info));
   const { outer, inner, refs, literals, chars } = tables(fn, rows, info);
   let lookup = false;
   function letter(value) {

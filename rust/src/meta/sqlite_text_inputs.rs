@@ -822,6 +822,21 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         .collect::<Option<Vec<_>>>()?;
     let body = function.node("body")?;
     let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
+    // A counted loop over a whole text argument belongs to the repetition
+    // planner. Its structural and cumulative cost checks must remain decisive.
+    if function.str("returnType")? == "text"
+        && info.inputs.is_empty()
+        && info.compared.is_empty()
+        && params.len() == 2
+        && params.iter().any(|p| p.str("type") == Some("text"))
+        && params.iter().any(|p| p.str("type") == Some("integer"))
+        && body
+            .nodes("statements")
+            .iter()
+            .any(|item| item.is("CountingLoop"))
+    {
+        return None;
+    }
     let mut tables = Tables::build(&names, &rows, &info)?;
     tables.predicate = function.str("returnType")? == "boolean";
     tables.lengths = info.lengths.clone();
