@@ -344,6 +344,8 @@ const realArrayTypes = {
 };
 
 const textLiterals = {
+  kova: (elements) =>
+    elements ? `List<String>.from([${elements}])` : 'List<String>.new()',
   matlab: (elements) => `{${elements}}`,
   go: (elements) => `[]string{${elements}}`,
   kotlin: (elements) => `arrayOf(${elements})`,
@@ -363,6 +365,13 @@ const realConstructors = {
   kotlin: (length, fill) => `DoubleArray(${length}) { ${fill} }`,
   swift: (length, fill) => `[Double](repeating: ${fill}, count: ${length})`,
   d: (length) => `new double[${length}]`,
+};
+
+const arrayConstructors = {
+  [realArray]: realConstructors,
+  'array<text>': {
+    kova: (size, value) => `List<String>.filled(usize(${size}), ${value})`,
+  },
 };
 
 const mutableContainers = new Set(['rust', 'swift', 'nim']);
@@ -442,8 +451,7 @@ function newArray(emitter, { length, fill, type }, parent) {
     return `[${element}](count: ${emitter.expression(length)}, repeatedValue: ${arrayValue(emitter, fill, type)})`;
   }
   const spelling = emitter.spelling();
-  const create =
-    (type === realArray && realConstructors[emitter.id]) || spelling.create;
+  const create = arrayConstructors[type]?.[emitter.id] ?? spelling.create;
   if (!create) {
     throw new Error(`${emitter.syntax.id} cannot write a filled array`);
   }

@@ -748,3 +748,45 @@ for (let i = 0; i < names.length; i++) {
         verify(source, &["rattle"]);
     }
 }
+
+#[test]
+fn line_only_comments_in_scalar_dialects() {
+    let t = Translator::new();
+    let source = "/* first\nsecond */\nconsole.log(\"kept\");\n";
+    for id in ["blood", "kova"] {
+        let code = t
+            .translate(source, "javascript", id, Mode::default())
+            .unwrap();
+        assert!(!code.contains("/*"), "{code}");
+        assert!(
+            code.contains("// first") && code.contains("// second"),
+            "{code}"
+        );
+        assert!(
+            t.translate(&code, id, "javascript", Mode::default())
+                .unwrap()
+                .contains("kept")
+        );
+    }
+}
+
+#[test]
+fn scalar_dialects_retain_text_list_elements() {
+    let t = Translator::new();
+    for source in [
+        "const words = [\"a\", \"b\"];\nconsole.log(words[1]);\n",
+        "const words = new Array(3).fill(\"abc\");\nconsole.log(words[1]);\n",
+    ] {
+        let expected = t.to_meta(source, "javascript").unwrap();
+        for (id, ty) in [("blood", "Vec<str>"), ("kova", "List<String>")] {
+            let code = t
+                .translate(source, "javascript", id, Mode::default())
+                .unwrap();
+            assert!(code.contains(ty), "{code}");
+            assert!(
+                same_meaning(&expected, &t.to_meta(&code, id).unwrap()),
+                "{code}"
+            );
+        }
+    }
+}

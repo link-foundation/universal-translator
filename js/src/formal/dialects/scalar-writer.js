@@ -463,11 +463,11 @@ function scalarParameter(writer, p) {
 }
 
 function scalarType(writer, type) {
-  if (type === 'array<real>') {
-    return writer.id === 'kova' ? 'List<f64>' : 'Vec<f64>';
-  }
-  if (type === 'array') {
-    return writer.id === 'kova' ? 'List<i64>' : 'Vec<i64>';
+  if (['array', 'array<text>', 'array<real>'].includes(type)) {
+    const text = writer.id === 'blood' ? 'str' : 'String';
+    const element =
+      { 'array<text>': text, 'array<real>': 'f64' }[type] ?? 'i64';
+    return writer.id === 'kova' ? `List<${element}>` : `Vec<${element}>`;
   }
   if (type === 'thread-handle') {
     return writer.id === 'blood' ? 'std.sys.Thread<i64>' : 'UtThreadHandle';

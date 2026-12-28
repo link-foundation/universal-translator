@@ -50,6 +50,8 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         }),
         "blood" | "kova" => {
             const EMBEDS: &[Interpolation] = &[embeds('"', InterpolationStyle::QuotedDollarBraces)];
+            surface.block_comment = None;
+            surface.nested_comments = false;
             surface.interpolation = EMBEDS;
             surface.for_each = Some("for {variable} in {array}");
             surface.immutable_parameters = ImmutableParameters::Renamed;

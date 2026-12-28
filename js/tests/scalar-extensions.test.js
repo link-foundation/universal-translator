@@ -662,3 +662,33 @@ removeDirectory("docs");
     expect(meaningDifference(meta, recovered)).not.toBe(undefined);
   }
 });
+
+it('uses line comments for Blood and Kova, including multiline comments', () => {
+  const source = '/* first\nsecond */\nconsole.log("kept");\n';
+  for (const id of ['blood', 'kova']) {
+    const code = translator.translate(source, 'javascript', id);
+    expect(code.includes('/*')).toBe(false);
+    expect(code).toContain('// first');
+    expect(code).toContain('// second');
+    expect(translator.translate(code, id, 'javascript')).toContain('kept');
+  }
+});
+
+it('retains text element types in Blood and Kova lists', () => {
+  for (const source of [
+    'const words = ["a", "b"];\nconsole.log(words[1]);\n',
+    'const words = new Array(3).fill("abc");\nconsole.log(words[1]);\n',
+  ]) {
+    const expected = translator.toMeta(source, 'javascript');
+    for (const [id, type] of [
+      ['blood', 'Vec<str>'],
+      ['kova', 'List<String>'],
+    ]) {
+      const code = translator.translate(source, 'javascript', id);
+      expect(code).toContain(type);
+      expect(meaningDifference(expected, translator.toMeta(code, id))).toBe(
+        undefined
+      );
+    }
+  }
+});

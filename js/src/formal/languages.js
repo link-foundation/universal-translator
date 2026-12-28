@@ -911,6 +911,8 @@ export const scalarLanguageIds = [
 ];
 const typedScalar = {
   ...languages.rust,
+  blockComment: undefined,
+  nestedComments: false,
   forEach: undefined,
   immutableParameters: false,
   print: undefined,

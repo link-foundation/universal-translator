@@ -354,6 +354,13 @@ impl Emitter {
             };
             return Ok(format!("[] of {element}"));
         }
+        if text && self.id() == "kova" {
+            return Ok(if written.is_empty() {
+                "List<String>.new()".to_owned()
+            } else {
+                format!("List<String>.from([{written}])")
+            });
+        }
         if text && self.id() == "matlab" {
             return Ok(format!("{{{written}}}"));
         }
@@ -497,6 +504,9 @@ impl Emitter {
         };
         if id == "matlab" && expression.str("type") == Some("array<text>") {
             return Ok(format!("repmat({{{fill}}}, 1, {length})"));
+        }
+        if id == "kova" && expression.str("type") == Some("array<text>") {
+            return Ok(format!("List<String>.filled(usize({length}), {fill})"));
         }
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {

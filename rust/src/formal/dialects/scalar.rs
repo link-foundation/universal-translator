@@ -142,6 +142,8 @@ fn scalar_type(e: &Emitter, ty: &str) -> Result<&'static str> {
     match ty {
         "integer" => Ok(types.integer),
         "map" => Ok("UtCollection"),
+        "array<text>" if e.id() == "kova" => Ok("List<String>"),
+        "array<text>" if e.id() == "blood" => Ok("Vec<str>"),
         "array<real>" if e.id() == "kova" => Ok("List<f64>"),
         "array<real>" if e.id() == "blood" => Ok("Vec<f64>"),
         "array" if e.id() == "kova" => Ok("List<i64>"),
