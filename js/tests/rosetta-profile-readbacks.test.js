@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'test-anywhere';
+import { translationOnly } from './translation-only.js';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import {
   javascriptEngine,
@@ -52,7 +53,7 @@ const samples = [
 describe('Rosetta Code generated readbacks for additional profiles', () => {
   const tasks = readCatalog();
   for (const [id, readbackTargets] of samples) {
-    it(`checks page ${id} against pinned behavior`, async () => {
+    it(`checks generated translations and readbacks for page ${id}`, async () => {
       const task = (await tasks).find(({ pageid }) => pageid === id);
       const fixture = JSON.parse(
         await readFile(
@@ -81,7 +82,7 @@ describe('Rosetta Code generated readbacks for additional profiles', () => {
       );
       assert.deepEqual(failures, []);
       assert.deepEqual(passed, [
-        'javascript',
+        ...(translationOnly ? [] : ['javascript']),
         ...readbackTargets.map((id) => `${id} (readback)`),
       ]);
     });
