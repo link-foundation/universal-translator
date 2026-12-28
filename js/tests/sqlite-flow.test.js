@@ -552,14 +552,35 @@ describe('SQLite line-consuming scalar queries', () => {
       assert.throws(() => translator.toMeta(changed, 'sql'));
     }
   });
-  it('rejects repeated uncorrelated subqueries that SQLite would cache', () => {
+  for (const page of [4486, 9809]) {
+    it(`round trips guarded input scans for ${page}`, async () => {
+      const { source, runs } = (
+        await import(`../../examples/rosetta/${page}.json`, {
+          with: { type: 'json' },
+        })
+      ).default;
+      const report = check(source);
+      assert.ok(report.equivalent, JSON.stringify(report.differences));
+      assert.match(report.translation, /ut_read_line\(\)/u);
+      assertBehavior(fixtureObserver(), report.translation, 'sql', runs);
+    });
+  }
+  it('correlates a nested query so SQLite reads a fresh line per iteration', () => {
     const source = `import { readLine } from "./common-library.mjs";
 function echo(line) { return line; }
 for (let i=0;i<2;i++) { console.log(echo(readLine())); }`;
-    assert.throws(
-      () => translator.translate(source, 'javascript', 'sql'),
-      /does not support/u
-    );
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const seed = 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END';
+    assert.ok(report.translation.includes(seed));
+    assertBehavior(fixtureObserver(), report.translation, 'sql', [
+      { input: 'first\nsecond\n', stdout: 'first\nsecond\n' },
+    ]);
+    for (const changed of ['ut_read_line()', seed.replace('>= 0', '>= 1')]) {
+      assert.throws(() =>
+        translator.toMeta(report.translation.replace(seed, changed), 'sql')
+      );
+    }
   });
 });
 

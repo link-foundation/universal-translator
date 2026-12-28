@@ -10,7 +10,9 @@ import { SyntaxError } from './lexer.js';
 
 const column = (types, key) => `${types.get(key)[0]}_${key}`;
 const tag = (query) =>
-  query.name ? `fn_${query.returnType[0]}_${query.name}` : 'ut_stream';
+  query.name
+    ? `fn_${query.returnType[0]}_${query.name.replaceAll('-', '__')}`
+    : 'ut_stream';
 
 function render(expr, types, helper) {
   const write = (value) => render(value, types, helper);
@@ -37,9 +39,10 @@ function writeQuery(query, helper) {
   const table = tag(query);
   const names = [...types.keys()];
   const columns = names.map((key) => column(types, key));
-  const initial = names.map((_, i) =>
-    query.name && i === 0 ? 'ut_read_line()' : 'NULL'
-  );
+  const seed = query.correlated
+    ? 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END'
+    : 'ut_read_line()';
+  const initial = names.map((_, i) => (query.name && i === 0 ? seed : 'NULL'));
   const write = (value) => render(value, types, helper);
   const lines = [
     `WITH RECURSIVE ${table}(${['ut_pc', 'ut_row', ...columns].join(', ')}) AS (`,
@@ -209,11 +212,23 @@ function readQuery(parser, context) {
   consume(parser, ') as ( values (');
   check(integer(parser) === 0);
   consume(parser, ', null');
+  let correlated = false;
   for (let i = 0; i < types.size; i++) {
-    consume(
-      parser,
-      context.nested && i === 0 ? ', ut_read_line ( )' : ', null'
-    );
+    consume(parser, ',');
+    if (context.nested && i === 0) {
+      correlated = parser.accept('case');
+      if (correlated) {
+        consume(parser, 'when ut_stream . ut_pc >=');
+        check(integer(parser) === 0);
+        parser.expect('then');
+      }
+      consume(parser, 'ut_read_line ( )');
+      if (correlated) {
+        parser.expect('end');
+      }
+    } else {
+      parser.expect('null');
+    }
   }
   parser.expect(')');
   const steps = [];
@@ -229,7 +244,11 @@ function readQuery(parser, context) {
   }
   consume(parser, `) select ut_row from ${table} where ut_row is not null`);
   const signature = context.nested
-    ? { name: table.slice(5), returnType: typeOf(table[3]) }
+    ? {
+        name: table.slice(5).replaceAll('__', '-'),
+        correlated,
+        returnType: typeOf(table[3]),
+      }
     : {};
   return { types, steps, ...signature };
 }

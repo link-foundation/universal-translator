@@ -5,6 +5,7 @@ import { flowLimit } from './sqlite-flow.js';
 import { name, node, number } from './tree.js';
 
 export const streamOperators = new Map([
+  ['and', 'AND'],
   ['add', '+'],
   ['subtract', '-'],
   ['multiply', '*'],
@@ -44,6 +45,12 @@ function scalar(expr, scope, depth = 0) {
       requireStream(Number.isSafeInteger(expr.value));
       return 'integer';
     case 'Binary':
+      if (expr.operator === 'and') {
+        requireStream(
+          recurse(expr.left) === 'boolean' && recurse(expr.right) === 'boolean'
+        );
+        return 'boolean';
+      }
       requireStream(streamOperators.has(expr.operator));
       requireStream(
         recurse(expr.left) === 'integer' && recurse(expr.right) === 'integer'
@@ -61,6 +68,38 @@ function scalar(expr, scope, depth = 0) {
 }
 
 const read = (expr) => expr?.kind === 'ReadLine' && !expr.arguments.length;
+
+// A guarded scan advances its own bounded integer cursor exactly once.
+function scan(item) {
+  const guard = item.condition;
+  const bound = guard.operator === 'and' ? guard.left : guard;
+  const [step] = item.body.statements;
+  requireStream(
+    bound.kind === 'Binary' &&
+      bound.operator === 'less' &&
+      bound.left.kind === 'Name' &&
+      bound.right.kind === 'Number' &&
+      bound.right.value <= 4096 &&
+      item.body.statements.length === 1 &&
+      step.kind === 'Assignment' &&
+      step.name === bound.left.name &&
+      step.value.kind === 'Binary' &&
+      step.value.operator === 'add' &&
+      step.value.left.kind === 'Name' &&
+      step.value.left.name === step.name &&
+      step.value.right.kind === 'Number' &&
+      step.value.right.value === 1
+  );
+}
+
+function requireLineCall(value, helper) {
+  requireStream(
+    helper &&
+      value.callee === helper.name &&
+      value.arguments.length === 1 &&
+      read(value.arguments[0])
+  );
+}
 
 function query(body, helper, parameter) {
   const types = new Map();
@@ -92,14 +131,30 @@ function query(body, helper, parameter) {
       guard = binary('less', name(key), item.end);
     } else {
       requireStream(
-        !item.otherwise && scalar(item.condition, scope) === 'boolean'
+        (!item.otherwise || item.kind === 'If') &&
+          scalar(item.condition, scope) === 'boolean'
       );
       guard = item.condition;
     }
     const start = steps.length;
     add({ guard });
-    visit(item.body ?? item.then, scope, depth + 1);
+    visit(item.body ?? item.then, new Map(scope), depth + 1);
     requireStream(steps.length > start + 1);
+    if (item.otherwise) {
+      const jump = steps.length;
+      add({});
+      steps[start].next = steps.length;
+      const arm = item.otherwise;
+      visit(arm.kind === 'If' ? { statements: [arm] } : arm, scope, depth + 1);
+      requireStream(steps.length > jump + 1);
+      steps[jump].next = steps.length;
+      return;
+    }
+    if (item.kind === 'While') {
+      scan(item);
+      add({});
+      steps.at(-1).next = start;
+    }
     if (item.kind === 'CountingLoop') {
       add({ key, value: binary('add', name(key), number(1)), next: start });
     }
@@ -111,15 +166,12 @@ function query(body, helper, parameter) {
       return 'text';
     }
     if (!parameter && value.kind === 'Call') {
-      // SQLite caches an uncorrelated subquery at a call site. Restrict
-      // these sites to the top level, where each is visited exactly once.
-      requireStream(
-        !depth &&
-          helper &&
-          value.callee === helper.name &&
-          value.arguments.length === 1 &&
-          read(value.arguments[0])
-      );
+      // Correlate every nested helper with the current stream row. SQLite
+      // otherwise reuses the first value on later iterations.
+      requireLineCall(value, helper);
+      if (depth) {
+        helper.correlated = true;
+      }
       calls++;
       return helper.returnType;
     }
@@ -149,6 +201,7 @@ function query(body, helper, parameter) {
     requireStream(depth <= 16);
     for (const item of block.statements) {
       switch (item.kind) {
+        case 'While':
         case 'If':
         case 'CountingLoop':
           control(item, new Map(scope), depth);
@@ -200,7 +253,7 @@ function query(body, helper, parameter) {
 function functionQuery(helper) {
   const [param] = helper.parameters;
   requireStream(
-    identifier(helper.name) &&
+    identifier(helper.name.replaceAll('-', '_')) &&
       helper.parameters.length === 1 &&
       param.type === 'text' &&
       identifier(param.name) &&
