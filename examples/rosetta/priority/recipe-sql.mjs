@@ -992,7 +992,7 @@ class Flow {
     if (this.vectorBinding(item, scope, term)) {
       return;
     }
-    const initial = term(value);
+    const initial = this.storageTerm(term(value));
     scope.set(
       name[1],
       initial.startsWith?.('(SELECT')
@@ -1118,7 +1118,7 @@ class Flow {
       });
     }
     if (!this.append(key, value, term)) {
-      this.emit({ key, value: term(value) });
+      this.emit({ key, value: this.storageTerm(term(value)) });
     }
   }
 
@@ -1132,7 +1132,7 @@ class Flow {
     } else if (kind === 'save-result') {
       this.emit({
         key: term(name),
-        value: this.returnTerm(this.returnValue(value, term)),
+        value: this.storageTerm(this.returnValue(value, term)),
       });
     } else if (kind === 'assign') {
       this.assign(name, value, scope, term);
@@ -1271,7 +1271,7 @@ class Flow {
         initializer.value = "''";
         this.strings.add(result);
       }
-      this.emit({ key: result, value: this.returnTerm(yes) });
+      this.emit({ key: result, value: this.storageTerm(yes) });
     }
     const jump = this.emit({});
     branch.next = this.steps.length;
@@ -1281,7 +1281,7 @@ class Flow {
       if (no === undefined || trailing) {
         unsupported('conditional return');
       }
-      this.emit({ key: result, value: this.returnTerm(no) });
+      this.emit({ key: result, value: this.storageTerm(no) });
       jump.next = this.steps.length;
       return result;
     }
@@ -1291,8 +1291,8 @@ class Flow {
     jump.next = this.steps.length;
     return;
   }
-  returnTerm(value) {
-    // Preserve text storage on both return paths, including a bare name.
+  storageTerm(value) {
+    // A bare column copy needs an explicit text type for both readers.
     return this.strings.has(value) ? `printf('%s', ${value})` : value;
   }
   output(value, term) {

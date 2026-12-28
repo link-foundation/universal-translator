@@ -149,3 +149,22 @@ it('allocates positive vectors per call but preserves zero lengths in the same b
     { stdout: '115\n105\n120\n' },
   ]);
 });
+
+it('preserves text when a previous value is copied through a temporary', () => {
+  const left = name('left');
+  const right = name('right');
+  const previous = name('previous');
+  const sql = sqlSource([
+    [0, 'declare', { name: left, value: ['text', '01'] }],
+    [0, 'declare', { name: right, value: ['text', '2'] }],
+    [0, 'declare', { name: previous, value: left }],
+    [0, 'assign', { name: left, value: ['join', { left, right }] }],
+    [0, 'assign', { name: right, value: previous }],
+    [0, 'print-line', { value: left }],
+    [0, 'print-line', { value: right }],
+  ]);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  assertBehavior(fixtureObserver(), js, 'javascript', [
+    { stdout: '012\n01\n' },
+  ]);
+});
