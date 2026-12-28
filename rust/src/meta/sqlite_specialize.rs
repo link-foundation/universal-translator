@@ -1,5 +1,6 @@
 //! Specialize closed calls into ordered integer bindings. Static environments
 //! and identities select the method, SQLite evaluates every arithmetic step.
+mod boolean_calls;
 use super::{
     Node, binary, name, number,
     sqlite_helper::{declare, set},
@@ -268,7 +269,7 @@ pub(super) fn specialize(program: &Node) -> Option<Node> {
         )
     });
     if !needed {
-        return None;
+        return boolean_calls::specialize(program);
     }
     let mut compiler = Compiler {
         classes: indexed(program.nodes("definitions"))?,

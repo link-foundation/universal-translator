@@ -1,6 +1,7 @@
 // Compile a closed sequence of calls to ordered integer bindings. The
 // compiler tracks identities and environments, SQLite evaluates every
 // arithmetic operation. There are no runtime choices of callable or class.
+import { booleanCalls } from './sqlite-boolean-calls.js';
 import { name, node, number, walk } from './tree.js';
 
 function requireKnown(value) {
@@ -196,7 +197,7 @@ export function specializeCalls(program) {
     }
   });
   if (!needed) {
-    return;
+    return booleanCalls(program);
   }
   try {
     const compiler = new Specialization(program);
