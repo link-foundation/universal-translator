@@ -95,6 +95,7 @@ fn sqlite_checks_guarded_reads_text_accumulators_and_predicate_exits() {
     for fixture in [
         include_str!("../../examples/rosetta/889.json"),
         include_str!("../../examples/rosetta/1778.json"),
+        include_str!("../../examples/rosetta/5320.json"),
         include_str!("../../examples/rosetta/5859.json"),
         include_str!("../../examples/rosetta/8892.json"),
         include_str!("../../examples/rosetta/11581.json"),

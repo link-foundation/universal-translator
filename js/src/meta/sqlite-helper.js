@@ -572,7 +572,7 @@ function literalCalls(program, fn, predicate) {
   );
   if (
     !calls.length ||
-    calls.length > 64 ||
+    calls.length > 1024 ||
     !fn.parameters.length ||
     fn.parameters.length > 16
   ) {
@@ -582,6 +582,25 @@ function literalCalls(program, fn, predicate) {
   const cursor = 'utcall';
   const vectors = [];
   const body = fn.parameters.map((p, i) => {
+    // Long consecutive columns need no literal vector. Check every input
+    // before reconstructing it from the zero-based loop counter.
+    if (rows.length > 64) {
+      const first = rows[0][i];
+      if (
+        !rows.every(
+          (row, j) =>
+            Number.isSafeInteger(row[i].value) &&
+            !Object.is(row[i].value, -0) &&
+            row[i].value === first.value + j
+        )
+      ) {
+        unsupported();
+      }
+      return declare(
+        p.name,
+        node('Binary', { operator: 'add', left: first, right: name(cursor) })
+      );
+    }
     const key = `utarg${i}`;
     vectors.push(
       node('Declaration', {

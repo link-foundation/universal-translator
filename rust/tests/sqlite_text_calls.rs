@@ -73,3 +73,27 @@ fn sqlite_evaluates_a_predicate_with_early_loop_exits_per_literal_call() {
         .is_err()
     );
 }
+
+#[test]
+fn sqlite_checks_every_argument_before_deriving_long_consecutive_inputs() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/14299.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for input in [
+        (source, "javascript"),
+        (task["sources"]["rust"].as_str().unwrap(), "rust"),
+    ] {
+        let result =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(result.equivalent);
+        assert!(result.translation.contains("v_utcall"));
+        assert!(!result.translation.contains("v_utarg0"));
+    }
+    let changed = source.replace("position(87)", "position(86)");
+    assert!(
+        translator
+            .translate(&changed, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

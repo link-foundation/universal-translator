@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import ranges from '../../examples/rosetta/5320.json' with { type: 'json' };
 import merge from '../../examples/rosetta/889.json' with { type: 'json' };
 import multiply from '../../examples/rosetta/1778.json' with { type: 'json' };
 import equilibrium from '../../examples/rosetta/5859.json' with { type: 'json' };
@@ -93,6 +94,7 @@ it('preserves guarded reads, empty output, carry division and early predicate ex
     equilibrium,
     compare,
     strongComponents,
+    ranges,
   ]) {
     checkRows(task);
   }

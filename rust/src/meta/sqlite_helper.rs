@@ -609,7 +609,7 @@ fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Opti
         }
         let call = item.node("value")?;
         let args = call.nodes("arguments");
-        if rows.len() >= 64
+        if rows.len() >= 1024
             || !item.is("Print")
             || !item.flag("newline")?
             || !call.is("Call")
@@ -629,6 +629,27 @@ fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Opti
     let mut vectors = Vec::new();
     let mut body = Vec::new();
     for (i, param) in params.iter().enumerate() {
+        // Long consecutive columns need no literal vector. Check every input
+        // before reconstructing it from the zero-based loop counter.
+        if rows.len() > 64 {
+            let first = rows[0][i];
+            let start = first.number("value")?;
+            for (j, row) in rows.iter().enumerate() {
+                let value = row[i].number("value")?;
+                if value.fract() != 0.0
+                    || value.abs() > super::tree::MAX_SAFE_INTEGER
+                    || value.to_bits() == (-0.0_f64).to_bits()
+                    || value != start + j as f64
+                {
+                    return None;
+                }
+            }
+            body.push(declare(
+                param.str("name")?,
+                binary("add", first.clone(), name("utcall")),
+            ));
+            continue;
+        }
         let key = format!("utarg{i}");
         let elements = rows.iter().map(|row| row[i].clone()).collect::<Vec<Node>>();
         vectors.push(

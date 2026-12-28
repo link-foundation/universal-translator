@@ -71,3 +71,26 @@ it('evaluates a predicate with early loop exits for each literal call', () => {
     translator.translate(changed, 'javascript', 'sql', { allOrNothing: true })
   );
 });
+
+it('checks every argument before deriving long consecutive inputs from the loop counter', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/14299.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of [
+    ['javascript', task.source],
+    ['rust', task.sources.rust],
+  ]) {
+    const result = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(result.equivalent);
+    assert.match(result.translation, /v_utcall/u);
+    assert.doesNotMatch(result.translation, /v_utarg0/u);
+  }
+  const changed = task.source.replace('position(87)', 'position(86)');
+  assert.throws(
+    () => translator.translate(changed, 'javascript', 'sql'),
+    /non-query-program/u
+  );
+});
