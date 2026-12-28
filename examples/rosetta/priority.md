@@ -51,11 +51,14 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 124 reviewed
-SQLite programs and 136 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 127 reviewed
+SQLite programs and 143 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
 A bounded in-order traversal keeps pending right branches on a stack.
 The tests check argument permutations and distinct separators between children.
+Mutually recursive integer calls use one lookup table per function. The
+planner checks for cycles and schedules the required entries in dependency
+order. Counted input loops read each record inside the loop.
 Each source comes from the controlled recipe. The check runs the SQLite
 script and its JavaScript readback against the pinned observations.
 It requires the SQLite CLI, its development headers and a C compiler.
