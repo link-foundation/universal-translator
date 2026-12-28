@@ -155,8 +155,22 @@ function block(rows, { value, types: type, helpers }, result) {
       case 'declare':
       case 'assign':
         return `${value(a.name)} = ${value(a.value)}`;
-      case 'set-element':
-        return `${value(a.name)}(${value(a.index)} + 1) = ${value(a.value)}`;
+      case 'set-element': {
+        const target = `${value(a.name)}(${value(a.index)} + 1)`;
+        const item = value(a.value);
+        if (type(a.name) !== 'String[]') {
+          return `${target} = ${item}`;
+        }
+        // gfortran can capture a deferred-length function result from the
+        // wrong scope inside the structure constructor. Evaluate it once.
+        if (a.value[0] === 'call') {
+          const tmp = `word${locals.size}`;
+          locals.set(tmp, declared('String'));
+          line(`${tmp} = ${item}`);
+          return `${target} = ut_key(${tmp})`;
+        }
+        return `${target} = ut_key(${item})`;
+      }
       case 'return-value':
         return `${result} = ${value(a.value)}`;
       case 'evaluate':

@@ -125,8 +125,9 @@ export function vbProgram(rows, context) {
       write(block === 'For' ? 'Next' : `End ${block}`);
     }
   }
-  function arrayDeclaration(name, [, { length, fill }]) {
-    if (!defaultFill({ length, fill })) {
+  function arrayDeclaration(name, [, data]) {
+    const { length, fill } = data;
+    if (!defaultFill(data)) {
       throw new Error('Expected zero fill');
     }
     return `Dim ${name}(${value(length)} - 1) As ${typeName(context.type(fill))}`;

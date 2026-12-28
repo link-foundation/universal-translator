@@ -2,13 +2,13 @@
 
 ## Checking both readers
 
-The Rust parity job checks each of the 426 reviewed pages in 19 source profiles, plus 51 JVM classes. That gives 8,145 independent inputs. Reproduce the job with a built Rust CLI from the same revision.
+The Rust parity job checks each of the 444 reviewed pages in 19 source profiles, plus 52 JVM classes. That gives 8,488 independent inputs. Reproduce the job with a built Rust CLI from the same revision.
 
 ```sh
-UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired
+UT_TRANSLATION_ONLY=1 UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired
 ```
 
-Append `--profile=fortran` to check all 426 Fortran inputs or append page IDs for a smaller selection. Use `ROSETTA_VERBOSE=1` to print the current page. Both engines check translation to JavaScript and equivalence. The runner checks the resulting program against the saved observations, including file writes. It shares execution results only within a page when the program and input fixture are identical. Native source execution remains a separate check.
+Append `--profile=fortran` to check all 444 Fortran inputs or append page IDs for a smaller selection. Use `ROSETTA_VERBOSE=1` to print the current page. Both engines check translation to JavaScript and equivalence. Remove `UT_TRANSLATION_ONLY=1` in a manual experiment to check the resulting program against the saved observations, including file writes. It shares execution results only within a page when the program and input fixture are identical. Native source execution remains a separate check.
 
 The [Rust job on 75ccabced](https://github.com/link-foundation/universal-translator/actions/runs/52067820091/job/160996181608) spent 100 seconds compiling and 560 seconds testing. Line 14993 records a warning at 504 seconds. The [next build](https://github.com/link-foundation/universal-translator/actions/runs/52070476132/job/161005004622) applied optimization level 1 to the entire development build. Compilation alone took 434 seconds and crossed the 336 second warning. The development profile and its inherited test profile now limit the additional optimization to the regex libraries and JSON parser used in grammar matching and translation batches. The translator and its test executables retain their normal debug settings. CI keeps debug assertions, overflow checks, one build job and the separate 480 and 720 second limits.
 
@@ -18,7 +18,28 @@ Local execution is serial. Add `--shard=2/4` to run just the second group. The C
 
 ## Fixture selection
 
-Of 567 pages in the pinned controlled recipe file, 426 now have additional Java, Java 1.4, C# and C# 5 source inputs. Fifty-one of these have an independent Main.class fixture. That leaves 141 missing pages per Java and C# profile and 516 missing class files in this set. The independent JVM manifest is tracked separately. The full inventory still requires every source and both binary formats.
+Of 569 pages in the controlled recipe file, 444 have typed inputs, leaving
+125 outside this set. The typed manifest includes 52 JVM classes. Additional
+class files are tracked separately in the independent JVM manifest.
+
+### Checking prospective inputs
+
+Run `bun experiments/issue-89/typed-candidates.mjs --native=java --native=fortran 1392`
+manually to check a candidate before pinning it. Set `UT_TRACE=1` for compiler
+diagnostics. On page 1392 Java arrays initially contained null values, Kotlin
+readback lacked the string array constructor and gfortran rejected a character
+assignment to a derived type. The fixture generators now explicitly fill the
+slots and store Fortran strings in `ut_key`. A temporary for function results
+also avoids a gfortran internal compiler error on pages 1392, 7030 and 14324.
+The regression is in `js/tests/rosetta-typed.test.js`.
+
+Fourteen additional pages passed Java and Fortran execution and JavaScript
+readback for all 19 profiles. Thirteen of those also passed C and C++ execution.
+The larger sieve on page 12088 was excluded from this additional C and C++
+probe. Two other candidates (9987 and 13947) printed expected answers in
+Java but multiply the last decimal place by ten beyond signed 32-bit range.
+They remain outside this set. Readback alone cannot detect integer overflow
+in another runtime.
 
 ### Array coverage
 

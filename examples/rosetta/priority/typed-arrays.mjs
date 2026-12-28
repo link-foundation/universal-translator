@@ -9,8 +9,21 @@ export function emptyTextArray({ length, fill }) {
   );
 }
 
+// An allocation followed by an explicit fill loop may use the target's
+// default contents. Never assume null slots already contain empty strings.
+const fillsText = Symbol('fillsText');
+export function uninitializedArray(data, text) {
+  return [
+    'new-array',
+    text
+      ? { ...data, fill: ['text', ''], [fillsText]: true }
+      : { ...data, fill: ['number', '0'] },
+  ];
+}
+
 export function defaultFill(data) {
   return (
+    data[fillsText] ||
     emptyTextArray(data) ||
     (data.fill[0] === 'number' && Number(data.fill[1]) === 0)
   );

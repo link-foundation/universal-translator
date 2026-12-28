@@ -106,8 +106,8 @@ function block(rows, { value, types, helpers }, typeName) {
     const key = value(name);
     locals.set(key, typeName(name));
     if (initial[0] === 'new-array') {
-      const { fill, length } = initial[1];
-      if (!defaultFill({ length, fill })) {
+      const { length } = initial[1];
+      if (!defaultFill(initial[1])) {
         throw new Error('Expected zero-filled Pascal array');
       }
       return `${key} := nil; SetLength(${key}, ${value(length)})`;

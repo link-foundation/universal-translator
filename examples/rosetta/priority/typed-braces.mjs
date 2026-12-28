@@ -2,6 +2,7 @@ import {
   defaultFill,
   emptyTextArray,
   resolveEmptyArrays,
+  uninitializedArray,
 } from './typed-arrays.mjs';
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
@@ -528,12 +529,11 @@ function initializeArrays(rows, language) {
     const real = language === 'd' && kind === 'double';
     const nonzero =
       kind === 'int' && fill[0] === 'number' && Number(fill[1]) !== 0;
-    if (!real && !nonzero) {
+    const text = fill[0] === 'text' && !emptyTextArray(a.value[1]);
+    if (!real && !nonzero && !text) {
       return [row];
     }
-    const value = real
-      ? a.value
-      : ['new-array', { ...a.value[1], fill: ['number', '0'] }];
+    const value = real ? a.value : uninitializedArray(a.value[1], text);
     // Leading zeroes distinguish these names from expandSteps counters.
     const prefix = real ? 'pos' : 'pos0';
     const name = a.name ?? ['name', `${prefix}${2 * index}`];

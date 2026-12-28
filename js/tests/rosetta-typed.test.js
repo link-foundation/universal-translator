@@ -426,6 +426,32 @@ it('reads Dart integer division, interpolation, filled lists and partial lines',
   }
 });
 
+it('fills typed string arrays and stores function results in Fortran keys', () => {
+  const id = 1392;
+  const test = contract(id);
+  attachTyped(
+    new Map([[id, test]]),
+    [line(controlledFile, id)],
+    line(typedFile, id),
+    line(fortranFile, id)
+  );
+  const { java, kotlin, fortran } = test.sources;
+  assert.match(java, /new String\[/u);
+  assert.match(java, /\[pos\d+\] = "";/u);
+  assert.match(kotlin, /Array<String>\(\w+\) \{ "" \}/u);
+  assert.match(fortran, /(word\d+) = var\d+\(.*\)\n.* = ut_key\(\1\)/u);
+  const engine = javascriptEngine();
+  for (const profile of ['java', 'kotlin', 'fortran']) {
+    const js = checkedTranslation(
+      engine,
+      test.sources[profile],
+      profile,
+      'javascript'
+    );
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+});
+
 it('checks independent Fortran arrays, guarded subscripts, paths and output from calls', () => {
   const engine = javascriptEngine();
   for (const id of [11503, 889, 2337, 8307, 13823]) {
