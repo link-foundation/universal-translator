@@ -399,7 +399,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 3fb4afc592869eeff88ac2033de1ff9eb925117cbd7b5834178b319ac1bd4111
+          sha256 b5108555044674abfab9caa5b7440774bc67f05225f2211d4541dd2f84018bba
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -407,7 +407,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 cf630d8629189eb30f3b4e45783139661aa48f841f28226f68a62aa6e2dd4591
+          sha256 dcbd2b7fc13ff7807d6e8e9ebc88a4a32894492225a76148706d7e1a159b6470
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a

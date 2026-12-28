@@ -398,6 +398,32 @@ it('seeds decimal accumulation in Crystal with a signed 64-bit integer', () => {
   expect(check.equivalent).toBe(true);
 });
 
+it('rejects Crystal Int64 conversions that would truncate real values', () => {
+  for (const source of [
+    'items = [Int64.new(1.9)]',
+    'x = 1.9\nitems = [1_i64, Int64.new(x)]',
+    'items = [1_i64]\nitems[0] = Int64.new(2.5)',
+    'items = [1_i64]\nitems.push(Int64.new(2.5))',
+    'puts example(1, Int64.new(2.5))',
+  ]) {
+    expect(() => translator.toMeta(`${source}\n`, 'crystal')).toThrow(
+      'Int64.new needs one integer operand'
+    );
+  }
+});
+
+it('reads Crystal integer conversions in array literals and updates', () => {
+  const source =
+    'const n = 4; const items = [n, n + 1]; items[1] = items[0] + 2; console.log(items[1]);';
+  const check = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'crystal',
+  });
+  expect(check.translation).toContain('Int64.new(n)');
+  expect(check.equivalent).toBe(true);
+});
+
 it('uses the same integer width for filled, populated and empty Crystal arrays', () => {
   const source =
     'function copy(a) { const buffer = new Array(a.length).fill(0); for (let i = 0; i < a.length; i++) { buffer[i] = a[i]; } return buffer.length; } console.log(copy([7, -3])); console.log(copy([]));';

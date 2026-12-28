@@ -24,7 +24,10 @@ import {
   lowerMachineObjects,
   readMachineObjects,
 } from './formal/machine-objects.js';
-import { checkFilledArrayLengths } from './formal/arrays.js';
+import {
+  checkCrystalConversions,
+  checkFilledArrayLengths,
+} from './formal/arrays.js';
 import {
   boundedGrowth,
   localGrowth,
@@ -882,6 +885,9 @@ function typeFormal(infer, meaning, program, from, reading = false) {
   }
   if (reading && ['javascript', 'typescript'].includes(language)) {
     inferred = checkFilledArrayLengths(inferred);
+  }
+  if (reading && language === 'crystal') {
+    inferred = checkCrystalConversions(inferred);
   }
   const typed =
     reading && ['c', 'objc', 'java'].includes(language)

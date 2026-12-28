@@ -156,6 +156,8 @@ impl Translator {
             crate::formal::runtime_operations::check_python_slices(inferred, from)?
         } else if matches!(syntax.id, "javascript" | "typescript") {
             crate::formal::arrays::check_filled_array_lengths(inferred)?
+        } else if syntax.id == "crystal" {
+            crate::formal::arrays::check_crystal_conversions(inferred)?
         } else {
             inferred
         };

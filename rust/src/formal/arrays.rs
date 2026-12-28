@@ -59,6 +59,26 @@ pub fn is_array_value(value: Option<&Node>) -> bool {
     value.is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray"))
 }
 
+// Int64.new widens integer array elements but truncates real arguments.
+pub(crate) fn check_crystal_conversions(program: Node) -> Result<Node, GrammarError> {
+    let mut invalid = false;
+    let checked = rewrite(program, |item| {
+        if item.is("Call") && item.str("callee") == Some("Int64.new") {
+            if let [operand] = item.nodes("arguments").as_slice()
+                && operand.str("type") == Some("integer")
+            {
+                return (**operand).clone();
+            }
+            invalid = true;
+        }
+        item
+    });
+    if invalid {
+        return Err(GrammarError::new("Int64.new needs one integer operand"));
+    }
+    Ok(checked)
+}
+
 /// A nonnumeric argument is the initial element of a one-element JS
 /// array. A complete fill replaces it, but must preserve side effects.
 pub(crate) fn check_filled_array_lengths(program: Node) -> Result<Node, GrammarError> {

@@ -378,6 +378,44 @@ fn crystal_seeds_decimal_accumulation_with_a_signed_64_bit_integer() {
 }
 
 #[test]
+fn rejects_crystal_int64_conversions_that_would_truncate_real_values() {
+    let translator = Translator::new();
+    for source in [
+        "items = [Int64.new(1.9)]",
+        "x = 1.9\nitems = [1_i64, Int64.new(x)]",
+        "items = [1_i64]\nitems[0] = Int64.new(2.5)",
+        "items = [1_i64]\nitems.push(Int64.new(2.5))",
+        "puts example(1, Int64.new(2.5))",
+    ] {
+        let error = translator
+            .to_meta(&format!("{source}\n"), "crystal")
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Int64.new needs one integer operand"),
+            "{source}: {error}"
+        );
+    }
+}
+
+#[test]
+fn reads_crystal_integer_conversions_in_array_literals_and_updates() {
+    use universal_translator::{Options, check_equivalence};
+    let source =
+        "const n = 4; const items = [n, n + 1]; items[1] = items[0] + 2; console.log(items[1]);";
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "crystal"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.translation.contains("Int64.new(n)"));
+    assert!(check.equivalent, "{:?}", check.differences);
+}
+
+#[test]
 fn crystal_integer_arrays_have_the_same_width_for_empty_inputs() {
     let source = "function copy(a) { const buffer = new Array(a.length).fill(0); for (let i = 0; i < a.length; i++) { buffer[i] = a[i]; } return buffer.length; } console.log(copy([7, -3])); console.log(copy([]));";
     let translator = Translator::new();

@@ -297,16 +297,7 @@ function crystalTokens(tokens) {
       i += 1;
       continue;
     }
-    // Keep the grouping around an integer stored in a Crystal array.
     if (
-      matches(tokens, i, 'Int64', '.', 'new', '(') &&
-      (matches(tokens, i - 2, ']', '=') ||
-        matches(tokens, i - 2, 'push', '(') ||
-        matches(tokens, i - 1, '[') ||
-        matches(tokens, i - 1, ','))
-    ) {
-      i += 2;
-    } else if (
       ['Int8', 'Int16', 'Int32', 'Int64'].includes(t.value) &&
       matches(tokens, i - 1, ':')
     ) {

@@ -72,6 +72,20 @@ export function goFillFunction(element) {
   return `func(utN int, utV ${element}) []${element} { utA := make([]${element}, utN); for utI := range utA { utA[utI] = utV }; return utA }`;
 }
 
+// Int64.new widens integer array elements but truncates real arguments.
+export function checkCrystalConversions(program) {
+  return rewrite(program, (item) => {
+    if (item.kind !== 'Call' || item.callee !== 'Int64.new') {
+      return item;
+    }
+    const [operand] = item.arguments;
+    if (item.arguments.length !== 1 || operand.type !== 'integer') {
+      throw new TypeError('Int64.new needs one integer operand');
+    }
+    return operand;
+  });
+}
+
 // With one argument the JS constructor distinguishes a numeric length
 // from an initial element. A complete fill replaces that one element.
 // Only discard an argument whose evaluation has no observable effects.

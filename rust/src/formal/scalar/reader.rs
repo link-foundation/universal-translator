@@ -577,14 +577,6 @@ fn crystal_tokens(tokens: &[Token]) -> Vec<Token> {
             i += 2;
             continue;
         }
-        // Retain the parentheses when reading a widened array value.
-        if at(tokens, i, &["Int64", ".", "new", "("])
-            && ((i >= 2 && (at(tokens, i - 2, &["]", "="]) || at(tokens, i - 2, &["push", "("])))
-                || (i >= 1 && (at(tokens, i - 1, &["["]) || at(tokens, i - 1, &[","]))))
-        {
-            i += 3;
-            continue;
-        }
         if i >= 1
             && at(tokens, i - 1, &[":"])
             && matches!(t.value.as_str(), "Int8" | "Int16" | "Int32" | "Int64")

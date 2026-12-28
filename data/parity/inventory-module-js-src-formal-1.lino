@@ -336,12 +336,12 @@ modules:
     files
       javascript
         js/src/formal/arrays.js
-          sha256 a579538a9c58196082bb559fcdd68bc86061a6c37ad49f20ef9a4a5eec0c8bc9
+          sha256 e88088fef9dc4e47e424f7a62c28e07f49439424dc5dd7e1df1ca5be28c4f4cf
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 305d65f385e7c1730d202e2d0870eea488d46bf9cd572bbe5c01afc38350be63
+          sha256 8809cf2083fea46cd039d6a5bfff3c021c2630fc59c88b11105769b0ae631147
           reexports
     api
       arraybase
@@ -350,12 +350,18 @@ modules:
             js/src/formal/arrays.js function arrayBase 64
           rust
             rust/src/formal/arrays.rs function array_base 54
+      checkcrystalconversions
+        implementations
+          javascript
+            js/src/formal/arrays.js function checkCrystalConversions 76
+          rust
+            rust/src/formal/arrays.rs function check_crystal_conversions 63
       checkfilledarraylengths
         implementations
           javascript
-            js/src/formal/arrays.js function checkFilledArrayLengths 78
+            js/src/formal/arrays.js function checkFilledArrayLengths 92
           rust
-            rust/src/formal/arrays.rs function check_filled_array_lengths 64
+            rust/src/formal/arrays.rs function check_filled_array_lengths 84
       crealelements
         implementations
           javascript
@@ -365,9 +371,9 @@ modules:
       expandarrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function expandArrayFills 928
+            js/src/formal/arrays.js function expandArrayFills 942
           rust
-            rust/src/formal/arrays.rs function expand_array_fills 933
+            rust/src/formal/arrays.rs function expand_array_fills 953
       gofillfunction
         implementations
           javascript
@@ -383,7 +389,7 @@ modules:
       mentions
         implementations
           rust
-            rust/src/formal/arrays.rs function mentions 96
+            rust/src/formal/arrays.rs function mentions 116
       parenthesesindex
         implementations
           javascript
@@ -391,15 +397,15 @@ modules:
       raisearrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function raiseArrayFills 864
+            js/src/formal/arrays.js function raiseArrayFills 878
           rust
-            rust/src/formal/arrays.rs function raise_array_fills 891
+            rust/src/formal/arrays.rs function raise_array_fills 911
       recognizearrays
         implementations
           javascript
-            js/src/formal/arrays.js function recognizeArrays 568
+            js/src/formal/arrays.js function recognizeArrays 582
           rust
-            rust/src/formal/arrays.rs function recognize_arrays 522
+            rust/src/formal/arrays.rs function recognize_arrays 542
   'module:js/src/formal/c-array-growth.js'
     kind module
     files

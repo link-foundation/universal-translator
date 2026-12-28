@@ -732,11 +732,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-continuations.js
-          sha256 f15f83648bb5f27b84f0defd6ff8dc2fc94450992134756ff5448e52f59bc628
+          sha256 90348e8eed5af3e931fab4ed404a5a15d4ec32412bdfefdbdbed919b877e8f1b
           reexports
       rust
         rust/src/meta/sqlite_continuations.rs
-          sha256 d2abba50584b5e7382d96ef134b6dc503444c2b7b31d015238bfcdb03c379cf9
+          sha256 7f4dde8caa6813e7eee6c42a7e6c88e0240927419e337997809644e8a6a559b6
           reexports
     api
       specialize
