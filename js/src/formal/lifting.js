@@ -1052,6 +1052,8 @@ function isTruthValue(expression, booleanFunctions) {
   switch (expression.kind) {
     case 'Boolean':
       return true;
+    case 'Name':
+      return expression.type === 'boolean';
     case 'CollectionCall':
       return expression.operation === 'map-has';
     case 'Unary':

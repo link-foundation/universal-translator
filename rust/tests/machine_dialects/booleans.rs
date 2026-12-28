@@ -25,6 +25,11 @@ console.log(bit(!off));
 console.log(bit(true));
 console.log(bit(false));";
 
+const FORWARDED: &str = "function echo(value) { console.log(7); return value; }
+function pass(value) { return echo(value); }
+const result = pass(false) && echo(true);
+if (result) { console.log(1); }";
+
 const SHORT_CIRCUIT: &str = "function probe() {
   console.log(44);
   return 1 < 2;
@@ -39,7 +44,7 @@ if (flag !== false) { console.log(3); }";
 fn distinguishes_boolean_literals_from_numeric_and_implicit_truth_tests() {
     let translator = Translator::new();
     for target in machine_target_ids() {
-        for source in [LITERALS, SHORT_CIRCUIT, PARAMETERS] {
+        for source in [LITERALS, SHORT_CIRCUIT, PARAMETERS, FORWARDED] {
             let report = check_equivalence(
                 &translator,
                 (source, "javascript"),
