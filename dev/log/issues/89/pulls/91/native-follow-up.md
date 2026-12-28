@@ -459,17 +459,19 @@ the top level. Both scalar extension suites check that the resulting
 index uses `ends.length` and that a different conversion, `to_i32`, is
 still rejected. All 42 JavaScript scalar extension tests passed locally.
 
-### Fortran RANK in Ordered words
+### Fortran RANK in dictionary scans
 
 [Shard log](https://github.com/link-foundation/universal-translator/actions/runs/52315489031/job/161827626364)
 lines 2266–2281 showed both engines generating a function named `rank` on
-page 6175. Translating the JavaScript source from `examples/rosetta/6175.json`
+page 6175. A [second shard](https://github.com/link-foundation/universal-translator/actions/runs/52315489031/job/161827626669)
+reported the same failure on page 13411 at lines 2261–2276. Translating
+the JavaScript source from `examples/rosetta/6175.json`
 to Fortran reproduced the intrinsic shadow error at line 27 with
 `gfortran -std=f2018 -Wall -Werror`. Reserve `rank` alongside `sign` so both
 the declaration and the calls use the escaped spelling. The identifier
 suites check lowercase and mixed-case inputs. Both new JavaScript cases
-failed before the change. All 55 identifier tests and all three compiled
-dictionary observations passed locally after it.
+failed before the change. All 55 identifier tests and all six compiled
+dictionary observations across the two pages passed locally after it.
 
 ### SQLite file lines
 
