@@ -1014,12 +1014,12 @@ modules:
     files
       javascript
         js/src/formal/for-each.js
-          sha256 301fd0e84a7853535458e2eafb0d78ed1667b1b33fff89c9d1badd7f16661628
+          sha256 e9e75ba0e977de353e059d47d156d1c3b773b4f7294cbf76ccabeefd6e2f84f6
           reexports
             raiseForEach
       rust
         rust/src/formal/for_each.rs
-          sha256 bb6236535b40313f0a384ea88bbc2e0eb3a3fca9ecd4541cd33ce4733045895f
+          sha256 e79a0d9942039acb05aadb211f4e716cd6b4480631dc0b2e876f0436ca4f1ec5
           reexports
     api
       expandforeach
