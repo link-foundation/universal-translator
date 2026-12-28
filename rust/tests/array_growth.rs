@@ -1421,12 +1421,18 @@ writeFileBytes("file", out);"#;
     assert_ne!(changed, text);
     assert!(!terms_of(&t.to_meta(&changed, "wat").unwrap()).contains("array-growth"));
     let alias = "function borrow(a) { return a; } const orig=[1]; const out=borrow(orig); out.push(2); console.log(orig.length);";
-    assert!(
-        t.translate(alias, "javascript", "wat", Mode::default())
+    let shared = "function make() { const a=[1]; return a; } const out=make(); const copy=out; out.push(2); console.log(copy.length);";
+    // Borrowed results stay untyped. An owned result can still escape before a push.
+    for (input, reason) in [(alias, "unknown-member"), (shared, "array-growth")] {
+        let error = t
+            .translate(input, "javascript", "wat", Mode::default())
             .unwrap_err()
-            .to_string()
-            .contains("array-growth")
-    );
+            .to_string();
+        assert!(
+            error.contains(reason) && error.contains("out.push"),
+            "{error}"
+        );
+    }
 }
 
 #[test]

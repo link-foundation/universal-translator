@@ -1,3 +1,4 @@
+import { throws } from 'node:assert/strict';
 import { termsOf } from '../src/meta/ontology.js';
 import { meaningDifference } from '../src/meta/tree.js';
 import { describe, expect, it } from 'test-anywhere';
@@ -1252,8 +1253,17 @@ writeFileBytes("file", out);`;
   );
   const alias =
     'function borrow(a) { return a; } const orig=[1]; const out=borrow(orig); out.push(2); console.log(orig.length);';
-  expect(() => translator.translate(alias, 'javascript', 'wat')).toThrow(
-    'array-growth'
+  // A borrowed result has no inferred array type. Its push stays a member call.
+  throws(
+    () => translator.translate(alias, 'javascript', 'wat'),
+    /unknown-member.*out\.push/u
+  );
+  // An owned result is typed, but its backing storage escapes before the push.
+  const shared =
+    'function make() { const a=[1]; return a; } const out=make(); const copy=out; out.push(2); console.log(copy.length);';
+  throws(
+    () => translator.translate(shared, 'javascript', 'wat'),
+    /array-growth.*out\.push/u
   );
 });
 
