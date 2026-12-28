@@ -80,7 +80,7 @@ case "${1:-}" in
       ! command -v ghc >/dev/null || ! command -v crystal >/dev/null ||
       [[ ! -d ${AGDA_STDLIB:-/usr/share/agda-stdlib} ]]; then
       sudo apt-get update
-      sudo apt-get install --no-install-recommends -y elixir agda-bin agda-stdlib ghc crystal
+      sudo apt-get install --no-install-recommends -y elixir agda-bin agda-stdlib ghc libghc-network-dev libghc-random-dev crystal
     fi
     # Use the compiler packaged with Agda. The hosted runner also puts a
     # newer GHC on PATH that deprecates the kind syntax in Agda's own RTE.

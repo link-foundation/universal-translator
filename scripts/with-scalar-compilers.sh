@@ -50,6 +50,12 @@ if [[ -z ${RATTLE_LIBRARY:-} ]]; then
   export RATTLE_LIBRARY="$source_dir/rattle/library"
 fi
 
+# Use the compiler whose package database contains the installed Agda,
+# network and random libraries, even when another GHC is first on PATH.
+if [[ $(command -v agda) == /usr/bin/agda && -x /usr/bin/ghc ]]; then
+  export AGDA_GHC="${AGDA_GHC:-/usr/bin/ghc}"
+fi
+
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   "$@"
 fi

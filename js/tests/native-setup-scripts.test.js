@@ -144,6 +144,8 @@ itUnless(sandboxed, noPosixShell)(
       'elixir',
       'agda-bin',
       'agda-stdlib',
+      'libghc-network-dev',
+      'libghc-random-dev',
       'ghc',
       'crystal',
     ]) {
