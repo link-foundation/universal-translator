@@ -753,14 +753,14 @@ impl Tables {
         ))
     }
 
-    fn appends_slice(item: &Node) -> bool {
-        item.is("Assignment")
-            && item.str("operator") == Some("=")
-            && item.node("value").is_some_and(|v| {
-                v.is("Interpolation")
-                    && matches!(v.nodes("parts").as_slice(), [first, part] if first.is("Name")
-                    && first.str("name") == item.str("name") && part.is("TextSlice"))
-            })
+    fn appends_slice(&self, item: &Node) -> bool {
+        append_part(item).is_some_and(|part| {
+            part.is("TextSlice")
+                || (part.is("Name")
+                    && part
+                        .str("name")
+                        .is_some_and(|key| self.inputs.contains_key(key)))
+        })
     }
 
     // A return ends one invocation. Unwind one loop at a time, then
@@ -772,7 +772,7 @@ impl Tables {
                 && let Some(key) = self.lengths.get(local)
             {
                 let indexed = self.indexed.iter().any(|k| k == local);
-                if indexed || !Self::appends_slice(&item) {
+                if indexed || !self.appends_slice(&item) {
                     let counter = Self::track(&item, key, indexed)?;
                     statements.extend([item, counter]);
                     continue;
@@ -817,7 +817,7 @@ impl Tables {
                         None,
                     ));
                 }
-                "Assignment" if Self::appends_slice(&item) => {
+                "Assignment" if self.appends_slice(&item) => {
                     if self.predicate {
                         return None;
                     }
@@ -976,21 +976,79 @@ fn text_function(function: &Node) -> Option<()> {
     Some(())
 }
 
-// Both operands are eager. Give each invocation its own locals and store
-// its result before evaluating the next operand. Inspect still bounds the
-// size of the fully expanded tree.
+fn append_part(item: &Node) -> Option<&Node> {
+    let value = item.node("value")?;
+    if !item.is("Assignment") || item.str("operator")? != "=" || !value.is("Interpolation") {
+        return None;
+    }
+    let [first, part]: [&Node; 2] = value.nodes("parts").try_into().ok()?;
+    first.is_name(item.str("name")?).then_some(part)
+}
+
+// Bind arguments at each append, including inside loops. A helper's return
+// must never become a return from its caller.
+fn compose_text(root: &Node, leaf: &Node) -> Option<Node> {
+    let callee = leaf.str("name")?;
+    let mut calls = 0;
+    let mut valid = true;
+    let body = rewrite(root.node("body")?.clone(), |v| {
+        if !v.is("Block") {
+            return v;
+        }
+        let mut statements = Vec::new();
+        for item in v.node_list("statements") {
+            if !append_part(&item)
+                .is_some_and(|part| part.is("Call") && part.str("callee") == Some(callee))
+            {
+                statements.push(item);
+                continue;
+            }
+            if calls == 8 {
+                valid = false;
+                return v;
+            }
+            let prefix = format!("utleaf{calls}x");
+            calls += 1;
+            let helper = rewrite(leaf.clone(), |mut node| {
+                let field = if node.is("CountingLoop") {
+                    "variable"
+                } else {
+                    "name"
+                };
+                if !node.is("Function")
+                    && let Some(key) = node.str(field)
+                {
+                    node.set(field, format!("{prefix}{key}"));
+                }
+                node
+            });
+            let helpers = BTreeMap::from([(callee, &helper)]);
+            let Some(items) = super::sqlite_array_inputs::append_helper(&item, &helpers) else {
+                valid = false;
+                return v;
+            };
+            for stmt in items {
+                walk(&stmt, |n| valid &= !n.is("Return"));
+                statements.push(stmt);
+            }
+        }
+        block(statements)
+    });
+    (valid && calls > 0).then(|| root.clone().with("body", body))
+}
+
+// Keep helper locals private and bound the expanded tree again in inspect.
 fn compose(root: &Node, leaf: &Node) -> Option<Node> {
     let body = root.node("body")?;
-    let items = body.nodes("statements");
-    let (first, rest) = items.split_first()?;
-    let expr = first.node("value")?;
-    if root.str("name")? == leaf.str("name")?
-        || leaf.str("returnType")? != "integer"
-        || !first.is("Declaration")
-        || !expr.is("Binary")
-        || !matches!(expr.str("operator")?, "add" | "subtract" | "multiply")
-    {
+    if root.str("name")? == leaf.str("name")? {
         return None;
+    }
+    for tree in [body, leaf.node("body")?] {
+        let mut count = 0;
+        walk(tree, |_| count += 1);
+        if count > 256 {
+            return None;
+        }
     }
     let params = root.nodes("parameters");
     let mut valid = !params
@@ -1002,6 +1060,22 @@ fn compose(root: &Node, leaf: &Node) -> Option<Node> {
             .or_else(|| v.str("variable"))
             .is_some_and(|key| key.starts_with("utleaf"));
     });
+    if !valid {
+        return None;
+    }
+    if leaf.str("returnType")? == "text" {
+        return compose_text(root, leaf);
+    }
+    let items = body.nodes("statements");
+    let (first, rest) = items.split_first()?;
+    let expr = first.node("value")?;
+    if leaf.str("returnType")? != "integer"
+        || !first.is("Declaration")
+        || !expr.is("Binary")
+        || !matches!(expr.str("operator")?, "add" | "subtract" | "multiply")
+    {
+        return None;
+    }
     let mut statements = Vec::new();
     let mut value = expr.clone();
     for (side, prefix) in [("left", "utleaf0x"), ("right", "utleaf1x")] {

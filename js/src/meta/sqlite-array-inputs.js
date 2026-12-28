@@ -207,7 +207,7 @@ export function substitute(fn, call) {
 
 // Bind the scalar arguments once, before the helper starts. The enclosing
 // inspect pass rejects collisions between these names and caller locals.
-function appendHelper(item, helpers) {
+export function appendHelper(item, helpers) {
   const value = item.value;
   if (
     item.operator !== '=' ||

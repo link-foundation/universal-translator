@@ -29,6 +29,10 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/10065.json"),
         include_str!("../../examples/rosetta/11937.json"),
         include_str!("../../examples/rosetta/12579.json"),
+        include_str!("../../examples/rosetta/12615.json"),
+        include_str!("../../examples/rosetta/12617.json"),
+        include_str!("../../examples/rosetta/12639.json"),
+        include_str!("../../examples/rosetta/12643.json"),
         include_str!("../../examples/rosetta/13641.json"),
         include_str!("../../examples/rosetta/13823.json"),
         include_str!("../../examples/rosetta/14323.json"),
@@ -281,7 +285,15 @@ fn sqlite_text_helpers_reject_captures_early_returns_and_output() {
     let task: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/12579.json")).unwrap();
     let source = task["source"].as_str().unwrap();
+    let formatter_case: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/12639.json")).unwrap();
+    let formatter = formatter_case["source"].as_str().unwrap();
     for changed in [
+        formatter.replace("line", "utleaf0xplace"),
+        formatter.replace(
+            "place *= 10;",
+            r#"if (value === 10) return ""; place *= 10;"#,
+        ),
         source.replace("delta", "utleaf0xyear"),
         source.replace("let day = 0;", "if (year === 0) return 1; let day = 0;"),
         source.replace("let day = 0;", "console.log(year); let day = 0;"),

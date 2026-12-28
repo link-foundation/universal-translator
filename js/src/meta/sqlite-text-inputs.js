@@ -2,7 +2,7 @@
 // A character's rank preserves scalar order. Rank zero represents the empty
 // result of reading at the end of a string, including an empty input.
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
-import { substitute } from './sqlite-array-inputs.js';
+import { appendHelper, substitute } from './sqlite-array-inputs.js';
 import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 
@@ -455,6 +455,14 @@ function appendPart(item) {
   }
 }
 
+function appendsSlice(item, info) {
+  const part = appendPart(item);
+  return (
+    part?.kind === 'TextSlice' ||
+    (part?.kind === 'Name' && info.inputs.has(part.name))
+  );
+}
+
 // Rank zero appends the empty string. Update the counter after the
 // assignment so an index depending on the old length still sees it.
 function track(item, key, slot) {
@@ -553,7 +561,7 @@ function localState(item, info, letter) {
     check(item.kind !== 'Declaration' || item.value.value === '');
     return [item, track(item, key, `${key}slot`)];
   }
-  if (key && appendPart(item)?.kind !== 'TextSlice') {
+  if (key && !appendsSlice(item, info)) {
     return [item, track(item, key)];
   }
 }
@@ -721,7 +729,7 @@ function specialize(fn, rows) {
           statements.push(assign(done, number(1)));
         }
         statements.push(jump(depth));
-      } else if (appendPart(item)?.kind === 'TextSlice') {
+      } else if (appendsSlice(item, info)) {
         check(fn.returnType !== 'boolean');
         const result = output(item.value.parts[1], info.lengths.get(item.name));
         const part = result.pop().value;
@@ -813,23 +821,63 @@ function textFunction(fn, fields) {
   );
 }
 
-// Evaluate the two eager operands in order, keeping each helper's locals
-// private. The expanded body still has to pass inspect's ordinary limits.
+// Bind arguments at each append, including inside loops. A helper's return
+// must never become a return from its caller.
+function composeText(root, leaf) {
+  let calls = 0;
+  function expand(item) {
+    const call = appendPart(item);
+    if (call?.kind !== 'Call' || call.callee !== leaf.name) {
+      return [item];
+    }
+    check(calls < 8);
+    const prefix = `utleaf${calls++}x`;
+    const rename = (v) => {
+      if (v.kind === 'CountingLoop') {
+        return { ...v, variable: prefix + v.variable };
+      }
+      return v.name ? { ...v, name: prefix + v.name } : v;
+    };
+    const helper = {
+      ...leaf,
+      parameters: leaf.parameters.map(rename),
+      body: rewrite(leaf.body, rename),
+    };
+    const items = check(appendHelper(item, new Map([[leaf.name, helper]])));
+    walk(items, (v) => check(v.kind !== 'Return'));
+    return items;
+  }
+  const body = rewrite(root.body, (v) =>
+    v.kind === 'Block' ? block(v.statements.flatMap(expand)) : v
+  );
+  check(calls);
+  return { ...root, body };
+}
+
+// Keep each helper's locals private. The expanded body still has to pass
+// inspect's ordinary limits.
 function compose(root, leaf) {
+  check(root.name !== leaf.name);
+  for (const body of [root.body, leaf.body]) {
+    let count = 0;
+    walk(body, () => check(++count <= 256));
+  }
+  walk(root.body, (v) => {
+    check(!(v.name ?? v.variable)?.startsWith('utleaf'));
+  });
+  check(root.parameters.every((p) => !p.name.startsWith('utleaf')));
+  if (leaf.returnType === 'text') {
+    return composeText(root, leaf);
+  }
   const [first, ...rest] = root.body.statements;
   const expr = first?.value;
   check(
-    root.name !== leaf.name &&
-      leaf.returnType === 'integer' &&
+    leaf.returnType === 'integer' &&
       first?.kind === 'Declaration' &&
       expr?.kind === 'Binary' &&
       ['add', 'subtract', 'multiply'].includes(expr.operator)
   );
   const parameters = new Map(root.parameters.map((p) => [p.name, p.type]));
-  walk(root.body, (v) => {
-    check(!(v.name ?? v.variable)?.startsWith('utleaf'));
-  });
-  check(root.parameters.every((p) => !p.name.startsWith('utleaf')));
   const statements = [];
   function operand(call, prefix) {
     check(

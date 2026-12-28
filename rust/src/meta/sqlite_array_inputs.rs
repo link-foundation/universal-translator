@@ -254,7 +254,7 @@ pub(super) fn substitute(function: &Node, call: &Node) -> Option<Vec<Node>> {
 
 // Bind arguments once before running a text helper. The enclosing inspect
 // pass rejects collisions between these bindings and caller locals.
-fn append_helper(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
+pub(super) fn append_helper(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
     let value = item.node("value")?;
     if item.str("operator")? != "=" || !value.is("Interpolation") {
         return None;
