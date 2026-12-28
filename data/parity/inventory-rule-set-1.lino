@@ -28,7 +28,7 @@ modules:
     files
       shared
         data/definitions/operations.lino
-          sha256 0d0e2cc025b85dca532f04cb7f491e10b3d92045397531db21f3b50e3f39db6f
+          sha256 bf34a6b2870dd1a78c9c2b832d8f5ceb9b1173e116899d1193fcf5d61338ee54
   'rule-set:data/definitions/wikidata-english.lino'
     kind rule-set
     files
@@ -1000,7 +1000,7 @@ modules:
     files
       shared
         data/io-operations.json
-          sha256 883fcee37a592344c77aba4ac866d57b3da5c8fdbd26b49103df16984b99069f
+          sha256 fbde779b8119e945da77ee8fb32df5f317be43aebc0800dbea824966819a6809
   'rule-set:data/natural/arabic.lino'
     kind rule-set
     files

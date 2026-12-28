@@ -4,83 +4,91 @@ modules:
     files
       javascript
         js/src/formal/machine-io.js
-          sha256 60ed5b5682a8c1a383e39811d5aaebba857aed47df496f1ba460a9c2bb34bf0d
+          sha256 cc6848a59b646f70af753538a7f5440c8e6107e807f0fe3e250b51d7fbfa8d29
           reexports
       rust
         rust/src/formal/machine_io.rs
-          sha256 afc7aaf3398ac34457e92bf7dcbf24c4ff384222c5510a55705421a179258761
+          sha256 84b04488df410e050d077f6166184ade534b8df354ee362452ac6c4f045a75bc
           reexports
     api
       all
         implementations
           rust
-            rust/src/formal/machine_io.rs function all 279
+            rust/src/formal/machine_io.rs function all 307
       allnative
         implementations
           rust
-            rust/src/formal/machine_io.rs function all_native 283
+            rust/src/formal/machine_io.rs function all_native 311
       fortarget
         implementations
           rust
-            rust/src/formal/machine_io.rs function for_target 133
+            rust/src/formal/machine_io.rs function for_target 161
       frombinaryname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_binary_name 212
+            rust/src/formal/machine_io.rs function from_binary_name 240
       fromkind
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_kind 121
+            rust/src/formal/machine_io.rs function from_kind 149
       fromname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_name 127
+            rust/src/formal/machine_io.rs function from_name 155
       fromnativename
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_native_name 208
+            rust/src/formal/machine_io.rs function from_native_name 236
       fromwatname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_wat_name 204
+            rust/src/formal/machine_io.rs function from_wat_name 232
       hosttypes
         implementations
           javascript
-            js/src/formal/machine-io.js function hostTypes 167
+            js/src/formal/machine-io.js function hostTypes 177
           rust
-            rust/src/formal/machine_io.rs function host_types 313
+            rust/src/formal/machine_io.rs function host_types 341
+      isfileeffect
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function is_file_effect 377
       lift
         implementations
           rust
-            rust/src/formal/machine_io.rs function lift 382
+            rust/src/formal/machine_io.rs function lift 428
       liftmachineio
         implementations
           javascript
-            js/src/formal/machine-io.js function liftMachineIo 210
+            js/src/formal/machine-io.js function liftMachineIo 221
       machinearrayresults
         implementations
           javascript
-            js/src/formal/machine-io.js VariableDeclarator machineArrayResults 183
+            js/src/formal/machine-io.js VariableDeclarator machineArrayResults 193
+      machinefileeffect
+        implementations
+          javascript
+            js/src/formal/machine-io.js function machineFileEffect 49
       machineioname
         implementations
           javascript
-            js/src/formal/machine-io.js function machineIoName 190
+            js/src/formal/machine-io.js function machineIoName 201
       machineiooperations
         implementations
           javascript
-            js/src/formal/machine-io.js VariableDeclarator machineIoOperations 192
+            js/src/formal/machine-io.js VariableDeclarator machineIoOperations 203
       machineiooperationsfor
         implementations
           javascript
-            js/src/formal/machine-io.js function machineIoOperationsFor 193
+            js/src/formal/machine-io.js function machineIoOperationsFor 204
       machineioparameters
         implementations
           javascript
-            js/src/formal/machine-io.js function machineIoParameters 200
+            js/src/formal/machine-io.js function machineIoParameters 211
       machinepowername
         implementations
           javascript
-            js/src/formal/machine-io.js function machinePowerName 101
+            js/src/formal/machine-io.js function machinePowerName 111
       machinetextlengths
         implementations
           javascript
@@ -88,27 +96,27 @@ modules:
       machinevalue
         implementations
           rust
-            rust/src/formal/machine_io.rs function machine_value 149
+            rust/src/formal/machine_io.rs function machine_value 177
       machinevaluename
         implementations
           javascript
-            js/src/formal/machine-io.js function machineValueName 142
+            js/src/formal/machine-io.js function machineValueName 152
       name
         implementations
           rust
-            rust/src/formal/machine_io.rs function name 243
+            rust/src/formal/machine_io.rs function name 271
       parameters
         implementations
           rust
-            rust/src/formal/machine_io.rs function parameters 362
+            rust/src/formal/machine_io.rs function parameters 405
       power
         implementations
           rust
-            rust/src/formal/machine_io.rs function power 142
+            rust/src/formal/machine_io.rs function power 170
       returnsarray
         implementations
           rust
-            rust/src/formal/machine_io.rs function returns_array 348
+            rust/src/formal/machine_io.rs function returns_array 390
       supports
         implementations
           rust
@@ -116,19 +124,19 @@ modules:
       typedwasmioimports
         implementations
           javascript
-            js/src/formal/machine-io.js VariableDeclarator typedWasmIoImports 59
+            js/src/formal/machine-io.js VariableDeclarator typedWasmIoImports 69
       wasmiosignature
         implementations
           javascript
-            js/src/formal/machine-io.js function wasmIoSignature 205
+            js/src/formal/machine-io.js function wasmIoSignature 216
       watimport
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_import 225
+            rust/src/formal/machine_io.rs function wat_import 253
       watsignature
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_signature 233
+            rust/src/formal/machine_io.rs function wat_signature 261
   'module:js/src/formal/machine-llvm.js'
     kind module
     files
@@ -487,13 +495,13 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-jvm-array-ops.js
-          sha256 01a98455940fb60c6f499fecb9f321f95413d07f2060ea8a3382dd039a1a8704
+          sha256 91ff673bd0cdfe14926b3c6fb35e696adb0315630f71db1587978b07c7a13e1a
           reexports
             arrayElementOpcodes
             arrayParameterTypes
             primitiveArray
         js/src/formal/machine-reader-jvm-class.js
-          sha256 902fe9cd1140cfad4033e189bd593715f102f37f8d85415dd0d92be66080ebd1
+          sha256 8deec894a6930727f55009676e641962398946d1564b0d647ddde677d0445122
           reexports
             jvmClassEntryPoint
             jvmClassLaunchInfo
@@ -502,7 +510,7 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_jvm_class.rs
-          sha256 b37e37c08a6d9102013ab6b0e0844ca8f605a44fb11d30fadd6a956b099a5a73
+          sha256 71b9b4ad9b9f01e065c013e3af7ce40772f363b37d9e4a2352cbaae9141cf139
           reexports
         rust/src/formal/machine_reader_jvm_methods.rs
           sha256 8ea7b61fbf109d39b055223feca84853452d8e83860432cb1c4c543ed48e637b
@@ -511,7 +519,7 @@ modules:
       arrayelement
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayElement 96
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayElement 97
       arrayelementopcodes
         implementations
           javascript
@@ -519,15 +527,15 @@ modules:
       arrayinstruction
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayInstruction 75
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayInstruction 76
       arraylocal
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayLocal 34
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.arrayLocal 35
       arrayparametertypes
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js VariableDeclarator arrayParameterTypes 16
+            js/src/formal/machine-reader-jvm-array-ops.js VariableDeclarator arrayParameterTypes 17
       attributes
         implementations
           javascript
@@ -539,7 +547,7 @@ modules:
       checkarrayindex
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.checkArrayIndex 130
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.checkArrayIndex 136
       classname
         implementations
           javascript
@@ -583,7 +591,7 @@ modules:
       jvmarrayoperations
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassDeclaration JvmArrayOperations 28
+            js/src/formal/machine-reader-jvm-array-ops.js ClassDeclaration JvmArrayOperations 29
       jvmclassentrypoint
         implementations
           javascript
@@ -595,7 +603,7 @@ modules:
       knownelement
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.knownElement 172
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.knownElement 178
       member
         implementations
           javascript
@@ -603,7 +611,7 @@ modules:
       newarray
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.newArray 48
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.newArray 49
       parameters
         implementations
           rust
@@ -611,11 +619,11 @@ modules:
       primitivearray
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js function primitiveArray 21
+            js/src/formal/machine-reader-jvm-array-ops.js function primitiveArray 22
       pusharray
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.pushArray 29
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.pushArray 30
       reader
         implementations
           javascript
@@ -623,9 +631,9 @@ modules:
       readjvmclass
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1255
+            js/src/formal/machine-reader-jvm-class.js function readJvmClass 1260
           rust
-            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1405
+            rust/src/formal/machine_reader_jvm_class.rs function read_jvm_class 1409
       readmethods
         implementations
           rust
@@ -641,7 +649,7 @@ modules:
       storearrayelement
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.storeArrayElement 151
+            js/src/formal/machine-reader-jvm-array-ops.js ClassMethod JvmArrayOperations.storeArrayElement 157
       take
         implementations
           javascript
@@ -671,13 +679,13 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_jvm_arrays.rs
-          sha256 2f896197b9c959c5e22b5d0233d23462cafb9fe48f9e3a026a2e098cb18971f1
+          sha256 7e370d1ab88debac37208216d39acfed6633b7f49fe65773b0e0d86ad735f9ab
           reexports
     api
       append
         implementations
           rust
-            rust/src/formal/machine_reader_jvm_arrays.rs function append 200
+            rust/src/formal/machine_reader_jvm_arrays.rs function append 208
       arrayelement
         implementations
           rust
@@ -839,11 +847,11 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-jvm-host.js
-          sha256 87d046c50abdbb3073d81d97c11fd579be64a4562fac28c94b3383478c54256b
+          sha256 d743a03b66aed2ab7809f9186ec4aaa05e57e5ccda0e57eabdac5c09a98a4aad
           reexports
       rust
         rust/src/formal/machine_reader_jvm_host.rs
-          sha256 65f7b31a1fee1e188ea292a400c2ca23a0ceefd518344a460d9a9abb9636091c
+          sha256 9aa334f04db9f0e2d840d8e880fe6426a879bcf30f00bca9d9a3f20750d2db6b
           reexports
     api
       invokehostmethod
@@ -853,7 +861,7 @@ modules:
       invokejvmhostmethod
         implementations
           javascript
-            js/src/formal/machine-reader-jvm-host.js function invokeJvmHostMethod 18
+            js/src/formal/machine-reader-jvm-host.js function invokeJvmHostMethod 36
   'module:js/src/formal/machine-reader-jvm-text.js'
     kind module
     files
@@ -1178,10 +1186,10 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 b488b3ef9e90cb9f2604261815ffb3e4b438868698e6c10966659c05bacff88b
+          sha256 17012cd35cfd72526dac78d2351e09e3428c37ca5b998be60f9f9a7f319648ca
           reexports
         js/src/formal/machine-reader-wasm-imports.js
-          sha256 6853ecb95a78ef5d0dbb1a221b423252e0341adef9e41cacdfe46070a5be84fb
+          sha256 a0f0ea3ac98b631ca20b8c208f34ba93d21b69e38d50c61f5567a2d7ac5fb281
           reexports
             readNumericType
             readType
@@ -1196,7 +1204,7 @@ modules:
             narrowPrint
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 826d50fb7897538750f48213148d7403e8e209ea0485dddf7406458dc40d7385
+          sha256 9ba3e3d9c8e9a9d275d9c9eebd0f7b47d0dfc8b2df756aa3ae7f6d31c256c648
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
@@ -1212,19 +1220,19 @@ modules:
       hostimports
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator hostImports 21
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator hostImports 22
       i32value
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator i32Value 6
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator i32Value 7
       integervalue
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator integerValue 5
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator integerValue 6
       ishandle
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js function isHandle 11
+            js/src/formal/machine-reader-wasm-imports.js function isHandle 12
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function is_handle 50
       localslots
@@ -1242,7 +1250,7 @@ modules:
       narrowprint
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator narrowPrint 175
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator narrowPrint 189
       operation
         implementations
           rust
@@ -1250,39 +1258,39 @@ modules:
       readimport
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js function readImport 222
+            js/src/formal/machine-reader-wasm-imports.js function readImport 236
       readnumerictype
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js function readNumericType 185
+            js/src/formal/machine-reader-wasm-imports.js function readNumericType 199
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function read_numeric_type 64
       readtype
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js function readType 200
+            js/src/formal/machine-reader-wasm-imports.js function readType 214
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function read_type 111
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1271
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1269
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1127
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1138
       realvalue
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator realValue 7
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator realValue 8
       signature
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js function signature 214
+            js/src/formal/machine-reader-wasm-imports.js function signature 228
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function signature 128
       textvalue
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator textValue 8
+            js/src/formal/machine-reader-wasm-imports.js VariableDeclarator textValue 9
   'module:js/src/formal/machine-reader-wasm-control.js'
     kind module
     files

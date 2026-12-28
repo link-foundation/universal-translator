@@ -219,6 +219,13 @@ function spellFoldedBindings(program, syntax) {
   });
 }
 
+// The machine writers create their own main, including a Wasm export.
+function machineEntryName(syntax, role, spelled) {
+  return (
+    syntax.machine && role === 'function' && spelled.toLowerCase() === 'main'
+  );
+}
+
 // Spell every declared name in the target's naming convention.
 export function spellNames(program, { from, to, target }) {
   const syntax = languageSyntax(to);
@@ -235,12 +242,7 @@ export function spellNames(program, { from, to, target }) {
       return identifier;
     }
     const spelled = spellName(identifier, namingConvention(syntax, role));
-    // The machine writers create their own main, including a Wasm export.
-    if (
-      syntax.machine &&
-      role === 'function' &&
-      spelled.toLowerCase() === 'main'
-    ) {
+    if (machineEntryName(syntax, role, spelled)) {
       return encodedSymbol(identifier);
     }
     // Preserve mathematical letters and escape the marker itself on ASCII targets.

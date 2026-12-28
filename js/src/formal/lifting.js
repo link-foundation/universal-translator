@@ -127,8 +127,7 @@ function negate(condition) {
   return { kind: 'Unary', operator: 'not', operand: condition };
 }
 
-// Jump recognition works backwards. Once label sharing has been resolved,
-// fold each short-circuit chain in source order, as the expression parser does.
+// Fold the backwards jump sequence in source order to match the parser.
 function logicalChain(value) {
   const { operator } = value;
   if (value.kind !== 'Binary' || !['and', 'or'].includes(operator)) {

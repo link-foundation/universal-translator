@@ -526,17 +526,17 @@ modules:
     files
       javascript
         js/src/formal/io.js
-          sha256 9ddaffbf0dbb6a9414d4528110e243acf7a1c4441aba08abce017413107bb033
+          sha256 574b2b8b070cb462ced1a32a0d0189759232c63ea791a60f8cd5881b5379435f
           reexports
       rust
         rust/src/formal/io.rs
-          sha256 53855a0aa41ec29378306fd054b9ae2df10772bd6712ce37dba7c1d560d15c7f
+          sha256 087526489ffc3e364acb8a04ca7421c35dd7cc867a04ffbbb8cc9ce7cf5e9f82
           reexports
     api
       bashlibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator bashLibrary 382
+            js/src/formal/io.js VariableDeclarator bashLibrary 383
       csharpfilebytesprefix
         implementations
           javascript
@@ -562,15 +562,15 @@ modules:
       isiofunction
         implementations
           javascript
-            js/src/formal/io.js function isIoFunction 761
+            js/src/formal/io.js function isIoFunction 762
           rust
-            rust/src/formal/io.rs function is_io_function 559
+            rust/src/formal/io.rs function is_io_function 560
       libraryarguments
         implementations
           javascript
-            js/src/formal/io.js function libraryArguments 348
+            js/src/formal/io.js function libraryArguments 349
           rust
-            rust/src/formal/io.rs function library_arguments 302
+            rust/src/formal/io.rs function library_arguments 303
       linkedioname
         implementations
           javascript
@@ -584,13 +584,13 @@ modules:
       lowersocketparameters
         implementations
           javascript
-            js/src/formal/io.js function lowerSocketParameters 1047
+            js/src/formal/io.js function lowerSocketParameters 1048
           rust
-            rust/src/formal/io.rs function lower_socket_parameters 1156
+            rust/src/formal/io.rs function lower_socket_parameters 1157
       matlablibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator matlabLibrary 383
+            js/src/formal/io.js VariableDeclarator matlabLibrary 384
       pathfunctions
         implementations
           javascript
@@ -598,7 +598,7 @@ modules:
       pathoperation
         implementations
           rust
-            rust/src/formal/io.rs function path_operation 523
+            rust/src/formal/io.rs function path_operation 524
       pathoperations
         implementations
           javascript
@@ -606,17 +606,17 @@ modules:
       raiseargumentcalls
         implementations
           javascript
-            js/src/formal/io.js function raiseArgumentCalls 682
+            js/src/formal/io.js function raiseArgumentCalls 683
           rust
-            rust/src/formal/io.rs function raise_argument_calls 384
+            rust/src/formal/io.rs function raise_argument_calls 385
       recognize
         implementations
           rust
-            rust/src/formal/io.rs function recognize 831
+            rust/src/formal/io.rs function recognize 832
       recognizeio
         implementations
           javascript
-            js/src/formal/io.js function recognizeIo 843
+            js/src/formal/io.js function recognizeIo 844
       supports
         implementations
           rust
@@ -624,7 +624,7 @@ modules:
       supportsarguments
         implementations
           rust
-            rust/src/formal/io.rs function supports_arguments 271
+            rust/src/formal/io.rs function supports_arguments 272
       supportscharacterinput
         implementations
           javascript
@@ -640,9 +640,9 @@ modules:
       supportsfilebytes
         implementations
           javascript
-            js/src/formal/io.js function supportsFileBytes 300
+            js/src/formal/io.js function supportsFileBytes 301
           rust
-            rust/src/formal/io.rs function supports_file_bytes 223
+            rust/src/formal/io.rs function supports_file_bytes 224
       supportsfilesystem
         implementations
           javascript
@@ -656,7 +656,7 @@ modules:
       supportsprocessarguments
         implementations
           javascript
-            js/src/formal/io.js function supportsProcessArguments 337
+            js/src/formal/io.js function supportsProcessArguments 338
       supportsstandardinput
         implementations
           javascript
@@ -666,9 +666,9 @@ modules:
       supportssystemlibrary
         implementations
           javascript
-            js/src/formal/io.js function supportsSystemLibrary 344
+            js/src/formal/io.js function supportsSystemLibrary 345
           rust
-            rust/src/formal/io.rs function supports_system_library 298
+            rust/src/formal/io.rs function supports_system_library 299
       supportstextfiles
         implementations
           javascript
@@ -678,11 +678,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/io.rs function write 976
+            rust/src/formal/io.rs function write 977
       writeio
         implementations
           javascript
-            js/src/formal/io.js function writeIo 934
+            js/src/formal/io.js function writeIo 935
   'module:js/src/formal/java-nio.js'
     kind module
     files
@@ -1105,20 +1105,20 @@ modules:
     files
       javascript
         js/src/formal/lifting.js
-          sha256 86715e72c481917a82fa80c630436e9872c1dae5afabd4b384e8cbdb9e87a048
+          sha256 1dac0014a7e9f5c1c57de943e606ce5b5a52b133a27f860cd101a3b1269b251d
           reexports
             countingLoops
       rust
         rust/src/formal/lifting.rs
-          sha256 2ac5353c606ae3a5999d4f3006830f31c555236b168c098941c1e239191efc6f
+          sha256 3d9e95df34e7280950c22037e6b53de3b05183ab8f9aaa4476c8be8684b34076
           reexports
     api
       liftprogram
         implementations
           javascript
-            js/src/formal/lifting.js function liftProgram 1071
+            js/src/formal/lifting.js function liftProgram 1087
           rust
-            rust/src/formal/lifting.rs function lift_program 1330
+            rust/src/formal/lifting.rs function lift_program 1341
   'module:js/src/formal/loop-control.js'
     kind module
     files
@@ -1254,11 +1254,11 @@ modules:
     files
       javascript
         js/src/formal/lowering.js
-          sha256 a15fb57c723bfd6231384563bd6f2b69423f39cc42e1440a84c7c6afdb5f8715
+          sha256 478da43dade70d0ebfd22ce842f5fbc090e6663164b8abd3ee2d09e05f32d23d
           reexports
       rust
         rust/src/formal/lowering.rs
-          sha256 850ec9cbb93584f07034dc29ce1b784fce724781c42d393e1327b52be3277b89
+          sha256 3e210927d145281a502cf69cc81ffa8a2af5c1e4998f201f324b470ea5e20ad0
           reexports
     api
       isrelation
@@ -1272,7 +1272,7 @@ modules:
       lowerprogram
         implementations
           javascript
-            js/src/formal/lowering.js function lowerProgram 812
+            js/src/formal/lowering.js function lowerProgram 813
           rust
             rust/src/formal/lowering.rs function lower_program 1099
       powercode
