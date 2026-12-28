@@ -318,6 +318,48 @@ function copiedStringBindings(rows, type) {
   return copiedStrings;
 }
 
+function references(term, names = new Set()) {
+  if (term && typeof term === 'object') {
+    if (term[0] === 'name') {
+      names.add(term[1]);
+    } else {
+      Object.values(term).forEach((child) => references(child, names));
+    }
+  }
+  return names;
+}
+
+// Range expansion binds a private counter to a loop variable even when
+// the body ignores it. Only discard unused, side-effect-free integer copies.
+function omitUnusedCopies(rows, type) {
+  const used = new Set();
+  for (const [, kind, a] of rows) {
+    references(kind === 'declare' ? a.value : a, used);
+  }
+  return rows.filter(
+    ([, kind, a]) =>
+      kind !== 'declare' ||
+      a.value[0] !== 'name' ||
+      used.has(id(a.name)) ||
+      type(a.value) !== 'int'
+  );
+}
+
+function appendSuffix({ name: target, value: [key, a] }, type, fragment, name) {
+  if (
+    (key === 'join' || key === 'add') &&
+    a.left[0] === 'name' &&
+    id(a.left) === id(target) &&
+    type(a.left) === 'String' &&
+    !references(a.right).has(id(target))
+  ) {
+    return a.right[0] === 'name' && type(a.right) === 'String'
+      ? name(a.right)
+      : `"${fragment(a.right)}"`;
+  }
+  return null;
+}
+
 function source(input, language) {
   const blood = language === 'blood';
   const literals = new Map();
@@ -334,6 +376,9 @@ function source(input, language) {
     inferred = callbackTypes(rows);
   }
   const { type } = inferred;
+  if (!blood) {
+    rows = omitUnusedCopies(rows, type);
+  }
   const { mutable, effects } = analyze(rows);
   const helpers = new Map();
   const { spelling, value, index, fragment } = expressions(
@@ -366,8 +411,12 @@ function source(input, language) {
     switch (a.kind) {
       case 'declare':
         return `${binding(a.name)} ${name(a.name)}${annotation(a.value, a.name)} = ${owned(a.value)}`;
-      case 'assign':
-        return `${name(a.name)} = ${owned(a.value)}`;
+      case 'assign': {
+        const suffix = blood ? null : appendSuffix(a, type, fragment, name);
+        return suffix === null
+          ? `${name(a.name)} = ${owned(a.value)}`
+          : `${name(a.name)}->append(${suffix})`;
+      }
       case 'array-append':
         return `${value(a.array)}${blood ? '.' : '->'}push(${value(a.value)})`;
       case 'set-element':

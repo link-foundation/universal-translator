@@ -100,6 +100,13 @@ for await (const line of createInterface({ input })) {
   ]) {
     const source = render(rows);
     assert.match(source, cases.get(pageid), String(pageid));
+    if (id === 'kova' && pageid === 20284) {
+      assert.match(source, /var5->append\(var6\)/u);
+      assert.doesNotMatch(source, /let var(?:13|16)\b/u);
+    }
+    if (id === 'kova' && (arrayCopies.includes(pageid) || pageid === 20284)) {
+      assert.doesNotMatch(source, /(var\d+) = "\$\{\1\}/u);
+    }
     const js = reader.translate(source, id, 'javascript');
     assert.match(js, /console\.log\(|writeFileBytes\(/u);
     if (
