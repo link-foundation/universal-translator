@@ -171,6 +171,20 @@ function checkRangeSyntax(workspace, id) {
   }
 }
 
+function checkCrystalInteger(workspace, id) {
+  const wide = 'puts 4_294_967_296_i64 + 2_i64\n';
+  const parsed = workspace.parse(wide, { sourceId: id });
+  assert.ok(parsed.ok, wide);
+  assert.equal(reconstructConcrete(parsed.syntax), wide);
+  for (const value of ['2 _i64', '2_i65', '2_i64extra', '1__2_i64']) {
+    assert.equal(
+      workspace.parse(`puts ${value}\n`, { sourceId: id }).ok,
+      false,
+      value
+    );
+  }
+}
+
 function verifyElixirState(workspace, examples, mapping) {
   const id = 'elixir';
   const loop = examples.find((program) =>
@@ -253,6 +267,9 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         'utf8'
       );
       checkRangeSyntax(workspace, id);
+      if (id === 'crystal') {
+        checkCrystalInteger(workspace, id);
+      }
       assert.equal(grammar.rule('identifier').concept, 'grammar.identifier');
       assert.deepEqual(grammar.rule('name').sourceNames, [
         { source: 'syntax', name: 'name' },

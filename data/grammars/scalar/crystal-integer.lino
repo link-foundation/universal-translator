@@ -1,0 +1,12 @@
+  rule crystalInteger token
+    token
+      seq
+        range 0 9
+        repeat0
+          seq
+            optional
+              literal _
+            range 0 9
+        optional
+          literal _i64
+    concept grammar.integer

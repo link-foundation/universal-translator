@@ -382,7 +382,7 @@ modules:
     files
       shared
         examples/programs/translated/greatest-common-divisor/greatest-common-divisor.adb
-          sha256 c7478d1bae02c79fa07e85d2a6f5dcdebf1b2770ac23c13d637ed2341dc6d11f
+          sha256 84f013087ba6de7a83adab01a61040b2bdf261acf7b62123b965a739867b2ae7
   'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.arm64'
     kind golden
     files
@@ -862,7 +862,7 @@ modules:
     files
       shared
         examples/programs/translated/hailstone-sequence/hailstone-sequence.adb
-          sha256 565b48fbd4bd2103025b919db208f52689b7ca70f45ecaffe793bc58acfc63cc
+          sha256 9d23a6654c5f3602da0c6268f184d500e02d983d7f9cfdef15175b5d67722a23
   'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.arm64'
     kind golden
     files

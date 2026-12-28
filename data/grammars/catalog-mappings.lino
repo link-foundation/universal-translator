@@ -1242,6 +1242,8 @@ catalog-mappings:
     program
       means Program
   crystal
+    crystalInteger
+      means Number
     append
       means ArrayAppend
     array

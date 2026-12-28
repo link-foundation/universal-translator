@@ -568,7 +568,7 @@ modules:
     files
       shared
         examples/programs/translated/linear-search/linear-search.adb
-          sha256 55b21c48f8caa129887888c1e282d3f029b8ee340e1cf5969791012d4decbc96
+          sha256 225cd241ba4ccff334e36d4b6f88ea6e6c5ebb7ffda4a63afdd942390a55e8c5
   'golden:examples/programs/translated/linear-search/linear-search.arm64'
     kind golden
     files
@@ -1288,7 +1288,7 @@ modules:
     files
       shared
         examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.adb
-          sha256 1750b4e710707d0fd8500084c2825bad46af023eeee03042b9d5044ad6c0c2ab
+          sha256 fd2ed86cc79beddd7f6f5be41421a85a26c5002d4a4c63f97e48879998ed06c4
   'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.arm64'
     kind golden
     files

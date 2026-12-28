@@ -18,9 +18,13 @@ async function profile(language) {
   if (['blood', 'kova', 'rattle'].includes(language)) {
     parts.push('braces.ebnf');
   }
-  const substitutions = ['agda', 'blood'].includes(language)
+  const substitutions = ['agda', 'blood', 'crystal'].includes(language)
     ? `${language}-bindings.lino`
     : 'bindings.lino';
+  const lexicon = ['lexicon.lino'];
+  if (language === 'crystal') {
+    lexicon.push('crystal-integer.lino');
+  }
   const reserved = `${language}.keywords`;
   const {
     repository,
@@ -32,7 +36,7 @@ async function profile(language) {
     {
       id: 'lexicon',
       format: 'links',
-      source: 'lexicon.lino',
+      ...(lexicon.length === 1 ? { source: lexicon[0] } : { parts: lexicon }),
       reserved,
       license: 'NOTICE',
       repository,
@@ -43,7 +47,7 @@ async function profile(language) {
   const artifacts = [];
   for (const name of [
     ...parts,
-    'lexicon.lino',
+    ...lexicon,
     substitutions,
     reserved,
     'NOTICE',

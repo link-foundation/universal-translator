@@ -886,7 +886,7 @@ modules:
     files
       shared
         examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb
-          sha256 7b52fa763908e901d4e9a0bde6574d8a70e67bc9e27272f293a268145630299d
+          sha256 c981fcb12f6561fd127681ea54f9f7a9176ea2f108b39df40eb37b32b401ca71
   'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64'
     kind golden
     files

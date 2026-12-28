@@ -676,7 +676,7 @@ modules:
     files
       shared
         examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.adb
-          sha256 b19e0b953bc35d74ed5e64e76623d6460c1ad5d81eafc5341740ddf1bac9b36f
+          sha256 7014e3cf0ee40230fdaf2a86e6a693b130739738a888a7e79fa12b61f0712b0d
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arm64'
     kind golden
     files

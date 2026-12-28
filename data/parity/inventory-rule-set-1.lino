@@ -112,13 +112,13 @@ modules:
     files
       shared
         data/grammars/catalog-mappings.lino
-          sha256 b8f58d7095a180976898df09a4b10eb7e67da7b10bb82274c83178fc29fbc748
+          sha256 28a509359b2e08fafade17647a47ddd0ae68d30d8f071ff86dfab2c8bb01f4a4
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 2c8d4d8198085d760b5038309e8f21842eda07e05289d36fc530452e4317a259
+          sha256 8830cb874d2caf048c8d890c276f70faf502b25a2014e9d975ba47597cd7350a
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files
@@ -833,6 +833,18 @@ modules:
       shared
         data/grammars/scalar/blood-bindings.lino
           sha256 e965953e1e9cbbece2e48cbfb41e9a5a93491a84fb42700297dae582cb74457f
+  'rule-set:data/grammars/scalar/crystal-bindings.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/crystal-bindings.lino
+          sha256 2ae71ea4dea3370eb50296213ef00afcdd784b6198a150ea6f0331328349c17b
+  'rule-set:data/grammars/scalar/crystal-integer.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/crystal-integer.lino
+          sha256 ec8630203b8f43ab5350d9eb851a1f0024d81c8f2494ca26c107509529cba662
   'rule-set:data/grammars/scalar/keyword-sources.json'
     kind rule-set
     files
@@ -1481,15 +1493,3 @@ modules:
       shared
         data/ontology/stream-operations.lino
           sha256 7ddf4800b5d9e6a668191e95841bfdc81f93b29fa1c2966120e0edfe4f69d7f8
-  'rule-set:data/real-reductions.json'
-    kind rule-set
-    files
-      shared
-        data/real-reductions.json
-          sha256 3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082
-  'rule-set:data/runtime/ada-zig-selections.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/ada-zig-selections.json
-          sha256 146564d47fdaa5b3ecbf14320f49cb9afe6bb9e59cbf18a94d4b6bc0668c8c7d

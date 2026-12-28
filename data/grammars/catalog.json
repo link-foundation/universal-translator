@@ -1799,7 +1799,7 @@
       "language": "crystal",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "98660e63907d69d0554a1fbaa04181d1bdb16ab5451650e97fc4be5e04b4a200",
+      "revision": "2f11d72433529cbef912be5b8b43e30f836d2945dc9907b1d15744fa556d42f9",
       "components": [
         {
           "id": "syntax",
@@ -1809,7 +1809,7 @@
         {
           "id": "lexicon",
           "format": "links",
-          "source": "lexicon.lino",
+          "parts": ["lexicon.lino", "crystal-integer.lino"],
           "reserved": "crystal.keywords",
           "license": "NOTICE",
           "repository": "https://github.com/crystal-lang/crystal",
@@ -1821,7 +1821,7 @@
           }
         }
       ],
-      "substitutions": "bindings.lino",
+      "substitutions": "crystal-bindings.lino",
       "license": "LICENSE",
       "artifacts": [
         {
@@ -1840,9 +1840,14 @@
           "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
         },
         {
-          "name": "bindings.lino",
+          "name": "crystal-integer.lino",
           "bundled": true,
-          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+          "sha256": "ec8630203b8f43ab5350d9eb851a1f0024d81c8f2494ca26c107509529cba662"
+        },
+        {
+          "name": "crystal-bindings.lino",
+          "bundled": true,
+          "sha256": "2ae71ea4dea3370eb50296213ef00afcdd784b6198a150ea6f0331328349c17b"
         },
         {
           "name": "crystal.keywords",
