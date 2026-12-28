@@ -467,3 +467,14 @@ it('avoids shadowing the Fortran SIGN intrinsic', () => {
   expect(report.translation).toContain('function sign_(');
   expect(report.translation).toContain('sign_(1_8)');
 });
+
+it('keeps a user function distinct from the GameMaker mean builtin', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source: 'function mean(value) { return value + 1; } console.log(mean(7));',
+    from: 'javascript',
+    to: 'gml',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('function mean_(value)');
+  expect(result.translation).toContain('show_debug_message(mean_(7));');
+});

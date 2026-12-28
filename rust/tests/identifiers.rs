@@ -568,3 +568,19 @@ fn avoids_shadowing_the_fortran_sign_intrinsic() {
     assert!(report.translation.contains("function sign_("));
     assert!(report.translation.contains("sign_(1_8)"));
 }
+
+#[test]
+fn keeps_a_user_function_distinct_from_the_gamemaker_mean_builtin() {
+    let source = "function mean(value) { return value + 1; } console.log(mean(7));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "gml"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(output.contains("function mean_(value)"), "{output}");
+    assert!(output.contains("show_debug_message(mean_(7));"), "{output}");
+}
