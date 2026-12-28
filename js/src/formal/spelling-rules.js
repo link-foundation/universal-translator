@@ -143,6 +143,7 @@ export function neutralNames(program, { from } = {}) {
           'r',
           'zig',
           'elixir',
+          'agda',
           'kova',
           'blood',
         ].includes(language) ||
@@ -219,10 +220,16 @@ function spellFoldedBindings(program, syntax) {
   });
 }
 
-// The machine writers create their own main, including a Wasm export.
-function machineEntryName(syntax, role, spelled) {
+// Agda uses underscores for argument slots. Escape the complete main
+// family there, since suffixing main with an underscore is ambiguous.
+function encodedEntryName(syntax, role, spelled) {
+  if (syntax.id === 'agda' && spelled.startsWith('utid_')) {
+    return true;
+  }
   return (
-    syntax.machine && role === 'function' && spelled.toLowerCase() === 'main'
+    role === 'function' &&
+    ((syntax.machine && spelled.toLowerCase() === 'main') ||
+      (syntax.id === 'agda' && /^main_*$/iu.test(spelled)))
   );
 }
 
@@ -242,7 +249,7 @@ export function spellNames(program, { from, to, target }) {
       return identifier;
     }
     const spelled = spellName(identifier, namingConvention(syntax, role));
-    if (machineEntryName(syntax, role, spelled)) {
+    if (encodedEntryName(syntax, role, spelled)) {
       return encodedSymbol(identifier);
     }
     // Preserve mathematical letters and escape the marker itself on ASCII targets.

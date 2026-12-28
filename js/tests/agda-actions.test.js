@@ -710,3 +710,15 @@ func main() {
     );
   }
 });
+
+it('separates a user main from the Agda runner and the escaped symbol', () => {
+  const source =
+    'function main(){ console.log(2); } function utid_6d_61_69_6e(){ console.log(3); } main(); utid_6d_61_69_6e();';
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(checked.equivalent).toBe(true);
+  expect(checked.translation.includes('f-utid-6d-61-69-6e : IO')).toBe(true);
+});

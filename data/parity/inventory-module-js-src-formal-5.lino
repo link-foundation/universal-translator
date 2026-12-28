@@ -851,7 +851,7 @@ modules:
           reexports
       rust
         rust/src/formal/machine_reader_jvm_host.rs
-          sha256 9aa334f04db9f0e2d840d8e880fe6426a879bcf30f00bca9d9a3f20750d2db6b
+          sha256 f78dfef1b61c82bb89bc851d37a76b31ff8f2abf4ec1554c185fdee9906272d7
           reexports
     api
       invokehostmethod

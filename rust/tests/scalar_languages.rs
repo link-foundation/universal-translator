@@ -1306,3 +1306,18 @@ fn kova_unicode_list_owns_each_item_and_accepts_previous_helpers() {
         ));
     }
 }
+
+#[test]
+fn agda_separates_user_main_from_runner_and_escaped_symbol() {
+    let translator = Translator::new();
+    let source = "function main(){ console.log(2); } function utid_6d_61_69_6e(){ console.log(3); } main(); utid_6d_61_69_6e();";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let code = translator
+        .from_meta(&meta, "agda", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(code.contains("f-utid-6d-61-69-6e : IO"));
+    assert!(same_meaning(
+        &meta,
+        &translator.to_meta(&code, "agda").unwrap()
+    ));
+}

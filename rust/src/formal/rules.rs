@@ -1482,6 +1482,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
                     | "r"
                     | "zig"
                     | "elixir"
+                    | "agda"
                     | "kova"
                     | "blood"
             ) || from == "python@2")
@@ -1934,8 +1935,14 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         {
             return format!("{spelled}_");
         }
-        // The machine writers create their own main, including a Wasm export.
-        if syntax.machine && role == Role::Function && spelled.eq_ignore_ascii_case("main") {
+        // Agda uses underscores for argument slots. Encode the main family
+        // and escape the encoding marker itself to prevent collisions.
+        if (syntax.id == "agda" && spelled.starts_with("utid_"))
+            || (role == Role::Function
+                && ((syntax.machine && spelled.eq_ignore_ascii_case("main"))
+                    || (syntax.id == "agda"
+                        && spelled.trim_end_matches('_').eq_ignore_ascii_case("main"))))
+        {
             return super::names::encoded_symbol(identifier, 1);
         }
         let name = if syntax.machine
