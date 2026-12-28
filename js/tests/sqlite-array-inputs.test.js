@@ -4,6 +4,7 @@ import fibonacci from '../../examples/rosetta/8727.json' with { type: 'json' };
 import nonoblock from '../../examples/rosetta/10078.json' with { type: 'json' };
 import kolakoski from '../../examples/rosetta/11965.json' with { type: 'json' };
 import heapsort from '../../examples/rosetta/2337.json' with { type: 'json' };
+import components from '../../examples/rosetta/11579.json' with { type: 'json' };
 import {
   assertBehavior,
   fixtureObserver,
@@ -45,6 +46,8 @@ it('exits a helper loop on the first mismatch and resets its result for each cal
 
 it('rejects out-of-bounds reads, mutating helper parameters and name collisions', () => {
   for (const changed of [
+    components.source.replace('edges[cursor[v]]', 'edges[edges.length]'),
+    components.source.replace('edges[cursor[v]]', 'edges[-1]'),
     fibonacci.source.replace('values[k]', 'values[k + 1]'),
     nonoblock.source.replace('shift[pivot] ===', 'shift[pivot - 1] ==='),
     kolakoski.source.replace('return items', 'i++;\n  return items'),
@@ -57,4 +60,23 @@ it('rejects out-of-bounds reads, mutating helper parameters and name collisions'
       /non-query-program/u
     );
   }
+});
+
+it('keeps paired arrays independent across writes and empty arguments', () => {
+  checkRows(components);
+  checkRows({
+    source: `function combine(a, b) {
+  if (b.length > 0) {
+    b[0] = a[0] + b[0];
+    a[0] = b[0] + b.length;
+  }
+  return a[0];
+}
+
+console.log(combine([1], [5, 6]));
+console.log(combine([2], []));
+console.log(combine([1], [5]));
+`,
+    runs: [{ stdout: '8\n2\n7\n' }],
+  });
 });

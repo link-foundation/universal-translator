@@ -6,9 +6,7 @@ const scalars = 'utarrayscalars';
 const row = 'utarrayrow';
 const data = 'utarraydata';
 const offsets = 'utarrayoffsets';
-const start = 'utarraystart';
 const size = 'utarraysize';
-const cursor = 'utarraycursor';
 const binary = (operator, left, right) =>
   node('Binary', { operator, left, right });
 const at = (key, index) => node('Index', { array: name(key), index });
@@ -30,7 +28,7 @@ const integer = (v) =>
   Number.isSafeInteger(v.value) &&
   !Object.is(v.value, -0);
 
-function argument(item, fn) {
+function argument(item, fn, index) {
   const call = item.value;
   if (
     item.kind !== 'Print' ||
@@ -41,10 +39,11 @@ function argument(item, fn) {
   ) {
     return;
   }
-  const [arg, scalar] =
-    fn.parameters[0].type === 'array'
-      ? call.arguments
-      : [...call.arguments].reverse();
+  const arg = call.arguments[index];
+  const scalar =
+    fn.parameters[1 - index]?.type === 'integer'
+      ? call.arguments[1 - index]
+      : undefined;
   if (scalar && !integer(scalar)) {
     return;
   }
@@ -53,7 +52,7 @@ function argument(item, fn) {
   }
 }
 
-function inputs(main, fn) {
+function inputs(main, fn, index) {
   const values = [],
     args = [];
   const starts = [number(0)];
@@ -61,7 +60,7 @@ function inputs(main, fn) {
     if (['Blank', 'Comment'].includes(item.kind)) {
       continue;
     }
-    const { elements, scalar } = argument(item, fn) ?? {};
+    const { elements, scalar } = argument(item, fn, index) ?? {};
     if (
       !elements ||
       starts.length >= 64 ||
@@ -90,8 +89,9 @@ function constantLength(v, key) {
   );
 }
 
-function inspect(body, key, scalar) {
-  const names = new Set([key, scalar]);
+function inspect(body, key, other, pair) {
+  const names = new Set([key, other]);
+  const arrays = new Set(pair ? [key, other] : [key]);
   const lengths = new Set();
   let valid = true;
   let writes = false;
@@ -111,7 +111,7 @@ function inspect(body, key, scalar) {
     }
     if (
       v.kind === 'Assignment' &&
-      (id === key || ['NewArray', 'ArrayLiteral'].includes(v.value.kind))
+      (arrays.has(id) || ['NewArray', 'ArrayLiteral'].includes(v.value.kind))
     ) {
       valid = false;
     }
@@ -122,7 +122,7 @@ function inspect(body, key, scalar) {
       lengths.add(id);
     }
   });
-  return valid && (writes || scalar) ? lengths : undefined;
+  return valid && (writes || other) ? lengths : undefined;
 }
 
 // Truncation agrees with floor for a nonnegative length and positive divisor.
@@ -242,7 +242,7 @@ function expand(item, helpers) {
   return [...body, { ...result, mutable: true }, updated];
 }
 
-function bodyOf(fn, key, scalar, helpers) {
+function bodyOf(fn, key, other, helpers, pair) {
   let count = 0;
   walk([fn.body, ...helpers.values()], () => {
     count++;
@@ -257,12 +257,12 @@ function bodyOf(fn, key, scalar, helpers) {
   );
   const items = [...body.statements];
   const last = items.pop();
-  const lengths = inspect(body, key, scalar);
+  const lengths = inspect(body, key, other, pair);
   if (last?.kind !== 'Return' || !last.value || !lengths) {
     return;
   }
   items.push(node('Print', { value: last.value, newline: true }));
-  const padded = new Set();
+  const padded = new Set(pair ? [other] : []);
   walk(items, (v) => {
     if (v.kind === 'Declaration' && v.value.kind === 'NewArray') {
       padded.add(v.name);
@@ -320,17 +320,21 @@ function signature(fn) {
     fn.parameters[0].type === 'array'
       ? fn.parameters
       : [...fn.parameters].reverse();
-  const scalar = other?.name;
   if (
     arrayParam.type !== 'array' ||
     (other &&
-      (other.type !== 'integer' ||
-        scalar.startsWith('utarray') ||
-        scalar === arrayParam.name))
+      (!['integer', 'array'].includes(other.type) ||
+        other.name.startsWith('utarray') ||
+        other.name === arrayParam.name))
   ) {
     return;
   }
-  return { key: arrayParam.name, scalar };
+  return {
+    key: arrayParam.name,
+    other: other?.name,
+    pair: other?.type === 'array',
+    index: fn.parameters.indexOf(arrayParam),
+  };
 }
 
 export function specializeArrayInputs(program, fields) {
@@ -357,43 +361,66 @@ export function specializeArrayInputs(program, fields) {
   if (!params) {
     return;
   }
-  const { key, scalar } = params;
-  const table = inputs(program.main, fn);
+  const { key, other, pair, index } = params;
+  const table = inputs(program.main, fn, index);
   if (!table || key.startsWith('utarray')) {
     return;
   }
-  const items = bodyOf(fn, key, scalar, helpers);
+  const items = bodyOf(fn, key, other, helpers, pair);
   if (!items) {
     return;
   }
-  const { values, starts } = table;
-  const end = at(offsets, binary('add', name(row), number(1)));
-  const inner = [
-    declare(start, 'integer', at(offsets, name(row))),
-    declare(size, 'integer', binary('subtract', end, name(start))),
+  return batch(program, fn, params, table, items);
+}
+
+function batch(program, fn, { key, other, pair }, table, items) {
+  const statements = [vector(data, table.values)];
+  const inner = copyInput(key);
+  if (pair) {
+    const second = inputs(program.main, fn, 1);
+    if (!second) {
+      return;
+    }
+    statements.push(
+      vector(`${data}2`, second.values),
+      vector(`${offsets}2`, second.starts)
+    );
+    inner.push(...copyInput(other, '2'));
+  } else if (other) {
+    statements.push(vector(scalars, table.args));
+    inner.push(declare(other, 'integer', at(scalars, name(row))));
+  }
+  statements.push(
+    vector(offsets, table.starts),
+    loop(row, number(table.starts.length - 1), [...inner, ...items])
+  );
+  return { ...program, functions: [], main: { ...program.main, statements } };
+}
+
+function copyInput(key, suffix = '') {
+  const source = `${data}${suffix}`;
+  const positions = `${offsets}${suffix}`;
+  const start = `utarraystart${suffix}`;
+  const length = `${size}${suffix}`;
+  const cursor = `utarraycursor${suffix}`;
+  const end = at(positions, binary('add', name(row), number(1)));
+  return [
+    declare(start, 'integer', at(positions, name(row))),
+    declare(length, 'integer', binary('subtract', end, name(start))),
     {
       ...declare(
         key,
         'array',
-        node('NewArray', { length: slot(name(size)), fill: number(0) })
+        node('NewArray', { length: slot(name(length)), fill: number(0) })
       ),
       elementsAssigned: true,
     },
-    loop(cursor, name(size), [
+    loop(cursor, name(length), [
       node('IndexAssignment', {
         name: key,
         index: slot(name(cursor)),
-        value: at(data, binary('add', name(start), name(cursor))),
+        value: at(source, binary('add', name(start), name(cursor))),
       }),
     ]),
-    ...(scalar ? [declare(scalar, 'integer', at(scalars, name(row)))] : []),
-    ...items,
   ];
-  const statements = [
-    vector(data, values),
-    ...(scalar ? [vector(scalars, table.args)] : []),
-    vector(offsets, starts),
-    loop(row, number(starts.length - 1), inner),
-  ];
-  return { ...program, functions: [], main: { ...program.main, statements } };
 }

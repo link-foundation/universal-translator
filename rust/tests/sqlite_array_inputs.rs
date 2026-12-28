@@ -63,3 +63,28 @@ fn sqlite_batches_mixed_arguments_and_preserves_helper_exits() {
         );
     }
 }
+
+#[test]
+fn sqlite_batches_two_arrays_and_checks_the_second_arrays_bounds() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/11579.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata2,"));
+    }
+    for index in ["edges.length", "-1"] {
+        let changed = source.replace("edges[cursor[v]]", &format!("edges[{index}]"));
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

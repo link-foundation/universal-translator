@@ -60,7 +60,9 @@ struct Inputs {
     starts: Vec<Node>,
     args: Vec<Node>,
 }
-fn inputs(main: &Node, function: &Node, index: usize, arity: usize) -> Option<Inputs> {
+fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
+    let params = function.nodes("parameters");
+    let arity = params.len();
     let mut args = Vec::new();
     let mut values = Vec::new();
     let mut starts = vec![number(0.0)];
@@ -73,7 +75,7 @@ fn inputs(main: &Node, function: &Node, index: usize, arity: usize) -> Option<In
         if arguments.len() != arity {
             return None;
         }
-        if arity == 2 {
+        if arity == 2 && params[1 - index].str("type")? == "integer" {
             let scalar = arguments[1 - index];
             if !integer(scalar) {
                 return None;
@@ -107,9 +109,9 @@ fn inputs(main: &Node, function: &Node, index: usize, arity: usize) -> Option<In
     })
 }
 
-fn inspect(body: &Node, key: &str, scalar: Option<&str>) -> Option<BTreeSet<String>> {
+fn inspect(body: &Node, key: &str, other: Option<&str>, pair: bool) -> Option<BTreeSet<String>> {
     let mut names = BTreeSet::from([key.to_owned()]);
-    names.extend(scalar.map(str::to_owned));
+    names.extend(other.map(str::to_owned));
     let mut lengths = BTreeSet::new();
     let mut writes = false;
     let mut valid = true;
@@ -128,6 +130,7 @@ fn inspect(body: &Node, key: &str, scalar: Option<&str>) -> Option<BTreeSet<Stri
         }
         if v.is("Assignment")
             && (id == key
+                || (pair && Some(id) == other)
                 || v.node("value")
                     .is_some_and(|n| n.is("NewArray") || n.is("ArrayLiteral")))
         {
@@ -144,7 +147,7 @@ fn inspect(body: &Node, key: &str, scalar: Option<&str>) -> Option<BTreeSet<Stri
             lengths.insert(id.to_owned());
         }
     });
-    (valid && (writes || scalar.is_some())).then_some(lengths)
+    (valid && (writes || other.is_some())).then_some(lengths)
 }
 
 // Truncation agrees with floor for a nonnegative length and positive divisor.
@@ -283,7 +286,8 @@ fn expand(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
 fn body_of(
     body: &Node,
     key: &str,
-    scalar: Option<&str>,
+    other: Option<&str>,
+    pair: bool,
     helpers: &Helpers<'_>,
 ) -> Option<Vec<Node>> {
     let mut count = 0;
@@ -305,8 +309,11 @@ fn body_of(
                 .collect(),
         )
     });
-    let lengths = inspect(&body, key, scalar)?;
+    let lengths = inspect(&body, key, other, pair)?;
     let mut padded = BTreeSet::new();
+    if pair {
+        padded.insert(other?.to_owned());
+    }
     walk(&body, |v| {
         if v.is("Declaration")
             && v.node("value").is_some_and(|a| a.is("NewArray"))
@@ -416,14 +423,16 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     }
     let function = helpers.remove(id)?;
     let params = function.nodes("parameters");
-    let (index, scalar) = match params.as_slice() {
+    let (index, other) = match params.as_slice() {
         [_] => (0, None),
         [first, second]
             if first.str("type") == Some("integer") && second.str("type") == Some("array") =>
         {
             (1, Some(first.str("name")?))
         }
-        [_, second] if second.str("type") == Some("integer") => (0, Some(second.str("name")?)),
+        [_, second] if matches!(second.str("type")?, "integer" | "array") => {
+            (0, Some(second.str("name")?))
+        }
         _ => return None,
     };
     let key = params[index].str("name")?;
@@ -434,7 +443,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         || !matches!(function.str("returnType")?, "text" | "integer")
         || params[index].str("type")? != "array"
         || key.starts_with("utarray")
-        || scalar.is_some_and(|s| s == key || s.starts_with("utarray"))
+        || other.is_some_and(|s| s == key || s.starts_with("utarray"))
         || helpers
             .values()
             .any(|f| f.str("returnType") != Some("integer"))
@@ -445,29 +454,49 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         values,
         starts,
         args,
-    } = inputs(main, function, index, params.len())?;
+    } = inputs(main, function, index)?;
     let count = starts.len() - 1;
-    let end = at(OFFSETS, binary("add", name(ROW), number(1.0)));
-    let array = Node::new("NewArray")
-        .with("length", slot(name(SIZE)))
-        .with("fill", number(0.0));
-    let copy = Node::new("IndexAssignment")
-        .with("name", key)
-        .with("index", slot(name(CURSOR)))
-        .with("value", at(DATA, binary("add", name(START), name(CURSOR))));
-    let mut inner = vec![
-        declare(START, "integer", at(OFFSETS, name(ROW))),
-        declare(SIZE, "integer", binary("subtract", end, name(START))),
-        declare(key, "array", array).with("elementsAssigned", true),
-        counted(CURSOR, name(SIZE), vec![copy]),
-    ];
+    let pair = params.len() == 2 && params[1 - index].str("type")? == "array";
+    let mut inner = copy_input(key, "");
     let mut statements = vec![vector(DATA, values)];
-    if let Some(id) = scalar {
-        statements.push(vector(SCALARS, args));
-        inner.push(declare(id, "integer", at(SCALARS, name(ROW))));
+    if let Some(id) = other {
+        if pair {
+            let second = inputs(main, function, 1)?;
+            statements.push(vector(&format!("{DATA}2"), second.values));
+            statements.push(vector(&format!("{OFFSETS}2"), second.starts));
+            inner.extend(copy_input(id, "2"));
+        } else {
+            statements.push(vector(SCALARS, args));
+            inner.push(declare(id, "integer", at(SCALARS, name(ROW))));
+        }
     }
-    inner.extend(body_of(function.node("body")?, key, scalar, &helpers)?);
+    inner.extend(body_of(function.node("body")?, key, other, pair, &helpers)?);
     statements.push(vector(OFFSETS, starts));
     statements.push(counted(ROW, number(count as f64), inner));
     Some(statements)
+}
+
+fn copy_input(key: &str, suffix: &str) -> Vec<Node> {
+    let data = format!("{DATA}{suffix}");
+    let offsets = format!("{OFFSETS}{suffix}");
+    let start = format!("{START}{suffix}");
+    let size = format!("{SIZE}{suffix}");
+    let cursor = format!("{CURSOR}{suffix}");
+    let end = at(&offsets, binary("add", name(ROW), number(1.0)));
+    let array = Node::new("NewArray")
+        .with("length", slot(name(&size)))
+        .with("fill", number(0.0));
+    let copy = Node::new("IndexAssignment")
+        .with("name", key)
+        .with("index", slot(name(&cursor)))
+        .with(
+            "value",
+            at(&data, binary("add", name(&start), name(&cursor))),
+        );
+    vec![
+        declare(&start, "integer", at(&offsets, name(ROW))),
+        declare(&size, "integer", binary("subtract", end, name(&start))),
+        declare(key, "array", array).with("elementsAssigned", true),
+        counted(&cursor, name(&size), vec![copy]),
+    ]
 }
