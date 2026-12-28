@@ -453,6 +453,9 @@ fn integer_function(function: &Node, single: bool) -> Option<()> {
 
 fn inert_numerator(term: &Node) -> bool {
     matches!(term.kind.as_str(), "Name" | "Number")
+        || (term.is("Index")
+            && term.node("array").is_some_and(|a| a.is("Name"))
+            && term.node("index").is_some_and(inert_numerator))
         || (term.is("Binary")
             && matches!(term.str("operator"), Some("add" | "subtract" | "multiply"))
             && term.node("left").is_some_and(inert_numerator)

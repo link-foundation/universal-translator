@@ -131,3 +131,21 @@ it('takes the first matching text return and skips later lookups', () => {
   const changed = result.translation.replace('negative=', 'changed=');
   assert.equal(check(changed).equivalent, false);
 });
+
+it('checks array bounds when lowering an indexed floor dividend', () => {
+  const source =
+    'function show(i) { const values = [7, 17]; const n = Math.floor(values[i] / 3); return `n=${n}`; } console.log(show(0)); console.log(show(1));';
+  const check = (input) =>
+    checkEquivalence(translator, {
+      source: input,
+      from: 'javascript',
+      to: 'sql',
+    });
+  const result = check(source);
+  assert.ok(result.equivalent);
+  assert.match(result.translation, /json_extract\(v_values,/u);
+  assert.throws(
+    () => check(source.replace('show(1)', 'show(2)')),
+    /non-query-program/u
+  );
+});

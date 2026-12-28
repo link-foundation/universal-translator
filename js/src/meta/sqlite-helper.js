@@ -452,6 +452,9 @@ function compose(program) {
 function inertNumerator(term) {
   return (
     ['Number', 'Name'].includes(term.kind) ||
+    (term.kind === 'Index' &&
+      term.array.kind === 'Name' &&
+      inertNumerator(term.index)) ||
     (term.kind === 'Binary' &&
       ['add', 'subtract', 'multiply'].includes(term.operator) &&
       inertNumerator(term.left) &&

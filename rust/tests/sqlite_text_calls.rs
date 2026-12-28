@@ -138,3 +138,21 @@ fn sqlite_takes_the_first_matching_text_return_and_skips_later_lookups() {
     let changed = result.translation.replace("negative=", "changed=");
     assert!(!check(Some(&changed)).equivalent);
 }
+
+#[test]
+fn sqlite_checks_array_bounds_for_an_indexed_floor_dividend() {
+    let translator = Translator::new();
+    let source = "function show(i) { const values = [7, 17]; const n = Math.floor(values[i] / 3); return `n=${n}`; } console.log(show(0)); console.log(show(1));";
+    let check = |input: &str| {
+        check_equivalence(
+            &translator,
+            (input, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+    };
+    let result = check(source).unwrap();
+    assert!(result.equivalent);
+    assert!(result.translation.contains("json_extract(v_values,"));
+    assert!(check(&source.replace("show(1)", "show(2)")).is_err());
+}
