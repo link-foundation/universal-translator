@@ -198,6 +198,48 @@ public final class MachineHostIO {
         return 0;
     }
 
+    public static long append_file(long path, long contents) {
+        CommonLibrary.appendFile(text(path), text(contents));
+        return 0;
+    }
+
+    public static long is_file(long path) { return CommonLibrary.isFile(text(path)) ? 1 : 0; }
+    public static long is_directory(long path) { return CommonLibrary.isDirectory(text(path)) ? 1 : 0; }
+    public static long is_symlink(long path) { return CommonLibrary.isSymlink(text(path)) ? 1 : 0; }
+    public static long real_path(long path) { return text_value(CommonLibrary.realPath(text(path))); }
+    public static long file_size(long path) { return CommonLibrary.fileSize(text(path)); }
+
+    public static long[] list_directory(long path) {
+        String[] names = CommonLibrary.listDirectory(text(path));
+        long[] values = new long[names.length];
+        for (int i = 0; i < names.length; i++) values[i] = text_value(names[i]);
+        return values;
+    }
+
+    public static long try_truncate_file(long path, long size) {
+        return CommonLibrary.tryTruncateFile(text(path), size) ? 1 : 0;
+    }
+
+    public static long make_directory(long path) {
+        CommonLibrary.makeDirectory(text(path));
+        return 0;
+    }
+
+    public static long remove_file(long path) {
+        CommonLibrary.removeFile(text(path));
+        return 0;
+    }
+
+    public static long remove_directory(long path) {
+        CommonLibrary.removeDirectory(text(path));
+        return 0;
+    }
+
+    public static long rename_path(long path, long destination) {
+        CommonLibrary.renamePath(text(path), text(destination));
+        return 0;
+    }
+
     public static long[] process_arguments(long includeProgram) {
         int first = includeProgram == 0 ? 0 : 1;
         long[] values = new long[arguments.length + first];

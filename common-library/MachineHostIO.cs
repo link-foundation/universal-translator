@@ -1,4 +1,6 @@
 using Network = global::UniversalTranslator.CommonLibrary.Network;
+using FileSystem = global::UniversalTranslator.CommonLibrary.FileSystem;
+using FileText = global::UniversalTranslator.CommonLibrary.FileText;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -187,6 +189,60 @@ public static class MachineHostIO
     public static long write_file(long path, long contents)
     {
         File.WriteAllBytes(Text(path), Utf8.GetBytes(Text(contents)));
+        return 0;
+    }
+
+    public static long append_file(long path, long contents)
+    {
+        FileText.AppendFile(Text(path), Text(contents));
+        return 0;
+    }
+
+    public static long is_file(long path) => FileSystem.IsFile(Text(path)) ? 1 : 0;
+    public static long is_directory(long path) => FileSystem.IsDirectory(Text(path)) ? 1 : 0;
+    public static long is_symlink(long path) => FileSystem.IsSymlink(Text(path)) ? 1 : 0;
+    public static long[] list_directory(long path) =>
+        Array.ConvertAll(FileSystem.ListDirectory(Text(path)), text_value);
+    public static long real_path(long path) => text_value(FileSystem.RealPath(Text(path)));
+
+    // The CIL ABI uses 64-bit file sizes. The common C# size helpers use int.
+    public static long file_size(long path) => new FileInfo(FileSystem.RealPath(Text(path))).Length;
+
+    public static long try_truncate_file(long path, long size)
+    {
+        try
+        {
+            if (size < 0 || !FileSystem.IsFile(Text(path))) return 0;
+            using var stream = File.Open(Text(path), FileMode.Open, FileAccess.Write);
+            if (size >= stream.Length) return 0;
+            stream.SetLength(size);
+            return 1;
+        }
+        catch (IOException) { return 0; }
+        catch (UnauthorizedAccessException) { return 0; }
+    }
+
+    public static long make_directory(long path)
+    {
+        FileSystem.MakeDirectory(Text(path));
+        return 0;
+    }
+
+    public static long remove_file(long path)
+    {
+        FileSystem.RemoveFile(Text(path));
+        return 0;
+    }
+
+    public static long remove_directory(long path)
+    {
+        FileSystem.RemoveDirectory(Text(path));
+        return 0;
+    }
+
+    public static long rename_path(long path, long destination)
+    {
+        FileSystem.RenamePath(Text(path), Text(destination));
         return 0;
     }
 
