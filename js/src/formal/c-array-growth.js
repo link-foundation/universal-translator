@@ -431,6 +431,11 @@ export function integerAppendValue(value, typeOf) {
       return value.type !== 'real' && Number.isInteger(value.value);
     case 'Index':
       return typeOf(value.array) === 'array';
+    case 'Call':
+      return (
+        typeOf(value) === 'integer' &&
+        value.arguments.every((arg) => integerAppendValue(arg, typeOf))
+      );
     case 'Binary':
       return (
         ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
@@ -464,7 +469,10 @@ function writableAppend(n, target) {
   }
   if (
     target === 'fortran' &&
-    !integerAppendValue(n.value, (v) => v.kind === 'Name' && v.type)
+    !integerAppendValue(
+      n.value,
+      (v) => ['Name', 'Call'].includes(v.kind) && v.type
+    )
   ) {
     return false;
   }

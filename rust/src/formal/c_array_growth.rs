@@ -366,6 +366,13 @@ pub(crate) fn integer_append_value(value: &Node, declared: &impl Fn(&Node, &str)
                 && value.number("value").is_some_and(|n| n.fract() == 0.0)
         }
         "Index" => value.node("array").is_some_and(|a| declared(a, "array")),
+        "Call" => {
+            declared(value, "integer")
+                && value
+                    .nodes("arguments")
+                    .iter()
+                    .all(|v| integer_append_value(v, declared))
+        }
         "Binary" => {
             matches!(
                 value.str("operator"),
@@ -513,7 +520,7 @@ fn growable_locals(
                     && array.str("type") != Some("array<text>")
                     && (array.str("type") != Some("array")
                         || !integer_append_value(value, &|n, ty| {
-                            n.is("Name") && n.str("type") == Some(ty)
+                            (n.is("Name") || n.is("Call")) && n.str("type") == Some(ty)
                         })))
                 || (!matches!(target, "ada" | "pascal" | "d" | "zig")
                     && names_of(value, str::to_owned).contains(&id))

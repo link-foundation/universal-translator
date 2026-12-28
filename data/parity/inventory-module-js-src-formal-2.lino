@@ -460,28 +460,28 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 8f3ae801753c376e262fc943ed64543befe3e90c809ae0aa42bc9f8a0b2578b5
+          sha256 39f1c00c876c7e3d12da1723ee8589c76a6d4b804175fc901290437dc1a25263
           reexports
         js/src/formal/dialects/fortran/output-imports.js
           sha256 df6fb3640b6eeb05d23968a2c1f31bd4c45751ef92cc55c02716c78d18689b10
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
-          sha256 3e8041f292bee8a0cc9708b4bdbc3d8059c9ae206971c9fc0298a63c75c2d0a9
+          sha256 e0df535423132a0db7245daed2f3e96b95e58bb92759309c9fa99eb2fd7588ec
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method binary 980
+            rust/src/formal/dialects/fortran.rs trait-method binary 982
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1192
+            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1194
       declaration
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method declaration 1156
+            rust/src/formal/dialects/fortran.rs trait-method declaration 1158
       emitoutputimports
         implementations
           javascript
@@ -489,69 +489,69 @@ modules:
       expression
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method expression 101
+            rust/src/formal/dialects/fortran.rs trait-method expression 102
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method expression_in 1011
+            rust/src/formal/dialects/fortran.rs trait-method expression_in 1013
       fortran
         implementations
           javascript
-            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1356
+            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1397
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method function_definition 1203
+            rust/src/formal/dialects/fortran.rs trait-method function_definition 1205
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method if_statement 1165
+            rust/src/formal/dialects/fortran.rs trait-method if_statement 1167
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method interpolation 936
+            rust/src/formal/dialects/fortran.rs trait-method interpolation 938
       primary
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method primary 182
+            rust/src/formal/dialects/fortran.rs trait-method primary 184
       print
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print 1066
+            rust/src/formal/dialects/fortran.rs trait-method print 1068
       printerror
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print_error 1100
+            rust/src/formal/dialects/fortran.rs trait-method print_error 1102
       program
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method program 119
-            rust/src/formal/dialects/fortran.rs trait-method program 1263
+            rust/src/formal/dialects/fortran.rs trait-method program 120
+            rust/src/formal/dialects/fortran.rs trait-method program 1265
       quote
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method quote 912
+            rust/src/formal/dialects/fortran.rs trait-method quote 914
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method return_statement 1138
+            rust/src/formal/dialects/fortran.rs trait-method return_statement 1140
       statement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method statement 151
-            rust/src/formal/dialects/fortran.rs trait-method statement 1125
+            rust/src/formal/dialects/fortran.rs trait-method statement 153
+            rust/src/formal/dialects/fortran.rs trait-method statement 1127
       terminator
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method terminator 907
+            rust/src/formal/dialects/fortran.rs trait-method terminator 909
       unary
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method unary 967
+            rust/src/formal/dialects/fortran.rs trait-method unary 969
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method while_statement 1184
+            rust/src/formal/dialects/fortran.rs trait-method while_statement 1186
   'module:js/src/formal/dialects/fortran/arguments.js'
     kind module
     files
@@ -589,13 +589,17 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/fortran/declarations.rs
-          sha256 cbfc1de342959e1c1deca43b6e49fd0388f9a966eb21293538f351d0a0583941
+          sha256 3524baa47a47f0a82be1de89f49d981f8b16168fe6b9784d75789f3e06369933
           reexports
     api
       boxedconstructor
         implementations
           rust
-            rust/src/formal/dialects/fortran/declarations.rs function boxed_constructor 235
+            rust/src/formal/dialects/fortran/declarations.rs function boxed_constructor 277
+      checkappendcalls
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/declarations.rs function check_append_calls 253
       controlcharacters
         implementations
           javascript
@@ -623,7 +627,7 @@ modules:
       readsubroutine
         implementations
           rust
-            rust/src/formal/dialects/fortran/declarations.rs function read_subroutine 267
+            rust/src/formal/dialects/fortran/declarations.rs function read_subroutine 309
       specification
         implementations
           rust

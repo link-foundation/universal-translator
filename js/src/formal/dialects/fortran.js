@@ -55,9 +55,20 @@ function integerConstructor(parser) {
     return node('ArrayLiteral', { elements });
   }
   const [array, value] = elements;
-  const typeOf = (item) =>
-    item?.kind === 'Name' &&
-    parser.fortranTextScope?.types[item.name.toLowerCase()];
+  const typeOf = (item) => {
+    if (item?.kind === 'Call') {
+      parser.fortranAppendCalls.push([
+        item.callee.toLowerCase(),
+        item.arguments.length,
+        parser.peek().line,
+      ]);
+      return 'integer';
+    }
+    return (
+      item?.kind === 'Name' &&
+      parser.fortranTextScope?.types[item.name.toLowerCase()]
+    );
+  };
   if (
     elements.length !== 2 ||
     typeOf(array) !== 'array' ||
@@ -73,6 +84,30 @@ function integerConstructor(parser) {
     arguments: elements,
     type: 'array',
   });
+}
+
+// A constructor can call an integer procedure declared later in CONTAINS.
+// Check its full signature before treating the constructor as an append.
+function checkAppendCalls(calls, items) {
+  if (!calls.length) {
+    return;
+  }
+  const arities = new Map();
+  for (const item of items) {
+    if (item.kind === 'Function') {
+      const key = item.name.toLowerCase();
+      const valid =
+        !arities.has(key) &&
+        item.returnType === 'integer' &&
+        item.parameters.every((p) => p.type === 'integer');
+      arities.set(key, valid ? item.parameters.length : -1);
+    }
+  }
+  for (const [key, count, line] of calls) {
+    if (arities.get(key) !== count) {
+      throw new SyntaxError('Expected an integer array and scalar', line);
+    }
+  }
 }
 
 function readSubroutine(parser) {
@@ -737,6 +772,16 @@ function readQuotient(value) {
   return value;
 }
 
+function readProcedures(parser, items) {
+  if (parser.accept('contains')) {
+    parser.gatherComments(items);
+    while (!parser.is('end')) {
+      items.push(parser.procedure());
+      parser.gatherComments(items);
+    }
+  }
+}
+
 const parser = (Base) =>
   class FortranParser extends statements(keywordParser(Base)) {
     // Logical equivalence binds less tightly than OR and AND in Fortran.
@@ -751,6 +796,7 @@ const parser = (Base) =>
     }
     program() {
       this.formats = this.formatStatements();
+      this.fortranAppendCalls = [];
       const items = [];
       this.gatherComments(items);
       this.expect('program');
@@ -763,16 +809,11 @@ const parser = (Base) =>
           true
         )
       );
-      if (this.accept('contains')) {
-        this.gatherComments(items);
-        while (!this.is('end')) {
-          items.push(this.procedure());
-          this.gatherComments(items);
-        }
-      }
+      readProcedures(this, items);
       this.expect('end');
       this.skipLine();
       this.skipLines();
+      checkAppendCalls(this.fortranAppendCalls, items);
       return node('SourceProgram', { language: this.syntax.id, items });
     }
 

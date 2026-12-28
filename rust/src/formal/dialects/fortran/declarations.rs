@@ -4,7 +4,7 @@ use super::GrammarError;
 use super::{Result_, TextScope};
 use crate::formal::lexer::TokenType;
 use crate::formal::parser::{Parsed, Parser};
-use crate::meta::Node;
+use crate::meta::{Node, walk};
 use std::collections::HashMap;
 
 /// The meta type of a declaration's first word.
@@ -208,6 +208,9 @@ pub(super) fn integer_constructor(p: &mut Parser) -> Parsed {
     }
     let scope = &p.state::<Result_>().text_scope;
     let declared = |v: &Node, ty: &str| {
+        if v.is("Call") {
+            return ty == "integer";
+        }
         let names = if ty == "array" {
             &scope.integer_arrays
         } else {
@@ -221,6 +224,19 @@ pub(super) fn integer_constructor(p: &mut Parser) -> Parsed {
         && declared(array, "array")
         && crate::formal::c_array_growth::integer_append_value(value, &declared)
     {
+        let line = p.current().line;
+        let calls = &mut p.state::<Result_>().append_calls;
+        walk(value, |v| {
+            if v.is("Call")
+                && let Some(callee) = v.str("callee")
+            {
+                calls.push((
+                    callee.to_ascii_lowercase(),
+                    v.nodes("arguments").len(),
+                    line,
+                ));
+            }
+        });
         return Ok(Node::new("Call")
             .with("callee", "$fortranAppend")
             .with("arguments", elements)
@@ -230,6 +246,32 @@ pub(super) fn integer_constructor(p: &mut Parser) -> Parsed {
         "Expected an integer array and scalar",
         p.current().line,
     ))
+}
+
+// Procedures can follow the constructor in CONTAINS. Validate their argument
+// and return types before treating the constructor as an owned append.
+pub(super) fn check_append_calls(calls: &[(String, usize, usize)], items: &[Node]) -> Parsed<()> {
+    if calls.is_empty() {
+        return Ok(());
+    }
+    let mut arities = HashMap::new();
+    for item in items.iter().filter(|item| item.is("Function")) {
+        let key = item.str("name").unwrap_or_default().to_ascii_lowercase();
+        let params = item.nodes("parameters");
+        let valid = !arities.contains_key(&key)
+            && item.str("returnType") == Some("integer")
+            && params.iter().all(|p| p.str("type") == Some("integer"));
+        arities.insert(key, valid.then_some(params.len()));
+    }
+    for (callee, count, line) in calls {
+        if arities.get(callee) != Some(&Some(*count)) {
+            return Err(GrammarError::syntax(
+                "Expected an integer array and scalar",
+                *line,
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn boxed_constructor(p: &mut Parser) -> Parsed {

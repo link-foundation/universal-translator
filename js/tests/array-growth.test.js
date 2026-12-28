@@ -1074,6 +1074,26 @@ it('proves integer operands of a Fortran array constructor from their declaratio
   ).toThrow(/Expected an integer array and scalar/u);
 });
 
+it('checks the signature of a later Fortran function used in an append', () => {
+  const source =
+    'const out = []; let x = 0 - 7; if (x < 0) out.push(48 + Math.floor(x / 2)); console.log(out[0]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const output = translator.fromMeta(expected, 'fortran');
+  expect(
+    meaningDifference(expected, translator.toMeta(output, 'fortran'))
+  ).toBeUndefined();
+  for (const changed of [
+    output.replace('recursive integer(8)', 'recursive real(8)'),
+    output.replace('integer(8), value :: first', 'real(8), value :: first'),
+    output.replace('x, 2_8', 'x'),
+    output.replace('ut_integer_floor_divide(x', 'missing(x'),
+  ]) {
+    expect(() => translator.toMeta(changed, 'fortran')).toThrow(
+      /Expected an integer array and scalar/u
+    );
+  }
+});
+
 it('recognizes growth of a fresh array returned by a function', () => {
   const input = `function clone(data) {
   const part = [];

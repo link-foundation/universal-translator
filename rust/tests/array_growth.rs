@@ -1204,6 +1204,35 @@ fn fortran_integer_constructor_checks_operand_declarations() {
 }
 
 #[test]
+fn checks_signature_of_later_fortran_function_in_append() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let input = "const out = []; let x = 0 - 7; if (x < 0) out.push(48 + Math.floor(x / 2)); console.log(out[0]);";
+    let expected = translator.to_meta(input, "javascript").unwrap();
+    let output = translator
+        .translate(input, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&expected, &translator.to_meta(&output, "fortran").unwrap()),
+        None
+    );
+    for changed in [
+        output.replace("recursive integer(8)", "recursive real(8)"),
+        output.replace("integer(8), value :: first", "real(8), value :: first"),
+        output.replace("x, 2_8", "x"),
+        output.replace("ut_integer_floor_divide(x", "missing(x"),
+    ] {
+        assert!(
+            translator
+                .to_meta(&changed, "fortran")
+                .unwrap_err()
+                .to_string()
+                .contains("Expected an integer array and scalar")
+        );
+    }
+}
+
+#[test]
 fn recognizes_growth_of_a_fresh_array_returned_by_a_function() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

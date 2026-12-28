@@ -28,6 +28,7 @@ const FORMAT: &str = "'(*(g0))'";
 /// text of each labelled format statement of the program being read.
 #[derive(Default)]
 struct Result_ {
+    append_calls: Vec<(String, usize, usize)>,
     common_library: bool,
     box_text_arrays: bool,
     separate_output: bool,
@@ -141,6 +142,7 @@ impl ParserDialect for Fortran {
         p.expect("end")?;
         p.skip_line();
         p.skip_lines();
+        declarations::check_append_calls(&p.state::<Result_>().append_calls, &items)?;
         Ok(Node::new("SourceProgram")
             .with("language", p.syntax.id)
             .with("items", items))
