@@ -12,18 +12,20 @@ const source = [
   '',
 ].join('\n');
 
-for (const [to, callee, cast] of [
-  ['blood', 'std.f64.pow(', 'x.to_f64()'],
-  ['kova', 'math::pow(', 'f64(x)'],
-  ['zig', 'std.math.pow(f64, ', '@as(f64, @floatFromInt(x))'],
+for (const [to, callee, cast, exponent] of [
+  ['blood', 'std.f64.pow(', 'x.to_f64()', '2.5f64'],
+  ['kova', 'math::pow(', 'f64(x)', 'f64(2.5)'],
+  ['zig', 'std.math.pow(f64, ', '@as(f64, @floatFromInt(x))', '2.5'],
 ]) {
   it(`reads typed real powers in ${to}`, () => {
     const options = { source, from: 'python', to };
     const result = checkEquivalence(translator, options);
     assert.ok(result.equivalent, JSON.stringify(result.differences));
     const { translation } = result;
-    assert.ok(translation.includes(`${callee + cast}, 2.5)`));
-    const changed = translation.replace(`${callee}y, 2.5)`, `${callee}y, 3.5)`);
+    assert.ok(translation.includes(`${callee + cast}, ${exponent})`));
+    const call = `${callee}y, ${exponent})`;
+    const changed = translation.replace(call, call.replace('2.5', '3.5'));
+    assert.notEqual(changed, translation);
     assert.equal(
       checkEquivalence(translator, { ...options, translation: changed })
         .equivalent,
