@@ -1218,37 +1218,37 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 2b79e9784ca26e2367b4eac26b32d9df8a87ef0d96d9af7f13a48069ba429c15
+          sha256 29e67b9b853eabb55e4b212b8c42c3b0aa1091a7b610a448ba1017a0ce253838
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 20f979d01a36543b4497e8a1e2b7b50f58a76688117ff493b9520f2c98a70757
+          sha256 913ec4c31999b64358d41bfb9036e81e05ed7c548b2f2192b1458a95b789d59d
           reexports
     api
       effect
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function effect 113
+            rust/src/meta/sqlite_stream.rs function effect 122
       identifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function identifier 75
+            rust/src/meta/sqlite_stream.rs function identifier 81
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 793
+            rust/src/meta/sqlite_stream.rs function plan 834
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 663
+            js/src/meta/sqlite-stream.js function planStream 697
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 42
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 43
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 34
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 35
       streamoperators
         implementations
           javascript

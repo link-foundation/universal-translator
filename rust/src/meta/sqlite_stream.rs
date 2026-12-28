@@ -36,6 +36,12 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
         "array<text>",
         &["text"],
     ),
+    (
+        "ReadFileLines",
+        "ut_read_file_lines",
+        "array<text>",
+        &["text"],
+    ),
     ("WriteFile", "ut_write_file", "nothing", &["text", "text"]),
     ("MakeDirectory", "ut_make_directory", "nothing", &["text"]),
     ("RemoveFile", "ut_remove_file", "nothing", &["text"]),
@@ -87,6 +93,9 @@ struct Scope {
     types: BTreeMap<String, String>,
     sizes: BTreeMap<String, f64>,
     ranges: BTreeMap<String, f64>,
+    line_arrays: BTreeSet<String>,
+    highest: BTreeMap<String, f64>,
+    array_bounds: BTreeMap<String, String>,
 }
 
 impl Scope {
@@ -148,7 +157,13 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
             let key = array.str("name")?;
             let index = expr.node("index")?;
             if scope.types.get(key)? == "array<text>" {
+                if index.is("Name") {
+                    return (scope.array_bounds.get(index.str("name")?)? == key).then_some("text");
+                }
                 let n = index.number("value")?;
+                if scope.line_arrays.contains(key) && n > *scope.highest.get(key)? {
+                    return None;
+                }
                 return (index.is("Number") && n.fract() == 0.0 && (0.0..64.0).contains(&n))
                     .then_some("text");
             }
@@ -157,7 +172,7 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
         }
         "Text" => {
             let s = expr.str("value")?;
-            (s.len() == 1 || !s.contains(['\0', '\r', '\n'])).then_some("text")
+            (s.chars().take(65).count() <= 64 || !s.contains(['\0', '\r', '\n'])).then_some("text")
         }
         "Number" => {
             let n = expr.number("value")?;
@@ -492,8 +507,13 @@ impl Builder<'_> {
             }
             self.declare(&mut scope, key, "integer")?;
             self.counters.insert(key.to_owned());
-            if start.is("Number") && start.number("value")? >= 0.0 && end.is("Number") {
-                scope.ranges.insert(key.to_owned(), end.number("value")?);
+            if start.is("Number") && start.number("value")? >= 0.0 {
+                if end.is("Number") {
+                    scope.ranges.insert(key.to_owned(), end.number("value")?);
+                } else if end.is("Length") {
+                    let array = end.node("array")?.str("name")?;
+                    scope.array_bounds.insert(key.to_owned(), array.to_owned());
+                }
             }
             self.add(Step {
                 key: Some(key.to_owned()),
@@ -521,13 +541,25 @@ impl Builder<'_> {
             guard.clone()
         };
         let start = self.query.flow.steps.len();
+        let mut body_scope = scope.clone();
+        // Only the true arm proves that the indexed line exists.
+        if item.is("If")
+            && guard.str("operator") == Some("greater")
+            && guard.node("left")?.is("Length")
+            && guard.node("right")?.is("Number")
+        {
+            let array = guard.node("left")?.node("array")?.str("name")?;
+            body_scope
+                .highest
+                .insert(array.to_owned(), guard.node("right")?.number("value")?);
+        }
         self.add(Step {
             guard: Some(guard),
             ..Step::default()
         })?;
         self.visit(
             item.node(if item.is("If") { "then" } else { "body" })?,
-            scope.clone(),
+            body_scope,
             depth + 1,
         )?;
         if self.query.flow.steps.len() <= start + 1 {
@@ -629,7 +661,10 @@ impl Builder<'_> {
                     let ty = if value.is("NewArray") && item.is("Declaration") {
                         scope.sizes.insert(key.to_owned(), array_size(value)?);
                         "array".to_owned()
-                    } else if value.is("ProcessArguments") || value.is("ListDirectory") {
+                    } else if matches!(
+                        value.kind.as_str(),
+                        "ProcessArguments" | "ListDirectory" | "ReadFileLines"
+                    ) {
                         if self.query.signature.is_some() {
                             return None;
                         }
@@ -642,6 +677,10 @@ impl Builder<'_> {
                             self.reads = true;
                         } else {
                             operation(value, &scope, 0)?;
+                            if value.is("ReadFileLines") {
+                                item.is("Declaration").then_some(())?;
+                                scope.line_arrays.insert(key.to_owned());
+                            }
                         }
                         "array<text>".to_owned()
                     } else if value.is("ReadFile") {
@@ -671,6 +710,8 @@ impl Builder<'_> {
                     } else if item.str("operator")? != "="
                         || scope.types.get(key)? != &ty
                         || self.counters.contains(key)
+                        || scope.line_arrays.contains(key)
+                        || scope.array_bounds.values().any(|array| array == key)
                         || (self.query.signature.is_some() && self.query.flow.names.first()? == key)
                     {
                         return None;

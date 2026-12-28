@@ -470,3 +470,23 @@ the declaration and the calls use the escaped spelling. The identifier
 suites check lowercase and mixed-case inputs. Both new JavaScript cases
 failed before the change. All 55 identifier tests and all three compiled
 dictionary observations passed locally after it.
+
+### SQLite file lines
+
+The SQLite stream planner rejected `file-lines` on pages 1404 and 9630.
+The path extension had no line reader and the independent writer only
+accepted literal indices for text vectors. The CSV header also needs
+a guarded literal index and a string ending in LF. The extension now
+reads UTF-8 into a JSON array and both planners check each line access
+against its own array length. A length check only establishes a bound
+inside its true branch. Both readers limit `char` to 64 Unicode scalars.
+
+Run `bun test js/tests/sqlite-flow.test.js -t 'SQLite path operations'`
+and `cargo test -j 1 --test sqlite_text_inputs sqlite_round_trips_file_lines`.
+The cases include empty files, blank lines, CRLF, bare CR, embedded zero
+bytes and changes to the loop index and header guard. Run
+`bun --smol experiments/issue-89/priority-page.mjs --readback 1404 9630`
+to compare generated and independent inputs. Both pages passed on 131
+profiles with the JavaScript engine. The independent SQLite check
+`bun --smol experiments/issue-89/sql-recipes.mjs` passed 263 runs on
+185 pages, including the nine log and CSV runs.

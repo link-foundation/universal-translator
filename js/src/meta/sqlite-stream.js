@@ -24,6 +24,7 @@ const pathOperations = new Map([
   ['IsDirectory', ['ut_is_directory', 'boolean', 'text']],
   ['IsSymlink', ['ut_is_symlink', 'boolean', 'text']],
   ['FileSize', ['ut_file_size', 'integer', 'text']],
+  ['ReadFileLines', ['ut_read_file_lines', 'array<text>', 'text']],
   ['ListDirectory', ['ut_list_directory', 'array<text>', 'text']],
   ['WriteFile', ['ut_write_file', 'nothing', 'text', 'text']],
   ['MakeDirectory', ['ut_make_directory', 'nothing', 'text']],
@@ -114,8 +115,14 @@ function indexType(expr, scope) {
   requireStream(expr.array.kind === 'Name');
   if (scope.get(expr.array.name) === 'array<text>') {
     const { index } = expr;
+    if (index.kind === 'Name') {
+      requireStream(scope.get(`${index.name}:array`) === expr.array.name);
+      return 'text';
+    }
     requireStream(
-      index.kind === 'Number' &&
+      (!scope.has(`${expr.array.name}:lines`) ||
+        index.value <= scope.get(`${expr.array.name}:highest`)) &&
+        index.kind === 'Number' &&
         Number.isInteger(index.value) &&
         index.value >= 0 &&
         index.value < 64
@@ -143,7 +150,7 @@ function scalar(expr, scope, depth = 0) {
       return indexType(expr, scope);
     case 'Text':
       requireStream(
-        expr.value.length === 1 ||
+        (expr.value.length <= 128 && [...expr.value].length <= 64) ||
           !['\0', '\r', '\n'].some((c) => expr.value.includes(c))
       );
       return 'text';
@@ -431,12 +438,14 @@ function checkCounter(item, scope) {
       scalar(item.start, scope) === 'integer' &&
       scalar(item.end, scope) === 'integer'
   );
-  if (
-    item.start.kind === 'Number' &&
-    item.start.value >= 0 &&
-    item.end.kind === 'Number'
-  ) {
-    scope.set(`${item.variable}:range`, item.end.value);
+  if (item.start.kind === 'Number' && item.start.value >= 0) {
+    if (item.end.kind === 'Number') {
+      scope.set(`${item.variable}:range`, item.end.value);
+    } else if (item.end.kind === 'Length') {
+      const key = item.end.array.name;
+      scope.set(`${item.variable}:array`, key);
+      scope.set(`${key}:bound`, true);
+    }
   }
 }
 
@@ -463,6 +472,30 @@ function controlGuard(item, scope, depth, { result, declare, counters, add }) {
     guard = checkedGuard(item, scope, depth, result);
   }
   return guard;
+}
+
+function guardedScope(item, guard, scope) {
+  const bodyScope = new Map(scope);
+  // Only the true arm proves that the indexed line exists.
+  if (
+    item.kind === 'If' &&
+    guard.operator === 'greater' &&
+    guard.left.kind === 'Length' &&
+    guard.right.kind === 'Number'
+  ) {
+    bodyScope.set(`${guard.left.array.name}:highest`, guard.right.value);
+  }
+  return bodyScope;
+}
+
+function pathVectorType(item, scope, parameter) {
+  const { value, name: key } = item;
+  requireStream(!parameter);
+  if (value.kind === 'ReadFileLines') {
+    requireStream(item.kind === 'Declaration');
+    scope.set(`${key}:lines`, true);
+  }
+  return operationType(value, (arg) => scalar(arg, scope, 1));
 }
 
 function argumentsType(value, parameter) {
@@ -525,7 +558,7 @@ function query(body, helper, parameter) {
     });
     const start = steps.length;
     add({ guard });
-    visit(item.body ?? item.then, new Map(scope), depth + 1);
+    visit(item.body ?? item.then, guardedScope(item, guard, scope), depth + 1);
     requireStream(steps.length > start + 1);
     if (item.otherwise) {
       const jump = steps.length;
@@ -567,9 +600,8 @@ function query(body, helper, parameter) {
     } else if (value.kind === 'ProcessArguments') {
       type = argumentsType(value, parameter);
       reads++;
-    } else if (value.kind === 'ListDirectory') {
-      requireStream(!parameter);
-      type = operationType(value, (arg) => scalar(arg, scope, 1));
+    } else if (['ListDirectory', 'ReadFileLines'].includes(value.kind)) {
+      type = pathVectorType(item, scope, parameter);
     } else if (value.kind === 'ReadFile') {
       requireStream(!parameter && depth === 0 && literalFile(value));
       reads++;
@@ -588,6 +620,8 @@ function query(body, helper, parameter) {
         item.operator === '=' &&
           scope.get(key) === type &&
           !counters.has(key) &&
+          !scope.has(`${key}:bound`) &&
+          !scope.has(`${key}:lines`) &&
           key !== parameter
       );
     }

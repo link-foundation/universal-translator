@@ -1225,6 +1225,57 @@ describe('SQLite file scans', () => {
 });
 
 describe('SQLite path operations', () => {
+  it('reads UTF-8 file records without dropping blank or unterminated lines', () => {
+    const sql = "SELECT ut_read_file_lines('input.txt');";
+    const cases = [
+      ['', []],
+      ['\n', ['']],
+      ['one\r\n\r\n😀\n', ['one', '', '😀']],
+      ['a\r\r\nlast\r', ['a\r', 'last\r']],
+      ['x\0y\n"\\\t', ['x\0y', '"\\\t']],
+    ];
+    assertBehavior(
+      fixtureObserver(),
+      sql,
+      'sql',
+      cases.map(([input, lines]) => ({
+        files: { 'input.txt': input },
+        stdout: `${JSON.stringify(lines)}\n`,
+      }))
+    );
+  });
+  for (const page of [1404, 9630]) {
+    it(`round-trips and executes line arrays on page ${page}`, async () => {
+      const { source, runs } = (
+        await import(`../../examples/rosetta/${page}.json`, {
+          with: { type: 'json' },
+        })
+      ).default;
+      const report = check(source);
+      assert.ok(report.equivalent, JSON.stringify(report.differences));
+      const sql = report.translation;
+      assert.match(sql, /ut_read_file_lines/u);
+      assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      const access = "json_extract(v_lines, printf('$[%d]', i_i))";
+      const edits = ['0', page === 1404 ? 'i_peak' : 'i_total'].map((index) =>
+        sql.replace(access, access.replace('i_i', index))
+      );
+      if (page === 9630) {
+        edits.push(
+          sql.replace(
+            'json_array_length(v_lines) > 0',
+            'json_array_length(v_lines) >= 0'
+          ),
+          sql.replace('char(44,', 'char(55296,'),
+          sql.replace('char(44,', `char(${'44, '.repeat(61)}`)
+        );
+      }
+      for (const change of edits) {
+        assert.notEqual(change, sql);
+        assert.throws(() => translator.toMeta(change, 'sql'));
+      }
+    });
+  }
   for (const page of [475, 476, 477, 478, 479, 8307]) {
     it(`round-trips and executes paths on page ${page}`, async () => {
       const { source, runs } = (

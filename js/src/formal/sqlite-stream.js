@@ -19,8 +19,8 @@ const tag = (query) =>
     : 'ut_stream';
 
 function renderText(expr) {
-  if (/^[\0\t\r\n]$/u.test(expr.value)) {
-    return `char(${expr.value.codePointAt(0)})`;
+  if (expr.value === '\t' || /[\0\r\n]/u.test(expr.value)) {
+    return `char(${[...expr.value].map((c) => c.codePointAt(0)).join(', ')})`;
   }
   return `'${expr.value.replaceAll("'", "''")}'`;
 }
@@ -212,10 +212,15 @@ function operation(parser, context, depth) {
   }
   if (id === 'char') {
     parser.expect('(');
-    const code = integer(parser, 13);
-    check([0, 9, 10, 13].includes(code));
+    const codes = [];
+    do {
+      check(codes.length < 64);
+      const code = integer(parser, 0x10ffff);
+      check(code < 0xd800 || code > 0xdfff);
+      codes.push(code);
+    } while (parser.accept(','));
     parser.expect(')');
-    return text(String.fromCodePoint(code));
+    return text(String.fromCodePoint(...codes));
   }
   if (id === 'ut_read_character') {
     consume(parser, '( )');

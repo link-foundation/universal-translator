@@ -26,8 +26,18 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
     let write = |v| render(v, query, helper);
     match value.kind.as_str() {
         "Number" => (value.number("value").unwrap() as i64).to_string(),
-        "Text" if matches!(value.str("value"), Some("\0" | "\t" | "\n" | "\r")) => {
-            format!("char({})", value.str("value").unwrap().as_bytes()[0])
+        "Text"
+            if value
+                .str("value")
+                .is_some_and(|s| s == "\t" || s.contains(['\0', '\r', '\n'])) =>
+        {
+            let codes = value
+                .str("value")
+                .unwrap()
+                .chars()
+                .map(|c| (c as u32).to_string())
+                .collect::<Vec<_>>();
+            format!("char({})", codes.join(", "))
         }
         "Text" => format!("'{}'", value.str("value").unwrap().replace('\'', "''")),
         "Name" => column(query, value.str("name").unwrap()),
@@ -332,12 +342,15 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
     }
     if id == "char" {
         p.expect("(")?;
-        let code = integer(p, 13)?;
-        p.expect(")")?;
-        return match code {
-            0 | 9 | 10 | 13 => Ok(text(char::from(code as u8))),
-            _ => Err(invalid()),
-        };
+        let mut value = String::new();
+        for _ in 0..64 {
+            value.push(char::from_u32(integer(p, 0x10ffff)? as u32).ok_or_else(invalid)?);
+            if !p.accept(",") {
+                p.expect(")")?;
+                return Ok(text(value));
+            }
+        }
+        return Err(invalid());
     }
     if id == "ut_read_character" {
         consume(p, "( )")?;

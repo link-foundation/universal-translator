@@ -17,8 +17,8 @@ with Node. The unsharded command still visits every page.
 Run `bun experiments/issue-89/priority-inputs.mjs elixir 245 1917` to
 translate two independent callback examples and check their behavior.
 Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
-CLI path to check both engines. The controlled manifest has 569 pages. The first 567
-passed JavaScript readback for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
+CLI path to check both engines. All 569 pages in the controlled manifest
+passed JavaScript and Rust readback for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
 Rocq and Zig.
 These checks compare meaning and observable behavior.
 The [profile list](priority/readback-profiles.mjs) identifies unavailable
@@ -51,9 +51,13 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 166 reviewed
-SQLite programs and 201 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 185 reviewed
+SQLite programs and 263 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+[Maximum concurrent licenses](1404.json) scans a UTF-8 log twice.
+[CSV data manipulation](9630.json) checks that a header exists before
+reading it and writes the row sums back to the file. Both examples use
+`ut_read_file_lines`, which recognizes LF and CRLF and retains bare CR.
 Seven word filters pass the current line to a predicate before reading again.
 [The substring filter](13296.json) visits Unicode slices in reverse order.
 [The vowel counter](13412.json) uses five independent counters per word.

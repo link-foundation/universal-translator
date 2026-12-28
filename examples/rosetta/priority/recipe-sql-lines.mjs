@@ -41,6 +41,7 @@ const pathTypes = new Map([
   ['is-symlink', 'b'],
   ['file-size', 'i'],
   ['list-directory', 'v'],
+  ['read-file-lines', 'v'],
 ]);
 const pathEffects = new Map([
   ['make-directory', ['path']],
@@ -51,6 +52,7 @@ const pathEffects = new Map([
 ]);
 
 class Stream {
+  vectorCounters = new Map();
   columns = [];
   rows = [];
   blocks = 0;
@@ -85,17 +87,67 @@ class Stream {
       if (kind === 'length') {
         return ['i', `json_array_length(${array})`];
       }
-      check(a.index?.[0] === 'number');
       const [, index] = sub(a.index);
-      check(Number(index) >= 0 && Number(index) < 64);
+      if (a.index[0] === 'number') {
+        check(Number(index) >= 0 && Number(index) < 64);
+      } else {
+        check(
+          a.index[0] === 'name' && this.vectorCounters.get(index) === array
+        );
+      }
       return ['t', `json_extract(${array}, printf('$[%d]', ${index}))`];
     }
     if (pathTypes.has(kind)) {
       const [type, path] = sub(a.path);
       check(type === 't');
-      return [pathTypes.get(kind), `ut_${kind.replace('-', '_')}(${path})`];
+      return [pathTypes.get(kind), `ut_${kind.replaceAll('-', '_')}(${path})`];
     }
     return undefined;
+  }
+  literal(a) {
+    if (/^[\0\t\r\n]$/u.test(a)) {
+      return ['t', `char(${a.codePointAt(0)})`];
+    }
+    if (this.fileLines && /[\0\r\n]/u.test(a)) {
+      const codes = [...a].map((c) => c.codePointAt(0));
+      check(codes.length <= 64);
+      return ['t', `char(${codes.join(', ')})`];
+    }
+    check(!/[\r\n\0]/u.test(a));
+    return ['t', `'${a.replaceAll("'", "''")}'`];
+  }
+  checkCursor(op, test, id, scope) {
+    check(
+      op === 'less' &&
+        ((test.right[0] === 'name' &&
+          this.fileLengths?.has(scope.get(test.right[1])) &&
+          test.right[1] !== id) ||
+          (this.fileLines &&
+            is(test.left, 'name', id) &&
+            test.right[0] === 'number' &&
+            Number(test.right[1]) <= 4096))
+    );
+  }
+  whileLoop(items, i, scope, visit) {
+    const item = items[i];
+    const test = item.condition;
+    const bound = test[0] === 'and' ? test[1].left : test;
+    if ((this.fileLengths || this.fileLines) && bound[0] === 'less') {
+      this.cursor(item, scope, visit);
+    } else {
+      let previous = i - 1;
+      if (this.fileLines && bound[0] === 'greater') {
+        const id = bound[1].left[1];
+        while (
+          previous >= 0 &&
+          items[previous].kind === 'declare' &&
+          !is(items[previous].name, 'name', id)
+        ) {
+          previous--;
+        }
+      }
+      this.countdown(item, scope, visit, items[previous]);
+    }
   }
   term([kind, a], scope, depth = 0) {
     check(depth < 28);
@@ -117,11 +169,7 @@ class Stream {
       return ['i', a];
     }
     if (kind === 'text') {
-      if (/^[\0\t\r\n]$/u.test(a)) {
-        return ['t', `char(${a.codePointAt(0)})`];
-      }
-      check(!/[\r\n\0]/u.test(a));
-      return ['t', `'${a.replaceAll("'", "''")}'`];
+      return this.literal(a);
     }
     if (kind === 'join') {
       const parts = [];
@@ -249,7 +297,7 @@ class Stream {
   }
   cursor({ condition, body }, scope, visit) {
     // The only write advances one component of the position by one.
-    // The upper bound must still hold the input's scalar length.
+    // The upper bound is a small constant or the input's scalar length.
     const [step] = body;
     check(
       body.length === 1 &&
@@ -261,12 +309,7 @@ class Stream {
     const { left, right } = step.value[1];
     check(is(left, 'name', id) && is(right, 'number', '1'));
     const [op, test] = condition[0] === 'and' ? condition[1].left : condition;
-    check(
-      op === 'less' &&
-        test.right[0] === 'name' &&
-        this.fileLengths.has(scope.get(test.right[1])) &&
-        test.right[1] !== id
-    );
+    this.checkCursor(op, test, id, scope);
     const [kind, position] = test.left;
     check(
       is(test.left, 'name', id) ||
@@ -349,13 +392,27 @@ class Stream {
       }
       return;
     }
-    const bound = this.column('i');
-    this.emit({ key: bound, value: limit });
+    // A stable vector can supply its own bound on every iteration.
+    const [op, source] = last[1].left;
+    let vector;
+    let bound = limit;
+    if (this.fileLines && op === 'length' && source.array[0] === 'name') {
+      const id = source.array[1];
+      check(initial === '0' && !writes(body, id));
+      vector = scope.get(id);
+    } else {
+      bound = this.column('i');
+      this.emit({ key: bound, value: limit });
+    }
     const key = this.bind(scope, variable, 'i');
     this.emit({ key, value: initial });
     const loop = this.rows.length;
     this.branch(`(${key} < ${bound})`, () => {
+      if (vector) {
+        this.vectorCounters.set(key, vector);
+      }
       this.block(body, scope, depth + 1);
+      this.vectorCounters.delete(key);
       this.emit({ key, value: `(${key} + 1)`, next: loop });
     });
   }
@@ -412,13 +469,7 @@ class Stream {
       } else if (item.kind === 'for' || item.kind === 'for-stepped') {
         this.counted(item, scope, depth);
       } else if (item.kind === 'while') {
-        const test = item.condition;
-        const bound = test[0] === 'and' ? test[1].left : test;
-        if (this.fileLengths && bound[0] === 'less') {
-          this.cursor(item, scope, visit);
-        } else {
-          this.countdown(item, scope, visit, items[i - 1]);
-        }
+        this.whileLoop(items, i, scope, visit);
       } else if (item.kind === 'if') {
         i += this.conditional(item, items[i + 1], scope, visit);
       } else {
@@ -914,6 +965,7 @@ function pathOutput(main) {
   }
   const stream = new Stream();
   stream.paths = true;
+  stream.fileLines = main.some((item) => item.value?.[0] === 'read-file-lines');
   stream.block(main, new Map());
   return `${stream.render('ut_stream')};\n`;
 }

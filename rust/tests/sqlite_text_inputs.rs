@@ -480,3 +480,56 @@ console.log(fileSize("out"));"#;
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_round_trips_file_lines_in_nested_conditions() {
+    let translator = Translator::new();
+    for (fixture, path, other) in [
+        (
+            include_str!("../../examples/rosetta/1404.json"),
+            "mlijobs.txt",
+            "i_peak",
+        ),
+        (
+            include_str!("../../examples/rosetta/9630.json"),
+            "table.csv",
+            "i_total",
+        ),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = result.translation;
+        assert!(sql.contains(&format!("ut_read_file_lines('{path}')")));
+        let access = "json_extract(v_lines, printf('$[%d]', i_i))";
+        assert!(sql.contains(access));
+        let mut edits = ["0", other]
+            .map(|index| sql.replace(access, &access.replace("i_i", index)))
+            .to_vec();
+        if path == "table.csv" {
+            edits.extend([
+                sql.replace(
+                    "json_array_length(v_lines) > 0",
+                    "json_array_length(v_lines) >= 0",
+                ),
+                sql.replace("char(44,", "char(55296,"),
+                sql.replace("char(44,", &format!("char({}", "44, ".repeat(61))),
+            ]);
+        }
+        for bad in edits {
+            assert_ne!(bad, sql);
+            assert!(
+                translator
+                    .translate(&bad, "sql", "javascript", Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}

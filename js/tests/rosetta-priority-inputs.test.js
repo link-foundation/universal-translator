@@ -138,8 +138,18 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 183);
+  assert.ok(sqlitePages.length >= 185);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
+});
+
+it('reads lines independently for both text processing and CSV rewrites', () => {
+  for (const page of [1404, 9630]) {
+    assert.ok(sqlitePages.includes(page));
+    const sql = sqlSource(recipe(page));
+    assert.match(sql, /ut_read_file_lines/u);
+    assert.match(sql, /json_array_length/u);
+    assert.match(sql, /json_extract/u);
+  }
 });
 
 it('only accepts argument vectors without a leading program name', () => {

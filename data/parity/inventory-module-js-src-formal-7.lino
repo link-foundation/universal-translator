@@ -1215,25 +1215,25 @@ modules:
     files
       javascript
         js/src/formal/sqlite-stream.js
-          sha256 cfacce02234a5118d5e2ea83589c41d64ba4495fd226dda43f12ef335f10866f
+          sha256 7e36399c27c51aca2fb421b580390951c72dba49d8a0af2e5428dbeec706136e
           reexports
       rust
         rust/src/formal/sqlite_stream.rs
-          sha256 98c6d63a65f346742b6ac8f9572c9ab30828f6ea00af73404825774b9868e780
+          sha256 9c08b7ce3ed44a636354dfcd65c99422ca635162bcea13f17b317858ebc57548
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_stream.rs function read 564
+            rust/src/formal/sqlite_stream.rs function read 577
       readstream
         implementations
           javascript
-            js/src/formal/sqlite-stream.js function readStream 423
+            js/src/formal/sqlite-stream.js function readStream 428
       write
         implementations
           rust
-            rust/src/formal/sqlite_stream.rs function write 168
+            rust/src/formal/sqlite_stream.rs function write 178
       writestream
         implementations
           javascript
