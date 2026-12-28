@@ -12,6 +12,7 @@ import {
   characterInput,
   filesystem,
   booleanComparison,
+  floorDivision,
   predicates,
   libraryPrefixes,
   network,
@@ -422,6 +423,7 @@ function readRuntime(rest) {
   for (const [key, body] of Object.entries({
     cli: commandLine,
     append: growth,
+    floorDivision,
     predicates,
     booleanComparison,
     byteStream,

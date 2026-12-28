@@ -581,7 +581,14 @@
     "notEqualF : IO Float → IO Float → IO Bool",
     "notEqualF = lift₂ notEqualFOp"
   ],
+  "floorDivision": [
+    "postulate floorDivideIOp : Int → Int → Int",
+    "{-# COMPILE GHC floorDivideIOp = div #-}",
+    "floorDivideI : IO Int → IO Int → IO Int",
+    "floorDivideI = lift₂ floorDivideIOp"
+  ],
   "ops": {
+    "floorDivide": "floorDivideI",
     "power": "powerI",
     "power-real": "powerF",
     "remainder-real": "remainderF",

@@ -3,8 +3,9 @@
 use super::{
     Node,
     agda_equations::{
-        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, FILESYSTEM, GROWTH,
-        IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM,
+        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COMMAND_LINE, DATA, FILESYSTEM,
+        FLOOR_DIVISION, GROWTH, IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES, PREFIX,
+        PREVIOUS_PREFIX, RANDOM,
     },
     block, number, text, walk,
 };
@@ -49,9 +50,10 @@ impl<'a> Term<'a> {
             let term = match token {
                 "(" => {
                     let depth = stack.last().map_or(1, |(parent, depth)| {
-                        let tail =
-                            matches!((parent.head, parent.args.len()), ("next", 1) | ("local", 2))
-                                || (parent.head.starts_with("-- ") && parent.args.is_empty());
+                        let tail = matches!(
+                            (parent.head, parent.args.len()),
+                            ("next" | "cons", 1) | ("local", 2)
+                        ) || (parent.head.starts_with("-- ") && parent.args.is_empty());
                         depth + usize::from(!tail)
                     });
                     let (head, at) = tokens.next()?;
@@ -509,6 +511,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     };
     let append = rest.strip_prefix(GROWTH.as_str());
     let rest = append.unwrap_or(rest);
+    let floor = rest.strip_prefix(FLOOR_DIVISION.as_str());
+    let rest = floor.unwrap_or(rest);
     let predicates = rest.strip_prefix(PREDICATES.as_str());
     let rest = predicates.unwrap_or(rest);
     let comparison = rest.strip_prefix(BOOLEAN_COMPARISON.as_str());
@@ -584,6 +588,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let flags = super::agda_equations::runtime_features(&tree);
     if flags.cli != cli.is_some()
         || flags.append != append.is_some()
+        || flags.floor_division != floor.is_some()
         || flags.predicates != predicates.is_some()
         || flags.boolean_comparison != comparison.is_some()
         || flags.byte_stream != stream.is_some()

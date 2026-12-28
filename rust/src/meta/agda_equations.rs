@@ -31,6 +31,7 @@ pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| {
 pub(super) static BOOLEAN_COMPARISON: LazyLock<String> =
     LazyLock::new(|| lines("booleanComparison"));
 pub(super) static BYTE_STREAM: LazyLock<String> = LazyLock::new(|| lines("byteStream"));
+pub(super) static FLOOR_DIVISION: LazyLock<String> = LazyLock::new(|| lines("floorDivision"));
 pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
@@ -408,6 +409,7 @@ fn equation(f: &Node) -> Option<String> {
 pub(super) struct RuntimeFeatures {
     pub cli: bool,
     pub append: bool,
+    pub floor_division: bool,
     pub predicates: bool,
     pub byte_stream: bool,
     pub character_input: bool,
@@ -421,6 +423,7 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
     walk(program, |x| {
         flags.cli |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true);
         flags.append |= x.is("ArrayAppend");
+        flags.floor_division |= x.str("operator") == Some("floorDivide");
         flags.predicates |= x.is("Unary") || x.str("operation") == Some("map-has");
         flags.boolean_comparison |= boolean_inequality(x);
         flags.byte_stream |= x.is("ReadByte") || x.is("WriteByte");
@@ -467,6 +470,7 @@ fn needs_io(program: &Node) -> bool {
                         | "greater"
                         | "greaterOrEqual"
                         | "subtract"
+                        | "floorDivide"
                         | "power"
                         | "negate"
                 )
@@ -543,6 +547,11 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     };
     let net = if flags.network { NETWORK.as_str() } else { "" };
     let growth = if flags.append { GROWTH.as_str() } else { "" };
+    let floor = if flags.floor_division {
+        FLOOR_DIVISION.as_str()
+    } else {
+        ""
+    };
     let predicates = if flags.predicates {
         PREDICATES.as_str()
     } else {
@@ -570,7 +579,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{net}\n{body}",
+        "{}{cli}{growth}{floor}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

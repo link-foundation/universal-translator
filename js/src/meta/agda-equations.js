@@ -21,6 +21,7 @@ export const booleanComparison = `${data.booleanComparison.join('\n')}\n`;
 export const byteStream = `${data.byteStream.join('\n')}\n`;
 export const filesystem = `${data.filesystem.join('\n')}\n`;
 export const characterInput = `${data.characterInput.join('\n')}\n`;
+export const floorDivision = `${data.floorDivision.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
@@ -333,6 +334,7 @@ export function runtimeFeatures(program) {
     characterInput: false,
     filesystem: false,
     booleanComparison: false,
+    floorDivision: false,
     predicates: false,
     random: false,
     network: false,
@@ -340,6 +342,7 @@ export function runtimeFeatures(program) {
   walk(program, (x) => {
     flags.cli ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
     flags.append ||= x.kind === 'ArrayAppend';
+    flags.floorDivision ||= x.operator === 'floorDivide';
     flags.predicates ||= x.kind === 'Unary' || x.operation === 'map-has';
     flags.booleanComparison ||= booleanInequality(x);
     flags.byteStream ||= x.kind === 'ReadByte' || x.kind === 'WriteByte';
@@ -359,6 +362,7 @@ function runtime(flags) {
     prefix +
     (flags.cli ? commandLine : '') +
     (flags.append ? growth : '') +
+    (flags.floorDivision ? floorDivision : '') +
     (flags.predicates ? predicates : '') +
     (flags.booleanComparison ? booleanComparison : '') +
     (flags.byteStream ? byteStream : '') +
@@ -403,6 +407,7 @@ function needsIO(program) {
         'greater',
         'greaterOrEqual',
         'subtract',
+        'floorDivide',
         'power',
         'negate',
       ].includes(x.operator) ||
@@ -455,26 +460,26 @@ function* applicationTokens(source) {
   }
 }
 
-function isActionTail(parts) {
+function isSequenceTail(parts) {
   const [head] = parts;
   return (
     (typeof head === 'string' &&
       head.startsWith('-- ') &&
       parts.length === 1) ||
-    (head === 'next' && parts.length === 2) ||
+    ((head === 'next' || head === 'cons') && parts.length === 2) ||
     (head === 'local' && parts.length === 3)
   );
 }
 
 export function application(source, locate, offset = 0) {
-  // Local bindings and "next" form a linked list, consumed iteratively by
-  // body(). Give their tails a separate budget from nested expressions.
+  // body() and list() consume sequence tails iteratively. Give those
+  // tails a separate budget from nested expressions.
   const root = [];
   const stack = [{ parts: root, depth: 0 }];
   for (const { token, start } of applicationTokens(source)) {
     const { parts, depth } = stack.at(-1);
     if (token === '(') {
-      const childDepth = depth + (isActionTail(parts) ? 0 : 1);
+      const childDepth = depth + (isSequenceTail(parts) ? 0 : 1);
       requireValue(childDepth < 100 && stack.length <= 160);
       const child = [];
       parts.push(child);

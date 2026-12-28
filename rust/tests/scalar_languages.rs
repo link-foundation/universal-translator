@@ -1041,6 +1041,8 @@ fn agda_preserves_sequential_loop_actions() {
         include_str!("../../examples/rosetta/977.json"),
         include_str!("../../examples/rosetta/13560.json"),
         include_str!("../../examples/rosetta/13856.json"),
+        include_str!("../../examples/rosetta/2998.json"),
+        include_str!("../../examples/rosetta/5859.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();
