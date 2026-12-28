@@ -117,12 +117,17 @@ const nulEscapes = {
   perl: '\\x00',
   lua: '\\000',
   lean: '\\x00',
-  zig: '\\x00',
   d: '\\x00',
   nim: '\\x00',
   rust: '\\u{0}',
 };
 export function escapeTextControls(value, target) {
+  if (target === 'zig') {
+    return value.replace(/\p{Cc}/gu, (c) => {
+      const byte = c.codePointAt(0);
+      return byte < 128 ? '\\x' + byte.toString(16).padStart(2, '0') : c;
+    });
+  }
   if (target === 'swift') {
     return value.replace(
       /\p{Cc}/gu,

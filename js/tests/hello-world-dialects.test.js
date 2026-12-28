@@ -165,6 +165,13 @@ describe('calls and layouts of the other collection programs', () => {
     expect(toJavaScript(module, 'vb')).toBe('WriteLine("a");\n');
   });
 
+  it('escapes Zig terminal controls and preserves literal backslashes', () => {
+    const source = 'console.log("\x07\x1b[H\x7f\\\\x1b");\n';
+    const zig = translate(source, 'javascript', 'zig');
+    expect(zig).toContain('"\\x07\\x1b[H\\x7f\\\\x1b\\n"');
+    expect(toJavaScript(zig, 'zig')).toBe(source);
+  });
+
   it('reads Zig before 0.1', () => {
     const source = [
       'const io = @import("std").io;',

@@ -11,7 +11,7 @@ impl Emitter {
         let nul = match self.id() {
             "javascript" | "typescript" | "python" | "ruby" | "go" | "java" | "csharp"
             | "kotlin" | "dart" => Some("\\u0000"),
-            "php" | "perl" | "d" | "nim" | "lean" | "zig" => Some("\\x00"),
+            "php" | "perl" | "d" | "nim" | "lean" => Some("\\x00"),
             "lua" | "cpp" => Some("\\000"),
             "rust" => Some("\\u{0}"),
             _ => None,
@@ -19,11 +19,13 @@ impl Emitter {
         if let Some(nul) = nul {
             result = result.replace('\0', nul);
         }
-        if self.id() == "swift" && result.chars().any(char::is_control) {
+        if matches!(self.id(), "swift" | "zig") && result.chars().any(char::is_control) {
             use std::fmt::Write;
             let mut escaped = String::with_capacity(result.len());
             for ch in result.chars() {
-                if ch.is_control() {
+                if self.id() == "zig" && ch.is_ascii_control() {
+                    write!(escaped, "\\x{:02x}", ch as u8).unwrap();
+                } else if self.id() == "swift" && ch.is_control() {
                     write!(escaped, "\\u{{{:x}}}", ch as u32).unwrap();
                 } else {
                     escaped.push(ch);
