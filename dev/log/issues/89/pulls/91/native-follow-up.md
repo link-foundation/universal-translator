@@ -398,3 +398,27 @@ seven page numbers to `bun experiments/issue-89/priority-page.mjs --readback`
 checked generated and independent inputs across 131 profiles. These
 checks establish input coverage for those pages. The hosted native
 execution matrix tests the two engines separately.
+
+### SQLite paths and arguments
+
+Pages 475–479 and 8307 used file I/O or process arguments that the stream
+planner could not represent. The independent writer rejected the argument
+vector as well. A mixed script exposed a second failure. The reader rejected
+a file write followed by a print as a mixture of relational and output
+queries. A checked stream can now contain both effects. Appending a separate
+query still fails in both readers.
+
+The example runner binds arguments as JSON and enables POSIX callbacks with
+`UT_SQLITE_PATHS` only for scripts with path operations. These callbacks
+use `SQLITE_DIRECTONLY`. Like the other native adapters they operate on the
+real filesystem and are intended for trusted programs in disposable working
+directories. The directory test checks a quoted filename, Unicode scalar
+ordering across the BMP boundary and the byte length of a file containing
+NUL. The argument test rejects including the program name.
+
+`bun test js/tests/sqlite-flow.test.js js/tests/rosetta-priority-inputs.test.js`
+passed 150 tests. The independent script check
+`bun experiments/issue-89/sql-recipes.mjs` verified 254 runs across 183
+scripts. Running `bun experiments/issue-89/priority-page.mjs --readback 475
+476 477 478 479 8307` still finds just seven independent profiles out of 130
+on each of these six pages, with both binary inputs missing.

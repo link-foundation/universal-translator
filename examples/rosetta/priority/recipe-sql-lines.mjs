@@ -35,6 +35,21 @@ function checkDecrement(first, id) {
   check(is(step.left, 'name', id) && is(step.right, 'number', '1'));
 }
 
+const pathTypes = new Map([
+  ['is-file', 'b'],
+  ['is-directory', 'b'],
+  ['is-symlink', 'b'],
+  ['file-size', 'i'],
+  ['list-directory', 'v'],
+]);
+const pathEffects = new Map([
+  ['make-directory', ['path']],
+  ['remove-directory', ['path']],
+  ['remove-file', ['path']],
+  ['rename-path', ['path', 'destination']],
+  ['write-file', ['path', 'contents']],
+]);
+
 class Stream {
   columns = [];
   rows = [];
@@ -56,9 +71,39 @@ class Stream {
     scope.set(id, key);
     return key;
   }
+  pathTerm(kind, a, sub) {
+    if (!this.paths) {
+      return undefined;
+    }
+    if (kind === 'process-arguments') {
+      check(is(a.includeProgram, 'bool', false));
+      return ['v', "coalesce(:ut_arguments, '[]')"];
+    }
+    if (kind === 'length' || kind === 'element') {
+      const [type, array] = sub(a.array);
+      check(type === 'v');
+      if (kind === 'length') {
+        return ['i', `json_array_length(${array})`];
+      }
+      check(a.index?.[0] === 'number');
+      const [, index] = sub(a.index);
+      check(Number(index) >= 0 && Number(index) < 64);
+      return ['t', `json_extract(${array}, printf('$[%d]', ${index}))`];
+    }
+    if (pathTypes.has(kind)) {
+      const [type, path] = sub(a.path);
+      check(type === 't');
+      return [pathTypes.get(kind), `ut_${kind.replace('-', '_')}(${path})`];
+    }
+    return undefined;
+  }
   term([kind, a], scope, depth = 0) {
     check(depth < 28);
     const sub = (item) => this.term(item, scope, depth + 1);
+    const term = this.pathTerm(kind, a, sub);
+    if (term) {
+      return term;
+    }
     if (kind === 'name') {
       const key = scope.get(a);
       if (typeof key === 'number') {
@@ -87,7 +132,7 @@ class Stream {
           flatten(term[1].right, level + 1);
         } else {
           const [type, value] = this.term(term, scope, level);
-          check(type !== 'b' && parts.length < 16);
+          check(['t', 'i'].includes(type) && parts.length < 16);
           parts.push(value);
         }
       };
@@ -148,7 +193,7 @@ class Stream {
     }
     const arithmetic = ['+', '-', '*', '%'].includes(op);
     if (type === 't') {
-      if (this.fileLengths && kind === 'add') {
+      if ((this.fileLengths || this.paths) && kind === 'add') {
         return ['t', `ut_join(${left}, ${right})`];
       }
       check(['=', '<>'].includes(op));
@@ -317,7 +362,7 @@ class Stream {
   conditional(item, alternate, scope, visit) {
     const [type, test] = this.term(item.condition, scope);
     check(type === 'b');
-    if (this.interactive && alternate?.kind === 'else') {
+    if ((this.interactive || this.paths) && alternate?.kind === 'else') {
       // Preserve both edges so the stream reader can follow an empty
       // reply without inferring the values of synthetic local flags.
       const guard = this.emit({ test });
@@ -344,14 +389,14 @@ class Stream {
   }
   output(item, scope) {
     const [type, value] = this.term(item.value, scope);
-    check(!item.body.length && type !== 'b');
+    check(!item.body.length && ['t', 'i'].includes(type));
     if (item.kind === 'return-value') {
       check(this.filter);
       this.returnType ??= type;
       check(type === this.returnType);
       this.emit({ value, returns: true });
     } else {
-      check(this.interactive);
+      check(this.interactive || this.paths);
       this.emit({ value });
     }
   }
@@ -362,6 +407,8 @@ class Stream {
       const item = items[i];
       if (['print-line', 'return-value'].includes(item.kind)) {
         this.output(item, scope);
+      } else if (this.paths && item.kind === 'evaluate') {
+        this.effect(item, scope);
       } else if (item.kind === 'for' || item.kind === 'for-stepped') {
         this.counted(item, scope, depth);
       } else if (item.kind === 'while') {
@@ -378,6 +425,18 @@ class Stream {
         this.update(item, scope);
       }
     }
+  }
+  effect(item, scope) {
+    check(!item.body.length && pathEffects.has(item.expression?.[0]));
+    const [kind, operands] = item.expression;
+    const args = pathEffects.get(kind).map((field) => {
+      check(operands?.[field]);
+      const [type, value] = this.term(operands[field], scope);
+      check(type === 't');
+      return value;
+    });
+    const value = `ut_${kind.replace('-', '_')}(${args.join(', ')})`;
+    this.emit({ value, fragment: true });
   }
   update(item, scope) {
     check(!item.body.length);
@@ -840,10 +899,31 @@ function straightLine(main, functions) {
   }
 }
 
+function pathOutput(main) {
+  if (
+    !main.some((item) => {
+      const kind = item.value?.[0] ?? item.condition?.[0];
+      return (
+        kind === 'process-arguments' ||
+        pathTypes.has(kind) ||
+        pathEffects.has(item.expression?.[0])
+      );
+    })
+  ) {
+    return;
+  }
+  const stream = new Stream();
+  stream.paths = true;
+  stream.block(main, new Map());
+  return `${stream.render('ut_stream')};\n`;
+}
+
 export function lineScript(main, functions) {
   try {
     if (!functions?.size) {
-      return characterOutput(main) ?? interactiveOutput(main);
+      return (
+        characterOutput(main) ?? interactiveOutput(main) ?? pathOutput(main)
+      );
     }
     if (main.length === 2 && main[0].value?.[0] === 'read-file') {
       return fileOutput(main, functions);
