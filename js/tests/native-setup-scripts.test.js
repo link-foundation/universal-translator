@@ -128,7 +128,7 @@ itUnless(sandboxed, noPosixShell)(
   'provides the scalar compilers inside the Rosetta conformance command',
   () => {
     const shard = workflow
-      .split('  rosetta-conformance:')[1]
+      .split('  rosetta-native:')[1]
       .split('  docker-build:')[0];
     expect(shard).toContain("INSTALL_ROSETTA_SCALARS: 'true'");
     expect(shard).toContain('bash scripts/with-scalar-compilers.sh');

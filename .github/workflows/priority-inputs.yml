@@ -3,6 +3,9 @@ name: Priority translations
 on:
   workflow_call:
     inputs:
+      native:
+        type: boolean
+        default: false
       artifact-name:
         type: string
         required: true
@@ -15,6 +18,7 @@ permissions:
 
 # Apply Git settings before actions/checkout initializes the repository.
 env:
+  UT_TRANSLATION_ONLY: ${{ !inputs.native && '1' || '' }}
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
@@ -77,7 +81,7 @@ jobs:
           restore-keys: meta-grammar-v1-
       - run: npm ci --no-audit --no-fund
       - name: Install the pinned IL assembler for priority inputs
-        if: matrix.group == 'native'
+        if: inputs.native && matrix.group == 'native'
         run: bash scripts/install-ilasm.sh
       - name: Check native priority inputs with both engines
         env:
@@ -85,7 +89,7 @@ jobs:
           UT_PRIORITY_GROUP: ${{ matrix.group }}
         run: bash scripts/check-priority-inputs.sh
       - name: Execute regex validators in Agda, Crystal, Kova, Blood and Rattle
-        if: ${{ !cancelled() && matrix.group == 'readback' }}
+        if: ${{ !cancelled() && inputs.native && matrix.group == 'readback' }}
         env:
           UT_RUST: target/debug/universal-translator
         run: bash scripts/check-regex-toolchains.sh

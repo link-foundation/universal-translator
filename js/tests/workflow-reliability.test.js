@@ -554,7 +554,7 @@ const translationGroups = [
 ];
 
 describe('translation checks', () => {
-  it('checks Rust parity when translator changes are pushed to an open PR', () => {
+  it('builds the Rust CLI for Rosetta translation on every PR update', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const condition = getMultilineIfExpression(
       getJobBlock(workflow, 'translation')
@@ -565,7 +565,7 @@ describe('translation checks', () => {
         result: 'success',
         outputs: { 'rust-changed': changed },
       });
-      expect(evaluateWorkflowIf(condition, context)).toBe(changed === 'true');
+      expect(evaluateWorkflowIf(condition, context)).toBe(true);
     }
   });
 
@@ -589,9 +589,9 @@ describe('translation checks', () => {
         '*fresh-merge',
       ]);
     }
-    expectOrdered(getJobBlock(workflow, 'native-translation'), [
+    expectOrdered(getJobBlock(workflow, 'rosetta-conformance'), [
       '*read-preview',
-      'bash scripts/simulate-fresh-merge.sh',
+      '*fresh-merge',
     ]);
   });
 });
@@ -831,25 +831,42 @@ describe('Rosetta Code workflow checks', () => {
     }
   });
 
-  it('runs the complete Rosetta behavior check on pull request updates when the inventory passes', () => {
+  it('checks Rosetta translation on every update and reserves execution for native dispatch', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const inventory = getJobBlock(workflow, 'rosetta-inventory');
     const native = getJobBlock(workflow, 'native-translation');
     const conformance = getJobBlock(workflow, 'rosetta-conformance');
+    const execution = getJobBlock(workflow, 'rosetta-native');
     const condition = getMultilineIfExpression(native);
-    const context = createTestJobContext({ eventAction: 'synchronize' });
-    context.needs['rosetta-inventory'] = {
-      result: 'success',
-      outputs: { shards: '["1/1"]' },
-    };
-    context.needs['native-translation'] = {
-      result: 'success',
-      outputs: { translator: '123' },
-    };
-
-    expect(evaluateWorkflowIf(condition, context)).toBe(true);
     const shardCondition = getMultilineIfExpression(conformance);
-    expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+    const nativeShard = getMultilineIfExpression(execution);
+    for (const eventName of ['pull_request', 'push', 'workflow_dispatch']) {
+      for (const releaseMode of ['checks', 'instant', 'native']) {
+        const context = getManualReleaseContext({ releaseMode });
+        context.github.event_name = eventName;
+        context.needs['rosetta-inventory'].outputs.shards = '["1/1"]';
+        context.needs['native-translation'].outputs = { translator: '123' };
+        const requested =
+          eventName === 'workflow_dispatch' && releaseMode === 'native';
+        expect(evaluateWorkflowIf(condition, context)).toBe(requested);
+        expect(evaluateWorkflowIf(nativeShard, context)).toBe(requested);
+        expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+        context.needs['rosetta-inventory'].result = 'failure';
+        expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+        context.needs.translation.result = 'failure';
+        expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
+        context.needs['native-translation'].outputs.translator = '';
+        expect(evaluateWorkflowIf(nativeShard, context)).toBe(false);
+      }
+    }
+    expect(conformance).not.toContain('setup-native-toolchains');
+    expectOrdered(conformance, [
+      'needs: [rosetta-inventory, translation]',
+      "UT_TRANSLATION_ONLY: '1'",
+      'needs.translation.outputs.source-tree',
+      'needs.translation.outputs.artifact-name',
+      'bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"',
+    ]);
     const gate = getJobBlock(workflow, 'pipeline-status');
     expect(gate).toContain("needs.rosetta-inventory.result != 'success'");
     expect(gate).toContain("needs.rosetta-conformance.result != 'success'");
@@ -877,7 +894,7 @@ describe('Rosetta Code workflow checks', () => {
       'name: rosetta-translator',
       'if-no-files-found: error',
     ]);
-    expectOrdered(conformance, [
+    expectOrdered(execution, [
       'fail-fast: false',
       'fromJSON(needs.rosetta-inventory.outputs.shards)',
       '- name: Download the Rosetta Code translator',
@@ -889,33 +906,6 @@ describe('Rosetta Code workflow checks', () => {
       'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
       'bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"',
     ]);
-
-    context.needs.lint.result = 'failure';
-    expect(evaluateWorkflowIf(condition, context)).toBe(false);
-    context.needs.lint.result = 'success';
-    context.needs['rosetta-inventory'].result = 'failure';
-    expect(evaluateWorkflowIf(condition, context)).toBe(false);
-    context.needs['detect-changes'].outputs['native-changed'] = 'true';
-    expect(evaluateWorkflowIf(condition, context)).toBe(true);
-    context.needs['detect-changes'].outputs['native-changed'] = 'false';
-    context.needs['native-translation'].outputs.translator = '';
-    context.needs['native-translation'].result = 'skipped';
-    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
-
-    context.needs['rosetta-inventory'].result = 'success';
-    context.needs['native-translation'].result = 'failure';
-    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
-    // A failed edition check cannot invalidate an already uploaded binary.
-    context.needs['native-translation'].outputs.translator = '123';
-    expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
-
-    context.github.event.action = 'ready_for_review';
-    context.needs['rosetta-inventory'].result = 'failure';
-    expect(evaluateWorkflowIf(condition, context)).toBe(true);
-    context.needs['native-translation'].result = 'success';
-    expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
-    context.needs['rosetta-inventory'].outputs.shards = '';
-    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
   });
 });
 
@@ -925,7 +915,6 @@ function getManualReleaseContext({
   testResult = 'success',
   translationResult = 'success',
   crossLanguageResult = 'success',
-  nativeTranslationResult = 'success',
   rosettaInventoryResult = 'success',
   rosettaConformanceResult = 'success',
   cancelled = false,
@@ -944,7 +933,9 @@ function getManualReleaseContext({
   context.needs.translation = { result: translationResult };
   context.needs['priority-inputs'] = { result: 'success' };
   context.needs['cross-language'] = { result: crossLanguageResult };
-  context.needs['native-translation'] = { result: nativeTranslationResult };
+  context.needs['test-compilation'].result = 'success';
+  context.needs['check-file-line-limits'].result = 'success';
+  context.needs['native-translation'] = { result: 'skipped' };
   context.needs['rosetta-inventory'] = {
     result: rosettaInventoryResult,
     outputs: {},
@@ -973,7 +964,6 @@ it('requires positive conformance evidence in both release paths', () => {
       'language-parity',
       'rosetta-inventory',
       'rosetta-conformance',
-      'native-translation',
       'priority-inputs',
       'cross-language',
     ]) {
@@ -988,13 +978,13 @@ it('requires positive conformance evidence in both release paths', () => {
 });
 
 describe('manual release quality gates', () => {
-  it('runs native checks in manual checks mode even when the inventory fails', () => {
+  it('runs explicitly requested native checks even when the inventory fails', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const condition = getMultilineIfExpression(
       getJobBlock(workflow, 'native-translation')
     );
     const context = getManualReleaseContext({
-      releaseMode: 'checks',
+      releaseMode: 'native',
       rosettaInventoryResult: 'failure',
     });
 
@@ -1064,7 +1054,7 @@ describe('manual release quality gates', () => {
         getMultilineIfExpression(nativeTranslationJob),
         context
       )
-    ).toBe(true);
+    ).toBe(false);
     expect(instantReleaseJob).toContain('needs: *publish-checks');
     expect(
       evaluateWorkflowIf(getMultilineIfExpression(instantReleaseJob), context)
@@ -1084,7 +1074,6 @@ describe('manual release quality gates', () => {
       ...['failure', 'cancelled', 'skipped'].map((crossLanguageResult) => ({
         crossLanguageResult,
       })),
-      { nativeTranslationResult: 'failure' },
       { rosettaInventoryResult: 'failure' },
       ...['failure', 'cancelled', 'skipped'].map(
         (rosettaConformanceResult) => ({

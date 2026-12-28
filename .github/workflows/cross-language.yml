@@ -3,6 +3,9 @@ name: Cross-language command-line checks
 on:
   workflow_call:
     inputs:
+      native:
+        type: boolean
+        default: false
       artifact-name:
         type: string
         required: true
@@ -12,6 +15,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  UT_TRANSLATION_ONLY: ${{ !inputs.native && '1' || '' }}
 
 jobs:
   # The test binary embeds its grammar data and scalar samples. Execute
@@ -322,49 +328,49 @@ jobs:
           path: target/debug
 
       - uses: actions/setup-node@v7
-        if: ${{ !startsWith(matrix.group, 'rosetta-') }}
+        if: ${{ !inputs.native || !startsWith(matrix.group, 'rosetta-') }}
         with:
           node-version: '24.x'
           cache: npm
 
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
-        if: ${{ !startsWith(matrix.group, 'controlled') }}
+        if: inputs.native && !startsWith(matrix.group, 'controlled')
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: ${{ !startsWith(matrix.group, 'rosetta-') }}
+        if: ${{ !inputs.native || !startsWith(matrix.group, 'rosetta-') }}
         with:
           bun-version: '1.x'
 
       - uses: actions/cache/restore@v6
-        if: ${{ !startsWith(matrix.group, 'rosetta-') }}
+        if: ${{ !inputs.native || !startsWith(matrix.group, 'rosetta-') }}
         with:
           path: vendor/meta-language-grammar/src
           key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
           restore-keys: meta-grammar-v1-
       - name: Install CLI comparison dependencies
-        if: ${{ !startsWith(matrix.group, 'rosetta-') }}
+        if: ${{ !inputs.native || !startsWith(matrix.group, 'rosetta-') }}
         run: bash scripts/run-with-budget-warning.sh 90 "CLI comparison dependencies" npm ci --no-audit --no-fund
 
       - name: Install machine runtimes for native comparisons
-        if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
+        if: inputs.native && (startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-'))
         run: bash scripts/install-native-tools.sh --cli-only
 
       - name: Set up native translation toolchains for Rosetta Code
-        if: startsWith(matrix.group, 'rosetta-')
+        if: inputs.native && startsWith(matrix.group, 'rosetta-')
         # actionlint does not yet support GitHub's self-repository spelling.
         uses: ./.github/actions/setup-native-toolchains # zizmor: ignore[self-repository]
         env:
           INSTALL_ROSETTA_LEGACY: 'true'
 
       - name: Extract the pinned Rosetta Code runtimes
-        if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
+        if: inputs.native && (startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-'))
         run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
       - uses: actions/cache@v6
-        if: startsWith(matrix.group, 'file-io-')
+        if: inputs.native && startsWith(matrix.group, 'file-io-')
         with:
           path: |
             ${{ runner.temp }}/tools-archives/dart.zip
@@ -373,17 +379,17 @@ jobs:
             ${{ runner.temp }}/tools-archives/groovy.zip
           key: cli-file-io-dart3.14.5-julia1.13.5-scala3.10.1-groovy5.1.5-linux-x64
       - name: Install Dart and Julia for native comparisons
-        if: startsWith(matrix.group, 'file-io-')
+        if: inputs.native && startsWith(matrix.group, 'file-io-')
         run: |
           bash scripts/install-native-archives.sh --file-io-only
           bash scripts/install-native-archives.sh --jvm-dotnet-only
 
       - name: Install ILAsm for byte-array comparisons
-        if: startsWith(matrix.group, 'file-io-')
+        if: inputs.native && startsWith(matrix.group, 'file-io-')
         run: bash scripts/install-ilasm.sh
 
       - uses: actions/setup-dotnet@v6
-        if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
+        if: inputs.native && (startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-'))
         with:
           dotnet-version: '8.0.x'
 

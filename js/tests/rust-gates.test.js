@@ -39,8 +39,8 @@ describe('Rust warning gates', () => {
     );
   });
 
-  it('compares published Python output after building the Rust CLI', () => {
-    const name = 'Compare published Python output from both translators';
+  it('translates published Python sources after building the Rust CLI', () => {
+    const name = 'Translate published Python sources with both translators';
     expect(workflow.indexOf(`- name: ${name}`)).toBeGreaterThan(
       workflow.indexOf('- name: Build Rust test executables and the CLI')
     );

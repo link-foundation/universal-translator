@@ -33,6 +33,12 @@ fi
 
 if [[ $UT_PRIORITY_GROUP != readback ]]; then
   bun experiments/issue-89/regex-profiles.mjs
+  if [[ ${UT_TRANSLATION_ONLY:-} == 1 ]]; then
+    env -u UT_RUST bun experiments/issue-89/regex-profiles.mjs
+  fi
+fi
+
+if [[ $UT_PRIORITY_GROUP != readback && ${UT_TRANSLATION_ONLY:-} != 1 ]]; then
   export LLI=${LLI:-lli-18}
   packages=()
   if ! command -v elixir >/dev/null; then

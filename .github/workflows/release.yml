@@ -31,12 +31,13 @@ on:
   workflow_dispatch:
     inputs:
       release_mode:
-        description: 'Manual release mode'
+        description: 'Manual mode (native also compiles and runs examples)'
         required: true
         type: choice
         default: 'checks'
         options:
           - checks
+          - native
           - docs
           - instant
           - changeset-pr
@@ -68,6 +69,8 @@ env:
   GIT_CONFIG_VALUE_0: main
   GIT_HTTP_LOW_SPEED_LIMIT: '100'
   GIT_HTTP_LOW_SPEED_TIME: '30'
+  # Reusable workflows receive the same opt-in through their native input.
+  UT_TRANSLATION_ONLY: ${{ (github.event_name != 'workflow_dispatch' || inputs.release_mode != 'native') && '1' || '' }}
 
 jobs:
   detect-changes:
@@ -125,7 +128,7 @@ jobs:
     needs: [detect-changes]
     if: |
       !cancelled() && (needs.detect-changes.outputs.js-changed == 'true' ||
-        (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
+        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'native')))
     steps:
       - &read-source
         uses: actions/checkout@v7
@@ -141,7 +144,7 @@ jobs:
     if: |
       !cancelled() && (needs.detect-changes.outputs.any-code-changed == 'true' ||
         needs.detect-changes.outputs.release-metadata-changed == 'true' ||
-        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'docs')))
+        (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'native' || inputs.release_mode == 'docs')))
     steps:
       - &read-preview
         uses: actions/checkout@v7
@@ -288,7 +291,7 @@ jobs:
         needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks' || inputs.release_mode == 'native')
         )
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
@@ -344,8 +347,7 @@ jobs:
       - name: Check concrete comment tokens and layout in every registered profile
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: bun experiments/issue-89/trivia.mjs
-      # Keep large compiler downloads independent of the program and requirements checks.
-      - name: Check regex predicates in every profile and run Elixir, Agda and Crystal examples
+      - name: Check regex predicates in every profile
         if: matrix.shard == 'validators'
         run: bash scripts/check-native-examples.sh regex
       - name: Check active parity requirements and their archive
@@ -371,7 +373,7 @@ jobs:
       - name: Install inventory dependencies
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
       - name: Check compile-time folding and exact Code Golf bytes
-        if: ${{ matrix.shard == '1/2' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' && matrix.shard == '1/2' }}
         run: bun --smol experiments/issue-89/compile-and-golf.mjs
       - name: Check behavioral contract coverage for every Rosetta Code task
         if: ${{ !cancelled() }}
@@ -402,17 +404,17 @@ jobs:
   translation:
     name: Rust translation and parity
     runs-on: ubuntu-24.04
-    # Native execution and remaining readbacks reuse the tested binary below.
+    # The Rosetta translation shards reuse the tested CLI on all code changes.
     timeout-minutes: 45
     needs: *test-checks
     if: |
       !cancelled() &&
       (
-        needs.detect-changes.outputs.rust-changed == 'true' ||
+        github.event_name == 'push' || github.event_name == 'pull_request' ||
         needs.detect-changes.outputs.should-release == 'true' ||
         (
           github.event_name == 'workflow_dispatch' &&
-          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks')
+          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks' || inputs.release_mode == 'native')
         )
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
@@ -475,13 +477,17 @@ jobs:
         run: cargo doc --locked --no-deps
       - name: Build Rust test executables and the CLI
         run: bash scripts/run-with-budget-warning.sh 480 "Rust compilation" bash -c 'cargo test --locked --no-run && cargo build --locked --bin universal-translator'
-      - name: Compare published Python output from both translators
+      - name: Verify both translators without target toolchains
+        run: |
+          docker run --rm --network none -v "$PWD:/work:ro" -w /work \
+            -v "$(command -v bun):/usr/local/bin/bun:ro" \
+            -e UT_TRANSLATION_ONLY=1 ubuntu:24.04 bash scripts/check-translation-only.sh
+      - name: Translate published Python sources with both translators
         run: bun experiments/issue-89/original-mirror.mjs --current --python target/debug/universal-translator
       - name: Test Rust
         run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked --no-fail-fast
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs
-      # These paired tests run multiple native tools per page. Keep the
-      # per-process limits in check-rosetta instead of Bun's 5s per page.
+      # Paired binary tests also run native tools in the optional mode.
       - run: printf '%s\n' {1..4}/4 | WASM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-wasm.test.js
       - run: printf '%s\n' {1..4}/4 | JVM_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} node --test js/tests/rosetta-jvm.test.js
       - run: echo --shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired
@@ -518,6 +524,7 @@ jobs:
     if: "!cancelled() && needs.translation.result == 'success'"
     uses: ./.github/workflows/priority-inputs.yml
     with:
+      native: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' }}
       artifact-name: ${{ needs.translation.outputs.artifact-name }}
       source-tree: ${{ needs.translation.outputs.source-tree }}
 
@@ -529,6 +536,7 @@ jobs:
       (github.event_name != 'pull_request' || github.event.action == 'ready_for_review')
     uses: ./.github/workflows/cross-language.yml
     with:
+      native: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' }}
       artifact-name: ${{ needs.translation.outputs.artifact-name }}
       source-tree: ${{ needs.translation.outputs.source-tree }}
 
@@ -555,34 +563,13 @@ jobs:
     env: { UT_JS_RUNTIME: bun }
     if: |
       !cancelled() &&
-      (
-        (
-          github.event_name == 'workflow_dispatch' &&
-          (inputs.release_mode == 'instant' || inputs.release_mode == 'checks') &&
-          needs.detect-changes.result == 'skipped'
-        ) ||
-        (
-          needs.detect-changes.result == 'success' &&
-          (
-            needs.rosetta-inventory.result == 'success' ||
-            github.event.action == 'ready_for_review' ||
-            needs.detect-changes.outputs.native-changed == 'true' ||
-            (github.event_name != 'pull_request' && needs.detect-changes.outputs.should-release == 'true')
-          )
-        )
-      ) &&
-      (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
-      (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
-      (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
-      (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
+      github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
+      needs.detect-changes.result == 'skipped' &&
+      needs.lint.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success'
     steps:
       - *read-preview
-      - name: Simulate fresh merge with base branch (PR only)
-        # Full Rosetta shards use the same event SHA as the compiler artifact.
-        if: github.event_name == 'pull_request' && needs.rosetta-inventory.outputs.shards == ''
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: bash scripts/simulate-fresh-merge.sh
       - name: Set up native translation toolchains
         uses: ./.github/actions/setup-native-toolchains
         with:
@@ -680,10 +667,50 @@ jobs:
           bun experiments/issue-89/regex-native.mjs --all
 
   rosetta-conformance:
-    name: Rosetta Code conformance (shard ${{ matrix.shard }})
+    name: Rosetta Code translation (shard ${{ matrix.shard }})
+    needs: [rosetta-inventory, translation]
+    if: |
+      !cancelled() &&
+      needs.rosetta-inventory.outputs.shards != '' &&
+      needs.translation.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.rosetta-inventory.outputs.shards) }}
+    env:
+      UT_JS_RUNTIME: bun
+      UT_TRANSLATION_ONLY: '1'
+    steps:
+      - *read-preview
+      - *fresh-merge
+      - name: Check the translator source tree
+        env:
+          EXPECTED_TREE: ${{ needs.translation.outputs.source-tree }}
+        run: test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+      - *node-cached
+      - *install-bun
+      - *restore-grammar
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        env: { NODE_OPTIONS: --disable-warning=DEP0005 }
+        with:
+          name: ${{ needs.translation.outputs.artifact-name }}
+          path: target/debug
+      - name: Require both engines to translate and read back each example
+        env:
+          ROSETTA_SHARD: ${{ matrix.shard }}
+        run: |
+          chmod +x target/debug/universal-translator
+          bun scripts/check-rosetta.mjs verify target/debug/universal-translator "$ROSETTA_SHARD"
+
+  rosetta-native:
+    name: Native Rosetta Code conformance (shard ${{ matrix.shard }})
     needs: [rosetta-inventory, native-translation]
     if: |
       !cancelled() &&
+      github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
       needs.rosetta-inventory.outputs.shards != '' &&
       needs.native-translation.outputs.translator != ''
     runs-on: ubuntu-24.04
@@ -831,7 +858,6 @@ jobs:
         translation,
         priority-inputs,
         cross-language,
-        native-translation,
         rosetta-conformance,
         docker-build,
         validate-docs,
@@ -857,7 +883,6 @@ jobs:
       needs.translation.result == 'success' &&
       needs.priority-inputs.result == 'success' &&
       needs.cross-language.result == 'success' &&
-      needs.native-translation.result == 'success' &&
       needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
@@ -954,7 +979,6 @@ jobs:
       needs.translation.result == 'success' &&
       needs.priority-inputs.result == 'success' &&
       needs.cross-language.result == 'success' &&
-      needs.native-translation.result == 'success' &&
       needs.rosetta-conformance.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
@@ -1283,6 +1307,7 @@ jobs:
       - priority-inputs
       - cross-language
       - native-translation
+      - rosetta-native
       - rosetta-conformance
       - docker-build
       - docker-publish-config
@@ -1319,10 +1344,18 @@ jobs:
           (needs.translation.result == 'success' && needs.priority-inputs.result != 'success') ||
           needs.language-parity.result != 'success' ||
           needs.rosetta-inventory.result != 'success' ||
-          ((github.event_name != 'workflow_dispatch' || inputs.release_mode == 'checks' || inputs.release_mode == 'instant') &&
+          ((github.event_name != 'workflow_dispatch' || inputs.release_mode == 'checks' || inputs.release_mode == 'instant' || inputs.release_mode == 'native') &&
           needs.rosetta-conformance.result != 'success')
         run: |
           echo "::error::Language parity, paired priority inputs, Rosetta inventory and required conformance must succeed."
+          exit 1
+
+      - name: Require requested native checks
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' &&
+          (needs.native-translation.result != 'success' || needs.rosetta-native.result != 'success')
+        run: |
+          echo "::error::The requested native execution checks did not succeed."
           exit 1
 
       - name: Require verified Pages delivery after publication

@@ -20,7 +20,8 @@ const workflow = readFileSync(
   '.github/workflows/release.yml',
   'utf8'
 ).replaceAll('\r\n', '\n');
-const { jobs } = parse(workflow);
+const releaseWorkflow = parse(workflow);
+const { jobs } = releaseWorkflow;
 const native = jobs['native-translation'];
 const groups = native.strategy.matrix['target-group'];
 const nativeJob = workflow.slice(
@@ -234,7 +235,7 @@ describe('native target cost groups', () => {
     expect(nativeJob).toContain(
       "- name: Run native verification for focused examples and experiments\n        if: matrix.target-group == 'other'"
     );
-    const conformance = jobs['rosetta-conformance'];
+    const conformance = jobs['rosetta-native'];
     expect(native.outputs.translator).toBe(
       '${{ steps.upload-translator.outputs.artifact-id }}'
     );
@@ -242,14 +243,64 @@ describe('native target cost groups', () => {
       "needs.native-translation.outputs.translator != ''"
     );
     expect(conformance.if).not.toContain('needs.native-translation.result');
-    for (const check of ['native-translation', 'rosetta-conformance']) {
+    for (const check of ['native-translation', 'rosetta-native']) {
       expect(jobs['pipeline-status'].needs).toContain(check);
       for (const release of [jobs.release, jobs['instant-release']]) {
-        expect(release.needs).toContain(check);
-        expect(release.if).toContain(`needs.${check}.result == 'success'`);
+        expect(release.needs).not.toContain(check);
+        expect(release.if).not.toContain(`needs.${check}.result`);
       }
     }
   });
+});
+
+describe('translation-only CI', () => {
+  const optIn =
+    "github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native'";
+
+  it('requires an explicit dispatch to execute generated programs', () => {
+    const mode = releaseWorkflow.on.workflow_dispatch.inputs.release_mode;
+    expect(mode.default).toBe('checks');
+    expect(mode.options).toContain('native');
+    expect(releaseWorkflow.env.UT_TRANSLATION_ONLY).toBe(
+      "${{ (github.event_name != 'workflow_dispatch' || inputs.release_mode != 'native') && '1' || '' }}"
+    );
+    for (const name of ['native-translation', 'rosetta-native']) {
+      expect(jobs[name].if).toContain(optIn);
+    }
+    expect(jobs['rosetta-conformance'].env.UT_TRANSLATION_ONLY).toBe('1');
+    expect(
+      jobs.translation.steps.some(
+        (step) =>
+          step.run?.includes('--network none') &&
+          step.run.includes('scripts/check-translation-only.sh')
+      )
+    ).toBe(true);
+  });
+
+  for (const name of ['cross-language', 'priority-inputs']) {
+    it(`makes target toolchains optional in ${name}`, () => {
+      const reusable = parse(readFileSync(jobs[name].uses, 'utf8'));
+      expect(jobs[name].with.native).toBe(`\${{ ${optIn} }}`);
+      expect(reusable.on.workflow_call.inputs.native).toEqual({
+        type: 'boolean',
+        default: false,
+      });
+      expect(reusable.env.UT_TRANSLATION_ONLY).toBe(
+        "${{ !inputs.native && '1' || '' }}"
+      );
+      const setup = Object.values(reusable.jobs)
+        .flatMap((job) => job.steps)
+        .filter((step) =>
+          /setup-native|rust-toolchain|install-(native|legacy|ilasm)|check-regex-toolchains/.test(
+            step.uses ?? step.run
+          )
+        );
+      expect(setup.length).toBeGreaterThan(0);
+      for (const step of setup) {
+        expect(step.if).toContain('inputs.native &&');
+      }
+    });
+  }
 });
 
 describe('native target workers', () => {

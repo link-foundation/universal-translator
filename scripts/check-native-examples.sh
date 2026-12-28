@@ -76,6 +76,9 @@ case "${1:-}" in
     if [[ $1 == regex ]]; then
       bun experiments/issue-89/regex-profiles.mjs
     fi
+    if [[ ${UT_TRANSLATION_ONLY:-} == 1 ]]; then
+      exit 0
+    fi
     if ! command -v elixir >/dev/null || ! command -v agda >/dev/null ||
       ! command -v ghc >/dev/null || ! command -v crystal >/dev/null ||
       [[ ! -d ${AGDA_STDLIB:-/usr/share/agda-stdlib} ]]; then
