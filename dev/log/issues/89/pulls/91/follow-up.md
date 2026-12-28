@@ -1357,3 +1357,15 @@ each pinned source digest before translation. All six tests passed under
 Bun and Node. Running `bun --smol experiments/issue-89/original-mirror.mjs
 --current --python "$UT_RUST_CLI"` with a previously built Rust CLI also
 verified all three published Python programs against the live mirror.
+
+### Preserving single-field text conversions
+
+Page 12206 assigns the result of a one-field template to a text variable.
+Bash read the quoted substitution as an integer and Rocq unwrapped the
+bare `show` used by the print adapter. Both lost the conversion on readback.
+The Bash emitter now joins an adjacent empty literal to the same word.
+Rocq appends the displayed value to an empty string. Both readers recover
+the field and its source expression. The paired scalar interpolation tests
+exercise this case. Native Bash and Rocq produced the expected calendar
+output, and `bun --smol experiments/issue-89/priority-page.mjs --readback
+12206` passed the JavaScript checks across 131 text profiles.

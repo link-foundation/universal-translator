@@ -395,6 +395,14 @@ const expressionParser = (Base) =>
         /^ut_scalar_characters[0-9]*_(item|size)$/u,
         '$1'
       );
+      if (
+        callee === 'String.append' &&
+        values.length === 2 &&
+        first.kind === 'Text' &&
+        first.value === ''
+      ) {
+        return node('Interpolation', { parts: [second] });
+      }
       const operator = rocqBinaryOperators[callee];
       if (operator) {
         return node('Binary', { operator, left: first, right: second });
@@ -1138,6 +1146,10 @@ const expressionEmitter = (Base) =>
 
     // "text " ++ show value: text joined with the shown values.
     interpolation(parts) {
+      // Bare show is also the print adapter and is unwrapped on input.
+      if (parts.length === 1 && parts[0].kind !== 'Text') {
+        return `String.append "" (show ${this.expression(parts[0], 8)})`;
+      }
       return parts
         .map((part) =>
           part.kind === 'Text'

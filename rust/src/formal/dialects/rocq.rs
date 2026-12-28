@@ -855,6 +855,13 @@ fn real_array(value: &Node) -> bool {
 }
 
 fn application(callee: String, mut values: Vec<Node>) -> Node {
+    if callee == "String.append"
+        && let [prefix, value] = values.as_slice()
+        && prefix.is("Text")
+        && prefix.str("value") == Some("")
+    {
+        return Node::new("Interpolation").with("parts", vec![value.clone()]);
+    }
     if values.first().is_some_and(|value| {
         value.is("Name") && matches!(value.str("name"), Some("ut_struct" | "ut_struct_zero"))
     }) {
@@ -1904,6 +1911,15 @@ impl EmitterDialect for Rocq {
 
     /// "text " ++ show value: text joined with the shown values.
     fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
+        // Bare show is also the print adapter and is unwrapped on input.
+        if let [part] = parts
+            && !part.is("Text")
+        {
+            return Ok(format!(
+                "String.append \"\" (show {})",
+                e.expression_in(part, 8.0)?
+            ));
+        }
         Ok(parts
             .iter()
             .map(|part| {

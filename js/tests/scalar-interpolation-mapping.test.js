@@ -88,3 +88,19 @@ it('projects embedded names after Unicode, prefixes and triple quotes', () => {
     }
   }
 });
+
+it('preserves conversion to text in a single arithmetic field', () => {
+  const translator = createTranslator();
+  const source = [
+    'const h = 36;',
+    'let seat = "Chum";',
+    'if (h % 20 !== 0) seat = `${h % 20}`;',
+    'console.log(seat);',
+    '',
+  ].join('\n');
+  for (const language of ['bash', 'rocq']) {
+    const result = translator.translate(source, 'javascript', language);
+    const restored = translator.translate(result, language, 'javascript');
+    expect(restored.includes('seat = `${h % 20}`')).toBe(true);
+  }
+});

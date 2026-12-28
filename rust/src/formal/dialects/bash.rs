@@ -784,11 +784,19 @@ impl ParserDialect for Bash {
         }
         if p.kind(0) == TokenType::Text {
             let token = p.next()?;
-            return if token.quote == Some('\'') {
-                Ok(text(token.value))
-            } else {
-                quoted(p, &token)
-            };
+            if token.quote == Some('\'') {
+                return Ok(text(token.value));
+            }
+            let part = quoted(p, &token)?;
+            let suffix = p.peek(0);
+            // An adjacent empty literal belongs to the same text word.
+            if suffix.quote == Some('\'') && suffix.value.is_empty() && adjacent(&token, suffix) {
+                p.next()?;
+                if !part.is("Interpolation") {
+                    return Ok(Node::new("Interpolation").with("parts", vec![part]));
+                }
+            }
+            return Ok(part);
         }
         p.base_primary()
     }
@@ -1219,7 +1227,12 @@ impl EmitterDialect for Bash {
                 _ => pieces.push_str(&word_of(e, part, true)?),
             }
         }
-        Ok(format!("\"{pieces}\""))
+        let suffix = if matches!(parts, [part] if !part.is("Text")) {
+            "''"
+        } else {
+            ""
+        };
+        Ok(format!("\"{pieces}\"{suffix}"))
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {

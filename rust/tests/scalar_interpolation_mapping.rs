@@ -1,4 +1,4 @@
-use universal_translator::{ByteRange, Options, TextLayout, Translator};
+use universal_translator::{ByteRange, Mode, Options, TextLayout, Translator};
 
 fn references(text: &str) -> Vec<ByteRange> {
     text.match_indices("alpha")
@@ -100,5 +100,26 @@ fn projects_embedded_names_after_unicode_prefixes_and_triple_quotes() {
                 .collect::<Vec<_>>();
             assert_eq!(matches, [targets[i]], "{language}");
         }
+    }
+}
+
+#[test]
+fn preserves_conversion_to_text_in_single_arithmetic_field() {
+    let translator = Translator::new();
+    let source = "const h = 36;\n\
+        let seat = \"Chum\";\n\
+        if (h % 20 !== 0) seat = `${h % 20}`;\n\
+        console.log(seat);\n";
+    for language in ["bash", "rocq"] {
+        let result = translator
+            .translate(source, "javascript", language, Mode::default())
+            .unwrap();
+        let restored = translator
+            .translate(&result, language, "javascript", Mode::default())
+            .unwrap();
+        assert!(
+            restored.contains("seat = `${h % 20}`"),
+            "{language}: {restored}"
+        );
     }
 }

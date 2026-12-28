@@ -388,6 +388,21 @@ function booleanWord(parser) {
     return node('Boolean', { value });
   }
 }
+
+function quotedWord(parser, token) {
+  const part = parser.quoted(token);
+  const suffix = parser.peek();
+  // An adjacent empty literal forces a text word even for one field.
+  // A space before the literal starts a separate argument.
+  if (suffix.quote === "'" && suffix.value === '' && adjacent(token, suffix)) {
+    parser.next();
+    return part.kind === 'Interpolation'
+      ? part
+      : node('Interpolation', { parts: [part] });
+  }
+  return part;
+}
+
 // Words: what a command receives as arguments and what $(( )) computes
 // with.
 const words = (Base) =>
@@ -414,7 +429,10 @@ const words = (Base) =>
       const token = this.peek();
       if (token.type === 'text') {
         this.next();
-        return token.quote === "'" ? text(token.value) : this.quoted(token);
+        if (token.quote === "'") {
+          return text(token.value);
+        }
+        return quotedWord(this, token);
       }
       return super.primary();
     }
@@ -1110,7 +1128,8 @@ const wordEmitter = (Base) =>
         }
         return this.word(part, true);
       });
-      return `"${pieces.join('')}"`;
+      const suffix = parts.length === 1 && parts[0].kind !== 'Text' ? "''" : '';
+      return `"${pieces.join('')}"${suffix}`;
     }
   };
 
