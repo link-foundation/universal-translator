@@ -35,7 +35,7 @@ var
     Scalar: UTF8String;
 
 begin
-    Input := 'a😀é';
+    Input := System.UTF8String('a😀é');
     Reversed := '';
     Characters := ut_scalar_characters(Input);
     for Index := 0 to Length(Characters) - 1 do

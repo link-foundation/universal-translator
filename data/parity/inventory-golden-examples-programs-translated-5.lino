@@ -178,7 +178,7 @@ modules:
     files
       shared
         examples/programs/translated/palindrome-detection/palindrome-detection.pas
-          sha256 ac92fbef50628da48492bb3863e1d68528599c301f245fcfe69e0577e7bb303a
+          sha256 398dbdb8f9f4a3cc40a1504a3de53439ea18a231c42bf5b399a4224e847e5cb9
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.php'
     kind golden
     files

@@ -63,7 +63,7 @@ begin
 end;
 
 begin
-    WriteLn(Palindrome('😀a😀'));
-    WriteLn(Palindrome('😀ab'));
+    WriteLn(Palindrome(System.UTF8String('😀a😀')));
+    WriteLn(Palindrome(System.UTF8String('😀ab')));
     WriteLn(Palindrome(''));
 end.

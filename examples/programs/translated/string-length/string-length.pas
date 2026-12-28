@@ -13,7 +13,7 @@ var
     Input: UTF8String;
 
 begin
-    Input := 'a😀é';
+    Input := System.UTF8String('a😀é');
     WriteLn(ut_scalar_length(Input));
     WriteLn(ut_scalar_length(''));
 end.

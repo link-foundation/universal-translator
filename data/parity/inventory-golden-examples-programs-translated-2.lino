@@ -820,7 +820,7 @@ modules:
     files
       shared
         examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pas
-          sha256 7d2d98f48f0ec176f16e07ad3840ee36f06d1ef970624298a46904706c24b3c5
+          sha256 2d178b7783d165c9c41870db6f15b06df2b443af3507fe3ee52498d19f326aa1
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.php'
     kind golden
     files

@@ -604,7 +604,7 @@ modules:
     files
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.pas
-          sha256 5f76d052f8be71b4ca2443adde3d02c9d64149d84397e942a92c8503a260c1e7
+          sha256 4c8246b8ddb273970ec01e1340a66ec2e9e4ec60dc8d678a405b502bf0f37d5e
   'golden:examples/programs/translated/reverse-a-string/reverse-a-string.php'
     kind golden
     files
@@ -1084,7 +1084,7 @@ modules:
     files
       shared
         examples/programs/translated/sockets/sockets.pas
-          sha256 4dfe3215278caf9d7604f51fe72cea566e1b45ad8df0c451c459bc62bd7e8fc8
+          sha256 047ada0d7d665e726e0a9a07b21d0097b764dd699e3954dd534dfa7b41ad1d44
   'golden:examples/programs/translated/sockets/sockets.php'
     kind golden
     files

@@ -70,7 +70,7 @@ modules:
     files
       shared
         examples/programs/translated/string-comparison/string-comparison.pas
-          sha256 8194c051e00555fb271fbfecd82357ef876fe5beaa845cf0f3892b292657be4a
+          sha256 d94b03b3252386a49402ddc74f2012976599f3548112cc216fd34fca43897f2a
   'golden:examples/programs/translated/string-comparison/string-comparison.php'
     kind golden
     files
@@ -310,7 +310,7 @@ modules:
     files
       shared
         examples/programs/translated/string-length/string-length.pas
-          sha256 abf49df25f2c8a182fe04721d85e986cc3f854a3e55474af97a13348a2afc02a
+          sha256 ad002fddcc4a95e178547036181d7bee6ecaff3d0d1eb3f706144f9c56652374
   'golden:examples/programs/translated/string-length/string-length.php'
     kind golden
     files
@@ -550,7 +550,7 @@ modules:
     files
       shared
         examples/programs/translated/substring/substring.pas
-          sha256 dfd37193b57ce6e4612c9d77224aa8d0bad577c2bd6d322259b2d11519ea5aab
+          sha256 9aab26002c8f6159a9510e86104621959ad20120b28c413a605677edd84d0717
   'golden:examples/programs/translated/substring/substring.php'
     kind golden
     files

@@ -29,7 +29,7 @@ var
     Input: UTF8String;
 
 begin
-    Input := 'a😀éz';
+    Input := System.UTF8String('a😀éz');
     WriteLn(ut_scalar_slice(Input, 1, 4));
     WriteLn(ut_scalar_slice(Input, -2, 2));
     WriteLn(ut_scalar_slice(Input, 4, 2));

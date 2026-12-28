@@ -472,7 +472,7 @@ modules:
     files
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.pas
-          sha256 095e1ad62b9d89d0cc552fcb7555aecbb3bfb1aa0c77efcfe2fb0488468b2338
+          sha256 458ae9761d860fb0ffd216b674160e5ae11c3437be16574d9e241c9e60d34c7d
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.php'
     kind golden
     files
