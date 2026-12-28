@@ -299,3 +299,28 @@ The three pages passed the generated and independent readbacks on all
 131 text profiles. The focused ontology and I/O checks passed 61 tests and
 `path-recipes.mjs rattle` verified 18 pages in JavaScript. Native Rattle
 execution and the Rust translator remain separate hosted checks.
+
+### Kova arithmetic and discarded counters
+
+The [paired input job](https://github.com/link-foundation/universal-translator/actions/runs/52275230852/job/161676507438)
+on `c9f804ef8` failed on “Sum to 100” at line 3935. The reproducer is
+`ROSETTA_VERBOSE=1 UT_JS_RUNTIME=bun node experiments/issue-89/priority-inputs.mjs kova 11549`.
+An integer literal inside `i64(0)` in arithmetic reached JavaScript as a
+call to an undefined function. Both readers now recognize the literal cast.
+The same job recorded interpolation and unused-variable warnings on lines
+7370–7614. The paired writers and independent inputs use standalone Kova
+appends and omit unused copies. Reading a discarded loop counter now
+assigns a fresh name so the Python writer keeps a valid loop variable.
+
+The regression tests are in `js/tests/kova-append.test.js`,
+`rust/tests/kova_append.rs` and the scalar language suites. All 569 Kova
+inputs passed JavaScript readback with Bun. The focused native check
+`bun --smol experiments/issue-89/blood-recipes.mjs --native` passed all
+38 executions with no warnings. The Euclidean rhythm task (20284) passed
+readback across 131 text profiles. Run
+`ROSETTA_VERBOSE=1 bun --smol experiments/issue-89/priority-page.mjs 11549`
+to see which independent sources are missing. Bash and SQL still need
+implementations of “Sum to 100”.
+
+The same job ran the Rattle character examples 955, 9350 and 12142
+successfully with both engines on lines 7750–7806.

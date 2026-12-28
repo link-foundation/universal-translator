@@ -31,6 +31,7 @@ import {
   verifyContract,
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
+import { sourceFor } from '../../scripts/rosetta-contract.mjs';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 
 const args = process.argv.slice(2);
@@ -84,6 +85,14 @@ for (const pageid of pages) {
     attachWasm(tests, lines, wasm.get(pageid));
   }
   const issues = caseProblems(fixture, tasks.get(pageid));
+  if (issues.length && process.env.ROSETTA_VERBOSE) {
+    const missing = rosettaTargets.filter(
+      (profile) => typeof sourceFor(fixture, profile) !== 'string'
+    );
+    if (missing.length) {
+      console.error(pageid, 'missing profiles', missing.join(', '));
+    }
+  }
   console.log(pageid, issues.length ? issues.join(', ') : 'populated');
   if (issues.length) {
     process.exitCode = 1;
