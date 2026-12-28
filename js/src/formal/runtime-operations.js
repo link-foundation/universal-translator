@@ -695,7 +695,15 @@ const needsDivisionWrapper = (wrapper, current) =>
   current.kind === 'Binary' &&
   ['divide', 'floorDivide'].includes(current.operator);
 
-function preparePathEncoding(emitter, current) {
+function prepareEncoding(emitter, current) {
+  // Free Pascal otherwise re-encodes UTF-8 bytes when assigning array elements.
+  if (
+    emitter.id === 'pascal' &&
+    current.kind === 'Text' &&
+    /[^\p{ASCII}]/u.test(current.value)
+  ) {
+    emitter.uses.add('utf8-strings');
+  }
   // Perl concatenates decoded arguments and directory entries with literals.
   if (
     emitter.id === 'perl' &&
@@ -767,7 +775,7 @@ export function prepareRuntimeOperations(emitter, program) {
   let readsText = false;
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
-    preparePathEncoding(emitter, current);
+    prepareEncoding(emitter, current);
     const arithmetic = requiresArithmetic(emitter.syntax, current);
     if (arithmetic) {
       used.add(arithmetic);

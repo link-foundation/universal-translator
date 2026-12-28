@@ -965,3 +965,17 @@ print(section("a😀é", 3, 0))
     expect(termsOf(meta).has('TextItem')).toBe(false);
   });
 });
+
+it('keeps Pascal array literals and direct output in UTF-8', () => {
+  const source = `const names = ["Sotz’", "😀"];
+console.log(names[0]);
+console.log("l'été");
+console.log("東京😀");`;
+  const output = translator.translate(source, 'javascript', 'pascal');
+  expect(output).toContain('{$codepage utf8}');
+  expect(output).toContain("System.UTF8String('Sotz’')");
+  expect(output).toContain("System.UTF8String('l''été')");
+  expect(output).toContain("System.UTF8String('東京😀')");
+  const back = translator.translate(output, 'pascal', 'javascript');
+  expect(native(back)).toBe("Sotz’\nl'été\n東京😀\n");
+});

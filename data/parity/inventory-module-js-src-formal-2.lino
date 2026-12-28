@@ -1073,53 +1073,53 @@ modules:
     files
       javascript
         js/src/formal/dialects/pascal.js
-          sha256 809c01b4350e9e5dfcc2d7c1a4a8c7ce0f08ed738b1ee1098c4307ab5419d494
+          sha256 6620a73ddb635e1007f8170e20c615118a749655b08caeb92b0bfe1263a61fdf
           reexports
       rust
         rust/src/formal/dialects/pascal.rs
-          sha256 cda5de6dd67516afebad25bb76457dee988e26ea3e97071baed8f7992390d89c
+          sha256 5af78b4173745f1c2f39b25f446e6c697d7cc53da86cf7d8974bb508ddd95075
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method binary 567
+            rust/src/formal/dialects/pascal.rs trait-method binary 590
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method counting_loop 724
+            rust/src/formal/dialects/pascal.rs trait-method counting_loop 747
       declaration
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method declaration 690
+            rust/src/formal/dialects/pascal.rs trait-method declaration 713
       forwarddeclaration
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method forward_declaration 741
+            rust/src/formal/dialects/pascal.rs trait-method forward_declaration 764
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method function_definition 733
+            rust/src/formal/dialects/pascal.rs trait-method function_definition 756
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method if_statement 699
+            rust/src/formal/dialects/pascal.rs trait-method if_statement 722
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method interpolation 589
+            rust/src/formal/dialects/pascal.rs trait-method interpolation 612
       main
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method main 745
+            rust/src/formal/dialects/pascal.rs trait-method main 768
       pascal
         implementations
           javascript
-            js/src/formal/dialects/pascal.js VariableDeclarator pascal 731
+            js/src/formal/dialects/pascal.js VariableDeclarator pascal 756
       prelude
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method prelude 614
+            rust/src/formal/dialects/pascal.rs trait-method prelude 637
       primary
         implementations
           rust
@@ -1127,35 +1127,35 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method print 645
+            rust/src/formal/dialects/pascal.rs trait-method print 668
       printerror
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method print_error 665
+            rust/src/formal/dialects/pascal.rs trait-method print_error 688
       program
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method program 64
+            rust/src/formal/dialects/pascal.rs trait-method program 67
       quote
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method quote 556
+            rust/src/formal/dialects/pascal.rs trait-method quote 579
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method return_statement 683
+            rust/src/formal/dialects/pascal.rs trait-method return_statement 706
       statement
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method statement 113
+            rust/src/formal/dialects/pascal.rs trait-method statement 116
       terminator
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method terminator 552
+            rust/src/formal/dialects/pascal.rs trait-method terminator 575
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/pascal.rs trait-method while_statement 718
+            rust/src/formal/dialects/pascal.rs trait-method while_statement 741
   'module:js/src/formal/dialects/proof-callbacks.js'
     kind module
     files

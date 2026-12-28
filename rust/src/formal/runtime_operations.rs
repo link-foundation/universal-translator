@@ -647,6 +647,13 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             || node.is("ReadLine")
             || node.is("ReadFile")
             || node.is("ReadFileLines");
+        // Free Pascal re-encodes unmarked source bytes in UTF8String arrays.
+        if emitter.id() == "pascal"
+            && node.is("Text")
+            && node.str("value").is_some_and(|s| !s.is_ascii())
+        {
+            emitter.uses.insert("utf8-strings");
+        }
         if emitter.id() == "perl"
             && crate::meta::io::OPERATIONS
                 .get(&node.kind)

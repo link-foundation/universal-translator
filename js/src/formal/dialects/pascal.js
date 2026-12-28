@@ -104,6 +104,20 @@ function functionBody(body, routine, type, tokens) {
   return block([result, ...statements]);
 }
 
+function readUtf8Literal(parser) {
+  const prefix = ['system', '.', 'utf8string', '('];
+  if (
+    !prefix.every((token, index) => parser.is(token, index)) ||
+    parser.peek(4).type !== 'text'
+  ) {
+    return undefined;
+  }
+  parser.position += prefix.length;
+  const literal = parser.next();
+  parser.expect(')');
+  return literal.value;
+}
+
 function readDiagnosticOutput(parser) {
   const action = parser.peek(2).value.toLowerCase();
   if (
@@ -117,7 +131,10 @@ function readDiagnosticOutput(parser) {
   parser.position += 8;
   let output = '';
   do {
-    if (
+    const literal = readUtf8Literal(parser);
+    if (literal !== undefined) {
+      output += literal;
+    } else if (
       ['system', '.', 'chr', '('].every((token, offset) =>
         parser.is(token, offset)
       )
@@ -340,6 +357,10 @@ const parser = (Base) =>
     realArrays = new Set();
 
     primary() {
+      const literal = readUtf8Literal(this);
+      if (literal !== undefined) {
+        return text(literal);
+      }
       return this.accept('@')
         ? node('FunctionReference', { name: this.expectName() })
         : super.primary();
@@ -482,13 +503,17 @@ const parser = (Base) =>
     hasPascalImports = false;
   };
 
+function quotePart(part) {
+  const literal = `'${part.replace(/'/gu, "''")}'`;
+  // A bare non-ASCII literal uses the output code page even with {$codepage utf8}.
+  return /[^\p{ASCII}]/u.test(part) ? `System.UTF8String(${literal})` : literal;
+}
+
 function literalParts(value) {
   return value
     .split(/([\0\n\r])/u)
     .map((part, index) =>
-      index % 2
-        ? `System.Chr(${part.charCodeAt(0)})`
-        : `'${part.replace(/'/gu, "''")}'`
+      index % 2 ? `System.Chr(${part.charCodeAt(0)})` : quotePart(part)
     );
 }
 

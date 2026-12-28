@@ -979,3 +979,24 @@ fn carries_text_array_lengths_through_c_and_objc_calls() {
         );
     }
 }
+
+#[test]
+fn pascal_preserves_non_ascii_array_literals_and_direct_output() {
+    let translator = Translator::new();
+    let source = r#"const names = ["Sotz’", "😀"];
+console.log(names[0]);
+console.log("l'été");
+console.log("東京😀");"#;
+    let report = universal_translator::check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "pascal"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("{$codepage utf8}"));
+    assert!(report.translation.contains("System.UTF8String('Sotz’')"));
+    assert!(report.translation.contains("System.UTF8String('l''été')"));
+    assert!(report.translation.contains("System.UTF8String('東京😀')"));
+}

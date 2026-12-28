@@ -422,3 +422,21 @@ passed 150 tests. The independent script check
 scripts. Running `bun experiments/issue-89/priority-page.mjs --readback 475
 476 477 478 479 8307` still finds just seven independent profiles out of 130
 on each of these six pages, with both binary inputs missing.
+
+### Free Pascal source and output encodings
+
+[Job 161685138840](https://github.com/link-foundation/universal-translator/actions/runs/52275230852/job/161685138840)
+reported different standard output for both engines on Mayan calendar,
+page 12206, at log lines 2276 and 2298. The generated program assigned
+non-ASCII literals to an array of UTF8String without declaring the source
+encoding. Free Pascal interpreted each UTF-8 byte of the apostrophe in
+`Sotz’` separately and re-encoded it. Compile the generated program with
+`fpc -Sew` and compare the bytes with `runs[0].stdout`.
+
+Declaring the source encoding fixed all 19 calendar lines with Free Pascal
+3.2.2. A separate output probe still replaced the apostrophe in a bare
+`WriteLn` argument with a question mark. The emitters also give non-ASCII
+literals the explicit type `System.UTF8String`. The readers recognize this
+conversion for literal input, including doubled quotes. The JavaScript
+text operation and Rust text suites exercise direct output and typed arrays.
+The three focused JavaScript suites passed 180 tests.
