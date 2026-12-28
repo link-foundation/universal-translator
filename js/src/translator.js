@@ -1,6 +1,7 @@
 import { readSelectionBinary } from './formal/machine-reader-wasm-selection.js';
 import { readScalarSelection } from './meta/scalar-selections.js';
 import { lowerRegex } from './formal/regex-lowering.js';
+import { lowerNamedActions } from './meta/named-actions.js';
 import { lowerLocalRecords } from './formal/record-scalars.js';
 import { dictionaryMeta, retainLayout } from './meta/source-layout.js';
 import {
@@ -1097,6 +1098,10 @@ function metaTransform(layers) {
   };
 }
 
+function lowerValues(program, target) {
+  return lowerNamedActions(lowerRegex(program, target), target);
+}
+
 function buildTranslator(settings, wrapReader = (read) => read) {
   const {
     understanding = understandingRules,
@@ -1155,7 +1160,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     const natural = isNaturalLanguage(to);
     // The common library route is one more meta layer, run last; the
     // declarations naming the route refuse the program before it is taken.
-    const specialized = lowerRegex(transform(meta, settings), settings.to);
+    const specialized = lowerValues(transform(meta, settings), settings.to);
     const routed = commonLibrary
       ? useCommonLibrary(requireRouteSupport(specialized, to))
       : specialized;

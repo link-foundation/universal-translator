@@ -1,5 +1,6 @@
 import { writeTyped } from '../translator/forms.js';
 import { boundedGrowth } from '../formal/c-array-growth.js';
+import { lowerNamedActions } from '../meta/named-actions.js';
 import { lowerLocalRecords } from '../formal/record-scalars.js';
 import { lowerCEntry } from '../formal/c-entry.js';
 import { lowerCppProgram } from '../formal/cpp-library.js';
@@ -211,6 +212,7 @@ export function checkEquivalence(translator, request) {
   const { from, to } = request;
   const { target, program: original } = readPrograms(translator, request);
   let program = lowerLocalRecords(original, to);
+  program = lowerNamedActions(program, splitVersion(to).id);
   program = lowerCppProgram(program, splitVersion(to).id);
   program = lowerCEntry(program, splitVersion(to).id);
   program = lowerBranchLocals(
