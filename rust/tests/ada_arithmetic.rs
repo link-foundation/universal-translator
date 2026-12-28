@@ -42,3 +42,18 @@ fn field_updates_keep_the_original_ada_object_handle() {
     assert!(result.equivalent);
     assert!(!result.translation.contains("Initial_Ut_Obj_Self"));
 }
+
+#[test]
+fn keeps_boolean_negation_and_integer_candidate_comparisons_dynamic() {
+    let bits = ada(include_str!("../../examples/rosetta/2330.json"));
+    assert!(bits.contains("On := Ut_Input_boolean (True);"));
+    let tour = ada(include_str!("../../examples/rosetta/21137.json"));
+    assert!(tour.contains("Viaa := Ut_Input_integer (Cb + 13001);"));
+}
+
+#[test]
+fn avoids_collisions_with_ada_input_functions_ignoring_case() {
+    let output =
+        ada(r#"{"source":"const ut_input_boolean = true; console.log(!ut_input_boolean);"}"#);
+    assert!(output.contains("Ut_Input_Boolean := Ut_Input2_boolean (True);"));
+}

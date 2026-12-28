@@ -331,6 +331,14 @@ function bodyWriter(ctx, locals) {
     switch (a.kind) {
       case 'declare':
         locals.push(`${ctx.nameOf(a.name)} : ${spelling(a.name)};`);
+        if (a.value[0] === 'bool') {
+          // GNAT diagnoses negation of an assigned literal as a constant condition.
+          ctx.helpers.set(
+            'Ut_Input_boolean',
+            'function Ut_Input_boolean (Item : Boolean) return Boolean is (Item);'
+          );
+          return `${ctx.nameOf(a.name)} := Ut_Input_boolean (${value(a.value)});`;
+        }
         return `${ctx.nameOf(a.name)} := ${value(a.value)};`;
       case 'assign':
         return `${ctx.nameOf(a.name)} := ${value(a.value)};`;

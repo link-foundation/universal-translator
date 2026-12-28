@@ -41,12 +41,13 @@ function check(pageid, rows, translation) {
   }
 }
 
+check(21137);
 check(8020);
 check(9457);
 check(12786);
 const pending = new Set([
-  1018, 1090, 2337, 6763, 7530, 8727, 10078, 11965, 13299, 13556, 13569, 13804,
-  14103,
+  1018, 1090, 2330, 2337, 6763, 7530, 8727, 10078, 11965, 13299, 13556, 13569,
+  13804, 14103,
 ]);
 const input = createReadStream(new URL('priority/controlled.jsonl', base));
 for await (const line of createInterface({ input })) {
@@ -61,7 +62,7 @@ assert.equal(pending.size, 0);
 const { checkEquivalence, createTranslator } =
   await import('../../js/src/index.js');
 const translator = createTranslator();
-for (const pageid of [2337, 10023]) {
+for (const pageid of [2330, 2337, 10023, 21137]) {
   const page = JSON.parse(
     readFileSync(new URL(`${pageid}.json`, base), 'utf8')
   );

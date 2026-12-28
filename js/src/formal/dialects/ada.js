@@ -275,6 +275,28 @@ const statements = (Base) =>
   };
 
 // Expressions: array aggregates and attributes.
+function specialPrimary(parser) {
+  if (
+    parser.inputs?.has(parser.peek().value.toLowerCase()) &&
+    parser.is('(', 1)
+  ) {
+    parser.position += 2;
+    const value = parser.expression();
+    parser.expect(')');
+    return value;
+  }
+  if (
+    parser.peek().type === 'name' &&
+    parser.is('.', 1) &&
+    parser.is('all', 2)
+  ) {
+    const callee = parser.expectName();
+    parser.position += 2;
+    return node('Call', { callee, arguments: [] });
+  }
+  return parser.emptyArray();
+}
+
 const expressions = (Base) =>
   class AdaExpressions extends Base {
     // [others => V] is the array of n values V; [A, B] and [0 => A] list
@@ -338,14 +360,9 @@ const expressions = (Base) =>
     }
 
     primary() {
-      if (this.peek().type === 'name' && this.is('.', 1) && this.is('all', 2)) {
-        const callee = this.expectName();
-        this.position += 2;
-        return node('Call', { callee, arguments: [] });
-      }
-      const empty = this.emptyArray();
-      if (empty) {
-        return empty;
+      const special = specialPrimary(this);
+      if (special) {
+        return special;
       }
       const value = super.primary();
       const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
@@ -601,7 +618,7 @@ const parser = (Base) =>
         if (vector) {
           vectorPackage(this, vector);
         } else if (this.is('function') || this.is('procedure')) {
-          const routine = this.routine();
+          const routine = readInputFunction(this) ? undefined : this.routine();
           if (routine) {
             items.push(routine);
           }
@@ -791,7 +808,7 @@ const isArrayDeclaration = (statement) =>
 
 // Keep small static arrays on the stack. GNAT reclaims the other
 // allocations when the local pool leaves scope, including on return.
-function poolPrefix(program) {
+function freshPrefix(program, base) {
   const names = new Set();
   walk(program, ({ name, variable, callee }) => {
     for (const word of [name, variable, callee]) {
@@ -800,12 +817,62 @@ function poolPrefix(program) {
       }
     }
   });
-  let prefix = 'Ut_Heap_';
+  let prefix = `${base}_`;
   let suffix = 2;
   while ([...names].some((name) => name.startsWith(prefix.toLowerCase()))) {
-    prefix = `Ut_Heap${suffix++}_`;
+    prefix = `${base}${suffix++}_`;
   }
   return prefix;
+}
+
+// Keep comparisons and negations of initialized locals dynamic. GNAT
+// otherwise diagnoses the source program's branches as constant (-gnatwc).
+function testedLocals(body) {
+  const names = new Set();
+  walk(body, ({ operator, operand, left, right, condition }) => {
+    if (operator === 'not' && operand?.kind === 'Name') {
+      names.add(operand.name);
+    }
+    if (condition?.kind === 'Name') {
+      names.add(condition.name);
+    }
+    if (
+      [
+        'equal',
+        'notEqual',
+        'less',
+        'lessOrEqual',
+        'greater',
+        'greaterOrEqual',
+      ].includes(operator) &&
+      left?.kind === 'Name' &&
+      right?.kind === 'Name'
+    ) {
+      names.add(left.name);
+    }
+  });
+  return names;
+}
+
+function inputFunction(name, type) {
+  return `function ${name} (Item : ${type}) return ${type} is (Item);`;
+}
+
+// Only unwrap calls after recognizing the complete generated definition.
+function readInputFunction(parser) {
+  const name = parser.peek(1).value;
+  if (!/^ut_input[0-9]*_(?:boolean|integer)$/iu.test(name)) {
+    return false;
+  }
+  const type = /boolean$/iu.test(name) ? 'Boolean' : 'Long_Long_Integer';
+  const tokens = inputFunction(name, type).match(/\w+|[^\s]/gu);
+  if (!tokens.every((word, index) => parser.is(word, index))) {
+    return false;
+  }
+  parser.position += tokens.length;
+  parser.inputs ??= new Set();
+  parser.inputs.add(name.toLowerCase());
+  return true;
 }
 
 function literalValues(emitter, elements, real) {
@@ -1004,6 +1071,15 @@ function writeCountingLoop(emitter, { variable, start, end, body }) {
   emitter.line('end loop;');
 }
 
+function scalarDeclaration(emitter, name, type, value) {
+  const written = emitter.expression(value ?? number(0));
+  if (emitter.tested.has(name) && ['integer', 'boolean'].includes(type)) {
+    emitter.uses.add(`ada-input-${type}`);
+    return `${name} := ${emitter.inputPrefix}${type} (${written});`;
+  }
+  return `${name} := ${written};`;
+}
+
 const statementEmitter = (Base) =>
   class AdaStatementEmitter extends textEmitter(Base) {
     // An array is declared, with its bounds, in a declare block that holds
@@ -1070,8 +1146,8 @@ const statementEmitter = (Base) =>
       return `${name} : ${written} (${bounds}) := ${values};`;
     }
 
-    declaration({ name, value }) {
-      return `${name} := ${this.expression(value ?? number(0))};`;
+    declaration({ name, value, type = 'integer' }) {
+      return scalarDeclaration(this, name, type, value);
     }
 
     indented(body) {
@@ -1110,6 +1186,7 @@ const statementEmitter = (Base) =>
 
     // Name : Long_Long_Integer;
     variables(body) {
+      this.tested = testedLocals(body);
       const variables = declaredVariables(body, { loops: false });
       for (const [variable, type] of variables) {
         if (arrayTypes.has(type)) {
@@ -1186,6 +1263,17 @@ function runtimePackages(uses, printsReal, closures) {
   ];
 }
 
+function inputFunctions(emitter) {
+  for (const type of ['boolean', 'integer']) {
+    if (emitter.uses.has(`ada-input-${type}`)) {
+      emitter.line(
+        `    ${inputFunction(emitter.inputPrefix + type, emitter.type(type))}`
+      );
+      emitter.line();
+    }
+  }
+}
+
 const emitter = (Base) =>
   class AdaEmitter extends statementEmitter(Base) {
     // The subprograms come first, announced by their specifications when
@@ -1193,7 +1281,8 @@ const emitter = (Base) =>
     program(program) {
       this.nameRealPrinter(program);
       this.builtText = buildsText(program);
-      this.poolPrefix = poolPrefix(program);
+      this.poolPrefix = freshPrefix(program, 'Ut_Heap');
+      this.inputPrefix = freshPrefix(program, 'Ut_Input');
       walk(program, ({ kind, type, library }) => {
         if (
           kind === 'CollectionCall' ||
@@ -1327,6 +1416,7 @@ const emitter = (Base) =>
         );
         this.line();
       }
+      inputFunctions(this);
       this.vectorPackages();
       for (const line of subprogramPrelude(program, 'ada')) {
         this.line(line);

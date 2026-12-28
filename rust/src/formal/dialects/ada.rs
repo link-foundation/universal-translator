@@ -18,10 +18,43 @@ pub(crate) struct Ada;
 
 #[derive(Default)]
 struct AdaImports {
+    inputs: std::collections::HashSet<String>,
     gnat_io: bool,
     local_pool: bool,
     common_library: bool,
     vectors: std::collections::HashMap<String, &'static str>,
+}
+
+// Unwrap calls only after recognizing the complete expression function.
+fn read_input_function(p: &mut Parser) -> bool {
+    let name = p.value(1).to_ascii_lowercase();
+    let Some((prefix, suffix)) = name.rsplit_once('_') else {
+        return false;
+    };
+    if !prefix
+        .strip_prefix("ut_input")
+        .is_some_and(|digits| digits.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return false;
+    }
+    let kind = match suffix {
+        "boolean" => "Boolean",
+        "integer" => "Long_Long_Integer",
+        _ => return false,
+    };
+    let tokens = [
+        "function", &name, "(", "Item", ":", kind, ")", "return", kind, "is", "(", "Item", ")", ";",
+    ];
+    if !tokens
+        .iter()
+        .enumerate()
+        .all(|(index, word)| p.is_at(word, index))
+    {
+        return false;
+    }
+    p.position += tokens.len();
+    p.state::<AdaImports>().inputs.insert(name);
+    true
 }
 
 fn accept_gnat_output(p: &mut Parser) -> Option<(&'static str, bool)> {
@@ -150,6 +183,9 @@ impl ParserDialect for Ada {
                     .vectors
                     .insert(owner.to_ascii_lowercase(), kind);
             } else if p.is("function") || p.is("procedure") {
+                if read_input_function(p) {
+                    continue;
+                }
                 if let Some(routine) = routine(p)? {
                     items.push(routine);
                 }
@@ -237,6 +273,15 @@ impl ParserDialect for Ada {
     }
 
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.is_at("(", 1) {
+            let name = p.value(0).to_ascii_lowercase();
+            if p.state::<AdaImports>().inputs.contains(&name) {
+                p.position += 2;
+                let value = p.expression()?;
+                p.expect(")")?;
+                return Ok(value);
+            }
+        }
         if p.kind(0) == TokenType::Name && p.is_at(".", 1) && p.is_at("all", 2) {
             let callee = p.expect_name()?;
             p.position += 2;
@@ -1087,6 +1132,16 @@ impl EmitterDialect for Ada {
             Some(value) => e.expression(value)?,
             None => e.expression(&number(0.0))?,
         };
+        let kind = statement.str("type").unwrap_or("integer");
+        if matches!(kind, "integer" | "boolean") && e.state::<Inputs>().tested.contains(name) {
+            e.uses.insert(if kind == "integer" {
+                "ada-input-integer"
+            } else {
+                "ada-input-boolean"
+            });
+            let prefix = &e.state::<Inputs>().prefix;
+            return Ok(format!("{name} := {prefix}{kind} ({value});"));
+        }
         Ok(format!("{name} := {value};"))
     }
 
@@ -1172,7 +1227,8 @@ impl EmitterDialect for Ada {
     /// The subprograms come first, announced by their specifications when
     /// an earlier one calls them, then the variables of the main procedure.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
-        e.state::<PoolPrefix>().0 = pool_prefix(program);
+        e.state::<PoolPrefix>().0 = fresh_prefix(program, "Ut_Heap");
+        e.state::<Inputs>().prefix = fresh_prefix(program, "Ut_Input");
         walk(program, |current| {
             if current.is("Text")
                 && current
@@ -1305,7 +1361,7 @@ fn changes(statements: &[Node], name: &str) -> bool {
 #[derive(Default)]
 struct PoolPrefix(String);
 
-fn pool_prefix(program: &Node) -> String {
+fn fresh_prefix(program: &Node, base: &str) -> String {
     let mut names = std::collections::HashSet::new();
     walk(program, |node| {
         for field in ["name", "variable", "callee"] {
@@ -1314,13 +1370,13 @@ fn pool_prefix(program: &Node) -> String {
             }
         }
     });
-    let mut prefix = "Ut_Heap_".to_owned();
+    let mut prefix = format!("{base}_");
     let mut suffix = 2;
     while names
         .iter()
         .any(|name| name.starts_with(&prefix.to_ascii_lowercase()))
     {
-        prefix = format!("Ut_Heap{suffix}_");
+        prefix = format!("{base}{suffix}_");
         suffix += 1;
     }
     prefix
@@ -1403,8 +1459,34 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     ))
 }
 
+#[derive(Default)]
+struct Inputs {
+    prefix: String,
+    tested: std::collections::HashSet<String>,
+}
+
+// GNAT diagnoses comparisons and negations of known locals as constant (-gnatwc).
+fn tested_locals(body: &Node) -> std::collections::HashSet<String> {
+    let mut names = std::collections::HashSet::new();
+    walk(body, |node| {
+        let operand =
+            match node.str("operator") {
+                Some("not") => node.node("operand"),
+                Some(
+                    "equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual",
+                ) if node.node("right").is_some_and(|v| v.is("Name")) => node.node("left"),
+                _ => node.node("condition"),
+            };
+        if let Some(name) = operand.filter(|v| v.is("Name")).and_then(|v| v.str("name")) {
+            names.insert(name.to_owned());
+        }
+    });
+    names
+}
+
 /// Name : Long_Long_Integer;
 fn variables(e: &mut Emitter, body: &Node) -> usize {
+    e.state::<Inputs>().tested = tested_locals(body);
     let variables: Vec<_> = declared_variables(body, false)
         .into_iter()
         .filter(|(_, kind)| !is_array_type(kind))
@@ -1549,6 +1631,19 @@ fn prelude(e: &mut Emitter, program: &Node) {
     if e.uses.contains("text_array") && !linked {
         e.line("    type Text_Array is array (Long_Long_Integer range <>) of Unbounded_String;");
         e.line("");
+    }
+    for (usage, kind) in [
+        ("ada-input-boolean", "boolean"),
+        ("ada-input-integer", "integer"),
+    ] {
+        if e.uses.contains(usage) {
+            let ty = e.type_name(kind);
+            let prefix = e.state::<Inputs>().prefix.clone();
+            e.line(&format!(
+                "    function {prefix}{kind} (Item : {ty}) return {ty} is (Item);"
+            ));
+            e.line("");
+        }
     }
     for (_, owner, item, array) in VECTORS {
         if e.uses.contains(owner) {
