@@ -1077,3 +1077,28 @@ evaluates both operands of a difference using private local variables.
 Mutating an input vector, adding an early exit to a nested helper or
 reading past a bound must fail. Set `UT_SQL_TRACE=1` to inspect the input
 and lowered Meta trees when a case fails.
+
+### Checks after 7d145ae25
+
+The [packaging check](https://github.com/link-foundation/universal-translator/actions/runs/52229163376/job/161513718754)
+reported 53 missing files at line 14574 and five unregistered test
+targets at line 14628. Running
+`CARGO_BUILD_JOBS=1 bun --smol experiments/issue-57-session/check-cargo-fixtures.mjs`
+reproduced both omissions. With the updated manifest, Cargo includes
+all 376 inputs and recognizes the Lean and SQLite integration tests.
+
+The [second Bun partition](https://github.com/link-foundation/universal-translator/actions/runs/52229163376/job/161513718697)
+reported 40 failures at line 14428. Regeneration found 35 Fortran and
+two GML fixtures still using reserved identifiers. The Ada generator
+now keeps the first comparison between two locals dynamic, reproducing
+page 21137. A two-local regression failed before this change. Comparing
+each language separately preserves exact checks while keeping failures
+readable. Every pinned integer source now matches its generator.
+
+At line 10534 the Agda test rejected a supported runtime divisor. It
+now checks the generated remainder operation and its semantic round trip
+and still requires rejection of literal zero. At line 11982 the test
+registration scan mistook a condition inside a multiline sample for test
+control flow. Quoting each sample line separately retains the input
+bytes. All 40 affected tests passed locally, along with the new Ada
+case and machine Boolean checks.
