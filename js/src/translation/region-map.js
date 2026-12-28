@@ -83,7 +83,11 @@ function collector(intern) {
         return identify(JSON.stringify(value.map(visit)));
       }
       const fields = Object.entries(value)
-        .filter(([key]) => !metadata.has(key))
+        // Match translated statement comments by occurrence on linked rows.
+        .filter(
+          ([key]) =>
+            !metadata.has(key) && !(value.kind === 'Comment' && key === 'text')
+        )
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([key, child]) => [key, visit(child)]);
       const key = identify(JSON.stringify(fields));

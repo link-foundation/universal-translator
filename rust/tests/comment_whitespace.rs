@@ -3,7 +3,7 @@ use universal_translator::formal::lexer::{TokenType, tokenize};
 use universal_translator::layout::{Kind, Marks, layout_tokens};
 use universal_translator::natural::natural_language_ids;
 use universal_translator::translator::{language_ids, machine_target_ids};
-use universal_translator::{Mode, Options, Translator, translate_comments};
+use universal_translator::{Mode, Options, TextLayout, Translator, translate_comments};
 
 fn options() -> Options {
     Options {
@@ -180,6 +180,61 @@ fn sql_query_comments_and_whitespace_are_kept_in_place() {
         .translate_partial(source, "sql", "sql", options(), false)
         .unwrap();
     assert_eq!(result.text, expected);
+}
+
+#[test]
+fn maps_the_full_translated_nested_comment_inside_a_rust_function() {
+    let prefix = "fn main() {\r\n  ";
+    let comment = "/* π number /* sequence */\r\n   number */";
+    let source = format!("{prefix}{comment}\t\r\n  println!(\"{{}}\", 1);\r\n}}\r\n");
+    let translated = comment
+        .replace("number", "число")
+        .replace("sequence", "последовательность");
+    let result = Translator::new()
+        .translate_partial(&source, "rust", "rust", options(), false)
+        .unwrap();
+    assert!(result.complete);
+    assert_eq!(result.text, source.replace(comment, &translated));
+    assert!(result.region_map.iter().any(|pair| {
+        pair.source.start == prefix.len()
+            && pair.source.end == prefix.len() + comment.len()
+            && pair.target.start == prefix.len()
+            && pair.target.end == prefix.len() + translated.len()
+    }));
+}
+
+#[test]
+fn translated_statement_comments_stay_distinct_when_fortran_moves_main_first() {
+    let source =
+        "function f(x) {\n  /* number */ return x + 1;\n}\n/* sequence */ console.log(f(2));\n";
+    let result = Translator::new()
+        .translate_partial(
+            source,
+            "javascript",
+            "fortran",
+            Options {
+                layout: TextLayout::Target,
+                ..options()
+            },
+            false,
+        )
+        .unwrap();
+    assert!(result.complete);
+    assert!(
+        result.text.find("! последовательность").unwrap() < result.text.find("! число").unwrap()
+    );
+    for (before, after) in [
+        ("/* number */", "! число"),
+        ("/* sequence */", "! последовательность"),
+    ] {
+        let mapped: Vec<_> = result
+            .region_map
+            .iter()
+            .filter(|pair| &source[pair.source.start..pair.source.end] == before)
+            .map(|pair| &result.text[pair.target.start..pair.target.end])
+            .collect();
+        assert_eq!(mapped, [after]);
+    }
 }
 
 #[test]

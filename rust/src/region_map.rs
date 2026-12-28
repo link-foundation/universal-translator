@@ -147,7 +147,8 @@ impl Collector {
         let fields: Vec<_> = node
             .fields
             .iter()
-            .filter(|(key, _)| !metadata(key))
+            // Match translated statement comments by occurrence on linked rows.
+            .filter(|(key, _)| !(metadata(key) || (node.is("Comment") && key.as_str() == "text")))
             .map(|(key, value)| (key, self.value(value, source, entries)))
             .collect();
         let key = self.identify(format!("{}:{fields:?}", node.kind));
