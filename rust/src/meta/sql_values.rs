@@ -336,6 +336,79 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
     Some(outputs)
 }
 
+// SQLite emits a newline per result row. Accumulate fragments in execution
+// order only if the closed flow can prove that the single row fits its limits.
+fn buffered_line(program: &Node) -> Option<Node> {
+    use super::sqlite_helper::{declare, set};
+    use super::{name, text};
+    let main = program.node("main")?;
+    let items = main.nodes("statements");
+    let (&last, body) = items.split_last()?;
+    if !program.nodes("functions").is_empty()
+        || !last.is("Print")
+        || last.flag("newline") == Some(false)
+        || !last.node("value")?.is("Text")
+        || !last.node("value")?.str("value")?.is_empty()
+    {
+        return None;
+    }
+    let mut used = std::collections::BTreeSet::new();
+    let mut fragments = false;
+    let mut lines = false;
+    for item in body {
+        walk(item, |item| {
+            for field in ["name", "variable"] {
+                if let Some(id) = item.str(field) {
+                    used.insert(id.to_owned());
+                }
+            }
+            if item.is("Print") {
+                if item.flag("newline") == Some(false) && item.node("value").is_some() {
+                    fragments = true;
+                } else {
+                    lines = true;
+                }
+            }
+        });
+    }
+    if !fragments || lines {
+        return None;
+    }
+    let mut key = String::from("utline");
+    let mut i = 1;
+    while used.contains(&key) {
+        key = format!("utline{i}");
+        i += 1;
+    }
+    let mut statements = vec![declare(&key, text("")).with("type", "text")];
+    for &item in body {
+        statements.push(super::rewrite_opt(item.clone(), |item| {
+            if !item.is("Print") {
+                return Some(item);
+            }
+            let value = item.node("value")?;
+            let mut parts = vec![name(key.as_str())];
+            if value.is("Interpolation") {
+                parts.extend(value.nodes("parts").into_iter().cloned());
+            } else {
+                parts.push(value.clone());
+            }
+            Some(set(
+                &key,
+                Node::new("Interpolation")
+                    .with("parts", parts)
+                    .with("type", "text"),
+            ))
+        })?);
+    }
+    statements.push(last.clone().with("value", name(key)));
+    let result = program
+        .clone()
+        .with("main", main.clone().with("statements", statements));
+    super::sqlite_flow::plan(&result)?;
+    Some(result)
+}
+
 // For SQLite scripts, substitute literal arguments in single-effect output
 // statements. The order and number of output effects stay fixed.
 pub(crate) fn lower_output(mut program: Node) -> Node {
@@ -375,6 +448,9 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
             expr
         }
     });
+    if let Some(buffered) = buffered_line(&program) {
+        return buffered;
+    }
     if let Some(script) = super::sqlite_recursions::plan(&program) {
         return script.program;
     }

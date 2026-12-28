@@ -59,3 +59,43 @@ console.log(draw(0));
     );
   }
 });
+
+it('buffers one terminated line across loop exits without shadowing the counter', () => {
+  const source = `let utline = 1;
+while (true) {
+  process.stdout.write(String(utline));
+  if (utline === 3) {
+    break;
+  }
+  process.stdout.write('%, ');
+  utline++;
+}
+console.log('');
+`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent);
+  assert.match(result.translation, /v_utline1/u);
+  const readback = checkEquivalence(translator, {
+    source: result.translation,
+    from: 'sql',
+    to: 'javascript',
+  });
+  assert.ok(readback.equivalent);
+  const observe = fixtureObserver();
+  const runs = [{ stdout: '1%, 2%, 3\n' }];
+  assertBehavior(observe, result.translation, 'sql', runs);
+  assertBehavior(observe, readback.translation, 'javascript', runs);
+  for (const bad of [
+    source.replace("console.log('');", ''),
+    source.replace("process.stdout.write('%, ')", "console.log('%, ')"),
+  ]) {
+    assert.throws(
+      () => translator.translate(bad, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
+});

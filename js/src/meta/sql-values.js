@@ -7,7 +7,8 @@ import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
-import { name, node, rewrite, walk } from './tree.js';
+import { planIntegerFlow } from './sqlite-flow.js';
+import { name, node, rewrite, text, walk } from './tree.js';
 
 // Nullable SQL operations have their own value and truth contracts.
 export const sqlBinaryOperators = new Set([
@@ -348,6 +349,70 @@ function outputFunctions(functions) {
   return byName;
 }
 
+// SQLite emits a newline per result row. Accumulate fragments in execution
+// order only if the closed flow can prove that the single row fits its limits.
+function bufferedLine(program) {
+  const items = program.main?.statements;
+  const last = items?.at(-1);
+  if (
+    program.functions?.length ||
+    last?.kind !== 'Print' ||
+    last.newline === false ||
+    last.value?.kind !== 'Text' ||
+    last.value.value !== ''
+  ) {
+    return undefined;
+  }
+  const body = items.slice(0, -1);
+  const used = new Set();
+  let fragments = 0;
+  let lines = 0;
+  walk(body, (item) => {
+    used.add(item.name);
+    used.add(item.variable);
+    if (item.kind === 'Print') {
+      if (item.newline === false && item.value) {
+        fragments++;
+      } else {
+        lines++;
+      }
+    }
+  });
+  if (!fragments || lines) {
+    return undefined;
+  }
+  let key = 'utline';
+  for (let i = 1; used.has(key); i++) {
+    key = `utline${i}`;
+  }
+  const statements = [
+    node('Declaration', {
+      name: key,
+      mutable: true,
+      type: 'text',
+      value: text(''),
+    }),
+    ...rewrite(body, (item) => {
+      if (item.kind !== 'Print') {
+        return item;
+      }
+      const parts =
+        item.value.kind === 'Interpolation' ? item.value.parts : [item.value];
+      return node('Assignment', {
+        name: key,
+        operator: '=',
+        value: node('Interpolation', {
+          type: 'text',
+          parts: [name(key), ...parts],
+        }),
+      });
+    }),
+    { ...last, value: name(key) },
+  ];
+  const result = { ...program, main: { ...program.main, statements } };
+  return planIntegerFlow(result) ? result : undefined;
+}
+
 // SQLite scripts can specialize output procedures called only with literal text.
 // Each argument is inert, and every inlined statement has a single ordered effect.
 export function lowerSqlOutput(program, target) {
@@ -386,6 +451,7 @@ export function lowerSqlOutput(program, target) {
     return { ...rem, left: { ...expr, operator: 'add', left: rem } };
   });
   return (
+    bufferedLine(program) ??
     planRecursion(program)?.program ??
     specializeCalls(program) ??
     fixedPoint(program) ??

@@ -514,11 +514,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 1309636b17a1ee3dcc1256df7fdbe3894f8680c4c65326c0b92a1acd418a32d6
+          sha256 0ae16a7caf097ff6dafebed198d37b7cb6e64175e366583b3d203f78fefba3bd
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 88fa0add2c1f3a02917e8a766e6f420637ed6204332721868bbb35462cb416fe
+          sha256 305b1c160b98ab1498df46c8309f11f573fd03057843ef36f3e612538cabafdf
           reexports
     api
       binary
@@ -536,23 +536,23 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 204
+            js/src/meta/sql-values.js function isSqlOutput 205
       issqlselection
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlSelection 76
+            js/src/meta/sql-values.js function isSqlSelection 77
       issqltext
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlText 88
+            js/src/meta/sql-values.js function isSqlText 89
       loweroutput
         implementations
           rust
-            rust/src/meta/sql_values.rs function lower_output 341
+            rust/src/meta/sql_values.rs function lower_output 414
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 353
+            js/src/meta/sql-values.js function lowerSqlOutput 418
       printedboolean
         implementations
           rust
@@ -572,31 +572,31 @@ modules:
       sqlbinaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 13
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 14
       sqlitewritesunescaped
         implementations
           javascript
-            js/src/meta/sql-values.js function sqliteWritesUnescaped 41
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 42
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 196
+            js/src/meta/sql-values.js function sqlPrintedBoolean 197
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 145
+            js/src/meta/sql-values.js function sqlPrintedInteger 146
       sqlprintedlength
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLength 96
+            js/src/meta/sql-values.js function sqlPrintedLength 97
       sqlprintedliteral
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLiteral 54
+            js/src/meta/sql-values.js function sqlPrintedLiteral 55
       sqlunaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 31
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 32
       textvalue
         implementations
           rust
