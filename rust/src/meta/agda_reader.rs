@@ -357,6 +357,20 @@ impl<'a> Term<'a> {
                     );
                     term = &body.args[2];
                 }
+                ("next", [group, tail]) if group.head == "next" => {
+                    let mut output = group;
+                    while let ("next", [item, rest]) = (output.head, output.args.as_slice()) {
+                        if !matches!(item.head, "line" | "write" | "errorLine" | "errorWrite") {
+                            return None;
+                        }
+                        items.push(item.statement()?);
+                        output = rest;
+                    }
+                    if output.atom()? != "done" {
+                        return None;
+                    }
+                    term = tail;
+                }
                 ("next", [statement, tail]) => {
                     items.push(statement.statement()?);
                     term = tail;

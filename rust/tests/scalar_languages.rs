@@ -1170,3 +1170,35 @@ fn agda_empty_program_and_socket_dependencies() {
         ));
     }
 }
+
+#[test]
+fn agda_reads_back_computed_divisors_and_grouped_output() {
+    let t = Translator::new();
+    for (task, before, after) in [
+        (
+            include_str!("../../examples/rosetta/11947.json"),
+            "(divideI ",
+            "(remainderI ",
+        ),
+        (
+            include_str!("../../examples/rosetta/5187.json"),
+            "(pos 2076)",
+            "(pos 2077)",
+        ),
+    ] {
+        let data: serde_json::Value = serde_json::from_str(task).unwrap();
+        let check = |translation: Option<&str>| {
+            universal_translator::check_equivalence(
+                &t,
+                (data["source"].as_str().unwrap(), "javascript"),
+                (translation, "agda"),
+                universal_translator::Options::default(),
+            )
+            .unwrap()
+        };
+        let checked = check(None);
+        assert!(checked.equivalent);
+        let changed = checked.translation.replacen(before, after, 1);
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}

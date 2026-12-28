@@ -342,7 +342,24 @@ fn block(b: &Node) -> Option<String> {
         return Some(format!("(next {} done)", statement(b)?));
     }
     let mut tail = "done".to_owned();
-    for s in b.nodes("statements").into_iter().rev() {
+    let statements = b.nodes("statements");
+    // Group long output sequences without increasing the parser depth limit.
+    const SIZE: usize = 64;
+    if statements.len() > SIZE
+        && statements
+            .iter()
+            .all(|s| s.is("Print") || s.is("PrintError"))
+    {
+        for group in statements.rchunks(SIZE) {
+            let mut output = "done".to_owned();
+            for s in group.iter().rev() {
+                output = format!("(next {} {output})", statement(s)?);
+            }
+            tail = format!("(next {output} {tail})");
+        }
+        return Some(tail);
+    }
+    for s in statements.into_iter().rev() {
         tail = match s.kind.as_str() {
             "Blank" => continue,
             "Comment" => {
@@ -458,6 +475,8 @@ fn needs_io(program: &Node) -> bool {
                     | "Assignment"
                     | "IndexAssignment"
             )
+            || matches!(x.str("operator"), Some("divide" | "remainder"))
+                && x.node("right").is_some_and(|v| !v.is("Number"))
             || x.str("operator") == Some("equal")
                 && x.node("left").and_then(|v| v.str("type")) == Some("boolean")
             || x.str("type") == Some("real")

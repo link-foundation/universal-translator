@@ -370,7 +370,17 @@ function body(term) {
     } else {
       arity(term, 2);
       expect(term[0] === 'next');
-      statements.push(statement(term[1]));
+      if (term[1][0] === 'next') {
+        let group = term[1];
+        while (group !== 'done') {
+          arity(group, 2);
+          expect(group[0] === 'next' && outputs.has(group[1][0]));
+          statements.push(statement(group[1]));
+          group = group[2];
+        }
+      } else {
+        statements.push(statement(term[1]));
+      }
       term = term[2];
     }
   }

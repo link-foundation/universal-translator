@@ -278,6 +278,19 @@ function block(b) {
   if (b.kind === 'If') {
     return app('next', statement(b), 'done');
   }
+  // Group long output sequences without increasing the parser depth limit.
+  const size = 64;
+  if (
+    b.statements.length > size &&
+    b.statements.every((s) => ['Print', 'PrintError'].includes(s.kind))
+  ) {
+    let tail = 'done';
+    for (let end = b.statements.length; end > 0; end -= size) {
+      const statements = b.statements.slice(Math.max(0, end - size), end);
+      tail = app('next', block({ statements }), tail);
+    }
+    return tail;
+  }
   return b.statements.reduceRight((tail, s) => {
     if (s.kind === 'Comment') {
       // Group the remaining action so a comment also has a home before done.
@@ -326,6 +339,14 @@ function equation(f) {
     )}`,
   ];
 }
+function usesNetwork(x) {
+  return (
+    x.kind.startsWith('Tcp') ||
+    [x.type, x.returnType].some(
+      (type) => type === 'tcp-stream' || type === 'tcp-listener'
+    )
+  );
+}
 export function runtimeFeatures(program) {
   const flags = {
     cli: false,
@@ -349,11 +370,7 @@ export function runtimeFeatures(program) {
     flags.characterInput ||= x.kind === 'ReadCharacter';
     flags.filesystem ||= calls[x.kind]?.[2] === 'filesystem';
     flags.random ||= x.kind === 'RandomBelow';
-    flags.network ||=
-      x.kind.startsWith('Tcp') ||
-      [x.type, x.returnType].some(
-        (type) => type === 'tcp-stream' || type === 'tcp-listener'
-      );
+    flags.network ||= usesNetwork(x);
   });
   return flags;
 }
@@ -398,6 +415,8 @@ function needsIO(program) {
         'Assignment',
         'IndexAssignment',
       ].includes(x.kind) ||
+      (['divide', 'remainder'].includes(x.operator) &&
+        x.right.kind !== 'Number') ||
       (x.operator === 'equal' && x.left.type === 'boolean') ||
       (x.kind === 'Number' && x.value < 0) ||
       x.type === 'real' ||

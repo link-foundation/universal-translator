@@ -606,3 +606,24 @@ it('loads socket support for TCP operations and excludes unrelated names', () =>
     }
   }
 });
+
+for (const [id, before, after] of [
+  [11947, '(divideI ', '(remainderI '],
+  [5187, '(pos 2076)', '(pos 2077)'],
+]) {
+  it(`reads back computed divisors and grouped output for Rosetta ${id}`, () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const options = { source, from: 'javascript', to: 'agda' };
+    const checked = checkEquivalence(translator, options);
+    expect(checked.equivalent).toBe(true);
+    const translation = checked.translation.replace(before, after);
+    expect(
+      checkEquivalence(translator, { ...options, translation }).equivalent
+    ).toBe(false);
+  });
+}
