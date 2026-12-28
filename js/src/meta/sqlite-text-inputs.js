@@ -831,19 +831,9 @@ function composeText(root, leaf) {
       return [item];
     }
     check(calls < 8);
-    const prefix = `utleaf${calls++}x`;
-    const rename = (v) => {
-      if (v.kind === 'CountingLoop') {
-        return { ...v, variable: prefix + v.variable };
-      }
-      return v.name ? { ...v, name: prefix + v.name } : v;
-    };
-    const helper = {
-      ...leaf,
-      parameters: leaf.parameters.map(rename),
-      body: rewrite(leaf.body, rename),
-    };
-    const items = check(appendHelper(item, new Map([[leaf.name, helper]])));
+    const items = check(
+      appendHelper(item, new Map([[leaf.name, leaf]]), calls++)
+    );
     walk(items, (v) => check(v.kind !== 'Return'));
     return items;
   }

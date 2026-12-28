@@ -1,4 +1,5 @@
 import { translationOnly } from './translation-only.js';
+import formatted from '../../examples/rosetta/13979.json' with { type: 'json' };
 import zodiac from '../../examples/rosetta/11571.json' with { type: 'json' };
 import allocation from '../../examples/rosetta/9712.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
@@ -161,6 +162,15 @@ console.log(bucket([4]));
   });
 });
 
+it('keeps each text formatter private across numeric array columns', () => {
+  checkRows(formatted);
+  const invalid = formatted.source.replace(
+    'decimal(c[i])',
+    'decimal(c[c.length])'
+  );
+  assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+});
+
 it('batches wide arrays with distinct width and span arguments', () => {
   checkRows(grid);
 });
@@ -304,10 +314,15 @@ console.log(position([9], [1, 2]));
 
 it('binds indexed text helper arguments before appending a guarded result', () => {
   checkRows(deconvolution);
+  // A helper-local name can shadow an identifier in the caller.
+  checkRows({
+    ...deconvolution,
+    source: deconvolution.source.replaceAll(/\btop\b/gu, 'scale'),
+  });
   for (const changed of [
     deconvolution.source.replace('fraction(values[t]', 'fraction(values[n]'),
     deconvolution.source.replace('let x = a;', 'a = 0; let x = a;'),
-    deconvolution.source.replaceAll(/\btop\b/gu, 'scale'),
+    deconvolution.source.replace('let x = a;', 'let x = scale;'),
   ]) {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }

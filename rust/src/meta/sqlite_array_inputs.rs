@@ -254,7 +254,7 @@ pub(super) fn substitute(function: &Node, call: &Node) -> Option<Vec<Node>> {
 
 // Bind arguments once before running a text helper. The enclosing inspect
 // pass rejects collisions between these bindings and caller locals.
-pub(super) fn append_helper(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
+pub(super) fn append_helper(item: &Node, helpers: &Helpers<'_>, index: usize) -> Option<Vec<Node>> {
     let value = item.node("value")?;
     if item.str("operator")? != "=" || !value.is("Interpolation") {
         return None;
@@ -263,7 +263,21 @@ pub(super) fn append_helper(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<No
     if !receiver.is_name(item.str("name")?) || !call.is("Call") {
         return None;
     }
-    let helper = helpers.get(call.str("callee")?)?;
+    let leaf = *helpers.get(call.str("callee")?)?;
+    let prefix = format!("utleaf{index}x");
+    let helper = rewrite(leaf.clone(), |mut node| {
+        let field = if node.is("CountingLoop") {
+            "variable"
+        } else {
+            "name"
+        };
+        if !node.is("Function")
+            && let Some(key) = node.str(field)
+        {
+            node.set(field, format!("{prefix}{key}"));
+        }
+        node
+    });
     let params = helper.nodes("parameters");
     let arguments = call.nodes("arguments");
     if helper.str("returnType")? != "text" || params.len() != arguments.len() {
@@ -279,7 +293,7 @@ pub(super) fn append_helper(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<No
         names.push(name(key).with("type", "integer"));
         bindings.push(declare(key, "integer", arg.clone()));
     }
-    let mut body = substitute(helper, &call.clone().with("arguments", names))?;
+    let mut body = substitute(&helper, &call.clone().with("arguments", names))?;
     let last = body.pop().filter(|n| n.is("Return"))?;
     finish_output(&mut body, last.node("value")?.clone(), |part| {
         let mut parts = vec![receiver.clone()];
@@ -297,9 +311,9 @@ pub(super) fn append_helper(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<No
 
 // A constant fallback can be initialized before the final counted loop.
 // An early return overrides that result and immediately exits the loop.
-fn expand(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
+fn expand(item: &Node, helpers: &Helpers<'_>, index: usize) -> Option<Vec<Node>> {
     if item.is("Assignment") {
-        return append_helper(item, helpers);
+        return append_helper(item, helpers, index);
     }
     if !item.is("Declaration") {
         return None;
@@ -597,6 +611,7 @@ fn body_of(
     let columns = scalar_columns(function, args)?;
     let mut reachable = body.node_list("statements");
     reachable.retain(|s| !unreachable_guard(s, &columns));
+    let mut site = 0;
     let body = rewrite(block(reachable), |v| {
         if !v.is("Block") {
             return v;
@@ -604,7 +619,11 @@ fn body_of(
         block(
             v.node_list("statements")
                 .into_iter()
-                .flat_map(|s| expand(&s, helpers).unwrap_or_else(|| vec![s]))
+                .flat_map(|s| {
+                    let items = expand(&s, helpers, site);
+                    site += 1;
+                    items.unwrap_or_else(|| vec![s])
+                })
                 .collect(),
         )
     });
@@ -1192,7 +1211,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         statements.push(vector(&label, column));
         inner.push(declare(p.str("name")?, "integer", at(&label, name(ROW))));
     }
-    inner.extend(items);
+    inner.extend(scalar_lookups(items, &mut statements));
     statements.push(vector(OFFSETS, starts));
     statements.push(counted(ROW, number(count as f64), inner));
     Some(statements)

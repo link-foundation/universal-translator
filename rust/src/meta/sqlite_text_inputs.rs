@@ -1007,26 +1007,13 @@ fn compose_text(root: &Node, leaf: &Node) -> Option<Node> {
                 valid = false;
                 return v;
             }
-            let prefix = format!("utleaf{calls}x");
-            calls += 1;
-            let helper = rewrite(leaf.clone(), |mut node| {
-                let field = if node.is("CountingLoop") {
-                    "variable"
-                } else {
-                    "name"
-                };
-                if !node.is("Function")
-                    && let Some(key) = node.str(field)
-                {
-                    node.set(field, format!("{prefix}{key}"));
-                }
-                node
-            });
-            let helpers = BTreeMap::from([(callee, &helper)]);
-            let Some(items) = super::sqlite_array_inputs::append_helper(&item, &helpers) else {
+            let helpers = BTreeMap::from([(callee, leaf)]);
+            let Some(items) = super::sqlite_array_inputs::append_helper(&item, &helpers, calls)
+            else {
                 valid = false;
                 return v;
             };
+            calls += 1;
             for stmt in items {
                 walk(&stmt, |n| valid &= !n.is("Return"));
                 statements.push(stmt);

@@ -207,7 +207,7 @@ export function substitute(fn, call) {
 
 // Bind the scalar arguments once, before the helper starts. The enclosing
 // inspect pass rejects collisions between these names and caller locals.
-export function appendHelper(item, helpers) {
+export function appendHelper(item, helpers, index) {
   const value = item.value;
   if (
     item.operator !== '=' ||
@@ -217,16 +217,28 @@ export function appendHelper(item, helpers) {
     return;
   }
   const [receiver, call] = value.parts;
-  const fn = call.kind === 'Call' && helpers.get(call.callee);
+  const leaf = call.kind === 'Call' && helpers.get(call.callee);
   if (
     receiver.kind !== 'Name' ||
     receiver.name !== item.name ||
-    fn?.returnType !== 'text' ||
-    fn.parameters.length !== call.arguments.length ||
-    fn.parameters.some((p) => p.type !== 'integer')
+    leaf?.returnType !== 'text' ||
+    leaf.parameters.length !== call.arguments.length ||
+    leaf.parameters.some((p) => p.type !== 'integer')
   ) {
     return;
   }
+  const prefix = `utleaf${index}x`;
+  const rename = (v) => {
+    if (v.kind === 'CountingLoop') {
+      return { ...v, variable: prefix + v.variable };
+    }
+    return v.name ? { ...v, name: prefix + v.name } : v;
+  };
+  const fn = {
+    ...leaf,
+    parameters: leaf.parameters.map(rename),
+    body: rewrite(leaf.body, rename),
+  };
   const args = fn.parameters.map((p) => ({ ...name(p.name), type: 'integer' }));
   const body = substitute(fn, { ...call, arguments: args });
   const last = body?.pop();
@@ -251,9 +263,9 @@ export function appendHelper(item, helpers) {
   ];
 }
 
-function expand(item, helpers) {
+function expand(item, helpers, index) {
   if (item.kind === 'Assignment') {
-    return appendHelper(item, helpers) ?? [item];
+    return appendHelper(item, helpers, index) ?? [item];
   }
   return expandDeclaration(item, helpers);
 }
@@ -508,9 +520,10 @@ function bodyOf(fn, key, helpers, args) {
     }
     return !columns.get(c.left.name)?.every((n) => n.value !== c.right.value);
   });
+  let site = 0;
   const body = rewrite(block(reachable), (v) =>
     v.kind === 'Block'
-      ? block(v.statements.flatMap((s) => expand(s, helpers)))
+      ? block(v.statements.flatMap((s) => expand(s, helpers, site++)))
       : v
   );
   const items = [...body.statements];
@@ -1067,9 +1080,10 @@ function batch(program, fn, { key, arrays }, table, items) {
       statements.push(vector(column, table.args[i]));
       inner.push(declare(p.name, 'integer', at(column, name(row))));
     });
+  inner.push(...scalarLookups(items, statements));
   statements.push(
     vector(offsets, table.starts),
-    loop(row, number(table.starts.length - 1), [...inner, ...items])
+    loop(row, number(table.starts.length - 1), inner)
   );
   return { ...program, functions: [], main: { ...program.main, statements } };
 }

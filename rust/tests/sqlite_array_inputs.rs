@@ -363,10 +363,19 @@ fn sqlite_binds_indexed_text_helper_arguments_before_appending_a_guarded_result(
         assert!(checked.equivalent);
         assert!(checked.translation.contains("json_extract(v_utarraydata,"));
     }
+    let shadow = source.replace("top", "scale");
+    let checked = check_equivalence(
+        &translator,
+        (&shadow, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
     for changed in [
         source.replace("fraction(values[t]", "fraction(values[n]"),
         source.replace("let x = a;", "a = 0; let x = a;"),
-        source.replace("top", "scale"),
+        source.replace("let x = a;", "let x = scale;"),
     ] {
         assert!(
             translator
@@ -403,4 +412,25 @@ fn sqlite_batches_integer_arguments_with_shared_words_and_literal_scalars() {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn sqlite_scopes_repeated_text_formatters_over_numeric_columns() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13979.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = task["sources"]["rust"].as_str().unwrap();
+    for input in [(source, "javascript"), (rust, "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    let invalid = source.replace("decimal(c[i])", "decimal(c[c.length])");
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
 }
