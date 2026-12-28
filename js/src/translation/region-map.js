@@ -1,7 +1,7 @@
 // Match semantic nodes after final layout. Spelling is deliberately absent
 // from the matching rule: a print can become an echo, a sentence or instructions.
 import { lowerSqlOutput } from '../meta/sql-values.js';
-import { walk } from '../meta/tree.js';
+import { rewrite, walk } from '../meta/tree.js';
 import {
   commentOrigins,
   expressionOrigins,
@@ -132,38 +132,40 @@ function collector(intern) {
 // its substitutions only for a single returned arithmetic expression per
 // function, with no statements inserted by the lowering pass.
 function inlinedSql(program) {
-  const direct = (fn) => {
-    const body = fn.body?.statements;
-    return (
-      body?.length === 1 &&
-      body[0].kind === 'Return' &&
-      ['Binary', 'Unary', 'Name'].includes(body[0].value?.kind)
-    );
-  };
-  if (!program.functions?.length || !program.functions.every(direct)) {
+  if (!program.functions?.length) {
     return undefined;
   }
-  // JavaScript rewrite assigns the call's origin to the replacement root.
-  // For identity calls that root is the argument itself. Use its narrower
-  // range on this mapping reread, after collecting the original entries.
-  const identities = new Set(
-    program.functions
-      .filter((fn) => {
-        const value = fn.body.statements[0].value;
-        return (
-          value.kind === 'Name' &&
-          fn.parameters.length === 1 &&
-          value.name === fn.parameters[0].name
-        );
-      })
-      .map((fn) => fn.name)
-  );
+  const identities = new Set();
+  for (const fn of program.functions) {
+    const body = fn.body?.statements;
+    if (body?.length !== 1 || body[0].kind !== 'Return') {
+      return undefined;
+    }
+    const value = body[0].value;
+    if (
+      value?.kind === 'Name' &&
+      fn.parameters.length === 1 &&
+      value.name === fn.parameters[0].name
+    ) {
+      identities.add(fn.name);
+    } else if (!['Binary', 'Unary'].includes(value?.kind)) {
+      return undefined;
+    }
+  }
   if (identities.size) {
-    walk(program.main, (part) => {
-      if (part.kind === 'Call' && identities.has(part.callee)) {
+    // Rewrite transfers the call's origin to the replacement root. Narrow
+    // identity calls to their argument only on a private copy of main.
+    const main = rewrite(program.main, (node) => node);
+    walk(main, (part) => {
+      if (
+        part.kind === 'Call' &&
+        identities.has(part.callee) &&
+        part.arguments.length === 1
+      ) {
         inheritOrigin(part, part.arguments[0]);
       }
     });
+    program = { ...program, main };
   }
   const lowered = lowerSqlOutput(program, 'sql');
   return !lowered.functions?.length &&

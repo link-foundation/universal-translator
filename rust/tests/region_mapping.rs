@@ -368,3 +368,39 @@ fn preserves_whole_compound_arguments_and_their_separate_operands_through_sql() 
     assert_eq!(links(first + 4, first + 9), [3]);
     assert_eq!(links(second + 4, second + 9), [1, 5]);
 }
+
+#[test]
+fn maps_both_sql_bindings_when_a_helper_returns_its_second_parameter() {
+    let source = "function second(a, b) { return b; }\nconst alpha = 17;\n\
+                  console.log(second(alpha, alpha));\n";
+    let sql = Translator::new()
+        .translate_partial(
+            source,
+            "javascript",
+            "sql",
+            Options {
+                layout: TextLayout::Target,
+                ..Options::default()
+            },
+            true,
+        )
+        .unwrap();
+    assert!(sql.complete);
+    let links: Vec<_> = matching(&sql.region_map, source, "alpha")
+        .into_iter()
+        .map(|p| (p.source.start, p.target.start))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            (
+                source.find("alpha,").unwrap(),
+                sql.text.find("v_alpha, v_b, v_utresult").unwrap()
+            ),
+            (
+                source.rfind("alpha").unwrap(),
+                sql.text.find("v_alpha, v_utresult").unwrap()
+            )
+        ]
+    );
+}

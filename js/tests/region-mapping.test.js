@@ -5,6 +5,7 @@ import {
   machineTargetIds,
   naturalLanguageIds,
 } from '../src/index.js';
+import { createRegionMapper } from '../src/translation/region-map.js';
 import { sourceOrigin } from '../src/translation/source-origins.js';
 
 const translator = createTranslator();
@@ -355,4 +356,36 @@ it('preserves whole compound arguments and their separate operands through SQL',
   ]);
   expect(inputs.map((at) => links(at, at + 1))).toEqual([[2], [0, 4]]);
   expect(inputs.map((at) => links(at + 4, at + 9))).toEqual([[3], [1, 5]]);
+});
+
+it('keeps cached call origins intact during SQL identity substitution', () => {
+  const source =
+    'function same(n) { return n; }\nconst alpha = 17;\nconsole.log(same(alpha));\nconsole.log(same(alpha));\n';
+  const sql = translation(source, 'javascript', 'sql');
+  expect(sql.complete).toBe(true);
+  const program = translator.toMeta(source, 'javascript');
+  const call = program.main.statements[1].value;
+  const origin = sourceOrigin(call);
+  const map = createRegionMapper({
+    parseFragment: (text, language) => ({
+      program: text === source ? program : translator.toMeta(text, language),
+    }),
+  });
+  const regions = map(source, sql.text, 'javascript', 'sql', sql.lineMap);
+  expect(regions).toEqual(sql.regionMap);
+  expect(sourceOrigin(call)).toEqual(origin);
+});
+
+it('maps both SQL bindings when a helper returns its second parameter', () => {
+  const source =
+    'function second(a, b) { return b; }\nconst alpha = 17;\nconsole.log(second(alpha, alpha));\n';
+  const sql = translation(source, 'javascript', 'sql');
+  expect(sql.complete).toBe(true);
+  const links = sql.regionMap
+    .filter((p) => spelling(source, p.source) === 'alpha')
+    .map((p) => [p.source.start, p.target.start]);
+  expect(links).toEqual([
+    [source.indexOf('alpha,'), sql.text.indexOf('v_alpha, v_b, v_utresult')],
+    [source.lastIndexOf('alpha'), sql.text.indexOf('v_alpha, v_utresult')],
+  ]);
 });

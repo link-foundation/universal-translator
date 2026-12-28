@@ -91,8 +91,10 @@ fn inlined_sql(program: Node) -> Option<Node> {
             return None;
         };
         let value = statement.node("value")?;
-        let direct = matches!(value.kind.as_str(), "Binary" | "Unary" | "Name");
-        if !statement.is("Return") || !direct {
+        let identity = value.is("Name")
+            && matches!(function.nodes("parameters").as_slice(), [param]
+                if param.str("name") == value.str("name"));
+        if !statement.is("Return") || !(value.is("Binary") || value.is("Unary") || identity) {
             return None;
         }
     }
