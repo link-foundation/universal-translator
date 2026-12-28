@@ -15,6 +15,7 @@ import {
   planQuery,
 } from './recipe-sql-compact.mjs';
 import { sequenceCalls } from './recipe-sql-sequences.mjs';
+import { prefixCalls } from './recipe-sql-prefixes.mjs';
 import { streamTextArray } from './recipe-sql-stream.mjs';
 import {
   mutableCharacters,
@@ -676,7 +677,7 @@ class Flow {
       this.emit({ output: this.line });
       return render(this.steps, this.columns, this.textTables);
     }
-    if (sequenceCalls(this, body)) {
+    if (sequenceCalls(this, body) || prefixCalls(this, body)) {
       return render(this.steps, this.columns, this.textTables);
     }
     return this.predicateQuery(body) ?? this.valueQuery(body);

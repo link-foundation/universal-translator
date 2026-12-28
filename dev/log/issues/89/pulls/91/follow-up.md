@@ -1272,3 +1272,27 @@ All 131 generated and independent text profiles passed the JavaScript
 readback check for page 1180. The six focused GameMaker and OpenGML tests in
 `js/tests/ontology.test.js` passed. The paired Rust regression is in
 `rust/tests/ontology.rs`. Native OpenGML execution is checked separately.
+
+### Van Eck sequence on page 12412
+
+Run `UT_SQL_TRACE=1 bun --smol experiments/issue-89/sql-survey.mjs 12412`.
+The independent SQLite input used to exceed the vector budget at statement
+8. Both translators also rejected the JavaScript and Rust programs. Each
+call restarted the same sequence and carried a fresh vector through all
+the preceding iterations.
+
+The translator now proves the original array bounds separately at each
+requested length. It then shares a table and resumes at each increasing
+checkpoint. An access to index three on the second term must still fail,
+even when a later request allocates a thousand entries. The independent
+recipe enforces the current length on each subscript. Neither path changes
+the row or vector budgets. The paired tests in `sqlite_array_inputs` and
+`sqlite-array-inputs.test.js` also reject length-dependent updates. The
+recipe tests cover nonconsecutive checkpoints and invalid reads and writes.
+
+Run `bun --smol experiments/issue-89/priority-page.mjs --readback 12412`
+to check all 131 generated and independent text profiles in JavaScript.
+That check passed, as did 122 focused tests in 15 files. Running
+`bun --smol experiments/issue-89/sql-recipes.mjs` verified 157 pinned
+observations across 141 scripts in JavaScript and native SQLite. The
+Rust source writer and the other native profiles require separate checks.
