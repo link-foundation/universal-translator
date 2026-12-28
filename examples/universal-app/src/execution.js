@@ -1,4 +1,7 @@
 /* global Worker */
+export const translationOnly =
+  import.meta.env?.VITE_UT_TRANSLATION_ONLY === '1';
+
 // One dedicated worker per run. A timer inside the worker could never
 // interrupt a tight loop in either engine.
 function startWorker() {

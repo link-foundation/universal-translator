@@ -4,7 +4,7 @@
 // random language; the target is another random language that can say it.
 
 import { demoInputForTask } from '../../../js/src/live/demo-input.js';
-import { runExecution, sameOutput } from './execution.js';
+import { runExecution, sameOutput, translationOnly } from './execution.js';
 import { machineTargetIds } from '../../../js/src/formal/machine-targets.js';
 
 export const exampleKinds = ['Program', 'Function', 'Statement', 'Expression'];
@@ -251,6 +251,9 @@ export async function runnableExample(
   signal,
   execute = run
 ) {
+  if (translationOnly) {
+    return signal.aborted ? undefined : randomExample(translator, options);
+  }
   const { backend, timeoutMs } = options;
   // Meta prefers WebAssembly. Require that path to work for demos even when
   // the automatic fallback would have hidden a WebAssembly error.

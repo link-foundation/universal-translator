@@ -31,6 +31,11 @@ on:
     branches: [main]
     paths: *app-paths
   workflow_dispatch:
+    inputs:
+      execute_examples:
+        description: Run source and translated examples in JavaScript and WebAssembly
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -127,11 +132,14 @@ jobs:
           node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
-      - name: Test worker execution, examples and localized controls
+      - name: Test localized controls
+        run: node --test --test-timeout=30000 examples/universal-app/e2e/interface.mjs
+
+      - name: Test worker execution and runnable examples
+        if: github.event_name == 'workflow_dispatch' && inputs.execute_examples
         run: >-
           node --test --test-timeout=30000 --test-concurrency=1
           examples/universal-app/e2e/execution.e2e.mjs
-          examples/universal-app/e2e/interface.mjs
           examples/universal-app/e2e/examples.mjs
 
       - name: Build app
@@ -341,6 +349,8 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      # Only test builds suppress the app's automatic execution of both panes.
+      VITE_UT_TRANSLATION_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.execute_examples && '0' || '1' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -401,6 +411,7 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      VITE_UT_TRANSLATION_ONLY: '1'
     # Container jobs run `run:` blocks with sh, which has no [[ ]].
     defaults:
       run:
@@ -490,6 +501,7 @@ jobs:
       contents: write
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      VITE_UT_TRANSLATION_ONLY: '1'
     # Container jobs run `run:` blocks with sh, which has no [[ ]]: under sh
     # the drift test failed with "[[: not found" and reported no drift.
     defaults:

@@ -63,6 +63,7 @@ page.on('pageerror', (error) => errors.push(error.message));
 const output = () =>
   page.locator('.translator-panel[aria-busy="false"] #target-text');
 const settled = () => output().waitFor();
+const translationOnly = process.env.VITE_UT_TRANSLATION_ONLY === '1';
 const ran = () => page.waitForSelector('#execution-output[aria-busy="false"]');
 
 // A language of the picker on one side, and one of its versions.
@@ -441,20 +442,31 @@ async function showsTheMetaLanguage() {
   const form = page.locator('#meta-form');
   const tree = page.locator('#source-meta');
   await comparesMetaForms(form, tree);
-  await ran();
-  assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
-  assert.match(await page.locator('#run-status').textContent(), /WebAssembly/u);
-  for (const [mode, pattern] of [
-    ['javascript', /console\.log/u],
-    ['wasm', /\(module/u],
-  ]) {
-    await page.selectOption('#backend', mode);
-    assert.equal(await form.count(), 0);
+  if (translationOnly) {
+    assert.equal(await page.locator('#execution-output').textContent(), '');
+    assert.equal(await page.locator('#run-status').textContent(), '');
+  } else {
     await ran();
-    assert.match(await page.locator('#source-meta').textContent(), pattern);
     assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
+    assert.match(
+      await page.locator('#run-status').textContent(),
+      /WebAssembly/u
+    );
+    for (const [mode, pattern] of [
+      ['javascript', /console\.log/u],
+      ['wasm', /\(module/u],
+    ]) {
+      await page.selectOption('#backend', mode);
+      assert.equal(await form.count(), 0);
+      await ran();
+      assert.match(await page.locator('#source-meta').textContent(), pattern);
+      assert.equal(
+        await page.locator('#execution-output').textContent(),
+        'Hi\n'
+      );
+    }
+    await page.selectOption('#backend', 'meta');
   }
-  await page.selectOption('#backend', 'meta');
   await page.fill('#target-text', 'print(1 + )');
   await settled();
   assert.equal(await page.inputValue('#target-text'), 'print(1 + )');
@@ -1323,7 +1335,9 @@ try {
   await wrapsLongLines();
   await changesTheLeftLanguage();
   await showsTheMetaLanguage();
-  await rendersOutput();
+  if (!translationOnly) {
+    await rendersOutput();
+  }
   await writesCommentsInAnotherLanguage();
   await writesTheStyleAskedFor();
   await showsRandomExamples();

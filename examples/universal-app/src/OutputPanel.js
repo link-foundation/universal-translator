@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { CodeEditor } from './CodeEditor.js';
 import { demoInputForTask } from '../../../js/src/live/demo-input.js';
-import { runExecution, sameOutput } from './execution.js';
+import { runExecution, sameOutput, translationOnly } from './execution.js';
 import { languageSyntax } from '../../../js/src/formal/languages.js';
 import { linoLexicon, sourceLexicon } from './highlight.js';
 import { debug } from './debug.js';
@@ -128,7 +128,7 @@ export function OutputPanel({ result, editor, state, update, preview, t }) {
     busy,
     took,
   } = useExecution(
-    views,
+    translationOnly ? undefined : views,
     backend,
     timeoutMs,
     pending,

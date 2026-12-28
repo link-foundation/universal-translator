@@ -136,6 +136,12 @@ backend, available translations or execution limits can change which draw
 succeeds. The [worker tests](e2e/examples.mjs) run all four fallback kinds
 on every target page.
 
+Routine browser tests and screenshot builds use `VITE_UT_TRANSLATION_ONLY=1`
+to translate both panes without starting execution workers. The published
+app keeps execution enabled. To run the worker and browser execution checks
+once, choose **Example app** in GitHub Actions, select **Run workflow**, and
+enable `execute_examples`.
+
 ## Execution and inspection
 
 The lower left pane shows an indented Links Notation tree for the selected
