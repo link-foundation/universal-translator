@@ -88,6 +88,12 @@ describe('Rosetta Code generated readbacks for additional profiles', () => {
 });
 
 describe('Independent Rosetta inputs', () => {
+  it('declares signed, mutable integer locals in Blood and Kova', () => {
+    const { blood, kova } = integerInputs('n = 0 - 99\nn = n + 1\nprint(n)\n');
+    assert.match(blood, /let n: i64 = 0\n +n = 0 - 99\n +n = n \+ 1/u);
+    assert.match(kova, /var n: i64 = 0\n +n = 0 - 99\n +n = n \+ 1/u);
+  });
+
   it('rejects stale and overlapping supplemental inputs', async () => {
     const references = new Map();
     for (const pageid of classicPages) {

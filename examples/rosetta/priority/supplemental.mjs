@@ -42,7 +42,7 @@ const templates = {
     head: 'namespace search\n\npub fn main() fails { std.sys.IoError } {\n    provide { std.sys.Host } {',
     level: 2,
     tail: '    }\n}',
-    declare: 'let mut %s = 0',
+    declare: 'let %s: i64 = 0',
     term: '',
     while: 'while %s {',
     if: 'if %s {',
@@ -51,7 +51,7 @@ const templates = {
   kova: {
     head: 'import std\nimport std::stdout\n\nfn main(io: std::Io) !std::IoError {',
     tail: '}',
-    declare: 'var %s = 0',
+    declare: 'var %s: i64 = 0',
     term: '',
     while: 'for %s {',
     if: 'if %s {',
