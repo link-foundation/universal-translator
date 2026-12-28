@@ -32,6 +32,7 @@ import {
 import { loopResult } from './recipe-sql-returns.mjs';
 import {
   textComparison,
+  textElements,
   scalarTables,
   testedStrings,
   trackBinding,
@@ -155,6 +156,10 @@ class Flow {
     if (['call', 'call-without-arguments', 'invoke'].includes(kind)) {
       return this.scalarOperation(a, sub) ?? this.invoke(a, sub);
     }
+    if (kind === 'format-text') {
+      const value = scalarTerm(scalarOutput(this, sub(a.value), quote));
+      return `printf('%s', ${value})`;
+    }
     if (kind === 'join') {
       return this.join(a, sub);
     }
@@ -166,7 +171,7 @@ class Flow {
   operation(kind, a, scope, sub) {
     if (
       kind === 'add' &&
-      a.left[0] === 'add' &&
+      (a.left[0] === 'add' || a.left[0] === 'element') &&
       this.textChain([kind, a], scope)
     ) {
       return this.join(a, sub, true);
@@ -215,7 +220,7 @@ class Flow {
         if (i !== items.length - 1) {
           unsupported('early return');
         }
-        return this.returnValue(value, term);
+        return this.returnValue(value, term, scope);
       } else if (kind === 'print' || kind === 'print-line') {
         this.writeOutput(kind, value, term);
       } else if (kind === 'evaluate') {
@@ -237,7 +242,10 @@ class Flow {
       }
     }
   }
-  returnValue(value, term) {
+  returnValue(value, term, scope) {
+    if (value[0] === 'element' && textElements(this, scope, value[1].array)) {
+      return `printf('%s', ${term(value)})`;
+    }
     if (!['equal', 'not-equal', 'and', 'or'].includes(value[0])) {
       return term(value);
     }
@@ -860,14 +868,15 @@ class Flow {
       if (values.length > 64 && values.every((v) => /^-?\d+$/u.test(v))) {
         return { array: largeArray(this, values, filledArray) };
       }
-      if (values.length > 64) {
+      const words = a.elements[1].every(([type]) => type === 'text');
+      if (values.length > 64 && (!words || values.length > 100)) {
         unsupported('large array');
       }
       if (values.every((v) => /^-?\d+$/u.test(v))) {
         return `json_array(${values.join(', ')})`;
       }
-      if (a.elements[1].every(([type]) => type === 'text')) {
-        const key = this.column(values);
+      if (words) {
+        const key = this.bind(`json_array(${values.join(', ')})`);
         this.words.set(key, a.elements[1]);
         return { array: key };
       }
@@ -900,7 +909,9 @@ class Flow {
       return this.textChain(a.left, scope) && this.textChain(a.right, scope);
     }
     return (
-      kind === 'text' || (kind === 'name' && this.strings.has(scope.get(a)))
+      kind === 'text' ||
+      (kind === 'element' && Boolean(textElements(this, scope, a.array))) ||
+      (kind === 'name' && this.strings.has(scope.get(a)))
     );
   }
   join(a, sub, textChain = false) {
@@ -910,7 +921,8 @@ class Flow {
         flatten(term[1].left);
         flatten(term[1].right);
       } else {
-        parts.push(scalarTerm(scalarOutput(this, sub(term), quote)));
+        const part = term[0] === 'format-text' ? term[1].value : term;
+        parts.push(scalarTerm(scalarOutput(this, sub(part), quote)));
       }
     };
     flatten(['join', a]);
@@ -1177,7 +1189,7 @@ class Flow {
     } else if (kind === 'save-result') {
       this.emit({
         key: term(name),
-        value: this.storageTerm(this.returnValue(value, term)),
+        value: this.storageTerm(this.returnValue(value, term, scope)),
       });
     } else if (kind === 'assign') {
       this.assign(name, value, scope, term);

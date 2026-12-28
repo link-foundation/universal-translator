@@ -130,7 +130,7 @@ export function testedStrings(rows) {
   return names;
 }
 
-function textElements(flow, scope, array) {
+export function textElements(flow, scope, array) {
   if (array[0] === 'name') {
     const source = scope.get(array[1]);
     return flow.words.get(source?.array ?? source);
@@ -176,7 +176,11 @@ function numericTerm([kind, args], scope, flow) {
 function nonemptyJoin([kind, a], scope, flow) {
   if (
     kind !== 'join' &&
-    !(kind === 'add' && ['text', 'element'].includes(a.right[0]))
+    !(
+      kind === 'add' &&
+      (['text', 'element'].includes(a.right[0]) ||
+        flow.textChain([kind, a], scope))
+    )
   ) {
     return false;
   }
@@ -188,7 +192,8 @@ function nonemptyJoin([kind, a], scope, flow) {
         textElements(flow, scope, value.array)?.every(
           ([, word]) => word.length
         )) ||
-      (type === 'join' && nonemptyJoin([type, value], scope, flow))
+      (['add', 'join'].includes(type) &&
+        nonemptyJoin([type, value], scope, flow))
   );
 }
 

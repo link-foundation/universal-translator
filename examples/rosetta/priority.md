@@ -51,9 +51,11 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 143 reviewed
-SQLite programs and 164 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 148 reviewed
+SQLite programs and 169 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
+The number-spelling example prepends words from a 68-entry table. The
+Mayan calendar converts individual integers to strings before joining dates.
 A bounded in-order traversal keeps pending right branches on a stack.
 The tests check argument permutations and distinct separators between children.
 Mutually recursive integer calls use one lookup table per function. The
