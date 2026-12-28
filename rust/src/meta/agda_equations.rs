@@ -513,6 +513,7 @@ fn needs_io(program: &Node) -> bool {
                         | "negate"
                 )
             )
+            || x.is("Evaluate") && x.node("expression").is_some_and(|e| e.is("Call"))
             || x.is("CountingLoop")
                 && x.node("body")
                     .is_some_and(|b| b.nodes("statements").len() != 1)

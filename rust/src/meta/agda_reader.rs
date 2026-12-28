@@ -765,6 +765,26 @@ mod tests {
     use super::application;
 
     #[test]
+    fn preserves_direct_procedure_calls_in_single_action_counting_loops() {
+        let source = r#"
+            function ping() { console.log("ping"); }
+            function pong() { console.log("pong"); }
+            function first(n) { let i = 0; while (i < n) { ping(); i += 1; } }
+            function second(n) { let i = 0; while (i < n) { pong(); i += 1; } }
+            first(3); second(0); second(1);
+        "#;
+        let t = crate::Translator::new();
+        let meta = t.to_meta(source, "javascript").unwrap();
+        let code = t
+            .from_meta(&meta, "agda", Some("javascript"), crate::Mode::default())
+            .unwrap();
+        assert!(code.contains("(effect (f-ping))"));
+        assert!(code.contains("(effect (f-pong))"));
+        let restored = t.to_meta(&code, "agda").unwrap();
+        assert!(crate::meta::same_meaning(&meta, &restored));
+    }
+
+    #[test]
     fn accepts_exact_agda_collection_preludes() {
         let body = "\nmain : IO ⊤\nmain = (execute (next (line (asText (readLine))) done))\n";
         let current = super::PREFIX.as_str();

@@ -410,6 +410,7 @@ function runtime(flags) {
 }
 function needsActionBody(x) {
   return (
+    (x.kind === 'Evaluate' && x.expression.kind === 'Call') ||
     (x.kind === 'CountingLoop' && x.body.statements.length !== 1) ||
     (x.kind === 'If' && !x.otherwise) ||
     (x.kind === 'Function' &&

@@ -659,3 +659,21 @@ for (const [id, before, after] of [
     ).toBe(false);
   });
 }
+
+it('preserves direct procedure calls in single-action counting loops', () => {
+  const source = `
+    function ping() { console.log("ping"); }
+    function pong() { console.log("pong"); }
+    function first(n) { let i = 0; while (i < n) { ping(); i += 1; } }
+    function second(n) { let i = 0; while (i < n) { pong(); i += 1; } }
+    first(3); second(0); second(1);
+  `;
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(checked.equivalent).toBe(true);
+  expect(checked.translation.includes('(effect (f-ping))')).toBe(true);
+  expect(checked.translation.includes('(effect (f-pong))')).toBe(true);
+});
