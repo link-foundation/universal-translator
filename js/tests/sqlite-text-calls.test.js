@@ -9,7 +9,9 @@ import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
-for (const id of [1018, 1090, 6441, 6636, 10666, 12040, 13299, 13556, 18063]) {
+for (const id of [
+  1018, 1090, 1141, 6441, 6636, 10666, 12040, 13299, 13556, 18063,
+]) {
   it(`preserves ordered text results in SQLite for Rosetta ${id}`, () => {
     const { source } = JSON.parse(
       readFileSync(
@@ -212,4 +214,36 @@ console.log(choose(0));`;
       ),
     /non-query-program/u
   );
+});
+
+it('checks scalar token boundaries before replacing adjacent slices', () => {
+  const { source, runs } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/1141.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const unicode = source.replace(
+    'MCMDCDCXCLXLXIXVIVI',
+    '🔵C🔵DCDCXCLXLXIXVIVI'
+  );
+  const sql = translator.translate(unicode, 'javascript', 'sql');
+  assertBehavior(
+    fixtureObserver(),
+    translator.translate(sql, 'sql', 'javascript'),
+    'javascript',
+    runs.map((run) => ({ ...run, stdout: run.stdout.replaceAll('M', '🔵') }))
+  );
+  for (const invalid of [
+    source.replace('16, 18, 19', '16, 18, 20'),
+    source.replace('16, 18, 19', '16, 18, 17'),
+    source.replace('starts[i + 1]', 'starts[i + 2]'),
+    source.replace('let remaining', 'starts[0] = 1;\n  let remaining'),
+    source.replace('16, 18, 19', '16, 18'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
 });

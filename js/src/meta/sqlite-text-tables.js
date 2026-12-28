@@ -1,6 +1,6 @@
 // Closed, rectangular tables can use integer code points for scalar tests.
 // Keep the original text vector for whole-word output and length reads.
-import { name, node, number, rewrite, walk } from './tree.js';
+import { name, node, number, rewrite, text, walk } from './tree.js';
 
 const at = (key, index) => node('Index', { array: name(key), index });
 const vector = (key, elements) =>
@@ -52,11 +52,115 @@ function compare(v, key, width, cells, columns) {
   };
 }
 
+// A pair of adjacent offsets defines one token. The generated table has
+// one fewer element than the offsets, so checking the new subscript also
+// checks the original i + 1 access.
+function tokenSlice(v, literals) {
+  if (v.kind !== 'TextSlice') {
+    return;
+  }
+  const [input, start, end] = v.arguments;
+  if (
+    input.kind !== 'Name' ||
+    start.kind !== 'Index' ||
+    end.kind !== 'Index' ||
+    start.array.kind !== 'Name' ||
+    end.array.kind !== 'Name' ||
+    start.array.name !== end.array.name ||
+    start.index.kind !== 'Name'
+  ) {
+    return;
+  }
+  if (!successor(end.index, start.index)) {
+    return;
+  }
+  const elements = tokens(
+    literals.get(input.name),
+    literals.get(start.array.name)
+  );
+  return elements && { elements, index: start.index };
+}
+
+function successor(next, index) {
+  return (
+    next.kind === 'Binary' &&
+    next.operator === 'add' &&
+    next.left.kind === 'Name' &&
+    next.left.name === index.name &&
+    next.right.kind === 'Number' &&
+    next.right.value === 1
+  );
+}
+
+function tokens(source, bounds) {
+  if (
+    source?.kind !== 'Text' ||
+    bounds?.kind !== 'ArrayLiteral' ||
+    bounds.elements.length < 2 ||
+    bounds.elements.length > 100
+  ) {
+    return;
+  }
+  const chars = [...source.value];
+  const elements = [];
+  let previous;
+  for (const offset of bounds.elements) {
+    if (
+      offset.kind !== 'Number' ||
+      !Number.isSafeInteger(offset.value) ||
+      offset.value < (previous ?? 0) ||
+      offset.value > chars.length
+    ) {
+      return;
+    }
+    if (previous !== undefined) {
+      elements.push(text(chars.slice(previous, offset.value).join('')));
+    }
+    previous = offset.value;
+  }
+  return elements;
+}
+
+function tokenTables(items, reserved, changed) {
+  const literals = new Map();
+  const tables = [];
+  const body = [];
+  for (const item of items) {
+    body.push(
+      rewrite(item, (v) => {
+        const slice = tokenSlice(v, literals);
+        if (!slice) {
+          return v;
+        }
+        const key = `uttokens${tables.length}`;
+        if (reserved.has(key)) {
+          return v;
+        }
+        tables.push(
+          node('Declaration', {
+            name: key,
+            type: 'array<text>',
+            mutable: false,
+            value: node('ArrayLiteral', { elements: slice.elements }),
+          })
+        );
+        return at(key, slice.index);
+      })
+    );
+    if (item.kind === 'Declaration' && !changed.has(item.name)) {
+      literals.set(item.name, item.value);
+    }
+  }
+  return [...tables, ...body];
+}
+
 export function textTables(items) {
   const nonempty = new Set();
   const reserved = new Set();
   const changed = new Set();
+  let slices = false;
   walk(items, (v) => {
+    slices ||= v.kind === 'TextSlice';
     if (
       ['Assignment', 'IndexAssignment'].includes(v.kind) ||
       (v.kind === 'Declaration' && reserved.has(v.name))
@@ -65,6 +169,9 @@ export function textTables(items) {
     }
     reserved.add(v.name ?? v.variable);
   });
+  if (slices) {
+    items = tokenTables(items, reserved, changed);
+  }
   const extra = new Map();
   for (const item of items) {
     const key = item.name;

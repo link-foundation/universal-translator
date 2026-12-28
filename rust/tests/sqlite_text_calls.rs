@@ -6,6 +6,7 @@ fn sqlite_preserves_ordered_text_results() {
     for fixture in [
         include_str!("../../examples/rosetta/1018.json"),
         include_str!("../../examples/rosetta/1090.json"),
+        include_str!("../../examples/rosetta/1141.json"),
         include_str!("../../examples/rosetta/6441.json"),
         include_str!("../../examples/rosetta/6636.json"),
         include_str!("../../examples/rosetta/13556.json"),

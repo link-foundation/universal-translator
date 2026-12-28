@@ -1,6 +1,6 @@
 //! Encode scalar tests on constant rectangular text tables as integer reads.
 //! Preserve the original table for length reads and whole-word output.
-use super::{Node, binary, block, name, number, rewrite, walk};
+use super::{Node, binary, block, name, number, rewrite, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn at(key: &str, index: Node) -> Node {
@@ -71,11 +71,94 @@ fn words(item: &Node) -> Option<Vec<&str>> {
         .collect()
 }
 
+// Adjacent offsets define one token. The shorter token vector checks both
+// i and i + 1 through the flow planner's existing index validation.
+fn token_slice(v: &Node, literals: &BTreeMap<String, Node>) -> Option<(Vec<Node>, Node)> {
+    if !v.is("TextSlice") {
+        return None;
+    }
+    let [input, start, end]: [&Node; 3] = v.nodes("arguments").try_into().ok()?;
+    let index = start.node("index")?;
+    let next = end.node("index")?;
+    let array = start.node("array")?;
+    if !input.is("Name")
+        || !start.is("Index")
+        || !end.is("Index")
+        || !array.is("Name")
+        || !end.node("array")?.is("Name")
+        || array.str("name")? != end.node("array")?.str("name")?
+        || !index.is("Name")
+        || !next.is("Binary")
+        || next.str("operator")? != "add"
+        || !next.node("left")?.is("Name")
+        || next.node("left")?.str("name")? != index.str("name")?
+        || !next.node("right")?.is("Number")
+        || next.node("right")?.number("value")? != 1.0
+    {
+        return None;
+    }
+    let source = literals.get(input.str("name")?)?;
+    let bounds = literals.get(array.str("name")?)?;
+    let offsets = bounds.nodes("elements");
+    if !source.is("Text") || !bounds.is("ArrayLiteral") || !(2..=100).contains(&offsets.len()) {
+        return None;
+    }
+    let chars: Vec<char> = source.str("value")?.chars().collect();
+    let mut elements = vec![];
+    let mut previous: Option<usize> = None;
+    for offset in offsets {
+        let value = offset.number("value")?;
+        if !offset.is("Number")
+            || value.fract() != 0.0
+            || !(0.0..=chars.len() as f64).contains(&value)
+        {
+            return None;
+        }
+        let i = value as usize;
+        if let Some(begin) = previous {
+            elements.push(text(chars.get(begin..i)?.iter().collect::<String>()));
+        }
+        previous = Some(i);
+    }
+    Some((elements, index.clone()))
+}
+
+fn token_tables(body: Node, reserved: &BTreeSet<String>, changed: &BTreeSet<String>) -> Node {
+    let mut literals = BTreeMap::new();
+    let mut tables = vec![];
+    let mut items = vec![];
+    for item in body.node_list("statements") {
+        let lowered = rewrite(item, |v| {
+            let Some((values, index)) = token_slice(&v, &literals) else {
+                return v;
+            };
+            let key = format!("uttokens{}", tables.len());
+            if reserved.contains(&key) {
+                return v;
+            }
+            tables.push(vector(&key, values).with("type", "array<text>"));
+            at(&key, index)
+        });
+        if lowered.is("Declaration")
+            && let Some(key) = lowered.str("name")
+            && !changed.contains(key)
+            && let Some(value) = lowered.node("value")
+        {
+            literals.insert(key.to_owned(), value.clone());
+        }
+        items.push(lowered);
+    }
+    tables.extend(items);
+    block(tables)
+}
+
 pub(super) fn text_tables(mut body: Node) -> (Node, BTreeSet<String>) {
     let mut nonempty = BTreeSet::new();
     let mut reserved = BTreeSet::new();
     let mut changed = BTreeSet::new();
+    let mut slices = false;
     walk(&body, |v| {
+        slices |= v.is("TextSlice");
         if let Some(id) = v.str("name").or_else(|| v.str("variable")) {
             if v.is("Assignment")
                 || v.is("IndexAssignment")
@@ -86,6 +169,9 @@ pub(super) fn text_tables(mut body: Node) -> (Node, BTreeSet<String>) {
             reserved.insert(id.to_owned());
         }
     });
+    if slices {
+        body = token_tables(body, &reserved, &changed);
+    }
     let mut extra = BTreeMap::new();
     for item in body.node_list("statements") {
         let (Some(key), Some(rows)) = (item.str("name"), words(&item)) else {
