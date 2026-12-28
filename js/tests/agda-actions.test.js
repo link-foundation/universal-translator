@@ -677,3 +677,36 @@ it('preserves direct procedure calls in single-action counting loops', () => {
   expect(checked.translation.includes('(effect (f-ping))')).toBe(true);
   expect(checked.translation.includes('(effect (f-pong))')).toBe(true);
 });
+
+it('preserves integer array parameters with and without literals', () => {
+  for (const [from, source] of [
+    [
+      'go',
+      `package main
+import "fmt"
+func first(inputs []int) int {
+    return inputs[0]
+}
+func main() {
+    fmt.Println(4)
+}
+`,
+    ],
+    [
+      'javascript',
+      `function first(inputs) { return inputs[0]; }
+       const values = [11, 3];
+       console.log(first(values));
+       console.log(first([3, 11]));`,
+    ],
+  ]) {
+    const checked = checkEquivalence(translator, { source, from, to: 'agda' });
+    expect(checked.equivalent).toBe(true);
+    expect(checked.translation.includes('f-first : IO Ints → IO Int')).toBe(
+      true
+    );
+    expect(checked.translation.includes('(indexOf (fetch v-inputs)')).toBe(
+      true
+    );
+  }
+});

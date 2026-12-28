@@ -499,6 +499,10 @@ fn needs_io(program: &Node) -> bool {
             || x.str("operator") == Some("equal")
                 && x.node("left").and_then(|v| v.str("type")) == Some("boolean")
             || x.str("type") == Some("real")
+            || x.is("Function")
+                && x.nodes("parameters")
+                    .iter()
+                    .any(|p| p.str("type") == Some("array"))
             || x.is("Number") && x.number("value").is_some_and(|n| n < 0.0)
             || matches!(
                 x.str("operator"),
