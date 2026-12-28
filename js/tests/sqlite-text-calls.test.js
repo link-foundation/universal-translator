@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
+import {
+  assertBehavior,
+  fixtureObserver,
+} from '../../scripts/check-rosetta.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
-for (const id of [1018, 1090, 6441, 6636, 10666, 13299, 13556, 18063]) {
+for (const id of [1018, 1090, 6441, 6636, 10666, 12040, 13299, 13556, 18063]) {
   it(`preserves ordered text results in SQLite for Rosetta ${id}`, () => {
     const { source } = JSON.parse(
       readFileSync(
@@ -173,4 +177,39 @@ it('uses scalar columns and rejects reads past the end of a table row', () => {
       /non-query-program/u
     );
   }
+});
+
+it('unwinds nested loops before unsafe reads and resets the next call', () => {
+  const source = `function choose(n) {
+  const values = [4, 5];
+  let out = "";
+  for (let i = 0; i < 2; i++) {
+    let j = 0;
+    while (j < 2) {
+      if (n === 2) {
+        return "early";
+      }
+      j += 1;
+    }
+    out = \`\${out}\${values[n]}\`;
+  }
+  return out;
+}
+console.log(choose(2));
+console.log(choose(1));
+console.log(choose(0));`;
+  const sql = translator.translate(source, 'javascript', 'sql');
+  const js = translator.translate(sql, 'sql', 'javascript');
+  assertBehavior(fixtureObserver(), js, 'javascript', [
+    { stdout: 'early\n55\n44\n' },
+  ]);
+  assert.throws(
+    () =>
+      translator.translate(
+        source.replace('n === 2', 'n === 3'),
+        'javascript',
+        'sql'
+      ),
+    /non-query-program/u
+  );
 });

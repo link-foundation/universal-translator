@@ -554,14 +554,18 @@ function branchBody(fn) {
 }
 
 function textBody(fn) {
+  const flag = 'utreturned';
+  let collision = false;
   let returns = 0;
   walk(fn, (v) => {
     if (v.kind === 'Return') {
       returns++;
     }
+    const key = v.name ?? v.variable;
+    collision ||= key === flag;
     if (
-      ['LoopControl', 'Call'].includes(v.kind) ||
-      /^(?:utcall|utarraynonempty|utarg[0-9]+)$/u.test(v.name ?? v.variable)
+      ['LoopControl', 'Call', 'Print'].includes(v.kind) ||
+      /^(?:utcall|utarraynonempty|utarg[0-9]+)$/u.test(key)
     ) {
       unsupported();
     }
@@ -585,10 +589,51 @@ function textBody(fn) {
       returns--;
     }
   }
-  if (returns !== 1) {
+  if (returns === 1) {
+    return items;
+  }
+  // A return emits its result once, then exits the innermost loop. After
+  // each loop that can return, propagate the exit to the enclosing loop
+  // or advance the call counter at the top level.
+  if (collision) {
     unsupported();
   }
-  return items;
+  const jump = (depth) =>
+    node('LoopControl', { action: depth ? 'break' : 'continue' });
+  let exits = 0;
+  function lower(rows, depth) {
+    const result = [];
+    for (const item of rows) {
+      if (item.kind === 'Return') {
+        result.push(print(item.value), set(flag, number(1)), jump(depth));
+        exits++;
+      } else if (item.kind === 'If') {
+        const arm = item.otherwise;
+        result.push({
+          ...item,
+          then: block(lower(item.then.statements, depth)),
+          ...(arm && {
+            otherwise: block(
+              lower(arm.kind === 'If' ? [arm] : arm.statements, depth)
+            ),
+          }),
+        });
+      } else if (['While', 'CountingLoop'].includes(item.kind)) {
+        const before = exits;
+        result.push({
+          ...item,
+          body: block(lower(item.body.statements, depth + 1)),
+        });
+        if (exits !== before) {
+          result.push(when(enabled(flag), [jump(depth)]));
+        }
+      } else {
+        result.push(item);
+      }
+    }
+    return result;
+  }
+  return [declare(flag, number(0)), ...lower(items, 0)];
 }
 
 // Transpose closed literal calls into argument vectors. Each iteration

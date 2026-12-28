@@ -512,6 +512,7 @@ pub(super) fn floor_term(term: &Node) -> Option<Node> {
 }
 
 fn text_body(function: &Node) -> Option<Vec<Node>> {
+    let mut collision = false;
     let mut valid = true;
     let mut returns = 0;
     let body = rewrite(function.clone(), |part| {
@@ -522,7 +523,8 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
             .str("name")
             .or_else(|| part.str("variable"))
             .unwrap_or_default();
-        if matches!(part.kind.as_str(), "LoopControl" | "Call")
+        collision |= key == RETURNED;
+        if matches!(part.kind.as_str(), "LoopControl" | "Call" | "Print")
             || matches!(key, "utcall" | "utarraynonempty")
             || key
                 .strip_prefix("utarg")
@@ -572,7 +574,63 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
             returns -= 1;
         }
     }
-    (returns == 1).then_some(items)
+    if returns == 1 {
+        return Some(items);
+    }
+    if collision {
+        return None;
+    }
+    let mut result = vec![declare(RETURNED, number(0.0))];
+    let mut exits = 0;
+    result.extend(text_exits(items, false, &mut exits)?);
+    Some(result)
+}
+
+const RETURNED: &str = "utreturned";
+
+// Emit a result once and propagate the exit across each enclosing loop.
+// At the call loop, continue advances its counter and resets the flag.
+fn text_exits(items: Vec<Node>, nested: bool, exits: &mut usize) -> Option<Vec<Node>> {
+    let jump =
+        || Node::new("LoopControl").with("action", if nested { "break" } else { "continue" });
+    let mut result = vec![];
+    for mut item in items {
+        match item.kind.as_str() {
+            "Return" => {
+                result.extend([
+                    Node::new("Print")
+                        .with("newline", true)
+                        .with("value", item.node("value")?.clone()),
+                    set(RETURNED, number(1.0)),
+                    jump(),
+                ]);
+                *exits += 1;
+            }
+            "If" => {
+                let yes = text_exits(item.node("then")?.node_list("statements"), nested, exits)?;
+                item = item.with("then", block(yes));
+                if let Some(arm) = item.node("otherwise") {
+                    let items = if arm.is("If") {
+                        vec![arm.clone()]
+                    } else {
+                        arm.node_list("statements")
+                    };
+                    item = item.with("otherwise", block(text_exits(items, nested, exits)?));
+                }
+                result.push(item);
+            }
+            "While" | "CountingLoop" => {
+                let before = *exits;
+                let body = text_exits(item.node("body")?.node_list("statements"), true, exits)?;
+                result.push(item.with("body", block(body)));
+                if *exits != before {
+                    result.push(when(enabled(RETURNED), vec![jump()]));
+                }
+            }
+            _ => result.push(item),
+        }
+    }
+    Some(result)
 }
 
 // Keep the predicate call in a branch so visit preserves early exits
