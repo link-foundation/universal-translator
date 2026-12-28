@@ -703,3 +703,7 @@ path = "rust/tests/sqlite_recursive_text.rs"
 [[test]]
 name = "c_macros"
 path = "rust/tests/c_macros.rs"
+
+[[test]]
+name = "rattle_contracts"
+path = "rust/tests/rattle_contracts.rs"

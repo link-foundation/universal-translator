@@ -45,6 +45,7 @@ fa
     auto "تشخیص خودکار"
     autoDetected "تشخیص خودکار ({language})"
   options
+    rattle "زیرمجموعهٔ Rattle · اثبات‌های AnTT بررسی نشده‌اند"
     context-dependent "وابسته به بافت"
     literal "واژه‌به‌واژه"
     same-effect "اثر یکسان"

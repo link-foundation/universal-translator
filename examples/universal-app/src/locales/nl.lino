@@ -45,6 +45,7 @@ nl
     auto "Automatisch herkennen"
     autoDetected "Automatisch herkennen ({language})"
   options
+    rattle "Deel van Rattle · AnTT-bewijzen ongecontroleerd"
     context-dependent "Contextafhankelijk"
     literal "Letterlijk"
     same-effect "Zelfde effect"

@@ -157,6 +157,22 @@ async function translatesCMacros() {
   await page.selectOption('#cpp-macros', 'preserve');
 }
 
+async function translatesRattleContracts() {
+  await choose('source', 'rattle');
+  await choose('target', 'rattle');
+  await page.uncheck('#fragment');
+  const text = readFileSync(
+    new URL('../../rattle/identity/src/lib.rt', import.meta.url),
+    'utf8'
+  );
+  await page.fill('#source-text', text);
+  assert.match(await output().inputValue(), /ensures \{ result ≡ x \}/u);
+  assert.match(
+    await page.locator('#rattle-checks').textContent(),
+    /AnTT proofs unchecked/u
+  );
+}
+
 async function translatesLeanFragment() {
   const lean = readFileSync(
     new URL('../../translation/sum-to.lean', import.meta.url),
@@ -1342,6 +1358,7 @@ try {
   });
   await translatesBetweenVersions();
   await translatesCMacros();
+  await translatesRattleContracts();
   await translatesLeanFragment();
   await detectsAndTranslatesPartially();
   await editsMetaRules();

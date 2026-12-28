@@ -45,6 +45,7 @@ ta
     auto "தானாக அறி"
     autoDetected "தானாக அறி ({language})"
   options
+    rattle "Rattle இன் ஒரு பகுதி · AnTT நிரூபணங்கள் சரிபார்க்கப்படவில்லை"
     context-dependent "சூழல்படி"
     literal "சொல்லுக்குச் சொல்"
     same-effect "ஒரே விளைவு"

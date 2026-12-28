@@ -95,6 +95,7 @@ pub(crate) mod query_writer;
 pub(crate) mod questions;
 mod quotes;
 mod random_integers;
+pub(crate) mod rattle_contracts;
 mod real_printing;
 mod real_reductions;
 mod record_instances;

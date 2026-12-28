@@ -45,6 +45,7 @@ gu
     auto "આપમેળે ઓળખો"
     autoDetected "આપમેળે ઓળખો ({language})"
   options
+    rattle "Rattle નો ભાગ · AnTT પુરાવા ચકાસ્યા નથી"
     context-dependent "સંદર્ભ મુજબ"
     literal "શાબ્દિક"
     same-effect "સમાન અસર"

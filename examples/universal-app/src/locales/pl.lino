@@ -45,6 +45,7 @@ pl
     auto "Wykryj automatycznie"
     autoDetected "Wykryj automatycznie ({language})"
   options
+    rattle "Podzbiór Rattle · dowody AnTT niesprawdzone"
     context-dependent "Zależnie od kontekstu"
     literal "Dosłownie"
     same-effect "Taki sam efekt"

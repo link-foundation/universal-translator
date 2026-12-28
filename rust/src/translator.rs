@@ -615,6 +615,7 @@ impl Translator {
             )));
         }
         let settings = Self::settings_of(to, from, options)?;
+        crate::formal::rattle_contracts::require(meta, split_version(to).0)?;
         if meta.is("CDefinitions") {
             return Ok(meta.clone());
         }
@@ -719,7 +720,10 @@ impl Translator {
             adapted
         };
         self.report("adapted", &adapted);
-        self.in_comment_language(adapted, options)
+        self.in_comment_language(
+            adapted.with_opt("rattle", meta.node("rattle").cloned()),
+            options,
+        )
     }
 
     /// Write an adapted program in a language, a machine target or words.
@@ -757,6 +761,7 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
+        crate::formal::rattle_contracts::require(meta, split_version(to).0)?;
         if meta.is("CDefinitions") {
             crate::formal::c_macros::write(meta, split_version(to).0, options.cpp_macros)?;
             return Ok(Vec::new());
@@ -849,13 +854,14 @@ impl Translator {
             let text = crate::questions::write(lookup, to, options.question_api)?;
             return Ok(self.rules.output(&text, to));
         }
+        crate::formal::rattle_contracts::require(adapted, split_version(to).0)?;
         self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
         } else if languages::language_syntax(to)?.machine {
             (self.stages.emit_machine)(adapted, to)?
         } else {
-            (self.stages.emit)(adapted, to)?
+            crate::formal::rattle_contracts::write((self.stages.emit)(adapted, to)?, adapted)?
         };
         Ok(self.rules.output(&written, to))
     }
@@ -921,6 +927,10 @@ impl Translator {
                 }
                 Err(error)
                     if whole_only
+                        || crate::formal::rattle_contracts::present(
+                            source,
+                            split_version(from).0,
+                        )
                         || crate::formal::c_macros::read(source, split_version(from).0)
                             .is_some() =>
                 {

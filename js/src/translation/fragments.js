@@ -232,6 +232,7 @@ const notComplete = (message) =>
   new Error(`The fragment is not complete: ${message}`);
 
 const nativeUnit = (meta) =>
+  Boolean(meta.rattle) ||
   meta.kind === 'CDefinitions' ||
   ['CTranslationUnit', 'ReferenceFragment'].includes(
     meta.main.statements[0]?.kind

@@ -45,6 +45,7 @@ ha
     auto "Gane kai tsaye"
     autoDetected "Gane kai tsaye ({language})"
   options
+    rattle "Wani ɓangaren Rattle · ba a bincika hujjojin AnTT ba"
     context-dependent "Bisa mahalli"
     literal "Kalma da kalma"
     same-effect "Sakamako ɗaya"

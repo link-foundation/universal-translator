@@ -166,6 +166,17 @@ export function Options({ state, update, wrap, onWrap, t }) {
       choices: modes.map((name) => [name, t(`options.${name}`)]),
       onChange: (value) => update({ mode: value }),
     }),
+    (state.from === 'rattle' || state.to === 'rattle') &&
+      h(
+        'a',
+        {
+          id: 'rattle-checks',
+          href: 'https://github.com/link-foundation/universal-translator/tree/main/examples/rattle',
+          target: '_blank',
+          rel: 'noreferrer',
+        },
+        t('options.rattle')
+      ),
     state.to === 'cpp' &&
       ['c', 'cpp', 'auto'].includes(state.from) &&
       h(Choice, {

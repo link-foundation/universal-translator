@@ -45,6 +45,7 @@ tl
     auto "Awtomatikong tukuyin"
     autoDetected "Awtomatikong tukuyin ({language})"
   options
+    rattle "Bahagi ng Rattle · hindi nasuri ang mga patunay ng AnTT"
     context-dependent "Ayon sa konteksto"
     literal "Literal"
     same-effect "Parehong epekto"

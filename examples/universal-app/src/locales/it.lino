@@ -45,6 +45,7 @@ it
     auto "Rilevamento automatico"
     autoDetected "Rilevamento automatico ({language})"
   options
+    rattle "Sottoinsieme di Rattle · prove AnTT non verificate"
     context-dependent "In base al contesto"
     literal "Letterale"
     same-effect "Stesso effetto"

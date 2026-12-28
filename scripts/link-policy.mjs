@@ -29,7 +29,7 @@ export function checkLinkDocument(path, source) {
   // another file. Only character terminals consume these byte escapes.
   const lines =
     file.startsWith('data/grammars/scalar/') &&
-    /^  rule \w+ token/u.test(source)
+    /^ {2}rule \w+ token/u.test(source)
       ? source.split('\n')
       : [];
   return checkDocument(source, { rules: policy }).filter(

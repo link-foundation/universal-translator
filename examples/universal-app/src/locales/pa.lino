@@ -45,6 +45,7 @@ pa
     auto "ਆਪੇ ਪਛਾਣੋ"
     autoDetected "ਆਪੇ ਪਛਾਣੋ ({language})"
   options
+    rattle "Rattle ਦਾ ਹਿੱਸਾ · AnTT ਸਬੂਤਾਂ ਦੀ ਜਾਂਚ ਨਹੀਂ ਕੀਤੀ ਗਈ"
     context-dependent "ਪ੍ਰਸੰਗ ਅਨੁਸਾਰ"
     literal "ਸ਼ਾਬਦਿਕ"
     same-effect "ਇੱਕੋ ਅਸਰ"

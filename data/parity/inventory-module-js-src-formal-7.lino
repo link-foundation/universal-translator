@@ -165,6 +165,50 @@ modules:
         implementations
           javascript
             js/src/formal/random-integers.js function recognizeRandomIntegers 151
+  'module:js/src/formal/rattle-contracts.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rattle-contracts.js
+          sha256 4f02280a8cfed1a0ce774efd90d0416f0fdc79fdfe038a421d1a543773e508d9
+          reexports
+      rust
+        rust/src/formal/rattle_contracts.rs
+          sha256 20997a6537487d07047d34137776007c658632777530dc6276a91003ccb4beb5
+          reexports
+    api
+      hascontracts
+        implementations
+          javascript
+            js/src/formal/rattle-contracts.js function hasContracts 13
+      present
+        implementations
+          rust
+            rust/src/formal/rattle_contracts.rs function present 19
+      read
+        implementations
+          rust
+            rust/src/formal/rattle_contracts.rs function read 144
+      readcontracts
+        implementations
+          javascript
+            js/src/formal/rattle-contracts.js function readContracts 130
+      require
+        implementations
+          rust
+            rust/src/formal/rattle_contracts.rs function require 211
+      requirecontracts
+        implementations
+          javascript
+            js/src/formal/rattle-contracts.js function requireContracts 189
+      write
+        implementations
+          rust
+            rust/src/formal/rattle_contracts.rs function write 220
+      writecontracts
+        implementations
+          javascript
+            js/src/formal/rattle-contracts.js function writeContracts 195
   'module:js/src/formal/real-printing.js'
     kind module
     files
@@ -1304,183 +1348,3 @@ modules:
             js/src/formal/stateful-closures.js function threadState 132
           rust
             rust/src/formal/stateful_closures.rs function thread_state 85
-  'module:js/src/formal/stepped-range.js'
-    kind module
-    files
-      javascript
-        js/src/formal/stepped-range.js
-          sha256 6ef1093223f92cc8c913f6b8ab18eefbc4aaf6fb2e4ef9bfa145c64d59638199
-          reexports
-      rust
-        rust/src/formal/stepped_range.rs
-          sha256 a950dfa914e69723e735d0848b4c5cf0c3c1199ec4a39a1147f07ed7fcde649b
-          reexports
-    api
-      descendingrangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator descendingRangeError 31
-      emitname
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function emit_name 199
-      emitsteppedloop
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function emitSteppedLoop 223
-      emptyrrange
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function emptyRRange 74
-          rust
-            rust/src/formal/stepped_range.rs function empty_r_range 88
-      groovydynamicrange
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator groovyDynamicRange 84
-      integerliteral
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function integer_literal 42
-      isintegerliteral
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function isIntegerLiteral 34
-      isruststride
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function isRustStride 37
-      juliarangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator juliaRangeError 17
-      kotlinrangebound
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function kotlinRangeBound 128
-          rust
-            rust/src/formal/stepped_range.rs function kotlin_range_bound 109
-      kotlinrangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator kotlinRangeError 19
-      kotlinsteppedheader
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function kotlinSteppedHeader 111
-      literalrangebound
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function literalRangeBound 54
-          rust
-            rust/src/formal/stepped_range.rs function literal_range_bound 56
-      literalsteppedheader
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function literalSteppedHeader 387
-      literalsteppedtarget
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function literalSteppedTarget 10
-      luarangebound
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function luaRangeBound 158
-          rust
-            rust/src/formal/stepped_range.rs function lua_range_bound 141
-      luarangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator luaRangeError 15
-      preparesource
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function prepare_source 225
-      rangeheader
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function range_header 263
-      rangeruntimelines
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function rangeRuntimeLines 193
-      rangeruntimename
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function rangeRuntimeName 197
-      rangeruntimesource
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function rangeRuntimeSource 318
-      rdynamicrange
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator rDynamicRange 88
-      recognize
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function recognize 339
-      recognizesteppedranges
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function recognizeSteppedRanges 352
-      rloopheader
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function rLoopHeader 93
-      rrangebound
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function rRangeBound 62
-          rust
-            rust/src/formal/stepped_range.rs function r_range_bound 69
-      rrangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator rRangeError 29
-      rsteppedheader
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function rSteppedHeader 98
-      rsteppedsequence
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function r_stepped_sequence 96
-      rubyrangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator rubyRangeError 25
-      runtime
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function runtime 195
-      rustrangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator rustRangeError 27
-      ruststeppedheader
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function rustSteppedHeader 40
-      ruststride
-        implementations
-          rust
-            rust/src/formal/stepped_range.rs function rust_stride 51
-      scalarangeend
-        implementations
-          javascript
-            js/src/formal/stepped-range.js function scalaRangeEnd 143
-          rust
-            rust/src/formal/stepped_range.rs function scala_range_end 124
-      scalarangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator scalaRangeError 21
-      swiftdynamicrange
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator swiftDynamicRange 79
-      swiftrangeerror
-        implementations
-          javascript
-            js/src/formal/stepped-range.js VariableDeclarator swiftRangeError 23

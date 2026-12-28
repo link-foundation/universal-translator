@@ -45,6 +45,7 @@ ar
     auto "كشف تلقائي"
     autoDetected "كشف تلقائي ({language})"
   options
+    rattle "جزء من Rattle · لم يتم التحقق من براهين AnTT"
     context-dependent "حسب السياق"
     literal "حرفي"
     same-effect "نفس الأثر"

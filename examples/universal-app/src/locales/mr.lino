@@ -45,6 +45,7 @@ mr
     auto "आपोआप ओळखा"
     autoDetected "आपोआप ओळखा ({language})"
   options
+    rattle "Rattle चा भाग · AnTT पुरावे तपासलेले नाहीत"
     context-dependent "संदर्भानुसार"
     literal "शब्दशः"
     same-effect "समान परिणाम"

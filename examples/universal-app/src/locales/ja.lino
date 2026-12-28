@@ -45,6 +45,7 @@ ja
     auto "自動検出"
     autoDetected "自動検出（{language}）"
   options
+    rattle "Rattle の一部に対応 · AnTT の証明は未検証"
     context-dependent "文脈に合わせる"
     literal "直訳"
     same-effect "同じ効果"

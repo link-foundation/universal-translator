@@ -1,4 +1,184 @@
 modules:
+  'module:js/src/formal/stepped-range.js'
+    kind module
+    files
+      javascript
+        js/src/formal/stepped-range.js
+          sha256 6ef1093223f92cc8c913f6b8ab18eefbc4aaf6fb2e4ef9bfa145c64d59638199
+          reexports
+      rust
+        rust/src/formal/stepped_range.rs
+          sha256 a950dfa914e69723e735d0848b4c5cf0c3c1199ec4a39a1147f07ed7fcde649b
+          reexports
+    api
+      descendingrangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator descendingRangeError 31
+      emitname
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function emit_name 199
+      emitsteppedloop
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function emitSteppedLoop 223
+      emptyrrange
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function emptyRRange 74
+          rust
+            rust/src/formal/stepped_range.rs function empty_r_range 88
+      groovydynamicrange
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator groovyDynamicRange 84
+      integerliteral
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function integer_literal 42
+      isintegerliteral
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function isIntegerLiteral 34
+      isruststride
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function isRustStride 37
+      juliarangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator juliaRangeError 17
+      kotlinrangebound
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function kotlinRangeBound 128
+          rust
+            rust/src/formal/stepped_range.rs function kotlin_range_bound 109
+      kotlinrangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator kotlinRangeError 19
+      kotlinsteppedheader
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function kotlinSteppedHeader 111
+      literalrangebound
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function literalRangeBound 54
+          rust
+            rust/src/formal/stepped_range.rs function literal_range_bound 56
+      literalsteppedheader
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function literalSteppedHeader 387
+      literalsteppedtarget
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function literalSteppedTarget 10
+      luarangebound
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function luaRangeBound 158
+          rust
+            rust/src/formal/stepped_range.rs function lua_range_bound 141
+      luarangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator luaRangeError 15
+      preparesource
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function prepare_source 225
+      rangeheader
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function range_header 263
+      rangeruntimelines
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function rangeRuntimeLines 193
+      rangeruntimename
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function rangeRuntimeName 197
+      rangeruntimesource
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function rangeRuntimeSource 318
+      rdynamicrange
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator rDynamicRange 88
+      recognize
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function recognize 339
+      recognizesteppedranges
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function recognizeSteppedRanges 352
+      rloopheader
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function rLoopHeader 93
+      rrangebound
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function rRangeBound 62
+          rust
+            rust/src/formal/stepped_range.rs function r_range_bound 69
+      rrangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator rRangeError 29
+      rsteppedheader
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function rSteppedHeader 98
+      rsteppedsequence
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function r_stepped_sequence 96
+      rubyrangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator rubyRangeError 25
+      runtime
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function runtime 195
+      rustrangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator rustRangeError 27
+      ruststeppedheader
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function rustSteppedHeader 40
+      ruststride
+        implementations
+          rust
+            rust/src/formal/stepped_range.rs function rust_stride 51
+      scalarangeend
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function scalaRangeEnd 143
+          rust
+            rust/src/formal/stepped_range.rs function scala_range_end 124
+      scalarangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator scalaRangeError 21
+      swiftdynamicrange
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator swiftDynamicRange 79
+      swiftrangeerror
+        implementations
+          javascript
+            js/src/formal/stepped-range.js VariableDeclarator swiftRangeError 23
   'module:js/src/formal/subprogram-closures.js'
     kind module
     files
@@ -432,17 +612,17 @@ modules:
           sha256 a4280f3a7a78891e2743ec90d843e2fa386646171222b3c78fe6239916b753f3
           reexports
         js/src/translator.js
-          sha256 a692c07523cf25d226fa27059a19a26a80ed945a459426d8c72534ffbc213242
+          sha256 cb2a53c3a7ca80aaa2409dd98ca88e7fc2a836c123a2ee43bc5d8027a2715aa6
           reexports
       rust
         rust/src/formal/mod.rs
-          sha256 29572ccee0741fbe2acda58e97fc5fcc9c18fd25c2b7a15ecf2653b5bf138008
+          sha256 ce71af5371cf5bf9ded8c531f5acbb3c8d8384bdc5ef6e0fef262572f1eabca3
           reexports
         rust/src/meta/mod.rs
           sha256 445500995898603a9f5182c91023690adf608978e8c34441c8564334919d8044
           reexports
         rust/src/translator.rs
-          sha256 0ebaf68cda7a7ca2430d6ca4be93ea3c5fe24e2d30d8f8e1cfd77921cd8b1e5a
+          sha256 fd4cb87e077d3e45e816d52fd475e7c0c5419bbab3165262d55b4ed8f3d8a075
           reexports
     api
       adapt
@@ -509,12 +689,12 @@ modules:
       createdirectiontranslator
         implementations
           javascript
-            js/src/translator.js function createDirectionTranslator 894
+            js/src/translator.js function createDirectionTranslator 908
       creategrammartranslator
         implementations
           javascript
             js/src/translator.d.ts function createGrammarTranslator 332
-            js/src/translator.js function createGrammarTranslator 887
+            js/src/translator.js function createGrammarTranslator 901
       decorate
         implementations
           javascript
@@ -568,9 +748,9 @@ modules:
       detectlanguage
         implementations
           javascript
-            js/src/translator.js function detectLanguage 1303
+            js/src/translator.js function detectLanguage 1320
           rust
-            rust/src/translator.rs function detect_language 952
+            rust/src/translator.rs function detect_language 962
       emit
         implementations
           javascript
@@ -586,7 +766,7 @@ modules:
       emittext
         implementations
           rust
-            rust/src/translator.rs function emit_text 865
+            rust/src/translator.rs function emit_text 871
       end
         implementations
           javascript
@@ -680,13 +860,13 @@ modules:
       languageids
         implementations
           rust
-            rust/src/translator.rs function language_ids 1388
+            rust/src/translator.rs function language_ids 1398
       languages
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 194
           rust
-            rust/src/translator.rs function languages 1411
+            rust/src/translator.rs function languages 1421
       layers
         implementations
           javascript
@@ -715,7 +895,7 @@ modules:
       machinetargetids
         implementations
           rust
-            rust/src/translator.rs function machine_target_ids 1452
+            rust/src/translator.rs function machine_target_ids 1462
       meaning
         implementations
           javascript
@@ -723,7 +903,7 @@ modules:
       meaningdifference
         implementations
           rust
-            rust/src/translator.rs function meaning_difference 1458
+            rust/src/translator.rs function meaning_difference 1468
       message
         implementations
           javascript
@@ -739,7 +919,7 @@ modules:
       modulefallback
         implementations
           rust
-            rust/src/translator.rs function module_fallback 1122
+            rust/src/translator.rs function module_fallback 1132
       names
         implementations
           javascript
@@ -749,7 +929,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 205
           rust
-            rust/src/translator.rs function natural_languages 1439
+            rust/src/translator.rs function natural_languages 1449
       new
         implementations
           rust
@@ -772,17 +952,17 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parseFragment 289
             js/src/translator.d.ts function parseFragment 343
-            js/src/translator.js function parseFragment 1277
+            js/src/translator.js function parseFragment 1294
           rust
-            rust/src/translator.rs function parse_fragment 958
+            rust/src/translator.rs function parse_fragment 968
       parsepartial
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parsePartial 291
             js/src/translator.d.ts function parsePartial 345
-            js/src/translator.js function parsePartial 1297
+            js/src/translator.js function parsePartial 1314
           rust
-            rust/src/translator.rs function parse_partial 875
+            rust/src/translator.rs function parse_partial 881
       partialerror
         implementations
           javascript
@@ -852,7 +1032,7 @@ modules:
       requiresupport
         implementations
           rust
-            rust/src/translator.rs function require_support 810
+            rust/src/translator.rs function require_support 815
       roundtrip
         implementations
           javascript
@@ -890,7 +1070,7 @@ modules:
       supportgroups
         implementations
           rust
-            rust/src/translator.rs function support_groups 1145
+            rust/src/translator.rs function support_groups 1155
       syntax
         implementations
           javascript
@@ -941,15 +1121,15 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translate 254
             js/src/translator.d.ts function translate 336
-            js/src/translator.js function translate 1270
+            js/src/translator.js function translate 1287
           rust
-            rust/src/translator.rs function translate 975
+            rust/src/translator.rs function translate 985
       translatecandidates
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateCandidates 311
             js/src/translator.d.ts function translateCandidates 364
-            js/src/translator.js function translateCandidates 1291
+            js/src/translator.js function translateCandidates 1308
       translatecomment
         implementations
           javascript
@@ -963,33 +1143,33 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateFragment 303
             js/src/translator.d.ts function translateFragment 357
-            js/src/translator.js function translateFragment 1309
+            js/src/translator.js function translateFragment 1326
           rust
-            rust/src/translator.rs function translate_fragment 963
+            rust/src/translator.rs function translate_fragment 973
       translatejvmclass
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateJvmClass 282
           rust
-            rust/src/translator.rs function translate_jvm_class 1012
+            rust/src/translator.rs function translate_jvm_class 1022
       translatepartial
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translatePartial 293
             js/src/translator.d.ts function translatePartial 350
-            js/src/translator.js function translatePartial 1284
+            js/src/translator.js function translatePartial 1301
           rust
-            rust/src/translator.rs function translate_partial 883
+            rust/src/translator.rs function translate_partial 889
       translatewasm
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateWasm 277
           rust
-            rust/src/translator.rs function translate_wasm 1002
+            rust/src/translator.rs function translate_wasm 1012
       translatewith
         implementations
           rust
-            rust/src/translator.rs function translate_with 990
+            rust/src/translator.rs function translate_with 1000
       translationcandidate
         implementations
           javascript
@@ -1019,13 +1199,13 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConcepts 263
           rust
-            rust/src/translator.rs function unsupported_concepts 735
+            rust/src/translator.rs function unsupported_concepts 739
       unsupportedconceptsofmeta
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.unsupportedConceptsOfMeta 272
           rust
-            rust/src/translator.rs function unsupported_concepts_of_meta 753
+            rust/src/translator.rs function unsupported_concepts_of_meta 757
       withcommenttranslator
         implementations
           rust
@@ -1047,11 +1227,11 @@ modules:
       write
         implementations
           rust
-            rust/src/translator.rs function write 726
+            rust/src/translator.rs function write 730
       writefrom
         implementations
           rust
-            rust/src/translator.rs function write_from 827
+            rust/src/translator.rs function write_from 832
       writenatural
         implementations
           javascript
@@ -1059,12 +1239,12 @@ modules:
       writenotes
         implementations
           rust
-            rust/src/translator.rs function write_notes 870
+            rust/src/translator.rs function write_notes 876
       writetyped
         implementations
           rust
-            rust/src/translator.rs function write_typed 1034
+            rust/src/translator.rs function write_typed 1044
       writewith
         implementations
           rust
-            rust/src/translator.rs function write_with 836
+            rust/src/translator.rs function write_with 841

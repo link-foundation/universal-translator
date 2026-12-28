@@ -45,6 +45,7 @@ pt
     auto "Detecção automática"
     autoDetected "Detecção automática ({language})"
   options
+    rattle "Subconjunto de Rattle · provas AnTT não verificadas"
     context-dependent "Conforme o contexto"
     literal "Literal"
     same-effect "Mesmo efeito"

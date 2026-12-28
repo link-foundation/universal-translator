@@ -1655,7 +1655,8 @@ ontology:
     yields boolean
   Program:
     is node
-    carries comments imports definitions functions main mainComments mainParameters
+    carries comments imports definitions functions main mainComments mainParameters rattle
+    rattle RattleContracts
     comments statements
     imports statements
     definitions nodes
@@ -1665,7 +1666,8 @@ ontology:
     mainParameters parameters
   SourceProgram:
     is node
-    carries language syntax items program
+    carries language syntax items program rattle
+    rattle RattleContracts
     language word
     syntax ConcreteSyntax
     program node
@@ -3297,6 +3299,38 @@ ontology:
     carries parts tail
     parts nodes
     tail word
+  CDefinitions:
+    is node
+    carries definitions
+    definitions nodes
+  CDefine:
+    is node
+    carries name parameters replacement
+    name word
+    parameters word
+    replacement word
+  RattleContracts:
+    is node
+    carries ghosts routines
+    ghosts nodes
+    routines nodes
+  RattleImport:
+    is node
+    carries term
+    term word
+  RattleRoutine:
+    is node
+    carries name attributes signature conditions
+    name word
+    attributes word
+    signature word
+    conditions nodes
+  RattleClause:
+    is node
+    carries keyword binder term
+    keyword word
+    binder word
+    term word
   CTranslationUnit:
     is c-group
   CBlock:

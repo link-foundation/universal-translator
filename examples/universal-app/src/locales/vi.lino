@@ -45,6 +45,7 @@ vi
     auto "Tự nhận diện"
     autoDetected "Tự nhận diện ({language})"
   options
+    rattle "Một phần Rattle · chưa kiểm tra chứng minh AnTT"
     context-dependent "Theo ngữ cảnh"
     literal "Sát nghĩa"
     same-effect "Cùng tác dụng"

@@ -45,6 +45,7 @@ bn
     auto "স্বয়ংক্রিয় শনাক্তকরণ"
     autoDetected "স্বয়ংক্রিয় শনাক্তকরণ ({language})"
   options
+    rattle "Rattle-এর অংশ · AnTT প্রমাণ যাচাই করা হয়নি"
     context-dependent "প্রসঙ্গ অনুযায়ী"
     literal "আক্ষরিক"
     same-effect "একই প্রভাব"

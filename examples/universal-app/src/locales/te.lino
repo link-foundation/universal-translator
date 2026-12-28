@@ -45,6 +45,7 @@ te
     auto "స్వయంగా గుర్తించు"
     autoDetected "స్వయంగా గుర్తించు ({language})"
   options
+    rattle "Rattle లో కొంత భాగం · AnTT రుజువులు తనిఖీ చేయలేదు"
     context-dependent "సందర్భానుసారం"
     literal "పదానువాదం"
     same-effect "ఒకే ప్రభావం"

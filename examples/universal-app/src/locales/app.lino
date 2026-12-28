@@ -46,6 +46,7 @@ en
     auto "Auto-detect"
     autoDetected "Auto-detect ({language})"
   options
+    rattle "Rattle subset · AnTT proofs unchecked"
     context-dependent "Context-dependent"
     literal "Literal"
     same-effect "Same effect"
@@ -268,6 +269,7 @@ ru
     auto "Определить автоматически"
     autoDetected "Определить автоматически ({language})"
   options
+    rattle "Подмножество Rattle · доказательства AnTT не проверены"
     context-dependent "С учётом контекста"
     literal "Буквально"
     same-effect "Тот же эффект"
@@ -490,6 +492,7 @@ de
     auto "Automatisch erkennen"
     autoDetected "Automatisch erkennen ({language})"
   options
+    rattle "Rattle-Teilmenge · AnTT-Beweise ungeprüft"
     context-dependent "Kontextabhängig"
     literal "Wörtlich"
     same-effect "Gleiche Wirkung"
@@ -712,6 +715,7 @@ fr
     auto "Détection automatique"
     autoDetected "Détection automatique ({language})"
   options
+    rattle "Sous-ensemble de Rattle · preuves AnTT non vérifiées"
     context-dependent "Selon le contexte"
     literal "Littéral"
     same-effect "Même effet"
@@ -934,6 +938,7 @@ es
     auto "Detectar automáticamente"
     autoDetected "Detectar automáticamente ({language})"
   options
+    rattle "Subconjunto de Rattle · pruebas AnTT sin verificar"
     context-dependent "Según el contexto"
     literal "Literal"
     same-effect "Mismo efecto"
@@ -1156,6 +1161,7 @@ zh
     auto "自动检测"
     autoDetected "自动检测（{language}）"
   options
+    rattle "Rattle 子集 · 未检查 AnTT 证明"
     context-dependent "根据上下文"
     literal "直译"
     same-effect "相同效果"

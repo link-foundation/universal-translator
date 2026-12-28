@@ -552,11 +552,11 @@ modules:
     files
       javascript
         js/src/translation/fragments.js
-          sha256 99fce2799b55ecfcefc7c6123497368c652df304bcd0f662c992d2c14bf3eadd
+          sha256 7b4a800134c66bc42e23eb6689e57904822afe26314657f96d4f7d95d488ba5b
           reexports
       rust
         rust/src/fragments.rs
-          sha256 c81098df7585e6781fd56169f4243ec7af53950f7ca8f0774e26b6a6fa3791d2
+          sha256 e1fe435313d58b5edb538d4c5ec7e9f3be763db8cb29190f5b1840ac67eaf8f8
           reexports
     api
       asstr
@@ -566,7 +566,7 @@ modules:
       createfragmenttranslator
         implementations
           javascript
-            js/src/translation/fragments.js function createFragmentTranslator 432
+            js/src/translation/fragments.js function createFragmentTranslator 433
       fmt
         implementations
           rust

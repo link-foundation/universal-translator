@@ -45,6 +45,7 @@ ur
     auto "خودکار شناخت"
     autoDetected "خودکار شناخت ({language})"
   options
+    rattle "Rattle کا حصہ · AnTT کے ثبوتوں کی جانچ نہیں ہوئی"
     context-dependent "سیاق کے مطابق"
     literal "لفظی"
     same-effect "یکساں اثر"

@@ -410,7 +410,7 @@ fn statements(meta: &Node) -> Vec<Node> {
 
 /// What a whole program read from the source holds.
 fn program_kind(meta: &Node) -> Option<FragmentKind> {
-    if meta.is("CDefinitions") {
+    if meta.is("CDefinitions") || meta.node("rattle").is_some() {
         return Some(FragmentKind::Program);
     }
     if statements(meta)

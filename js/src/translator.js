@@ -119,6 +119,12 @@ import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
 import { lowerCEntry } from './formal/c-entry.js';
 import { checkCommentLanguages } from './translator/options.js';
+import {
+  hasContracts,
+  readContracts,
+  writeContracts,
+  requireContracts,
+} from './formal/rattle-contracts.js';
 import { readMacros, writeMacros } from './formal/c-macros.js';
 import { adaptNativeCProgram, lowerCppProgram } from './formal/cpp-library.js';
 import {
@@ -586,6 +592,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       if (
         options.allOrNothing ||
         requiresWholeProgram(from, to) ||
+        hasContracts(source, splitVersion(from).id) ||
         readMacros(source, splitVersion(from).id)
       ) {
         throw error;
@@ -810,7 +817,14 @@ function requireRouteSupport(transformed, to) {
   return transformed;
 }
 
+function adaptContracts(meta, to, options, adapt) {
+  requireContracts(meta, splitVersion(to).id);
+  const output = adapt(meta, to, options);
+  return meta.rattle ? { ...output, rattle: meta.rattle } : output;
+}
+
 function writeTarget(stages, adapted, to, from, options) {
+  requireContracts(adapted, splitVersion(to).id);
   if (adapted.kind === 'CDefinitions') {
     return writeMacros(adapted, splitVersion(to).id, options.cppMacros);
   }
@@ -826,7 +840,7 @@ function writeTarget(stages, adapted, to, from, options) {
   }
   return machine
     ? stages.emitMachineCode(adapted, to)
-    : stages.emit(adapted, to);
+    : writeContracts(stages.emit(adapted, to), adapted.rattle);
 }
 
 // The settings of the rules for a target: the rules adapt to the language;
@@ -914,6 +928,7 @@ function capabilityMethods(toMeta, transform, adapt) {
   // refusals come first. A program is read once and asked about every
   // target.
   const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
+    requireContracts(meta, splitVersion(to).id);
     if (meta.kind === 'CDefinitions') {
       writeMacros(meta, splitVersion(to).id, options.cppMacros);
       return [];
@@ -997,13 +1012,15 @@ function sourceReader({
         program: custom.parsed(reading, from),
       };
     }
-    const tree = selection ?? parse(source, syntax);
+    const native = readContracts(source, splitVersion(from).id);
+    const tree = selection ?? parse(native?.code ?? source, syntax);
     trace('parsed', tree);
     const { syntax: concrete, ...parsed } = tree;
     return {
       ...custom.parsed(parsed, from),
       language: from,
-      syntax: source === text ? concrete : undefined,
+      ...(native && { rattle: native.contracts }),
+      syntax: !native && source === text ? concrete : undefined,
     };
   }
 
@@ -1039,7 +1056,7 @@ function sourceReader({
       ? readMachineObjects(inferred)
       : inferred;
     trace('typed', typed);
-    return typed;
+    return sourceTree.rattle ? { ...typed, rattle: sourceTree.rattle } : typed;
   }
 
   return {
@@ -1141,7 +1158,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   // target receives the transformed program, since it has no syntax to
   // adapt to.
   const adapt = (meta, to, options) =>
-    custom.adapted(adaptToTarget(meta, to, options), to);
+    custom.adapted(adaptContracts(meta, to, options, adaptToTarget), to);
   function adaptToTarget(meta, to, options = {}) {
     const { commonLibrary = false } = options;
     if (lookupDialect(to) && (!lookupOf(meta) || commonLibrary)) {

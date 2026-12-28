@@ -35,3 +35,22 @@ The offline grammar checks syntax only. The local compiler accepted the
 example through MIR. A memory-limited proof attempt stopped in the logic
 stage, so the example's proof is still unverified. The native workflow
 runs the verification command only when explicitly selected.
+
+## Translate a contract-bearing library
+
+```sh
+node bin/universal-translator.js translate rattle rattle examples/rattle/identity/src/lib.rt --all-or-nothing
+```
+
+The translator reads the executable body into the same typed program as a
+regular scalar function. The `rattle` field records ghost imports, attributes,
+function signatures and ordered clauses separately. This lets a caller inspect
+the terms through `toMeta` and emit a library without adding an entry point.
+The writer refuses a change of signature or a target that would drop AnTT
+obligations. Keep the proof files with the translated crate and rerun the
+compiler. The browser does not check proofs.
+
+This reader covers free functions with simple attributes, scalar bodies and
+braced clauses. It does not yet translate arbitrary Rattle crates with
+traits, ghost fields, models and proof-dependent control flow. Translation
+of ordinary code to Rattle does not produce a proof of correctness.

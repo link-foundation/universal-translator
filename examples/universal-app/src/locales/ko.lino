@@ -45,6 +45,7 @@ ko
     auto "자동 감지"
     autoDetected "자동 감지 ({language})"
   options
+    rattle "Rattle 일부 지원 · AnTT 증명 미검증"
     context-dependent "문맥에 따라"
     literal "직역"
     same-effect "동일한 효과"

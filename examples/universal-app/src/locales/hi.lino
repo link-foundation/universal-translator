@@ -45,6 +45,7 @@ hi
     auto "स्वतः पहचानें"
     autoDetected "स्वतः पहचानें ({language})"
   options
+    rattle "Rattle का हिस्सा · AnTT प्रमाण जाँचे नहीं गए"
     context-dependent "संदर्भ के अनुसार"
     literal "शाब्दिक"
     same-effect "समान प्रभाव"

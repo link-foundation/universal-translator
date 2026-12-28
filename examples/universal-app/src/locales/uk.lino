@@ -45,6 +45,7 @@ uk
     auto "Автовизначення"
     autoDetected "Автовизначення ({language})"
   options
+    rattle "Підмножина Rattle · докази AnTT не перевірено"
     context-dependent "За контекстом"
     literal "Дослівно"
     same-effect "Та сама дія"

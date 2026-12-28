@@ -45,6 +45,7 @@ th
     auto "ตรวจจับอัตโนมัติ"
     autoDetected "ตรวจจับอัตโนมัติ ({language})"
   options
+    rattle "รองรับ Rattle บางส่วน · ยังไม่ได้ตรวจสอบบทพิสูจน์ AnTT"
     context-dependent "ตามบริบท"
     literal "ตามตัวอักษร"
     same-effect "ผลเหมือนกัน"

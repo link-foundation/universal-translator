@@ -45,6 +45,7 @@ tr
     auto "Otomatik algıla"
     autoDetected "Otomatik algıla ({language})"
   options
+    rattle "Rattle alt kümesi · AnTT kanıtları denetlenmedi"
     context-dependent "Bağlama göre"
     literal "Birebir"
     same-effect "Aynı etki"

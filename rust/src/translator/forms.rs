@@ -104,7 +104,10 @@ impl Translator {
             return Ok(wrap(read));
         }
         let syntax = languages::language_syntax(from)?;
-        let mut parsed = if !syntax.machine {
+        let native = crate::formal::rattle_contracts::read(source, syntax.id)?;
+        let mut parsed = if let Some((code, contracts)) = native {
+            (self.stages.parse)(&code, &syntax)?.with("rattle", contracts)
+        } else if !syntax.machine {
             (self.stages.parse)(source, &syntax)?
         } else if let Some(selection) = crate::meta::scalar_selections::read(source, from, None) {
             selection
@@ -118,6 +121,7 @@ impl Translator {
         self.report("parsed", &parsed);
         if let Some(Value::Node(syntax)) = parsed.remove("syntax")
             && source == text
+            && parsed.node("rattle").is_none()
         {
             parsed.syntax = Some(Arc::new(syntax));
         }
@@ -137,6 +141,7 @@ impl Translator {
         let settings = reading_settings(language);
         let from = settings.from.as_str();
         let concrete = source_tree.syntax.take();
+        let contracts = source_tree.remove("rattle");
         if let Some(Value::Node(read)) = source_tree.remove("program") {
             let mut typed = if read.is("CDefinitions") || crate::questions::lookup(&read).is_some()
             {
@@ -186,6 +191,7 @@ impl Translator {
         self.report("typed", &typed);
         let mut typed = typed;
         typed.syntax = concrete;
+        typed.set_opt("rattle", contracts);
         Ok(self.rules.change("generalized", typed, from))
     }
 }

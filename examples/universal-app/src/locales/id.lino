@@ -45,6 +45,7 @@ id
     auto "Deteksi otomatis"
     autoDetected "Deteksi otomatis ({language})"
   options
+    rattle "Sebagian fitur Rattle · bukti AnTT belum diperiksa"
     context-dependent "Sesuai konteks"
     literal "Harfiah"
     same-effect "Efek sama"

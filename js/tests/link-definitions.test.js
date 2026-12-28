@@ -110,7 +110,7 @@ it('checks grammar fragments without treating encoded character terminals as pro
   const source = readFileSync(file, 'utf8');
   assert.deepEqual(checkLinkDocument(file, source), []);
   assert.equal(
-    checkLinkDocument(file, source + '  note %20\n')[0].rule,
+    checkLinkDocument(file, `${source}  note %20\n`)[0].rule,
     'percent-encoding'
   );
   assert.equal(

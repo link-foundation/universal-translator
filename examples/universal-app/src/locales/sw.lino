@@ -45,6 +45,7 @@ sw
     auto "Tambua kiotomatiki"
     autoDetected "Tambua kiotomatiki ({language})"
   options
+    rattle "Sehemu ya Rattle · uthibitisho wa AnTT haujakaguliwa"
     context-dependent "Kwa muktadha"
     literal "Neno kwa neno"
     same-effect "Athari sawa"

@@ -45,6 +45,7 @@ he
     auto "זיהוי אוטומטי"
     autoDetected "זיהוי אוטומטי ({language})"
   options
+    rattle "חלק מ־Rattle · הוכחות AnTT לא נבדקו"
     context-dependent "לפי ההקשר"
     literal "מילולי"
     same-effect "אותה השפעה"
