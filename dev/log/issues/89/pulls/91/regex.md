@@ -145,3 +145,16 @@ both an inline receiver and two same-line declarations with equal patterns.
 The JavaScript regression failed before the change. The native Elixir
 probe in `experiments/issue-89/regex-elixir.mjs` exercises eight forms
 against all five requested input strings.
+
+## Immutable aliases
+
+The local sequence `const first = pattern; const second = first;` used to
+lose the regex binding in the reader. The writer then rejected a valid
+`second.test(value)` at line 5. Both readers now follow the lexical binding.
+Elixir retains the named regex. Targets that use predicates can eliminate
+an immutable alias and substitute the literal at a test receiver. A use
+such as `second.exec(value)` still reports the method, pattern and line 5.
+The JavaScript and Rust literal tests exercise chained aliases in SQL,
+Python and Elixir. The profile probe checks the five inputs with an
+aliased receiver for every edition, and the Elixir probe now has nine
+forms including that alias.

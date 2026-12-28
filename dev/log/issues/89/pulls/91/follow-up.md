@@ -867,3 +867,42 @@ verified 8,183 typed inputs in four partitions at lines 17785–17788.
   The typed regression checks 19 profiles and rejects applying this rule to
   a recursive procedure or multiple calls. The paired check also reads a
   Java 8 class file generated from the Java input.
+
+## Checks after 8e59f88eb
+
+The [inventory job](https://github.com/link-foundation/universal-translator/actions/runs/52201288034/job/161423542306)
+verified all 1,793 live task names at line 454. Lines 301–302 report 753
+populated, 457 partial and 583 absent contracts. Lines 387–393 classify
+the missing inputs. Translation failed on 351 tasks and observation on
+154. Another 50 lacked matching published output, 14 failed equivalence,
+nine lacked a recognized example, three disagreed with published output,
+and two exceeded the probe limits. The [program job](https://github.com/link-foundation/universal-translator/actions/runs/52201288034/job/161423542586)
+reported zero failed translations across 84 programs and 139 profiles at
+line 291. Line 2269 identifies the nine unfinished groups. Both Bun
+partitions finished below the warning threshold in 181 and 200 seconds.
+
+- The native regex test used the same runner list for expected and actual
+  profile coverage. It now checks the registry against the runner groups
+  and dedicated harnesses. A missing default natural-language edition
+  such as `english@2` used to pass the Rosetta comparison. Both engine
+  listings must now agree on all editions and their default flags.
+- A second JavaScript source in `sources.javascript` used to pass inventory
+  validation even though execution always reads `source`. The new test
+  failed on both draft shards and a complete fixture before the fix.
+  All 59 inventory and conformance tests passed after the change.
+- Generalizing a JSON copy of a specialized tree lost the byte ranges of
+  grouped comments and reordered them after functions. English and WAT
+  cases with repeated Unicode text and CRLF compare both dictionary and
+  sequence representations. All 20 Meta form and layout tests passed.
+- The SQLite generator exceeded the transition limit by clearing all work
+  vectors on every call. It can allocate a fresh vector at the call when
+  the inferred width is positive. Unknown and zero widths keep length
+  tracking. A literal used only by scalar slices previously failed with
+  `slice source`. The regression includes a non-BMP character and enables
+  the Roman numeral task. The 94 focused tests passed. JavaScript and
+  SQLite agreed on 153 runs of 137 programs.
+- With the Rust executable from that run, the paired priority probe
+  verified SQL pages 1141, 5428, 10176, 10608, 11579, 11581, 12040,
+  12398, 13091, 13804 and 20283. The paired typed probe verified all
+  20 page 7414 inputs. The [regex alias regression](regex.md#immutable-aliases)
+  passed in the JavaScript profile probe for 139 of 139 profiles.
