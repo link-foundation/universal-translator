@@ -1434,7 +1434,7 @@ modules:
     files
       javascript
         js/src/formal/regex-lowering.js
-          sha256 c15b79607271c2a3b11a2818be7dc750c1f11cc6aed2ac30394574ee3a449548
+          sha256 0149d91d046dbb51016d0a2893ba334ff9d213446763fbaf776e92db95dc2356
           reexports
       rust
         rust/src/formal/regex_lowering.rs
@@ -1454,23 +1454,23 @@ modules:
     files
       javascript
         js/src/formal/regex-operations.js
-          sha256 4ea25a4cf9345ec402c837c2e9918729717fb2f5b8dac5fa086e987987e6224f
+          sha256 eaf10bab28980e5fc72a936ef707b8cbdd4f76a3cdadc9657aef01ce0b83f7bf
           reexports
       rust
         rust/src/formal/regex_operations.rs
-          sha256 d42857756aa6467ed437f6894c1903b20075993a52fa9e212d3c2c5fffcdef0c
+          sha256 5ec55fcc931f8929a016a4be0cecd863ec7aaa9b4330a636e8ec9b5cbbf7fd72
           reexports
     api
       checkregexcalls
         implementations
           javascript
-            js/src/formal/regex-operations.js function checkRegexCalls 245
+            js/src/formal/regex-operations.js function checkRegexCalls 264
           rust
-            rust/src/formal/regex_operations.rs function check_regex_calls 177
+            rust/src/formal/regex_operations.rs function check_regex_calls 172
       emitregex
         implementations
           javascript
-            js/src/formal/regex-operations.js function emitRegex 120
+            js/src/formal/regex-operations.js function emitRegex 109
       regexliteral
         implementations
           javascript
@@ -1478,12 +1478,12 @@ modules:
       resolve
         implementations
           rust
-            rust/src/formal/regex_operations.rs function resolve 17
+            rust/src/formal/regex_operations.rs function resolve 18
       resolveregextests
         implementations
           javascript
-            js/src/formal/regex-operations.js function resolveRegexTests 114
+            js/src/formal/regex-operations.js function resolveRegexTests 103
       write
         implementations
           rust
-            rust/src/formal/regex_operations.rs function write 140
+            rust/src/formal/regex_operations.rs function write 135

@@ -230,7 +230,7 @@ modules:
     files
       javascript
         js/src/meta/source-layout.js
-          sha256 d1f3a16c21ad9139626fab76615d50578515da2d761950722fe5ebadb8fea556
+          sha256 7f11cdb848010384af710cd240150e729ff8e7ecc000f81495580ec5d259cada
           reexports
       rust
         rust/src/meta/source_layout.rs
@@ -244,7 +244,7 @@ modules:
       dictionarymeta
         implementations
           javascript
-            js/src/meta/source-layout.js function dictionaryMeta 296
+            js/src/meta/source-layout.js function dictionaryMeta 330
       fragment
         implementations
           rust
@@ -256,7 +256,7 @@ modules:
       materializemeta
         implementations
           javascript
-            js/src/meta/source-layout.js function materializeMeta 262
+            js/src/meta/source-layout.js function materializeMeta 296
       retain
         implementations
           rust
@@ -264,7 +264,7 @@ modules:
       retainlayout
         implementations
           javascript
-            js/src/meta/source-layout.js function retainLayout 156
+            js/src/meta/source-layout.js function retainLayout 157
       toast
         implementations
           rust
