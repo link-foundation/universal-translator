@@ -541,6 +541,35 @@ function validateQuery(
   }
 }
 
+function bindAssignment(
+  item,
+  type,
+  scope,
+  { declare, assigned, counters, parameter }
+) {
+  const { name: key, value } = item;
+  if (item.kind === 'Declaration') {
+    requireStream(item.type === type);
+    declare(scope, key, type);
+    if (
+      value.kind === 'Length' &&
+      scope.has(`${value.array.name}:lines`) &&
+      !assigned.has(key)
+    ) {
+      scope.set(`${key}:count`, value.array.name);
+    }
+  } else {
+    requireStream(
+      item.operator === '=' &&
+        scope.get(key) === type &&
+        !counters.has(key) &&
+        !scope.has(`${key}:bound`) &&
+        !scope.has(`${key}:lines`) &&
+        key !== parameter
+    );
+  }
+}
+
 function query(body, helper, parameter, assigned = new Set()) {
   const types = new Map();
   const steps = [];
@@ -624,26 +653,12 @@ function query(body, helper, parameter, assigned = new Set()) {
     requireStream(
       type !== 'boolean' && !(value.kind === 'Name' && value.name === key)
     );
-    if (item.kind === 'Declaration') {
-      requireStream(item.type === type);
-      declare(scope, key, type);
-      if (
-        value.kind === 'Length' &&
-        scope.has(`${value.array.name}:lines`) &&
-        !assigned.has(key)
-      ) {
-        scope.set(`${key}:count`, value.array.name);
-      }
-    } else {
-      requireStream(
-        item.operator === '=' &&
-          scope.get(key) === type &&
-          !counters.has(key) &&
-          !scope.has(`${key}:bound`) &&
-          !scope.has(`${key}:lines`) &&
-          key !== parameter
-      );
-    }
+    bindAssignment(item, type, scope, {
+      declare,
+      assigned,
+      counters,
+      parameter,
+    });
     add({ key, value });
   }
   function visit(block, scope, depth) {

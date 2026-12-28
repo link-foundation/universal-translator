@@ -1247,7 +1247,7 @@ describe('SQLite file scans', () => {
   }
 });
 
-describe('SQLite path operations', () => {
+describe('SQLite directory iteration', () => {
   it('round-trips directory enumeration with a private loop counter', async () => {
     const { source, runs } = (
       await import('../../examples/rosetta/10192.json', {
@@ -1273,6 +1273,9 @@ describe('SQLite path operations', () => {
       ]);
     }
   });
+});
+
+describe('SQLite path operations', () => {
   it('reads UTF-8 file records without dropping blank or unterminated lines', () => {
     const sql = "SELECT ut_read_file_lines('input.txt');";
     const cases = [
