@@ -12,6 +12,7 @@ import {
   inventoryReport,
 } from '../../scripts/check-rosetta.mjs';
 import { publishedCoverage } from '../../scripts/rosetta-coverage.mjs';
+import { inventoryProjection } from '../../scripts/rosetta-contracts.mjs';
 
 const page = (pageid) => ({ pageid, ns: 0, title: `Task ${pageid}` });
 const pinned = taskCategories.map((category, index) => ({
@@ -126,6 +127,66 @@ describe('partial Rosetta Code membership observations', () => {
           { revisions: false }
         ),
         /Invalid or repeated continuation/u
+      );
+    }
+  });
+});
+
+describe('Rosetta Code inventory memory use', () => {
+  it('loads each direct map once per pass and retains malformed entries', () => {
+    const reads = [];
+    const fixtures = new Map(
+      pinned.map(({ pageid, revision }) => [
+        pageid,
+        {
+          revision,
+          source: 'print()',
+          sources: {
+            python: 'print()',
+            rust: 'fn main() {}',
+            go: pageid === 1 ? null : 'package main',
+          },
+          runs: [{ stdout: '' }],
+        },
+      ])
+    );
+    const project = inventoryProjection((id) => {
+      reads.push(id);
+      return fixtures.get(id).sources;
+    });
+    const direct = new Map(
+      [...fixtures].map(([id, test]) => [
+        id,
+        project(globalThis.structuredClone(test), id),
+      ])
+    );
+    const { sources } = direct.get(1);
+    assert.deepEqual(Object.keys(sources), ['python', 'rust', 'go']);
+    assert.equal(sources.python, 'print()');
+    assert.deepEqual(reads, []);
+    const gaps = inventoryProblems(pinned, direct);
+    assert.deepEqual(gaps, inventoryProblems(pinned, fixtures));
+    assert.deepEqual(reads, [1, 2]);
+    assert.deepEqual(
+      inventoryReport(pinned, direct, gaps),
+      inventoryReport(pinned, fixtures, gaps)
+    );
+    assert.deepEqual(reads, [1, 2, 1, 2]);
+    assert.equal(sources.go, null);
+    assert.deepEqual(reads, [1, 2, 1, 2, 1]);
+  });
+
+  it('keeps priority recipes and malformed maps available for validation', () => {
+    const project = inventoryProjection(() => assert.fail('unexpected read'));
+    for (const fixture of [
+      { scope: 'priority', sources: { go: 'package main' } },
+      { sources: [] },
+      { sources: null },
+      { sources: 'invalid' },
+    ]) {
+      assert.deepEqual(
+        project(globalThis.structuredClone(fixture), 1),
+        fixture
       );
     }
   });

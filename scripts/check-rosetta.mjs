@@ -120,16 +120,24 @@ export function inventoryProblems(tasks, contracts, check = caseProblems) {
 // A current source may already exist on an otherwise incomplete page.
 function fixtureCounts(tasks, contracts) {
   const groups = new Map();
-  for (const id of [...rosettaTargets, ...binaryFormats]) {
-    const count = tasks.filter(({ pageid, revision }) => {
-      const fixture = contracts.get(pageid);
-      return (
-        fixture?.revision === revision &&
-        (binaryFormats.includes(id)
-          ? validBinary(fixture, id)
-          : verifiedInput(fixture, id) || isString(sourceFor(fixture, id)))
-      );
-    }).length;
+  const profiles = [...rosettaTargets, ...binaryFormats];
+  const counts = new Map(profiles.map((id) => [id, 0]));
+  // Keep the one-page source cache hot throughout each contract.
+  for (const { pageid, revision } of tasks) {
+    const fixture = contracts.get(pageid);
+    if (fixture?.revision !== revision) {
+      continue;
+    }
+    for (const id of profiles) {
+      const present = binaryFormats.includes(id)
+        ? validBinary(fixture, id)
+        : verifiedInput(fixture, id) || isString(sourceFor(fixture, id));
+      if (present) {
+        counts.set(id, counts.get(id) + 1);
+      }
+    }
+  }
+  for (const [id, count] of counts) {
     if (!groups.has(count)) {
       groups.set(count, []);
     }
@@ -1246,7 +1254,9 @@ async function main(mode, ...args) {
   }
   const tasks = await readCatalog();
   const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
-  const contracts = await loadContracts(tasks);
+  const contracts = await loadContracts(tasks, {
+    inventory: mode === 'inventory',
+  });
   if (mode === 'probe-priority' || mode === 'probe-integers') {
     await probeGroup(mode, tasks, contracts, args);
     return;

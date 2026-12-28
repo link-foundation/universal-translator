@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import {
   attachJvm,
@@ -47,7 +48,7 @@ async function readContracts(
     }
     if (select(pageid)) {
       const test = JSON.parse(await readFile(new URL(file, directory), 'utf8'));
-      tests.set(pageid, pageid === 8030 ? test : project(test));
+      tests.set(pageid, pageid === 8030 ? test : project(test, pageid));
     }
   }
   return tests;
@@ -80,8 +81,50 @@ export async function directionContracts(tasks, selected, sources) {
   return tests;
 }
 
-export async function loadContracts(tasks) {
-  const tests = await readContracts(tasks);
+// The inventory visits every profile of a page together. Retain the Python
+// input for manifest checks, but avoid keeping every direct source resident
+// while expanding the priority recipes. Keep the keys for collision checks.
+export function inventoryProjection(
+  readSources = (id) =>
+    JSON.parse(readFileSync(new URL(`${id}.json`, directory), 'utf8')).sources
+) {
+  let current;
+  let inputs;
+  return (test, pageid) => {
+    const sources = test?.sources;
+    if (
+      test?.scope === 'priority' ||
+      !sources ||
+      typeof sources !== 'object' ||
+      Array.isArray(sources)
+    ) {
+      return test;
+    }
+    for (const id of Object.keys(sources)) {
+      if (id === 'python') {
+        continue;
+      }
+      Object.defineProperty(sources, id, {
+        enumerable: true,
+        get() {
+          if (pageid !== current) {
+            inputs = readSources(pageid);
+            current = pageid;
+          }
+          return inputs[id];
+        },
+      });
+    }
+    return test;
+  };
+}
+
+export async function loadContracts(tasks, { inventory = false } = {}) {
+  const tests = await readContracts(
+    tasks,
+    undefined,
+    inventory ? inventoryProjection() : undefined
+  );
   const recipes = (await readFile(controlledFile, 'utf8'))
     .trimEnd()
     .split('\n');
