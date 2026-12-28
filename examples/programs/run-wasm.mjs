@@ -18,12 +18,24 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  appendFile,
+  fileSize,
+  isDirectory,
+  isFile,
+  isSymlink,
+  listDirectory,
+  makeDirectory,
   readByte,
   readCharacter,
   readFile,
   readFileBytes,
   readFileLines,
   readLine,
+  realPath,
+  removeDirectory,
+  removeFile,
+  renamePath,
+  tryTruncateFile,
   writeFile,
   writeFileBytes,
 } from '../../common-library/common-library.mjs';
@@ -78,6 +90,12 @@ function hostOperations(exports, write, args, decoder) {
   };
   const array = (items, encode = intern) =>
     wasmArray(exports.current, items, encode);
+  const textEffect =
+    (operation) =>
+    (...operands) => {
+      operation(...operands.map(text));
+      return 0n;
+    };
   const fileByteArray = (offset) => {
     const { buffer } = exports.current.memory;
     const start = Number(offset);
@@ -113,10 +131,20 @@ function hostOperations(exports, write, args, decoder) {
       read_line: () => intern(readLine()),
       read_file: (path) => intern(readFile(text(path))),
       read_file_lines: (path) => array(readFileLines(text(path))),
-      write_file: (path, value) => {
-        writeFile(text(path), text(value));
-        return 0n;
-      },
+      write_file: textEffect(writeFile),
+      append_file: textEffect(appendFile),
+      is_file: (path) => BigInt(isFile(text(path))),
+      is_directory: (path) => BigInt(isDirectory(text(path))),
+      is_symlink: (path) => BigInt(isSymlink(text(path))),
+      list_directory: (path) => array(listDirectory(text(path))),
+      real_path: (path) => intern(realPath(text(path))),
+      file_size: (path) => BigInt(fileSize(text(path))),
+      make_directory: textEffect(makeDirectory),
+      remove_file: textEffect(removeFile),
+      remove_directory: textEffect(removeDirectory),
+      rename_path: textEffect(renamePath),
+      try_truncate_file: (path, size) =>
+        BigInt(tryTruncateFile(text(path), Number(size))),
       read_file_bytes: (path) => store(readFileBytes(text(path))),
       write_file_bytes: (path, value) => {
         writeFileBytes(text(path), fileBytes(value));
