@@ -767,13 +767,31 @@ function attachedTokens(tokens, i, out) {
   }
 }
 
+function kovaRangeLiteral(tokens, i, out) {
+  const n = kovaLiteral(tokens, i);
+  if (
+    n !== null &&
+    tokens[i].value === 'i64' &&
+    (matches(tokens, i - 1, '..<') || matches(tokens, n + 2, '..<'))
+  ) {
+    out.push(...tokens.slice(i + 2, n + 1));
+    return n + 1;
+  }
+}
+
+function kovaOperation(tokens, i, out, skip) {
+  return (
+    kovaRangeLiteral(tokens, i, out) ??
+    attachedTokens(tokens, i, out) ??
+    kovaIo(tokens, i, out, skip) ??
+    listOperation(tokens, i, out, skip)
+  );
+}
+
 function kova(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
-  const next =
-    attachedTokens(tokens, i, out) ??
-    kovaIo(tokens, i, out, skip) ??
-    listOperation(tokens, i, out, skip);
+  const next = kovaOperation(tokens, i, out, skip);
   if (next !== undefined) {
     return next;
   }

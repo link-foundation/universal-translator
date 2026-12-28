@@ -57,3 +57,23 @@ for (const language of ['blood', 'kova']) {
     expect(() => translator.toMeta(changed, language)).toThrow();
   });
 }
+
+for (const language of ['blood', 'kova']) {
+  it(`keeps signed range indices and compound initializers in ${language}`, () => {
+    const source =
+      'let value = 0 - 1; for (let i = 0 - 2; i < 3; i++) { value += i; } console.log(value);';
+    const written = roundTrip(source, language);
+    expect(written).toContain('value: i64 = 0 - 1');
+    expect(written).toContain(
+      language === 'blood' ? '0 - 2..3i64' : '0 - 2..<i64(3)'
+    );
+  });
+}
+
+it('provides Blood with the element type of a populated vector', () => {
+  const written = roundTrip(
+    'let values = [2, 3]; console.log(values[1]);',
+    'blood'
+  );
+  expect(written).toContain('values: Vec<i64> = [2, 3]');
+});

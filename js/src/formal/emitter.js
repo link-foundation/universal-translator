@@ -927,7 +927,8 @@ class BaseEmitter {
       d: `for (long ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
     };
     this.openBlock(
-      scalarRange(this.syntax.id, identifier, from, to) ?? headers[this.id]
+      scalarRange(this.syntax.id, identifier, from, to, loop) ??
+        headers[this.id]
     );
     this.body(body);
     this.closeBlock();

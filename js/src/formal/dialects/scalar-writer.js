@@ -11,13 +11,23 @@ import {
 import { comprehension, stateTuple, controlledLoop } from './elixir-state.js';
 import { renderLines } from '../../translation/emission-map.js';
 
-export function scalarRange(id, name, from, to) {
+export function scalarRange(id, name, from, to, { start, end }) {
+  // Both compilers infer unsigned indices for untyped endpoints. A signed
+  // literal at either end constrains the entire range, including 0 - n.
+  if (id === 'blood' || id === 'kova') {
+    const signed = (value) =>
+      id === 'blood' ? `${value}i64` : `i64(${value})`;
+    if (start.kind === 'Number') {
+      from = signed(from);
+    } else if (end.kind === 'Number') {
+      to = signed(to);
+    }
+  }
   switch (id) {
     case 'crystal':
       return `(${from}...${to}).each do |${name}|`;
     case 'blood':
-      // Untyped literal ranges otherwise infer a u64 index.
-      return `for ${name} in ${from}${/^\d+$/u.test(from) ? 'i64' : ''}..${to}`;
+      return `for ${name} in ${from}..${to}`;
     case 'kova':
       return `for ${name} in ${from}..<${to}`;
     case 'elixir':
@@ -343,10 +353,11 @@ function scalarBinding(writer, statement) {
   const { name, type, value } = statement;
   const annotation =
     prefix &&
-    ((['kova', 'blood'].includes(writer.id) && value.kind === 'Number') ||
+    ((['kova', 'blood'].includes(writer.id) &&
+      (value.kind === 'Number' ||
+        (value.kind === 'Binary' && ['integer', 'real'].includes(type)))) ||
       (writer.id === 'blood' &&
-        (value.kind === 'NewArray' ||
-          (value.kind === 'ArrayLiteral' && !value.elements.length))))
+        ['NewArray', 'ArrayLiteral'].includes(value.kind)))
       ? `: ${scalarType(writer, type)}`
       : '';
   return `${prefix}${name}${annotation} = ${writer.valueOfNode(value)}`;

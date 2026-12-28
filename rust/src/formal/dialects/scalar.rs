@@ -580,10 +580,11 @@ impl EmitterDialect for Scalar {
                 };
                 let item = field(s, "value")?;
                 let annotation = if s.is("Declaration")
-                    && ((matches!(e.id(), "kova" | "blood") && item.is("Number"))
-                        || (e.id() == "blood"
-                            && (item.is("NewArray")
-                                || (item.is("ArrayLiteral") && item.nodes("elements").is_empty()))))
+                    && ((matches!(e.id(), "kova" | "blood")
+                        && (item.is("Number")
+                            || (item.is("Binary")
+                                && matches!(s.str("type"), Some("integer" | "real")))))
+                        || (e.id() == "blood" && (item.is("NewArray") || item.is("ArrayLiteral"))))
                 {
                     format!(": {}", scalar_type(e, s.str("type").unwrap_or_default())?)
                 } else {

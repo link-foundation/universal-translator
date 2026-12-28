@@ -1360,11 +1360,26 @@ impl Emitter {
                     format!("for {identifier} in range({from}, {limit})")
                 }
             }
-            "blood" if from.bytes().all(|c| c.is_ascii_digit()) => {
-                format!("for {identifier} in {from}i64..{to}")
+            "blood" | "kova" => {
+                // A typed endpoint keeps the inferred index signed even for 0 - n.
+                let blood = self.id() == "blood";
+                let signed = |value: &str| {
+                    if blood {
+                        format!("{value}i64")
+                    } else {
+                        format!("i64({value})")
+                    }
+                };
+                let separator = if blood { ".." } else { "..<" };
+                let (lower, upper) = if start.is("Number") {
+                    (signed(&from), to)
+                } else if end.is("Number") {
+                    (from, signed(&to))
+                } else {
+                    (from, to)
+                };
+                format!("for {identifier} in {lower}{separator}{upper}")
             }
-            "blood" => format!("for {identifier} in {from}..{to}"),
-            "kova" => format!("for {identifier} in {from}..<{to}"),
             "ruby" if self.syntax.id == "crystal" => {
                 format!("({from}...{to}).each do |{identifier}|")
             }

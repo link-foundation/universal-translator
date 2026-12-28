@@ -139,7 +139,7 @@ fn scalar_control_flow_preserves_bounds_transfers_and_quoted_operands() {
                 assert!(code.contains("(1...7).each do |i|") && code.contains("next_ ="));
             }
             if id == "kova" && source == flow {
-                assert!(code.contains("for i in 1..<7") && code.contains("for next > 0"));
+                assert!(code.contains("for i in i64(1)..<7") && code.contains("for next > 0"));
             }
             if id == "elixir" && source == branch {
                 assert!(code.contains("if x < 0 do"));
@@ -1073,4 +1073,33 @@ fn agda_preserves_single_assignment_in_counting_loop() {
     .unwrap();
     assert!(checked.equivalent);
     assert!(checked.translation.contains("(assign v-n "));
+}
+
+#[test]
+fn signed_range_indices_and_compound_initializers() {
+    let t = Translator::new();
+    let source =
+        "let value = 0 - 1; for (let i = 0 - 2; i < 3; i++) { value += i; } console.log(value);";
+    for (id, input, expected) in [
+        ("blood", source, "0 - 2..3i64"),
+        ("kova", source, "0 - 2..<i64(3)"),
+        (
+            "blood",
+            "let values = [2, 3]; console.log(values[1]);",
+            "values: Vec<i64> = [2, 3]",
+        ),
+    ] {
+        let meta = t.to_meta(input, "javascript").unwrap();
+        let code = t
+            .from_meta(&meta, id, Some("javascript"), Mode::default())
+            .unwrap();
+        if input == source {
+            assert!(code.contains("value: i64 = 0 - 1"), "{code}");
+        }
+        assert!(code.contains(expected), "{code}");
+        assert!(
+            same_meaning(&meta, &t.to_meta(&code, id).unwrap()),
+            "{code}"
+        );
+    }
 }

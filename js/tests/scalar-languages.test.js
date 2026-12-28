@@ -115,7 +115,7 @@ it('preserves scalar branches, loop exits, reserved words and nested quotes', ()
         expect(code).toContain('next_ =');
       }
       if (source === flow && id === 'kova') {
-        expect(code).toContain('for i in 1..<7');
+        expect(code).toContain('for i in i64(1)..<7');
         expect(code).toContain('for next > 0');
       }
       if (source === branch && id === 'elixir') {

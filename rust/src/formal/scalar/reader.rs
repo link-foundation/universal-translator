@@ -328,6 +328,18 @@ fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
     Ok(out)
 }
 
+fn kova_literal(ts: &[Token], i: usize) -> Option<usize> {
+    if !at(ts, i, &["i64", "("]) && !at(ts, i, &["f64", "("]) {
+        return None;
+    }
+    let n = i + 2 + usize::from(at(ts, i + 2, &["-"]));
+    let number = ts.get(n)?;
+    (number.kind == TokenType::Number
+        && at(ts, n + 1, &[")"])
+        && (ts[i].value == "f64") == number.value.contains(['.', 'e', 'E']))
+    .then_some(n)
+}
+
 pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     // Interpolations are lexed separately, after outer list and arithmetic
     // operations have already been lowered.
@@ -341,17 +353,12 @@ pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec
     let mut out = Vec::new();
     let mut i = 0;
     while i < ts.len() {
-        if id == "kova" && (at(&ts, i, &["i64", "("]) || at(&ts, i, &["f64", "("])) {
-            let n = i + 2 + usize::from(at(&ts, i + 2, &["-"]));
-            if let Some(number) = ts.get(n)
-                && number.kind == TokenType::Number
-                && at(&ts, n + 1, &[")"])
-                && (ts[i].value == "f64") == number.value.contains(['.', 'e', 'E'])
-            {
-                out.extend_from_slice(&ts[i + 2..=n]);
-                i = n + 2;
-                continue;
-            }
+        if id == "kova"
+            && let Some(n) = kova_literal(&ts, i)
+        {
+            out.extend_from_slice(&ts[i + 2..=n]);
+            i = n + 2;
+            continue;
         }
         if id == "blood" && i > 0 && at(&ts, i - 1, &[")", "?"]) {
             i += 1;
@@ -590,6 +597,15 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
     while i < ts.len() {
         let t = &ts[i];
         let previous = i.checked_sub(1).map(|n| ts[n].value.as_str());
+        if id == "kova"
+            && t.value == "i64"
+            && let Some(n) = kova_literal(ts, i)
+            && (previous == Some("..<") || at(ts, n + 2, &["..<"]))
+        {
+            out.extend_from_slice(&ts[i + 2..=n]);
+            i = n + 2;
+            continue;
+        }
         if at(ts, i, &["UtCollection"]) && matches!(previous, Some(":" | "mut" | "->" | ")")) {
             out.push(word(t, "i64"));
             i += 1;
