@@ -35,10 +35,14 @@ it('makes truncation explicit in independent Fortran integer fixtures', () => {
   expect(sources.fortran).toContain('((9876543 - mod(9876543, 504)) / 504)');
 });
 
-it('keeps size local to scalar Fortran fixtures without calling the array intrinsic', () => {
-  const program = { names: ['size', 'count', 'utcount'], statements: [] };
+it('keeps size and rank local to scalar Fortran fixtures without calling the intrinsics', () => {
+  const program = {
+    names: ['size', 'rank', 'count', 'utcount'],
+    statements: [],
+  };
   expect(fixtureLocals(program, 'fortran').names).toEqual([
     'size',
+    'rank',
     'ututcount',
     'utcount',
   ]);
