@@ -1,5 +1,6 @@
 // Read and emit ordered recursive SQLite queries for stdin-driven programs.
 import { name, node, number, text } from '../meta/tree.js';
+import { liftEach } from '../meta/sqlite-vector.js';
 import { flowLimit, readFlowBlock } from '../meta/sqlite-flow.js';
 import {
   planStream,
@@ -439,6 +440,7 @@ export function readStream(parser) {
   try {
     const functions = helper ? [liftHelper(helper)] : [];
     const body = readFlowBlock(main, main.types);
+    body.statements = liftEach(body.statements, 'text');
     const plan = planStream({ functions, main: body });
     check(plan && writeStream(plan) === writeStream({ main, helper }));
     const statements = [...functions, ...body.statements];

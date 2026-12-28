@@ -465,7 +465,7 @@ fn typed_key(id: &str, function: bool) -> Parsed<(String, String)> {
         }
         key.replace("__", "-")
     } else {
-        if !sqlite_stream::identifier(key) {
+        if !sqlite_stream::column_identifier(key) {
             return Err(invalid());
         }
         key.to_owned()
@@ -585,6 +585,7 @@ pub(super) fn read(p: &mut Parser) -> Parsed {
         .flow
         .read_block(Some(&main.types), false)
         .ok_or_else(invalid)?;
+    let body = crate::meta::sqlite_vector::lift_typed_each(&body, "text");
     let mut statements = functions.clone();
     statements.extend(body.node_list("statements"));
     let program = Node::new("Program")

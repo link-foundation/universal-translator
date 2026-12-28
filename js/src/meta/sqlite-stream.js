@@ -1,5 +1,6 @@
 // A stream query advances one statement per SQLite row. A nested scalar
 // query consumes a single line and stops at the helper's first return.
+import { lowerEach } from './sqlite-vector.js';
 import { closedMain } from './sql-recurrence.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 import { flowLimit } from './sqlite-flow.js';
@@ -45,6 +46,9 @@ export const streamDivisions = new Map([
   ['floorDivide', 'ut_floor_divide'],
 ]);
 const identifier = (key) => /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u.test(key);
+const columnIdentifier = (key) =>
+  identifier(key) ||
+  (key.startsWith('uteach__') && identifier(key.slice('uteach__'.length)));
 const binary = (operator, left, right) =>
   node('Binary', { operator, left, right });
 function requireStream(valid) {
@@ -540,7 +544,7 @@ function query(body, helper, parameter) {
   let reads = 0;
   let calls = 0;
   function declare(scope, key, type) {
-    requireStream(identifier(key) && !types.has(key) && types.size < 16);
+    requireStream(columnIdentifier(key) && !types.has(key) && types.size < 16);
     types.set(key, type);
     scope.set(key, type);
   }
@@ -699,9 +703,17 @@ export function planStream(program) {
     return undefined;
   }
   try {
+    // A generated counter must never be visible in the source or lifted body.
+    walk([program.main, ...(program.functions ?? [])], (item) => {
+      requireStream(
+        !item.name?.startsWith?.('uteach__') &&
+          !item.variable?.startsWith?.('uteach__')
+      );
+    });
     const [fn] = program.functions ?? [];
     const helper = fn && functionQuery(fn);
-    return { main: query(program.main, helper), helper };
+    const statements = lowerEach(program.main.statements, 'text');
+    return { main: query({ ...program.main, statements }, helper), helper };
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

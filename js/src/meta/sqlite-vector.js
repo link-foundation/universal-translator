@@ -342,7 +342,11 @@ export function vectorMemory(steps, values, fail) {
   };
 }
 
-export function lowerEach(statements) {
+// Stream columns reserve a double underscore for generated text iterators.
+const eachIndex = (key, type) =>
+  type === 'text' ? `uteach__${key}` : `uteach-${key}`;
+
+export function lowerEach(statements, type = 'integer') {
   if (!statements.some((item) => item.kind === 'ForEach')) {
     return statements;
   }
@@ -351,9 +355,9 @@ export function lowerEach(statements) {
       return item;
     }
     const { array, variable: key } = item;
-    const variable = `uteach-${key}`;
+    const variable = eachIndex(key, type);
     const first = node('Declaration', {
-      type: 'integer',
+      type,
       name: key,
       mutable: false,
       value: node('Index', { array, index: name(variable) }),
@@ -366,7 +370,7 @@ export function lowerEach(statements) {
     });
   });
 }
-export function liftEach(statements) {
+export function liftEach(statements, type = 'integer') {
   return statements.map((item) => {
     if (item.kind !== 'CountingLoop' || item.end.kind !== 'Length') {
       return item;
@@ -374,7 +378,7 @@ export function liftEach(statements) {
     const [first, ...rest] = item.body.statements;
     if (
       first?.kind !== 'Declaration' ||
-      item.variable !== `uteach-${first.name}` ||
+      item.variable !== eachIndex(first.name, type) ||
       first.value.kind !== 'Index' ||
       first.value.index.name !== item.variable ||
       first.value.array.name !== item.end.array.name ||

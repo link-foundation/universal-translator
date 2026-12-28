@@ -454,6 +454,19 @@ impl<'a> Memory<'a> {
     }
 }
 pub(crate) fn lower_each(main: &Node) -> Option<std::borrow::Cow<'_, Node>> {
+    lower_typed_each(main, "integer")
+}
+
+// Stream columns reserve a double underscore for generated text iterators.
+fn each_index(key: &str, ty: &str) -> String {
+    if ty == "text" {
+        format!("uteach__{key}")
+    } else {
+        format!("uteach-{key}")
+    }
+}
+
+pub(crate) fn lower_typed_each<'a>(main: &'a Node, ty: &str) -> Option<std::borrow::Cow<'a, Node>> {
     if !main.nodes("statements").iter().any(|n| n.is("ForEach")) {
         return Some(std::borrow::Cow::Borrowed(main));
     }
@@ -464,7 +477,7 @@ pub(crate) fn lower_each(main: &Node) -> Option<std::borrow::Cow<'_, Node>> {
             continue;
         }
         let key = item.str("variable")?;
-        let id = format!("uteach-{key}");
+        let id = each_index(key, ty);
         let array = item.node("array")?;
         let value = Node::new("Index")
             .with("array", array.clone())
@@ -472,7 +485,7 @@ pub(crate) fn lower_each(main: &Node) -> Option<std::borrow::Cow<'_, Node>> {
         let mut body = vec![
             Node::new("Declaration")
                 .with("name", key)
-                .with("type", "integer")
+                .with("type", ty)
                 .with("mutable", false)
                 .with("value", value),
         ];
@@ -487,7 +500,7 @@ pub(crate) fn lower_each(main: &Node) -> Option<std::borrow::Cow<'_, Node>> {
     }
     Some(std::borrow::Cow::Owned(block(result)))
 }
-fn lift_loop(item: &Node) -> Option<Node> {
+fn lift_loop(item: &Node, ty: &str) -> Option<Node> {
     if !item.is("CountingLoop")
         || !item.node("start")?.is_number(0.0)
         || !item.node("end")?.is("Length")
@@ -501,7 +514,7 @@ fn lift_loop(item: &Node) -> Option<Node> {
     let id = item.str("variable")?;
     let value = first.node("value")?;
     if !first.is("Declaration")
-        || id != format!("uteach-{key}")
+        || id != each_index(key, ty)
         || !value.is("Index")
         || !value.node("index")?.is_name(id)
         || value.node("array")? != array
@@ -516,10 +529,13 @@ fn lift_loop(item: &Node) -> Option<Node> {
     )
 }
 pub(crate) fn lift_each(main: &Node) -> Node {
+    lift_typed_each(main, "integer")
+}
+pub(crate) fn lift_typed_each(main: &Node, ty: &str) -> Node {
     block(
         main.nodes("statements")
             .into_iter()
-            .map(|n| lift_loop(n).unwrap_or_else(|| n.clone()))
+            .map(|n| lift_loop(n, ty).unwrap_or_else(|| n.clone()))
             .collect(),
     )
 }

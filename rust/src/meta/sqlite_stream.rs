@@ -88,6 +88,10 @@ pub(crate) fn identifier(key: &str) -> bool {
         })
 }
 
+pub(crate) fn column_identifier(key: &str) -> bool {
+    identifier(key) || key.strip_prefix("uteach__").is_some_and(identifier)
+}
+
 #[derive(Clone, Default)]
 struct Scope {
     types: BTreeMap<String, String>,
@@ -464,7 +468,7 @@ struct Builder<'a> {
 
 impl Builder<'_> {
     fn declare(&mut self, scope: &mut Scope, key: &str, ty: &str) -> Option<()> {
-        if !identifier(key)
+        if !column_identifier(key)
             || self.query.types.len() >= 16
             || self
                 .query
@@ -850,7 +854,19 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
         helper: helper.as_mut(),
         ..Builder::default()
     };
-    builder.visit(body, Scope::default(), 0)?;
+    // Generated counters must not be visible in source or lifted bodies.
+    let mut reserved = false;
+    super::walk(program, |item| {
+        reserved |= ["name", "variable"].iter().any(|field| {
+            item.str(field)
+                .is_some_and(|key| key.starts_with("uteach__"))
+        });
+    });
+    if reserved {
+        return None;
+    }
+    let lowered = super::sqlite_vector::lower_typed_each(body, "text")?;
+    builder.visit(&lowered, Scope::default(), 0)?;
     if !builder.limits.is_empty() {
         return None;
     }

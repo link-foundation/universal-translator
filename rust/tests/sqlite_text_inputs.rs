@@ -535,3 +535,24 @@ fn sqlite_round_trips_file_lines_in_nested_conditions() {
         }
     }
 }
+
+#[test]
+fn sqlite_round_trips_directory_enumeration_with_a_private_counter() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10192.json")).unwrap();
+    let result = check_equivalence(
+        &translator,
+        (task["source"].as_str().unwrap(), "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    assert!(sql.contains("ut_list_directory('.')"));
+    assert!(sql.contains("json_array_length(v_names)"));
+    let exposed = sql.replace("ut_emit(t_name)", "ut_emit(i_uteach__name)");
+    assert_ne!(exposed, sql);
+    assert!(translator.to_meta(&exposed, "sql").is_err());
+}

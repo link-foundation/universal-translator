@@ -1248,6 +1248,31 @@ describe('SQLite file scans', () => {
 });
 
 describe('SQLite path operations', () => {
+  it('round-trips directory enumeration with a private loop counter', async () => {
+    const { source, runs } = (
+      await import('../../examples/rosetta/10192.json', {
+        with: { type: 'json' },
+      })
+    ).default;
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const sql = report.translation;
+    assert.match(sql, /ut_list_directory\('\.'\)/u);
+    assert.match(sql, /json_array_length\(v_names\)/u);
+    const exposed = sql.replace('ut_emit(t_name)', 'ut_emit(i_uteach__name)');
+    assert.notEqual(exposed, sql);
+    assert.throws(() => translator.toMeta(exposed, 'sql'));
+    const empty = check(
+      source.replace('"."', '"empty"').replaceAll('names', 'entries')
+    );
+    assert.ok(empty.equivalent, JSON.stringify(empty.differences));
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      assertBehavior(fixtureObserver(), empty.translation, 'sql', [
+        { directories: ['empty'], stdout: '' },
+      ]);
+    }
+  });
   it('reads UTF-8 file records without dropping blank or unterminated lines', () => {
     const sql = "SELECT ut_read_file_lines('input.txt');";
     const cases = [
