@@ -45,7 +45,7 @@ export function needsGroup(condition) {
   return found;
 }
 
-// Keep lifted commands inside the loop and short-circuit at shell level.
+// Keep lifted commands inside the test and short-circuit at shell level.
 export function groupBody(e, condition) {
   e.depth += 1;
   if (

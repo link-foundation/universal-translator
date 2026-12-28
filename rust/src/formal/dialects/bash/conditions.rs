@@ -1,4 +1,4 @@
-//! Lift text commands inside each loop test, preserving short-circuit evaluation.
+//! Lift text commands inside loop and elif tests, preserving short-circuit evaluation.
 use super::{
     Emitter, GrammarError, Node, Parsed, Parser, Result, Script, arithmetic, field, join_replies,
     lift, read_condition, walk,
@@ -44,7 +44,7 @@ fn group(p: &mut Parser) -> Parsed {
     Ok(condition)
 }
 
-pub(super) fn write(e: &mut Emitter, condition: &Node) -> Result<()> {
+pub(super) fn write(e: &mut Emitter, keyword: &str, condition: &Node, next: &str) -> Result<()> {
     let mut grouped = false;
     walk(condition, |term| {
         grouped |= term.is("TextItem")
@@ -52,12 +52,12 @@ pub(super) fn write(e: &mut Emitter, condition: &Node) -> Result<()> {
             || (term.is("Call") && term.str("type") == Some("text"));
     });
     if grouped {
-        e.line("while {");
+        e.line(&format!("{keyword} {{"));
         body(e, condition)?;
-        e.line("}; do");
+        e.line(&format!("}}; {next}"));
     } else {
         let value = e.expression(condition)?;
-        e.line(&format!("while (( {value} )); do"));
+        e.line(&format!("{keyword} (( {value} )); {next}"));
     }
     Ok(())
 }

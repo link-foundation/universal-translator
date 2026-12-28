@@ -566,7 +566,7 @@ fn do_block(p: &mut Parser) -> Parsed {
 
 /// if condition; then ... elif condition; then ... else ... fi
 fn bash_if(p: &mut Parser) -> Parsed {
-    let condition = read_condition(p)?;
+    let condition = conditions::read(p)?;
     p.skip_lines();
     p.expect("then")?;
     let then = up_to(p, &["elif", "else", "fi"])?;
@@ -1393,8 +1393,7 @@ impl EmitterDialect for Bash {
         indented(e, field(current, "then")?)?;
         while let Some(otherwise) = current.node("otherwise").filter(|inner| inner.is("If")) {
             current = otherwise;
-            let condition = e.expression(field(current, "condition")?)?;
-            e.line(&format!("elif (( {condition} )); then"));
+            conditions::write(e, "elif", field(current, "condition")?, "then")?;
             indented(e, field(current, "then")?)?;
         }
         if let Some(otherwise) = current.node("otherwise") {
@@ -1406,7 +1405,7 @@ impl EmitterDialect for Bash {
     }
 
     fn while_statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
-        conditions::write(e, field(statement, "condition")?)?;
+        conditions::write(e, "while", field(statement, "condition")?, "do")?;
         indented(e, field(statement, "body")?)?;
         e.line("done");
         Ok(())

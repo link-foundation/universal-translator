@@ -84,3 +84,21 @@ console.log(i);
         "{bash}"
     );
 }
+
+#[test]
+fn bash_keeps_text_commands_in_the_selected_elif_test() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/rosetta/401.json")).unwrap();
+    let translator = Translator::new();
+    let source = task["source"].as_str().unwrap();
+    let original = translator.to_meta(source, "javascript").unwrap();
+    let bash = translator
+        .translate(source, "javascript", "bash", Mode::default())
+        .unwrap();
+    assert!(bash.contains("elif {"), "{bash}");
+    let read = translator.to_meta(&bash, "bash").unwrap();
+    assert!(
+        universal_translator::meta::same_meaning(&original, &read),
+        "{bash}"
+    );
+}

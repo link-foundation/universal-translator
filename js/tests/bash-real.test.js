@@ -212,3 +212,12 @@ console.log(i);
   assert.match(written, /} && {/);
   assert.equal(run(written), '2\n');
 });
+
+it('evaluates text commands in the selected Bash elif test', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/401.json', import.meta.url))
+  );
+  const bash = checkProgram(translator.toMeta(task.source, 'javascript'));
+  assert.match(bash, /elif \{/u);
+  assert.equal(run(bash), task.runs[0].stdout);
+});

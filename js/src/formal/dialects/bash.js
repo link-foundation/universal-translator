@@ -533,7 +533,7 @@ function readCondition(parser) {
   return node('Binary', { operator, left, right });
 }
 
-function readWhileCondition(p) {
+function readTest(p) {
   return p.is('{') ? readGroup(p, joinReplies) : readCondition(p);
 }
 
@@ -608,7 +608,7 @@ const statements = (Base) =>
         return this.bashIf();
       }
       if (this.accept('while')) {
-        const condition = readWhileCondition(this);
+        const condition = readTest(this);
         return node('While', { condition, body: this.doBlock() });
       }
       if (this.accept('for')) {
@@ -691,7 +691,7 @@ const statements = (Base) =>
 
     // if condition; then ... elif condition; then ... else ... fi
     bashIf() {
-      const condition = readCondition(this);
+      const condition = readTest(this);
       this.skipLines();
       this.expect('then');
       const then = this.upTo('elif', 'else', 'fi');
@@ -1271,7 +1271,7 @@ const statementEmitter = (Base) =>
       this.indented(current.then);
       while (current.otherwise?.kind === 'If') {
         current = current.otherwise;
-        this.line(`elif (( ${this.expression(current.condition)} )); then`);
+        this.writeTest('elif', current.condition, 'then');
         this.indented(current.then);
       }
       if (current.otherwise) {
@@ -1281,14 +1281,18 @@ const statementEmitter = (Base) =>
       this.line('fi');
     }
 
-    whileStatement({ condition, body }) {
+    writeTest(keyword, condition, next) {
       if (needsGroup(condition)) {
-        this.line('while {');
+        this.line(`${keyword} {`);
         groupBody(this, condition);
-        this.line('}; do');
+        this.line(`}; ${next}`);
       } else {
-        this.line(`while (( ${this.expression(condition)} )); do`);
+        this.line(`${keyword} (( ${this.expression(condition)} )); ${next}`);
       }
+    }
+
+    whileStatement({ condition, body }) {
+      this.writeTest('while', condition, 'do');
       this.indented(body);
       this.line('done');
     }
