@@ -4,7 +4,7 @@ modules:
     files
       shared
         data/runtime/agda-equations.json
-          sha256 099dfc4f0a1c924492d43152f530c58f6bd2b361ed4354722901014886bcd2ef
+          sha256 52199e8c617d3396be3b5b42cfba9f6337e02d3fbca3d4ea823a9822a110e4f7
   'rule-set:data/runtime/assembly-selections.json'
     kind rule-set
     files

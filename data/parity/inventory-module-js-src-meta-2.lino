@@ -882,11 +882,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 5f18e3b367fe897f7025305d66eb37b51fe912cde8253317d7acbd157f12c415
+          sha256 a45c0dd7f004a2aab4376ad000bea5b2fa22e80dad7453830d9ba590923e340c
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 e9ae25315ad9e40f4dda9bb7bc6c0e3d858b80d8acb265d58a3d52018c35ca58
+          sha256 cb64c6dba9f6720913a002177a71e0fad2d77c58e10aed77becb65145764d043
           reexports
     api
       declare
@@ -902,11 +902,11 @@ modules:
       inline
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function inline 674
+            rust/src/meta/sqlite_helper.rs function inline 695
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 629
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 648
       set
         implementations
           rust
@@ -1190,21 +1190,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 701f614d29a157c86303c5a445bd89a8a0f6880a3804637fa82014162718e797
+          sha256 d9d257efdc0b6b586bc70451719dccad805b5d02e1dcea253fca4bb569a778a9
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 ac0defa013885dae2da363658d28335f274dbe5e72992f5c4c4d7ccefc73ee06
+          sha256 54ab5f85a619e74a7e8d63c7aace25dd7e4e97a01a3375dfbdc54a374b45182b
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 762
+            rust/src/meta/sqlite_text_inputs.rs function specialize 779
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 588
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 622
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files

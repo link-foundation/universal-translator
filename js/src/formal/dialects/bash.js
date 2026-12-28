@@ -1,4 +1,4 @@
-import { readGroup, needsGroup, groupBody } from './bash-conditions.js';
+import { readGroup, writeTest } from './bash-conditions.js';
 import { bashRealHelper, bashOperators } from '../../meta/real-reductions.js';
 // Bash: functions read their arguments into local variables and leave
 // their value in REPLY; integers are computed inside (( )) and $(( )).
@@ -1271,7 +1271,7 @@ const statementEmitter = (Base) =>
       this.indented(current.then);
       while (current.otherwise?.kind === 'If') {
         current = current.otherwise;
-        this.writeTest('elif', current.condition, 'then');
+        writeTest(this, 'elif', current.condition, 'then');
         this.indented(current.then);
       }
       if (current.otherwise) {
@@ -1281,18 +1281,8 @@ const statementEmitter = (Base) =>
       this.line('fi');
     }
 
-    writeTest(keyword, condition, next) {
-      if (needsGroup(condition)) {
-        this.line(`${keyword} {`);
-        groupBody(this, condition);
-        this.line(`}; ${next}`);
-      } else {
-        this.line(`${keyword} (( ${this.expression(condition)} )); ${next}`);
-      }
-    }
-
     whileStatement({ condition, body }) {
-      this.writeTest('while', condition, 'do');
+      writeTest(this, 'while', condition, 'do');
       this.indented(body);
       this.line('done');
     }

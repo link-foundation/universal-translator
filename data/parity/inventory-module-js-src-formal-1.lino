@@ -274,17 +274,17 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 4c0f9148405d57f9070d3d99b0c85dcb2aeb54a1c85522d392506c525996b033
+          sha256 68aec43a06e5157b5bec3981f41b2910c025409496b061779d9fcfb7db2fa580
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 45e616dc6c0afe6cb723834bf080a7b22c3d87c3b288677a5ec3aa0366defa0e
+          sha256 7dae1f56bd03b0bd7d316176bbbb9218385e78a7088068c9abdc8cc364b3d53f
           reexports
     api
       arraycallargument
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_call_argument 371
+            rust/src/formal/array_spellings.rs function array_call_argument 378
       arrayelementvalue
         implementations
           rust
@@ -296,11 +296,11 @@ modules:
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 701
+            rust/src/formal/array_spellings.rs function array_prelude 711
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 577
+            rust/src/formal/array_spellings.rs function array_statement 587
       arraytypename
         implementations
           rust
@@ -314,15 +314,15 @@ modules:
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 522
+            rust/src/formal/array_spellings.rs function element 532
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 732
+            js/src/formal/array-spellings.js function groupLengthCast 740
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 588
+            rust/src/formal/array_spellings.rs function index_assignment 598
       isarraydeclaration
         implementations
           rust
@@ -330,7 +330,7 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 560
+            js/src/formal/array-spellings.js function withArrays 568
   'module:js/src/formal/arrays.js'
     kind module
     files

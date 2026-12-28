@@ -35,7 +35,17 @@ export function readGroup(p, joinReplies) {
   return condition;
 }
 
-export function needsGroup(condition) {
+export function writeTest(e, keyword, condition, next) {
+  if (needsGroup(condition)) {
+    e.line(`${keyword} {`);
+    groupBody(e, condition);
+    e.line(`}; ${next}`);
+  } else {
+    e.line(`${keyword} (( ${e.expression(condition)} )); ${next}`);
+  }
+}
+
+function needsGroup(condition) {
   let found = false;
   walk(condition, (term) => {
     found ||=
@@ -46,7 +56,7 @@ export function needsGroup(condition) {
 }
 
 // Keep lifted commands inside the test and short-circuit at shell level.
-export function groupBody(e, condition) {
+function groupBody(e, condition) {
   e.depth += 1;
   if (
     condition.kind === 'Binary' &&
