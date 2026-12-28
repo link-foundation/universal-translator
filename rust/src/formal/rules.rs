@@ -13,7 +13,7 @@ use std::sync::{Arc, LazyLock};
 use super::arrays::{expand_array_fills, raise_array_fills, recognize_arrays};
 use super::common_library::{recognize_common_library, spell_common_library};
 use super::documentation::recognize_documentation;
-use super::for_each::{expand_for_each, raise_for_each};
+use super::for_each::{expand_for_each, raise_formal_for_each};
 use super::function_scope::declare_bindings;
 pub use super::function_scope::declare_on_first_assignment;
 use super::languages::{
@@ -96,7 +96,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             raise_counting_loops(program)
         }),
         rule("raiseArrayFills", raise_array_fills),
-        rule("raiseForEach", |program, _| raise_for_each(program)),
+        rule("raiseForEach", raise_formal_for_each),
         rule("raiseTruthValues", raise_truth_values),
         rule("recognizeObjects", super::objects::recognize),
         rule(
@@ -138,7 +138,7 @@ pub fn meaning_rules() -> Vec<Rule> {
             }
         }),
         rule("lowerTextRepetition", super::text_repetition::lower),
-        rule("raiseForEach", |program, _| raise_for_each(program)),
+        rule("raiseForEach", raise_formal_for_each),
         rule(
             "raiseIntegerArithmetic",
             crate::meta::integer_arithmetic::raise,

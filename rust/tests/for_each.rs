@@ -670,3 +670,45 @@ for (const entry of entries) {
     let back = translator.to_meta(&code, "objc").unwrap();
     assert!(meaning_difference(&meta, &back).is_none());
 }
+
+#[test]
+fn objc_direct_directory_listing_evaluates_once_without_capturing_names() {
+    let input = r#"import { listDirectory } from './common-library.mjs';
+const utListing1 = "docs";
+for (const entry of listDirectory(utListing1)) {
+  console.log(entry);
+}
+"#;
+    let translator = Translator::new();
+    let code = translator
+        .translate(input, "javascript", "objc", Mode::default())
+        .unwrap();
+    assert_eq!(code.matches("listDirectory(").count(), 1, "{code}");
+    assert!(
+        code.contains("utListing2 = listDirectory(utListing1)"),
+        "{code}"
+    );
+    assert!(code.contains("ut_file_length(utListing2)"), "{code}");
+    assert!(code.contains("utListing2["), "{code}");
+    let meta = translator.to_meta(input, "javascript").unwrap();
+    let back = translator.to_meta(&code, "objc").unwrap();
+    assert!(meaning_difference(&meta, &back).is_none());
+}
+
+#[test]
+fn objc_directory_binding_used_after_iteration_is_preserved() {
+    let input = r#"import { listDirectory } from './common-library.mjs';
+const utListing1 = listDirectory("docs");
+for (const entry of utListing1) {
+  console.log(entry);
+}
+console.log(utListing1.length);
+"#;
+    let translator = Translator::new();
+    let code = translator
+        .translate(input, "javascript", "objc", Mode::default())
+        .unwrap();
+    let meta = translator.to_meta(input, "javascript").unwrap();
+    let back = translator.to_meta(&code, "objc").unwrap();
+    assert!(meaning_difference(&meta, &back).is_none());
+}

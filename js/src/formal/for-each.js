@@ -2,11 +2,73 @@ import { planReduction } from '../meta/real-reductions.js';
 // The for-each loop of the meta language is lowered and raised in
 // meta/for-each.js; this rule decides which languages keep it.
 
+import { declaredNames } from '../meta/names.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { languageSyntax } from './languages.js';
-import { isPlain, lowerForEach } from '../meta/for-each.js';
+import {
+  isPlain,
+  lowerForEach,
+  raiseForEach as raiseLoops,
+  usedNames,
+} from '../meta/for-each.js';
 
-export { raiseForEach } from '../meta/for-each.js';
+// Keep the operation at the loop site so a failed listing still fails
+// there, and both the length and element reads use the same snapshot.
+function bindListings(program) {
+  const used = new Set([...declaredNames(program), ...usedNames(program)]);
+  let next = 1;
+  return rewrite(program, (item) => {
+    if (item.kind !== 'Block') {
+      return item;
+    }
+    item.statements = item.statements.flatMap((loop) => {
+      if (loop.kind !== 'ForEach' || loop.array.kind !== 'ListDirectory') {
+        return [loop];
+      }
+      let name;
+      do {
+        name = `ut-listing${next++}`;
+      } while (used.has(name));
+      const value = loop.array;
+      const type = 'array<text>';
+      loop.array = node('Name', { name, type });
+      return [node('Declaration', { name, type, value, mutable: false }), loop];
+    });
+    return item;
+  });
+}
+
+export function raiseForEach(program, { from } = {}) {
+  const raised = raiseLoops(program);
+  if (from?.split('@')[0] !== 'objc') {
+    return raised;
+  }
+  // Fold only adjacent, single-use snapshot bindings.
+  return rewrite(raised, (item) => {
+    if (item.kind !== 'Block') {
+      return item;
+    }
+    const statements = [];
+    for (const [index, loop] of item.statements.entries()) {
+      const binding = statements.at(-1);
+      if (
+        loop.kind === 'ForEach' &&
+        loop.array.kind === 'Name' &&
+        binding?.kind === 'Declaration' &&
+        binding.value?.kind === 'ListDirectory' &&
+        binding.name === loop.array.name &&
+        /^ut-listing[1-9][0-9]*$/u.test(binding.name) &&
+        !usedNames(loop.body).has(binding.name) &&
+        !usedNames(item.statements.slice(index + 1)).has(binding.name)
+      ) {
+        loop.array = statements.pop().value;
+      }
+      statements.push(loop);
+    }
+    item.statements = statements;
+    return item;
+  });
+}
 
 // A character array can only hold elements of one byte width. Use the
 // runtime's allocatable strings throughout a program when lengths differ
@@ -44,6 +106,9 @@ function boxTextValue(item) {
 export function expandForEach(program, { to, target = to }) {
   if (to === 'bash' && planReduction(program)) {
     return program;
+  }
+  if (to === 'objc') {
+    program = bindListings(program);
   }
   // A named directory listing has C array storage in Objective-C. The
   // indexed loop can reuse the binding without repeating the file operation.

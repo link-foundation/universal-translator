@@ -2,11 +2,87 @@
 //! meta/for_each.rs; this rule decides which languages keep it.
 
 use super::languages::language_syntax;
-use crate::meta::Node;
 use crate::meta::Settings;
-use crate::meta::for_each::{is_plain, lower_for_each};
+use crate::meta::for_each::{is_plain, lower_for_each, used_names};
+use crate::meta::{Node, name, rewrite};
 
 pub use crate::meta::for_each::raise_for_each;
+
+// Keep the operation at the loop site so a failed listing still fails
+// there, and both the length and element reads use the same snapshot.
+fn bind_listings(program: Node) -> Node {
+    let mut used = crate::meta::names::declared_names(&program);
+    used.extend(used_names(&program, &[]));
+    let mut next = 1;
+    rewrite(program, |item| {
+        if !item.is("Block") {
+            return item;
+        }
+        let mut statements = Vec::new();
+        for mut each in item.node_list("statements") {
+            if each.is("ForEach")
+                && let Some(value) = each.node("array").filter(|a| a.is("ListDirectory"))
+            {
+                let id = loop {
+                    let candidate = format!("ut-listing{next}");
+                    next += 1;
+                    if !used.contains(&candidate) {
+                        break candidate;
+                    }
+                };
+                statements.push(
+                    Node::new("Declaration")
+                        .with("name", id.clone())
+                        .with("type", "array<text>")
+                        .with("value", value.clone())
+                        .with("mutable", false),
+                );
+                each.set("array", name(id).with("type", "array<text>"));
+            }
+            statements.push(each);
+        }
+        item.with("statements", statements)
+    })
+}
+
+pub(crate) fn raise_formal_for_each(program: Node, settings: &Settings) -> Node {
+    let raised = raise_for_each(program);
+    if settings.from.split('@').next() != Some("objc") {
+        return raised;
+    }
+    // Fold only adjacent, single-use snapshot bindings.
+    rewrite(raised, |item| {
+        if !item.is("Block") {
+            return item;
+        }
+        let mut statements: Vec<Node> = Vec::new();
+        let mut remaining = item.node_list("statements").into_iter();
+        while let Some(mut each) = remaining.next() {
+            if each.is("ForEach")
+                && let Some(binding) = statements.last().filter(|b| b.is("Declaration"))
+                && let Some(value) = binding.node("value").filter(|v| v.is("ListDirectory"))
+                && let Some(id) = binding.str("name")
+                && let Some(suffix) = id.strip_prefix("ut-listing")
+                && !suffix.is_empty()
+                && !suffix.starts_with('0')
+                && suffix.bytes().all(|b| b.is_ascii_digit())
+                && each.node("array").is_some_and(|a| a.is_name(id))
+                && each
+                    .node("body")
+                    .is_some_and(|b| !used_names(b, &[]).contains(id))
+                && !remaining
+                    .as_slice()
+                    .iter()
+                    .any(|s| used_names(s, &[]).contains(id))
+            {
+                each.set("array", value.clone());
+                statements.pop();
+            }
+            statements.push(each);
+        }
+        item.with("statements", statements)
+    })
+}
 
 // Variable-width elements need their own allocatable strings. An empty
 // constructor also needs an explicit type, shared with other call sites.
@@ -46,6 +122,11 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
         return program;
     }
+    let program = if settings.to == "objc" {
+        bind_listings(program)
+    } else {
+        program
+    };
     // Managed C string buffers use indexed loops, not ObjPak blocks.
     let boxed = |item: &Node| {
         item.is("Declaration")

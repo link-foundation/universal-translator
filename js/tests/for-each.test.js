@@ -539,3 +539,40 @@ for (const entry of entries) {
     )
   ).toBe(undefined);
 });
+
+it('uses a fresh local for each direct Objective-C directory listing', () => {
+  const input = `import { listDirectory } from './common-library.mjs';
+const utListing1 = "docs";
+for (const entry of listDirectory(utListing1)) {
+  console.log(entry);
+}
+`;
+  const code = translator.translate(input, 'javascript', 'objc');
+  expect(code.split('listDirectory(').length).toBe(2);
+  expect(code).toContain('utListing2 = listDirectory(utListing1)');
+  expect(code).toContain('ut_file_length(utListing2)');
+  expect(code).toContain('utListing2[');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(code, 'objc')
+    )
+  ).toBe(undefined);
+});
+
+it('retains an Objective-C directory binding used after iteration', () => {
+  const input = `import { listDirectory } from './common-library.mjs';
+const utListing1 = listDirectory("docs");
+for (const entry of utListing1) {
+  console.log(entry);
+}
+console.log(utListing1.length);
+`;
+  const code = translator.translate(input, 'javascript', 'objc');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(code, 'objc')
+    )
+  ).toBe(undefined);
+});
