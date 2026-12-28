@@ -60,6 +60,30 @@ fn concrete_tokens_partition_every_source_byte() {
 }
 
 #[test]
+fn lua_long_comments_end_at_the_matching_bracket_level() {
+    for comment in ["--[[π]]", "--[==[ π ]]\r\n ]=] tail ]==]"] {
+        let source = format!("{comment} print(1)\n");
+        let tree = parse_program(&source, &language_syntax("lua").unwrap()).unwrap();
+        let syntax = tree.node("syntax").unwrap();
+        assert_eq!(reconstruct_concrete(syntax).unwrap(), source);
+        let children = syntax.nodes("children");
+        assert_eq!(children[0].str("text"), Some(comment));
+        let view = syntax
+            .nodes("productions")
+            .into_iter()
+            .find(|p| p.str("concept") == Some("Comment"))
+            .unwrap();
+        assert_eq!(view.number("start"), Some(0.0));
+        assert_eq!(view.number("end"), Some(comment.len() as f64));
+        let print = children
+            .iter()
+            .find(|c| c.str("text") == Some("print"))
+            .unwrap();
+        assert_eq!(print.number("start"), Some((comment.len() + 1) as f64));
+    }
+}
+
+#[test]
 fn reconstruction_requires_a_concrete_tree() {
     assert!(reconstruct_concrete(&universal_translator::meta::Node::new("Program")).is_err());
 }

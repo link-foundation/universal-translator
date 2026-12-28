@@ -51,6 +51,21 @@ describe('concrete syntax as the default source record', () => {
     }
   });
 
+  it('ends Lua long comments at the matching bracket level', () => {
+    for (const comment of ['--[[π]]', '--[==[ π ]]\r\n ]=] tail ]==]']) {
+      const source = `${comment} print(1)\n`;
+      const { syntax } = parseProgram(source, languageSyntax('lua'));
+      expect(reconstructConcrete(syntax)).toBe(source);
+      expect(syntax.children[0].text).toBe(comment);
+      const end = new globalThis.TextEncoder().encode(comment).length;
+      const view = syntax.productions.find((p) => p.concept === 'Comment');
+      expect([view.start, view.end]).toEqual([0, end]);
+      expect(syntax.children.find((c) => c.text === 'print').start).toBe(
+        end + 1
+      );
+    }
+  });
+
   it('exposes source syntax to decorators before semantic rewriting', () => {
     const source = 'const x = 1 + 2;\nconsole.log(x);\n';
     let concrete;

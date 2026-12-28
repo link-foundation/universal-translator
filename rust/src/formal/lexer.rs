@@ -883,7 +883,6 @@ impl<'a> Lexer<'a> {
     fn line_comment(&mut self) -> bool {
         let marker = self.comment_marker();
         if !self.starts_with(marker, self.index)
-            || (self.syntax.id == "lua" && self.starts_with("--[[", self.index))
             // Bash: ${#a[@]} is the length of a, not a comment.
             || (self.syntax.id == "bash"
                 && self.index > 0
@@ -942,7 +941,23 @@ impl<'a> Lexer<'a> {
     }
 
     fn block_comment(&mut self) -> Result<bool, GrammarError> {
-        let Some((open, close)) = self.syntax.block_comment else {
+        // Lua long brackets must close with the same number of equals signs.
+        let lua_brackets;
+        let (open, close) = if self.syntax.id == "lua" && self.starts_with("--[", self.index) {
+            let start = self.index + 3;
+            let level = self.source[start..]
+                .iter()
+                .take_while(|&&c| c == '=')
+                .count();
+            if self.source.get(start + level) != Some(&'[') {
+                return Ok(false);
+            }
+            let equals = "=".repeat(level);
+            lua_brackets = (format!("--[{equals}["), format!("]{equals}]"));
+            (lua_brackets.0.as_str(), lua_brackets.1.as_str())
+        } else if let Some(pair) = self.syntax.block_comment {
+            pair
+        } else {
             return Ok(false);
         };
         if !self.starts_with(open, self.index) {

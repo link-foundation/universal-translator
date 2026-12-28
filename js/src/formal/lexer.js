@@ -582,8 +582,6 @@ class Lexer {
     const marker = this.commentMarker();
     if (
       !this.source.startsWith(marker, this.index) ||
-      (this.syntax.id === 'lua' &&
-        this.source.startsWith('--[[', this.index)) ||
       // Bash: ${#a[@]} is the length of a, not a comment.
       (this.syntax.id === 'bash' && this.source[this.index - 1] === '{')
     ) {
@@ -629,7 +627,15 @@ class Lexer {
   }
 
   blockComment() {
-    const [open, close] = this.syntax.blockComment ?? [];
+    let [open, close] = this.syntax.blockComment ?? [];
+    // Lua long brackets must close with the same number of equals signs.
+    if (this.syntax.id === 'lua' && this.source.startsWith('--[', this.index)) {
+      const bracket = /^--\[(=*)\[/u.exec(this.rest());
+      if (bracket) {
+        open = bracket[0];
+        close = `]${bracket[1]}]`;
+      }
+    }
     if (!open || !this.source.startsWith(open, this.index)) {
       return false;
     }

@@ -124,3 +124,14 @@ source-layout regression tests exercise both implementations. Rust execution
 is pending CI. The counts measure observed rule names in these cases. They
 do not establish exhaustive grammar coverage, translation of every comment,
 or formatting preservation after semantic edits.
+
+### Lua long comments
+
+A separate Lua probe rejected `--[[π]]` and treated the call after
+`--[==[ π ]] ]=] tail ]==]` as part of a line comment. Both formal
+lexers now match the opening bracket's number of equals signs. The
+paired concrete syntax tests check the comment production's UTF-8
+range, the following call and byte reconstruction, including CRLF
+inside the comment. The focused JavaScript check passed with
+`bun --smol test js/tests/concrete-syntax.test.js -t 'Lua long'`.
+Rust execution is pending CI.
