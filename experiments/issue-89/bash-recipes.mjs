@@ -41,6 +41,7 @@ const cases = new Map([
     },
   ],
   [1219, { stdout: '11\n12\n13\n7\n1\n4\n9\n16\n' }],
+  [1917, { stdout: '25\n17\n36\n' }],
   [2330, { stdout: '1\n0\n0\n1\n' }],
   [6175, { input: 'aa🌱\na🌱a\nabc\n', stdout: 'aa🌱\nabc\n' }],
   [

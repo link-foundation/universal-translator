@@ -1,5 +1,6 @@
 // Independent shell inputs from the Python recipe tree. Keep Bash words
 // distinct from arithmetic expressions and pack only dense integer vectors.
+import { typedCallbacks } from './typed-callbacks.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
 import { localTextArrays } from './bash-arrays.mjs';
 import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
@@ -528,7 +529,14 @@ function arrayOperations(output, { numeric, word, appendElement }) {
 }
 
 export function bashSource(recipe) {
-  const { rows, signature } = typedRecipe(proofRadix(recipe));
+  // Specialize closed compositions before emitting Bash command substitutions.
+  // Ordinary named callbacks keep their existing numeric dispatch.
+  const composed = recipe.some(
+    ([, key, a]) => key === 'return-value' && a.value[0] === 'lambda'
+  );
+  const { rows, signature } = typedRecipe(
+    proofRadix(composed ? typedCallbacks(recipe) : recipe)
+  );
   const output = program();
   const { lines, blocks, emit, local, open, close } = output;
   const helpers = new Map();
