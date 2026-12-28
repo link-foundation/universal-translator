@@ -81,6 +81,11 @@ impl ParserDialect for Scalar {
                 implicit_result(body);
             }
         }
+        if matches!(p.syntax.id, "blood" | "kova")
+            && let Some(Value::Node(body)) = method.remove("body")
+        {
+            method.set("body", borrows::borrowed_values(&method, body, true));
+        }
         Ok(method)
     }
 }
@@ -205,7 +210,17 @@ fn output_string(e: &mut Emitter, v: &Node, newline: bool) -> Result<String> {
         } else {
             result.push_str(sigil);
             result.push('{');
-            let expression = e.expression(part)?;
+            let expression = if matches!(e.id(), "kova" | "blood") && part.is("Binary") {
+                let typed = crate::meta::rewrite(part.clone(), |mut item| {
+                    if item.is("Number") {
+                        item.set("fieldLiteral", true);
+                    }
+                    item
+                });
+                e.expression(&typed)?
+            } else {
+                e.expression(part)?
+            };
             if matches!(e.id(), "kova" | "blood") && part.is("Number") {
                 let ty = scalar_type(e, part.str("type").unwrap_or_default())?;
                 if e.id() == "kova" {
@@ -677,8 +692,9 @@ impl EmitterDialect for Scalar {
         let p = prepared.as_ref().unwrap_or(p);
         e.comments(p, "comments");
         let body = field(p, "main")?;
-        let main = !body.nodes("statements").is_empty();
         let functions = p.nodes("functions");
+        let main = !body.nodes("statements").is_empty()
+            || (functions.is_empty() && matches!(e.id(), "blood" | "kova"));
         let helpers = crate::formal::runtime_operations::definitions(e);
         let mut math = false;
         if e.id() == "kova" {

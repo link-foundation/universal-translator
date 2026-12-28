@@ -1103,3 +1103,39 @@ fn signed_range_indices_and_compound_initializers() {
         );
     }
 }
+
+#[test]
+fn scalar_native_ownership_and_entry_points() {
+    let translator = Translator::new();
+    for id in ["blood", "kova"] {
+        for (source, expected) in [
+            (
+                r#"function identity(line) { return line; } console.log(identity("hi"));"#,
+                "return line.clone()",
+            ),
+            (
+                "function replace(items) { items[0] = 5; return items[0]; } console.log(replace([2]));",
+                "= initial_items.clone()",
+            ),
+            (
+                "console.log(0 - 190); console.log(140 + 99 - 110);",
+                if id == "blood" {
+                    "0i64 - "
+                } else {
+                    "i64(0) - "
+                },
+            ),
+            ("", "fn main("),
+        ] {
+            let meta = translator.to_meta(source, "javascript").unwrap();
+            let code = translator
+                .from_meta(&meta, id, Some("javascript"), Mode::default())
+                .unwrap();
+            assert!(code.contains(expected), "{id}: {code}");
+            assert!(
+                same_meaning(&meta, &translator.to_meta(&code, id).unwrap()),
+                "{id}: {code}"
+            );
+        }
+    }
+}

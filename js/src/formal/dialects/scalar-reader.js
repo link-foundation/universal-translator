@@ -4,6 +4,7 @@ import { taskTokens } from './kova-workers.js';
 import { handleTokens } from './scalar-handles.js';
 import { collectionOperations } from '../../meta/collections.js';
 import { readCollectionName } from '../collection-writer.js';
+import { borrowedValues } from './scalar-borrows.js';
 import { name, node, walk } from '../../meta/tree.js';
 import { attemptedMethod, capabilityTokens } from './scalar-io.js';
 import { earlyReturns, lowerState } from './elixir-state.js';
@@ -624,6 +625,10 @@ function kovaMain(tokens, i, out) {
   }
   return i;
 }
+function takesTrailingIo(binding) {
+  return isPathBinding(binding) || /^ut_random_below[0-9]*$/u.test(binding);
+}
+
 function kovaIo(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
@@ -633,8 +638,7 @@ function kovaIo(tokens, i, out, skip) {
   }
   if (
     at('try') &&
-    (isPathBinding(tokens[i + 1]?.value) ||
-      /^ut_random_below[0-9]*$/u.test(tokens[i + 1]?.value)) &&
+    takesTrailingIo(tokens[i + 1]?.value) &&
     matches(tokens, i + 2, '(')
   ) {
     const end = closing(tokens, i + 2);
@@ -891,6 +895,9 @@ export const scalarReader = (Base) =>
         if (!procedure) {
           implicitResult(method.body);
         }
+      }
+      if (['kova', 'blood'].includes(this.syntax.id)) {
+        method.body = borrowedValues(method, true);
       }
       return method;
     }

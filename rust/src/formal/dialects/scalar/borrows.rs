@@ -81,6 +81,55 @@ fn body(block: Node, routines: &Routines, id: &str) -> Node {
     })
 }
 
+// Reading parameters borrows their storage. Only a binding or a return
+// needs a copy of a borrowed string or array. Keep other calls intact.
+pub(super) fn borrowed_values(f: &Node, block: Node, reading: bool) -> Node {
+    let borrowed: HashSet<&str> = f
+        .nodes("parameters")
+        .into_iter()
+        .filter(|p| {
+            matches!(
+                p.str("type"),
+                Some("text" | "source:str" | "array" | "array<real>")
+            )
+        })
+        .filter_map(|p| p.str("name"))
+        .collect();
+    if borrowed.is_empty() {
+        return block;
+    }
+    rewrite(block, |mut statement| {
+        if matches!(
+            statement.kind.as_str(),
+            "Return" | "Declaration" | "Assignment"
+        ) && let Some(value) = statement.node("value")
+        {
+            if !reading
+                && value.is("Name")
+                && let Some(name) = value.str("name").filter(|n| borrowed.contains(n))
+            {
+                let mut copy = Node::new("Call")
+                    .with("callee", format!("{name}.clone"))
+                    .with("arguments", Vec::<Node>::new());
+                copy.origin = value.origin.clone();
+                statement.set("value", copy);
+            } else if reading
+                && value.is("Call")
+                && value.nodes("arguments").is_empty()
+                && let Some(name) = value
+                    .str("callee")
+                    .and_then(|s| s.strip_suffix(".clone"))
+                    .filter(|n| borrowed.contains(n))
+            {
+                let mut receiver = crate::meta::name(name);
+                receiver.origin = value.origin.clone();
+                statement.set("value", receiver);
+            }
+        }
+        statement
+    })
+}
+
 pub(super) fn prepare(mut program: Node, id: &str) -> Node {
     let mut routines = Routines::new();
     let mut functions = program.node_list("functions");
@@ -121,7 +170,10 @@ pub(super) fn prepare(mut program: Node, id: &str) -> Node {
             f.set("parameters", params);
         }
         if let Some(block) = f.node("body") {
-            f.set("body", body(block.clone(), &routines, id))
+            f.set(
+                "body",
+                body(borrowed_values(f, block.clone(), false), &routines, id),
+            )
         }
     }
     program.set("functions", functions);

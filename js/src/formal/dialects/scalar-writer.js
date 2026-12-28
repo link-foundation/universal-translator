@@ -2,7 +2,7 @@ import { workerBody } from './kova-workers.js';
 import { scalarHandles } from './scalar-handles.js';
 import { scalarIO, signature, capabilityCall } from './scalar-io.js';
 import { scalarBorrows } from './scalar-borrows.js';
-import { walk } from '../../meta/tree.js';
+import { rewrite, walk } from '../../meta/tree.js';
 import {
   isPathOperation,
   prepareRuntimeOperations,
@@ -209,6 +209,16 @@ function writeMain(emitter, program, wrapped) {
 }
 const withOutputAndControlFlow = (Base) =>
   class ScalarOutputAndControl extends Base {
+    number(item, parent) {
+      if (!item.fieldLiteral) {
+        return super.number(item, parent);
+      }
+      const type = scalarType(this, item.type);
+      const digits = super.number(item, 0);
+      const value =
+        this.id === 'kova' ? `${type}(${digits})` : `${digits}${type}`;
+      return item.value < 0 && parent > 6 ? `(${value})` : value;
+    }
     interpolation(parts) {
       if (['blood', 'kova', 'elixir'].includes(this.id)) {
         return this.outputString({ kind: 'Interpolation', parts }, false);
@@ -222,6 +232,11 @@ const withOutputAndControlFlow = (Base) =>
         .map((part) => {
           if (part.kind === 'Text') {
             return this.escape(part.value);
+          }
+          if (part.kind === 'Binary' && ['kova', 'blood'].includes(this.id)) {
+            part = rewrite(part, (item) =>
+              item.kind === 'Number' ? { ...item, fieldLiteral: true } : item
+            );
           }
           let expression = this.expression(part);
           if (part.kind === 'Number' && ['kova', 'blood'].includes(this.id)) {
@@ -569,7 +584,9 @@ export const scalarWriter = (Base) =>
         this.id
       );
       this.comments(program, 'comments');
-      const main = program.main.statements.length > 0;
+      const main =
+        program.main.statements.length > 0 ||
+        (!program.functions.length && ['blood', 'kova'].includes(this.id));
       prepareRuntimeOperations(this, program);
       const helpers = runtimeOperationDefinitions(this);
       const wrapped =

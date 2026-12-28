@@ -77,3 +77,28 @@ it('provides Blood with the element type of a populated vector', () => {
   );
   expect(written).toContain('values: Vec<i64> = [2, 3]');
 });
+
+for (const language of ['blood', 'kova']) {
+  it(`copies borrowed values into owned results and local buffers in ${language}`, () => {
+    const text = roundTrip(
+      'function identity(line) { return line; } console.log(identity("hi"));',
+      language
+    );
+    expect(text).toContain('return line.clone()');
+    const array = roundTrip(
+      'function replace(items) { items[0] = 5; return items[0]; } console.log(replace([2]));',
+      language
+    );
+    expect(array).toContain('= initial_items.clone()');
+  });
+  it(`types arithmetic inside ${language} output strings`, () => {
+    const code = roundTrip(
+      'console.log(0 - 190); console.log(140 + 99 - 110);',
+      language
+    );
+    expect(code).toContain(language === 'blood' ? '0i64 - ' : 'i64(0) - ');
+  });
+  it(`emits a native entry point for an empty ${language} program`, () => {
+    expect(roundTrip('', language)).toContain('fn main(');
+  });
+}

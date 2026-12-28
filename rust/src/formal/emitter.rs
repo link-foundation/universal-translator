@@ -457,7 +457,22 @@ impl Emitter {
                     ""
                 };
                 let digits = number_text(expression);
-                let shown = format!("{digits}{suffix}");
+                let shown = if expression.flag("fieldLiteral") == Some(true)
+                    && matches!(self.id(), "blood" | "kova")
+                {
+                    let ty = if expression.str("type") == Some("real") {
+                        "f64"
+                    } else {
+                        "i64"
+                    };
+                    if self.id() == "kova" {
+                        format!("{ty}({digits})")
+                    } else {
+                        format!("{digits}{ty}")
+                    }
+                } else {
+                    format!("{digits}{suffix}")
+                };
                 Ok(if digits.starts_with('-') && parent > 6.0 {
                     format!("({shown})")
                 } else {
