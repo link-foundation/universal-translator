@@ -692,29 +692,29 @@ modules:
     files
       javascript
         js/src/formal/sqlite-stream.js
-          sha256 421d28db953de4db8698a917a98da76930201cf4341fca9c0dc43fdfd53e3519
+          sha256 6c1b192d2936b47a59f82ec12bbd0b5db587aa6cd1a6585c87b5e0ffd2e18fe0
           reexports
       rust
         rust/src/formal/sqlite_stream.rs
-          sha256 00da66fac9b54a82b4c6fe61c9ea97adef03190cf59df82c05fc1e3e74954a6b
+          sha256 83ca8c422ae6cb03638fda581354d982fd1c026b576a526834811ccd4419ed1b
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_stream.rs function read 340
+            rust/src/formal/sqlite_stream.rs function read 366
       readstream
         implementations
           javascript
-            js/src/formal/sqlite-stream.js function readStream 248
+            js/src/formal/sqlite-stream.js function readStream 267
       write
         implementations
           rust
-            rust/src/formal/sqlite_stream.rs function write 115
+            rust/src/formal/sqlite_stream.rs function write 119
       writestream
         implementations
           javascript
-            js/src/formal/sqlite-stream.js function writeStream 66
+            js/src/formal/sqlite-stream.js function writeStream 69
   'module:js/src/formal/standard-error.js'
     kind module
     files
