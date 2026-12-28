@@ -660,11 +660,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 24548fd9f419ba1e89fa47fa596223f8cc35c7a781930f412a328b6124f0152a
+          sha256 3188df420e8ee3cecc5a17642bcb034598f2149bdeaaa74bf5a21c69a7bd8999
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 7c278b8208310fd0f227867fea3293a9119b336e5e87d713340a6fe83deaf4ee
+          sha256 c0165eb302de7ce00cbbd4e51b0e0e4ba023591abf77bdce341f54d6688925c9
           reexports
     api
       integer
@@ -674,21 +674,21 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 883
+            rust/src/meta/sqlite_array_inputs.rs function specialize 1001
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 749
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 881
       substitute
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function substitute 161
+            js/src/meta/sqlite-array-inputs.js function substitute 163
           rust
             rust/src/meta/sqlite_array_inputs.rs function substitute 197
       tracktext
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function trackText 267
+            js/src/meta/sqlite-array-inputs.js function trackText 269
           rust
             rust/src/meta/sqlite_array_inputs.rs function track_text 330
   'module:js/src/meta/sqlite-array-updates.js'

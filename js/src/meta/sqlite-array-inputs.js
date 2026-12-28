@@ -1,5 +1,7 @@
 // A closed sequence of calls can share one loop body. Each call copies its
 // own literal into a fresh vector before the program reads or writes it.
+import { integerCallInputs } from './sql-recurrence.js';
+import { planIntegerFlow } from './sqlite-flow.js';
 import { inlineArrayUpdates } from './sqlite-array-updates.js';
 import { textTables } from './sqlite-text-tables.js';
 import { block, name, node, number, rewrite, walk } from './tree.js';
@@ -25,7 +27,7 @@ const slot = (value) =>
   binary('add', binary('multiply', value, number(2)), number(1));
 
 const integer = (v) =>
-  v.kind === 'Number' &&
+  v?.kind === 'Number' &&
   v.type === 'integer' &&
   Number.isSafeInteger(v.value) &&
   !Object.is(v.value, -0);
@@ -746,6 +748,136 @@ function bindArrays(main, fn) {
   return items && [...bindings, ...items];
 }
 
+// A scratch table can grow between increasing calls when its capacity is
+// unobservable and the argument only controls the number of iterations.
+// Reuse the state at each stop, including across gaps in the requested rows.
+function prefixTable(table, limit) {
+  return (
+    table.kind === 'Declaration' &&
+    table.value?.kind === 'NewArray' &&
+    table.value.length?.kind === 'Name' &&
+    table.value.length.name === limit &&
+    integer(table.value.fill)
+  );
+}
+
+function prefixBody(fn, limit) {
+  const items = fn.body.statements;
+  const [table, state, scan, result] = items;
+  const bound = (v) => v?.kind === 'Name' && v.name === limit;
+  if (
+    items.length !== 4 ||
+    !prefixTable(table, limit) ||
+    state.kind !== 'Declaration' ||
+    !integer(state.value) ||
+    scan.kind !== 'CountingLoop' ||
+    !integer(scan.start) ||
+    ![0, 1].includes(scan.start.value) ||
+    !bound(scan.end) ||
+    result.kind !== 'Return' ||
+    result.value?.kind !== 'Name' ||
+    result.value.name !== state.name
+  ) {
+    return;
+  }
+  let independent = true;
+  walk(scan.body, (v) => {
+    if (
+      v.name === limit ||
+      [
+        'Length',
+        'NewArray',
+        'ArrayLiteral',
+        'While',
+        'CountingLoop',
+        'ForEach',
+        'LoopControl',
+        'Return',
+        'Print',
+      ].includes(v.kind)
+    ) {
+      independent = false;
+    }
+  });
+  walk(fn.body, (v) => {
+    if ([v.name, v.variable].some((key) => key === row || key === data)) {
+      independent = false;
+    }
+  });
+  if (independent) {
+    return {
+      table,
+      state,
+      scan,
+      output: node('Print', { value: result.value, newline: true }),
+    };
+  }
+}
+
+function prefixInputs(program) {
+  const calls = integerCallInputs(program, () => undefined);
+  if (
+    calls?.function_.parameters.length !== 1 ||
+    calls.rows.length < 2 ||
+    calls.rows.length > 32
+  ) {
+    return;
+  }
+  const limit = calls.function_.parameters[0].name;
+  const parts = prefixBody(calls.function_, limit);
+  const stops = calls.rows.map((call) => call?.arguments[0]);
+  if (
+    !parts ||
+    !stops.every((end, i) => end > (stops[i - 1] ?? 0) && end <= 1024)
+  ) {
+    return;
+  }
+  const { table, state, scan, output } = parts;
+  const closed = (statements) => ({
+    ...program,
+    functions: [],
+    main: { ...program.main, statements },
+  });
+  // A larger allocation could conceal an invalid earlier subscript. Prove
+  // each original call with its own length before sharing the workspace.
+  for (const stop of stops) {
+    if (
+      !planIntegerFlow(
+        closed([
+          declare(limit, 'integer', number(stop)),
+          table,
+          state,
+          scan,
+          output,
+        ])
+      )
+    ) {
+      return;
+    }
+  }
+  const key = scan.variable;
+  const advance = node('Assignment', {
+    name: key,
+    operator: '=',
+    value: binary('add', name(key), number(1)),
+  });
+  const result = closed([
+    vector(data, stops.map(number)),
+    { ...table, value: { ...table.value, length: number(stops.at(-1)) } },
+    state,
+    { ...declare(key, 'integer', scan.start), mutable: true },
+    loop(row, number(stops.length), [
+      declare(limit, 'integer', at(data, name(row))),
+      node('While', {
+        condition: binary('less', name(key), name(limit)),
+        body: block([...scan.body.statements, advance]),
+      }),
+      output,
+    ]),
+  ]);
+  return planIntegerFlow(result) ? result : undefined;
+}
+
 export function specializeArrayInputs(program, fields) {
   const id = program.main.statements.map(printedCall).find(Boolean)?.callee;
   const helpers = new Map(program.functions.map((f) => [f.name, f]));
@@ -789,7 +921,7 @@ export function specializeArrayInputs(program, fields) {
   }
   const params = signature(fn);
   if (!params) {
-    return;
+    return prefixInputs(program);
   }
   const { key, index } = params;
   const table = inputs(program.main, fn, index);

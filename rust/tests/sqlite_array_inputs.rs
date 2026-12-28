@@ -1,6 +1,36 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]
+fn sqlite_shares_increasing_prefixes_only_after_proving_each_original_bound() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/12412.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    for changed in [
+        source.replace("prior = last[term]", "prior = last[3]"),
+        source.replace("i - prior", "n - prior"),
+        source.replace("i - prior", "last.length - prior"),
+        source.replace("van_eck(2)", "van_eck(12)"),
+        source.replace("term", "utarrayrow"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_isolates_writable_arrays_and_preserves_empty_rows() {
     let translator = Translator::new();
     let task: serde_json::Value =

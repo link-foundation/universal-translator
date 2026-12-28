@@ -6,6 +6,7 @@ import flatten from '../../examples/rosetta/2564.json' with { type: 'json' };
 import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
 import puzzle from '../../examples/rosetta/10176.json' with { type: 'json' };
+import prefixes from '../../examples/rosetta/12412.json' with { type: 'json' };
 import latin from '../../examples/rosetta/12398.json' with { type: 'json' };
 import scopes from '../../examples/rosetta/14232.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
@@ -49,6 +50,20 @@ function checkRows(task) {
     assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
   }
 }
+
+it('shares increasing SQLite prefixes only after proving each original bound', () => {
+  checkRows(prefixes);
+  const { source } = prefixes;
+  for (const changed of [
+    source.replace('prior = last[term]', 'prior = last[3]'),
+    source.replace('i - prior', 'n - prior'),
+    source.replace('i - prior', 'last.length - prior'),
+    source.replace('van_eck(2)', 'van_eck(12)'),
+    source.replaceAll('term', 'utarrayrow'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
 
 it('copies long multi-chunk arrays within the vector work budget', () => {
   checkRows(declines);

@@ -880,6 +880,124 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
     Some(bindings)
 }
 
+// The argument may determine scratch capacity and the end of a counted
+// loop. It cannot affect the initial state or any individual iteration.
+fn prefix_body<'a>(function: &'a Node, limit: &str) -> Option<[&'a Node; 4]> {
+    let body = function.node("body")?;
+    let [table, state, scan, result]: [&Node; 4] = body.nodes("statements").try_into().ok()?;
+    let array = table.node("value")?;
+    let start = scan.node("start")?;
+    let bound = |v: &Node| v.is("Name") && v.str("name") == Some(limit);
+    if !table.is("Declaration")
+        || !array.is("NewArray")
+        || !bound(array.node("length")?)
+        || !integer(array.node("fill")?)
+        || !state.is("Declaration")
+        || !integer(state.node("value")?)
+        || !scan.is("CountingLoop")
+        || !integer(start)
+        || !matches!(start.number("value")?, 0.0 | 1.0)
+        || !bound(scan.node("end")?)
+        || !result.is("Return")
+        || !result.node("value")?.is("Name")
+        || result.node("value")?.str("name")? != state.str("name")?
+    {
+        return None;
+    }
+    let mut independent = true;
+    walk(scan.node("body")?, |v| {
+        if v.str("name") == Some(limit)
+            || matches!(
+                v.kind.as_str(),
+                "Length"
+                    | "NewArray"
+                    | "ArrayLiteral"
+                    | "While"
+                    | "CountingLoop"
+                    | "ForEach"
+                    | "LoopControl"
+                    | "Return"
+                    | "Print"
+            )
+        {
+            independent = false;
+        }
+    });
+    walk(body, |v| {
+        for key in ["name", "variable"] {
+            if matches!(v.str(key), Some(ROW | DATA)) {
+                independent = false;
+            }
+        }
+    });
+    independent.then_some([table, state, scan, result])
+}
+
+// Resume an increasing series of pure calls at each requested prefix.
+// Planning every original call separately prevents the larger scratch
+// allocation from hiding an out-of-bounds access on an earlier call.
+fn prefix_inputs(program: &Node) -> Option<Vec<Node>> {
+    let (function, rows) = super::sqlite_recurrence::integer_call_inputs(program, "integer")?;
+    let [parameter]: [&Node; 1] = function.nodes("parameters").try_into().ok()?;
+    let limit = parameter.str("name")?;
+    let [table, state, scan, result] = prefix_body(function, limit)?;
+    if !(2..=32).contains(&rows.len()) {
+        return None;
+    }
+    let output = Node::new("Print")
+        .with("value", result.node("value")?.clone())
+        .with("newline", true);
+    let check = |statements| {
+        super::sqlite_flow::plan(&Node::new("Program").with("main", block(statements)))
+    };
+    let mut maximum = 0.0;
+    let mut stops = Vec::new();
+    for args in rows {
+        let stop = *args.first()?;
+        if stop <= maximum || stop > 1024.0 {
+            return None;
+        }
+        maximum = stop;
+        stops.push(number(stop));
+        check(vec![
+            declare(limit, "integer", number(stop)),
+            table.clone(),
+            state.clone(),
+            scan.clone(),
+            output.clone(),
+        ])?;
+    }
+    let key = scan.str("variable")?;
+    let mut steps = scan.node("body")?.node_list("statements");
+    steps.push(
+        Node::new("Assignment")
+            .with("name", key)
+            .with("operator", "=")
+            .with("value", binary("add", name(key), number(1.0))),
+    );
+    let count = number(stops.len() as f64);
+    let array = table.node("value")?.clone().with("length", number(maximum));
+    let statements = vec![
+        vector(DATA, stops),
+        table.clone().with("value", array),
+        state.clone(),
+        declare(key, "integer", scan.node("start")?.clone()).with("mutable", true),
+        counted(
+            ROW,
+            count,
+            vec![
+                declare(limit, "integer", at(DATA, name(ROW))),
+                Node::new("While")
+                    .with("condition", binary("less", name(key), name(limit)))
+                    .with("body", block(steps)),
+                output,
+            ],
+        ),
+    ];
+    check(statements.clone())?;
+    Some(statements)
+}
+
 pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let main = program.node("main")?;
     let id = main
@@ -906,7 +1024,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     if helpers.is_empty() && params.iter().any(|p| p.str("type") == Some("array<text>")) {
         return bind_arrays(main, function);
     }
-    let index = params.iter().position(|p| p.str("type") == Some("array"))?;
+    let Some(index) = params.iter().position(|p| p.str("type") == Some("array")) else {
+        return prefix_inputs(program);
+    };
     if params.len() > 5
         || (params.len() > 3
             && params
