@@ -5,6 +5,7 @@ import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
 import puzzle from '../../examples/rosetta/10176.json' with { type: 'json' };
 import latin from '../../examples/rosetta/12398.json' with { type: 'json' };
+import scopes from '../../examples/rosetta/14232.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
 import water from '../../examples/rosetta/11503.json' with { type: 'json' };
 import pathSum from '../../examples/rosetta/9920.json' with { type: 'json' };
@@ -174,4 +175,13 @@ console.log(choose([4], 0, 2, 1));
 `,
     runs: [{ stdout: '-2\n3\n' }],
   });
+});
+
+it('dispatches array calls in order with independent local variables', () => {
+  checkRows(scopes);
+  const [first, second] = scopes.source.split('function reset');
+  const renamed = `${first}function reset${second.replaceAll('values', 'items')}`;
+  checkRows({ ...scopes, source: renamed });
+  const invalid = renamed.replace('items[i]', 'items[items.length]');
+  assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
 });

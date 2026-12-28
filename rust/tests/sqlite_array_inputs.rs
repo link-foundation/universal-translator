@@ -181,3 +181,34 @@ fn sqlite_checks_all_rows_before_pruning_guards_and_dividing() {
         }
     }
 }
+
+#[test]
+fn sqlite_dispatches_interleaved_helpers_with_independent_local_variables() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/14232.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let (first, second) = source.split_once("function reset").unwrap();
+    let renamed = format!("{first}function reset{}", second.replace("values", "items"));
+    for program in [source, renamed.as_str()] {
+        let rust = translator
+            .translate(program, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(program, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(
+                checked
+                    .translation
+                    .contains("json_extract(v_utarraytarget,")
+            );
+        }
+    }
+    let invalid = renamed.replacen("items[i]", "items[items.length]", 1);
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

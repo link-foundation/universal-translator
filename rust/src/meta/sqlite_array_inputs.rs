@@ -723,6 +723,82 @@ fn supported(function: &Node) -> bool {
         })
 }
 
+// Once the signature is checked, the ordinary input validator can pack
+// every row into the same vector regardless of which function reads it.
+fn tagged_rows(main: &Node, functions: &[&Node]) -> Option<(Vec<Node>, Inputs)> {
+    let first = functions.first()?;
+    let mut tags = Vec::new();
+    let mut rows = Vec::new();
+    for item in main.nodes("statements") {
+        if matches!(item.kind.as_str(), "Blank" | "Comment") {
+            continue;
+        }
+        let call = printed_call(item)?;
+        let tag = functions
+            .iter()
+            .position(|f| f.str("name") == call.str("callee"))?;
+        if !item.is("Print") || tags.len() >= 63 {
+            return None;
+        }
+        tags.push(number(tag as f64));
+        let value = call.clone().with("callee", first.str("name")?);
+        rows.push(item.clone().with("value", value));
+    }
+    Some((tags, inputs(&block(rows), first, 0)?))
+}
+
+// Dispatch each row to its original helper. Only the input vector and
+// its length are shared. Local slots (including counters) stay private.
+fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
+    let mut count = 0;
+    for f in functions {
+        walk(f, |_| count += 1);
+        let params = f.nodes("parameters");
+        if count > 512
+            || params.len() != 1
+            || params[0].str("type")? != "array"
+            || !matches!(f.str("returnType")?, "integer" | "text")
+        {
+            return None;
+        }
+    }
+    let (tags, table) = tagged_rows(main, functions)?;
+    let key = "utarrayinput";
+    let target = "utarraytarget";
+    let mut inner = copy_input(key, table.values.len(), "");
+    for (i, f) in functions.iter().enumerate() {
+        let param = f.nodes("parameters")[0].str("name")?;
+        let body = body_of(f, param, &Helpers::new(), &table.args)?;
+        let yes = rewrite(block(body), |v| {
+            for field in ["name", "variable"] {
+                if let Some(id) = v.str(field) {
+                    let local = if id == param {
+                        key.to_owned()
+                    } else if id == SIZE {
+                        SIZE.to_owned()
+                    } else {
+                        format!("utarrayfn{i}x{id}")
+                    };
+                    return v.with(field, local);
+                }
+            }
+            v
+        });
+        let condition = binary("equal", at(target, name(ROW)), number(i as f64));
+        inner.push(
+            Node::new("If")
+                .with("condition", condition)
+                .with("then", yes),
+        );
+    }
+    let count = tags.len();
+    let mut statements = chunks(DATA, table.values);
+    statements.push(vector(target, tags));
+    statements.push(vector(OFFSETS, table.starts));
+    statements.push(counted(ROW, number(count as f64), inner));
+    Some(statements)
+}
+
 pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let main = program.node("main")?;
     let id = main
@@ -758,9 +834,20 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         || !program.nodes("mainParameters").is_empty()
         || !main.nodes("parameters").is_empty()
         || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
-        || helpers
-            .values()
-            .any(|f| f.str("returnType") != Some("integer"))
+    {
+        return None;
+    }
+    if main
+        .nodes("statements")
+        .into_iter()
+        .filter_map(printed_call)
+        .any(|call| call.is("Call") && call.str("callee") != Some(id))
+    {
+        return dispatch(main, &program.nodes("functions"));
+    }
+    if helpers
+        .values()
+        .any(|f| f.str("returnType") != Some("integer"))
     {
         return None;
     }

@@ -580,6 +580,92 @@ function signature(fn) {
   };
 }
 
+// Once the signature is checked, the ordinary input validator can pack
+// every row into the same vector regardless of which function reads it.
+function taggedRows(main, functions) {
+  const tags = [];
+  const rows = [];
+  for (const item of main.statements) {
+    if (['Blank', 'Comment'].includes(item.kind)) {
+      continue;
+    }
+    const call = printedCall(item);
+    const tag = functions.findIndex((f) => f.name === call?.callee);
+    if (tag < 0 || item.kind !== 'Print' || tags.length >= 63) {
+      return;
+    }
+    tags.push(number(tag));
+    rows.push({ ...item, value: { ...call, callee: functions[0].name } });
+  }
+  return { tags, table: inputs(block(rows), functions[0], 0) };
+}
+
+// Dispatch each row to its original helper. Only the input vector and
+// its length are shared. Local slots (including counters) stay private.
+function dispatch(program) {
+  const { functions, main } = program;
+  let count = 0;
+  walk(functions, () => {
+    count++;
+  });
+  if (
+    count > 512 ||
+    !functions.every(
+      (f) =>
+        f.parameters.length === 1 &&
+        signature(f) &&
+        ['integer', 'text'].includes(f.returnType)
+    )
+  ) {
+    return;
+  }
+  const { tags, table } = taggedRows(main, functions) ?? {};
+  if (!table) {
+    return;
+  }
+  const key = 'utarrayinput';
+  const target = 'utarraytarget';
+  const items = [];
+  for (const [i, fn] of functions.entries()) {
+    const param = fn.parameters[0].name;
+    const body = bodyOf(fn, param, new Map(), table.args);
+    if (!body) {
+      return;
+    }
+    const local = (id) => {
+      if (id === param) {
+        return key;
+      }
+      return id === size ? size : `utarrayfn${i}x${id}`;
+    };
+    const then = rewrite(block(body), (v) => {
+      if (v.name) {
+        return { ...v, name: local(v.name) };
+      }
+      if (v.variable) {
+        return { ...v, variable: local(v.variable) };
+      }
+      return v;
+    });
+    items.push(
+      node('If', {
+        condition: binary('equal', at(target, name(row)), number(i)),
+        then,
+      })
+    );
+  }
+  const statements = [
+    ...chunks(data, table.values),
+    vector(target, tags),
+    vector(offsets, table.starts),
+    loop(row, number(tags.length), [
+      ...copyInput(key, table.values.length),
+      ...items,
+    ]),
+  ];
+  return { ...program, functions: [], main: { ...main, statements } };
+}
+
 export function specializeArrayInputs(program, fields) {
   const id = program.main.statements.map(printedCall).find(Boolean)?.callee;
   const helpers = new Map(program.functions.map((f) => [f.name, f]));
@@ -593,13 +679,23 @@ export function specializeArrayInputs(program, fields) {
         f.kind === 'Function' &&
         !f.comments?.length &&
         Object.keys(f).every((k) => fields.has(k)) &&
-        (f.returnType === 'integer' ||
-          (f === fn && ['text', 'boolean'].includes(f.returnType)))
+        ['integer', 'text', 'boolean'].includes(f.returnType)
     )
   ) {
     return;
   }
+  if (
+    program.main.statements.some((s) => {
+      const call = printedCall(s);
+      return call?.kind === 'Call' && call.callee !== id;
+    })
+  ) {
+    return dispatch(program);
+  }
   helpers.delete(id);
+  if ([...helpers.values()].some((f) => f.returnType !== 'integer')) {
+    return;
+  }
   const params = signature(fn);
   if (!params) {
     return;
