@@ -3303,6 +3303,24 @@ ontology:
     is node
     carries definitions
     definitions nodes
+  CGuardStart:
+    is node
+    carries name
+    name word
+  CGuardEnd:
+    is node
+    carries comment
+    comment word
+  CHeaderInclude:
+    is node
+    carries path
+    path word
+  CHeaderComment:
+    is node
+    carries spelling
+    spelling word
+  CPragmaOnce:
+    is node
   CDefine:
     is node
     carries name parameters replacement

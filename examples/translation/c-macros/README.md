@@ -8,8 +8,12 @@ node bin/universal-translator.js translate c cpp examples/translation/c-macros/c
 
 Use `cppMacros` in JavaScript or HTTP requests, or `Options.cpp_macros` with the
 corresponding `CppMacros` variant in Rust. The example app offers the same choices
-for C to C++. The input is a standalone list of definitions. Line continuations
-are joined before interpretation.
+for C to C++. Use a list of definitions or a header with one outer
+`#ifndef NAME` / `#define NAME` / `#endif` guard. Line continuations are joined
+before interpretation. Both readers preserve the guard, `#pragma once`,
+literal includes and standalone single-line comments in order. Only the macro
+definitions inside the guard are candidates for conversion. Nested conditionals
+and mixed declarations require a full preprocessing context.
 
 | Setting              | Output and assumptions                                                                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -28,7 +28,7 @@ bun test js/tests/c-macros.test.js
 (cd rust && cargo test -j 1 --test c_macros)
 ```
 
-The JavaScript tests include compile-only C++ assertions for each option. Playwright checked the default and [constexpr output](c-macros.png). The scope is standalone definition lists. Expanding dependencies or rewriting arbitrary callers would require a preprocessing context and use-site analysis.
+The JavaScript tests include compile-only C++ assertions for each option. Playwright checked the default and [constexpr output](c-macros.png). A guarded definition list previously failed at the first `#`. The readers now retain an outer guard, includes, single-line comments and `#pragma once`. The compile test includes the generated header twice and asserts the resulting table values. Expanding dependencies or rewriting arbitrary callers would require a preprocessing context and use-site analysis.
 
 ### Proof statements in a branch
 
@@ -40,3 +40,11 @@ passes the pinned compiler's interface and MIR stages for the input and the
 translated output. The JavaScript and Rust regression tests also cover
 consecutive claims, nested braces, malformed statements and a target that
 cannot preserve the claims. Proof discharge remains unverified.
+
+### Ghost fields
+
+The [Even example](../../../../../../examples/rattle/even/src/lib.rt) used to
+fail with `expected function`. Both readers distinguish the runtime field
+from the proof of evenness. The original and translated declarations
+passed the pinned compiler's interface and MIR stages. This checks the
+declaration in isolation, without the reference's separate model implementation.

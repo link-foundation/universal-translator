@@ -12,8 +12,50 @@ const source = readFileSync(
   'utf8'
 );
 const cpp = (text, cppMacros) => t.translate(text, 'c', 'cpp', { cppMacros });
+const guarded = `// Table of small primes
+#ifndef PRIMES_H
+#define PRIMES_H
+#include <stdint.h>
+#define PRIMES(X) X(2) X(3)
+#endif /* PRIMES_H */
+`;
 
 describe('C definitions to C++17', () => {
+  it('keeps header guards, comments and includes outside the conversion', () => {
+    assert.equal(cpp(guarded), guarded);
+    const tree = t.toMeta(guarded, 'c');
+    assert.deepEqual(
+      tree.definitions.map(({ kind }) => kind),
+      [
+        'CHeaderComment',
+        'CGuardStart',
+        'CHeaderInclude',
+        'CDefine',
+        'CGuardEnd',
+      ]
+    );
+    const output = t.fromMeta(tree, 'cpp', { cppMacros: 'values' });
+    assert.ok(
+      output.startsWith(guarded.slice(0, guarded.indexOf('#define PRIMES(')))
+    );
+    assert.match(
+      output,
+      /#include <array>\n#include <tuple>\ninline constexpr auto PRIMES/u
+    );
+    assert.ok(output.endsWith('#endif /* PRIMES_H */\n'));
+    assert.equal(
+      cpp('#pragma once\n#include "data.h"\n#define SIZE 4', 'inline'),
+      '#pragma once\n#include "data.h"\ninline constexpr auto SIZE = (4);\n'
+    );
+    for (const input of [
+      guarded.replace('#define PRIMES_H', '#define OTHER'),
+      guarded.slice(0, guarded.indexOf('#endif')),
+      guarded.replace('#endif', '#else\n#endif'),
+      guarded.replace('#ifndef', '#if'),
+    ]) {
+      assert.throws(() => cpp(input, 'values'));
+    }
+  });
   it('splices the original table and reads all three nested fields through Meta', () => {
     const options = { cppMacros: 'constexpr' };
     const meta = t.toMeta(source, 'c');
@@ -87,6 +129,8 @@ describe('C definitions to C++17', () => {
   itNative('checks each representation with C++17 static assertions', () => {
     const rows = '#define VALUES(X) X(1,2) X(3,4)';
     const outputs = [
+      cpp(guarded, 'values').repeat(2),
+      'static_assert(std::get<0>(PRIMES[1]) == 3);',
       `${cpp(
         source,
         'constexpr'

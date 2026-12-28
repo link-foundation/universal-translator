@@ -1,6 +1,5 @@
 // Translation phase 2 splices physical lines before recognizing a directive.
-// Only standalone definition lists enter this reader. Normal C translation
-// continues to handle headers and programs with its own runtime helpers.
+// Leave ordinary translation units and conditional compilation to the C reader.
 export const cppMacroStrategies = [
   'preserve',
   'auto',
@@ -10,33 +9,86 @@ export const cppMacroStrategies = [
   'inline',
 ];
 
+function readDirective(line) {
+  if (
+    line.startsWith('//') ||
+    (line.startsWith('/*') && line.indexOf('*/', 2) === line.length - 2)
+  ) {
+    return { kind: 'CHeaderComment', spelling: line };
+  }
+  if (/^#\s*pragma\s+once$/u.test(line)) {
+    return { kind: 'CPragmaOnce' };
+  }
+  const include = /^#\s*include\s*(<[^>]+>|"[^"]+")$/u.exec(line);
+  if (include) {
+    return { kind: 'CHeaderInclude', path: include[1] };
+  }
+  const match = /^#\s*define\s+([A-Za-z_]\w*)(\([^)]*\))?(.*)$/u.exec(line);
+  if (!match || (!match[2] && match[3].startsWith('('))) {
+    return undefined;
+  }
+  const [, name, parameters = '', body] = match;
+  return { kind: 'CDefine', name, parameters, replacement: body.trim() };
+}
+
+function readGuardEnd(line, guard, closed) {
+  const end = /^#\s*endif\b(.*)$/u.exec(line);
+  if (guard && !closed && end) {
+    const comment = end[1].trim();
+    if (!comment || readDirective(comment)?.kind === 'CHeaderComment') {
+      return { kind: 'CGuardEnd', comment };
+    }
+  }
+}
+
+// Recognize only an outer include guard. Its empty definition is part of
+// the control structure and must survive even an explicit table conversion.
+function readHeader(lines) {
+  const definitions = [];
+  let guard = '';
+  let closed = false;
+  let macros = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const start = /^#\s*ifndef\s+([A-Za-z_]\w*)$/u.exec(lines[i]);
+    if (start) {
+      const name = /^#\s*define\s+([A-Za-z_]\w*)$/u.exec(lines[++i])?.[1];
+      if (guard || macros || name !== start[1]) {
+        return undefined;
+      }
+      guard = name;
+      definitions.push({ kind: 'CGuardStart', name });
+      continue;
+    }
+    const end = readGuardEnd(lines[i], guard, closed);
+    if (end) {
+      definitions.push(end);
+      closed = true;
+      continue;
+    }
+    const node = readDirective(lines[i]);
+    if (!node || (closed && node.kind !== 'CHeaderComment')) {
+      return undefined;
+    }
+    macros += Number(node.kind === 'CDefine');
+    definitions.push(node);
+  }
+  if (macros && (!guard || closed)) {
+    return { kind: 'CDefinitions', definitions };
+  }
+}
+
 export function readMacros(source, language) {
   if (!['c', 'cpp'].includes(language) || !source.includes('define')) {
     return undefined;
   }
-  const definitions = [];
   const spliced = source.replaceAll('\r\n', '\n').replaceAll('\\\n', '');
   const lines = source.endsWith('\\') ? spliced.slice(0, -1) : spliced;
-  for (const line of lines.split('\n')) {
-    const directive = line.trim();
-    if (!directive) {
-      continue;
-    }
-    const match = /^#\s*define\s+([A-Za-z_]\w*)(\([^)]*\))?(.*)$/u.exec(
-      directive
-    );
-    if (!match || (!match[2] && match[3].startsWith('('))) {
-      return undefined;
-    }
-    const [, name, parameters = '', body] = match;
-    definitions.push({
-      kind: 'CDefine',
-      name,
-      parameters,
-      replacement: body.trim(),
-    });
-  }
-  return definitions.length ? { kind: 'CDefinitions', definitions } : undefined;
+  return readHeader(
+    lines
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+  );
 }
 
 // A preprocessor comma separates arguments only at the outer parenthesis
@@ -170,6 +222,23 @@ function inlineDefinition({ name, parameters, replacement }) {
   return `inline constexpr auto ${name} = [](${args}) { return (${expression}); };`;
 }
 
+function writeDirective(node) {
+  switch (node.kind) {
+    case 'CGuardStart':
+      return `#ifndef ${node.name}\n#define ${node.name}`;
+    case 'CGuardEnd':
+      return node.comment ? `#endif ${node.comment}` : '#endif';
+    case 'CHeaderInclude':
+      return `#include ${node.path}`;
+    case 'CPragmaOnce':
+      return '#pragma once';
+    case 'CHeaderComment':
+      return node.spelling;
+    default:
+      throw new Error('Unexpected C header directive');
+  }
+}
+
 export function writeMacros(meta, target, strategy = 'preserve') {
   if (
     !['c', 'cpp'].includes(target) ||
@@ -184,6 +253,9 @@ export function writeMacros(meta, target, strategy = 'preserve') {
   }
   const headers = new Set();
   const definitions = meta.definitions.map((definition) => {
+    if (definition.kind !== 'CDefine') {
+      return writeDirective(definition);
+    }
     const { name, parameters, replacement } = definition;
     if (strategy === 'inline') {
       const text = inlineDefinition(definition);
@@ -201,8 +273,11 @@ export function writeMacros(meta, target, strategy = 'preserve') {
     }
     throw new Error(`Cannot convert macro ${name} using ${strategy}`);
   });
-  return `${[
-    ...Array.from(headers, (header) => `#include <${header}>`),
-    ...definitions,
-  ].join('\n')}\n`;
+  const first = meta.definitions.findIndex((node) => node.kind === 'CDefine');
+  definitions.splice(
+    first,
+    0,
+    ...Array.from(headers, (header) => `#include <${header}>`)
+  );
+  return `${definitions.join('\n')}\n`;
 }

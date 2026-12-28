@@ -103,3 +103,40 @@ fn recognizes_nested_and_quoted_fields_without_losing_unmatched_tokens() {
     }
     assert!("other".parse::<CppMacros>().is_err());
 }
+
+#[test]
+fn header_guards_are_not_macros_to_convert() {
+    let header = "// Table of small primes\n#ifndef PRIMES_H\n#define PRIMES_H\n#include <stdint.h>\n#define PRIMES(X) X(2) X(3)\n#endif /* PRIMES_H */\n";
+    assert_eq!(translate(header, CppMacros::Preserve), header);
+    let table = translate(header, CppMacros::Values);
+    assert!(table.starts_with(header.split("#define PRIMES(").next().unwrap()));
+    assert!(table.contains("#include <array>\n#include <tuple>\ninline constexpr auto PRIMES"));
+    assert!(table.ends_with("#endif /* PRIMES_H */\n"));
+    assert_eq!(
+        translate(
+            "#pragma once\n#include \"data.h\"\n#define SIZE 4",
+            CppMacros::Inline
+        ),
+        "#pragma once\n#include \"data.h\"\ninline constexpr auto SIZE = (4);\n"
+    );
+    for bad in [
+        header.replace("#define PRIMES_H", "#define OTHER"),
+        header.split("#endif").next().unwrap().to_owned(),
+        header.replace("#endif", "#else\n#endif"),
+        header.replace("#ifndef", "#if"),
+    ] {
+        assert!(
+            Translator::new()
+                .translate_with(
+                    &bad,
+                    "c",
+                    "cpp",
+                    Options {
+                        cpp_macros: CppMacros::Values,
+                        ..Options::default()
+                    }
+                )
+                .is_err()
+        );
+    }
+}
