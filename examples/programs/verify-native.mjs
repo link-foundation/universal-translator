@@ -4,7 +4,7 @@
 //
 //   node examples/programs/verify-native.mjs [--require-all]
 //     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
-//     [--target-group=scala-kotlin|groovy-dotnet|jvm-dotnet|other]
+//     [--target-group=scala|kotlin|scala-kotlin|groovy-dotnet|jvm-dotnet|other]
 // --require-all turns a missing toolchain into a failure. --common-library
 // translates with the common library route and copies the library file from
 // common-library/ next to each program. LUA names the Lua
@@ -12,8 +12,7 @@
 // Objective-C compiler when it is not gcc, DC the D compiler when it is not
 // gdc. The checks use one worker per CPU unless --jobs=N says otherwise.
 // Targets are dealt to the workers in turn (--shard=K/N).
-// The target groups split the five costly compiler targets from the rest;
-// omitting the group still checks every target. NATIVE_DEBUG=1 prints each
+// Omitting the group checks every target. NATIVE_DEBUG=1 prints each
 // successful pair's elapsed translation, compile and execution time.
 
 import objectTargets from '../../data/object-targets.json' with { type: 'json' };

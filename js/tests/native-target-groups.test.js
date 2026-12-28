@@ -19,6 +19,8 @@ const workflow = readFileSync(
   '.github/workflows/release.yml',
   'utf8'
 ).replaceAll('\r\n', '\n');
+const native = parse(workflow).jobs['native-translation'];
+const groups = native.strategy.matrix['target-group'];
 const nativeJob = workflow.slice(
   workflow.indexOf('\n  native-translation:\n'),
   workflow.indexOf('\n  docker-build:\n')
@@ -93,7 +95,6 @@ it('keeps modern Objective-C loop declarations on the GNU toolchain during obser
 });
 
 it('executes each regex profile in one group with its edition runner', () => {
-  const groups = ['scala-kotlin', 'groovy-dotnet', 'other'];
   const profiles = groups.flatMap(regexTargets);
   const expected = selectTargets().flatMap((base) => [
     base,
@@ -116,13 +117,13 @@ describe('native target cost groups', () => {
   for (const commonLibrary of [false, true]) {
     it(`checks every pair exactly once across groups and workers (commonLibrary=${commonLibrary})`, () => {
       const all = selectTargets({ commonLibrary });
-      const groups = ['scala-kotlin', 'groovy-dotnet', 'other'].map((group) =>
+      const partitions = groups.map((group) =>
         selectTargets({ group, commonLibrary })
       );
-      expect(groups.flat().sort()).toEqual([...all].sort());
-      for (let task = 0; task < 8; task += 1) {
+      expect(partitions.flat().sort()).toEqual([...all].sort());
+      for (const task of programFiles().keys()) {
         const checked = [];
-        for (const targets of groups) {
+        for (const targets of partitions) {
           for (let shard = 0; shard < 4; shard += 1) {
             checked.push(
               ...targets.filter((_, index) => shardOf(task, index, 4) === shard)
@@ -135,6 +136,8 @@ describe('native target cost groups', () => {
   }
 
   it('isolates the five measured compiler costs and preserves explicit target selection', () => {
+    expect(selectTargets({ group: 'scala' })).toEqual(['scala']);
+    expect(selectTargets({ group: 'kotlin' })).toEqual(['kotlin']);
     expect(selectTargets({ group: 'scala-kotlin' }).sort()).toEqual([
       'kotlin',
       'scala',
@@ -166,16 +169,22 @@ describe('native target cost groups', () => {
   });
 
   it('runs the groups independently, gates release on the whole matrix, and runs focused checks once', () => {
-    expect(nativeJob).toContain(
-      'target-group: [scala-kotlin, groovy-dotnet, other]'
+    expect(groups).toEqual(['scala', 'kotlin', 'groovy-dotnet', 'other']);
+    const conditionFor = (command) =>
+      native.steps.find((step) => step.run?.includes(command)).if;
+    expect(conditionFor('check-native-examples.sh managed')).toBe(
+      "matrix.target-group == 'groovy-dotnet'"
     );
-    expect(nativeJob).toContain("if: matrix.target-group == 'groovy-dotnet'");
-    expect(nativeJob).toContain("if: matrix.target-group != 'scala-kotlin'");
+    expect(conditionFor('check-native-examples.sh greetings')).toBe(
+      "matrix.target-group == 'groovy-dotnet' || matrix.target-group == 'other'"
+    );
+    expect(conditionFor('100-doors-squares.mjs')).toBe(
+      "matrix.target-group == 'kotlin' || matrix.target-group == 'other'"
+    );
     expect(nativeJob).toContain('fail-fast: false');
     expect(nativeJob).toContain(
       'name: Native translation (${{ matrix.target-group }})'
     );
-    const steps = parse(workflow).jobs['native-translation'].steps;
     for (const [stepName, flags] of [
       ['Run every translation with its native toolchain', '--require-all'],
       [
@@ -183,8 +192,11 @@ describe('native target cost groups', () => {
         '--require-all --common-library',
       ],
     ]) {
-      const step = steps.find((candidate) => candidate.name === stepName);
+      const step = native.steps.find(
+        (candidate) => candidate.name === stepName
+      );
       expect(step.env.NATIVE_TARGET_GROUP).toBe('${{ matrix.target-group }}');
+      expect(step.run).toContain('run-with-budget-warning.sh 540');
       expect(step.run).toContain(
         `verify-native.mjs ${flags} --target-group="$NATIVE_TARGET_GROUP"`
       );

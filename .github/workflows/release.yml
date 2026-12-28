@@ -535,9 +535,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Five targets account for two thirds of compiler time (issue #34).
+        # Scala and Kotlin each compile 55 common library programs (issue #89).
         # The runner derives "other" from its complete target inventory.
-        target-group: [scala-kotlin, groovy-dotnet, other]
+        target-group: [scala, kotlin, groovy-dotnet, other]
     needs:
       - detect-changes
       - changeset-check
@@ -619,12 +619,12 @@ jobs:
         if: matrix.target-group == 'groovy-dotnet'
         run: bash scripts/check-native-examples.sh managed
       - name: Verify independent 100 doors square calculations
-        if: matrix.target-group != 'groovy-dotnet'
+        if: matrix.target-group == 'kotlin' || matrix.target-group == 'other'
         env: *native-group
         run: bun experiments/issue-57-session/100-doors-squares.mjs
       - name: Verify the Rosetta Code greeting and empty program
-        # Both managed groups install the same tools. Run the combined probes once.
-        if: matrix.target-group != 'scala-kotlin'
+        # One managed runner covers all JVM and .NET greetings.
+        if: matrix.target-group == 'groovy-dotnet' || matrix.target-group == 'other'
         env:
           NATIVE_TARGET_GROUP: ${{ matrix.target-group == 'other' && 'other' || 'jvm-dotnet' }}
         run: bash scripts/check-native-examples.sh greetings

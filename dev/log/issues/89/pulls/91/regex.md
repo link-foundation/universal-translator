@@ -55,7 +55,15 @@ original bounds before restoring a predicate.
 | Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` checks the standalone literal, the typed validator and four more ways to bind or inline the expression. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
 | Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on ten inputs in Python and SQLite, including a NUL and repetitions with upper bounds. It also checks mutable bindings across branches, shadowed names, helper collisions and a modified SQL predicate. |
 | Every registered profile | `bun experiments/issue-89/regex-profiles.mjs` translates both forms to every profile and executes the JavaScript readback against all five values. Use `UT_RUST=target/debug/universal-translator` to run the Rust CLI path. |
-| Native execution | `bun experiments/issue-89/regex-native.mjs --target-group=other` and the groups `scala-kotlin` and `groovy-dotnet` select the 40 base targets and 19 explicit editions. Run `UT_RUST=target/debug/universal-translator bun experiments/issue-89/regex-native.mjs --all` for the Rust engine. SQLite, Elixir, Agda, Crystal, Kova, Blood and Rattle have separate checks. |
+| Native execution | `bun experiments/issue-89/regex-native.mjs --target-group=other` and the groups `scala`, `kotlin` and `groovy-dotnet` select the 40 base targets and 19 explicit editions. Run `UT_RUST=target/debug/universal-translator bun experiments/issue-89/regex-native.mjs --all` for the Rust engine. SQLite, Elixir, Agda, Crystal, Kova, Blood and Rattle have separate checks. |
+
+In [CI run 52191999947](https://github.com/link-foundation/universal-translator/actions/runs/52191999947), Scala and Kotlin shared a runner for 55 common
+library programs each. The 110 checks took 444 seconds, exceeding the
+378-second warning threshold. CI now gives each compiler its own runner
+for both direct and common library translations, with the same 540-second
+budget per step. Scala 2.9 still runs in `other` with its legacy JVM.
+For local runs, `--target-group=scala-kotlin` and `--target-group=jvm-dotnet`
+still select the combined groups.
 
 The first standalone pass succeeded for 138 of 139 profiles. The translator
 trace showed that Agda's reserved word `pattern` acquired a trailing
