@@ -10,7 +10,12 @@
 
 import { sourceOrigin } from '../translation/source-origins.js';
 import { realText, realValue } from './numbers.js';
-import { cRealElements, goFillFunction, offset } from './arrays.js';
+import {
+  cRealElements,
+  goFillFunction,
+  kotlinTextFill,
+  offset,
+} from './arrays.js';
 
 const realArray = 'array<real>';
 const sharedNumber = new Set([
@@ -421,6 +426,12 @@ function filledArrayDeclaration(emitter, name, value, type) {
 }
 
 function textAllocation(emitter, length, fill) {
+  if (emitter.id === 'kotlin') {
+    if (!kotlinTextFill(fill)) {
+      throw new Error('Expected a constant string initializer');
+    }
+    return `Array<String>(${emitter.expression(length)}) { ${emitter.expression(fill)} }`;
+  }
   if (emitter.id === 'matlab') {
     return `repmat({${emitter.expression(fill)}}, 1, ${emitter.expression(length)})`;
   }
@@ -455,7 +466,10 @@ function newArray(emitter, { length, fill, type }, parent) {
   if (emitter.id === 'go') {
     return goAllocation(emitter, length, fill, type);
   }
-  if (type === 'array<text>' && ['java', 'd', 'matlab'].includes(emitter.id)) {
+  if (
+    type === 'array<text>' &&
+    ['java', 'd', 'matlab', 'kotlin'].includes(emitter.id)
+  ) {
     return textAllocation(emitter, length, fill);
   }
   if (emitter.id === 'swift' && emitter.syntax.version === '1') {

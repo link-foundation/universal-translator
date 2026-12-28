@@ -8,7 +8,12 @@ import { block, name, node, number, text, walk } from '../meta/tree.js';
 import { sigiled } from './callbacks.js';
 import { conditionalValue } from './function-forms.js';
 import { sourceType } from './type-metadata.js';
-import { cRealElements, offset, parenthesesIndex } from './arrays.js';
+import {
+  cRealElements,
+  kotlinTextFill,
+  offset,
+  parenthesesIndex,
+} from './arrays.js';
 import { isCppStringVector } from './cpp-library.js';
 
 // Languages whose array literals are written between braces.
@@ -128,8 +133,8 @@ const compoundMeanings = {
 const constructorReaders = {
   new: 'newConstructor',
   'vec!': 'vecMacro',
-  IntArray: 'kotlinIntArray',
-  DoubleArray: 'kotlinIntArray',
+  IntArray: 'kotlinArray',
+  DoubleArray: 'kotlinArray',
   Array: 'scalaArrayFill',
   sizeof: 'sizeOf',
   cast: 'namedCast',
@@ -324,6 +329,26 @@ function namedObject(parser) {
   return undefined;
 }
 
+// Kotlin primitive arrays and Array<String>(n) { v }.
+function readKotlinArray(parser, strings) {
+  if (!parser.is('(', 1)) {
+    return undefined;
+  }
+  parser.position += 2;
+  const length = parser.expression();
+  parser.expect(')');
+  parser.expect('{');
+  const fill = parser.expression();
+  parser.expect('}');
+  if (strings && !kotlinTextFill(fill)) {
+    throw new SyntaxError(
+      'Expected a constant string initializer',
+      parser.peek().line
+    );
+  }
+  return node('NewArray', { length, fill });
+}
+
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
   class ArrayConstructorParser extends Base {
@@ -381,23 +406,22 @@ const withArrayConstructors = (Base) =>
       return this.rustArray(true);
     }
 
-    // Kotlin: IntArray(n) { v }.
-    kotlinIntArray() {
-      if (!this.is('(', 1)) {
-        return undefined;
-      }
-      this.next();
-      this.next();
-      const length = this.expression();
-      this.expect(')');
-      this.expect('{');
-      const fill = this.expression();
-      this.expect('}');
-      return node('NewArray', { length, fill });
+    kotlinArray() {
+      return readKotlinArray(this, false);
     }
 
-    // Scala: Array.fill(n)(v).
+    // Array is shared with the Scala Array.fill(n)(v) constructor.
     scalaArrayFill() {
+      if (
+        this.syntax.id === 'kotlin' &&
+        this.is('<', 1) &&
+        this.is('String', 2) &&
+        this.is('>', 3) &&
+        this.is('(', 4)
+      ) {
+        this.position += 3;
+        return readKotlinArray(this, true);
+      }
       if (!this.is('.', 1) || !this.is('fill', 2)) {
         return undefined;
       }

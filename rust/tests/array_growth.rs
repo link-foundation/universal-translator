@@ -1241,3 +1241,28 @@ console.log(sample([5, 6]));";
     let expected = translator.to_meta(expected, "javascript").unwrap();
     assert_eq!(meaning_difference(&actual, &expected), None);
 }
+
+#[test]
+fn kotlin_preserves_string_array_initializers() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"const labels = new Array(3).fill("ready"); console.log(labels[1]);"#;
+    let written = translator
+        .translate(source, "javascript", "kotlin", Mode::default())
+        .unwrap();
+    assert!(
+        written.contains(r#"Array<String>(3) { "ready" }"#),
+        "{written}"
+    );
+    assert_eq!(
+        meaning_difference(
+            &translator.to_meta(source, "javascript").unwrap(),
+            &translator.to_meta(&written, "kotlin").unwrap()
+        ),
+        None
+    );
+    for value in ["it", "1", "next()"] {
+        let bad = format!("val labels = Array<String>(3) {{ {value} }}");
+        assert!(translator.to_meta(&bad, "kotlin").is_err(), "{bad}");
+    }
+}

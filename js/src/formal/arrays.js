@@ -724,6 +724,11 @@ function zeroValue(type) {
 }
 
 const emptyText = (fill) => fill?.kind === 'Text' && fill.value === '';
+// Kotlin calls an array initializer once per index. Its implicit "it"
+// shadows outer variables, so it cannot describe a repeated value.
+export const kotlinTextFill = (fill) =>
+  fill.kind === 'Text' || (fill.kind === 'Name' && fill.name !== 'it');
+
 const simpleText = (fill) => ['Name', 'Text'].includes(fill?.kind);
 
 const defaultText = (fill) => emptyText(fill) || fill?.kind === 'Null';

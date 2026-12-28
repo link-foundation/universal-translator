@@ -8,7 +8,7 @@
 //! Small C arrays expose their length through sizeof. The storage and
 //! length passes carry counts for heap buffers and array parameters.
 
-use super::arrays::{c_real_elements, go_fill_function, offset};
+use super::arrays::{c_real_elements, go_fill_function, kotlin_text_fill, offset};
 use super::dialects::rust::array_text;
 use super::emitter::{Emitter, Result, field};
 use super::numbers::{real_number_text, real_value};
@@ -493,6 +493,14 @@ impl Emitter {
                     ));
                 }
                 return Ok(format!("new String[{length}]"));
+            }
+            if id == "kotlin" {
+                let fill = field(expression, "fill")?;
+                if !kotlin_text_fill(fill) {
+                    return Err(GrammarError::new("Expected a constant string initializer"));
+                }
+                let value = self.stored_element(fill, Some("text"))?;
+                return Ok(format!("Array<String>({length}) {{ {value} }}"));
             }
             if matches!(id, "go" | "d") {
                 let fill = field(expression, "fill")?;

@@ -182,17 +182,17 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 12dc7d0c002c6b5b69a335d77d2266d4da7ae7c99907ea318f0efc1b3b08d312
+          sha256 d621b4b0699510f31235c9345e8e993e535ed648b914e37673839144c93b7512
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 1e707eab3623a74efb539f81167ff24fa230b9640423f2fbcb56af20d251fa30
+          sha256 960cfc881c1e5d3bb29c19d386d47ba21f4ba11579c8e63df80ba98da59a403d
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 879
+            rust/src/formal/parser/arrays.rs function announcement_length 891
       arrayliteral
         implementations
           rust
@@ -204,11 +204,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 814
+            rust/src/formal/parser/arrays.rs function declaration 826
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1031
+            rust/src/formal/parser/arrays.rs function element_assignment 1043
       elementlist
         implementations
           rust
@@ -220,11 +220,11 @@ modules:
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 973
+            rust/src/formal/parser/arrays.rs function is_element_assignment 985
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 886
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 898
       perlarrayreference
         implementations
           rust
@@ -232,19 +232,19 @@ modules:
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 961
+            rust/src/formal/parser/arrays.rs function simple_statement 973
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 890
+            rust/src/formal/parser/arrays.rs function typed_declaration 902
       unary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function unary 755
+            rust/src/formal/parser/arrays.rs function unary 767
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1075
+            js/src/formal/array-parser.js function withArrays 1099
   'module:js/src/formal/array-returns.js'
     kind module
     files
@@ -274,11 +274,11 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 ff26e171f729740f83c0451ccdf8cf674bc408cc4cc9e9fbbfc802f1d8f384f8
+          sha256 9db84a389ddedadd06f070b24874dbe7f8375dde57f027c3ab62fcbb0ab1ed46
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 6d4535fffa1d86459e5c98b3945b050b479781cf2c3c34362cfaae0fcd190da6
+          sha256 e2d54ed085dd5b2c2b67d1e37eb8897c37ec0075c9880760c333df0cc6100ffc
           reexports
     api
       arraycallargument
@@ -296,11 +296,11 @@ modules:
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 720
+            rust/src/formal/array_spellings.rs function array_prelude 728
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 596
+            rust/src/formal/array_spellings.rs function array_statement 604
       arraytypename
         implementations
           rust
@@ -308,21 +308,21 @@ modules:
       arrayvalue
         implementations
           javascript
-            js/src/formal/array-spellings.js function arrayValue 24
+            js/src/formal/array-spellings.js function arrayValue 29
           rust
             rust/src/formal/array_spellings.rs function array_value 299
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 541
+            rust/src/formal/array_spellings.rs function element 549
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 752
+            js/src/formal/array-spellings.js function groupLengthCast 766
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 607
+            rust/src/formal/array_spellings.rs function index_assignment 615
       isarraydeclaration
         implementations
           rust
@@ -330,18 +330,18 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 580
+            js/src/formal/array-spellings.js function withArrays 594
   'module:js/src/formal/arrays.js'
     kind module
     files
       javascript
         js/src/formal/arrays.js
-          sha256 e88088fef9dc4e47e424f7a62c28e07f49439424dc5dd7e1df1ca5be28c4f4cf
+          sha256 ceeb0c1c11bbf4d72a50beef8b313d950011b21ba2ff01fef8a3f309412cd75a
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 8809cf2083fea46cd039d6a5bfff3c021c2630fc59c88b11105769b0ae631147
+          sha256 76ea0eb1df609f0542e2a5c8b64d4492ce40da3a33ce55d811282738168bdcc8
           reexports
     api
       arraybase
@@ -371,9 +371,9 @@ modules:
       expandarrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function expandArrayFills 942
+            js/src/formal/arrays.js function expandArrayFills 947
           rust
-            rust/src/formal/arrays.rs function expand_array_fills 953
+            rust/src/formal/arrays.rs function expand_array_fills 958
       gofillfunction
         implementations
           javascript
@@ -386,6 +386,12 @@ modules:
             js/src/formal/arrays.js function isArrayValue 66
           rust
             rust/src/formal/arrays.rs function is_array_value 58
+      kotlintextfill
+        implementations
+          javascript
+            js/src/formal/arrays.js function kotlinTextFill 729
+          rust
+            rust/src/formal/arrays.rs function kotlin_text_fill 730
       mentions
         implementations
           rust
@@ -397,9 +403,9 @@ modules:
       raisearrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function raiseArrayFills 878
+            js/src/formal/arrays.js function raiseArrayFills 883
           rust
-            rust/src/formal/arrays.rs function raise_array_fills 911
+            rust/src/formal/arrays.rs function raise_array_fills 916
       recognizearrays
         implementations
           javascript

@@ -1115,3 +1115,19 @@ console.log(sample([5, 6]));`;
     )
   ).toBeUndefined();
 });
+
+it('preserves a Kotlin string array initializer and its element type', () => {
+  const source =
+    'const labels = new Array(3).fill("ready"); console.log(labels[1]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'kotlin');
+  expect(written).toContain('Array<String>(3) { "ready" }');
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'kotlin'))
+  ).toBeUndefined();
+  for (const value of ['it', '1', 'next()']) {
+    expect(() =>
+      translator.toMeta(`val labels = Array<String>(3) { ${value} }`, 'kotlin')
+    ).toThrow();
+  }
+});

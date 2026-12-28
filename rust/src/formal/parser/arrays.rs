@@ -5,7 +5,7 @@
 
 use super::types::source_type;
 use super::{Parsed, Parser};
-use crate::formal::arrays::{PARENTHESES_INDEX, c_real_elements, offset};
+use crate::formal::arrays::{PARENTHESES_INDEX, c_real_elements, kotlin_text_fill, offset};
 use crate::formal::dialects::rocq_not_equal;
 use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
@@ -543,14 +543,26 @@ impl Parser {
             self.position += 2;
             return self.rust_array(true).map(Some);
         }
-        // Kotlin: IntArray(n) { v }.
-        if matches!(word, "IntArray" | "DoubleArray") && self.is_at("(", 1) {
-            self.position += 2;
+        // Kotlin primitive arrays and Array<String>(n) { v }.
+        let strings = self.syntax.id == "kotlin"
+            && word == "Array"
+            && self.is_at("<", 1)
+            && self.is_at("String", 2)
+            && self.is_at(">", 3)
+            && self.is_at("(", 4);
+        if strings || (matches!(word, "IntArray" | "DoubleArray") && self.is_at("(", 1)) {
+            self.position += if strings { 5 } else { 2 };
             let length = self.expression()?;
             self.expect(")")?;
             self.expect("{")?;
             let fill = self.expression()?;
             self.expect("}")?;
+            if strings && !kotlin_text_fill(&fill) {
+                return Err(GrammarError::syntax(
+                    "Expected a constant string initializer",
+                    self.current().line,
+                ));
+            }
             return Ok(Some(new_array(length, fill)));
         }
         // Scala: Array.fill(n)(v).

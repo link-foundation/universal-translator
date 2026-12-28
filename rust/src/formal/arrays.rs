@@ -726,6 +726,11 @@ fn zero_value(kind: Option<&str>) -> Node {
     }
 }
 
+// The lambda's implicit 'it' shadows any outer variable with that name.
+pub(super) fn kotlin_text_fill(fill: &Node) -> bool {
+    fill.is("Text") || (fill.is("Name") && fill.str("name") != Some("it"))
+}
+
 fn empty_text(fill: &Node) -> bool {
     fill.is("Text") && fill.str("value") == Some("")
 }
