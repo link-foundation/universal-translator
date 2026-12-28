@@ -854,13 +854,30 @@ export function completeTasks(selected, gaps) {
   return selected.filter(({ pageid }) => !blocked.has(pageid));
 }
 
+// An incomplete page is still useful for translator regression checks. Try
+// every writer, read back the results and check each independent input that
+// exists. The inventory separately fails on every missing input.
+export function translationInputs(test, targets = rosettaTargets) {
+  const independent = targets.filter((id) => isString(sourceFor(test, id)));
+  return {
+    targets: independent,
+    generatedTargets: targets.filter((id) => !independent.includes(id)),
+    formats: binaryFormats.filter((format) => validBinary(test, format)),
+  };
+}
+
 async function verifyTasks(
   tasks,
   contracts,
   binary,
   title,
   targets = rosettaTargets,
-  { formats = binaryFormats, generatedTargets = [], readbackTargets = [] } = {}
+  {
+    formats = binaryFormats,
+    generatedTargets = [],
+    readbackTargets = [],
+    partial = false,
+  } = {}
 ) {
   const engines = [javascriptEngine(), rustEngine(binary)];
   const interactive =
@@ -872,15 +889,17 @@ async function verifyTasks(
   };
   const result = verificationReport(
     tasks,
-    (task, report, record) =>
-      verifyContract(
-        contracts.get(task.pageid),
-        task,
-        engines,
-        report,
-        targets,
-        { record, direct: true, formats, generatedTargets, readbackTargets }
-      ),
+    (task, report, record) => {
+      const test = contracts.get(task.pageid);
+      const inputs = partial
+        ? translationInputs(test, targets)
+        : { targets, formats, generatedTargets, readbackTargets };
+      verifyContract(test, task, engines, report, inputs.targets, {
+        ...inputs,
+        record,
+        direct: true,
+      });
+    },
     (message) => {
       clear();
       reportFailure(message);
@@ -1248,7 +1267,7 @@ async function reportDirections(args) {
 }
 
 async function main(mode, ...args) {
-  const isProbe = mode === 'probe' || mode === 'probe-text';
+  const isProbe = ['probe', 'probe-text'].includes(mode);
   const arities = new Map([
     ['inventory', [0]],
     ['directions', [0, 1, 2]],
@@ -1266,8 +1285,15 @@ async function main(mode, ...args) {
   }
   const tasks = await readCatalog();
   const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
+  const translation =
+    mode === 'verify' && process.env.UT_TRANSLATION_ONLY === '1';
   const contracts = await loadContracts(tasks, {
     inventory: mode === 'inventory',
+    selected: isProbe
+      ? tasks.filter(({ pageid }) => String(pageid) === args[0])
+      : translation && args[1]
+        ? selected
+        : undefined,
   });
   if (mode === 'probe-priority' || mode === 'probe-integers') {
     await probeGroup(mode, tasks, contracts, args);
@@ -1279,27 +1305,48 @@ async function main(mode, ...args) {
     probe(tasks, contracts, pageId, targets, binary, { formats });
     return;
   }
-  const gaps = inventoryProblems(tasks, contracts);
   if (mode === 'inventory') {
-    await reportInventory(tasks, contracts, gaps);
-  } else {
-    if (gaps.length) {
-      reportGaps(mode, gaps, tasks.length);
-    }
-    // Missing fixtures must fail verification without hiding behavioral
-    // regressions in the complete contracts assigned to this shard.
-    const available = completeTasks(selected, gaps);
-    if (!available.length) {
-      return;
-    }
-    const scope = args[1] ? ` (shard ${args[1]})` : '';
-    await verifyTasks(
-      available,
+    await reportInventory(
+      tasks,
       contracts,
-      args[0],
-      `Rosetta Code conformance${scope}`
+      inventoryProblems(tasks, contracts)
     );
+    return;
   }
+  await verifyShard(
+    translation ? selected : tasks,
+    selected,
+    contracts,
+    args,
+    translation
+  );
+}
+
+async function verifyShard(checked, selected, contracts, args, translation) {
+  const gaps = inventoryProblems(checked, contracts);
+  if (gaps.length) {
+    reportGaps('verify', gaps, checked.length);
+  }
+  // Translation shards exercise every valid reference. Native verification
+  // requires a full set of independent inputs and expected observations.
+  const available = translation
+    ? selected.filter(
+        (task) =>
+          !inputProblems(contracts.get(task.pageid), task, [], []).length
+      )
+    : completeTasks(selected, gaps);
+  if (!available.length) {
+    return;
+  }
+  const scope = args[1] ? ` (shard ${args[1]})` : '';
+  await verifyTasks(
+    available,
+    contracts,
+    args[0],
+    `Rosetta Code conformance${scope}`,
+    rosettaTargets,
+    { partial: translation }
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

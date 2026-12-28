@@ -168,7 +168,7 @@ contract. CI uses `--parallel` to run one worker per source and waits for
 all four. Use `--from python` to repeat one worker. For a serial check
 of all pairs with the Rust engine, append the Rust CLI path instead. This mode
 reports missing contracts separately and requires recursive read-back for
-each available program. In native CI the integer registry partitions those
+each available program. In the optional native workflow, the integer registry partitions those
 tasks across the `probe-integers` jobs. Forty-eight `probe-priority` jobs divide
 the remaining contracts in catalog order. Append `1/48` through `48/48` after
 the Rust CLI path to replay a shard. Each group checks all twelve directions
@@ -181,15 +181,37 @@ once per target. It compares the result for every translation. Set
 programs, multiple runs and input fixtures keep their separate executions.
 Go output using range-over-function requires Go 1.23 or later.
 
-When the inventory passes, `verify` updates one terminal line as each task finishes. The final bar counts only tasks that passed every check. Each shard lists its results in the Actions summary. A task with multiple failed checks counts once, and the log retains each error.
+### Routine translation checks
 
-Fixture coverage measures readiness for execution. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker for complete contracts. Missing contracts fail verification even when every executable task passes. When a PR becomes ready for review, CI runs these shards after a successful native build even if the inventory has gaps. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
+Pushes, pull requests and releases use the two translators without installing
+target compilers or running generated programs. To repeat one of the 64
+translation jobs with a built Rust CLI, run
 
-Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64` to check the first of 64 verification shards. Indices start at 1. Each shard checks the full pinned inventory before running both engines and the native tools for the tasks assigned to it. CI runs all shards after the inventory is complete and native translation jobs pass. The shards share the Rust executable built from the same workflow revision.
+```sh
+UT_TRANSLATION_ONLY=1 bun scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64
+```
+
+Each job checks the pinned revisions and input digests for its own pages.
+Both engines translate the JavaScript reference into every textual target
+and read back the generated code. They also translate available independent
+sources, including binary inputs. A missing input fails the assigned shard,
+even if all translations succeeded. An incomplete page with a valid reference
+still exercises the writers. Both inventory jobs check the full catalog and
+block releases on any gap. Use `ROSETTA_VERBOSE=1` for individual checks.
+
+### Optional execution
+
+Dispatch **Checks and release** with `release_mode=native` to request native
+compilation and execution. To run locally with the required target tools,
+omit `UT_TRANSLATION_ONLY` from the command above. Native verification checks
+the full pinned inventory and runs complete contracts on each assigned shard.
+It compares observations with the independent fixtures and runs each engine's
+ontology equivalence checker. See the [case study](../../docs/case-studies/issue-57/README.md)
+for gaps and reproductions.
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Pass comma-separated targets to check multiple sources and reuse the binary observations. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
 
-The verifier compares editions and their defaults using both engines' JSON language listings. Explicit Python editions use `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH. Lua 5.1 uses `lua5.1`, JavaScript ES5 uses Node 0.10 as `node-es5`, and PHP 5 uses `php5`. Each interpreter adapter checks its version before running the first program. C# 5 uses the .NET SDK with `LangVersion` set to `5`. Scala 2.9 uses `scalac-2.9` and `scala-2.9`. Its compiler wrapper reports `-version` on stdout. The _Hello world/Text_ contract exercises all four Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 in the Rust and JavaScript CLI check. The [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) extracts pinned Linux x86-64 tools and Python standard-library packages into a user-owned directory. The complete CI verifier uses the same installer.
+The verifier compares editions and their defaults using both engines' JSON language listings. Explicit Python editions use `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH. Lua 5.1 uses `lua5.1`, JavaScript ES5 uses Node 0.10 as `node-es5`, and PHP 5 uses `php5`. Each interpreter adapter checks its version before running the first program. C# 5 uses the .NET SDK with `LangVersion` set to `5`. Scala 2.9 uses `scalac-2.9` and `scala-2.9`. Its compiler wrapper reports `-version` on stdout. The _Hello world/Text_ contract exercises all four Python editions, Lua 5.1, JavaScript ES5, PHP 5, C# 5 and Scala 2.9 in the Rust and JavaScript CLI check. The [runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh) extracts pinned Linux x86-64 tools and Python standard-library packages into a user-owned directory. The optional native workflow uses the same installer.
 
 ## Zero to the zero power
 
@@ -202,7 +224,7 @@ check compares these numbers exactly. The controls also evaluate zero
 cubed and two cubed to distinguish exponentiation from a constant answer.
 
 Run `bun test js/tests/rosetta-zero-power.test.js` for strict readbacks.
-The `rosetta-algebra` CI group runs native comparisons and both binary
+The optional `rosetta-algebra` CI group runs native comparisons and both binary
 fixtures. A readback alone does not establish native behavior.
 
 ## Controlled-language fixtures
@@ -288,7 +310,7 @@ and run `node experiments/issue-57-session/jvm-private-calls.mjs` for the signed
 product regression. Pass the built Rust translator as the last argument to
 either probe to compare both engines.
 
-The native arithmetic CI group verifies 33 additional independently authored
+The optional native arithmetic CI group verifies 33 additional independently authored
 and edition-compatible implementations, including Ada, both C# editions,
 GameMaker, Lean, Rocq and Zig. Their product loops use the same four inputs
 as the reference. The candidate builder reproduces the pinned programs in
@@ -998,7 +1020,7 @@ The independent C++, Go, Java, Kotlin, PHP, Ruby, Swift and TypeScript programs 
 node experiments/issue-57-session/100-doors-squares.mjs
 ```
 
-The contract also verifies 26 more textual targets with both translators. The additional programs cover Ada, Bash, C#, D, Dart, Groovy, Julia, Lua, MATLAB, Nim, Objective-C, Pascal, Perl, R, Scala, Visual Basic and Zig, including applicable legacy editions and separate checks for Java 1.4, PHP 5 and all four pinned Python editions. The `rosetta-loops` CI job runs the same native and recursive checks with the pinned toolchains and both binary fixtures. ECMAScript 5 also runs on the pinned Node.js 0.10 runtime. Both translators raise the full literal fill loop generated by the ECMAScript 5 writer back to a filled array.
+The contract also verifies 26 more textual targets with both translators. The additional programs cover Ada, Bash, C#, D, Dart, Groovy, Julia, Lua, MATLAB, Nim, Objective-C, Pascal, Perl, R, Scala, Visual Basic and Zig, including applicable legacy editions and separate checks for Java 1.4, PHP 5 and all four pinned Python editions. The optional `rosetta-loops` CI job runs the same native and recursive checks with the pinned toolchains and both binary fixtures. ECMAScript 5 also runs on the pinned Node.js 0.10 runtime. Both translators raise the full literal fill loop generated by the ECMAScript 5 writer back to a filled array.
 
 AArch64 assembly, CIL, GameMaker, GNU assembly, Jasmin, Lean, LLVM IR, NASM, Rocq, SQLite and WebAssembly text each have an independent program and pass the same contract. SQLite executes the generated simulation using a recursive query that updates a JSON array and scans it in index order. This brings coverage to 122 of 123 textual targets plus the binary fixtures. Swift 1 still needs native execution.
 

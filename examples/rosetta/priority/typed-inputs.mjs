@@ -49,7 +49,9 @@ export function typedInputs(
 
 function fortranRecords(fortranManifest) {
   const fortran = new Map();
-  if (fortranManifest !== undefined) {
+  // A shard may contain only pages with standalone Fortran sources.
+  // An empty manifest still requires every generated source to have a digest.
+  if (fortranManifest !== undefined && fortranManifest !== '') {
     for (const line of fortranManifest.trimEnd().split('\n')) {
       const { pageid, sha256 } = JSON.parse(line);
       if (fortran.has(pageid)) {

@@ -1,12 +1,70 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { loadContracts } from '../../scripts/rosetta-contracts.mjs';
 import {
   fixtureObserver,
+  inventoryProblems,
   javascriptEngine,
+  translationInputs,
   verifyContract,
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
+
+it('expands only the selected pages and preserves linked and standalone inputs', async () => {
+  const tasks = await readCatalog();
+  const selected = tasks.filter(({ pageid }) =>
+    [1172, 1392, 7796, 8030].includes(pageid)
+  );
+  const fixtures = await loadContracts(tasks, { selected });
+  assert.deepEqual(
+    [...fixtures.keys()].sort((a, b) => a - b),
+    [1172, 1392, 7796, 8030]
+  );
+  assert.equal(fixtures.get(8030).source, greeting.source);
+  for (const id of [1392, 7796]) {
+    assert.ok(fixtures.get(id).sources.fortran);
+  }
+  assert.ok(fixtures.get(1392).sources.kotlin);
+  assert.ok(fixtures.get(1172).sources.python);
+  const empty = await loadContracts(tasks, { selected: [] });
+  assert.equal(empty.size, 0);
+});
+
+it('checks every writer on a partial page without crediting absent sources', () => {
+  const fixture = {
+    ...greeting,
+    sources: { python: greeting.sources.python },
+    binaries: { wasm: greeting.binaries.wasm },
+  };
+  const page = { pageid: 19, revision: fixture.revision };
+  const gaps = inventoryProblems([page], new Map([[19, fixture]]));
+  assert.equal(gaps.length, 1);
+  const inputs = translationInputs(fixture, ['javascript', 'python', 'rust']);
+  assert.deepEqual(inputs, {
+    targets: ['javascript', 'python'],
+    generatedTargets: ['rust'],
+    formats: ['wasm'],
+  });
+  const stages = [];
+  verifyContract(
+    fixture,
+    { title: 'Partial' },
+    [javascriptEngine()],
+    assert.fail,
+    inputs.targets,
+    {
+      ...inputs,
+      observe: null,
+      record: (_, label) => stages.push(label),
+    }
+  );
+  assert.ok(stages.includes('JavaScript wasm source'));
+  assert.ok(stages.includes('JavaScript ← independent python source'));
+  assert.ok(stages.includes('JavaScript → rust'));
+  assert.ok(!stages.includes('JavaScript ← independent rust source'));
+});
 
 function translationOnly(check) {
   const previous = process.env.UT_TRANSLATION_ONLY;

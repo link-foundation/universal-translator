@@ -291,7 +291,13 @@ export function classicInputs(pageid, python) {
 }
 
 export const supplementFile = new URL('./supplemental.sha256', import.meta.url);
-export function attachSupplement(contracts, recipes, integers, expected) {
+export function attachSupplement(
+  contracts,
+  recipes,
+  integers,
+  expected,
+  selected
+) {
   const programs = new Map(
     recipes.map((line) => {
       const { pageid, rows } = JSON.parse(line);
@@ -309,6 +315,9 @@ export function attachSupplement(contracts, recipes, integers, expected) {
   }
   const hashes = [];
   for (const [pageid, render] of programs) {
+    if (selected && !selected.has(pageid)) {
+      continue;
+    }
     const { revision, sources } = contracts.get(pageid);
     const inputs = render(sources.python);
     for (const id of Object.keys(inputs)) {

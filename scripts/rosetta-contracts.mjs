@@ -119,36 +119,64 @@ export function inventoryProjection(
   };
 }
 
-export async function loadContracts(tasks, { inventory = false } = {}) {
+// The mandatory inventory jobs validate every manifest. A translation shard
+// only needs to expand recipes for its own pages, including linked lessons.
+async function manifest(file, ids) {
+  const lines = (await readFile(file, 'utf8')).trimEnd().split('\n');
+  return ids ? lines.filter((line) => ids.has(JSON.parse(line).pageid)) : lines;
+}
+
+export async function loadContracts(
+  tasks,
+  { inventory = false, selected } = {}
+) {
+  const ids = selected && new Set(selected.map(({ pageid }) => pageid));
+  const linked = ids?.has(8030) && !ids.has(19);
+  if (linked) {
+    ids.add(19);
+  }
   const tests = await readContracts(
     tasks,
-    undefined,
+    ids && ((id) => ids.has(id)),
     inventory ? inventoryProjection() : undefined
   );
-  const recipes = (await readFile(controlledFile, 'utf8'))
-    .trimEnd()
-    .split('\n');
+  const recipes = await manifest(controlledFile, ids);
   attachControlled(tests, recipes);
-  const editions = await readFile(editionFile, 'utf8');
-  attachEditions(tests, editions.trimEnd().split('\n'));
-  const { tasks: integers } =
-    await import('../examples/rosetta/integer-search/tasks.mjs');
-  attachSupplement(
-    tests,
-    recipes,
-    integers,
-    await readFile(supplementFile, 'utf8')
-  );
-  attachTyped(
-    tests,
-    recipes,
-    await readFile(typedFile, 'utf8'),
-    await readFile(fortranFile, 'utf8')
-  );
-  attachJvm(tests, recipes, await readFile(jvmFile, 'utf8'));
-  attachWasm(tests, recipes, await readFile(wasmFile, 'utf8'));
+  attachEditions(tests, await manifest(editionFile, ids));
+  await attachInputs(tests, recipes, ids);
   if (tests.has(8030)) {
     tests.set(8030, helloLesson(tests.get(8030), tests.get(19)));
+    if (linked) {
+      tests.delete(19);
+    }
   }
   return tests;
+}
+
+async function attachInputs(tests, recipes, ids) {
+  const { tasks: integers } =
+    await import('../examples/rosetta/integer-search/tasks.mjs');
+  let expected = await readFile(supplementFile, 'utf8');
+  if (ids) {
+    expected = expected
+      .split('\n')
+      .filter((line) => ids.has(Number(line.split('  ')[1])))
+      .map((line) => `${line}\n`)
+      .join('');
+  }
+  attachSupplement(tests, recipes, integers, expected, ids);
+  const typed = await manifest(typedFile, ids);
+  const fortran = await manifest(fortranFile, ids);
+  if (typed.length || fortran.length) {
+    attachTyped(tests, recipes, typed.join('\n'), fortran.join('\n'));
+  }
+  for (const [file, attach] of [
+    [jvmFile, attachJvm],
+    [wasmFile, attachWasm],
+  ]) {
+    const entries = await manifest(file, ids);
+    if (entries.length) {
+      attach(tests, recipes, entries.join('\n'));
+    }
+  }
 }

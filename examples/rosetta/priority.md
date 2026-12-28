@@ -5,7 +5,7 @@ Each row records the behavior checked by programs in Python, JavaScript, Rust an
 The inventory counts a task as populated once it has every required source,
 binary and run. Translation and native behavior are checked separately.
 
-The 48 priority jobs use [measured seconds per page](../../scripts/rosetta-priority-seconds.json)
+The 48 optional native priority jobs use [measured seconds per page](../../scripts/rosetta-priority-seconds.json)
 to distribute slow probes across runners. A new page starts at 50 seconds.
 To refresh the estimates, concatenate successful priority job logs from one
 run in job order, keeping the timestamps, and pipe the result through
@@ -20,7 +20,9 @@ Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
 CLI path to check both engines. All 569 pages in the controlled manifest
 passed JavaScript and Rust readback for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
 Rocq and Zig.
-These checks compare meaning and observable behavior.
+Set `UT_TRANSLATION_ONLY=1` to reproduce routine CI. This checks translation
+and readback without executing the independent or generated programs.
+The optional native workflow also compares observable behavior.
 The [profile list](priority/readback-profiles.mjs) identifies unavailable
 inputs. On page 6667 the Ada bindings encode each letter as a hexadecimal
 code point so the compiler distinguishes `dog`, `Dog` and `DOG`. MATLAB uses
