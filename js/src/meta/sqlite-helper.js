@@ -2,6 +2,7 @@
 // call site in a closed program. Parameters are copied once per invocation.
 // A return skips the rest of the block and exits an enclosing while.
 import { inheritOrigin } from '../translation/source-origins.js';
+import { compactColumn, guardedResults } from './sqlite-guarded-results.js';
 import { trackText } from './sqlite-array-inputs.js';
 import { rangeHelper } from './sqlite-range-helper.js';
 import { planSqliteRecurrences } from './sql-recurrence.js';
@@ -608,24 +609,12 @@ function literalCalls(program, fn, predicate) {
   const cursor = 'utcall';
   const vectors = [];
   const body = fn.parameters.map((p, i) => {
-    // Long consecutive columns need no literal vector. Check every input
-    // before reconstructing it from the zero-based loop counter.
-    if (rows.length > 64) {
-      const first = rows[0][i];
-      if (
-        !rows.every(
-          (row, j) =>
-            Number.isSafeInteger(row[i].value) &&
-            !Object.is(row[i].value, -0) &&
-            row[i].value === first.value + j
-        )
-      ) {
-        unsupported();
-      }
-      return declare(
-        p.name,
-        node('Binary', { operator: 'add', left: first, right: name(cursor) })
-      );
+    const { elements, value, index } = compactColumn(
+      rows.map((row) => row[i]),
+      name(cursor)
+    );
+    if (value) {
+      return declare(p.name, value);
     }
     const key = `utarg${i}`;
     vectors.push(
@@ -633,13 +622,10 @@ function literalCalls(program, fn, predicate) {
         name: key,
         type: 'array',
         mutable: false,
-        value: node('ArrayLiteral', { elements: rows.map((row) => row[i]) }),
+        value: node('ArrayLiteral', { elements }),
       })
     );
-    return declare(
-      p.name,
-      node('Index', { array: name(key), index: name(cursor) })
-    );
+    return declare(p.name, node('Index', { array: name(key), index }));
   });
   body.push(...(predicate ? branchBody(fn) : textBody(fn)));
   const loop = node('CountingLoop', {
@@ -658,17 +644,19 @@ function literalCalls(program, fn, predicate) {
     : rowsProgram;
 }
 
-function predicateCalls(program, predicate, fields) {
-  const wrapper = program.functions.find((fn) => fn.returnType === 'integer');
+function pairedCalls(program, helper, fields) {
+  const numeric = program.functions.find((fn) => fn.returnType === 'integer');
   if (
-    wrapper &&
-    wrapper.name !== predicate.name &&
-    integerFunction(wrapper, fields, false) &&
-    integerFunction(predicate, fields, true)
+    !numeric ||
+    numeric.name === helper.name ||
+    !integerFunction(numeric, fields, false) ||
+    !integerFunction(helper, fields, true)
   ) {
-    return literalCalls(program, wrapper, predicate);
+    return undefined;
   }
-  return undefined;
+  return helper.returnType === 'text'
+    ? literalCalls(program, guardedResults(helper, numeric))
+    : literalCalls(program, numeric, helper);
 }
 
 export function inlineIntegerHelper(program, functionFields) {
@@ -681,11 +669,11 @@ export function inlineIntegerHelper(program, functionFields) {
     return undefined;
   }
   try {
-    const predicate =
+    const helper =
       functions.length === 2 &&
-      functions.find((fn) => fn.returnType === 'boolean');
-    if (predicate) {
-      return predicateCalls(program, predicate, functionFields);
+      functions.find((fn) => ['text', 'boolean'].includes(fn.returnType));
+    if (helper) {
+      return pairedCalls(program, helper, functionFields);
     }
     if (
       !functions.every((fn) =>
