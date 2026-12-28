@@ -550,8 +550,39 @@ function initializeArrays(rows, language) {
   });
 }
 
+// The target main routine can host a sole call to a parameterless procedure.
+// Recursion requires a separate named function.
+function entryBody(rows) {
+  const first = rows[0];
+  const last = rows.at(-1);
+  if (
+    first?.[1] !== 'function-without-parameters' ||
+    last[1] !== 'evaluate' ||
+    last[2].expression[0] !== 'call-without-arguments' ||
+    last[2].expression[1].callee[1] !== first[2].name[1]
+  ) {
+    return rows;
+  }
+  const body = rows.slice(1, -1);
+  const usesName = (term) =>
+    term !== null &&
+    typeof term === 'object' &&
+    ((term[0] === 'name' && term[1] === first[2].name[1]) ||
+      Object.values(term).some(usesName));
+  if (
+    !body.length ||
+    first[0] !== 0 ||
+    last[0] !== 0 ||
+    body.some(([depth, key]) => depth === 0 || key === 'return-value') ||
+    usesName(body)
+  ) {
+    return rows;
+  }
+  return body.map(([depth, key, fields]) => [depth - 1, key, fields]);
+}
+
 export function typedSource(rows, language) {
-  rows = resolveEmptyArrays(rows);
+  rows = resolveEmptyArrays(entryBody(rows));
   if (
     ['java', 'java@1.4', 'csharp', 'csharp@5', 'd', 'pascal', 'vb'].includes(
       language

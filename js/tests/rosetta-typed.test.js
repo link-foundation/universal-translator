@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import { typedSource } from '../../examples/rosetta/priority/typed-braces.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import {
   attachTyped,
@@ -62,6 +63,36 @@ function contract(id = page) {
   );
   return { revision, sources: { python }, runs };
 }
+
+it('moves a sole nonrecursive procedure into the typed entry point', () => {
+  const id = 7414;
+  const test = contract(id);
+  const record = line(controlledFile, id);
+  attachTyped(
+    new Map([[id, test]]),
+    [record],
+    line(typedFile, id),
+    line(fortranFile, id)
+  );
+  const engine = javascriptEngine();
+  for (const profile of [...typedProfiles, 'fortran']) {
+    const source = test.sources[profile];
+    assert.doesNotMatch(source, /var0/u);
+    const js = checkedTranslation(engine, source, profile, 'javascript');
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+  const { rows } = JSON.parse(record);
+  const [fn, print, call] = rows;
+  const selfCall = [1, ...call.slice(1)];
+  assert.throws(
+    () => typedSource([fn, selfCall, call], 'java'),
+    /unknown type/u
+  );
+  assert.throws(
+    () => typedSource([fn, print, call, call], 'java'),
+    /unknown type/u
+  );
+});
 
 it('reads the independent array function in all typed profiles and javac bytecode', () => {
   const test = contract();
