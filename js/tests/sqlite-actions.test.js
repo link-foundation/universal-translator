@@ -4,6 +4,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
+import wholeFile from '../../examples/rosetta/5191.json' with { type: 'json' };
+import {
+  assertBehavior,
+  fixtureObserver,
+} from '../../scripts/check-rosetta.mjs';
 import scripts from '../../rust/tests/fixtures/sqlite-actions.json' with { type: 'json' };
 
 const translator = createTranslator();
@@ -703,5 +708,26 @@ while (cursor > 0) {
     source.replace('top > 0', 'top >= 0'),
   ]) {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
+it('prints entire SQLite files through a byte-counted write including NUL and trailing newlines', () => {
+  for (const from of ['javascript', 'rust']) {
+    const source =
+      from === 'javascript'
+        ? wholeFile.source
+        : translator.translate(wholeFile.source, 'javascript', from);
+    const { translation, equivalent } = checkEquivalence(translator, {
+      source,
+      from,
+      to: 'sql',
+    });
+    assert.ok(equivalent);
+    assert.match(translation, /ut_emit \( value \)/u);
+    const readback = translator.translate(translation, 'sql', 'javascript');
+    assertBehavior(fixtureObserver(), readback, 'javascript', wholeFile.runs);
+    assert.throws(() =>
+      translator.toMeta(translation.replace('ut_emit', 'length'), 'sql')
+    );
   }
 });

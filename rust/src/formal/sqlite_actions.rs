@@ -18,7 +18,7 @@ fn tables(plan: &[Node]) -> Vec<String> {
         .filter_map(|row| {
             let prefix = match row.kind.as_str() {
                 "true" | "false" | "text" | "integer" | "real" | "array" => "v",
-                "ReadFile" | "ReadFileLines" => "file",
+                "ReadFile" | "ReadFilePrint" | "ReadFileLines" => "file",
                 other => other.strip_suffix("-create")?,
             };
             Some(format!("{prefix}_{}", row.str("c")?))
@@ -341,6 +341,16 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
             )
         }
         "stack-pop-text" => print(call("stack-pop", vec![name(c)], "text")),
+        "ReadFilePrint" => {
+            return Some(vec![
+                declare(
+                    c,
+                    "text",
+                    Node::new("ReadFile").with("arguments", args(&["k"])),
+                ),
+                print(name(c)),
+            ]);
+        }
         "ReadFile" => {
             let write =
                 Node::new("WriteFile").with("arguments", vec![row.node("j")?.clone(), name(c)]);

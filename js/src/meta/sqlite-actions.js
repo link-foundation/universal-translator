@@ -65,20 +65,24 @@ function filePair(item, next, scope) {
   if (!literal(k) || value.arguments.length !== 1) {
     return;
   }
+  if (op === 'ReadFile' && type === 'text') {
+    return wholeFileOutput(next, c, k);
+  }
   if (op === 'ReadFileLines' && type === 'array<text>') {
     const print = singleBody(next, c, scope);
     if (line(print) && ref(print.value) === next.variable) {
       return { op, c, k, y: next.variable };
     }
-  } else if (
-    op === 'ReadFile' &&
-    type === 'text' &&
-    next?.kind === 'Evaluate' &&
-    next.expression.kind === 'WriteFile'
-  ) {
+  }
+}
+function wholeFileOutput(next, c, k) {
+  if (line(next) && ref(next.value) === c) {
+    return { op: 'ReadFilePrint', c, k };
+  }
+  if (next?.kind === 'Evaluate' && next.expression.kind === 'WriteFile') {
     const args = next.expression.arguments;
     if (args.length === 2 && literal(args[0]) && ref(args[1]) === c) {
-      return { op, c, k, j: args[0] };
+      return { op: 'ReadFile', c, k, j: args[0] };
     }
   }
 }
@@ -524,6 +528,7 @@ function actionOf(items, i, scope) {
 }
 const consumed = new Map([
   ['ReadFile', 1],
+  ['ReadFilePrint', 1],
   ['ReadFileLines', 1],
   ['TextCharacters', 2],
   ['map-keys', 1],

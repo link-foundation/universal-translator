@@ -453,3 +453,26 @@ while (cursor > 0) {
         );
     }
 }
+
+#[test]
+fn sqlite_prints_whole_files_using_a_byte_counted_write() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/rosetta/5191.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("ut_emit ( value )"));
+        let changed = checked.translation.replace("ut_emit", "length");
+        assert!(
+            translator
+                .translate(&changed, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+}

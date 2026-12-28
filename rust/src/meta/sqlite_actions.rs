@@ -334,6 +334,13 @@ fn file_pair(item: &Node, next: &Node, scope: &Scope) -> Option<Node> {
             (out.is("Print") && out.flag("newline") == Some(true) && out.node("value")?.is_name(y))
                 .then(|| row.with("y", y))
         }
+        ("ReadFile", "text") if next.is("Print") => {
+            (next.flag("newline") == Some(true) && next.node("value")?.is_name(c)).then(|| {
+                Node::new("ReadFilePrint")
+                    .with("c", c)
+                    .with("k", path.clone())
+            })
+        }
         ("ReadFile", "text") if next.is("Evaluate") => {
             let write = next.node("expression")?;
             let [target, contents]: [&Node; 2] = write.nodes("arguments").try_into().ok()?;

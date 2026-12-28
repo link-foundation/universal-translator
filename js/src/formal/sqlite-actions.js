@@ -45,6 +45,7 @@ function tables(plan) {
           'integer',
           'real',
           'ReadFile',
+          'ReadFilePrint',
           'ReadFileLines',
         ].includes(op)
     )
@@ -250,6 +251,12 @@ function liftGuard({ op, c, k, n, p }) {
   }
 }
 function liftFile({ op, c, k, j, y }) {
+  if (op === 'ReadFilePrint') {
+    return [
+      declare(c, 'text', node('ReadFile', { arguments: [k] })),
+      print(name(c)),
+    ];
+  }
   if (op === 'ReadFile') {
     return [
       declare(c, 'text', node(op, { arguments: [k] })),
@@ -302,7 +309,7 @@ function liftAction(action) {
   if (op === 'stack-pop-text') {
     return [print(call('stack-pop', [name(c)], 'text'))];
   }
-  if (['ReadFile', 'ReadFileLines'].includes(op)) {
+  if (['ReadFile', 'ReadFilePrint', 'ReadFileLines'].includes(op)) {
     return liftFile(action);
   }
   if (op === 'TextCharacters') {
