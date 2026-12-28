@@ -789,3 +789,44 @@ with both pages exercised and the counts updated to 329 JVM classes and
   stack pops, prefix guards, text joins and chunked array reads. The cursor
   check recognizes stack reads after a depth decrement and still validates
   all indexed operations during bounded execution.
+
+## Checks after a792f01aa
+
+The [program job](https://github.com/link-foundation/universal-translator/actions/runs/52194211011/job/161400853462)
+passed 84 programs across 139 profiles at line 313. The nine open groups
+failed the gate at line 2291. The [inventory](https://github.com/link-foundation/universal-translator/actions/runs/52194211011/job/161400853423)
+reported 743 populated contracts, 467 partial contracts and 583 missing
+contracts at lines 326, 327 and 431. The live catalog returned a challenge
+with HTTP 403 at line 479. A local full inventory exceeded the container
+memory limit, so the full counts here come from CI.
+
+- The [trivia checks](trivia.md) now include Lua long comments at matching
+  bracket levels. The [region checks](regions.md) preserve translated
+  multiline comment ownership and repeated SQL arguments. Replaying
+  substitutions for an identity helper used to shrink the original call
+  span from [61, 72) to [66, 71). The replay now works on a copy.
+- [Long conditional array chains](container-mutations.md) use a common
+  integer buffer and per-binding offsets when every access is in bounds.
+  Both new probes matched all 66 reference trees and all six native
+  observations each. No escaping aliases were included.
+- The [regex check](regex.md) now exercises a multiline TypeScript
+  declaration captured by an exported validator in addition to the
+  standalone literal and local binding. The JavaScript engine passed all
+  three forms in all 139 profiles, including the SQLite queries. Elixir
+  passed eight checks of five inputs each. These checks cover the validator's
+  behavior. They do not establish preservation of module export metadata.
+- Run `bun --smol experiments/issue-89/sql-recipes.mjs` to compare native
+  SQLite with JavaScript readback. All 145 runs on 129 programs matched.
+  New inputs exercise ordered text appends, traversal, mutually recursive
+  integer calls, counted line reads, stable marriage and range changes.
+  The planner keeps immutable numeric parameters as lookups when the
+  original batch exceeds its column limit. A 66-call regression covers
+  increasing, cyclic and repeated values.
+- In `js/tests/rosetta-sql-direct.test.js`, writing the literal
+  `"data"` after reading a file into `data` previously emitted a file
+  copy. A similarly named string in an argument loop emitted its argument.
+  Both examples failed before the operand checks. The optimized forms
+  require the referenced name, and argument traversal must use unit stride.
+- The workflow splits Scala and Kotlin native checks and keeps the existing
+  timing thresholds. The workflow, SQLite renderer, spelling rules and
+  workflow tests now fit below the repository's file length warning.
