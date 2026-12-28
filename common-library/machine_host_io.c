@@ -1,4 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
+#include "common_library.h"
 #include <errno.h>
 #include <inttypes.h>
 #include <math.h>
@@ -348,14 +349,78 @@ value *ut_host_read_file_lines(value path) {
     return items;
 }
 
-value ut_host_write_file(value path, value contents) {
+/* Machine text carries its length, including embedded zero bytes. */
+static value store_file(value path, value contents, const char *mode, const char *operation) {
     const text *data = as_text(contents);
-    FILE *file = fopen(as_path(path), "wb");
+    FILE *file = fopen(as_path(path), mode);
     if (!file || fwrite(data->bytes, 1, data->length, file) != data->length ||
         fclose(file) == EOF) {
-        fail("write file");
+        fail(operation);
     }
     return 0;
+}
+
+value ut_host_write_file(value path, value contents) {
+    return store_file(path, contents, "wb", "write file");
+}
+
+value ut_host_append_file(value path, value contents) {
+    return store_file(path, contents, "ab", "append file");
+}
+
+value ut_host_is_file(value path) {
+    return is_file(as_path(path));
+}
+
+value ut_host_is_directory(value path) {
+    return is_directory(as_path(path));
+}
+
+value ut_host_is_symlink(value path) {
+    return is_symlink(as_path(path));
+}
+
+value *ut_host_list_directory(value path) {
+    ut_file_lines entries = list_directory(as_path(path));
+    size_t count = (size_t)ut_file_length(entries);
+    value *items = make_array(count);
+    for (size_t i = 0; i < count; ++i) {
+        items[i] = ut_host_text_value(entries[i], strlen(entries[i]));
+    }
+    return items;
+}
+
+value ut_host_real_path(value path) {
+    const char *resolved = real_path(as_path(path));
+    return ut_host_text_value(resolved, strlen(resolved));
+}
+
+value ut_host_file_size(value path) {
+    return file_size(as_path(path));
+}
+
+value ut_host_make_directory(value path) {
+    make_directory(as_path(path));
+    return 0;
+}
+
+value ut_host_remove_file(value path) {
+    remove_file(as_path(path));
+    return 0;
+}
+
+value ut_host_remove_directory(value path) {
+    remove_directory(as_path(path));
+    return 0;
+}
+
+value ut_host_rename_path(value path, value destination) {
+    rename_path(as_path(path), as_path(destination));
+    return 0;
+}
+
+value ut_host_try_truncate_file(value path, int64_t size) {
+    return try_truncate_file(as_path(path), size);
 }
 
 void ut_host_start(int argc, char **argv) {
