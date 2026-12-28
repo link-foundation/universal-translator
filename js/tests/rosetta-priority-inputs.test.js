@@ -243,6 +243,12 @@ it('checks recursive calls, Unicode operations and dense vectors in Bash', () =>
   }
 });
 
+it('retries conflicting private names with separate Bash procedure scopes', () => {
+  for (const pageid of [1035, 1658, 2221, 12953]) {
+    checkInput('bash', pageid);
+  }
+});
+
 it('copies the full Bash result array before a subsequent call', () => {
   const rows = recipe(7921);
   assert.equal(profiles.bash.render(rows).split('=("${REPLY[@]}")').length, 3);

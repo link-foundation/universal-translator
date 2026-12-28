@@ -2,6 +2,7 @@
 // distinct from arithmetic expressions and pack only dense numeric vectors.
 import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { typedCallbacks } from './typed-callbacks.mjs';
+import { BindingConflict } from './typed-inference.mjs';
 import { proofRadix } from './recipe-proof-radix.mjs';
 import { localTextArrays } from './bash-arrays.mjs';
 import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
@@ -584,7 +585,7 @@ function typedRecipe(recipe) {
   try {
     return { rows, signature: callbackTypes(rows) };
   } catch (error) {
-    if (error.message !== 'inconsistent types') {
+    if (!(error instanceof BindingConflict)) {
       throw error;
     }
     const scoped = localTextArrays(localNames(recipe));
