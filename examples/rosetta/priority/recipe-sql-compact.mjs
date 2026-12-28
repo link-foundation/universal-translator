@@ -1,7 +1,7 @@
 import { render } from './recipe-sql-render.mjs';
 
 // Preserve the original plan (including its inline and batch alternatives)
-// whenever it fits. Retry only one homogeneous batch in a fresh workspace.
+// whenever it fits. Retry in a wider workspace only on column exhaustion.
 export function planQuery(Flow, functions, tested, body) {
   try {
     return new Flow(functions, tested).query(body);
@@ -9,14 +9,14 @@ export function planQuery(Flow, functions, tested, body) {
     if (error.message !== 'Unsupported SQL recipe: column count') {
       throw error;
     }
-    const batch = new Flow(functions, tested);
+    const batch = new Flow(functions, tested, 64);
     if (
       !batch.batchFunction(body, 1024) ||
       body.some(({ value }) =>
         value[1].arguments[1].some(([kind]) => kind === 'text')
       )
     ) {
-      throw error;
+      return batch.query(body);
     }
     batch.compact = true;
     if (!batch.packedCalls(body, true)) {

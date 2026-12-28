@@ -98,7 +98,8 @@ function numericElements([kind, a]) {
 const codePoints = (text) => Array.from(text, (c) => c.codePointAt(0));
 
 class Flow {
-  constructor(functions, tested) {
+  constructor(functions, tested, columnLimit = 32) {
+    this.columnLimit = columnLimit;
     this.tested = tested;
     this.functions = functions;
   }
@@ -126,7 +127,7 @@ class Flow {
     return row;
   }
   bind(value) {
-    if (this.columns.length >= 32) {
+    if (this.columns.length >= this.columnLimit) {
       unsupported('column count');
     }
     const key = `v_cell${this.columns.length}`;
@@ -619,7 +620,7 @@ class Flow {
       ) {
         throw error;
       }
-      const batch = new Flow(this.functions, this.tested);
+      const batch = new Flow(this.functions, this.tested, this.columnLimit);
       if (!batch.numericCalls(body)) {
         throw error;
       }
@@ -631,7 +632,7 @@ class Flow {
   predicateQuery(body) {
     const calls = predicateCalls(body);
     if (calls) {
-      const batch = new Flow(this.functions, this.tested);
+      const batch = new Flow(this.functions, this.tested, this.columnLimit);
       batch.predicate = true;
       if (batch.packedCalls(calls) || batch.packedCalls(calls, true)) {
         return render(batch.steps, batch.columns, batch.textTables);

@@ -32,6 +32,10 @@ export function filledArray(length, fill) {
 }
 
 export function render(steps, columns, textTables) {
+  // Match the shared integer-flow budget in both SQLite readers.
+  if (steps.length * columns.length > 4096) {
+    unsupported('column count');
+  }
   for (const row of steps) {
     for (const field of ['key', 'test', 'value', 'output']) {
       if (field in row) {

@@ -32,20 +32,22 @@ function batch(count) {
 }
 
 it('reads immutable batch arguments in place but preserves writes to a parameter', () => {
-  const sql = sqlSource(batch(17));
-  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
-  const runs = [{ stdout: '18\n26\n' }];
-  for (const [source, language] of [
-    [sql, 'sql'],
-    [js, 'javascript'],
-  ]) {
-    assertBehavior(fixtureObserver(), source, language, runs);
+  for (const count of [17, 33]) {
+    const sql = sqlSource(batch(count));
+    const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+    const runs = [{ stdout: `${count + 1}\n${count + 9}\n` }];
+    for (const [source, language] of [
+      [sql, 'sql'],
+      [js, 'javascript'],
+    ]) {
+      assertBehavior(fixtureObserver(), source, language, runs);
+    }
   }
 });
 
 it('still enforces the column budget on packed input tables', () => {
   assert.throws(
-    () => sqlSource(batch(33)),
+    () => sqlSource(batch(64)),
     /Unsupported SQL recipe: column count/u
   );
 });
