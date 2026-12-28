@@ -2,19 +2,18 @@
 // The host array ABI stores a length immediately before element zero.
 import { Buffer } from 'node:buffer';
 import allocator from '../../../data/runtime/wasm-array.json' with { type: 'json' };
-import { annotation, id, machineProgram } from './recipe-machine.mjs';
+import {
+  annotation,
+  arrayHosts,
+  id,
+  machineProgram,
+} from './recipe-machine.mjs';
 import { StackProcedure, marker } from './recipe-stack.mjs';
 
 const byteArrays = {
   read_file_bytes: 'read_file_bytes_into_array',
   write_file_bytes: 'write_file_bytes_from_array',
 };
-const arrayImports = new Set([
-  'read_file_bytes',
-  'read_file_lines',
-  'process_arguments',
-  'text_scalar_characters',
-]);
 function imported(name, count, result) {
   const params =
     name === 'text_value' ? 'i32 i32' : Array(count).fill('i64').join(' ');
@@ -128,7 +127,7 @@ class Wasm extends StackProcedure {
     } else if (callee.startsWith('ut_host_') || callee.startsWith('print_')) {
       callee = callee.replace(/^ut_host_/u, '');
       this.module.imports.add(imported(callee, count, result));
-      if (arrayImports.has(callee)) {
+      if (arrayHosts.has(callee)) {
         this.module.hostArrays = true;
       }
     }

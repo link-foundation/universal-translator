@@ -2,18 +2,13 @@
 // value is an opaque 64-bit host handle. Vectors contain words or handles.
 import {
   annotation,
+  arrayHosts,
   hostFunctions,
   id,
   machineProgram,
 } from './recipe-machine.mjs';
 import { StackProcedure } from './recipe-stack.mjs';
 
-const vectors = new Set([
-  'process_arguments',
-  'read_file_lines',
-  'read_file_bytes',
-  'text_scalar_characters',
-]);
 function vector(type) {
   if (type === 'String[]' || type === 'int[]') {
     return true;
@@ -85,7 +80,7 @@ class Managed extends StackProcedure {
     this.method(
       op,
       params,
-      result ? (vectors.has(op) ? 'int[]' : 'int') : null,
+      result ? (arrayHosts.has(op) ? 'int[]' : 'int') : null,
       true
     );
   }

@@ -1,5 +1,7 @@
 // Recursively lower control flow once for native machine fixtures. Keep
 // scalar types, host operations and branch targets until target emission.
+import { files } from './recipe-operations.mjs';
+import { system } from './typed-inference.mjs';
 import { entryBody, expandSteps, infer } from './typed-braces.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
 import { recipeTree } from './recipe-range.mjs';
@@ -28,16 +30,36 @@ export const hostFunctions = {
   'scalar-compare': 'text_scalar_compare',
   'scalar-characters': 'text_scalar_characters',
 };
-export const io = new Set([
-  'read-line',
-  'read-character',
-  'read-file',
-  'read-file-lines',
-  'read-file-bytes',
-  'write-file',
-  'write-file-bytes',
-  'process-arguments',
+// Machine host calls return a word even for effects. Array results need
+// a vector descriptor on managed targets and linear memory in WebAssembly.
+export const arrayHosts = new Set([
+  ...Object.entries(system)
+    .filter(([, [type]]) => type.endsWith('[]'))
+    .map(([name]) => name.replaceAll('-', '_')),
+  'text_scalar_characters',
 ]);
+export function ioArguments(key, fields) {
+  if (!files.has(key)) {
+    throw new Error(`Unsupported machine operation ${key}`);
+  }
+  // Recipe field order need not match the host calling convention.
+  switch (key) {
+    case 'read-character':
+    case 'read-line':
+      return [];
+    case 'write-file':
+    case 'write-file-bytes':
+    case 'append-file':
+      return [fields.path, fields.contents];
+    case 'rename-path':
+      return [fields.path, fields.destination];
+    case 'try-truncate-file':
+      return [fields.path, fields.size];
+    default:
+      return [fields.path];
+  }
+}
+export const ioEffect = (key) => files.has(key) && system[key][0] === 'void';
 const isFunction = (row) =>
   ['function', 'function-without-parameters'].includes(row.kind);
 export function id([kind, name]) {

@@ -5,7 +5,8 @@ import {
   arithmetic,
   hostFunctions,
   id,
-  io,
+  ioArguments,
+  ioEffect,
   MachineProcedure,
   predicates,
 } from './recipe-machine.mjs';
@@ -188,15 +189,11 @@ export class StackProcedure extends MachineProcedure {
         this.module.argv = true;
         this.integer(0);
         return this.invoke('ut_host_process_arguments', 1);
-      default:
-        if (!io.has(key)) {
-          throw new Error(`Unsupported assembly expression ${key}`);
-        }
-        Object.values(a).forEach((arg) => this.value(arg));
-        return this.invoke(
-          `ut_host_${key.replaceAll('-', '_')}`,
-          Object.keys(a).length
-        );
+      default: {
+        const args = ioArguments(key, a);
+        args.forEach((arg) => this.value(arg));
+        return this.invoke(`ut_host_${key.replaceAll('-', '_')}`, args.length);
+      }
     }
   }
   flag(term) {
@@ -252,7 +249,7 @@ export class StackProcedure extends MachineProcedure {
         }
         return;
       case 'evaluate':
-        if (!['write-file', 'write-file-bytes'].includes(row.expression[0])) {
+        if (!ioEffect(row.expression[0])) {
           throw new Error('Unsupported assembly effect');
         }
         this.value(row.expression);

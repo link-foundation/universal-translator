@@ -6,7 +6,8 @@ import {
   arithmetic,
   hostFunctions,
   id,
-  io,
+  ioArguments,
+  ioEffect,
   MachineProcedure,
   machineProgram,
   predicates,
@@ -176,16 +177,15 @@ class Procedure extends MachineProcedure {
       case 'process-arguments':
         this.module.argv = true;
         return this.host('process_arguments', [0], ['i64'], 'ptr');
-      default:
-        if (!io.has(key)) {
-          throw new Error(`Unsupported LLVM expression ${key}`);
-        }
+      default: {
+        const args = ioArguments(key, a);
         return this.host(
           key.replaceAll('-', '_'),
-          Object.values(a).map((arg) => this.value(arg)),
-          Object.values(a).map((arg) => representation(this.type(arg))),
+          args.map((arg) => this.value(arg)),
+          args.map((arg) => representation(this.type(arg))),
           this.type(term) === 'void' ? 'i64' : representation(this.type(term))
         );
+      }
     }
   }
   flag(term) {
@@ -256,7 +256,7 @@ class Procedure extends MachineProcedure {
         break;
       }
       case 'evaluate':
-        if (!['write-file', 'write-file-bytes'].includes(row.expression[0])) {
+        if (!ioEffect(row.expression[0])) {
           throw new Error(`Unsupported LLVM effect ${row.expression[0]}`);
         }
         this.collection(row.expression);
