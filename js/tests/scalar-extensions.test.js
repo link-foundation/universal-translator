@@ -441,6 +441,36 @@ it('uses mutable locals for fresh array arguments only', () => {
   }
 });
 
+it('transfers a fresh input through successive replacements while it has no other readers', () => {
+  const source =
+    'function update(items, n) { items[0] = items[0] + n; return items; } function compute(data) { let values = data; values = update(values, 2); values = update(values, 3); return values[0]; } console.log(compute([1]));';
+  const live = source.replace('return values[0]', 'return data[0]');
+  const saved = source
+    .replace(
+      'let values = data;',
+      'let values = data; const previous = values;'
+    )
+    .replace('return values[0]', 'return previous[0]');
+  const shared = source.replace(
+    'console.log(compute([1]));',
+    'const shared = [1]; console.log(compute(shared)); console.log(shared[0]);'
+  );
+  for (const to of ['blood', 'elixir', 'kova', 'rattle']) {
+    const check = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(check.translation).toContain(' = initial_items');
+    expect(check.equivalent).toBe(true);
+    for (const input of [live, saved, shared]) {
+      expect(() => translator.translate(input, 'javascript', to)).toThrow(
+        /mutated-array-parameter/u
+      );
+    }
+  }
+});
+
 it('retains the Elixir input when a separate local is updated', () => {
   const source = `defmodule Main do
   def change(initial_a) do

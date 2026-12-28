@@ -436,6 +436,44 @@ fn uses_mutable_locals_for_fresh_array_arguments_only() {
 }
 
 #[test]
+fn transfers_a_fresh_input_through_replacements_without_other_readers() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "function update(items, n) { items[0] = items[0] + n; return items; } function compute(data) { let values = data; values = update(values, 2); values = update(values, 3); return values[0]; } console.log(compute([1]));";
+    let live = source.replace("return values[0]", "return data[0]");
+    let saved = source
+        .replace(
+            "let values = data;",
+            "let values = data; const previous = values;",
+        )
+        .replace("return values[0]", "return previous[0]");
+    let shared = source.replace(
+        "console.log(compute([1]));",
+        "const shared = [1]; console.log(compute(shared)); console.log(shared[0]);",
+    );
+    for to in ["blood", "elixir", "kova", "rattle"] {
+        let check = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.translation.contains(" = initial_items"), "{to}");
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+        for input in [&live, &saved, &shared] {
+            let error = translator
+                .translate(input, "javascript", to, Mode::default())
+                .unwrap_err();
+            assert!(
+                error.to_string().contains("mutated-array-parameter"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn retains_the_elixir_input_when_a_separate_local_is_updated() {
     let source = "defmodule Main do
   def change(initial_a) do

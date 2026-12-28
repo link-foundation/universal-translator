@@ -122,6 +122,75 @@ export function argumentPassing(program, { from } = {}) {
   };
 }
 
+function replacementArgument(item, name) {
+  if (
+    item.kind !== 'Assignment' ||
+    item.operator !== '=' ||
+    item.value.kind !== 'Call' ||
+    item.value.type !== 'array'
+  ) {
+    return undefined;
+  }
+  const [arg, ...others] = item.value.arguments;
+  return arg?.kind === 'Name' &&
+    arg.name === name &&
+    others.every((v) => ['integer', 'real', 'boolean', 'text'].includes(v.type))
+    ? arg
+    : undefined;
+}
+
+// For a = update(a), a fresh input can be handed to successive calls
+// if its original binding is dead and the new binding never escapes.
+function ownedUpdates(fn, direct) {
+  const [alias, ...rest] = fn.body?.statements ?? [];
+  if (
+    alias?.kind !== 'Declaration' ||
+    alias.type !== 'array' ||
+    alias.value?.kind !== 'Name'
+  ) {
+    return [];
+  }
+  const source = alias.value.name;
+  const index = fn.parameters.findIndex((p) => p.name === source);
+  if (
+    index < 0 ||
+    !direct(fn.name, index) ||
+    fn.parameters.some((p) => p.name === alias.name)
+  ) {
+    return [];
+  }
+  const uses = new Set();
+  const updates = [];
+  let valid = true;
+  walk(rest, (item) => {
+    if (
+      item.name === source ||
+      item.variable === source ||
+      item.variable === alias.name
+    ) {
+      valid = false;
+    }
+    if (item.kind === 'Index' || item.kind === 'Length') {
+      uses.delete(item.array);
+    }
+    if (item.name !== alias.name) {
+      return;
+    }
+    if (item.kind === 'Name') {
+      uses.add(item);
+    } else if (item.kind !== 'IndexAssignment') {
+      const arg = replacementArgument(item, alias.name);
+      if (!arg) {
+        valid = false;
+        return;
+      }
+      uses.delete(arg);
+      updates.push(arg);
+    }
+  });
+  return valid && !uses.size ? updates : [];
+}
+
 // A local binding can own an array if every call creates a fresh value.
 // Indirect calls and externally supplied parameters cannot prove ownership.
 export function freshArrayArguments(program) {
@@ -137,13 +206,19 @@ export function freshArrayArguments(program) {
       calls.set(item.callee, args);
     }
   });
-  return (name, index) =>
+  const owned = (name, index, updates) =>
     !indirect.has(name) &&
     calls
       .get(name)
-      ?.every((args) =>
-        ['ArrayLiteral', 'NewArray'].includes(args[index]?.kind)
+      ?.every(
+        (args) =>
+          ['ArrayLiteral', 'NewArray'].includes(args[index]?.kind) ||
+          updates?.has(args[index])
       );
+  const updates = new Set(
+    program.functions.flatMap((fn) => ownedUpdates(fn, owned))
+  );
+  return (name, index) => owned(name, index, updates);
 }
 
 export function borrowArguments(program, to) {
