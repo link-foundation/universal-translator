@@ -62,7 +62,7 @@ assert.equal(pending.size, 0);
 const { checkEquivalence, createTranslator } =
   await import('../../js/src/index.js');
 const translator = createTranslator();
-for (const pageid of [2330, 2337, 10023, 21137]) {
+for (const pageid of [1200, 2330, 2337, 10023, 21137]) {
   const page = JSON.parse(
     readFileSync(new URL(`${pageid}.json`, base), 'utf8')
   );

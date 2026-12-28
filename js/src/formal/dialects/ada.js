@@ -23,7 +23,7 @@ import {
   writeRuntimeOperation,
 } from '../runtime-operations.js';
 import { adaControls, buildsText } from '../text-building.js';
-import { isReal, realValue } from '../numbers.js';
+import { comparisons, isReal, realValue } from '../numbers.js';
 import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import {
   declaredVariables,
@@ -836,19 +836,12 @@ function testedLocals(body) {
     if (condition?.kind === 'Name') {
       names.add(condition.name);
     }
-    if (
-      [
-        'equal',
-        'notEqual',
-        'less',
-        'lessOrEqual',
-        'greater',
-        'greaterOrEqual',
-      ].includes(operator) &&
-      left?.kind === 'Name' &&
-      right?.kind === 'Name'
-    ) {
-      names.add(left.name);
+    if (comparisons.has(operator)) {
+      if (left?.kind === 'Name' && ['Name', 'Number'].includes(right?.kind)) {
+        names.add(left.name);
+      } else if (left?.kind === 'Number' && right?.kind === 'Name') {
+        names.add(right.name);
+      }
     }
   });
   return names;

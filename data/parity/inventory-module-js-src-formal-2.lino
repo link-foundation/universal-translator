@@ -4,17 +4,17 @@ modules:
     files
       javascript
         js/src/formal/dialects/ada.js
-          sha256 fc65ed456aeba5b75214c0f9ab7c1884abafff1dd339eb6b96ec2faa5416f947
+          sha256 b5885caea5117dba5cc91b84c98399bff0864f40f8e1bd4d028f3156ac10ff16
           reexports
       rust
         rust/src/formal/dialects/ada.rs
-          sha256 74abecea79a2748f205fd42b2b7f13d602f993d2b5caf9931be2306fe0b62089
+          sha256 d2aef9dc8416d0611c6abcf6d55a2e90feb09c5508d328e7a94ccc3470291384
           reexports
     api
       ada
         implementations
           javascript
-            js/src/formal/dialects/ada.js VariableDeclarator ada 1436
+            js/src/formal/dialects/ada.js VariableDeclarator ada 1429
       body
         implementations
           rust

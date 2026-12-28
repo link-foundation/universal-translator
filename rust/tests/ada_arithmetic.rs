@@ -17,6 +17,14 @@ fn ada(page: &str) -> String {
 }
 
 #[test]
+fn keeps_comparisons_with_literals_dynamic_on_either_side() {
+    let page = include_str!("../../examples/rosetta/1200.json");
+    for input in [page, &page.replace("x < 0", "0 > x")] {
+        assert!(ada(input).contains("X := Ut_Input_integer (0 - 2750);"));
+    }
+}
+
+#[test]
 fn sorts_a_writable_copy_of_an_array_literal() {
     let output = ada(include_str!("../../examples/rosetta/2337.json"));
     assert!(output.contains("A : Integer_Array := Initial_A;"));

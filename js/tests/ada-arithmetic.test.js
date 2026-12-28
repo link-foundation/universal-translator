@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import { checkEquivalence, createTranslator } from '../src/index.js';
+import constants from '../../examples/rosetta/1200.json' with { type: 'json' };
 import bits from '../../examples/rosetta/2330.json' with { type: 'json' };
 import tour from '../../examples/rosetta/21137.json' with { type: 'json' };
 import heap from '../../examples/rosetta/2337.json' with { type: 'json' };
@@ -18,6 +19,15 @@ function ada(source) {
   assert.ok(result.equivalent, JSON.stringify(result.differences));
   return result.translation;
 }
+
+it('keeps tests against a literal dynamic on either side of a comparison', () => {
+  for (const source of [
+    constants.source,
+    constants.source.replace('x < 0', '0 > x'),
+  ]) {
+    assert.match(ada(source), /X := Ut_Input_integer \(0 - 2750\);/u);
+  }
+});
 
 it('sorts a writable copy when the caller supplies array literals', () => {
   assert.match(ada(heap.source), /A : Integer_Array := Initial_A;/u);

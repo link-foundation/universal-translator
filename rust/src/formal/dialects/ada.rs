@@ -1469,14 +1469,17 @@ struct Inputs {
 fn tested_locals(body: &Node) -> std::collections::HashSet<String> {
     let mut names = std::collections::HashSet::new();
     walk(body, |node| {
-        let operand =
-            match node.str("operator") {
-                Some("not") => node.node("operand"),
-                Some(
-                    "equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual",
-                ) if node.node("right").is_some_and(|v| v.is("Name")) => node.node("left"),
-                _ => node.node("condition"),
-            };
+        let operand = match node.str("operator") {
+            Some("not") => node.node("operand"),
+            Some("equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual") => {
+                match (node.node("left"), node.node("right")) {
+                    (Some(left), Some(right)) if left.is("Number") => Some(right),
+                    (left, Some(right)) if right.is("Name") || right.is("Number") => left,
+                    _ => None,
+                }
+            }
+            _ => node.node("condition"),
+        };
         if let Some(name) = operand.filter(|v| v.is("Name")).and_then(|v| v.str("name")) {
             names.insert(name.to_owned());
         }
