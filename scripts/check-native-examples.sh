@@ -82,6 +82,11 @@ case "${1:-}" in
       sudo apt-get update
       sudo apt-get install --no-install-recommends -y elixir agda-bin agda-stdlib ghc crystal
     fi
+    # Use the compiler packaged with Agda. The hosted runner also puts a
+    # newer GHC on PATH that deprecates the kind syntax in Agda's own RTE.
+    if [[ $(command -v agda) == /usr/bin/agda && -x /usr/bin/ghc ]]; then
+      export AGDA_GHC="${AGDA_GHC:-/usr/bin/ghc}"
+    fi
     if [[ $1 == regex ]]; then
       bun experiments/issue-89/regex-elixir.mjs
       bun experiments/issue-89/elixir-runtime.mjs

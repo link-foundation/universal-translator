@@ -24,7 +24,7 @@ export function compileAgda(cwd, program) {
   }
   run('agda', '-i', '.', '--compile', '--ghc-dont-call-ghc', 'Main.agda');
   run(
-    'ghc',
+    process.env.AGDA_GHC ?? 'ghc',
     '-O0',
     '-j1',
     '-o',
