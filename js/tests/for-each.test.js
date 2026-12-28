@@ -521,3 +521,21 @@ it('round trips real vectors passed directly, by name and through another functi
     }
   }
 });
+
+it('indexes Objective-C directory listings and reads back the original loop', () => {
+  const input = `import { listDirectory } from './common-library.mjs';
+const entries = listDirectory("docs");
+for (const entry of entries) {
+  console.log(entry);
+}
+`;
+  const code = translator.translate(input, 'javascript', 'objc');
+  expect(code).toContain('ut_file_length(entries)');
+  expect(code).toContain('entries[');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(code, 'objc')
+    )
+  ).toBe(undefined);
+});

@@ -45,12 +45,15 @@ export function expandForEach(program, { to, target = to }) {
   if (to === 'bash' && planReduction(program)) {
     return program;
   }
+  // A named directory listing has C array storage in Objective-C. The
+  // indexed loop can reuse the binding without repeating the file operation.
   const boxed = (item) =>
     item.kind === 'Declaration' &&
     (item.value?.operation === 'map-keys' ||
-      ['ReadFileLines', 'TextCharacters'].includes(item.value?.kind) ||
-      (to === 'fortran' &&
-        ['ProcessArguments', 'ListDirectory'].includes(item.value?.kind)));
+      ['ReadFileLines', 'TextCharacters', 'ListDirectory'].includes(
+        item.value?.kind
+      ) ||
+      (to === 'fortran' && item.value?.kind === 'ProcessArguments'));
   const keys = new Set();
   let boxTextArrays = false;
   if (to === 'objc' || to === 'fortran') {

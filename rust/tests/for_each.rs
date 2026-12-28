@@ -651,3 +651,22 @@ fn bash_round_trips_real_array_arguments_and_forwarding() {
         }
     }
 }
+
+#[test]
+fn objc_directory_listing_uses_indexed_iteration_and_round_trips() {
+    let input = r#"import { listDirectory } from './common-library.mjs';
+const entries = listDirectory("docs");
+for (const entry of entries) {
+  console.log(entry);
+}
+"#;
+    let translator = Translator::new();
+    let code = translator
+        .translate(input, "javascript", "objc", Mode::default())
+        .unwrap();
+    assert!(code.contains("ut_file_length(entries)"), "{code}");
+    assert!(code.contains("entries["), "{code}");
+    let meta = translator.to_meta(input, "javascript").unwrap();
+    let back = translator.to_meta(&code, "objc").unwrap();
+    assert!(meaning_difference(&meta, &back).is_none());
+}
