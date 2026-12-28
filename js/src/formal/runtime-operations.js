@@ -675,9 +675,10 @@ function operationBindings(language, used, taken) {
   return bindings;
 }
 
-export function integerFragment(value) {
+export function gmlFragment(value) {
   return (
     value.type === 'integer' ||
+    (value.kind === 'Name' && value.type === 'text') ||
     (value.kind === 'Number' && Number.isSafeInteger(value.value))
   );
 }
@@ -720,7 +721,7 @@ function integerOutput(syntax, current) {
     syntax.id === 'gml' &&
     current.kind === 'Print' &&
     !current.newline &&
-    integerFragment(current.value)
+    gmlFragment(current.value)
   ) {
     return 'PrintInteger';
   }

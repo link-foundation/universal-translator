@@ -1256,3 +1256,25 @@ describe('capability reporting and translation of whole examples', () => {
     });
   }
 });
+
+it('copies Unicode characters without a trailing newline in Rattle and GameMaker', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/12142.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const to of ['rattle', 'gml']) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /read_character\(\)/u);
+    assert.match(
+      result.translation,
+      to === 'gml' ? /ut_print_integer\(ch\);/u : /print!\(/u
+    );
+  }
+});

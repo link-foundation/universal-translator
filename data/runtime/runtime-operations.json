@@ -761,6 +761,7 @@
   "rattle": {
     "ProcessArguments": "fn @NAME@(include_program: bool) -> Vec<String> {\n    std::env::args().skip(if include_program { 0 } else { 1 }).collect()\n}",
     "ReadLine": "fn @NAME@() -> String {\n    let mut line = String::new();\n    std::io::stdin().read_line(&mut line).unwrap();\n    if line.ends_with('\\n') {\n        line.pop();\n        if line.ends_with('\\r') { line.pop(); }\n    }\n    line\n}",
+    "ReadCharacter": "fn @NAME@() -> String {\n    let mut input = std::io::stdin().lock();\n    let mut bytes = [0u8; 4];\n    if std::io::Read::read(&mut input, &mut bytes[..1]).unwrap() == 0 {\n        return String::new();\n    }\n    let width = if bytes[0] < 128 { 1 } else if bytes[0] < 224 { 2 } else if bytes[0] < 240 { 3 } else { 4 };\n    std::io::Read::read_exact(&mut input, &mut bytes[1..width]).unwrap();\n    String::from(std::str::from_utf8(&bytes[..width]).unwrap())\n}",
     "ReadFile": "fn @NAME@(path: &str) -> String {\n    std::fs::read_to_string(path).unwrap()\n}",
     "ReadFileLines": "fn @NAME@(path: &str) -> Vec<String> {\n    std::fs::read_to_string(path).unwrap().lines().map(String::from).collect()\n}",
     "WriteFile": "fn @NAME@(path: &str, contents: &str) {\n    std::fs::write(path, contents).unwrap();\n}",

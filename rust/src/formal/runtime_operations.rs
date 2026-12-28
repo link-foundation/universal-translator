@@ -218,11 +218,12 @@ fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Op
     )
 }
 
-pub(super) fn integer_fragment(node: &Node) -> bool {
+pub(super) fn gml_fragment(node: &Node) -> bool {
     node.is("Print")
         && node.flag("newline") == Some(false)
         && node.node("value").is_some_and(|value| {
             value.str("type") == Some("integer")
+                || (value.is("Name") && value.str("type") == Some("text"))
                 || value.is("Number")
                     && value.number("value").is_some_and(|n| {
                         n.fract() == 0.0 && n.abs() <= crate::meta::MAX_SAFE_INTEGER
@@ -675,7 +676,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         {
             used.insert(kind);
         }
-        if emitter.syntax.id == "gml" && integer_fragment(node) {
+        if emitter.syntax.id == "gml" && gml_fragment(node) {
             used.insert("PrintInteger");
         }
         if (emitter.syntax.print_line_with_io || emitter.syntax.id == "r")

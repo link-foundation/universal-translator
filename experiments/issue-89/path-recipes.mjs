@@ -19,6 +19,13 @@ const samples = new Set([
   252, 326, 475, 476, 477, 478, 479, 7456, 7796, 7993, 8068, 8307, 10192, 10265,
   11404,
 ]);
+// Rattle also supplies its own stdin implementation. Check both spellings
+// against empty input, embedded NULs and supplementary characters.
+if (profile === 'rattle') {
+  for (const page of [955, 9350, 12142]) {
+    samples.add(page);
+  }
+}
 const engine = process.env.UT_RUST
   ? rustEngine(process.env.UT_RUST)
   : javascriptEngine();

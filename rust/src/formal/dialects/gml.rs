@@ -291,7 +291,7 @@ impl EmitterDialect for GameMaker {
             && e.runtime_operations
                 .iter()
                 .any(|(kind, _)| *kind == "PrintInteger");
-        if separator || crate::formal::runtime_operations::integer_fragment(statement) {
+        if separator || crate::formal::runtime_operations::gml_fragment(statement) {
             let item = Node::new("PrintInteger")
                 .with("arguments", vec![field(statement, "value")?.clone()]);
             let call = crate::formal::runtime_operations::write(e, &item)?;

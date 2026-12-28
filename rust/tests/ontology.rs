@@ -3434,3 +3434,23 @@ fn recovers_bounded_array_growth_only_for_an_exact_capacity() {
         assert_eq!(meaning_difference(&meta, &read), None);
     }
 }
+
+#[test]
+fn copies_characters_without_terminators_in_rattle_and_gamemaker() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/12142.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (target, writer) in [("rattle", "print!("), ("gml", "ut_print_integer(ch);")] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains("read_character()"));
+        assert!(result.translation.contains(writer));
+    }
+}

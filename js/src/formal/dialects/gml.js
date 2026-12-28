@@ -4,7 +4,7 @@
 
 import { block, name, node, number, text } from '../../meta/tree.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
-import { integerFragment } from '../runtime-operations.js';
+import { gmlFragment } from '../runtime-operations.js';
 import { lowerBufferedGmlLines } from '../gml-output.js';
 
 const stdout = '/dev/stdout';
@@ -256,7 +256,7 @@ const emitter = (Base) =>
         const output = this.runtimeOperations.get('PrintInteger');
         // The integer helper writes string(value) through a file handle.
         // Keep literal separators on the same stream between integers.
-        if (output && (integerFragment(value) || isText(value))) {
+        if (output && (gmlFragment(value) || isText(value))) {
           return `${output}(${this.expression(value)});`;
         }
         throw new Error(

@@ -286,3 +286,16 @@ runs. The three new scripts include word counting at EOF, raw copies and a
 line per scalar. The four focused suites passed 181 tests and Cargo included
 all 396 referenced fixtures. The first check across 131 text profiles also
 exposed three Rattle input failures and a GameMaker output failure.
+
+Rattle lacked a runtime definition for the character operation. It uses the
+Rust dialect but supplies its own library. The new helper reads exactly one
+UTF-8 sequence through its buffered stdin lock and checks the sequence before
+returning it. The ten affected independent inputs have new source digests.
+GameMaker already writes literal separators through a file handle between
+integers. It now accepts a text variable on that stream without adding a
+line ending. Unchecked calls and unbounded literal loops retain their guards.
+
+The three pages passed the generated and independent readbacks on all
+131 text profiles. The focused ontology and I/O checks passed 61 tests and
+`path-recipes.mjs rattle` verified 18 pages in JavaScript. Native Rattle
+execution and the Rust translator remain separate hosted checks.
