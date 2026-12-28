@@ -4,6 +4,7 @@ import {
   flowGuard,
   flowOutput,
   flowLimit,
+  flowStepLimit,
   flowBindingLimit,
   liftIntegerFlow,
 } from '../meta/sqlite-flow.js';
@@ -157,6 +158,7 @@ export function readIntegerFlow(parser, columns, fail) {
   const scope = new Map(names.map((key) => [column(key), key]));
   consume(parser, `VALUES ( 0 , 0 , NULL${' , 0'.repeat(names.length)} )`);
   const steps = [];
+  const limit = flowStepLimit(names.length);
   for (;;) {
     while (parser.peek().type === 'newline') {
       parser.next();
@@ -164,7 +166,7 @@ export function readIntegerFlow(parser, columns, fail) {
     if (!parser.accept('union')) {
       break;
     }
-    if (steps.length === flowLimit) {
+    if (steps.length === limit) {
       fail('too many integer transitions');
     }
     steps.push(transition(parser, steps.length, scope, fail));

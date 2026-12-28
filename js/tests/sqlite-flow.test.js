@@ -55,15 +55,20 @@ describe('SQLite integer control flow bounds', () => {
     assert.match(result.translation, /FROM ut_run WHERE ut_pc = 127/u);
     assert.throws(() => check(`${source}\nconsole.log(x);`));
   });
-  it('round trips 32 state columns and rejects further growth', () => {
-    const source = `${Array.from(
-      { length: 32 },
-      (_, i) => `let x${i} = ${i};`
-    ).join('\n')}\nwhile (x0 < x31) { x0++; }\nconsole.log(x0);`;
-    const result = check(source);
-    assert.ok(result.equivalent, JSON.stringify(result.differences));
-    assert.match(result.translation, /WITH RECURSIVE ut_run/u);
-    assert.throws(() => check(`let extra = 1;\n${source}`));
+  it('bounds wide SQLite plans by total state cells', () => {
+    for (const width of [32, 62]) {
+      const source = `${Array.from(
+        { length: width },
+        (_, i) => `let x${i} = ${i};`
+      ).join('\n')}\nwhile (x0 < x31) { x0++; }\nconsole.log(x0);`;
+      const result = check(source);
+      assert.ok(result.equivalent, JSON.stringify(result.differences));
+      assert.match(result.translation, /WITH RECURSIVE ut_run/u);
+      // 62 columns by 66 transitions fits. 63 by 67 exceeds 4096.
+      if (width === 62) {
+        assert.throws(() => check(`let extra = 1;\n${source}`));
+      }
+    }
   });
   it('can report the transition bound without enabling tracing by default', () => {
     const program = translator.toMeta(

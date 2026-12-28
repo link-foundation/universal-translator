@@ -22,7 +22,13 @@ import { block, name, node, number, text, walk } from './tree.js';
 
 // Count distinct instructions separately from the rows executed by loops.
 export const flowLimit = 128;
-export const flowBindingLimit = 32;
+// The original 32-column by 128-transition plan sets the cell budget.
+// Wider plans trade transitions for columns, including during execution.
+const baseWidth = 32;
+export const flowBindingLimit = 64;
+const rowAllowance = (rows, width) =>
+  Math.floor((rows * baseWidth) / Math.max(width, baseWidth));
+export const flowStepLimit = (width) => rowAllowance(flowLimit, width);
 const fail = (reason) => {
   throw new RangeError(reason ?? 'Unsupported integer control flow');
 };
@@ -215,10 +221,10 @@ function textMemory(steps, evaluate, memory) {
   };
 }
 
-function rowBudget(memory) {
+function rowBudget(memory, width) {
   // Keep the existing 20,000 rows for wide vectors. Extra rows for
   // smaller tables must fit the same budget of 20,000 full vectors.
-  const rowLimit = memory ? 120_000 : 2_400_000;
+  const rowLimit = rowAllowance(memory ? 120_000 : 2_400_000, width);
   let cells = 20_000 * 1024;
   let rows = rowLimit;
   return (pc) => {
@@ -238,7 +244,7 @@ function rowBudget(memory) {
   };
 }
 
-function bounded(steps) {
+function bounded(steps, width) {
   const values = new Map();
   const memory = vectorMemory(steps, values, fail);
   const evaluate = (expr) =>
@@ -248,7 +254,7 @@ function bounded(steps) {
   // from straight-line assignments. Every arithmetic operation is still
   // evaluated and a second cap bounds the total number of recursive rows.
   let transitions = 600_000;
-  const chargeRow = rowBudget(memory);
+  const chargeRow = rowBudget(memory, width);
   const strings = textMemory(steps, evaluate, memory);
   while (pc < steps.length) {
     const row = steps[pc];
@@ -522,7 +528,8 @@ function compile(statements) {
   // Closed decisions still need a program counter even with no state columns.
   requireFlow(names.size || steps.some((row) => row.guard));
   requireFlow(steps.some((row) => row.value && !row.key));
-  bounded(steps);
+  requireFlow(steps.length <= flowStepLimit(names.size));
+  bounded(steps, names.size);
   return { names: [...names], steps };
 }
 

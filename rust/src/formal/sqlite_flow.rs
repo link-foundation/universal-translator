@@ -4,7 +4,7 @@ use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
 use crate::emission_map::{SourceLines, active};
 use crate::meta::sqlite_flow::{
-    FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
+    FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, flow_step_limit, guard as flow_guard, output,
 };
 use crate::meta::sqlite_recurrence::Diagnostic;
 use crate::meta::{Node, sqlite_vector as vector};
@@ -194,13 +194,14 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
         &format!("VALUES ( 0 , 0 , NULL{} )", " , 0".repeat(names.len())),
     )?;
     let mut steps = Vec::new();
+    let limit = flow_step_limit(names.len());
     loop {
         parser.skip_newlines();
         if !parser.accept("union") {
             break;
         }
         let index = steps.len();
-        if index == FLOW_LIMIT {
+        if index == limit {
             return Err(fail("too many integer transitions"));
         }
         let mut step = transition(parser, index, &scope, fail)?;

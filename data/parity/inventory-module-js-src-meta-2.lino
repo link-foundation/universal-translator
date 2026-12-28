@@ -788,27 +788,27 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 43ef7543a28e149a816488d6c913dfe102d9d43b4734480b4ccac5026ace5bbd
+          sha256 eb4b5bb1bcff8a42938a9b494de33a27f42cab4446f3e4933e824484fa87e76b
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 62ee0d9639729b6faab02d1b095010106dda6f88cf7b355408cd6793b080e46e
+          sha256 21dee418b130e207df2b0212a495c8e626ca552c46bc321ec6478fb10176de5a
           reexports
     api
       evaluateguard
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function evaluateGuard 55
+            js/src/meta/sqlite-flow.js function evaluateGuard 61
           rust
-            rust/src/meta/sqlite_flow.rs function evaluate_guard 54
+            rust/src/meta/sqlite_flow.rs function evaluate_guard 65
       flowbindinglimit
         implementations
           javascript
-            js/src/meta/sqlite-flow.js VariableDeclarator flowBindingLimit 25
+            js/src/meta/sqlite-flow.js VariableDeclarator flowBindingLimit 28
       flowguard
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowGuard 41
+            js/src/meta/sqlite-flow.js function flowGuard 47
       flowlimit
         implementations
           javascript
@@ -816,39 +816,45 @@ modules:
       flowoutput
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowOutput 89
+            js/src/meta/sqlite-flow.js function flowOutput 95
+      flowsteplimit
+        implementations
+          javascript
+            js/src/meta/sqlite-flow.js function flowStepLimit 31
+          rust
+            rust/src/meta/sqlite_flow.rs function flow_step_limit 21
       guard
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function guard 34
+            rust/src/meta/sqlite_flow.rs function guard 45
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 795
+            rust/src/meta/sqlite_flow.rs function lift 807
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 646
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 653
       output
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function output 72
+            rust/src/meta/sqlite_flow.rs function output 83
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 624
+            rust/src/meta/sqlite_flow.rs function plan 636
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 529
+            js/src/meta/sqlite-flow.js function planIntegerFlow 536
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 637
+            rust/src/meta/sqlite_flow.rs function read_block 649
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 587
+            js/src/meta/sqlite-flow.js function readFlowBlock 594
   'module:js/src/meta/sqlite-helper.js'
     kind module
     files

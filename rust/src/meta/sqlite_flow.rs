@@ -9,7 +9,18 @@ use std::collections::{BTreeMap, BTreeSet};
 
 // Count distinct instructions separately from the rows executed by loops.
 pub(crate) const FLOW_LIMIT: usize = 128;
-pub(crate) const FLOW_BINDING_LIMIT: usize = 32;
+// Preserve the original 32 by 128 cell budget. Wider plans must have
+// fewer transitions and execute fewer rows.
+const BASE_WIDTH: usize = 32;
+pub(crate) const FLOW_BINDING_LIMIT: usize = 64;
+
+fn row_allowance(rows: usize, width: usize) -> usize {
+    rows * BASE_WIDTH / width.max(BASE_WIDTH)
+}
+
+pub(crate) fn flow_step_limit(width: usize) -> usize {
+    row_allowance(FLOW_LIMIT, width)
+}
 
 #[derive(Default, PartialEq)]
 pub(crate) struct Flow {
@@ -168,7 +179,7 @@ fn text_columns(steps: &[Step]) -> Option<BTreeSet<&str>> {
     Some(columns)
 }
 
-fn bounded(steps: &[Step]) -> Option<()> {
+fn bounded(steps: &[Step], width: usize) -> Option<()> {
     let mut memory = vector::Memory::new(steps)?;
     let mut values = BTreeMap::new();
     let mut pc = 0;
@@ -185,6 +196,7 @@ fn bounded(steps: &[Step]) -> Option<()> {
     } else {
         2_400_000_usize
     };
+    let row_limit = row_allowance(row_limit, width);
     let mut cells = 0_usize;
     let mut rows = row_limit;
     // Retain projection limits when a range can also use this planner.
@@ -609,7 +621,7 @@ fn compile(main: &Node) -> Option<Flow> {
     builder.visit(&main, BTreeMap::new(), 0)?;
     let plan = builder.plan;
     if (plan.names.is_empty() && !plan.steps.iter().any(|step| step.guard.is_some()))
-        || plan.steps.len() > FLOW_LIMIT
+        || plan.steps.len() > flow_step_limit(plan.names.len())
         || !plan
             .steps
             .iter()
@@ -617,7 +629,7 @@ fn compile(main: &Node) -> Option<Flow> {
     {
         return None;
     }
-    bounded(&plan.steps)?;
+    bounded(&plan.steps, plan.names.len())?;
     Some(plan)
 }
 

@@ -1144,27 +1144,31 @@ fn sqlite_terminal_bytes_use_print_commands() {
 }
 
 #[test]
-fn sqlite_round_trips_32_state_columns_and_rejects_further_growth() {
+fn sqlite_bounds_wide_plans_by_total_state_cells() {
     let translator = Translator::new();
-    let mut source = (0..32)
-        .map(|i| format!("let x{i} = {i};\n"))
-        .collect::<String>();
-    source.push_str("while (x0 < x31) { x0++; }\nconsole.log(x0);");
-    let result = check_equivalence(
-        &translator,
-        (&source, "javascript"),
-        (None, "sql"),
-        Options::default(),
-    )
-    .unwrap();
-    assert!(result.equivalent, "{:?}", result.differences);
-    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
-    source.insert_str(0, "let extra = 1;\n");
-    assert!(
-        translator
-            .translate(&source, "javascript", "sql", Mode::default())
-            .is_err()
-    );
+    for width in [32, 62] {
+        let mut source = (0..width)
+            .map(|i| format!("let x{i} = {i};\n"))
+            .collect::<String>();
+        source.push_str("while (x0 < x31) { x0++; }\nconsole.log(x0);");
+        let result = check_equivalence(
+            &translator,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+        if width == 62 {
+            source.insert_str(0, "let extra = 1;\n");
+            assert!(
+                translator
+                    .translate(&source, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
+    }
 }
 
 #[test]
