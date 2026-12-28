@@ -224,7 +224,12 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                         .str("callee")
                         .is_some_and(|s| s.eq_ignore_ascii_case("printf"))
                     && term.nodes("arguments").first().and_then(|n| n.str("value"))
-                        != Some("[%s%d]"));
+                        != Some("[%s%d]")
+                    && !term
+                        .nodes("arguments")
+                        .get(1)
+                        .and_then(|arg| arg.str("callee"))
+                        .is_some_and(|name| name.eq_ignore_ascii_case("rtrim")));
             step.value = Some(if string {
                 vector::term(&term, &scope, fail, true, output)?
             } else {

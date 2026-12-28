@@ -72,11 +72,28 @@ fn literal(v: &Node) -> Option<&str> {
 }
 
 fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Vec<&'a Node>> {
-    let call = item.node("value")?;
+    let call = if function.str("returnType")? == "boolean" {
+        if !item.is("If") {
+            return None;
+        }
+        for (arm, expected) in [("then", 1.0), ("otherwise", 0.0)] {
+            let [print]: [&Node; 1] = item.node(arm)?.nodes("statements").try_into().ok()?;
+            if !print.is("Print")
+                || !print.flag("newline")?
+                || !print.node("value")?.is_number(expected)
+            {
+                return None;
+            }
+        }
+        item.node("condition")?
+    } else {
+        if !item.is("Print") || !item.flag("newline")? {
+            return None;
+        }
+        item.node("value")?
+    };
     let args = call.nodes("arguments");
-    if !item.is("Print")
-        || !item.flag("newline")?
-        || !call.is("Call")
+    if !call.is("Call")
         || call.str("callee")? != function.str("name")?
         || args.len() != params.len()
     {
@@ -102,6 +119,8 @@ fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Ve
 
 #[derive(Default)]
 struct Info {
+    aliases: BTreeMap<String, Node>,
+    lengths: BTreeMap<String, String>,
     letters: BTreeSet<String>,
     inputs: BTreeSet<String>,
     constants: Vec<String>,
@@ -116,6 +135,18 @@ impl Info {
             return None;
         }
         let mut info = Self::default();
+        let mut accumulators = BTreeSet::new();
+        for item in body.nodes("statements") {
+            if item.is("Declaration") && item.node("value")?.is("Text") {
+                let key = item.str("name")?;
+                if item.flag("mutable") == Some(true) {
+                    accumulators.insert(key.to_owned());
+                } else {
+                    info.aliases
+                        .insert(key.to_owned(), item.node("value")?.clone());
+                }
+            }
+        }
         let mut valid = Some(());
         let mut count = 0;
         walk(body, |v| {
@@ -142,7 +173,10 @@ impl Info {
                     }
                     "Assignment" => {
                         let key = v.str("name")?;
-                        if params.contains(&key) || info.letters.contains(key) {
+                        if params.contains(&key)
+                            || info.letters.contains(key)
+                            || info.aliases.contains_key(key)
+                        {
                             return None;
                         }
                     }
@@ -155,7 +189,20 @@ impl Info {
                     }
                     "TextItem" | "TextLength" | "TextSlice" => {
                         let source = *v.nodes("arguments").first()?;
-                        if source.is("Text") {
+                        let source = if source.is("Name") {
+                            info.aliases.get(source.str("name")?).unwrap_or(source)
+                        } else {
+                            source
+                        };
+                        if v.is("TextLength")
+                            && source.is("Name")
+                            && accumulators.contains(source.str("name")?)
+                        {
+                            let id = info.lengths.len();
+                            info.lengths
+                                .entry(source.str("name")?.to_owned())
+                                .or_insert_with(|| format!("utinputlength{id}"));
+                        } else if source.is("Text") {
                             let s = literal(source)?;
                             if !info.constants.iter().any(|value| value == s) {
                                 info.constants.push(s.to_owned());
@@ -192,6 +239,8 @@ struct Source {
 
 #[derive(Default)]
 struct Tables {
+    predicate: bool,
+    lengths: BTreeMap<String, String>,
     outer: Vec<Node>,
     inner: Vec<Node>,
     inputs: BTreeMap<String, Source>,
@@ -218,7 +267,7 @@ impl Tables {
         for s in &info.constants {
             characters.extend(s.chars());
         }
-        if characters.len() >= 64 {
+        if characters.len() >= 100 {
             return None;
         }
         tables.chars.push(String::new());
@@ -257,7 +306,7 @@ impl Tables {
         for (i, s) in info.constants.iter().enumerate() {
             let slot = format!("utinputliteral{i}");
             let mut data = tables.codes(s)?;
-            if data.len() >= 64 {
+            if data.len() >= 100 {
                 return None;
             }
             let size = number(data.len() as f64);
@@ -373,13 +422,26 @@ impl Tables {
 
     fn term(&mut self, v: Node, info: &Info) -> Option<Node> {
         match v.kind.as_str() {
+            "Binary" if v.str("operator") == Some("floorDivide") => {
+                super::sqlite_helper::floor_term(&v)
+            }
+            "Name" if info.aliases.contains_key(v.str("name")?) => {
+                info.aliases.get(v.str("name")?).cloned()
+            }
             "Name" if info.letters.contains(v.str("name")?) => {
                 Some(Node::new("ScalarRank").with("value", name(v.str("name")?)))
             }
             "Name" if info.plain.contains(v.str("name")?) => {
                 self.plain.get(v.str("name")?).cloned()
             }
-            "TextLength" => Some(self.source(v.nodes("arguments").first()?)?.size.clone()),
+            "TextLength" => {
+                let source = *v.nodes("arguments").first()?;
+                if let Some(key) = source.str("name").and_then(|n| info.lengths.get(n)) {
+                    Some(name(key))
+                } else {
+                    Some(self.source(source)?.size.clone())
+                }
+            }
             "TextItem" => {
                 let [source, index]: [&Node; 2] = v.nodes("arguments").try_into().ok()?;
                 Some(
@@ -431,6 +493,18 @@ impl Tables {
 
     fn output(&mut self, expr: &Node) -> Option<Vec<Node>> {
         let mut statements = Vec::new();
+        if self.predicate {
+            let print = |n| {
+                Node::new("Print")
+                    .with("value", number(n))
+                    .with("newline", true)
+            };
+            return Some(vec![branch(
+                expr.clone(),
+                vec![print(1.0)],
+                Some(vec![print(0.0)]),
+            )]);
+        }
         let mut value = self.project(expr.clone())?;
         if value.is("TextSlice")
             || (value.is("Name") && self.inputs.contains_key(value.str("name")?))
@@ -518,12 +592,67 @@ impl Tables {
         Some(binary(test.str("operator")?, name(prefix), number(0.0)))
     }
 
+    // Track the Unicode length only for append-only strings. Rank zero
+    // appends the empty string, so it must leave the counter unchanged.
+    fn track(item: &Node, key: &str) -> Option<Node> {
+        let value = item.node("value")?;
+        if item.is("Declaration") {
+            let size = text_value(value)?.chars().count();
+            return Some(declare(key, "integer", number(size as f64)).with("mutable", true));
+        }
+        if !item.is("Assignment") || item.str("operator")? != "=" || !value.is("Interpolation") {
+            return None;
+        }
+        let [first, part]: [&Node; 2] = value.nodes("parts").try_into().ok()?;
+        if !first.is("Name") || first.str("name")? != item.str("name")? {
+            return None;
+        }
+        let increment = |n| assign(key, binary("add", name(key), number(n)));
+        if part.is("Text") {
+            return Some(increment(text_value(part)?.chars().count() as f64));
+        }
+        if !part.is("Index") || part.node("array")?.str("name")? != ALPHABET {
+            return None;
+        }
+        Some(branch(
+            binary("notEqual", part.node("index")?.clone(), number(0.0)),
+            vec![increment(1.0)],
+            None,
+        ))
+    }
+
     // A return ends one invocation. Unwind one loop at a time, then
     // continue the outer input loop without evaluating the suffix.
     fn lower(&mut self, body: Vec<Node>, depth: usize) -> Option<Vec<Node>> {
         let mut statements = Vec::new();
         for item in body {
+            if let Some(key) = item.str("name").and_then(|n| self.lengths.get(n)) {
+                let counter = Self::track(&item, key)?;
+                statements.extend([item, counter]);
+                continue;
+            }
             match item.kind.as_str() {
+                "Assignment"
+                    if item.str("operator")? == "=" && item.node("value")?.is("Interpolation") =>
+                {
+                    let parts = item.node("value")?.nodes("parts");
+                    if let [first, part] = parts.as_slice()
+                        && first.is("Name")
+                        && first.str("name")? == item.str("name")?
+                        && part.is("TextSlice")
+                    {
+                        if self.predicate {
+                            return None;
+                        }
+                        let mut result = self.output(part)?;
+                        let expr = result.pop()?.node("value")?.clone();
+                        statements.extend(result);
+                        let key = item.str("name")?;
+                        statements.push(assign(key, format(vec![name(key), expr])));
+                    } else {
+                        statements.push(item);
+                    }
+                }
                 "Return" => {
                     statements.extend(self.output(item.node("value")?)?);
                     if depth != 0 {
@@ -551,7 +680,19 @@ impl Tables {
                     let before = self.exits;
                     let items =
                         self.lower(item.node("body")?.node_list("statements"), depth + 1)?;
-                    statements.push(item.with("body", block(items)));
+                    if let Some(test) = item
+                        .node("condition")
+                        .filter(|n| n.is("Binary") && n.str("operator") == Some("and"))
+                    {
+                        let left = test.node("left")?.clone();
+                        let guard = branch(test.node("right")?.clone(), items, Some(vec![jump(1)]));
+                        statements.push(
+                            item.with("condition", left)
+                                .with("body", block(vec![guard])),
+                        );
+                    } else {
+                        statements.push(item.with("body", block(items)));
+                    }
                     if self.exits != before {
                         statements.push(branch(
                             binary("equal", name(DONE), number(1.0)),
@@ -627,7 +768,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         || !program.nodes("mainParameters").is_empty()
         || !main.nodes("parameters").is_empty()
         || !function.is("Function")
-        || !matches!(function.str("returnType")?, "text" | "integer")
+        || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
         || !(1..=4).contains(&params.len())
         || function
             .get("comments")
@@ -664,5 +805,8 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         .collect::<Option<Vec<_>>>()?;
     let body = function.node("body")?;
     let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
-    Tables::build(&names, &rows, &info)?.specialize(body, &info, rows.len())
+    let mut tables = Tables::build(&names, &rows, &info)?;
+    tables.predicate = function.str("returnType")? == "boolean";
+    tables.lengths = info.lengths.clone();
+    tables.specialize(body, &info, rows.len())
 }

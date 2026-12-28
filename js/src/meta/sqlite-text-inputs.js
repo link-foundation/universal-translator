@@ -2,6 +2,7 @@
 // A character's rank preserves scalar order. Rank zero represents the empty
 // result of reading at the end of a string, including an empty input.
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
+import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 
 function check(ok) {
@@ -34,7 +35,29 @@ const branch = (condition, yes, no) =>
 const jump = (depth) =>
   node('LoopControl', { action: depth ? 'break' : 'continue' });
 
-function argumentsOf(item, fn) {
+function printedCall(item, fn) {
+  if (fn.returnType === 'boolean') {
+    check(item.kind === 'If');
+    for (const [arm, expected] of [
+      [item.then, 1],
+      [item.otherwise, 0],
+    ]) {
+      const [print] = arm?.statements ?? [];
+      check(
+        arm?.statements?.length === 1 &&
+          print.kind === 'Print' &&
+          print.newline &&
+          print.value.kind === 'Number' &&
+          print.value.value === expected
+      );
+    }
+    item = { kind: 'Print', newline: true, value: item.condition };
+  }
+  return item;
+}
+
+function argumentsOf(input, fn) {
+  const item = printedCall(input, fn);
   const call = item.value;
   check(
     item.kind === 'Print' &&
@@ -65,6 +88,25 @@ function argumentsOf(item, fn) {
 function inspect(fn) {
   const names = new Set(fn.parameters.map((p) => p.name));
   check(names.size === fn.parameters.length);
+  const aliases = new Map();
+  const accumulators = new Set();
+  const lengths = new Map();
+  for (const item of fn.body.statements) {
+    if (
+      item.kind === 'Declaration' &&
+      item.mutable &&
+      item.value.kind === 'Text'
+    ) {
+      accumulators.add(item.name);
+    }
+    if (
+      item.kind === 'Declaration' &&
+      !item.mutable &&
+      item.value.kind === 'Text'
+    ) {
+      aliases.set(item.name, item.value);
+    }
+  }
   const letters = new Set();
   const inputs = new Set();
   const constants = new Set();
@@ -82,8 +124,18 @@ function inspect(fn) {
   }
   function inspectTextSource(v) {
     if (['TextItem', 'TextLength', 'TextSlice'].includes(v.kind)) {
-      const [source] = v.arguments;
-      if (source.kind === 'Text') {
+      const input = v.arguments[0];
+      const source =
+        input.kind === 'Name' ? (aliases.get(input.name) ?? input) : input;
+      if (
+        v.kind === 'TextLength' &&
+        source.kind === 'Name' &&
+        accumulators.has(source.name)
+      ) {
+        if (!lengths.has(source.name)) {
+          lengths.set(source.name, `utinputlength${lengths.size}`);
+        }
+      } else if (source.kind === 'Text') {
         check(
           source.value.length <= 128 && sqliteWritesUnescaped(source.value)
         );
@@ -112,7 +164,9 @@ function inspect(fn) {
       }
     }
     if (v.kind === 'Assignment') {
-      check(!parameters.has(v.name) && !letters.has(v.name));
+      check(
+        !parameters.has(v.name) && !letters.has(v.name) && !aliases.has(v.name)
+      );
     }
     inspectComparison(v);
     inspectTextSource(v);
@@ -123,7 +177,7 @@ function inspect(fn) {
   for (const key of inputs) {
     plain.delete(key);
   }
-  return { letters, inputs, constants, plain, compared };
+  return { aliases, lengths, letters, inputs, constants, plain, compared };
 }
 
 // Each invocation gets an independent vector. An out-of-range index cannot
@@ -155,7 +209,7 @@ function tables(fn, rows, info) {
     '',
     ...[...characters].sort((a, b) => a.codePointAt(0) - b.codePointAt(0)),
   ];
-  check(chars.length <= 64);
+  check(chars.length <= 100);
   const codes = (s) => [...s].map((ch) => number(chars.indexOf(ch)));
   for (const [i, p] of fn.parameters.entries()) {
     const key = `utinput${i}`;
@@ -231,7 +285,7 @@ function tables(fn, rows, info) {
   for (const s of info.constants) {
     const slot = `utinputliteral${literals.size}`;
     const data = codes(s);
-    check(data.length < 64);
+    check(data.length < 100);
     outer.push(vector(slot, [...data, number(0)]));
     literals.set(s, { slot, size: number(data.length) });
   }
@@ -305,37 +359,59 @@ function sliceCondition(info, source) {
   };
 }
 
-function specialize(fn, rows) {
-  const info = inspect(fn);
-  const { outer, inner, refs, literals, chars } = tables(fn, rows, info);
-  let lookup = false;
-  function letter(value) {
-    if (value.kind === 'Text' && [...value.value].length <= 1) {
-      const rank = chars.indexOf(value.value);
-      check(rank !== -1);
-      return number(rank);
+function appendPart(item) {
+  if (
+    item.kind === 'Assignment' &&
+    item.operator === '=' &&
+    item.value.kind === 'Interpolation' &&
+    item.value.parts.length === 2
+  ) {
+    const [first, part] = item.value.parts;
+    if (first.kind === 'Name' && first.name === item.name) {
+      return part;
     }
-    check(value.kind === 'ScalarRank');
-    return value.value;
   }
-  function project(value) {
-    if (value.kind !== 'ScalarRank') {
-      return value;
-    }
-    lookup = true;
-    return at(alphabet, value.value);
+}
+
+// Rank zero appends the empty string. Update the counter after the
+// assignment so an index depending on the old length still sees it.
+function track(item, key) {
+  if (item.kind === 'Declaration') {
+    return {
+      ...declare(key, 'integer', number([...item.value.value].length)),
+      mutable: true,
+    };
   }
-  const source = (v) =>
-    check(v.kind === 'Text' ? literals.get(v.value) : refs.get(v.name));
-  const items = rewrite(fn.body.statements, (v) => {
-    if (v.kind === 'Name' && info.letters.has(v.name)) {
-      return node('ScalarRank', { value: name(v.name) });
+  const part = check(appendPart(item));
+  const increment = (n) => assign(key, bin('add', name(key), number(n)));
+  if (part.kind === 'Text') {
+    return increment([...part.value].length);
+  }
+  check(part.kind === 'Index' && part.array.name === alphabet);
+  return branch(bin('notEqual', part.index, number(0)), [increment(1)]);
+}
+
+function binding(v, info, refs) {
+  if (info.aliases.has(v.name)) {
+    return info.aliases.get(v.name);
+  }
+  if (info.letters.has(v.name)) {
+    return node('ScalarRank', { value: name(v.name) });
+  }
+  return info.plain.has(v.name) ? refs.get(v.name) : v;
+}
+
+function rewriteTerms(fn, info, refs, source, letter, project) {
+  return rewrite(fn.body.statements, (v) => {
+    if (v.kind === 'Binary' && v.operator === 'floorDivide') {
+      return floorTerm(v);
     }
-    if (v.kind === 'Name' && info.plain.has(v.name)) {
-      return refs.get(v.name);
+    if (v.kind === 'Name') {
+      return binding(v, info, refs);
     }
     if (v.kind === 'TextLength') {
-      return source(v.arguments[0]).size;
+      const key = info.lengths.get(v.arguments[0].name);
+      return key ? name(key) : source(v.arguments[0]).size;
     }
     if (v.kind === 'TextItem') {
       return node('ScalarRank', {
@@ -360,11 +436,40 @@ function specialize(fn, rows) {
     }
     return v;
   });
+}
+
+function specialize(fn, rows) {
+  const info = inspect(fn);
+  const { outer, inner, refs, literals, chars } = tables(fn, rows, info);
+  let lookup = false;
+  function letter(value) {
+    if (value.kind === 'Text' && [...value.value].length <= 1) {
+      const rank = chars.indexOf(value.value);
+      check(rank !== -1);
+      return number(rank);
+    }
+    check(value.kind === 'ScalarRank');
+    return value.value;
+  }
+  function project(value) {
+    if (value.kind !== 'ScalarRank') {
+      return value;
+    }
+    lookup = true;
+    return at(alphabet, value.value);
+  }
+  const source = (v) =>
+    check(v.kind === 'Text' ? literals.get(v.value) : refs.get(v.name));
+  const items = rewriteTerms(fn, info, refs, source, letter, project);
   const last = items.pop();
   check(last?.kind === 'Return' && last.value);
   let slices = 0;
   function output(expr) {
     const statements = [];
+    if (fn.returnType === 'boolean') {
+      const print = (n) => node('Print', { value: number(n), newline: true });
+      return [branch(expr, [print(1)], [print(0)])];
+    }
     let value = project(expr);
     if (
       value.kind === 'TextSlice' ||
@@ -399,13 +504,23 @@ function specialize(fn, rows) {
   function lower(body, depth) {
     const statements = [];
     for (const item of body) {
-      if (item.kind === 'Return') {
+      if (info.lengths.has(item.name)) {
+        statements.push(item, track(item, info.lengths.get(item.name)));
+      } else if (item.kind === 'Return') {
         statements.push(...output(item.value));
         if (depth) {
           exits++;
           statements.push(assign(done, number(1)));
         }
         statements.push(jump(depth));
+      } else if (appendPart(item)?.kind === 'TextSlice') {
+        check(fn.returnType !== 'boolean');
+        const result = output(item.value.parts[1]);
+        const part = result.pop().value;
+        statements.push(
+          ...result,
+          assign(item.name, format([name(item.name), part]))
+        );
       } else if (item.kind === 'If') {
         const arm = item.otherwise;
         statements.push(
@@ -417,10 +532,17 @@ function specialize(fn, rows) {
         );
       } else if (['While', 'CountingLoop'].includes(item.kind)) {
         const before = exits;
-        statements.push({
-          ...item,
-          body: block(lower(item.body.statements, depth + 1)),
-        });
+        const nested = lower(item.body.statements, depth + 1);
+        const test = item.condition;
+        if (test?.kind === 'Binary' && test.operator === 'and') {
+          statements.push({
+            ...item,
+            condition: test.left,
+            body: block([branch(test.right, nested, [jump(1)])]),
+          });
+        } else {
+          statements.push({ ...item, body: block(nested) });
+        }
         if (before !== exits) {
           statements.push(
             branch(bin('equal', name(done), number(1)), [jump(depth)])
@@ -452,7 +574,7 @@ function specialize(fn, rows) {
 function textFunction(fn, fields) {
   return (
     fn.kind === 'Function' &&
-    ['text', 'integer'].includes(fn.returnType) &&
+    ['text', 'integer', 'boolean'].includes(fn.returnType) &&
     fn.body?.statements &&
     fn.parameters?.length &&
     fn.parameters.length <= 4 &&

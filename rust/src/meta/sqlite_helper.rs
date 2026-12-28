@@ -483,7 +483,7 @@ fn guarded_lookup(part: &Node) -> Option<Node> {
 
 // SQLite truncates integer division. Subtract the divisor-signed remainder
 // before dividing, leaving the flow validator to check every intermediate.
-fn floor_term(term: &Node) -> Option<Node> {
+pub(super) fn floor_term(term: &Node) -> Option<Node> {
     let left = term.node("left")?;
     let right = term.node("right")?;
     if term.str("type")? != "integer"

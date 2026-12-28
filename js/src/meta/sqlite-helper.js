@@ -482,7 +482,7 @@ function textTerm(term) {
 // SQLite truncates integer division. Subtract the divisor-signed remainder
 // first, so the quotient is exact even for negative operands. The flow
 // validator checks every intermediate for overflow and zero divisors.
-function floorTerm(term) {
+export function floorTerm(term) {
   if (term.kind !== 'Binary' || term.operator !== 'floorDivide') {
     return term;
   }

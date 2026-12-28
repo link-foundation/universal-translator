@@ -4,6 +4,12 @@ use universal_translator::{Mode, Options, Translator, check_equivalence};
 fn sqlite_preserves_closed_unicode_inputs() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/117.json"),
+        include_str!("../../examples/rosetta/424.json"),
+        include_str!("../../examples/rosetta/1454.json"),
+        include_str!("../../examples/rosetta/9861.json"),
+        include_str!("../../examples/rosetta/14162.json"),
+        include_str!("../../examples/rosetta/20283.json"),
         include_str!("../../examples/rosetta/6120.json"),
         include_str!("../../examples/rosetta/6990.json"),
         include_str!("../../examples/rosetta/7241.json"),
@@ -70,6 +76,47 @@ fn sqlite_text_inputs_reject_nested_output() {
     assert!(
         Translator::new()
             .translate(&source, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
+fn sqlite_text_predicates_require_matching_arms() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/117.json")).unwrap();
+    let changed = task["source"]
+        .as_str()
+        .unwrap()
+        .replacen("console.log(1)", "console.log(0)", 1);
+    assert!(
+        Translator::new()
+            .translate(&changed, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
+fn sqlite_text_inputs_validate_empty_vector_initialization() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/14162.json")).unwrap();
+    let translator = Translator::new();
+    let sql = translator
+        .translate(
+            task["source"].as_str().unwrap(),
+            "javascript",
+            "sql",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(sql.contains("rtrim(replace"));
+    assert!(
+        translator
+            .translate(
+                &sql.replace("rtrim(", "ltrim("),
+                "sql",
+                "javascript",
+                Mode::default()
+            )
             .is_err()
     );
 }

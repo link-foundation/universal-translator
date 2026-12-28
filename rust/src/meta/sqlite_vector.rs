@@ -124,6 +124,18 @@ pub(crate) fn term(
 }
 
 fn fill_arguments(expr: &Node) -> Option<(&Node, &Node, &Node)> {
+    if let Some([format, trimmed]) = args(expr, "printf") {
+        let [body, comma] = args(trimmed, "rtrim")?;
+        let [digits, zero, replacement] = args(body, "replace")?;
+        let [repeated] = args(digits, "hex")?;
+        let [count] = args(repeated, "zeroblob")?;
+        let [element, fill] = args(replacement, "printf")?;
+        return (string(format, "[%s]")
+            && string(comma, ",")
+            && string(zero, "00")
+            && string(element, "%d,"))
+        .then_some((count, fill, fill));
+    }
     let [format, body, fill] = args(expr, "printf")?;
     let [digits, zero, replacement] = args(body, "replace")?;
     let [repeated] = args(digits, "hex")?;
@@ -155,7 +167,10 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
             return None;
         }
         let length = term(size, scope, fail, sql, integer_expression).ok()?;
-        // The SQL printf form always appends a final element, even for length zero.
+        if sql && (expr.nodes("arguments").len() == 2) != length.is("Name") {
+            return None;
+        }
+        // The untrimmed printf form appends a final element even at length zero.
         if !sql && length.is_number(0.0) {
             return Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
         }
@@ -172,7 +187,7 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
     } else {
         return None;
     };
-    if elements.len() > 64 {
+    if elements.len() > 100 {
         return None;
     }
     if elements.iter().all(|item| item.is("Text")) {
@@ -399,7 +414,12 @@ impl<'a> Memory<'a> {
                     self.resolve(value.node("length")?, values)?.as_ref(),
                     values,
                 )?;
-                if !(1.0..=1024.0).contains(&size) {
+                let min = if value.node("length")?.is("Name") {
+                    0.0
+                } else {
+                    1.0
+                };
+                if !(min..=1024.0).contains(&size) {
                     return None;
                 }
                 vec![value.node("fill")?.number("value")?; size as usize]

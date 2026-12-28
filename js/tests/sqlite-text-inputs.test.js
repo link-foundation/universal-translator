@@ -15,7 +15,8 @@ function sourceFor(id) {
 }
 
 for (const id of [
-  6120, 6990, 7241, 7293, 9670, 9740, 11937, 13641, 13823, 14323,
+  117, 424, 1454, 9861, 14162, 20283, 6120, 6990, 7241, 7293, 9670, 9740, 11937,
+  13641, 13823, 14323,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -73,5 +74,19 @@ it('does not narrow multi-character arguments to single scalar ranks', () => {
   assert.throws(
     () => translator.translate(source, 'javascript', 'sql'),
     /non-query-program/u
+  );
+});
+
+it('requires predicate calls to print one for true and zero for false', () => {
+  const changed = sourceFor(117).replace('console.log(1)', 'console.log(0)');
+  assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+});
+
+it('rejects tampering with zero-length vector initialization', () => {
+  const source = sourceFor(14162);
+  const sql = translator.translate(source, 'javascript', 'sql');
+  assert.match(sql, /rtrim\(replace/u);
+  assert.throws(() =>
+    translator.toMeta(sql.replace('rtrim(', 'ltrim('), 'sql')
   );
 });

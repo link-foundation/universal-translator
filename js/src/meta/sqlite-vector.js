@@ -81,7 +81,7 @@ export function vectorTerm(expr, scope, fail, sql, parse = integerExpression) {
 }
 
 export function arrayLiteral(elements, scope, fail, sql) {
-  if (elements.length > 64) {
+  if (elements.length > 100) {
     fail('array arity');
   }
   const values = elements.every((item) => item.kind === 'Text')
@@ -102,18 +102,28 @@ function fillArguments(expr, fail) {
     }
     return item.arguments;
   }
-  const [format, body, fill] = args(expr, 'printf', 3);
+  const string = (item, value) => item.kind === 'Text' && item.value === value;
+  const trimmed = expr.arguments?.length === 2;
+  const [format, value, fill] = args(expr, 'printf', trimmed ? 2 : 3);
+  const [body, comma] = trimmed ? args(value, 'rtrim', 2) : [value];
   const [digits, zero, replacement] = args(body, 'replace', 3);
   const [repeated] = args(digits, 'hex', 1);
   const [count] = args(repeated, 'zeroblob', 1);
   const [element, initial] = args(replacement, 'printf', 2);
   if (
-    format.kind !== 'Text' ||
-    format.value !== '[%s%d]' ||
-    zero.kind !== 'Text' ||
-    zero.value !== '00' ||
-    element.kind !== 'Text' ||
-    element.value !== '%d,' ||
+    !string(format, trimmed ? '[%s]' : '[%s%d]') ||
+    !string(zero, '00') ||
+    !string(element, '%d,')
+  ) {
+    fail('invalid filled array');
+  }
+  if (trimmed) {
+    if (!string(comma, ',')) {
+      fail('invalid filled array');
+    }
+    return [count, initial, initial, true];
+  }
+  if (
     count.kind !== 'SqlBinary' ||
     count.operator !== 'subtract' ||
     count.right.kind !== 'Number' ||
@@ -125,10 +135,13 @@ function fillArguments(expr, fail) {
   return [count.left, fill, initial];
 }
 export function newVector(expr, scope, fail, sql) {
-  const [size, final, initial] = sql
+  const [size, final, initial, trimmed] = sql
     ? fillArguments(expr, fail)
     : [expr.length, expr.fill, expr.fill];
   const length = vectorTerm(size, scope, fail, sql);
+  if (sql && Boolean(trimmed) !== (length.kind === 'Name')) {
+    fail('invalid filled array');
+  }
   const fill = integerExpression(final, scope, fail, sql);
   if (
     fill.kind !== 'Number' ||
@@ -137,7 +150,7 @@ export function newVector(expr, scope, fail, sql) {
   ) {
     fail('invalid filled array');
   }
-  // The SQL printf form always appends a final element, even for length zero.
+  // The untrimmed SQL printf form always appends a final element, even for length zero.
   if (!sql && length.kind === 'Number' && length.value === 0) {
     return node('ArrayLiteral', { elements: [] });
   }
@@ -280,7 +293,7 @@ export function vectorMemory(steps, values, fail) {
   function write(key, value) {
     if (value.kind === 'NewArray') {
       const length = evaluateInteger(resolve(value.length), values, fail);
-      if (length < 1 || length > 1024) {
+      if (length < (value.length.kind === 'Name' ? 0 : 1) || length > 1024) {
         fail('invalid vector length');
       }
       store(key, Array(length).fill(value.fill.value));

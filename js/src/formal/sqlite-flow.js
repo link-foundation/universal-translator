@@ -92,7 +92,8 @@ function readUpdate(term, key, scope, fail) {
     term.kind === 'Text' ||
     (term.kind === 'Call' &&
       asciiLowercase(term.callee) === 'printf' &&
-      term.arguments[0]?.value !== '[%s%d]');
+      term.arguments[0]?.value !== '[%s%d]' &&
+      term.arguments[1]?.callee?.toLowerCase() !== 'rtrim');
   return string
     ? vectorTerm(term, scope, fail, true, flowOutput)
     : vectorUpdate(term, key, scope, fail, true);
