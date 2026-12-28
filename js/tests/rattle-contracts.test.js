@@ -170,3 +170,45 @@ it('checks fields before removing a Rattle declaration from runtime code', () =>
     );
   }
 });
+
+it('reads generic Rattle type arguments and fixed array lengths independently of proofs', () => {
+  const code = readFileSync('examples/rattle/block/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [block] = tree.rattle.structures;
+  assert.equal(block.parameters[0].name, 'T');
+  const { fieldType } = block.fields[0];
+  assert.equal(fieldType.kind, 'RattleArrayType');
+  assert.equal(fieldType.size, '128');
+  assert.equal(fieldType.element.name, 'T');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  fieldType.size = '256';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('; 128', '; 256')
+  );
+  const pair = code
+    .replace('Block<T>', 'Block<T, U>')
+    .replace('[T;', '[std::slot::Slot<Pair<T, U>>;');
+  const nested = translator.toMeta(pair, 'rattle');
+  const element = nested.rattle.structures[0].fields[0].fieldType.element;
+  assert.equal(element.name, 'std::slot::Slot');
+  assert.equal(element.arguments[0].arguments[1].name, 'U');
+  assert.equal(translator.fromMeta(nested, 'rattle'), pair);
+  for (const invalid of [
+    '[T; ]',
+    '[T; 12 8]',
+    '[T; 8',
+    'Slot<>',
+    'Pair<T U>',
+    'Slot<T',
+  ]) {
+    assert.throws(
+      () => translator.toMeta(code.replace('[T; 128]', invalid), 'rattle'),
+      /Rattle contract/u
+    );
+  }
+  assert.throws(
+    () => translator.toMeta(code.replace('Block<T>', 'Block<T, T>'), 'rattle'),
+    /duplicate type parameter/u
+  );
+});

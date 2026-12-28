@@ -86,3 +86,9 @@ The writer reconstructs the declaration from its fields. A target that
 cannot express the obligation rejects the translation. The compiler's
 interface and MIR checks cover the declaration. They do not prove that
 constructors satisfy the invariant.
+
+[Block](block/src/lib.rt) shows the same separation for a generic struct.
+The reader records each type parameter, nested type arguments and constant
+array lengths separately. Try `node bin/universal-translator.js translate rattle rattle examples/rattle/block/src/lib.rt --all-or-nothing` to check the
+declaration. The proof refers to the logical length, so changing the array
+capacity in the tree leaves the proof text unchanged.

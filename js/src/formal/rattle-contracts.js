@@ -29,7 +29,7 @@ const startsProof = (word, tokens) =>
 // Braces in strings and comments never delimit an AnTT term or routine.
 function topLevel(source, body = false) {
   const pattern =
-    /"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_]\w*|[^\s]/gu;
+    /"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_]\w*|[0-9]+|[^\s]/gu;
   const tokens = [];
   let depth = 0;
   for (const { 0: word, index: start } of source.matchAll(pattern)) {
@@ -206,6 +206,88 @@ function identifier(token) {
   return token.word;
 }
 
+// Separate type parameters declared by the struct from nested type arguments.
+function typeList(tokens, cursor, read) {
+  const items = [];
+  if (tokens[cursor.pos]?.word !== '<') {
+    return items;
+  }
+  cursor.pos++;
+  for (;;) {
+    items.push(read());
+    const delimiter = tokens[cursor.pos++]?.word;
+    if (delimiter === '>') {
+      return items;
+    }
+    if (delimiter !== ',') {
+      invalid('expected comma or closing angle bracket');
+    }
+  }
+}
+
+function readType(tokens, cursor, depth = 0) {
+  if (depth >= 64) {
+    invalid('type nesting limit');
+  }
+  const nested = () => readType(tokens, cursor, depth + 1);
+  if (tokens[cursor.pos]?.word === '[') {
+    cursor.pos++;
+    const element = nested();
+    const separator = tokens[cursor.pos++]?.word;
+    const size = tokens[cursor.pos++]?.word;
+    if (
+      separator !== ';' ||
+      !/^[0-9]+$/u.test(size) ||
+      tokens[cursor.pos++]?.word !== ']'
+    ) {
+      invalid('expected fixed array length');
+    }
+    return { kind: 'RattleArrayType', element, size };
+  }
+  let name = identifier(tokens[cursor.pos++]);
+  while (tokens[cursor.pos]?.word === ':') {
+    if (tokens[++cursor.pos]?.word !== ':') {
+      invalid('expected qualified type');
+    }
+    cursor.pos++;
+    name += `::${identifier(tokens[cursor.pos++])}`;
+  }
+  return {
+    kind: 'RattleNamedType',
+    name,
+    arguments: typeList(tokens, cursor, nested),
+  };
+}
+
+function typeText(type) {
+  if (type.kind === 'RattleArrayType') {
+    return `[${typeText(type.element)}; ${type.size}]`;
+  }
+  if (type.kind !== 'RattleNamedType') {
+    invalid('unexpected field type');
+  }
+  return type.name + angles(type.arguments.map(typeText));
+}
+
+function angles(items) {
+  return items?.length ? `<${items.join(', ')}>` : '';
+}
+
+function runtimeField(members, cursor, name, keyword) {
+  const field = {
+    kind: 'RattleField',
+    name,
+    visibility: keyword === 'pub' ? keyword : '',
+  };
+  const type = readType(members, cursor);
+  if (type.kind === 'RattleNamedType' && !type.arguments.length) {
+    field.spelling = type.name;
+  } else {
+    field.fieldType = type;
+  }
+  return field;
+}
+
 // Invariants belong to the type. They never occupy a runtime field slot.
 function readFields(code, members) {
   const names = new Set();
@@ -225,9 +307,9 @@ function readFields(code, members) {
       const term = proposition(code, members[i++]);
       fields.push({ kind: 'RattleGhostField', name: field, term });
     } else {
-      const visibility = keyword === 'pub' ? keyword : '';
-      const spelling = identifier(members[i++]);
-      fields.push({ kind: 'RattleField', name: field, visibility, spelling });
+      const cursor = { pos: i };
+      fields.push(runtimeField(members, cursor, field, keyword));
+      i = cursor.pos;
     }
     if (i < members.length && members[i++].word !== ',') {
       invalid('expected comma between fields');
@@ -236,14 +318,20 @@ function readFields(code, members) {
   return fields;
 }
 
-function writeStructure({ name, attributes, fields }) {
-  const parts = [attributes ? `${attributes} ` : '', `struct ${name} {\n`];
+function writeStructure({ name, attributes, fields, parameters }) {
+  const suffix = angles(parameters?.map((p) => p.name));
+  const parts = [
+    attributes ? `${attributes} ` : '',
+    `struct ${name}${suffix} {\n`,
+  ];
   for (const field of fields) {
     if (field.kind === 'RattleGhostField') {
       parts.push(`    ghost ${field.name}: { ${field.term} },\n`);
     } else if (field.kind === 'RattleField') {
       const prefix = field.visibility ? `${field.visibility} ` : '';
-      parts.push(`    ${prefix}${field.name}: ${field.spelling},\n`);
+      parts.push(
+        `    ${prefix}${field.name}: ${field.fieldType ? typeText(field.fieldType) : field.spelling},\n`
+      );
     } else {
       invalid('unexpected struct field');
     }
@@ -256,8 +344,21 @@ function isGhostImport(tokens, pos) {
 }
 
 function readInvariant(source, tokens, pos, start) {
-  const body = tokens[pos + 2];
-  if (tokens[pos]?.word !== 'struct' || body?.word !== '{') {
+  if (tokens[pos]?.word !== 'struct') {
+    return undefined;
+  }
+  const cursor = { pos: pos + 2 };
+  const names = new Set();
+  const parameters = typeList(tokens, cursor, () => {
+    const name = identifier(tokens[cursor.pos++]);
+    if (names.has(name)) {
+      invalid('duplicate type parameter');
+    }
+    names.add(name);
+    return { kind: 'RattleTypeParameter', name };
+  });
+  const body = tokens[cursor.pos];
+  if (body?.word !== '{') {
     return undefined;
   }
   const code = source.slice(body.start + 1, body.end - 1);
@@ -268,10 +369,14 @@ function readInvariant(source, tokens, pos, start) {
   const name = identifier(tokens[pos + 1]);
   const attributes = source.slice(start, tokens[pos].start).trim();
   return {
-    kind: 'RattleStruct',
-    name,
-    attributes,
-    fields: readFields(code, members),
+    index: cursor.pos,
+    node: {
+      kind: 'RattleStruct',
+      name,
+      attributes,
+      parameters,
+      fields: readFields(code, members),
+    },
   };
 }
 
@@ -309,8 +414,8 @@ export function readContracts(source, language) {
     pos = afterAttributes(tokens, pos);
     const structure = readInvariant(source, tokens, pos, start);
     if (structure) {
-      structures.push(structure);
-      pos += 2;
+      structures.push(structure.node);
+      pos = structure.index;
       erase(start, tokens[pos].end);
       continue;
     }

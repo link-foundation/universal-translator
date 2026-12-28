@@ -48,3 +48,11 @@ fail with `expected function`. Both readers distinguish the runtime field
 from the proof of evenness. The original and translated declarations
 passed the pinned compiler's interface and MIR stages. This checks the
 declaration in isolation, without the reference's separate model implementation.
+
+The [generic Block](../../../../../../examples/rattle/block/src/lib.rt)
+reproduced a second failure at the comparison on line 4. The parser
+expected the body immediately after the struct name and missed the type
+parameters. The input and the translated declaration both passed the
+compiler's interface and MIR checks. Regression tests also check a
+qualified type with nested arguments, malformed arrays and duplicate
+parameters.

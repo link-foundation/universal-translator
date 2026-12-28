@@ -37,7 +37,7 @@ struct Token<'a> {
 fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
     static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
-            r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|\S"#,
+            r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|[0-9]+|\S"#,
         )
         .unwrap()
     });
@@ -241,14 +241,113 @@ fn identifier(word: &str) -> Result<&str, GrammarError> {
     Ok(word)
 }
 
+fn token<'a>(tokens: &[Token<'a>], i: usize) -> &'a str {
+    tokens.get(i).map_or("", |t| t.word)
+}
+
+fn type_list(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    mut read: impl FnMut(&mut usize) -> Result<Node, GrammarError>,
+) -> Result<Vec<Node>, GrammarError> {
+    let mut items = Vec::new();
+    if token(tokens, *pos) != "<" {
+        return Ok(items);
+    }
+    *pos += 1;
+    loop {
+        items.push(read(pos)?);
+        let delimiter = token(tokens, *pos);
+        *pos += 1;
+        match delimiter {
+            ">" => return Ok(items),
+            "," => (),
+            _ => return Err(invalid("expected comma or closing angle bracket")),
+        }
+    }
+}
+
+fn read_type(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node, GrammarError> {
+    if depth >= 64 {
+        return Err(invalid("type nesting limit"));
+    }
+    if token(tokens, *pos) == "[" {
+        *pos += 1;
+        let element = read_type(tokens, pos, depth + 1)?;
+        let size = token(tokens, *pos + 1);
+        if token(tokens, *pos) != ";"
+            || size.is_empty()
+            || !size.bytes().all(|b| b.is_ascii_digit())
+            || token(tokens, *pos + 2) != "]"
+        {
+            return Err(invalid("expected fixed array length"));
+        }
+        *pos += 3;
+        return Ok(Node::new("RattleArrayType")
+            .with("element", element)
+            .with("size", size));
+    }
+    let mut name = identifier(token(tokens, *pos))?.to_owned();
+    *pos += 1;
+    while token(tokens, *pos) == ":" {
+        if token(tokens, *pos + 1) != ":" {
+            return Err(invalid("expected qualified type"));
+        }
+        name.push_str("::");
+        name.push_str(identifier(token(tokens, *pos + 2))?);
+        *pos += 3;
+    }
+    let arguments = type_list(tokens, pos, |i| read_type(tokens, i, depth + 1))?;
+    Ok(Node::new("RattleNamedType")
+        .with("name", name)
+        .with("arguments", arguments))
+}
+
+fn type_text(node: &Node) -> Result<String, GrammarError> {
+    match node.kind.as_str() {
+        "RattleArrayType" => Ok(format!(
+            "[{}; {}]",
+            type_text(
+                node.node("element")
+                    .ok_or_else(|| invalid("missing array element"))?
+            )?,
+            node.str("size").unwrap_or_default()
+        )),
+        "RattleNamedType" => {
+            let args = node
+                .nodes("arguments")
+                .into_iter()
+                .map(type_text)
+                .collect::<Result<Vec<_>, _>>()?;
+            let name = node.str("name").unwrap_or_default();
+            Ok(if args.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{name}<{}>", args.join(", "))
+            })
+        }
+        _ => Err(invalid("unexpected field type")),
+    }
+}
+
 // Keep ghost fields attached to their type, separate from runtime storage.
 fn structure(
     source: &str,
     tokens: &[Token<'_>],
     pos: usize,
     start: usize,
-) -> Result<Option<Node>, GrammarError> {
-    let Some(body) = tokens.get(pos + 2).filter(|t| t.word == "{") else {
+) -> Result<Option<(Node, usize)>, GrammarError> {
+    let mut index = pos + 2;
+    let mut seen = HashSet::new();
+    let parameters = type_list(tokens, &mut index, |i| {
+        let name = identifier(token(tokens, *i))?;
+        if !seen.insert(name) {
+            return Err(invalid("duplicate type parameter"));
+        }
+        *i += 1;
+        Ok(Node::new("RattleTypeParameter").with("name", name))
+    })?;
+    let Some(body) = tokens.get(index).filter(|t| t.word == "{") else {
         return Ok(None);
     };
     let code = &source[body.start + 1..body.end - 1];
@@ -272,35 +371,52 @@ fn structure(
         }
         i += 2;
         let node = if keyword == "ghost" {
+            let term = proposition(code, members.get(i))?;
+            i += 1;
             Node::new("RattleGhostField")
                 .with("name", field)
-                .with("term", proposition(code, members.get(i))?)
+                .with("term", term)
         } else {
-            Node::new("RattleField")
+            let node = Node::new("RattleField")
                 .with("name", field)
-                .with("visibility", if keyword == "pub" { "pub" } else { "" })
-                .with("spelling", identifier(word(i))?)
+                .with("visibility", if keyword == "pub" { "pub" } else { "" });
+            let ty = read_type(&members, &mut i, 0)?;
+            if ty.is("RattleNamedType") && ty.nodes("arguments").is_empty() {
+                node.with("spelling", ty.str("name").unwrap_or_default())
+            } else {
+                node.with("fieldType", ty)
+            }
         };
         fields.push(node);
-        i += 1;
         if i < members.len() && word(i) != "," {
             return Err(invalid("expected comma between fields"));
         }
         i += 1;
     }
-    Ok(Some(
+    Ok(Some((
         Node::new("RattleStruct")
+            .with("parameters", parameters)
             .with("name", name)
             .with("attributes", source[start..tokens[pos].start].trim())
             .with("fields", fields),
-    ))
+        index,
+    )))
 }
 
 fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
         write!(output, "{attrs} ").unwrap();
     }
-    writeln!(output, "struct {} {{", node.str("name").unwrap_or_default()).unwrap();
+    write!(output, "struct {}", node.str("name").unwrap_or_default()).unwrap();
+    let params = node
+        .nodes("parameters")
+        .into_iter()
+        .map(|p| p.str("name").unwrap_or_default())
+        .collect::<Vec<_>>();
+    if !params.is_empty() {
+        write!(output, "<{}>", params.join(", ")).unwrap();
+    }
+    output.push_str(" {\n");
     for field in node.nodes("fields") {
         let name = field.str("name").unwrap_or_default();
         match field.kind.as_str() {
@@ -315,12 +431,11 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
                 if let Some(visibility) = field.str("visibility").filter(|s| !s.is_empty()) {
                     write!(output, "{visibility} ").unwrap();
                 }
-                writeln!(
-                    output,
-                    "{name}: {},",
-                    field.str("spelling").unwrap_or_default()
-                )
-                .unwrap();
+                let text = match field.node("fieldType") {
+                    Some(node) => type_text(node)?,
+                    None => field.str("spelling").unwrap_or_default().to_owned(),
+                };
+                writeln!(output, "{name}: {text},").unwrap();
             }
             _ => return Err(invalid("unexpected struct field")),
         }
@@ -378,11 +493,11 @@ pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)
             pos += 1;
         }
         if word(pos) == "struct"
-            && let Some(node) = structure(source, &tokens, pos, start)?
+            && let Some((node, index)) = structure(source, &tokens, pos, start)?
         {
             structures.push(node);
-            erase(start, tokens[pos + 2].end);
-            pos += 3;
+            erase(start, tokens[index].end);
+            pos = index + 1;
             continue;
         }
         if word(pos) != "fn" {

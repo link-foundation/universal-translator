@@ -171,3 +171,52 @@ fn struct_invariants_are_distinct_from_runtime_fields() {
         );
     }
 }
+
+#[test]
+fn generic_invariants_keep_type_arguments_and_lengths() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/block/src/lib.rt");
+    let pair = code
+        .replace("Block<T>", "Block<T, U>")
+        .replace("[T;", "[std::slot::Slot<Pair<T, U>>;");
+    for input in [code, pair.as_str()] {
+        let tree = t.to_meta(input, "rattle").unwrap();
+        let block = tree.node("rattle").unwrap().nodes("structures")[0];
+        assert_eq!(block.nodes("parameters")[0].str("name"), Some("T"));
+        let field = block.nodes("fields")[0].node("fieldType").unwrap();
+        assert!(field.is("RattleArrayType"));
+        assert_eq!(field.str("size"), Some("128"));
+        let element = field.node("element").unwrap();
+        if input == code {
+            assert_eq!(element.str("name"), Some("T"));
+        } else {
+            assert_eq!(element.str("name"), Some("std::slot::Slot"));
+            assert_eq!(
+                element.nodes("arguments")[0].nodes("arguments")[1].str("name"),
+                Some("U")
+            );
+        }
+        assert_eq!(
+            t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
+                .unwrap(),
+            input
+        );
+    }
+    for invalid in [
+        "[T; ]",
+        "[T; 12 8]",
+        "[T; 8",
+        "Slot<>",
+        "Pair<T U>",
+        "Slot<T",
+    ] {
+        assert!(
+            t.to_meta(&code.replace("[T; 128]", invalid), "rattle")
+                .is_err()
+        );
+    }
+    assert!(
+        t.to_meta(&code.replace("Block<T>", "Block<T, T>"), "rattle")
+            .is_err()
+    );
+}

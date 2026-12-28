@@ -3335,16 +3335,32 @@ ontology:
     structures nodes
   RattleStruct:
     is node
-    carries name attributes fields
+    carries name attributes parameters fields
     name word
     attributes word
+    parameters nodes
     fields nodes
+  RattleTypeParameter:
+    is node
+    carries name
+    name word
+  RattleNamedType:
+    is node
+    carries name arguments
+    name word
+    arguments nodes
+  RattleArrayType:
+    is node
+    carries element size
+    element node
+    size word
   RattleField:
     is node
-    carries name visibility spelling
+    carries name visibility spelling fieldType
     name word
     visibility word
     spelling word
+    fieldType node
   RattleGhostField:
     is node
     carries name term
