@@ -66,6 +66,7 @@ function input(python) {
 
 export const faceWalk = {
   pageid: 12657,
+  narrowRocqState: true,
   revision: 417292,
   expected: [1, 1, 1, 11, 7, 11, 23, 17, 1, 8, 14, 10, 12, 17, 19, 18, 0],
   js: `for (let row = 0; row < 6; row++) {
