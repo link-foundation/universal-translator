@@ -3,6 +3,9 @@ import { it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { checkEquivalence } from '../src/translation/equivalence.js';
 import { lowerNamedActions } from '../src/meta/named-actions.js';
+import twice from '../../examples/rosetta/245.json' with { type: 'json' };
+import calls from '../../examples/rosetta/7434.json' with { type: 'json' };
+import pairs from '../../examples/rosetta/22236.json' with { type: 'json' };
 import repeat from '../../examples/rosetta/10163.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
@@ -28,12 +31,14 @@ it('reads back specialized calls and loops in every affected writer', () => {
     'llvm',
     'wat',
   ]) {
-    const result = checkEquivalence(translator, {
-      source: repeat.source,
-      from: 'javascript',
-      to,
-    });
-    assert.deepEqual(result.differences, [], to);
+    for (const { source } of [repeat, pairs, twice, calls]) {
+      const result = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      assert.deepEqual(result.differences, [], to);
+    }
   }
 });
 
@@ -71,4 +76,23 @@ it('keeps native action arguments and refuses to strip escaping or shadowed name
     const unsafe = read(candidate);
     assert.equal(lowerNamedActions(unsafe, 'wat'), unsafe);
   }
+});
+
+it('keeps native unary integer callbacks and validates each bound signature', () => {
+  const unary = read(twice.source);
+  assert.equal(lowerNamedActions(unary, 'bash'), unary);
+  assert.notEqual(lowerNamedActions(unary, 'objc'), unary);
+  const program = read(pairs.source);
+  const lowered = lowerNamedActions(program, 'wat');
+  const invocation = lowered.functions.at(-1).body.statements[0].value;
+  assert.equal(invocation.callee, 'subtract');
+  assert.deepEqual(
+    invocation.arguments.map((arg) => arg.index.value),
+    [0, 1]
+  );
+  const wrongResult = read(pairs.source);
+  wrongResult.functions[0].returnType = 'boolean';
+  assert.equal(lowerNamedActions(wrongResult, 'wat'), wrongResult);
+  program.functions.at(-1).body.statements[0].value.arguments.pop();
+  assert.equal(lowerNamedActions(program, 'wat'), program);
 });

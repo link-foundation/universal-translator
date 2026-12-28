@@ -1,7 +1,11 @@
 // Targets without a runtime function representation can still call named
 // actions directly. Keep the calls and loops intact so all dynamic arguments
 // are evaluated in source order, exactly once.
-import { functionSignature, onlyFunctionArguments } from './callables.js';
+import {
+  functionSignature,
+  functionType,
+  onlyFunctionArguments,
+} from './callables.js';
 import { rewrite, walk } from './tree.js';
 
 const targets = new Set([
@@ -23,8 +27,7 @@ const targets = new Set([
   'llvm',
   'wat',
 ]);
-const action = 'function<;nothing>';
-const dynamic = (p) => p.type !== action;
+const dynamic = (p) => !functionSignature(p.type);
 
 function consumerOf(fn) {
   const actions = fn.parameters.filter((p) => !dynamic(p));
@@ -33,12 +36,11 @@ function consumerOf(fn) {
     fn.parameters.some((p) =>
       Object.keys(p).some((key) => !['name', 'type', 'kind'].includes(key))
     ) ||
-    !actions.length ||
-    fn.parameters.some((p) => dynamic(p) && functionSignature(p.type))
+    !actions.length
   ) {
     return;
   }
-  const names = new Set(actions.map((p) => p.name));
+  const names = new Map(actions.map((p) => [p.name, p.type]));
   let valid = true;
   let size = 0;
   let uses = 0;
@@ -47,11 +49,12 @@ function consumerOf(fn) {
     size++;
     if (part.kind === 'Invoke') {
       invokes++;
-      valid &&= names.has(part.target.name) && !part.arguments.length;
+      const signature = functionSignature(names.get(part.target.name));
+      valid &&= signature?.parameters.length === part.arguments.length;
     }
     if (names.has(part.name)) {
       uses++;
-      valid &&= part.kind === 'Name' && part.type === action;
+      valid &&= part.kind === 'Name' && part.type === names.get(part.name);
     }
     valid &&= !names.has(part.variable) && !names.has(part.callee);
   });
@@ -85,7 +88,7 @@ function symbols(program) {
   return { names, locals, references };
 }
 
-function consumersOf(program) {
+function consumersOf(program, target) {
   const consumers = new Map();
   for (const fn of program.functions) {
     if (
@@ -100,6 +103,15 @@ function consumersOf(program) {
     } else if (fn.parameters.some((p) => functionSignature(p.type))) {
       return;
     }
+  }
+  // Preserve the native unary integer callback path where it exists.
+  if (
+    target !== 'objc' &&
+    [...consumers.values()].every(({ actions }) =>
+      actions.every((p) => p.type === 'function<integer;integer>')
+    )
+  ) {
+    return;
   }
   let valid = consumers.size > 0;
   for (const fn of program.functions) {
@@ -159,11 +171,14 @@ function bindCalls(program, consumers) {
         (arg, i) =>
           dynamic(consumer.fn.parameters[i]) || arg.kind === 'FunctionReference'
       ) &&
-      values.every((name) => {
+      values.every((name, i) => {
         const fn = functions.get(name);
         return (
-          fn?.returnType === 'nothing' &&
-          !fn.parameters.length &&
+          fn &&
+          functionType(
+            fn.parameters.map((p) => p.type),
+            fn.returnType
+          ) === consumer.actions[i].type &&
           !locals.has(name)
         );
       });
@@ -209,7 +224,7 @@ export function lowerNamedActions(program, target) {
   ) {
     return program;
   }
-  const consumers = consumersOf(program);
+  const consumers = consumersOf(program, target);
   if (!consumers || !bindCalls(program, consumers)) {
     return program;
   }
