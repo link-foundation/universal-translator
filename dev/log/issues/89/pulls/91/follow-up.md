@@ -1201,3 +1201,30 @@ For the loop-state cases use
 with WABT and a JDK on the path. The mandatory inventory and parity gates
 remain active. These repairs address failures on populated tasks and do
 not supply the 1,033 missing or partial contracts.
+
+### Generated programs and the Crystal lexicon on 1c636738c
+
+The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52252385522/job/161587441110)
+stopped before compilation at lines 829–835. Six Ada examples needed
+regeneration after the numeric comparison change. The [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52252385522/job/161587441150)
+also caught a changed byte read at line 3519. The guard used to prevent
+constant folding wrapped a value supplied by the input stream. Both writers
+now keep that read at its assignment. The regression checks for two
+independent reads, one before the loop and one inside it.
+
+The [grammar run](https://github.com/link-foundation/universal-translator/actions/runs/52252385414)
+failed on `[3_i64, 7_i64]` at line 593. The Crystal lexicon now composes a
+decimal token with optional digit separators and a contiguous width suffix.
+The shared integer production stays unchanged for other languages. The
+grammar tests reconstruct the source and reject separated, doubled and
+malformed suffixes.
+
+Both `bun --smol examples/programs/write-translations.mjs --check` and
+`bun --smol examples/programs/fragments/write-fragments.mjs --check` passed.
+The two grammar suites passed all 14 Node tests. The following command
+passed 113 Bun tests including the three earlier failures.
+
+```sh
+bun --smol test js/tests/ada-arithmetic.test.js js/tests/evaluation-order.test.js \
+  js/tests/grammar.test.js js/tests/grammar-compositions.test.js
+```

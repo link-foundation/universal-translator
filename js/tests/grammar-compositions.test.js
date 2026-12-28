@@ -176,7 +176,13 @@ function checkCrystalInteger(workspace, id) {
   const parsed = workspace.parse(wide, { sourceId: id });
   assert.ok(parsed.ok, wide);
   assert.equal(reconstructConcrete(parsed.syntax), wide);
-  for (const value of ['2 _i64', '2_i65', '2_i64extra', '1__2_i64']) {
+  for (const value of [
+    '2 _i64',
+    '2_i65',
+    '2_i64extra',
+    '2_i64_i64',
+    '1__2_i64',
+  ]) {
     assert.equal(
       workspace.parse(`puts ${value}\n`, { sourceId: id }).ok,
       false,
