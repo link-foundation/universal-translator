@@ -85,6 +85,11 @@ for (const language of ['blood', 'kova']) {
       language
     );
     expect(text).toContain('return line.clone()');
+    const copied = roundTrip(
+      'function word() { return "hi"; } const original = word(); const saved = original; console.log(saved);',
+      language
+    );
+    expect(copied).toContain('saved = original.clone()');
     const array = roundTrip(
       'function replace(items) { items[0] = 5; return items[0]; } console.log(replace([2]));',
       language
@@ -97,6 +102,18 @@ for (const language of ['blood', 'kova']) {
       language
     );
     expect(code).toContain(language === 'blood' ? '0i64 - ' : 'i64(0) - ');
+  });
+  it(`keeps a saved string across reassignment in ${language}`, () => {
+    const body =
+      'let left = "1"; let right = "0"; const saved = left; left += right; right = saved;';
+    for (const source of [
+      `${body} console.log(left); console.log(right);`,
+      `function swap() { ${body} return right; } console.log(swap());`,
+    ]) {
+      const written = roundTrip(source, language);
+      expect(written).toContain('= left.clone()');
+      expect(written).toContain('right = saved.clone()');
+    }
   });
   it(`emits a native entry point for an empty ${language} program`, () => {
     expect(roundTrip('', language)).toContain('fn main(');

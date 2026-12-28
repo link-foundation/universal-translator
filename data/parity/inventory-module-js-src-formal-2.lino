@@ -1266,11 +1266,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-borrows.js
-          sha256 96d6cff6ca9797114a65827cf74f1d826058f27643af1851f2cdf7169e3c8914
+          sha256 378843d45e371ed83f028afa54f5b066167c0703500fada94fc744815d43d918
           reexports
       rust
         rust/src/formal/dialects/scalar/borrows.rs
-          sha256 a99db6ae447980fc3fc4d252666f16470e215dded0ef168dcff1f98f8cefe35d
+          sha256 20d0cf711a0232ff9c31083ddc2d59b9fec188b885163d7457da02ff39226482
           reexports
     api
       borrowedvalues
@@ -1282,11 +1282,11 @@ modules:
       prepare
         implementations
           rust
-            rust/src/formal/dialects/scalar/borrows.rs function prepare 133
+            rust/src/formal/dialects/scalar/borrows.rs function prepare 164
       scalarborrows
         implementations
           javascript
-            js/src/formal/dialects/scalar-borrows.js function scalarBorrows 69
+            js/src/formal/dialects/scalar-borrows.js function scalarBorrows 98
   'module:js/src/formal/dialects/scalar-handles.js'
     kind module
     files
@@ -1415,11 +1415,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-writer.js
-          sha256 c0a184b07cffc65c043d7cef13fffd1cd46ca85ec7ee1bd8701f1babc4994868
+          sha256 107ce76cfde29dc0e5f3a0717d1bc2b7fb1e0f7cbcf4058836f7a8250ac37b39
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 e6af6bf74d6af620f9180ce8f99e39573ba6acfe8d5dfa49f42068bc90811e7c
+          sha256 cbb3cd38bae1a4e47cee043a63984f3d26cbbc0a4766f86e7c9527ad2b777fa6
           reexports
     api
       binary
@@ -1438,7 +1438,7 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method function_definition 69
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 622
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 623
       ifstatement
         implementations
           rust
@@ -1459,7 +1459,7 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method program 14
-            rust/src/formal/dialects/scalar.rs trait-method program 687
+            rust/src/formal/dialects/scalar.rs trait-method program 688
       scalarrange
         implementations
           javascript
@@ -1467,7 +1467,7 @@ modules:
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarWriter 490
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 491
       statement
         implementations
           rust

@@ -38,15 +38,43 @@ export function borrowedValues(fn, reading) {
       )
       .map((p) => p.name)
   );
-  if (!borrowed.size) {
+  // Local string bindings also create views. Mark the copied declarations
+  // with their native type so readback can recognize them before inference,
+  // even when a function call produced the original string.
+  const strings = new Set();
+  walk(fn.body, (s) => {
+    if (reading) {
+      if (s.kind === 'Declaration' && ['text', 'source:str'].includes(s.type)) {
+        strings.add(s.name);
+      }
+    } else if (
+      ['Declaration', 'Assignment'].includes(s.kind) &&
+      s.value?.kind === 'Name' &&
+      s.value.type === 'text'
+    ) {
+      strings.add(s.value.name);
+    }
+  });
+  if (!borrowed.size && !strings.size) {
     return fn.body;
+  }
+  function markDeclaration(s) {
+    if (s.kind === 'Declaration' && strings.has(s.name)) {
+      if (reading) {
+        s.type = 'text';
+      } else if (s.type === 'text') {
+        s.copySource = true;
+      }
+    }
   }
   return rewrite(fn.body, (s) => {
     if (!['Return', 'Declaration', 'Assignment'].includes(s.kind)) {
       return s;
     }
     const value = s.value;
-    if (!reading && value?.kind === 'Name' && borrowed.has(value.name)) {
+    const needsCopy = (n) =>
+      borrowed.has(n) || (s.kind !== 'Return' && strings.has(n));
+    if (!reading && value?.kind === 'Name' && needsCopy(value.name)) {
       s.value = inheritOrigin(
         node('Call', { callee: `${value.name}.clone`, arguments: [] }),
         value
@@ -58,10 +86,11 @@ export function borrowedValues(fn, reading) {
       !value.arguments.length
     ) {
       const receiver = value.callee.slice(0, -6);
-      if (borrowed.has(receiver)) {
+      if (needsCopy(receiver)) {
         s.value = inheritOrigin(name(receiver), value);
       }
     }
+    markDeclaration(s);
     return s;
   });
 }
@@ -118,7 +147,7 @@ export function scalarBorrows(program, id) {
   };
   return {
     ...program,
-    main: body(program.main),
+    main: body(borrowedValues({ parameters: [], body: program.main }, false)),
     functions: program.functions.map((fn) => ({
       ...fn,
       body: body(borrowedValues(fn, false)),

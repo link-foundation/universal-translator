@@ -375,7 +375,8 @@ function scalarBinding(writer, statement) {
   const annotation =
     prefix &&
     ((['kova', 'blood'].includes(writer.id) &&
-      (value.kind === 'Number' ||
+      (statement.copySource ||
+        value.kind === 'Number' ||
         (value.kind === 'Binary' && ['integer', 'real'].includes(type)))) ||
       (writer.id === 'blood' &&
         ['NewArray', 'ArrayLiteral'].includes(value.kind)))

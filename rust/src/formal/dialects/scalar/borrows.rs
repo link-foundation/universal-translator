@@ -95,7 +95,27 @@ pub(super) fn borrowed_values(f: &Node, block: Node, reading: bool) -> Node {
         })
         .filter_map(|p| p.str("name"))
         .collect();
-    if borrowed.is_empty() {
+    // Mark copied strings with their native type so readback can recognize
+    // them before inference, including bindings initialized by a call.
+    let mut strings = HashSet::new();
+    walk(&block, |s| {
+        if reading {
+            if s.is("Declaration")
+                && matches!(s.str("type"), Some("text" | "source:str"))
+                && let Some(name) = s.str("name")
+            {
+                strings.insert(name.to_owned());
+            }
+        } else if (s.is("Declaration") || s.is("Assignment"))
+            && let Some(value) = s.node("value")
+            && value.is("Name")
+            && value.str("type") == Some("text")
+            && let Some(name) = value.str("name")
+        {
+            strings.insert(name.to_owned());
+        }
+    });
+    if borrowed.is_empty() && strings.is_empty() {
         return block;
     }
     rewrite(block, |mut statement| {
@@ -104,9 +124,12 @@ pub(super) fn borrowed_values(f: &Node, block: Node, reading: bool) -> Node {
             "Return" | "Declaration" | "Assignment"
         ) && let Some(value) = statement.node("value")
         {
+            let needs_copy = |n: &&str| {
+                borrowed.contains(n) || (!statement.is("Return") && strings.contains(*n))
+            };
             if !reading
                 && value.is("Name")
-                && let Some(name) = value.str("name").filter(|n| borrowed.contains(n))
+                && let Some(name) = value.str("name").filter(needs_copy)
             {
                 let mut copy = Node::new("Call")
                     .with("callee", format!("{name}.clone"))
@@ -119,11 +142,19 @@ pub(super) fn borrowed_values(f: &Node, block: Node, reading: bool) -> Node {
                 && let Some(name) = value
                     .str("callee")
                     .and_then(|s| s.strip_suffix(".clone"))
-                    .filter(|n| borrowed.contains(n))
+                    .filter(needs_copy)
             {
                 let mut receiver = crate::meta::name(name);
                 receiver.origin = value.origin.clone();
                 statement.set("value", receiver);
+            }
+        }
+        if statement.is("Declaration") && statement.str("name").is_some_and(|n| strings.contains(n))
+        {
+            if reading {
+                statement.set("type", "text");
+            } else if statement.str("type") == Some("text") {
+                statement.set("copySource", true);
             }
         }
         statement
@@ -178,7 +209,8 @@ pub(super) fn prepare(mut program: Node, id: &str) -> Node {
     }
     program.set("functions", functions);
     if let Some(block) = program.node("main") {
-        program.set("main", body(block.clone(), &routines, id))
+        let main = borrowed_values(&program, block.clone(), false);
+        program.set("main", body(main, &routines, id))
     }
     program
 }

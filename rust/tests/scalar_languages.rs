@@ -1124,8 +1124,20 @@ fn scalar_native_ownership_and_entry_points() {
                 "return line.clone()",
             ),
             (
+                r#"function word() { return "hi"; } const original = word(); const saved = original; console.log(saved);"#,
+                "saved = original.clone()",
+            ),
+            (
                 "function replace(items) { items[0] = 5; return items[0]; } console.log(replace([2]));",
                 "= initial_items.clone()",
+            ),
+            (
+                r#"let left = "1"; let right = "0"; const saved = left; left += right; right = saved; console.log(left); console.log(right);"#,
+                "= left.clone()",
+            ),
+            (
+                r#"function swap() { let left = "1"; let right = "0"; const saved = left; left += right; right = saved; return right; } console.log(swap());"#,
+                "right = saved.clone()",
             ),
             (
                 "console.log(0 - 190); console.log(140 + 99 - 110);",

@@ -76,6 +76,10 @@ const cases = new Map([
   [2221, /ut_parse_integer_radix\(/u],
   [1392, /ut_read_file_lines\(/u],
   [1606, /\.filled\((?:usize\(0\)|0), ""\)/u],
+  [
+    20284,
+    /var8: (?:str|String) = var5\.clone\(\)[\s\S]*var6 = var8\.clone\(\)/u,
+  ],
 ]);
 const arrayCopies = [889, 2337, 9408, 9712, 9753, 9920, 12998, 13007, 18610];
 for (const pageid of arrayCopies) {
@@ -100,7 +104,9 @@ for await (const line of createInterface({ input })) {
     assert.match(js, /console\.log\(|writeFileBytes\(/u);
     if (
       arrayCopies.includes(pageid) ||
-      [245, 796, 1917, 7434, 7456, 7796, 10163, 11404, 22236].includes(pageid)
+      [245, 796, 1917, 7434, 7456, 7796, 10163, 11404, 20284, 22236].includes(
+        pageid
+      )
     ) {
       const { runs } = JSON.parse(
         readFileSync(
@@ -111,7 +117,7 @@ for await (const line of createInterface({ input })) {
       assertBehavior(fixtureObserver(), js, 'javascript', runs);
     }
     if (
-      [117, ...arrayCopies, 245, 1917, 7434, 10163].includes(pageid) &&
+      [117, ...arrayCopies, 245, 1917, 7434, 10163, 20284].includes(pageid) &&
       process.argv.includes('--native')
     ) {
       checkNative(id, source, pageid);
@@ -131,7 +137,7 @@ if (process.argv.includes('--native')) {
   if (process.env.UT_RUST) {
     engines.push(rustEngine(process.env.UT_RUST));
   }
-  for (const pageid of [245, 1917, 7434]) {
+  for (const pageid of [245, 1917, 7434, 20284]) {
     const { sources } = JSON.parse(
       readFileSync(
         new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),

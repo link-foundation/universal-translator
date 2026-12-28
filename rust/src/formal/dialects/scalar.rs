@@ -598,7 +598,8 @@ impl EmitterDialect for Scalar {
                 let item = field(s, "value")?;
                 let annotation = if s.is("Declaration")
                     && ((matches!(e.id(), "kova" | "blood")
-                        && (item.is("Number")
+                        && (s.flag("copySource") == Some(true)
+                            || item.is("Number")
                             || (item.is("Binary")
                                 && matches!(s.str("type"), Some("integer" | "real")))))
                         || (e.id() == "blood" && (item.is("NewArray") || item.is("ArrayLiteral"))))

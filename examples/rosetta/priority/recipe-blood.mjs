@@ -315,22 +315,34 @@ function source(input, language) {
     helpers
   );
   const binding = (n) => (!blood && mutable.has(id(n)) ? 'var' : 'let');
-  function annotation(item) {
+  const copiedStrings = new Set();
+  for (const [, kind, a] of rows) {
+    if (
+      ['declare', 'assign'].includes(kind) &&
+      a.value?.[0] === 'name' &&
+      type(a.value) === 'String'
+    ) {
+      copiedStrings.add(id(a.value));
+    }
+  }
+  function annotation(item, target) {
     const typed =
+      copiedStrings.has(id(target)) ||
       item[0] === 'number' ||
       (blood && ['array', 'new-array'].includes(item[0]));
     return typed ? `: ${spelling(type(item))}` : '';
   }
   const borrowed = new Set();
-  function owned(item) {
-    return item[0] === 'name' && borrowed.has(id(item))
+  function owned(item, bindingValue = true) {
+    return item[0] === 'name' &&
+      (borrowed.has(id(item)) || (bindingValue && type(item) === 'String'))
       ? `${value(item)}.clone()`
       : value(item);
   }
   function statement(a) {
     switch (a.kind) {
       case 'declare':
-        return `${binding(a.name)} ${name(a.name)}${annotation(a.value)} = ${owned(a.value)}`;
+        return `${binding(a.name)} ${name(a.name)}${annotation(a.value, a.name)} = ${owned(a.value)}`;
       case 'assign':
         return `${name(a.name)} = ${owned(a.value)}`;
       case 'array-append':
@@ -338,7 +350,7 @@ function source(input, language) {
       case 'set-element':
         return `${index(a.name, a.index)} = ${value(a.value)}`;
       case 'return-value':
-        return `return ${owned(a.value)}`;
+        return `return ${owned(a.value, false)}`;
       case 'break-loop':
         return 'break';
       case 'evaluate':
