@@ -401,7 +401,24 @@ function finishOutput(items, result) {
   }
 }
 
-function bodyOf(fn, key, helpers) {
+// Only unmodified parameters retain their input values throughout the body.
+// Check every call before pruning a guard or proving a divisor positive.
+function scalarColumns(fn, args) {
+  const columns = new Map();
+  fn.parameters
+    .filter((p) => p.type === 'integer')
+    .forEach((p, i) => columns.set(p.name, args[i]));
+  walk(fn.body, (v) => {
+    if (
+      ['Assignment', 'Declaration', 'CountingLoop', 'ForEach'].includes(v.kind)
+    ) {
+      columns.delete(v.name ?? v.variable);
+    }
+  });
+  return columns;
+}
+
+function bodyOf(fn, key, helpers, args) {
   let count = 0;
   walk([fn.body, ...helpers.values()], () => {
     count++;
@@ -409,7 +426,21 @@ function bodyOf(fn, key, helpers) {
   if (count > 512) {
     return;
   }
-  const body = rewrite(fn.body, (v) =>
+  const columns = scalarColumns(fn, args);
+  const reachable = fn.body.statements.filter((s) => {
+    const c = s.condition;
+    if (
+      s.kind !== 'If' ||
+      s.otherwise ||
+      c.operator !== 'equal' ||
+      c.left.kind !== 'Name' ||
+      !integer(c.right)
+    ) {
+      return true;
+    }
+    return !columns.get(c.left.name)?.every((n) => n.value !== c.right.value);
+  });
+  const body = rewrite(block(reachable), (v) =>
     v.kind === 'Block'
       ? block(v.statements.flatMap((s) => expand(s, helpers)))
       : v
@@ -452,18 +483,19 @@ function bodyOf(fn, key, helpers) {
     if (lengthDivision(v, lengths)) {
       return { ...v, operator: 'divide' };
     }
-    return floorDivision(v) ?? shortCircuit(v);
+    return floorDivision(v, columns) ?? shortCircuit(v);
   });
 }
 
 // Subtract the divisor-signed remainder before truncating negative quotients.
-function floorDivision(v) {
+function floorDivision(v, columns) {
   if (
     v.kind === 'Binary' &&
     v.operator === 'floorDivide' &&
     ['Name', 'Index'].includes(v.left.kind) &&
-    integer(v.right) &&
-    v.right.value > 0
+    ((integer(v.right) && v.right.value > 0) ||
+      (v.right.kind === 'Name' &&
+        columns.get(v.right.name)?.every((n) => n.value > 0)))
   ) {
     const rem = binary('remainder', v.left, v.right);
     const mod = binary('remainder', binary('add', rem, v.right), v.right);
@@ -472,7 +504,7 @@ function floorDivision(v) {
 }
 
 // Preserve the source's short circuit when the first comparison protects
-// an indexed read. SQLite can evaluate either side of AND first.
+// an indexed read. SQLite can evaluate either side of AND or OR first.
 function shortCircuit(v) {
   if (v.kind === 'While' && v.condition.operator === 'and') {
     const { left, right } = v.condition;
@@ -483,10 +515,20 @@ function shortCircuit(v) {
     });
     return { ...v, condition: left, body: block([test]) };
   }
+  if (v.kind === 'If' && v.condition.operator === 'or') {
+    return shortCircuitOr(v);
+  }
+  if (v.kind === 'If' && !v.otherwise && v.condition.operator === 'and') {
+    const { left, right } = v.condition;
+    const inner = node('If', { condition: right, then: v.then });
+    return node('If', { condition: left, then: block([inner]) });
+  }
+  return v;
+}
+
+function shortCircuitOr(v) {
   if (
-    v.kind === 'If' &&
     v.otherwise &&
-    v.condition.operator === 'or' &&
     v.condition.right.operator === 'and' &&
     [...v.then.statements, ...v.otherwise.statements].every((s) =>
       ['Assignment', 'IndexAssignment'].includes(s.kind)
@@ -497,10 +539,18 @@ function shortCircuit(v) {
     const inner = { ...v, condition: right.left, then: block([last]) };
     return { ...v, condition: left, otherwise: block([inner]) };
   }
-  if (v.kind === 'If' && !v.otherwise && v.condition.operator === 'and') {
+  if (
+    !v.otherwise &&
+    v.then.statements.every((s) =>
+      ['Assignment', 'IndexAssignment'].includes(s.kind)
+    )
+  ) {
     const { left, right } = v.condition;
-    const inner = node('If', { condition: right, then: v.then });
-    return node('If', { condition: left, then: block([inner]) });
+    return {
+      ...v,
+      condition: left,
+      otherwise: block([{ ...v, condition: right }]),
+    };
   }
   return v;
 }
@@ -509,7 +559,8 @@ function signature(fn) {
   const params = fn.parameters;
   const arrays = params.filter((p) => p.type === 'array');
   if (
-    params.length > 3 ||
+    params.length > 5 ||
+    (params.length > 3 && arrays.length !== 1) ||
     !arrays.length ||
     params.some(
       (p) =>
@@ -555,7 +606,7 @@ export function specializeArrayInputs(program, fields) {
   if (!table) {
     return;
   }
-  const items = bodyOf(fn, key, helpers);
+  const items = bodyOf(fn, key, helpers, table.args);
   if (!items) {
     return;
   }

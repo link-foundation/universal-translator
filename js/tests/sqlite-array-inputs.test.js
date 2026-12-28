@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import flatten from '../../examples/rosetta/2564.json' with { type: 'json' };
 import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
+import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
+import latin from '../../examples/rosetta/12398.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
 import water from '../../examples/rosetta/11503.json' with { type: 'json' };
 import pathSum from '../../examples/rosetta/9920.json' with { type: 'json' };
@@ -150,5 +152,24 @@ console.log(combine([5], 4, [2, 3]));
 console.log(combine([1, 6], 3, [7]));
 `,
     runs: [{ stdout: '22\n10\n' }],
+  });
+});
+
+it('checks every scalar column before removing guards or dividing', () => {
+  checkRows(propose);
+  checkRows(latin);
+  checkRows({
+    source: `function choose(a, mode, divisor, offset) {
+  const n = a[0] - offset;
+  if (mode === 0) {
+    return n;
+  }
+  return Math.floor(n / divisor);
+}
+
+console.log(choose([1], 1, 3, 5));
+console.log(choose([4], 0, 2, 1));
+`,
+    runs: [{ stdout: '-2\n3\n' }],
   });
 });

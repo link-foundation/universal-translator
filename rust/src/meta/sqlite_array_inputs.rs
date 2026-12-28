@@ -475,7 +475,67 @@ fn finish_output(items: &mut Vec<Node>, result: Node) {
     }
 }
 
-fn body_of(function: &Node, key: &str, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
+// Only unmodified parameters retain their input values throughout the body.
+// Check every call before pruning a guard or proving a divisor positive.
+fn scalar_columns<'a>(
+    function: &Node,
+    args: &'a [Vec<Node>],
+) -> Option<BTreeMap<String, &'a [Node]>> {
+    let mut columns = BTreeMap::new();
+    for (p, values) in function.nodes("parameters").into_iter().zip(args) {
+        if p.str("type")? == "integer" {
+            columns.insert(p.str("name")?.to_owned(), values.as_slice());
+        }
+    }
+    walk(function.node("body")?, |v| {
+        if matches!(
+            v.kind.as_str(),
+            "Assignment" | "Declaration" | "CountingLoop" | "ForEach"
+        ) && let Some(id) = v.str("name").or_else(|| v.str("variable"))
+        {
+            columns.remove(id);
+        }
+    });
+    Some(columns)
+}
+
+fn unreachable_guard(item: &Node, columns: &BTreeMap<String, &[Node]>) -> bool {
+    item.is("If")
+        && item.node("otherwise").is_none()
+        && item.node("condition").is_some_and(|test| {
+            if test.str("operator") == Some("equal")
+                && let Some(key) = test
+                    .node("left")
+                    .filter(|n| n.is("Name"))
+                    .and_then(|n| n.str("name"))
+                && let Some(target) = test.node("right").filter(|n| integer(n))
+                && let Some(values) = columns.get(key)
+            {
+                return values
+                    .iter()
+                    .all(|n| n.number("value") != target.number("value"));
+            }
+            false
+        })
+}
+
+fn positive_divisor(n: &Node, columns: &BTreeMap<String, &[Node]>) -> bool {
+    let positive = |value: &Node| value.number("value").is_some_and(|d| d > 0.0);
+    if n.is("Name") {
+        return n
+            .str("name")
+            .and_then(|key| columns.get(key))
+            .is_some_and(|values| values.iter().all(positive));
+    }
+    integer(n) && positive(n)
+}
+
+fn body_of(
+    function: &Node,
+    key: &str,
+    helpers: &Helpers<'_>,
+    args: &[Vec<Node>],
+) -> Option<Vec<Node>> {
     let body = function.node("body")?;
     let mut count = 0;
     walk(body, |_| count += 1);
@@ -485,7 +545,10 @@ fn body_of(function: &Node, key: &str, helpers: &Helpers<'_>) -> Option<Vec<Node
     if count > 512 {
         return None;
     }
-    let body = rewrite(body.clone(), |v| {
+    let columns = scalar_columns(function, args)?;
+    let mut reachable = body.node_list("statements");
+    reachable.retain(|s| !unreachable_guard(s, &columns));
+    let body = rewrite(block(reachable), |v| {
         if !v.is("Block") {
             return v;
         }
@@ -561,9 +624,7 @@ fn body_of(function: &Node, key: &str, helpers: &Helpers<'_>) -> Option<Vec<Node
         if v.is("Binary")
             && v.str("operator") == Some("floorDivide")
             && let Some(left) = v.node("left").filter(|n| n.is("Index") || n.is("Name"))
-            && let Some(right) = v
-                .node("right")
-                .filter(|n| integer(n) && n.number("value").is_some_and(|d| d > 0.0))
+            && let Some(right) = v.node("right").filter(|n| positive_divisor(n, &columns))
         {
             let rem = binary("remainder", left.clone(), right.clone());
             let modulo = binary(
@@ -602,6 +663,24 @@ fn body_of(function: &Node, key: &str, helpers: &Helpers<'_>) -> Option<Vec<Node
             return v
                 .clone()
                 .with("condition", a.clone())
+                .with("otherwise", block(vec![inner]));
+        }
+        if v.is("If")
+            && v.node("otherwise").is_none()
+            && let Some(test) = v
+                .node("condition")
+                .filter(|t| t.str("operator") == Some("or"))
+            && let (Some(left), Some(right), Some(yes)) =
+                (test.node("left"), test.node("right"), v.node("then"))
+            && yes
+                .nodes("statements")
+                .iter()
+                .all(|s| s.is("Assignment") || s.is("IndexAssignment"))
+        {
+            let inner = v.clone().with("condition", right.clone());
+            return v
+                .clone()
+                .with("condition", left.clone())
                 .with("otherwise", block(vec![inner]));
         }
         // Preserve the short circuit if the first guard protects an indexed read.
@@ -655,7 +734,13 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let function = helpers.remove(id)?;
     let params = function.nodes("parameters");
     let index = params.iter().position(|p| p.str("type") == Some("array"))?;
-    if params.len() > 3
+    if params.len() > 5
+        || (params.len() > 3
+            && params
+                .iter()
+                .filter(|p| p.str("type") == Some("array"))
+                .count()
+                != 1)
         || params
             .iter()
             .any(|p| !matches!(p.str("type"), Some("integer" | "array")))
@@ -679,6 +764,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         starts,
         args,
     } = inputs(main, function, index)?;
+    let items = body_of(function, key, &helpers, &args)?;
     let count = starts.len() - 1;
     let mut inner = copy_input(key, values.len(), "");
     let mut statements = chunks(DATA, values);
@@ -709,7 +795,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         statements.push(vector(&label, column));
         inner.push(declare(p.str("name")?, "integer", at(&label, name(ROW))));
     }
-    inner.extend(body_of(function, key, &helpers)?);
+    inner.extend(items);
     statements.push(vector(OFFSETS, starts));
     statements.push(counted(ROW, number(count as f64), inner));
     Some(statements)

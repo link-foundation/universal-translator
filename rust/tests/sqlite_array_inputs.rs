@@ -155,3 +155,28 @@ console.log(combine([1, 6], 3, [7]));
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_checks_all_rows_before_pruning_guards_and_dividing() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/5428.json"),
+        include_str!("../../examples/rosetta/12398.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = translator
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(
+                checked
+                    .translation
+                    .contains("json_extract(v_utarrayscalars2,")
+            );
+        }
+    }
+}
