@@ -18,8 +18,12 @@ const tag = (query) =>
     ? `fn_${query.returnType[0]}_${query.name.replaceAll('-', '__')}`
     : 'ut_stream';
 
+function usesChar(value) {
+  return value === '\t' || /[\0\r\n]/u.test(value);
+}
+
 function renderText(expr) {
-  if (expr.value === '\t' || /[\0\r\n]/u.test(expr.value)) {
+  if (usesChar(expr.value)) {
     return `char(${[...expr.value].map((c) => c.codePointAt(0)).join(', ')})`;
   }
   return `'${expr.value.replaceAll("'", "''")}'`;
@@ -220,7 +224,9 @@ function operation(parser, context, depth) {
       codes.push(code);
     } while (parser.accept(','));
     parser.expect(')');
-    return text(String.fromCodePoint(...codes));
+    const value = String.fromCodePoint(...codes);
+    check(usesChar(value));
+    return text(value);
   }
   if (id === 'ut_read_character') {
     consume(parser, '( )');

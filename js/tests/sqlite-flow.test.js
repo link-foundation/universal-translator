@@ -1266,6 +1266,8 @@ describe('SQLite path operations', () => {
             'json_array_length(v_lines) > 0',
             'json_array_length(v_lines) >= 0'
           ),
+          sql.replace('char(10)', 'char(11)'),
+          sql.replace('char(44, 83, 85, 77, 10)', 'char(44, 83, 85, 77, 11)'),
           sql.replace('char(44,', 'char(55296,'),
           sql.replace('char(44,', `char(${'44, '.repeat(61)}`)
         );

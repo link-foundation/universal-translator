@@ -22,15 +22,14 @@ fn column(query: &Query, key: &str) -> String {
     let prefix = if ty == "array<text>" { "v" } else { &ty[..1] };
     format!("{prefix}_{key}")
 }
+fn uses_char(value: &str) -> bool {
+    value == "\t" || value.contains(['\0', '\r', '\n'])
+}
 fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
     let write = |v| render(v, query, helper);
     match value.kind.as_str() {
         "Number" => (value.number("value").unwrap() as i64).to_string(),
-        "Text"
-            if value
-                .str("value")
-                .is_some_and(|s| s == "\t" || s.contains(['\0', '\r', '\n'])) =>
-        {
+        "Text" if value.str("value").is_some_and(uses_char) => {
             let codes = value
                 .str("value")
                 .unwrap()
@@ -347,7 +346,7 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
             value.push(char::from_u32(integer(p, 0x10ffff)? as u32).ok_or_else(invalid)?);
             if !p.accept(",") {
                 p.expect(")")?;
-                return Ok(text(value));
+                return uses_char(&value).then(|| text(value)).ok_or_else(invalid);
             }
         }
         return Err(invalid());
