@@ -499,31 +499,31 @@ modules:
     files
       javascript
         js/src/meta/counting-loops.js
-          sha256 09997884ffd01f49fc7233842348ea691c3856d1cf8752482852ca2bb0199541
+          sha256 f6c45e093fdc3f61f124513d142c6d41a06d849371e539a86b7ba78253ca3479
           reexports
       rust
         rust/src/meta/counting_loops.rs
-          sha256 a1a567330f592a3f1054bc889ce44466fcce85f5818d02a4c54bebba841dad2c
+          sha256 3d0018714fef3a49371ebb561ddfe887f9fb9428b72f18afd006476bdc353504
           reexports
     api
       capturerangebounds
         implementations
           javascript
-            js/src/meta/counting-loops.js function captureRangeBounds 152
+            js/src/meta/counting-loops.js function captureRangeBounds 183
           rust
-            rust/src/meta/counting_loops.rs function capture_range_bounds 210
+            rust/src/meta/counting_loops.rs function capture_range_bounds 252
       countingloops
         implementations
           javascript
-            js/src/meta/counting-loops.js function countingLoops 89
+            js/src/meta/counting-loops.js function countingLoops 137
           rust
-            rust/src/meta/counting_loops.rs function counting_loops 109
+            rust/src/meta/counting_loops.rs function counting_loops 173
       raisecountingloops
         implementations
           javascript
-            js/src/meta/counting-loops.js function raiseCountingLoops 127
+            js/src/meta/counting-loops.js function raiseCountingLoops 158
           rust
-            rust/src/meta/counting_loops.rs function raise_counting_loops 155
+            rust/src/meta/counting_loops.rs function raise_counting_loops 197
   'module:js/src/meta/definitions.js'
     kind module
     files

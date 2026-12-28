@@ -288,16 +288,38 @@ console.log(n);`;
   }
 });
 
+it('recovers a reused slot when a fresh loop is nested inside a branch', () => {
+  const input = `let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+for (let j = 1; j < 3; j++) {
+  if (j === 0) { n += 7; } else if (j > 0) {
+    for (let i = j; i < 4; i++) { n += i; }
+  }
+}
+console.log(n);`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted.split('for (').length).toBe(4);
+    if (!translationOnly) {
+      expect(run(lifted)).toBe('12\n');
+    }
+  }
+});
+
 it('keeps the counter when its previous or final value is read', () => {
-  for (const [restart, output] of [
-    ['i + 1', 'n'],
-    ['0', 'i'],
+  for (const [restart, output, condition] of [
+    ['i + 1', 'n', ''],
+    ['0', 'i', ''],
+    ['i + 1', 'n', 'n'],
+    ['0', 'i', 'n'],
+    ['0', 'i', 'i'],
   ]) {
+    const repeat = `i = ${restart}; while (i < 4) { n += i; i++; }`;
     const input = `let n = 0;
 let i = 0;
 while (i < 2) { n += i; i++; }
-i = ${restart};
-while (i < 4) { n += i; i++; }
+${condition ? `if (${condition} > 0) { ${repeat} }` : repeat}
 console.log(${output});`;
     const machine = translator.translate(input, 'javascript', 'wat');
     const lifted = translator.translate(machine, 'wat', 'javascript');

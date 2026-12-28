@@ -55,67 +55,98 @@ function isCountingLoop(start, loop) {
   );
 }
 
-// Machine targets may reuse one slot for several non-overlapping counters.
-// Raise the whole group only if every later use starts an independent loop.
-function counterGroup(statements, first) {
-  const start = statements[first];
-  if (
-    start.kind !== 'Declaration' ||
-    !isCountingLoop(start, statements[first + 1])
-  ) {
-    return [];
+function countingLoop(start, loop) {
+  return withOrigin(
+    {
+      kind: 'CountingLoop',
+      variable: start.name,
+      start: start.value,
+      end: loop.condition.right,
+      body: { ...loop.body, statements: loop.body.statements.slice(0, -1) },
+    },
+    combineOrigins([
+      ...expressionOrigins(start),
+      ...expressionOrigins(loop),
+      ...expressionOrigins(loop.body.statements.at(-1)),
+    ])
+  );
+}
+
+function applyEdits(statements, edits) {
+  for (const [index, count, replacement] of edits.reverse()) {
+    statements.splice(index, count, replacement);
   }
-  const group = [first];
-  for (let index = first + 2; index < statements.length; index += 1) {
+}
+
+// A machine slot can be reused inside a later branch or loop. Stage the
+// entire group so a read of the old or final counter cancels every edit.
+function counterRestarts(statements, first, variable) {
+  const edits = [];
+  for (let index = first; index < statements.length; index += 1) {
     const next = statements[index];
-    if (!mentions(next, start.name)) {
+    if (!mentions(next, variable)) {
       continue;
     }
     if (
-      next.kind !== 'Assignment' ||
-      next.name !== start.name ||
-      next.operator !== '=' ||
-      mentions(next.value, start.name) ||
-      !isCountingLoop(next, statements[index + 1])
+      next.kind === 'Assignment' &&
+      next.name === variable &&
+      next.operator === '=' &&
+      !mentions(next.value, variable) &&
+      isCountingLoop(next, statements[index + 1])
     ) {
-      return [];
+      edits.push([index, 2, countingLoop(next, statements[index + 1])]);
+      index += 1;
+      continue;
     }
-    group.push(index);
-    index += 1;
+    const changed = counterContainer(next, variable);
+    if (!changed) {
+      return null;
+    }
+    edits.push([index, 1, changed]);
   }
-  return group;
+  return edits;
+}
+
+// An else-if is another If directly, without an intervening Block.
+function counterContainer(statement, variable) {
+  const header = { ...statement };
+  const children = {};
+  for (const key of ['body', 'then', 'otherwise']) {
+    const child = statement[key];
+    if (child?.kind === 'If') {
+      children[key] = counterContainer(child, variable);
+      if (!children[key]) {
+        return null;
+      }
+    } else if (child?.kind === 'Block') {
+      const edits = counterRestarts(child.statements, 0, variable);
+      if (!edits) {
+        return null;
+      }
+      const inner = [...child.statements];
+      applyEdits(inner, edits);
+      children[key] = { ...child, statements: inner };
+    } else {
+      continue;
+    }
+    delete header[key];
+  }
+  return mentions(header, variable) ? null : { ...header, ...children };
 }
 
 export function countingLoops(statements) {
-  const result = [];
-  const counters = new Set();
-  for (let index = 0; index < statements.length; index += 1) {
-    const start = statements[index];
-    const loop = statements[index + 1];
-    for (const member of counterGroup(statements, index)) {
-      counters.add(member);
-    }
-    if (!counters.has(index)) {
-      result.push(start);
+  const result = [...statements];
+  for (let index = 0; index < result.length; index += 1) {
+    const start = result[index];
+    const loop = result[index + 1];
+    if (start.kind !== 'Declaration' || !isCountingLoop(start, loop)) {
       continue;
     }
-    result.push(
-      withOrigin(
-        {
-          kind: 'CountingLoop',
-          variable: start.name,
-          start: start.value,
-          end: loop.condition.right,
-          body: { ...loop.body, statements: loop.body.statements.slice(0, -1) },
-        },
-        combineOrigins([
-          ...expressionOrigins(start),
-          ...expressionOrigins(loop),
-          ...expressionOrigins(loop.body.statements.at(-1)),
-        ])
-      )
-    );
-    index += 1;
+    const edits = counterRestarts(result, index + 2, start.name);
+    if (edits) {
+      applyEdits(result, edits);
+      result.splice(index, 2, countingLoop(start, loop));
+    }
   }
   return result;
 }

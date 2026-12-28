@@ -385,14 +385,41 @@ console.log(n);";
 }
 
 #[test]
+fn recovers_a_reused_slot_for_a_fresh_loop_inside_a_branch() {
+    let source = "let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+for (let j = 1; j < 3; j++) {
+  if (j === 0) { n += 7; } else if (j > 0) {
+    for (let i = j; i < 4; i++) { n += i; }
+  }
+}
+console.log(n);";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        assert_eq!(lifted.matches("for (").count(), 3, "{lifted}");
+        assert_same_program(&lifted, source);
+    }
+}
+
+#[test]
 fn keeps_the_counter_when_its_previous_or_final_value_is_read() {
-    for (restart, output) in [("i + 1", "n"), ("0", "i")] {
+    for (restart, output, condition) in [
+        ("i + 1", "n", ""),
+        ("0", "i", ""),
+        ("i + 1", "n", "n"),
+        ("0", "i", "n"),
+        ("0", "i", "i"),
+    ] {
+        let mut repeat = format!("i = {restart}; while (i < 4) {{ n += i; i++; }}");
+        if !condition.is_empty() {
+            repeat = format!("if ({condition} > 0) {{ {repeat} }}");
+        }
         let source = format!(
             "let n = 0;
 let i = 0;
 while (i < 2) {{ n += i; i++; }}
-i = {restart};
-while (i < 4) {{ n += i; i++; }}
+{repeat}
 console.log({output});"
         );
         let machine = translate(&source, "javascript", "wat");
