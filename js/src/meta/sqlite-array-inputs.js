@@ -511,7 +511,6 @@ function signature(fn) {
   if (
     params.length > 3 ||
     !arrays.length ||
-    (arrays.length > 1 && params.length !== 2) ||
     params.some(
       (p) =>
         !['array', 'integer'].includes(p.type) || p.name.startsWith('utarray')
@@ -522,7 +521,7 @@ function signature(fn) {
   }
   return {
     key: arrays[0].name,
-    other: arrays[1]?.name,
+    arrays,
     index: params.indexOf(arrays[0]),
   };
 }
@@ -563,19 +562,20 @@ export function specializeArrayInputs(program, fields) {
   return batch(program, fn, params, table, items);
 }
 
-function batch(program, fn, { key, other }, table, items) {
+function batch(program, fn, { key, arrays }, table, items) {
   const statements = chunks(data, table.values);
   const inner = copyInput(key, table.values.length);
-  if (other) {
-    const second = inputs(program.main, fn, 1);
-    if (!second) {
+  for (let i = 1; i < arrays.length; i++) {
+    const column = inputs(program.main, fn, fn.parameters.indexOf(arrays[i]));
+    if (!column) {
       return;
     }
+    const suffix = String(i + 1);
     statements.push(
-      ...chunks(`${data}2`, second.values),
-      vector(`${offsets}2`, second.starts)
+      ...chunks(data + suffix, column.values),
+      vector(offsets + suffix, column.starts)
     );
-    inner.push(...copyInput(other, second.values.length, '2'));
+    inner.push(...copyInput(arrays[i].name, column.values.length, suffix));
   }
   fn.parameters
     .filter((p) => p.type === 'integer')

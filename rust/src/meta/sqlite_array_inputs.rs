@@ -655,13 +655,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let function = helpers.remove(id)?;
     let params = function.nodes("parameters");
     let index = params.iter().position(|p| p.str("type") == Some("array"))?;
-    let pair = params
-        .iter()
-        .filter(|p| p.str("type") == Some("array"))
-        .count()
-        > 1;
     if params.len() > 3
-        || (pair && params.len() != 2)
         || params
             .iter()
             .any(|p| !matches!(p.str("type"), Some("integer" | "array")))
@@ -688,11 +682,18 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let count = starts.len() - 1;
     let mut inner = copy_input(key, values.len(), "");
     let mut statements = chunks(DATA, values);
-    if pair {
-        let second = inputs(main, function, 1)?;
-        inner.extend(copy_input(params[1].str("name")?, second.values.len(), "2"));
-        statements.extend(chunks(&format!("{DATA}2"), second.values));
-        statements.push(vector(&format!("{OFFSETS}2"), second.starts));
+    for (i, (position, param)) in params
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.str("type") == Some("array"))
+        .enumerate()
+        .skip(1)
+    {
+        let column = inputs(main, function, position)?;
+        let suffix = (i + 1).to_string();
+        inner.extend(copy_input(param.str("name")?, column.values.len(), &suffix));
+        statements.extend(chunks(&format!("{DATA}{suffix}"), column.values));
+        statements.push(vector(&format!("{OFFSETS}{suffix}"), column.starts));
     }
     for (i, (p, column)) in params
         .iter()

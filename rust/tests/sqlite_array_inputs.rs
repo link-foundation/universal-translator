@@ -118,3 +118,40 @@ fn sqlite_checks_guarded_reads_text_accumulators_and_predicate_exits() {
         }
     }
 }
+
+#[test]
+fn sqlite_checks_the_third_array_independently_of_scalar_columns() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/2564.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let mixed = "function combine(left, scale, right) {
+  left[0] = left[0] * scale;
+  return left[0] + right[0];
+}
+
+console.log(combine([5], 4, [2, 3]));
+console.log(combine([1, 6], 3, [7]));
+";
+    for (input, suffix) in [(source, "3"), (mixed, "2")] {
+        let rust = translator
+            .translate(input, "javascript", "rust", Mode::default())
+            .unwrap();
+        for program in [(input, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, program, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(
+                checked
+                    .translation
+                    .contains(&format!("json_extract(v_utarraydata{suffix},"))
+            );
+        }
+    }
+    let invalid = source.replace("values[node]", "values[values.length]");
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

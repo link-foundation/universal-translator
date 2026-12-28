@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import flatten from '../../examples/rosetta/2564.json' with { type: 'json' };
 import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
 import water from '../../examples/rosetta/11503.json' with { type: 'json' };
@@ -130,4 +131,24 @@ console.log(bucket([4]));
 
 it('batches wide arrays with distinct width and span arguments', () => {
   checkRows(grid);
+});
+
+it('keeps three input columns independent and checks the last array bounds', () => {
+  checkRows(flatten);
+  const invalid = flatten.source.replace(
+    'values[node]',
+    'values[values.length]'
+  );
+  assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+  checkRows({
+    source: `function combine(left, scale, right) {
+  left[0] = left[0] * scale;
+  return left[0] + right[0];
+}
+
+console.log(combine([5], 4, [2, 3]));
+console.log(combine([1, 6], 3, [7]));
+`,
+    runs: [{ stdout: '22\n10\n' }],
+  });
 });
