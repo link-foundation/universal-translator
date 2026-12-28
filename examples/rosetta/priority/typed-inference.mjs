@@ -52,9 +52,11 @@ const numeric = new Set([
   'divide',
 ]);
 export const functions = new Set(['function', 'function-without-parameters']);
+export class BindingConflict extends Error {}
+
 export const id = ([key, value]) => {
   if (key !== 'name' || !/^(?:var|pos)\d+$/u.test(value)) {
-    throw new Error('Expected private variable');
+    throw new BindingConflict('Expected private variable');
   }
   return value;
 };
@@ -115,7 +117,9 @@ export function infer(rows, language = '') {
       return;
     }
     if (names.has(key)) {
-      throw new Error('inconsistent types');
+      throw new BindingConflict(
+        `inconsistent types for ${key} (${names.get(key)} and ${type})`
+      );
     }
     names.set(key, type);
     changed = true;

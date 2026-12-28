@@ -3,6 +3,92 @@ import realPrinting from '../../../data/runtime/real-printing.json' with { type:
 import textBuilding from '../../../data/runtime/text-building.json' with { type: 'json' };
 import { operation } from './recipe-operations.mjs';
 
+import { nameTemporaries, scanBindings } from './typed-cpp.mjs';
+import { BindingConflict, functions } from './typed-inference.mjs';
+import { encodeLiteral, scopedRows } from './recipe-signatures.mjs';
+
+function arithmetic([kind, data]) {
+  return (
+    kind === 'number' ||
+    kind === 'name' ||
+    (['add', 'subtract', 'multiply'].includes(kind) &&
+      arithmetic(data.left) &&
+      arithmetic(data.right))
+  );
+}
+
+// Only separate a draw when it is evaluated exactly once on entry to the
+// statement. Do not cross another call, a short-circuit guard or a loop test.
+function separateDraw(term, bind) {
+  const [kind, a] = term;
+  if (kind === 'call' && a.callee[1] === 'random-below') {
+    return bind(term);
+  }
+  if (kind === 'element' && a.array[0] === 'name') {
+    return [kind, { ...a, index: separateDraw(a.index, bind) }];
+  }
+  if (['add', 'multiply', 'subtract', 'equal', 'not-equal'].includes(kind)) {
+    if (arithmetic(a.left)) {
+      return [kind, { ...a, right: separateDraw(a.right, bind) }];
+    }
+    if (arithmetic(a.right)) {
+      return [kind, { ...a, left: separateDraw(a.left, bind) }];
+    }
+  }
+  return term;
+}
+
+function separateDraws(rows) {
+  const { names } = scanBindings(rows, functions);
+  let index = 0;
+  return rows.flatMap(([depth, key, a]) => {
+    const field = key === 'if' ? 'condition' : 'value';
+    const term = a[field];
+    if (
+      !term ||
+      (key === 'set-element' && !arithmetic(a.index)) ||
+      (term[0] === 'call' && key !== 'set-element' && key !== 'if')
+    ) {
+      return [[depth, key, a]];
+    }
+    const before = [];
+    const value = separateDraw(term, (draw) => {
+      while (names.has(`pos${index}`)) {
+        index++;
+      }
+      const name = ['name', `pos${index++}`];
+      before.push([depth, 'declare', { name, value: draw }]);
+      return name;
+    });
+    return [...before, [depth, key, { ...a, [field]: value }]];
+  });
+}
+
+export function fortranBindings(rows, render) {
+  // A procedure can write to an array argument. A literal constructor
+  // is not a definable actual argument in Fortran.
+  const { statements } = nameTemporaries(
+    separateDraws(rows),
+    functions,
+    (kind) => kind === 'array',
+    arithmetic
+  );
+  const literals = new Map();
+  try {
+    return render(statements, literals);
+  } catch (error) {
+    if (!(error instanceof BindingConflict)) {
+      throw error;
+    }
+    // Preserve the reviewed spelling unless unrelated procedure locals
+    // collide or a literal identifier needs a case-sensitive encoding.
+    const scoped = scopedRows(statements, (name, literal) =>
+      literals.set(name, encodeLiteral(literal))
+    );
+    return render(scoped, literals);
+  }
+}
+
 const operators = { and: '.and.', or: '.or.', 'not-equal': '/=', equal: '==' };
 const controls = new Map([
   ['\r', 'c_carriage_return'],

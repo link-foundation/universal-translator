@@ -523,7 +523,10 @@ it('rejects recursive action expansion in a typed callback fixture', () => {
 
 it('checks independent Fortran pages without requiring a Java input', () => {
   const engine = javascriptEngine();
-  for (const id of [252, 1982, 5351, 7117, 8047, 10591, 20594]) {
+  for (const id of [
+    252, 1982, 2262, 5351, 6667, 6783, 7117, 7361, 8047, 10323, 10591, 11933,
+    20594,
+  ]) {
     const test = contract(id);
     attachTyped(
       new Map([[id, test]]),
@@ -581,4 +584,32 @@ it('accepts 64-bit Fortran literals without widening 32-bit recipe profiles', ()
     () => typedSource(print('2147483648'), 'java'),
     /outside int range/u
   );
+});
+
+it('keeps a Fortran draw at the point of evaluation', () => {
+  const draw = [
+    'call',
+    {
+      callee: ['name', 'random-below'],
+      arguments: ['items', [['number', '2']]],
+    },
+  ];
+  const condition = ['equal', { left: draw, right: ['number', '0'] }];
+  const program = (kind, predicate) =>
+    typedSource(
+      [
+        [0, 'declare', { name: ['name', 'pos0'], value: ['number', '12'] }],
+        [0, kind, { condition: predicate }],
+        [1, 'print-line', { value: ['name', 'pos0'] }],
+      ],
+      'fortran'
+    );
+  const single = program('if', condition);
+  assert.match(single, /pos1 = ut_random_below\(2_8\)\n +if \(\(pos1 == 0_8/u);
+  assert.match(program('while', condition), /do while \(\(ut_random_below/u);
+  const guarded = program('if', [
+    'and',
+    { left: ['bool', 'false'], right: condition },
+  ]);
+  assert.match(guarded, /if \(test\d+\) then\n +test\d+ = \(ut_random_below/u);
 });

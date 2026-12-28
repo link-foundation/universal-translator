@@ -33,7 +33,12 @@ export function scanBindings(rows, functions) {
 
 // C++ and Pascal use named variables to set the length of an array.
 // Only lift pure initializers so evaluation order is preserved.
-export function nameTemporaries(rows, functions, bindLiteral = () => false) {
+export function nameTemporaries(
+  rows,
+  functions,
+  bindLiteral = () => false,
+  simpleLength = ([kind]) => ['number', 'name'].includes(kind)
+) {
   const { names, prototypes, writes, argumentsUsed } = scanBindings(
     rows,
     functions
@@ -44,10 +49,7 @@ export function nameTemporaries(rows, functions, bindLiteral = () => false) {
     function visit(term) {
       const [kind, data] = term;
       if (kind === 'new-array') {
-        if (
-          !['number', 'name'].includes(data.length[0]) ||
-          !defaultFill(data)
-        ) {
+        if (!simpleLength(data.length) || !defaultFill(data)) {
           throw new Error('Expected a pure zero-filled vector');
         }
       }

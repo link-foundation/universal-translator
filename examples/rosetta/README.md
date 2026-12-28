@@ -122,10 +122,10 @@ eleven additional readers and list the excluded pages and native probes.
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
 covers 450 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
 Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D, Nim, Pascal, C, Objective-C,
-Dart and Fortran. Another 91 pages have independent Fortran inputs. Run
+Dart and Fortran. Another 119 pages have independent Fortran inputs. Run
 `node experiments/issue-89/fortran-inputs.mjs 889 2337 7796 8307 13823`
 to check writable arrays, guarded subscripts, file I/O and nested output.
-Omit page numbers to check all 541 Fortran programs.
+Omit page numbers to check all 569 Fortran programs.
 Fifty-two of these pages also have compiled JVM fixtures. To recheck one
 page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
 `node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute

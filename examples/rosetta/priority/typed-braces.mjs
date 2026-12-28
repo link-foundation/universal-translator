@@ -10,7 +10,11 @@ import {
 import { cProgram, cArguments } from './typed-c.mjs';
 import { nameTemporaries, scanBindings } from './typed-cpp.mjs';
 import { pascalExpression, pascalProgram, pascalIo } from './typed-pascal.mjs';
-import { fortranExpression, fortranProgram } from './typed-fortran.mjs';
+import {
+  fortranExpression,
+  fortranProgram,
+  fortranBindings,
+} from './typed-fortran.mjs';
 import { vbProgram } from './typed-vb.mjs';
 import { nimProgram, nimExpression } from './typed-nim.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
@@ -437,17 +441,17 @@ export function typedSource(rows, language) {
     rows = initializeArrays(rows, language);
   }
   if (language === 'fortran') {
-    const expanded = expandSteps(rows, 'fortran');
-    // A procedure can write to an array argument. A literal constructor
-    // is not a definable actual argument in Fortran.
-    const { statements } = nameTemporaries(
-      expanded,
-      functions,
-      (kind) => kind === 'array'
-    );
-    return fortranProgram(
-      statements,
-      expressions(statements, language, fortranExpression)
+    return fortranBindings(
+      expandSteps(rows, language),
+      (statements, literals) =>
+        fortranProgram(
+          statements,
+          expressions(statements, language, (term, ...args) =>
+            term[0] === 'name' && literals.has(term[1])
+              ? literals.get(term[1])
+              : fortranExpression(term, ...args)
+          )
+        )
     );
   }
   if (language === 'c' || language === 'objc') {

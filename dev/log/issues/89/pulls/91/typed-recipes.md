@@ -2,13 +2,13 @@
 
 ## Checking both readers
 
-The Rust parity job checks 450 reviewed pages in 19 source profiles, another 91 Fortran programs and 52 JVM classes. That gives 8,693 independent inputs. Reproduce the job with a built Rust CLI from the same revision.
+The Rust parity job checks 450 reviewed pages in 19 source profiles, another 119 Fortran programs and 52 JVM classes. That gives 8,721 independent inputs. Reproduce the job with a built Rust CLI from the same revision.
 
 ```sh
 UT_TRANSLATION_ONLY=1 UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired
 ```
 
-Append `--profile=fortran` to check all 541 Fortran inputs or append page IDs for a smaller selection. Use `ROSETTA_VERBOSE=1` to print the current page. Both engines check translation to JavaScript and equivalence. Remove `UT_TRANSLATION_ONLY=1` in a manual experiment to check the resulting program against the saved observations, including file writes. It shares execution results only within a page when the program and input fixture are identical. Native source execution remains a separate check.
+Append `--profile=fortran` to check all 569 Fortran inputs or append page IDs for a smaller selection. Use `ROSETTA_VERBOSE=1` to print the current page. Both engines check translation to JavaScript and equivalence. Remove `UT_TRANSLATION_ONLY=1` in a manual experiment to check the resulting program against the saved observations, including file writes. It shares execution results only within a page when the program and input fixture are identical. Native source execution remains a separate check.
 
 The [Rust job on 75ccabced](https://github.com/link-foundation/universal-translator/actions/runs/52067820091/job/160996181608) spent 100 seconds compiling and 560 seconds testing. Line 14993 records a warning at 504 seconds. The [next build](https://github.com/link-foundation/universal-translator/actions/runs/52070476132/job/161005004622) applied optimization level 1 to the entire development build. Compilation alone took 434 seconds and crossed the 336 second warning. The development profile and its inherited test profile now limit the additional optimization to the regex libraries and JSON parser used in grammar matching and translation batches. The translator and its test executables retain their normal debug settings. CI keeps debug assertions, overflow checks, one build job and the separate 480 and 720 second limits.
 
@@ -18,8 +18,8 @@ Local execution is serial. Add `--shard=2/4` to run just the second group. The C
 
 ## Fixture selection
 
-Of 569 pages in the controlled recipe file, 450 have all typed inputs. Another
-91 have a verified Fortran input, leaving 28 without one. The typed manifest includes 52 JVM classes. Additional
+Of 569 pages in the controlled recipe file, 450 have all typed inputs. All 569
+have a verified Fortran input. The typed manifest includes 52 JVM classes. Additional
 class files are tracked separately in the independent JVM manifest.
 
 ### Checking prospective inputs
@@ -169,13 +169,15 @@ Run `node experiments/issue-89/typed-readback.mjs dart` for translated JavaScrip
 
 ## Fortran inputs
 
-The independent constructor consumes the audited Python recipes. The catalog checks the revision and Python digest, then verifies a separate digest for each of the 540 derived Fortran sources. Page 7796 keeps its existing standalone program. A Fortran-only record goes through the same checks on a single-page shard.
+The independent constructor consumes the audited Python recipes. The catalog checks the revision and Python digest, then verifies a separate digest for each of the 568 derived Fortran sources. Page 7796 keeps its existing standalone program. A Fortran-only record goes through the same checks on a single-page shard.
 
 Run `node experiments/issue-89/fortran-inputs.mjs 5351 6715 7117 8047` for the targeted native regression checks. The new inputs exposed three problems.
 
 - Fortran can evaluate both operands of a logical expression. On page 5351 that printed an extra line from a function on the right. The recipe now evaluates the right side in a guarded block.
 - For page 6715 the compiler needs preprocessing and a controlled stream of draws. The experiment uses the existing native replay driver.
 - On page 8047 an array constructor copied deferred-length character descriptors that became invalid as the old array was released. The compiled program printed corrupt names after repeated appends. The common library now transfers each allocation with `move_alloc`. The same operation grows the lines read from disk on page 7117. Generated Fortran passed six Mad Libs runs and five configuration-file runs, including the resulting files.
+
+The last 28 controlled recipes passed native and translated JavaScript observations. Reproduce the main cases with `node experiments/issue-89/fortran-inputs.mjs 2262 6667 6783 7361 10323 11933`. Page 2262 uses a computed allocation length. Page 6783 reuses local names with different types in independent procedures. Pages 6667 and 7361 require case-sensitive or non-ASCII names, so the recipe uses the existing code point encoding. On 10323 and 11933 a bounded draw becomes a single assignment immediately before its use. The recipe leaves short-circuit guards and repeated loop tests intact.
 
 Use `--candidate` with explicit page IDs to print prospective source digests after checking native behavior and translated JavaScript. These manual checks require a native toolchain. Routine pull request checks translate the pinned inputs with both engines.
 
