@@ -3,6 +3,7 @@
 import { expandSteps, infer } from './typed-braces.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
 import { recipeTree } from './recipe-range.mjs';
+import { resolveEmptyArrays } from './typed-arrays.mjs';
 
 export const arithmetic = {
   add: 'add',
@@ -152,7 +153,8 @@ export class MachineProcedure {
 }
 
 export function machineProgram(rows, Procedure) {
-  const expanded = expandSteps(reserveAppends(rows), 'machine');
+  const arrays = resolveEmptyArrays(reserveAppends(rows));
+  const expanded = expandSteps(arrays, 'machine');
   const module = {
     type: infer(expanded),
     texts: new Map(),
