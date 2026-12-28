@@ -962,3 +962,31 @@ Both Bun partitions passed after regenerating the inventory.
   passed. Native validator checks passed locally for Python, TypeScript,
   JavaScript and both JavaScript editions, including ES5 on the pinned
   Node 0.10.48 runtime. The SQLite probe also passed the aliased query.
+
+## Checks after 9348aaffc
+
+The [inventory](https://github.com/link-foundation/universal-translator/actions/runs/52207825035/job/161444461879)
+counted 758 populated, 452 partial, 583 absent and zero stale contracts at
+lines 323–324. The membership request returned HTTP 403 at line 476.
+The [program check](https://github.com/link-foundation/universal-translator/actions/runs/52207825035/job/161444462153)
+reported zero failed translations of 84 reference programs across 139
+profiles at line 290. Line 2268 lists 27 open checks in nine groups.
+The [validator check](https://github.com/link-foundation/universal-translator/actions/runs/52207825035/job/161444462500)
+passed 139 profiles at line 450. These checks cover different inputs.
+
+- The [conversion log](https://github.com/link-foundation/universal-translator/actions/runs/52207824911/job/161444413459)
+  recorded 32 successful conversions and 21 failures at line 598. Every
+  failure in `formal/report.json` was an HTTP 403 when fetching inputs.
+  The Fortran license at revision `d05165a6f0bd044ba1f89865927a752dd5168e66`
+  matched its pinned digest through the GitHub contents API. The importer
+  now uses that API with a read-only workflow token for immutable GitHub
+  sources, refuses authenticated redirects and verifies bytes on cache hits.
+  Run `node --test --test-name-pattern='authenticated contents|bare raw 403|raw server failure|bulk converts' js/tests/grammar-catalog.test.js`.
+  The authenticated download test failed before the change. All four
+  focused tests passed afterward.
+- The [first Bun partition](https://github.com/link-foundation/universal-translator/actions/runs/52207825035/job/161445419794)
+  failed at lines 2033–2040 because a test counted three occurrences of
+  the native success condition. Only the normal and instant releases need
+  that condition. Conformance needs the uploaded translator. The test now
+  checks those relationships and both pipeline dependencies by job name.
+  All 13 tests in `bun test js/tests/native-target-groups.test.js` passed.
