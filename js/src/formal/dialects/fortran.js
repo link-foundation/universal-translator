@@ -1391,6 +1391,11 @@ function argumentKinds(value) {
   if (value.kind === 'Unary') {
     return { ...value, operand: argumentKinds(value.operand) };
   }
+  // Calls in conditions can receive a constructor directly. Give its
+  // elements the same kind as scalar arguments and array parameters.
+  if (value.kind === 'ArrayLiteral' && value.type === 'array') {
+    return { ...value, elements: value.elements.map(argumentKinds) };
+  }
   // MOD emits its operands as separate arguments.
   if (value.kind === 'Binary' && value.operator !== 'remainder') {
     return {

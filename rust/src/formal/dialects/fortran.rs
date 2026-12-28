@@ -1452,6 +1452,15 @@ fn argument_kinds(value: &Node) -> Result<Node> {
         Ok(value
             .clone()
             .with("operand", argument_kinds(field(value, "operand")?)?))
+    } else if value.is("ArrayLiteral") && value.str("type") == Some("array") {
+        // Direct array constructors, e.g. in conditions, need the same kind
+        // as scalar arguments and the procedure's array parameters.
+        let elements = value
+            .nodes("elements")
+            .into_iter()
+            .map(argument_kinds)
+            .collect::<Result<Vec<_>>>()?;
+        Ok(value.clone().with("elements", elements))
     } else if value.is("Binary") && value.str("operator") != Some("remainder") {
         // MOD emits its operands as separate arguments.
         Ok(value

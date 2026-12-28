@@ -354,11 +354,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 81cd89a3606cadf79e504c0181673e1e5c7f9bbdb166cf87516d51c9a6960cfe
+          sha256 44a3d605ac3bc234ce2dff95a90f6d80a80258174c1d3202e3edef85ca5989a0
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
-          sha256 46237e8cd5de1501b96e49d7744b0b32f04d1ac2f6a61041e01210f245897873
+          sha256 be572df32b607941db24c62cdf60034b9a337d778fa72a0893e14cfd96a8eb64
           reexports
     api
       binary

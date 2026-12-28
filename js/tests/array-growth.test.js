@@ -938,11 +938,13 @@ it('uses writable integer arrays and checks bounds before accessing subscripts i
   return 0;
 }
 console.log(increment([]));
-console.log(increment([-3, 2]));`;
+console.log(increment([-3, 2]));
+if (increment([-1, 2]) > 0) { console.log(1); }`;
   const expected = translator.toMeta(source, 'javascript');
   const written = translator.fromMeta(expected, 'fortran');
   expect(written).toContain('integer(8) :: ut_actual1(0)');
   expect(written).toContain('ut_actual1 = [-3_8, 2_8]');
+  expect(written).toContain('increment([-1_8, 2_8])');
   expect(written).toContain('if (.not. ut_guard) exit');
   expect(written).toContain('if (ut_guard .eqv. .false.) then');
   expect(

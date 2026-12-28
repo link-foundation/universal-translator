@@ -1090,13 +1090,15 @@ fn uses_writable_fortran_arrays_and_checks_bounds_before_subscripts() {
   return 0;
 }
 console.log(increment([]));
-console.log(increment([-3, 2]));"#;
+console.log(increment([-3, 2]));
+if (increment([-1, 2]) > 0) { console.log(1); }"#;
     let written = t
         .translate(source, "javascript", "fortran", Mode::default())
         .unwrap();
     for fragment in [
         "integer(8) :: ut_actual1(0)",
         "ut_actual1 = [-3_8, 2_8]",
+        "increment([-1_8, 2_8])",
         "if (.not. ut_guard) exit",
         "if (ut_guard .eqv. .false.) then",
     ] {
