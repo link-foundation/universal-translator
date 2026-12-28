@@ -281,26 +281,57 @@ fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<
     Some(block(items))
 }
 
+// The private accumulator is read exactly once on the left of every
+// update. Other local references fail the parameter-only check below.
+fn leaf_value(function: &Node, params: &BTreeSet<&str>) -> Option<Node> {
+    let items = function.node("body")?.nodes("statements");
+    let last = items.last().filter(|s| s.is("Return"))?.node("value")?;
+    if items.len() == 1 {
+        return Some(last.clone());
+    }
+    let local = items[0];
+    let key = local.str("name")?;
+    if items.len() > 32
+        || !local.is("Declaration")
+        || local.str("type")? != "integer"
+        || local.flag("mutable") != Some(true)
+        || params.contains(key)
+        || !last.is_name(key)
+    {
+        return None;
+    }
+    let mut value = local.node("value")?.clone();
+    for update in &items[1..items.len() - 1] {
+        let term = update.node("value")?;
+        if !update.is("Assignment")
+            || update.str("name")? != key
+            || update.str("operator")? != "="
+            || !term.is("Binary")
+            || !term.node("left")?.is_name(key)
+        {
+            return None;
+        }
+        value = term.clone().with("left", value);
+    }
+    Some(value)
+}
+
 // A leaf reads only its own scalar parameters. Every argument must be used
 // so specializing a call cannot hide a failing expression.
-fn leaf_expression(function: &Node) -> Option<&Node> {
+fn leaf_expression(function: &Node) -> Option<Node> {
     let params = function.nodes("parameters");
     let names = params
         .iter()
         .map(|p| p.str("name"))
         .collect::<Option<BTreeSet<_>>>()?;
-    let statements = function.node("body")?.nodes("statements");
-    let [result] = statements.as_slice() else {
-        return None;
-    };
     if names.is_empty() || names.len() != params.len() {
         return None;
     }
-    let value = result.node("value")?;
+    let value = leaf_value(function, &names)?;
     let mut size = 0;
     let mut valid = true;
     let mut used = BTreeSet::new();
-    walk(value, |part| {
+    walk(&value, |part| {
         size += 1;
         if part.is("Name")
             && let Some(&key) = part.str("name").and_then(|id| names.get(id))
@@ -313,7 +344,7 @@ fn leaf_expression(function: &Node) -> Option<&Node> {
     (size <= 32 && valid && used.len() == names.len()).then_some(value)
 }
 
-fn scalar_leaf(function: &Node) -> Option<&Node> {
+fn scalar_leaf(function: &Node) -> Option<Node> {
     if function.nodes("parameters").len() != 1 {
         return None;
     }
@@ -365,7 +396,7 @@ fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
         if !part.is("Call") {
             return part;
         }
-        let (function, expr) = by_name[part.str("callee").unwrap_or_default()];
+        let (function, expr) = &by_name[part.str("callee").unwrap_or_default()];
         let args = function
             .nodes("parameters")
             .into_iter()
@@ -409,7 +440,7 @@ fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
         }
         let callee = part.str("callee").unwrap_or_default();
         let args = part.nodes("arguments");
-        if let (Some(&expr), [arg]) = (leaves.get(callee), args.as_slice())
+        if let (Some(expr), [arg]) = (leaves.get(callee), args.as_slice())
             && arg.is("Name")
         {
             by_name.remove(callee);

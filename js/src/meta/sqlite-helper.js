@@ -299,22 +299,62 @@ function integerFunction(fn, fields, single) {
   );
 }
 
+function applyUpdates(local, updates) {
+  let value = local.value;
+  for (const update of updates) {
+    const term = update.value;
+    if (
+      update.kind !== 'Assignment' ||
+      update.name !== local.name ||
+      update.operator !== '=' ||
+      term.kind !== 'Binary' ||
+      term.left.kind !== 'Name' ||
+      term.left.name !== local.name
+    ) {
+      unsupported();
+    }
+    value = inheritOrigin({ ...term, left: value }, term);
+  }
+  return value;
+}
+
+// Fold a private accumulator into a single expression. Each update must
+// consume the previous value once, before evaluating its other operand.
+function leafValue(fn, params) {
+  const items = fn.body.statements;
+  const last = items.at(-1);
+  if (last?.kind !== 'Return' || !last.value) {
+    unsupported();
+  }
+  if (items.length === 1) {
+    return last.value;
+  }
+  const [local] = items;
+  if (
+    items.length > 32 ||
+    local.kind !== 'Declaration' ||
+    local.type !== 'integer' ||
+    !local.mutable ||
+    params.has(local.name) ||
+    last.value.kind !== 'Name' ||
+    last.value.name !== local.name
+  ) {
+    unsupported();
+  }
+  return applyUpdates(local, items.slice(1, -1));
+}
+
 // A leaf reads only its own scalar parameters. Every argument must be used
 // so specializing a call cannot hide a failing expression.
 function leafExpression(fn) {
   const params = new Set(fn.parameters.map((p) => p.name));
-  const [result] = fn.body.statements;
-  if (
-    !params.size ||
-    params.size !== fn.parameters.length ||
-    fn.body.statements.length !== 1 ||
-    !result.value
-  ) {
+  if (!params.size || params.size !== fn.parameters.length) {
     unsupported();
   }
+  const value = leafValue(fn, params);
   let size = 0;
   const used = new Set();
-  walk(result.value, (part) => {
+  walk(value, (part) => {
     if (++size > 32) {
       unsupported();
     }
@@ -327,7 +367,7 @@ function leafExpression(fn) {
   if (used.size !== params.size) {
     unsupported();
   }
-  return result.value;
+  return value;
 }
 
 function scalarLeaf(fn) {

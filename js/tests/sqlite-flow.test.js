@@ -838,6 +838,22 @@ for (let value = 0; value < 3; value++) {
   }
 });
 
+it('uses the current input for each invocation of a private SQLite accumulator', async () => {
+  const { source, runs } = (
+    await import('../../examples/rosetta/2312.json', { with: { type: 'json' } })
+  ).default;
+  const result = check(source);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  assertBehavior(fixtureObserver(), result.translation, 'sql', runs);
+  for (const update of [
+    'local += saved;',
+    'local = 1;',
+    'console.log(local);',
+  ]) {
+    assert.throws(() => check(source.replace('local += 1;', update)));
+  }
+});
+
 it('specializes several pure SQLite arithmetic helpers at their original call sites', () => {
   const source = `function add(a,b){return a+b;}
 function diff(a,b){return a-b;}

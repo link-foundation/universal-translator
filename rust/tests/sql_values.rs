@@ -1984,6 +1984,30 @@ for (let value = 0; value < 3; value++) {
 }
 
 #[test]
+fn sqlite_rebuilds_a_private_accumulator_at_each_call_site() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/2312.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for update in ["local += saved;", "local = 1;", "console.log(local);"] {
+        let changed = source.replace("local += 1;", update);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_specializes_several_pure_arithmetic_helpers_at_their_original_call_sites() {
     let source = "function add(a,b){return a+b;}\nfunction diff(a,b){return a-b;}\nfor(let i=0;i<2;i++){console.log(add(i,3));console.log(diff(i,0-i));}";
     let t = Translator::new();
