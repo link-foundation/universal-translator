@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { compileRattle } from './rattle-source.mjs';
 import { compileAgda } from './agda-source.mjs';
+import { run } from './native-process.mjs';
 
 export function scalarRunners(execute) {
   // Keep the source outside the fixture directory. Kova formats it in place,
@@ -16,6 +17,16 @@ export function scalarRunners(execute) {
   }
 
   return {
+    crystal: {
+      tool: 'crystal',
+      extension: '.cr',
+      run: (file, _library, execution) => {
+        const cwd = dirname(file);
+        const binary = join(cwd, 'crystal');
+        run('crystal', ['build', file, '-o', binary], { cwd });
+        return execute(binary, [], execution);
+      },
+    },
     elixir: {
       tool: 'elixir',
       extension: '.exs',

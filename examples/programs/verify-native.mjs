@@ -1119,6 +1119,7 @@ export function observePrograms(source, target, fixtures) {
     [
       ...compiledMachines,
       'rattle',
+      'crystal',
       'agda',
       'lean',
       'rocq',

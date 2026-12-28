@@ -2,11 +2,48 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
-import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import {
+  observeProgram,
+  observePrograms,
+} from '../../examples/programs/verify-native.mjs';
 import { caseProblems } from '../../scripts/check-rosetta.mjs';
 
 const javaOptions =
   'set -eu\n[ "$1" = -XX:+PerfDisableSharedMem ]\n[ "$2" = -XX:ActiveProcessorCount=2 ]\nshift 2\n';
+
+it('compiles Crystal once and runs each input in a clean fixture directory', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-crystal-'));
+  const priorPath = process.env.PATH;
+  try {
+    writeFileSync(
+      join(directory, 'crystal'),
+      `#!/bin/sh
+set -eu
+[ "$1" = build ]
+[ "$(basename "$2")" = program.cr ]
+[ "$(cat "$2")" = 'puts gets' ]
+[ "$3" = -o ]
+mkdir "$(dirname "$0")/compiled"
+cat > "$4" <<'EOF'
+#!/bin/sh
+set -eu
+[ ! -e program.cr ]
+mkdir seen
+cat
+EOF
+chmod +x "$4"
+`,
+      { mode: 0o755 }
+    );
+    process.env.PATH = `${directory}${delimiter}${priorPath}`;
+    const fixtures = [{ input: 'one\n' }, { input: 'two\n' }];
+    const results = observePrograms('puts gets', 'crystal', fixtures);
+    expect(results.map(({ stdout }) => stdout)).toEqual(['one\n', 'two\n']);
+  } finally {
+    process.env.PATH = priorPath;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 it('launches Java file-byte programs and their library as compiled classes', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-java-library-'));
