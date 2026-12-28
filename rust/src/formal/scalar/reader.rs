@@ -334,6 +334,9 @@ fn kova_literal(ts: &[Token], i: usize) -> Option<usize> {
     if !at(ts, i, &["i64", "("]) && !at(ts, i, &["f64", "("]) {
         return None;
     }
+    if i > 0 && (at(ts, i - 1, &["."]) || at(ts, i - 1, &["::"])) {
+        return None;
+    }
     let n = i + 2 + usize::from(at(ts, i + 2, &["-"]));
     let number = ts.get(n)?;
     (number.kind == TokenType::Number
@@ -614,10 +617,9 @@ pub(in crate::formal) fn normalize(tokens: Vec<Token>, id: &str) -> Parsed<Vec<T
             i += 4;
             continue;
         }
+        // The same hints appear in range bounds and ordinary arithmetic.
         if id == "kova"
-            && t.value == "i64"
             && let Some(n) = kova_literal(ts, i)
-            && (previous == Some("..<") || at(ts, n + 2, &["..<"]))
         {
             out.extend_from_slice(&ts[i + 2..=n]);
             i = n + 2;

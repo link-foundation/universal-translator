@@ -239,6 +239,9 @@ function kovaLiteral(tokens, i) {
   if (!matches(tokens, i, 'i64', '(') && !matches(tokens, i, 'f64', '(')) {
     return null;
   }
+  if (matches(tokens, i - 1, '.') || matches(tokens, i - 1, '::')) {
+    return null;
+  }
   const n = matches(tokens, i + 2, '-') ? i + 3 : i + 2;
   const number = tokens[n];
   return number?.type === 'number' &&
@@ -794,21 +797,14 @@ function attachedTokens(tokens, i, out) {
   }
 }
 
-function kovaRangeLiteral(tokens, i, out) {
+function kovaOperation(tokens, i, out, skip) {
+  // The same hints appear in range bounds and ordinary arithmetic.
   const n = kovaLiteral(tokens, i);
-  if (
-    n !== null &&
-    tokens[i].value === 'i64' &&
-    (matches(tokens, i - 1, '..<') || matches(tokens, n + 2, '..<'))
-  ) {
+  if (n !== null) {
     out.push(...tokens.slice(i + 2, n + 1));
     return n + 1;
   }
-}
-
-function kovaOperation(tokens, i, out, skip) {
   return (
-    kovaRangeLiteral(tokens, i, out) ??
     attachedTokens(tokens, i, out) ??
     kovaIo(tokens, i, out, skip) ??
     listOperation(tokens, i, out, skip)

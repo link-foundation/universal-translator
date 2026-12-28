@@ -31,6 +31,17 @@ function roundTrip(source, language) {
   return written;
 }
 
+it('reads Kova literal type hints in assignments without erasing conversions', () => {
+  const source = 'let sign = 1; sign = 0 - 1; console.log(sign);';
+  const code = roundTrip(source, 'kova').replace('0 - 1', 'i64(0) - 1');
+  expect(code).toContain('sign = i64(0) - 1');
+  const read = (value) =>
+    translator.translate(code.replace('i64(0)', value), 'kova', 'javascript');
+  expect(read('i64(0)')).toContain('sign = 0 - 1;');
+  expect(read('i64(1.5)')).not.toContain('sign = 1.5 - 1;');
+  expect(read('obj.i64(1)')).toContain('obj.i64(1)');
+});
+
 it('keeps Kova scalar offsets distinct from a position function and reads earlier helpers', () => {
   const source = [
     '// Universal Translator Unicode scalar operation: ut_scalar_at',

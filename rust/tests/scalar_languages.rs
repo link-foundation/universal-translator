@@ -1104,6 +1104,32 @@ fn agda_preserves_single_assignment_in_counting_loop() {
 }
 
 #[test]
+fn kova_literal_hints_in_assignments_preserve_numeric_conversions() {
+    let t = Translator::new();
+    let code = t
+        .translate(
+            "let sign = 1; sign = 0 - 1; console.log(sign);",
+            "javascript",
+            "kova",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(code.contains("sign = 0 - 1"), "{code}");
+    let read = |value: &str| {
+        t.translate(
+            &code.replace("0 - 1", &format!("{value} - 1")),
+            "kova",
+            "javascript",
+            Mode::default(),
+        )
+        .unwrap()
+    };
+    assert!(read("i64(0)").contains("sign = 0 - 1;"));
+    assert!(!read("i64(1.5)").contains("sign = 1.5 - 1;"));
+    assert!(read("obj.i64(1)").contains("obj.i64(1)"));
+}
+
+#[test]
 fn signed_range_indices_and_compound_initializers() {
     let t = Translator::new();
     let source =
