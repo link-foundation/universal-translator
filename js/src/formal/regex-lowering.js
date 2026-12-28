@@ -1,7 +1,7 @@
 // A stateless pattern can be specialized to a boolean function. The same
 // scalar operations lower to native text helpers and machine host calls.
 import { block, node, walk } from '../meta/tree.js';
-import { inheritOrigin } from '../translation/source-origins.js';
+import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 import { parseRegexPattern } from '../meta/regex-pattern.js';
 import { checkRegexCalls } from './regex-operations.js';
 
@@ -294,6 +294,8 @@ function specialize(program) {
 }
 
 function omitInlinedBindings(program, inlined) {
+  // Identical spellings can come from distinct declarations or inline tests.
+  const position = (literal) => sourceOrigin(literal)?.spans?.[0]?.[0];
   const captured = new Set();
   const referenced = new Set();
   walk(program.functions, (item) => {
@@ -301,7 +303,10 @@ function omitInlinedBindings(program, inlined) {
       item.kind === 'RegexTest' &&
       item.arguments[0].kind === 'RegexLiteral'
     ) {
-      captured.add(item.arguments[0].value);
+      const start = position(item.arguments[0]);
+      if (start !== undefined) {
+        captured.add(start);
+      }
     }
   });
   walk(program, (item) => {
@@ -315,7 +320,7 @@ function omitInlinedBindings(program, inlined) {
         item.kind === 'Declaration' &&
         !item.mutable &&
         item.value?.kind === 'RegexLiteral' &&
-        (inlined.has(item.name) || captured.has(item.value.value)) &&
+        (inlined.has(item.name) || captured.has(position(item.value))) &&
         !referenced.has(item.name)
       )
   );

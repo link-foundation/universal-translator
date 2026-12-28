@@ -3,7 +3,7 @@
 // original binding lives outside that function (e.g. in Elixir's main/0).
 import { name, node, rewrite } from '../meta/tree.js';
 import { SyntaxError } from '../translation/source-syntax.js';
-import { sourceOrigin } from '../translation/source-origins.js';
+import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 import { parseRegexPattern } from '../meta/regex-pattern.js';
 
 export function regexLiteral(token) {
@@ -31,7 +31,10 @@ function matchArguments(call, bindings, elixir) {
     const target = callee.slice(0, -5);
     const pattern = bindings.get(target);
     if (pattern) {
-      return [pattern.local ? name(target) : { ...pattern.literal }, args[0]];
+      const receiver = pattern.local
+        ? name(target)
+        : inheritOrigin({ ...pattern.literal }, pattern.literal);
+      return [receiver, args[0]];
     }
   }
   return undefined;

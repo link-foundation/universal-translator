@@ -1429,27 +1429,27 @@ modules:
     files
       javascript
         js/src/formal/regex-lowering.js
-          sha256 e8da7b5f9bd1a0a00d0cc3351b004255951d4191c33f2d727580eefcec518a13
+          sha256 4fd9bc50e1ee725f2cf61a0e936600d6ce1978d84e954802b138f534411165a6
           reexports
       rust
         rust/src/formal/regex_lowering.rs
-          sha256 9f1567da885c4c9c4c5bedd1da8322ae1721a5bb1245245919e31a6abff55c6f
+          sha256 52befb96e61dae1735a9eeb9d1f20e79e3b5d78bdd3efbad2d7236633c04615a
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/regex_lowering.rs function lower 386
+            rust/src/formal/regex_lowering.rs function lower 388
       lowerregex
         implementations
           javascript
-            js/src/formal/regex-lowering.js function lowerRegex 325
+            js/src/formal/regex-lowering.js function lowerRegex 330
   'module:js/src/formal/regex-operations.js'
     kind module
     files
       javascript
         js/src/formal/regex-operations.js
-          sha256 162eb62162989d0b6bc63c6a140d65d18d3f877790243ddff055d001e758793e
+          sha256 4ea25a4cf9345ec402c837c2e9918729717fb2f5b8dac5fa086e987987e6224f
           reexports
       rust
         rust/src/formal/regex_operations.rs
@@ -1459,13 +1459,13 @@ modules:
       checkregexcalls
         implementations
           javascript
-            js/src/formal/regex-operations.js function checkRegexCalls 242
+            js/src/formal/regex-operations.js function checkRegexCalls 245
           rust
             rust/src/formal/regex_operations.rs function check_regex_calls 177
       emitregex
         implementations
           javascript
-            js/src/formal/regex-operations.js function emitRegex 117
+            js/src/formal/regex-operations.js function emitRegex 120
       regexliteral
         implementations
           javascript
@@ -1477,7 +1477,7 @@ modules:
       resolveregextests
         implementations
           javascript
-            js/src/formal/regex-operations.js function resolveRegexTests 111
+            js/src/formal/regex-operations.js function resolveRegexTests 114
       write
         implementations
           rust

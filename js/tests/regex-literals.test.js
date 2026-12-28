@@ -149,3 +149,14 @@ it('inlines only lexically captured regex values into Elixir functions', () => {
     translate(`let pattern = /^a$/;\npattern = /^b$/;\n${getter}`)
   ).toThrow(/Unsupported regex capture .*\/\^b\$\/.*line 3/u);
 });
+
+it('preserves independent regex declarations with the same pattern as a test', () => {
+  for (const receiver of ['pattern', literal]) {
+    const source = `const extra = ${literal}; ${receiver === 'pattern' ? declaration : ''}
+function test(v: string): boolean { return ${receiver}.test(v); }`;
+    const output = translate(source);
+    expect(output).toContain(`extra = ${sigil}`);
+    expect(output).not.toContain('pattern =');
+    expect(output).toContain(`Regex.match?(${sigil}, v)`);
+  }
+});

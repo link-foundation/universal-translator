@@ -303,3 +303,22 @@ fn inlines_only_lexically_captured_regex_values_in_elixir() {
         "{error}"
     );
 }
+
+#[test]
+fn preserves_an_independent_declaration_with_the_same_regex() {
+    for (declaration, receiver) in [
+        (format!("const pattern = {LITERAL};"), "pattern"),
+        (String::new(), LITERAL),
+    ] {
+        let source = format!(
+            "const extra = {LITERAL}; {declaration}\nfunction test(v: string): boolean {{ return {receiver}.test(v); }}"
+        );
+        let output = elixir(&source);
+        assert!(output.contains(&format!("extra = {SIGIL}")), "{output}");
+        assert!(!output.contains("pattern ="), "{output}");
+        assert!(
+            output.contains(&format!("Regex.match?({SIGIL}, v)")),
+            "{output}"
+        );
+    }
+}

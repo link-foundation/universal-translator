@@ -151,6 +151,8 @@ type Bindings = HashMap<String, Binding>;
 // A module constant captured by a function is already inlined by the reader.
 // Elixir's main/0 would otherwise contain an unused second copy.
 fn remove_captured(program: &mut Node, inlined: &HashSet<String>) {
+    // A second declaration or inline test can have the same spelling.
+    let position = |v: &Node| v.origin.as_ref()?.spans.first().map(|span| span.0);
     let mut names = HashSet::new();
     let mut captures = HashSet::new();
     walk(program, |item| {
@@ -165,9 +167,9 @@ fn remove_captured(program: &mut Node, inlined: &HashSet<String>) {
             if expr.is("RegexTest")
                 && let Some(receiver) = expr.nodes("arguments").first()
                 && receiver.is("RegexLiteral")
-                && let Some(raw) = receiver.str("value")
+                && let Some(start) = position(receiver)
             {
-                captures.insert(raw.to_owned());
+                captures.insert(start);
             }
         });
     }
@@ -184,7 +186,7 @@ fn remove_captured(program: &mut Node, inlined: &HashSet<String>) {
                 && item.node("value").is_some_and(|v| {
                     v.is("RegexLiteral")
                         && (item.str("name").is_some_and(|id| inlined.contains(id))
-                            || v.str("value").is_some_and(|raw| captures.contains(raw)))
+                            || position(v).is_some_and(|start| captures.contains(&start)))
                 });
             !captured
         });
