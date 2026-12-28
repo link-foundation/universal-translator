@@ -51,8 +51,8 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 127 reviewed
-SQLite programs and 143 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 129 reviewed
+SQLite programs and 145 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
 A bounded in-order traversal keeps pending right branches on a stack.
 The tests check argument permutations and distinct separators between children.
