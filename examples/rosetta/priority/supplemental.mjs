@@ -100,6 +100,22 @@ function straightLine({ statements }) {
   };
 }
 
+function elixirInput(program) {
+  const source = elixirInteger(program);
+  // Elixir's top-level evaluator can read stale tuple bindings when printing
+  // inside nested branches. Compile these statements together in a function.
+  let branches = 0;
+  for (const item of program.statements) {
+    if (item.control === 'if') {
+      branches += item.end ? -1 : 1;
+    } else if (branches >= 2 && item.output) {
+      const body = source.replace(/^./gmu, '    $&');
+      return `defmodule Main do\n  def main() do\n${body}  end\nend\nMain.main()\n`;
+    }
+  }
+  return source;
+}
+
 export function integerInputs(python, extensions) {
   const program = instructions(python, (line, index, depth, names) => {
     const call = /^([a-z]+) = @([a-z]+)$/u.exec(line.trim());
@@ -126,7 +142,7 @@ export function integerInputs(python, extensions) {
     extensions ? extensions.program(id, program) : program;
   const natural = straightLine(program);
   return Object.fromEntries([
-    ['elixir', elixirInteger(parts('elixir'))],
+    ['elixir', elixirInput(parts('elixir'))],
     ...Object.entries(natural.agda ? natural : agdaInteger(parts('agda'))),
     ...additionalControlled.map((id) => [
       id,
