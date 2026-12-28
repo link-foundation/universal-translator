@@ -19,6 +19,17 @@ function writes(body, key) {
   return body.some((item) => item.name?.[1] === key || writes(item.body, key));
 }
 
+function checkDecrement(first, id) {
+  check(
+    first?.kind === 'assign' &&
+      !first.body.length &&
+      is(first.name, 'name', id) &&
+      first.value[0] === 'subtract'
+  );
+  const step = first.value[1];
+  check(is(step.left, 'name', id) && is(step.right, 'number', '1'));
+}
+
 class Stream {
   columns = [];
   rows = [];
@@ -107,13 +118,7 @@ class Stream {
       (source === 'number' && Number(arg) <= 1024) ||
         (source === 'call' && is(arg.callee, 'name', 'scalar-length'))
     );
-    check(
-      first?.kind === 'assign' &&
-        is(first.name, 'name', id) &&
-        first.value[0] === 'subtract'
-    );
-    const step = first.value[1];
-    check(is(step.left, 'name', id) && is(step.right, 'number', '1'));
+    checkDecrement(first, id);
     check(guarded ? !rest.length : !writes(rest, id));
     const [type, initial] = this.term(left, scope);
     check(type === 'i');
@@ -158,7 +163,7 @@ class Stream {
           this.branch(test, () => visit(item.body));
         }
       } else {
-        check(['declare', 'assign'].includes(item.kind));
+        check(!item.body.length && ['declare', 'assign'].includes(item.kind));
         const [type, value] = this.term(item.value, scope);
         const key =
           item.kind === 'declare'
@@ -168,7 +173,7 @@ class Stream {
           type !== 'b' &&
             key?.[0] === type &&
             key !== value &&
-            key !== this.columns[0]
+            key !== this.parameter
         );
         this.emit({ key, value });
       }
@@ -205,23 +210,109 @@ class Stream {
   }
 }
 
-function scanner(fn) {
-  const stream = new Stream();
+function scan(stream, fn, inline) {
   const scope = new Map();
   check(fn.parameters?.[1].length === 1);
-  stream.bind(scope, fn.parameters[1][0], 't');
+  const param = stream.bind(scope, fn.parameters[1][0], 't');
+  stream.parameter = param;
+  if (inline) {
+    stream.emit({ key: param, value: 'ut_read_line()' });
+  }
   const result = fn.body.at(-1);
-  check(result?.kind === 'return-value');
+  check(result?.kind === 'return-value' && !result.body.length);
   stream.block(fn.body.slice(0, -1), scope);
   const [type, value] = stream.term(result.value, scope);
   check(type !== 'b');
   stream.emit({ value });
+  return type;
+}
+
+function scanner(fn) {
+  const stream = new Stream();
+  const type = scan(stream, fn, false);
   return [type, `(${stream.render(`fn_${type}_scan`, true)})`];
+}
+
+function lineCall(term, functions) {
+  check(term?.[0] === 'call');
+  const { callee, arguments: args } = term[1];
+  check(
+    callee[0] === 'name' &&
+      functions.has(callee[1]) &&
+      args[1].length === 1 &&
+      args[1][0][0] === 'read-line'
+  );
+  return functions.get(callee[1]);
+}
+
+function checkCount(loop, name, functions) {
+  if (loop.kind === 'while') {
+    const step = loop.body[1];
+    const [op, test] = loop.condition;
+    check(
+      op === 'greater' &&
+        is(test.left, 'name', name) &&
+        is(test.right, 'number', '0')
+    );
+    check(loop.body.length === 2);
+    checkDecrement(step, name);
+    return;
+  }
+  check(
+    loop.kind === 'for' &&
+      loop.variable?.[0] === 'name' &&
+      !functions.has(loop.variable[1]) &&
+      !loop.step &&
+      is(loop.start, 'number', '0') &&
+      loop.last?.[0] === 'subtract' &&
+      loop.body.length === 1
+  );
+  const { left, right } = loop.last[1];
+  check(is(left, 'name', name) && is(right, 'number', '1'));
+}
+
+function countedOutput(header, loop, functions) {
+  check(header.kind === 'declare' && !header.body.length);
+  const fn = lineCall(header.value, functions);
+  const [type, value] = scanner(fn);
+  check(type === 'i');
+  const stream = new Stream();
+  const limit = stream.bind(new Map(), header.name, type);
+  stream.emit({ key: limit, value });
+  const name = header.name[1];
+  check(!functions.has(name));
+  checkCount(loop, name, functions);
+  const [output] = loop.body;
+  // The final loop cannot expose the counter. Emit exactly one direct
+  // read on each pass, even when successive records have identical text.
+  const index = stream.column('i');
+  stream.emit({ key: index, value: '0' });
+  const start = stream.rows.length;
+  stream.branch(`(${index} < ${limit})`, () => {
+    check(!output.body.length);
+    if (output.kind === 'print-line') {
+      scan(stream, lineCall(output.value, functions), true);
+    } else {
+      check(output.kind === 'evaluate');
+      const writer = lineCall(output.expression, functions);
+      const [print] = writer.body;
+      check(
+        writer.parameters?.[1].length === 1 &&
+          writer.body.length === 1 &&
+          print.kind === 'print-line' &&
+          !print.body.length &&
+          is(print.value, 'name', writer.parameters[1][0][1])
+      );
+      stream.emit({ value: 'ut_read_line()' });
+    }
+    stream.emit({ key: index, value: `(${index} + 1)`, next: start });
+  });
+  return `${stream.render('ut_stream')};\n`;
 }
 
 export function lineScript(main, functions) {
   if (
-    functions?.size !== 1 ||
+    !functions?.size ||
     !main.some(
       (item) =>
         item.value?.[0] === 'read-line' ||
@@ -230,23 +321,25 @@ export function lineScript(main, functions) {
   ) {
     return;
   }
-  const [fn] = functions.values();
+
   const stream = new Stream();
   const scope = new Map();
   let helper;
   try {
+    if (main.length === 2 && ['for', 'while'].includes(main[1].kind)) {
+      return countedOutput(main[0], main[1], functions);
+    }
+    check(functions.size === 1);
     for (const item of main) {
+      check(!item.body.length);
       check(['declare', 'print-line'].includes(item.kind));
-      const [kind, arg] = item.value;
+      const [kind] = item.value;
       let result;
       if (kind === 'read-line') {
         result = ['t', 'ut_read_line()'];
       } else if (kind === 'call') {
-        check(
-          is(arg.callee, 'name', fn.name[1]) &&
-            arg.arguments[1].length === 1 &&
-            arg.arguments[1][0][0] === 'read-line'
-        );
+        const fn = lineCall(item.value, functions);
+        check(!scope.has(fn.name[1]));
         helper ??= scanner(fn);
         result = helper;
       } else {
