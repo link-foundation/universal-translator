@@ -8,16 +8,15 @@ export const auditDate = '2026-12-18';
 export const priorityLanguages = ['python', 'javascript', 'rust', 'go'];
 
 function listedEditions(languages, naturalLanguages) {
-  return new Set([
-    ...languages.flatMap(({ id, versions = [] }) => [
+  return new Set(
+    [...languages, ...naturalLanguages].flatMap(({ id, versions = [] }) => [
       id,
       ...versions.map(
         ({ version, default: isDefault }) =>
           `${id}@${version}${isDefault ? ' (default)' : ''}`
       ),
-    ]),
-    ...naturalLanguages.map(({ id }) => id),
-  ]);
+    ])
+  );
 }
 
 export function checkTargetEditions(

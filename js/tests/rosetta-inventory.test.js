@@ -11,7 +11,10 @@ import {
   inventoryProblems,
   inventoryReport,
 } from '../../scripts/check-rosetta.mjs';
-import { publishedCoverage } from '../../scripts/rosetta-coverage.mjs';
+import {
+  checkTargetEditions,
+  publishedCoverage,
+} from '../../scripts/rosetta-coverage.mjs';
 import { inventoryProjection } from '../../scripts/rosetta-contracts.mjs';
 
 const page = (pageid) => ({ pageid, ns: 0, title: `Task ${pageid}` });
@@ -20,6 +23,21 @@ const pinned = taskCategories.map((category, index) => ({
   categories: [category],
   revision: 100 + index,
 }));
+
+it('detects a missing or different default edition in controlled language listings', () => {
+  const natural = (versions) => [{ id: 'english', versions }];
+  const current = natural([{ version: '2', default: true }]);
+  const rust = (naturalLanguages) => ({ languages: [], naturalLanguages });
+  checkTargetEditions([], current, rust(current));
+  assert.throws(
+    () => checkTargetEditions([], current, rust(natural([]))),
+    /missing in Rust: english@2 \(default\)/u
+  );
+  assert.throws(
+    () => checkTargetEditions([], natural([{ version: '2' }]), rust(current)),
+    /missing in JavaScript: english@2 \(default\)/u
+  );
+});
 
 function challengedAfter(
   pages,

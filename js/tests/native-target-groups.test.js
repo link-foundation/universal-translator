@@ -11,7 +11,7 @@ import {
   usesObjpak,
 } from '../../examples/programs/verify-native.mjs';
 import { createTranslator } from '../src/index.js';
-import { versionsOf } from '../src/formal/versions.js';
+import { profileIds } from '../../scripts/parity/profiles.mjs';
 import { regexTargets } from '../../experiments/issue-89/regex-targets.mjs';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
@@ -94,13 +94,21 @@ it('keeps modern Objective-C loop declarations on the GNU toolchain during obser
   expect(usesObjpak('#import "objpak.h"')).toBe(true);
 });
 
-it('executes each regex profile in one group with its edition runner', () => {
+it('assigns each programming and machine profile to one native regex check', () => {
   const profiles = groups.flatMap(regexTargets);
-  const expected = selectTargets().flatMap((base) => [
-    base,
-    ...versionsOf(base).map(({ version }) => `${base}@${version}`),
-  ]);
-  expect(profiles.map(({ target }) => target).sort()).toEqual(expected.sort());
+  const expected = profileIds(createTranslator().languages());
+  // These checks use dedicated harnesses outside the general native runners.
+  const actual = [
+    ...profiles.map(({ target }) => target),
+    'sql', // regex-profiles.mjs
+    'elixir', // regex-elixir.mjs
+    'agda',
+    'crystal',
+    'kova',
+    'blood',
+    'rattle', // regex-compiled.mjs
+  ];
+  expect(actual.sort()).toEqual(expected.sort());
   const runners = new Map(
     profiles.map(({ target, runner }) => [target, runner])
   );

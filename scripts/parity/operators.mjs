@@ -12,6 +12,7 @@ import { ontology, reaches, termsUnder } from '../../js/src/meta/ontology.js';
 import { normalizeSourceIntegerZero } from '../../js/src/meta/integer-arithmetic.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
+import { translationProfiles as operatorProfiles } from './profiles.mjs';
 
 const samples = JSON.parse(
   readFileSync(
@@ -104,14 +105,7 @@ export function probeProgram({ operator, operands, type }) {
   };
 }
 
-export function operatorProfiles(translator) {
-  return [...translator.languages(), ...translator.naturalLanguages()].flatMap(
-    ({ id, versions = [] }) => [
-      id,
-      ...versions.map(({ version }) => `${id}@${version}`),
-    ]
-  );
-}
+export { operatorProfiles };
 
 function expectedProgram(program, probe, value) {
   if (probe.operator === 'concatenate') {

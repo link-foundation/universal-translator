@@ -2,6 +2,30 @@ import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 import { programGaps } from '../../scripts/check-program-parity.mjs';
+import {
+  fixtureProfiles,
+  translationProfiles,
+} from '../../scripts/parity/profiles.mjs';
+
+it('checks every explicit edition and shares only the default fixture', () => {
+  const versions = [{ version: '2', default: true }, { version: '1' }];
+  const translator = {
+    languages: () => [{ id: 'machine', versions }],
+    naturalLanguages: () => [{ id: 'controlled', versions }],
+  };
+  assert.deepEqual(translationProfiles(translator), [
+    'machine',
+    'machine@2',
+    'machine@1',
+    'controlled',
+    'controlled@2',
+    'controlled@1',
+  ]);
+  assert.deepEqual(fixtureProfiles(translator.naturalLanguages()), [
+    'controlled',
+    'controlled@1',
+  ]);
+});
 
 const programs = [
   {

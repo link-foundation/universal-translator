@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import contract from '../data/conformance/reference.json' with { type: 'json' };
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { wholePrograms } from './parity/programs.mjs';
+import { translationProfiles } from './parity/profiles.mjs';
 
 export function programGaps(translator, programs, profiles) {
   assert.ok(programs.length && profiles.length, 'Empty program parity matrix');
@@ -39,13 +40,7 @@ export function programGaps(translator, programs, profiles) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const translator = createTranslator();
-  const profiles = [
-    ...translator.languages(),
-    ...translator.naturalLanguages(),
-  ].flatMap(({ id, versions = [] }) => [
-    id,
-    ...versions.map(({ version }) => `${id}@${version}`),
-  ]);
+  const profiles = translationProfiles(translator);
   assert.deepEqual(
     [...profiles].sort(),
     [...contract.profiles].sort(),

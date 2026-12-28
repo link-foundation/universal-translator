@@ -3,12 +3,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
-import {
-  languages,
-  machineTargetIds,
-  naturalLanguageIds,
-} from '../../js/src/index.js';
-import { versionsOf } from '../../js/src/formal/versions.js';
+import { createTranslator } from '../../js/src/index.js';
+import { translationProfiles } from '../../scripts/parity/profiles.mjs';
 import {
   inputs,
   expected,
@@ -18,14 +14,7 @@ import {
   translate,
 } from './regex-validator.mjs';
 
-const profiles = [
-  ...Object.keys(languages),
-  ...Object.keys(languages).flatMap((id) =>
-    versionsOf(id).map(({ version }) => `${id}@${version}`)
-  ),
-  ...machineTargetIds,
-  ...naturalLanguageIds(),
-];
+const profiles = translationProfiles(createTranslator());
 // The SQL profile emits a parameterized query for each form. Run the query
 // itself, including embedded newlines, independently of the SQL reader.
 function checkSQLite(local, moduleTarget, standalone) {

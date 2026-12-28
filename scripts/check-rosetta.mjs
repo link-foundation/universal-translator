@@ -26,6 +26,7 @@ import {
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { createDirectionTranslator } from '../js/src/translator.js';
 import { readCatalog } from './rosetta-catalog.mjs';
+import { fixtureProfiles } from './parity/profiles.mjs';
 import {
   auditDate,
   checkTargetEditions,
@@ -45,16 +46,8 @@ const binaryFormats = ['wasm', 'jvm-class'];
 const translator = createTranslator();
 const languageListing = translator.languages();
 const naturalListing = translator.naturalLanguages();
-const natural = new Set(naturalListing.map(({ id }) => id));
-export const rosettaTargets = [
-  ...languageListing.map(({ id }) => id),
-  ...languageListing.flatMap(({ id, versions = [] }) =>
-    versions
-      .filter(({ default: isDefault }) => !isDefault)
-      .map(({ version }) => `${id}@${version}`)
-  ),
-  ...natural,
-];
+const natural = new Set(fixtureProfiles(naturalListing));
+export const rosettaTargets = [...fixtureProfiles(languageListing), ...natural];
 
 // The original complete fixtures and native probes require every edition
 // pinned in issue 57. The inventory above still counts every live target.
