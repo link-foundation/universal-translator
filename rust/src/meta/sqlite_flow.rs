@@ -268,12 +268,21 @@ fn bounded(steps: &[Step], width: usize) -> Option<()> {
                         {
                             return Some(result as usize);
                         }
+                        // Integer interpolation formats either sign of zero as "0".
+                        // Keep the sign check for numeric and fixed-point output.
+                        let integer_text = expr.is("Interpolation") && real.is_none();
                         if real.is_some() && result.abs() > 1_600_000_000.0
-                            || result == 0.0 && result.is_sign_negative()
+                            || !integer_text && result == 0.0 && result.is_sign_negative()
                         {
                             return None;
                         }
-                        Some(if mixed { result.to_string().len() } else { 0 })
+                        Some(if !mixed {
+                            0
+                        } else if result == 0.0 {
+                            1
+                        } else {
+                            result.to_string().len()
+                        })
                     };
                     let length = if expr.is("Interpolation") {
                         expr.nodes("parts")

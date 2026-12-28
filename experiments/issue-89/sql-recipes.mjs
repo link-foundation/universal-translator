@@ -104,7 +104,7 @@ for await (const record of createInterface({ input })) {
     assert.match(sql, / = 127823\)/u);
     assert.match(sql, /, '🍏'\)/u);
   }
-  if (pageid === 1090) {
+  if ([1090, 3847].includes(pageid)) {
     assert.match(sql, /printf\('%s%s', v_cell\d+, v_cell\d+\)/u);
   }
   if (pageid === 6636) {

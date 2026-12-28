@@ -203,7 +203,11 @@ function textMemory(steps, evaluate, memory) {
       if (real) {
         requireFlow(Math.abs(value) <= 1600000000);
       }
-      requireFlow(!Object.is(value, -0));
+      // Integer interpolation stringifies a computed -0 as "0" in
+      // JavaScript, matching SQLite. A bare numeric output can show -0.
+      if (real || expr.kind !== 'Interpolation') {
+        requireFlow(!Object.is(value, -0));
+      }
       length += String(value).length;
     }
     return length;

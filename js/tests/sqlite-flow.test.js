@@ -1433,3 +1433,20 @@ console.log(fileSize("out"));`;
     }
   });
 });
+
+it('formats computed negative zero only inside integer interpolation', () => {
+  const source =
+    'let n = -1;\nwhile (n < 1) { console.log(`${Math.trunc(n / 2)}`); n++; }';
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const sql = report.translation;
+  const formatted = "printf('%s', (v_n / 2))";
+  assert.ok(sql.includes(formatted));
+  assertPortableOutput(translator.toMeta(sql, 'sql'), '0\n0\n');
+  for (const changed of [
+    sql.replace(formatted, '(v_n / 2)'),
+    sql.replace('v_n / 2', 'v_n / 0'),
+  ]) {
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  }
+});

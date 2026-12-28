@@ -158,7 +158,14 @@ class Flow {
       return comparison;
     }
     if (Object.hasOwn(operators, kind) && kind !== 'divide') {
-      return `(${scalarTerm(sub(a.left))} ${operators[kind]} ${scalarTerm(sub(a.right))})`;
+      const left = scalarTerm(sub(a.left));
+      const right = scalarTerm(sub(a.right));
+      // Inlining a helper can reveal a text result column. Reuse the
+      // evaluated operands so an effectful call is emitted only once.
+      if (kind === 'add' && this.strings.has(left) && this.strings.has(right)) {
+        return `printf('%s%s', ${left}, ${right})`;
+      }
+      return `(${left} ${operators[kind]} ${right})`;
     }
     return this.atom(kind, a, sub, scope);
   }

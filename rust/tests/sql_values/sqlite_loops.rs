@@ -299,3 +299,26 @@ fn sqlite_preserves_callback_argument_order_for_static_array_reads() {
     assert!(!check(source, Some(&swapped)).unwrap().equivalent);
     assert!(check(&source.replace("inputs[1]", "inputs[2]"), None).is_err());
 }
+
+#[test]
+fn computed_negative_zero_is_printable_inside_integer_interpolation() {
+    let translator = Translator::new();
+    let source = "let n = -1;\nwhile (n < 1) { console.log(`${Math.trunc(n / 2)}`); n++; }";
+    let report = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    let sql = report.translation;
+    let formatted = "printf('%s', (v_n / 2))";
+    assert!(sql.contains(formatted));
+    for changed in [
+        sql.replace(formatted, "(v_n / 2)"),
+        sql.replace("v_n / 2", "v_n / 0"),
+    ] {
+        assert!(translator.to_meta(&changed, "sql").is_err());
+    }
+}
