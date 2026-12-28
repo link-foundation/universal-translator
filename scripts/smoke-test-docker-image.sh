@@ -33,28 +33,34 @@ check_json() {
   post_json "$1" "$2" | jq -e "$3" >/dev/null
 }
 
-echo 'Checking incomplete forward translation and reverse execution'
+echo 'Checking incomplete forward translation and reverse translation'
 check_json live '{"from":"javascript","to":"python","source":"console.log(1 + );","execute":false}' \
   '(.output | test("^print\\(1 \\+ \\)\\s*$")) and (.views[0].meta | contains("missing"))'
-check_json live '{"from":"javascript","to":"python","source":"print(42)","reverse":true}' \
-  '(.left | contains("console.log(42);")) and (.right | contains("print(42)")) and
-   (.views[0].meta | contains("program")) and (.results | length == 2 and
-   all(.[]; .backend == "wasm" and .output == "42\n"))'
+if [[ ${UT_TRANSLATION_ONLY:-} == 1 ]]; then
+  check_json live '{"from":"javascript","to":"python","source":"print(42)","reverse":true,"execute":false}' \
+    '(.left | contains("console.log(42);")) and (.right | contains("print(42)")) and
+     (.views[0].meta | contains("program")) and .results == []'
+else
+  check_json live '{"from":"javascript","to":"python","source":"print(42)","reverse":true}' \
+    '(.left | contains("console.log(42);")) and (.right | contains("print(42)")) and
+     (.views[0].meta | contains("program")) and (.results | length == 2 and
+     all(.[]; .backend == "wasm" and .output == "42\n"))'
 
-echo 'Checking default execution and JavaScript canvas output'
-check_execution() {
-  local request="$1" condition="$2"
-  shift 2
-  jq -r '.source' <<< "$request" | docker run --rm -i "$image" execute "$@" |
-    jq -e "$condition" >/dev/null
-  post_json execute "$request" | jq -e "$condition" >/dev/null
-}
+  echo 'Checking default execution and JavaScript canvas output'
+  check_execution() {
+    local request="$1" condition="$2"
+    shift 2
+    jq -r '.source' <<< "$request" | docker run --rm -i "$image" execute "$@" |
+      jq -e "$condition" >/dev/null
+    post_json execute "$request" | jq -e "$condition" >/dev/null
+  }
 
-check_execution '{"from":"python","source":"print(42)"}' \
-  '.backend == "wasm" and .output == "42\n"' python -
-check_execution '{"from":"javascript","source":"canvas.getContext(\"2d\").fillRect(1,2,3,4);","backend":"javascript"}' \
-  '.backend == "javascript" and (.image | startswith("data:image/png;base64,"))' \
-  javascript - --backend javascript --timeout-ms 10000
+  check_execution '{"from":"python","source":"print(42)"}' \
+    '.backend == "wasm" and .output == "42\n"' python -
+  check_execution '{"from":"javascript","source":"canvas.getContext(\"2d\").fillRect(1,2,3,4);","backend":"javascript"}' \
+    '.backend == "javascript" and (.image | startswith("data:image/png;base64,"))' \
+    javascript - --backend javascript --timeout-ms 10000
+fi
 
 check_query() {
   docker run --rm -i "$image" simplify "$1" - <<< "$2" | grep -Fx "$3"

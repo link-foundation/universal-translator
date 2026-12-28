@@ -753,7 +753,7 @@ jobs:
       !cancelled() &&
       ((needs.detect-changes.outputs.docker-changed == 'true' &&
         (github.event_name == 'push' || github.event.action == 'ready_for_review')) ||
-       (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
+       (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'native')))
     permissions:
       contents: read
     env:

@@ -406,6 +406,7 @@ describe('proof assistant setup', () => {
 describe('Docker image smoke test', () => {
   const responses = String.raw`
     case "$*" in
+      *reverse*execute*false*) echo '{"left":"console.log(42);","right":"print(42)","views":[{"meta":"program"}],"results":[]}' ;;
       *reverse*) echo '{"left":"console.log(42);","right":"print(42)","views":[{"meta":"program"}],"results":[{"backend":"wasm","output":"42\n"},{"backend":"wasm","output":"42\n"}]}' ;;
       *rules*) echo '{"output":"names:"}' ;;
       *standards*) echo '{"vocabulary":[{"concept":"functionKeyword"}]}' ;;
@@ -424,6 +425,7 @@ describe('Docker image smoke test', () => {
     case "$1 $2" in
       "run --rm")
         set -- "$@" "$(cat)"
+        echo "request $*" >> "$CALLS"
         case "$*" in
           *translate*) echo 'print("Hi")' ;;
           *) ${responses} ;;
@@ -441,6 +443,23 @@ describe('Docker image smoke test', () => {
   `;
 
   itUnless(sandboxed, noPosixShell)(
+    'requires both live translations without executing either Docker entry point',
+    () => {
+      const result = runWithStubs(
+        'scripts/smoke-test-docker-image.sh',
+        { docker: dockerStub, curl: curlStub },
+        { args: ['pr-check:abc'], env: { UT_TRANSLATION_ONLY: '1' } }
+      );
+      expect(result.status).toBe(0);
+      expect(result.calls).not.toContain('pr-check:abc execute');
+      expect(result.calls).not.toContain('8080/execute');
+      expect(result.calls.match(/"execute":false/g).length).toBe(4);
+      expect(result.calls.match(/"reverse":true/g).length).toBe(2);
+      expect(result.calls).toContain('8080/simplify');
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
     'passes an image that translates over its CLI and HTTP',
     () => {
       const result = runWithStubs(
@@ -449,7 +468,7 @@ describe('Docker image smoke test', () => {
           docker: dockerStub,
           curl: curlStub,
         },
-        { args: ['pr-check:abc'] }
+        { args: ['pr-check:abc'], env: { UT_TRANSLATION_ONLY: '' } }
       );
       expect(result.status).toBe(0);
       for (const command of [
@@ -478,7 +497,7 @@ describe('Docker image smoke test', () => {
           docker: dockerStub,
           curl: curlStub.replace(/"results":\[\{[^}]+\},/, '"results":['),
         },
-        { args: ['pr-check:abc'] }
+        { args: ['pr-check:abc'], env: { UT_TRANSLATION_ONLY: '' } }
       );
       expect(result.status).toBe(1);
       expect(result.calls).toContain('http://localhost:8080/live');
