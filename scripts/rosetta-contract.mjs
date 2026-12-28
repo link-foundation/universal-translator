@@ -126,7 +126,19 @@ function inputProblems(test, task, targets, formats) {
   return problems;
 }
 
+// Decide before wrapping or batching the native observer. Injected observers
+// still let unit tests exercise fixture comparisons with synthetic results.
+export function skipObservation(observe) {
+  return (
+    observe === null ||
+    (process.env.UT_TRANSLATION_ONLY === '1' && observe === observeProgram)
+  );
+}
+
 export function assertBehavior(observe, code, target, runs) {
+  if (skipObservation(observe)) {
+    return;
+  }
   const fixtures = runs.map((run) => ({
     ...run,
     written: Object.keys(run.written ?? {}),

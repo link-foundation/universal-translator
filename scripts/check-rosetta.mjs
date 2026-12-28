@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { observeProgram } from '../examples/programs/verify-native.mjs';
 import {
   assertBehavior,
+  skipObservation,
   inputProblems,
   validBinary,
   sourceFor,
@@ -543,11 +544,13 @@ function verifyBinaryFixtures(
       }
       samples.at(-1).runs.push(test.runs[index]);
     }
-    check(format, `native ${format} reference behavior`, () => {
-      for (const { sample, runs } of samples) {
-        assertBehavior(observe, sample, format, runs);
-      }
-    });
+    if (observe) {
+      check(format, `native ${format} reference behavior`, () => {
+        for (const { sample, runs } of samples) {
+          assertBehavior(observe, sample, format, runs);
+        }
+      });
+    }
     for (const engine of engines) {
       check(format, `${engine.name} ${format} source`, () => {
         for (const { sample, runs } of samples) {
@@ -641,6 +644,9 @@ function taskObserver(runs, runProgram, verbose) {
 // The fixture includes stdin, argv, random draws, file inputs and output paths.
 // Share only an exact observation within this task, never a comparison.
 export function fixtureObserver(observe = observeProgram) {
+  if (skipObservation(observe)) {
+    return null;
+  }
   const results = new Map();
   return (code, target, fixture) => {
     const key = JSON.stringify([target, code, fixture]);
@@ -673,7 +679,7 @@ function verifyOutput(
     target,
     `${engine.name} → ${target}`,
     () => verifyPair(test, target, engine, observe),
-    independent
+    independent || !observe
       ? direction(engine, 'javascript', target)
       : `${engine.name} / javascript → ${target} (native + readback)`
   );
@@ -703,7 +709,9 @@ export function verifyContract(
   } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
-  const observe = taskObserver(test.runs, runProgram, verbose);
+  const observe = skipObservation(runProgram)
+    ? null
+    : taskObserver(test.runs, runProgram, verbose);
   const check = (target, label, run, pair) => {
     const stage = `${title} / ${label}`;
     if (verbose) {
@@ -720,10 +728,12 @@ export function verifyContract(
       report(`${stage}: ${error.stderr?.trim() || error.message}`);
     }
   };
-  check('javascript', 'reference behavior', () =>
-    assertBehavior(observe, test.source, 'javascript', test.runs)
-  );
-  verifyReferences(test, targets, check, observe);
+  if (observe) {
+    check('javascript', 'reference behavior', () =>
+      assertBehavior(observe, test.source, 'javascript', test.runs)
+    );
+    verifyReferences(test, targets, check, observe);
+  }
   verifyBinaryFixtures(test, {
     title,
     engines,
@@ -886,8 +896,12 @@ async function verifyTasks(
     formats
   );
   clear();
-  console.log(title);
-  await printReport(title, result);
+  const heading =
+    process.env.UT_TRANSLATION_ONLY === '1'
+      ? `${title} (translation and readback only)`
+      : title;
+  console.log(heading);
+  await printReport(heading, result);
 }
 
 // A missing page, a partial draft or absent inputs for newly listed
