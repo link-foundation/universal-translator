@@ -161,6 +161,7 @@ fn sqlite_checks_all_rows_before_pruning_guards_and_dividing() {
     let translator = Translator::new();
     for fixture in [
         include_str!("../../examples/rosetta/5428.json"),
+        include_str!("../../examples/rosetta/10176.json"),
         include_str!("../../examples/rosetta/12398.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();

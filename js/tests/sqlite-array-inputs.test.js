@@ -3,6 +3,7 @@ import { it } from 'test-anywhere';
 import flatten from '../../examples/rosetta/2564.json' with { type: 'json' };
 import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
+import puzzle from '../../examples/rosetta/10176.json' with { type: 'json' };
 import latin from '../../examples/rosetta/12398.json' with { type: 'json' };
 import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
 import water from '../../examples/rosetta/11503.json' with { type: 'json' };
@@ -157,6 +158,7 @@ console.log(combine([1, 6], 3, [7]));
 
 it('checks every scalar column before removing guards or dividing', () => {
   checkRows(propose);
+  checkRows(puzzle);
   checkRows(latin);
   checkRows({
     source: `function choose(a, mode, divisor, offset) {

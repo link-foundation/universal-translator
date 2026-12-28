@@ -132,7 +132,7 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
     })
 }
 
-fn inspect(body: &Node, key: &str, function: &Node) -> Option<BTreeSet<String>> {
+fn inspect(body: &Node, key: &str, function: &Node, max_nodes: usize) -> Option<BTreeSet<String>> {
     let mut names = BTreeSet::new();
     let mut arrays = BTreeSet::new();
     for p in function.nodes("parameters") {
@@ -153,7 +153,7 @@ fn inspect(body: &Node, key: &str, function: &Node) -> Option<BTreeSet<String>> 
             .str("name")
             .or_else(|| v.str("variable"))
             .unwrap_or_default();
-        if count > 256 || id.starts_with("utarray") || v.is("Call") || v.is("ForEach") {
+        if count > max_nodes || id.starts_with("utarray") || v.is("Call") || v.is("ForEach") {
             valid = false;
         }
         if v.is("Declaration") || v.is("CountingLoop") {
@@ -451,27 +451,30 @@ fn predicate(items: &mut Vec<Node>, condition: Node) -> Option<()> {
     Some(())
 }
 
-// A final guarded return and the fallthrough result are mutually exclusive.
+// Nest the fallthrough suffix so a taken return skips all following reads.
 fn finish_output(items: &mut Vec<Node>, result: Node) {
     let print = |value: Node| {
         Node::new("Print")
             .with("value", value)
             .with("newline", true)
     };
-    if let Some(guard) = items
-        .last_mut()
-        .filter(|g| g.is("If") && g.node("otherwise").is_none())
-        && let Some(then) = guard.node("then")
-        && let [returned] = then.nodes("statements").as_slice()
-        && returned.is("Return")
-        && let Some(value) = returned.node("value")
-    {
-        *guard = guard
-            .clone()
-            .with("then", block(vec![print(value.clone())]))
-            .with("otherwise", block(vec![print(result)]));
-    } else {
-        items.push(print(result));
+    let end = items.len();
+    items.push(print(result));
+    for i in (0..end).rev() {
+        let guard = &items[i];
+        if guard.is("If")
+            && guard.node("otherwise").is_none()
+            && let Some(then) = guard.node("then")
+            && let [returned] = then.nodes("statements").as_slice()
+            && returned.is("Return")
+            && let Some(value) = returned.node("value")
+        {
+            let updated = guard
+                .clone()
+                .with("then", block(vec![print(value.clone())]));
+            let suffix = items.split_off(i + 1);
+            items[i] = updated.with("otherwise", block(suffix));
+        }
     }
 }
 
@@ -559,7 +562,9 @@ fn body_of(
                 .collect(),
         )
     });
-    let lengths = inspect(&body, key, function)?;
+    // Without helpers the body cannot expand beyond the original input.
+    let max_nodes = if helpers.is_empty() { 512 } else { 256 };
+    let lengths = inspect(&body, key, function, max_nodes)?;
     let mut padded = BTreeSet::new();
     walk(&body, |v| {
         if v.is("Declaration")

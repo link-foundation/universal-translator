@@ -110,7 +110,7 @@ function constantLength(v, key) {
   );
 }
 
-function inspect(body, key, parameters) {
+function inspect(body, key, parameters, maxNodes) {
   const names = new Set(parameters.map((p) => p.name));
   const arrays = new Set(
     parameters.filter((p) => p.type === 'array').map((p) => p.name)
@@ -121,7 +121,7 @@ function inspect(body, key, parameters) {
   walk(body, (v) => {
     const id = v.name ?? v.variable;
     if (
-      ++count > 256 ||
+      ++count > maxNodes ||
       id?.startsWith('utarray') ||
       ['Call', 'ForEach'].includes(v.kind)
     ) {
@@ -378,26 +378,27 @@ function predicate(items, condition) {
   return true;
 }
 
-// A final guarded return and the fallthrough result are mutually exclusive.
+// A taken return must skip all subsequent statements, including reads
+// that require the guard to be false. Build the fallthrough arm backwards.
 function finishOutput(items, result) {
   const print = (value) => node('Print', { value, newline: true });
-  const guard = items.at(-1);
-  const arm = guard?.then?.statements;
-  if (
-    guard?.kind === 'If' &&
-    !guard.otherwise &&
-    arm?.length === 1 &&
-    arm[0].kind === 'Return' &&
-    arm[0].value
-  ) {
-    items.pop();
-    items.push({
-      ...guard,
-      then: block([print(arm[0].value)]),
-      otherwise: block([print(result)]),
-    });
-  } else {
-    items.push(print(result));
+  items.push(print(result));
+  for (let i = items.length - 2; i >= 0; i--) {
+    const guard = items[i];
+    const arm = guard.then?.statements;
+    if (
+      guard.kind === 'If' &&
+      !guard.otherwise &&
+      arm?.length === 1 &&
+      arm[0].kind === 'Return' &&
+      arm[0].value
+    ) {
+      items[i] = {
+        ...guard,
+        then: block([print(arm[0].value)]),
+        otherwise: block(items.splice(i + 1)),
+      };
+    }
   }
 }
 
@@ -447,7 +448,9 @@ function bodyOf(fn, key, helpers, args) {
   );
   const items = [...body.statements];
   const last = items.pop();
-  const lengths = inspect(body, key, fn.parameters);
+  // A body with no helpers cannot expand. It can use the full input
+  // budget while inlined helpers must still fit the smaller output cap.
+  const lengths = inspect(body, key, fn.parameters, helpers.size ? 256 : 512);
   if (last?.kind !== 'Return' || !last.value || !lengths) {
     return;
   }
