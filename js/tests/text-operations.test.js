@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { machineTargetIds } from '../src/formal/machine-targets.js';
@@ -6,11 +7,17 @@ import { describe, expect, it } from 'test-anywhere';
 import { createTranslator, termsOf } from '../src/index.js';
 
 const translator = createTranslator();
-const native = (source) =>
-  execFileSync('node', ['--input-type=module'], {
-    input: source,
-    encoding: 'utf8',
-  });
+function expectOutput(source, expected) {
+  if (translationOnly) {
+    return;
+  }
+  expect(
+    execFileSync('node', ['--input-type=module'], {
+      input: source,
+      encoding: 'utf8',
+    })
+  ).toBe(expected);
+}
 const read = (task) => readFileSync(`examples/programs/${task}.js`, 'utf8');
 
 const scalarSliceTargets = [
@@ -48,7 +55,7 @@ describe('Unicode scalar text operations', () => {
   for (const [task, [concept, expected]] of Object.entries(examples)) {
     it(`verifies ${task} and reads back its ${concept} capability`, () => {
       const source = read(task);
-      expect(native(source)).toBe(expected);
+      expectOutput(source, expected);
       for (const target of ['python', 'python@2', 'rust', 'cpp', 'english']) {
         const translated = translator.translate(source, 'javascript', target);
         expect(
@@ -71,7 +78,7 @@ describe('Unicode scalar text operations', () => {
       expect(terms.has(term)).toBe(true);
     }
     const output = translator.translateFragment(source, 'python', 'javascript');
-    expect(native(output)).toBe('4\n😀\n6\ntrue\n');
+    expectOutput(output, '4\n😀\n6\ntrue\n');
     expect(
       termsOf(translator.toMeta(output, 'javascript')).has('TextItem')
     ).toBe(true);
@@ -114,9 +121,7 @@ describe('Unicode scalar text operations', () => {
 
   it('preserves U+0000 where representable and refuses a truncated C literal', () => {
     const source = 'word = "a\\u0000😀"\nprint(len(word))\n';
-    expect(native(translator.translate(source, 'python', 'javascript'))).toBe(
-      '3\n'
-    );
+    expectOutput(translator.translate(source, 'python', 'javascript'), '3\n');
     expect(() => translator.translate(source, 'python', 'c')).toThrow(
       'NUL-terminated'
     );
@@ -130,14 +135,14 @@ console.log(text.length);
 console.log(new TextEncoder().encode(text).length);
 `;
     const expected = '10\n11\n19\n';
-    expect(native(source)).toBe(expected);
+    expectOutput(source, expected);
     const terms = termsOf(translator.toMeta(source, 'javascript'));
     for (const kind of ['TextLength', 'TextUtf16Length', 'TextUtf8Length']) {
       expect(terms.has(kind)).toBe(true);
     }
     const python = translator.translate(source, 'javascript', 'python');
     const written = translator.translate(python, 'python', 'javascript@es5');
-    expect(native(written)).toBe(expected);
+    expectOutput(written, expected);
     expect(
       termsOf(translator.toMeta(written, 'javascript@es5')).has(
         'TextUtf8Length'
@@ -200,7 +205,7 @@ describe('Unicode scalar sequences', () => {
       const restored = translator.toMeta(output, target);
       expect(termsOf(restored).has('text-character-iteration')).toBe(true);
       const back = translator.translate(output, target, 'javascript');
-      expect(native(back)).toBe(examples['reverse-a-string'][1]);
+      expectOutput(back, examples['reverse-a-string'][1]);
     });
   }
 
@@ -213,9 +218,7 @@ console.log(count(letters));
 `;
     const written = translator.translate(source, 'javascript', 'c');
     expect(written).toContain('count(letters, ut_file_length(letters))');
-    expect(native(translator.translate(written, 'c', 'javascript'))).toBe(
-      '2\n'
-    );
+    expectOutput(translator.translate(written, 'c', 'javascript'), '2\n');
     expect(() =>
       translator.toMeta(written.replace('ut_file_length(letters)', '1'), 'c')
     ).toThrow('length of its array argument');
@@ -299,7 +302,8 @@ describe('Standard library text length views', () => {
       const terms = termsOf(translator.toMeta(source, language));
       expect(terms.has('TextLength')).toBe(true);
       expect(terms.has('TextUtf8Length')).toBe(true);
-      expect(native(translator.translate(source, language, 'javascript'))).toBe(
+      expectOutput(
+        translator.translate(source, language, 'javascript'),
         '5\n7\n7\n28\n9\n14\n0\n0\n'
       );
       const different = termsOf(
@@ -348,7 +352,8 @@ describe('Bash length operations in locale-scoped substitutions', () => {
     const terms = termsOf(meta);
     expect(terms.has('TextLength')).toBe(true);
     expect(terms.has('TextUtf8Length')).toBe(true);
-    expect(native(translator.fromMeta(meta, 'javascript'))).toBe(
+    expectOutput(
+      translator.fromMeta(meta, 'javascript'),
       '5\n7\n7\n28\n9\n14\n0\n0\n'
     );
   });
@@ -358,9 +363,7 @@ describe('Bash length operations in locale-scoped substitutions', () => {
     const program = `console.log(Array.from(${sample}).length);
 console.log(new TextEncoder().encode(${sample}).length);`;
     const bash = translator.translate(program, 'javascript', 'bash');
-    expect(native(translator.translate(bash, 'bash', 'javascript'))).toBe(
-      '8\n11\n'
-    );
+    expectOutput(translator.translate(bash, 'bash', 'javascript'), '8\n11\n');
   });
 
   it('requires a scalar parameter that keeps its original value', () => {
@@ -386,9 +389,7 @@ console.log(double(new TextEncoder().encode(sample).length));`;
     const lean = translator.translate(source, 'javascript', 'lean');
     expect(lean).toContain('\\x00');
     expect(lean).not.toContain('\0');
-    expect(native(translator.translate(lean, 'lean', 'javascript'))).toBe(
-      '8\n18\n'
-    );
+    expectOutput(translator.translate(lean, 'lean', 'javascript'), '8\n18\n');
     const array = `def main : IO Unit := do
   let sample : Array Int := #[1, 2]
   IO.println sample.length`;
@@ -411,7 +412,8 @@ describe('Zig UTF-8 length operations', () => {
         'std.unicode.utf8CountCodepoints(sample) catch unreachable',
         '(std.unicode.utf8CountCodepoints(sample) catch unreachable)'
       );
-    expect(native(translator.translate(escaped, 'zig', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(escaped, 'zig', 'javascript'),
       '5\n7\n7\n28\n9\n14\n5\n11\n'
     );
     expect(() =>
@@ -440,9 +442,10 @@ describe('MATLAB and Octave UTF-8 length operations', () => {
     const generated = translator.fromMeta(meta, 'matlab');
     expect(generated).toContain('%cA7');
     expect(generated).not.toContain('\0');
-    expect(
-      native(translator.translate(generated, 'matlab', 'javascript'))
-    ).toBe('5\n7\n7\n28\n9\n14\n9\n15\n');
+    expectOutput(
+      translator.translate(generated, 'matlab', 'javascript'),
+      '5\n7\n7\n28\n9\n14\n9\n15\n'
+    );
   });
 
   it('keeps a different encoding, mask or user-defined encoder distinct', () => {
@@ -478,7 +481,8 @@ describe('Fortran length operations on assumed-length character arguments', () =
     expect(terms.has('TextUtf8Byte')).toBe(true);
     expect(terms.has('TextUtf8Length')).toBe(true);
     const emitted = translator.fromMeta(meta, 'fortran');
-    expect(native(translator.translate(emitted, 'fortran', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(emitted, 'fortran', 'javascript'),
       '5\n7\n7\n28\n9\n14\n3\n8\n'
     );
     for (const [declaration, binding] of [
@@ -512,7 +516,8 @@ end program`;
     expect(written).not.toContain('\t');
     expect(written).toContain('ut_text_cr2 => c_carriage_return');
     expect(written).toContain('ut_text_tab => c_horizontal_tab');
-    expect(native(translator.translate(written, 'fortran', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(written, 'fortran', 'javascript'),
       'a\rb\t\r\n\n'
     );
   });
@@ -526,9 +531,10 @@ end program`;
     const generated = translator.translate(javascript, 'javascript', 'fortran');
     expect(generated).not.toContain('\0');
     expect(generated).toContain('ut_text_nul2 => c_null_char');
-    expect(
-      native(translator.translate(generated, 'fortran', 'javascript'))
-    ).toBe('\0😀\0a\n');
+    expectOutput(
+      translator.translate(generated, 'fortran', 'javascript'),
+      '\0😀\0a\n'
+    );
     const shadowed = `program example
   use, intrinsic :: iso_c_binding, only: unit => c_null_char
   implicit none
@@ -539,9 +545,10 @@ contains
     print '(a)', unit
   end subroutine
 end program`;
-    expect(
-      native(translator.translate(shadowed, 'fortran', 'javascript'))
-    ).toBe('x\n');
+    expectOutput(
+      translator.translate(shadowed, 'fortran', 'javascript'),
+      'x\n'
+    );
   });
 });
 
@@ -562,7 +569,8 @@ describe('Length operations on native UTF-8 strings', () => {
     const emitted = translator.fromMeta(meta, 'cpp');
     expect(emitted).toContain('std::string("a\\0007😀", 7)');
     expect(emitted).toContain('sample.data() + sample.size()).size()');
-    expect(native(translator.translate(emitted, 'cpp', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(emitted, 'cpp', 'javascript'),
       '5\n7\n7\n28\n9\n14\n4\n7\n'
     );
     for (const changed of [
@@ -603,9 +611,10 @@ describe('Length operations on native UTF-8 strings', () => {
       const meta = translator.toMeta(withNul, language);
       const emitted = translator.fromMeta(meta, language);
       expect(emitted).toContain('a\\x00');
-      expect(
-        native(translator.translate(emitted, language, 'javascript'))
-      ).toBe('5\n7\n7\n28\n9\n14\n3\n6\n');
+      expectOutput(
+        translator.translate(emitted, language, 'javascript'),
+        '5\n7\n7\n28\n9\n14\n3\n6\n'
+      );
       const noImport = translator.toMeta(
         source.replace(importLine, ''),
         language
@@ -626,7 +635,8 @@ describe('Length operations on native UTF-8 strings', () => {
     const emitted = translator.fromMeta(meta, 'pascal');
     expect(emitted).toContain('{$codepage utf8}');
     expect(emitted).toContain('Sample: UTF8String');
-    expect(native(translator.translate(emitted, 'pascal', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(emitted, 'pascal', 'javascript'),
       '5\n7\n7\n28\n9\n14\n151\n301\n'
     );
     for (const [changed, operation] of [
@@ -657,7 +667,8 @@ describe('Length operations on native UTF-8 strings', () => {
     expect(emitted).toContain(
       'with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;'
     );
-    expect(native(translator.translate(emitted, 'ada', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(emitted, 'ada', 'javascript'),
       '5\n7\n7\n28\n9\n14\n2\n4\n'
     );
     for (const [changed, operation] of [
@@ -690,11 +701,10 @@ describe('Qualified native text length expressions', () => {
     );
     const boundary = '\0\u007f\u0080\u07ff\u0800\uffff\u{10000}\u{10ffff}';
     const withBoundaries = `${source}\nreport(${JSON.stringify(boundary)});`;
-    expect(
-      native(
-        translator.translate(withBoundaries, 'javascript@es5', 'javascript')
-      )
-    ).toBe('5\n7\n7\n28\n9\n14\n0\n0\n8\n20\n');
+    expectOutput(
+      translator.translate(withBoundaries, 'javascript@es5', 'javascript'),
+      '5\n7\n7\n28\n9\n14\n0\n0\n8\n20\n'
+    );
     for (const [changed, operation] of [
       [source.replace("'g'", "''"), 'TextLength'],
       [source.replace("'aa'", () => "'$&'"), 'TextUtf8Length'],
@@ -716,7 +726,8 @@ describe('Qualified native text length expressions', () => {
     const terms = termsOf(translator.toMeta(source, 'python@2'));
     expect(terms.has('TextLength')).toBe(true);
     expect(terms.has('TextUtf8Length')).toBe(true);
-    expect(native(translator.translate(source, 'python@2', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(source, 'python@2', 'javascript'),
       '5\n7\n7\n28\n9\n14\n0\n0\n'
     );
     for (const [changed, operation] of [
@@ -805,9 +816,7 @@ public class Main {
     }
 }
 `;
-    expect(native(translator.translate(source, 'java', 'javascript'))).toBe(
-      '5\n10\n'
-    );
+    expectOutput(translator.translate(source, 'java', 'javascript'), '5\n10\n');
     for (const [changed, operation] of [
       [source.replace('0, word.length()', '1, word.length()'), 'TextLength'],
       [source.replace('0, word.length()', '0, other.length()'), 'TextLength'],
@@ -825,7 +834,8 @@ let sample = "mø𝔘é"
 print(sample.unicodeScalars.count)
 print(sample.utf8.count)
 `;
-    expect(native(translator.translate(source, 'swift', 'javascript'))).toBe(
+    expectOutput(
+      translator.translate(source, 'swift', 'javascript'),
       '5\n10\n'
     );
     const unrelated = source.replace('"mø𝔘é"', '[1, 2]');
@@ -848,9 +858,10 @@ describe('scalar indexing and ordering in line input', () => {
       for (const term of ['text-length', 'text-indexing', 'text-comparison']) {
         expect(termsOf(back).has(term)).toBe(true);
       }
-      expect(
-        native(translator.fromMeta(back, 'javascript', { from: target }))
-      ).toBe('4\n😀\ntrue\n');
+      expectOutput(
+        translator.fromMeta(back, 'javascript', { from: target }),
+        '4\n😀\ntrue\n'
+      );
     });
   }
 });
@@ -901,7 +912,7 @@ print("x😀y"[1:-1])
     const meta = translator.toMeta(source, 'python');
     expect(termsOf(meta).has('TextSlice')).toBe(true);
     const written = translator.translate(source, 'python', 'javascript');
-    expect(native(written)).toBe('😀e\na😀é\na😀\na😀é\n😀é\n\n😀\n😀\n');
+    expectOutput(written, '😀e\na😀é\na😀\na😀é\n😀é\n\n😀\n😀\n');
     expect(
       meaningDifference(meta, translator.toMeta(written, 'javascript'))
     ).toBe(undefined);
@@ -928,7 +939,7 @@ print(section("a😀é", 3, 0))
     ]) {
       const written = translator.translate(source, 'python', target);
       if (target === 'javascript') {
-        expect(native(written)).toBe('😀e\né\na😀é\n\n');
+        expectOutput(written, '😀e\né\na😀é\n\n');
       }
       expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
         undefined
@@ -977,5 +988,5 @@ console.log("東京😀");`;
   expect(output).toContain("System.UTF8String('l''été')");
   expect(output).toContain("System.UTF8String('東京😀')");
   const back = translator.translate(output, 'pascal', 'javascript');
-  expect(native(back)).toBe("Sotz’\nl'été\n東京😀\n");
+  expectOutput(back, "Sotz’\nl'été\n東京😀\n");
 });

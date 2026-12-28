@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
@@ -40,6 +41,9 @@ it('executes prefix, suffix, full and unanchored regex predicates on SQLite and 
     translate(source(pattern), 'typescript', 'sql'),
     translate(source(pattern), 'typescript', 'python'),
   ]);
+  if (translationOnly) {
+    return;
+  }
   const result = execFileSync(
     'python3',
     [
@@ -91,6 +95,9 @@ function valid(value: string): boolean {
 }`;
   const python = translate(source, 'typescript', 'python');
   const js = translate(python, 'python', 'javascript');
+  if (translationOnly) {
+    return;
+  }
   const valid = runInNewContext(`${js}\nvalid`);
   assert.deepEqual(
     ['a', 'x', 'b'].map((s) => valid(s)),
@@ -111,6 +118,9 @@ it('keeps the active regex across a conditional assignment', () => {
   return pattern.test(value);
 }`;
   const python = translate(input, 'typescript', 'python');
+  if (translationOnly) {
+    return;
+  }
   const output = execFileSync('python3', ['-'], {
     input: `${python}\nfor change in [False, True]:
     for value in ['a', 'b']:
@@ -131,6 +141,9 @@ it('isolates shadowed mutable regex bindings in Python', () => {
   return pattern.test(value);
 }`;
   const python = translate(input, 'typescript', 'python');
+  if (translationOnly) {
+    return;
+  }
   const output = execFileSync('python3', ['-'], {
     input: `${python}\nfor change in [False, True]:
     for value in ['a', 'b', 'c']:

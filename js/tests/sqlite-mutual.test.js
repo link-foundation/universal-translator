@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import task from '../../examples/rosetta/1975.json' with { type: 'json' };
@@ -23,7 +24,9 @@ it('returns from nested calls across functions in print order', () => {
       'sql',
       'javascript'
     );
-    assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    }
   }
 });
 
@@ -48,9 +51,11 @@ console.log(second(0));
 `;
   const sql = translator.translate(source, 'javascript', 'sql');
   const readback = translator.translate(sql, 'sql', 'javascript');
-  assertBehavior(fixtureObserver(), readback, 'javascript', [
-    { stdout: '5\n2\n2\n' },
-  ]);
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), readback, 'javascript', [
+      { stdout: '5\n2\n2\n' },
+    ]);
+  }
   for (const bad of [
     source.replace('second(3)', 'second(65)'),
     source.replaceAll('x', 'utframevalue'),

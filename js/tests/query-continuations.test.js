@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -67,6 +68,9 @@ it('keeps SQL unknown predicates and null results distinct through into', () => 
   const { prefix, expression } = nativeExpression(
     translator.fromMeta(meta, 'python')
   );
+  if (translationOnly) {
+    return;
+  }
   const result = execFileSync(
     'python3',
     [
@@ -129,12 +133,14 @@ it('reads projected fields before testing the next row', () => {
       }));
       const result = ${written}
       console.log(JSON.stringify([result, events]));`;
-    const output = execFileSync(process.execPath, ['-e', script], {
-      encoding: 'utf8',
-    });
-    assert.deepEqual(JSON.parse(output), [
-      [[1, 2]],
-      ['a0', 'b0', 'a0', 'b0', 'a1', 'a2', 'b2'],
-    ]);
+    if (!translationOnly) {
+      const output = execFileSync(process.execPath, ['-e', script], {
+        encoding: 'utf8',
+      });
+      assert.deepEqual(JSON.parse(output), [
+        [[1, 2]],
+        ['a0', 'b0', 'a0', 'b0', 'a1', 'a2', 'b2'],
+      ]);
+    }
   }
 });

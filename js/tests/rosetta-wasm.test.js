@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
@@ -38,7 +39,7 @@ function contract(id) {
 }
 const cases = new Map(ids.map((id) => [id, contract(id)]));
 attachWasm(cases, recipes, manifest);
-const assemblerReady = wabt();
+const assemblerReady = translationOnly ? undefined : wabt();
 const engine = javascriptEngine();
 const rust = process.env.WASM_RUST_TRANSLATOR
   ? rustEngine(process.env.WASM_RUST_TRANSLATOR)
@@ -51,23 +52,26 @@ it('has a unique pair of WebAssembly inputs for each selected page', () => {
 const selected = selectShard([...cases], 'wasm', process.env.UT_BINARY_SHARD);
 for (const [id, test] of selected) {
   it(`assembles, executes and reads both WebAssembly inputs for page ${id}`, async () => {
-    const assembler = await assemblerReady;
     const wat = test.sources.wat;
-    const mod = assembler.parseWat(`${id}.wat`, wat);
-    mod.validate();
-    const bytes = Buffer.from(mod.toBinary({}).buffer);
-    mod.destroy();
-    assert.deepEqual(
-      test.binaries.wasm,
-      test.runs.map(() => bytes.toString('base64'))
-    );
+    const bytes = Buffer.from(test.binaries.wasm[0], 'base64');
     const observe = fixtureObserver(observeProgram);
-    if (stack.has(id)) {
-      assertBehavior(observe, bytes, 'wasm', test.runs);
-    } else {
-      const output = await runWasm(bytes);
-      for (const run of test.runs) {
-        assert.equal(output, run.stdout);
+    if (!translationOnly) {
+      const assembler = await assemblerReady;
+      const mod = assembler.parseWat(`${id}.wat`, wat);
+      mod.validate();
+      const assembled = Buffer.from(mod.toBinary({}).buffer);
+      mod.destroy();
+      assert.deepEqual(
+        test.binaries.wasm,
+        test.runs.map(() => assembled.toString('base64'))
+      );
+      if (stack.has(id)) {
+        assertBehavior(observe, bytes, 'wasm', test.runs);
+      } else {
+        const output = await runWasm(bytes);
+        for (const run of test.runs) {
+          assert.equal(output, run.stdout);
+        }
       }
     }
     for (const [language, source] of [

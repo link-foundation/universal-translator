@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
@@ -126,13 +127,15 @@ describe('raw text and a lazily parsed immutable JSON snapshot', () => {
     const recovered = forward(result.output);
     assert.equal(recovered.meta, result.meta);
     assert.equal(recovered.output, rust);
-    const actual = await evaluate(result.output);
-    assert.deepEqual(Object.keys(actual).sort(), [
-      'ROCQ_RUNTIME',
-      'rocq_reals',
-    ]);
-    assert.equal(actual.ROCQ_RUNTIME, rocqRuntime);
-    assert.equal(actual.rocq_reals(), rocqReals);
+    if (!translationOnly) {
+      const actual = await evaluate(result.output);
+      assert.deepEqual(Object.keys(actual).sort(), [
+        'ROCQ_RUNTIME',
+        'rocq_reals',
+      ]);
+      assert.equal(actual.ROCQ_RUNTIME, rocqRuntime);
+      assert.equal(actual.rocq_reals(), rocqReals);
+    }
     for (const [file, input] of [
       [path, rust],
       [js, result.output],
@@ -157,6 +160,9 @@ describe('raw text and a lazily parsed immutable JSON snapshot', () => {
     };
     const result = reverse(input, load);
     assert.equal(forward(result.output, load).output, input);
+    if (translationOnly) {
+      return;
+    }
     const actual = await evaluate(
       `${result.output}
 export let reads = 0;

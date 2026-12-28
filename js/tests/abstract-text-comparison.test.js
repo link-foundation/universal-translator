@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
@@ -36,9 +37,11 @@ int main(void) {
         const read = translator.toMeta(code, target);
         expect(read.main.statements.at(-1).value.left.kind).toBe('TextCompare');
         const bash = translator.translate(code, target, 'bash');
-        expect(execFileSync('bash', ['-c', bash], { encoding: 'utf8' })).toBe(
-          `${result}\n`
-        );
+        if (!translationOnly) {
+          expect(execFileSync('bash', ['-c', bash], { encoding: 'utf8' })).toBe(
+            `${result}\n`
+          );
+        }
       });
     }
   }

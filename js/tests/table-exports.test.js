@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -44,7 +45,11 @@ describe('closed, ordered lookup tables', () => {
     assert.equal(result.profile, 'ordered-table-lookups');
   });
   it('searches by name or member with distinct defaults and first-match precedence', async () => {
-    const api = await run(reverse(source).output);
+    const { output } = reverse(source);
+    if (translationOnly) {
+      return;
+    }
+    const api = await run(output);
     assert.deepEqual(Object.keys(api), [
       'Associativity',
       'LEVELS',
@@ -81,9 +86,11 @@ pub fn skin_color(fruit: &str) -> Option<&'static str> {
 }
 `;
     const { output } = reverse(rust);
-    const api = await run(output);
-    assert.equal(api.skinColor('fig'), 'black');
-    assert.equal(api.skinColor('pear'), undefined);
+    if (!translationOnly) {
+      const api = await run(output);
+      assert.equal(api.skinColor('fig'), 'black');
+      assert.equal(api.skinColor('pear'), undefined);
+    }
     const changed = output.replace('black', 'purple');
     const result = forward(changed);
     assert.equal(result.output, rust.replace('black', 'purple'));

@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -78,6 +79,9 @@ describe('closed record ranking modules', () => {
     assert.match(output, /right.id.cmp\(&left.id\)/u);
     const back = reverse(output);
     assert.equal(back.output, changed);
+    if (translationOnly) {
+      return;
+    }
     const { choosePlayers } = await run(back.output);
     const row = {
       teams: ['club'],

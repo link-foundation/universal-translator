@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { Buffer } from 'node:buffer';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
@@ -64,18 +65,26 @@ describe('SQLite native library operations', () => {
     template: '1\n7\n',
   };
   for (const [id, expected] of Object.entries(outputs)) {
-    it(`executes ${id}`, () =>
-      assert.equal(execute(check(`cpp-${id}.cpp`)), expected));
+    it(`executes ${id}`, () => {
+      const sql = check(`cpp-${id}.cpp`);
+      if (!translationOnly) {
+        assert.equal(execute(sql), expected);
+      }
+    });
   }
   it('copies unframed bytes and keeps EOF distinct', () => {
     const input = Buffer.from([0, 255, 254, 65, 13, 10, 42]);
     const sql = check('c-stdio-stream.c', (s) => s.replaceAll('byte', 'ch'));
-    assert.deepEqual(execute(sql, input), input);
+    if (!translationOnly) {
+      assert.deepEqual(execute(sql, input), input);
+    }
   });
   it('binds argv as data and propagates the guard status', () => {
     const sql = check('c-command-line.c');
-    assert.equal(execute(sql, '', ["it's", '.quit']), ".quit\nit's\n");
-    assert.equal(execute(sql, '', [], 7), 'Supply exactly two arguments.\n');
+    if (!translationOnly) {
+      assert.equal(execute(sql, '', ["it's", '.quit']), ".quit\nit's\n");
+      assert.equal(execute(sql, '', [], 7), 'Supply exactly two arguments.\n');
+    }
   });
   it('checks changed argc and argv indices together', () => {
     const sql = check('c-command-line.c', (s) =>
@@ -84,40 +93,42 @@ describe('SQLite native library operations', () => {
         .replace('[2]', '[3]')
         .replaceAll('argument_values', 'args')
     );
-    assert.equal(execute(sql, '', ['one', 'two', 'three']), 'three\none\n');
+    if (!translationOnly) {
+      assert.equal(execute(sql, '', ['one', 'two', 'three']), 'three\none\n');
+    }
     assert.throws(() =>
       translator.toMeta(sql.replace('(3 - 1)', '(4 - 1)'), 'sql')
     );
   });
   it('extracts words and decimal integers across lines', () => {
     const sql = check('cpp-stream-extraction.cpp');
-    assert.equal(execute(sql, '  水\t\n-32xx'), '水 -32\n');
-    assert.equal(execute(sql, 'empty 0'), 'empty\n');
+    if (!translationOnly) {
+      assert.equal(execute(sql, '  水\t\n-32xx'), '水 -32\n');
+      assert.equal(execute(sql, 'empty 0'), 'empty\n');
+    }
   });
   it('uses changed operands and rejects conflicting repeated slots', () => {
     const sql = check('cpp-string-initialization.cpp', (s) =>
       s.replaceAll('3', '9').replace('Hello', 'It’s')
     );
-    assert.equal(execute(sql), 'It’s, world!\n');
+    if (!translationOnly) {
+      assert.equal(execute(sql), 'It’s, world!\n');
+    }
     assert.throws(() =>
       translator.toMeta(sql.replace('zeroblob(9)', 'zeroblob(2)'), 'sql')
     );
-    assert.equal(
-      execute(
-        check('cpp-scoped-library.cpp', (s) =>
-          s.replace('"versal"', '"not there"')
-        )
-      ),
-      '0\n'
+    const scoped = check('cpp-scoped-library.cpp', (s) =>
+      s.replace('"versal"', '"not there"')
     );
-    assert.equal(
-      execute(
-        check('cpp-template.cpp', (s) =>
-          s.replace('-2', '0').replace('2, 7', '2, 8')
-        )
-      ),
-      '0\n8\n'
+    if (!translationOnly) {
+      assert.equal(execute(scoped), '0\n');
+    }
+    const template = check('cpp-template.cpp', (s) =>
+      s.replace('-2', '0').replace('2, 7', '2, 8')
     );
+    if (!translationOnly) {
+      assert.equal(execute(template), '0\n8\n');
+    }
   });
 });
 
@@ -140,17 +151,22 @@ describe('SQLite Unicode character streams', () => {
   it('counts words across CRLF, tabs and a final unterminated word', () => {
     const sql = translate(955);
     assert.match(sql, /char\(10\)/u);
-    assert.equal(execute(sql, ' One\r\ntwo\t三 𝄞'), '4\n');
-    assert.equal(execute(sql), '0\n');
+    if (!translationOnly) {
+      assert.equal(execute(sql, ' One\r\ntwo\t三 𝄞'), '4\n');
+      assert.equal(execute(sql), '0\n');
+    }
     assert.throws(() =>
       translator.toMeta(sql.replace('char(10)', 'char(11)'), 'sql')
     );
   });
   it('rejects a truncated UTF-8 scalar at EOF', () => {
-    assert.deepEqual(
-      execute(translate(12142), Buffer.from([0xf0, 0x9f]), [], 1),
-      Buffer.alloc(0)
-    );
+    const program = translate(12142);
+    if (!translationOnly) {
+      assert.deepEqual(
+        execute(program, Buffer.from([0xf0, 0x9f]), [], 1),
+        Buffer.alloc(0)
+      );
+    }
   });
   for (const [page, newline] of [
     [12142, false],
@@ -160,11 +176,13 @@ describe('SQLite Unicode character streams', () => {
       const sql = translate(page);
       assert.equal(sql.match(/ut_read_character\(\)/gu)?.length, 2);
       const input = 'a\0é日𝄞\r\n';
-      assert.equal(
-        execute(sql, input),
-        newline ? Array.from(input, (c) => `${c}\n`).join('') : input
-      );
-      assert.equal(execute(sql), '');
+      if (!translationOnly) {
+        assert.equal(
+          execute(sql, input),
+          newline ? Array.from(input, (c) => `${c}\n`).join('') : input
+        );
+        assert.equal(execute(sql), '');
+      }
       assert.throws(() =>
         translator.toMeta(sql.replaceAll('ut_read_character()', "''"), 'sql')
       );

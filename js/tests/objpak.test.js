@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -309,10 +310,12 @@ describe('Objpak concrete records and scopes', () => {
       }
     }`;
     const output = t.translate(source, 'java', 'javascript');
-    assert.equal(
-      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' }),
-      '1\n0\n-1\n0\n'
-    );
+    if (!translationOnly) {
+      assert.equal(
+        execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' }),
+        '1\n0\n-1\n0\n'
+      );
+    }
   });
   it('respects parameters shadowing native library class names', () => {
     const meta = t.toMeta(

@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -66,6 +67,9 @@ export const tagged = Object.fromEntries(
     const changed = output.replace('"lemon".into()', '"orange".into()');
     const back = reverse(changed);
     assert.equal(back.output, text.replace('lemon', 'orange'));
+    if (translationOnly) {
+      return;
+    }
     const api = await run(back.output);
     api.rows[1].title = 'lime';
     api.rows[1].tags.push('sour');
@@ -88,19 +92,25 @@ export const inverse = Object.fromEntries(
 );
 `;
     const { meta, output } = forward(text);
-    const api = await run(reverse(output).output);
-    assert.deepEqual(Object.entries(api.inverse), [
-      ['name', 'alias'],
-      ['second', 'other'],
-    ]);
+    const back = reverse(output);
+    if (!translationOnly) {
+      const api = await run(back.output);
+      assert.deepEqual(Object.entries(api.inverse), [
+        ['name', 'alias'],
+        ['second', 'other'],
+      ]);
+    }
     const swapped = text.replace(
       'entries(first), ...Object.entries(second)',
       'entries(second), ...Object.entries(first)'
     );
     const changed = forward(swapped);
     assert.notEqual(changed.meta, meta);
-    const other = await run(reverse(changed.output).output);
-    assert.equal(other.inverse.name, 'key');
+    const swappedBack = reverse(changed.output);
+    if (!translationOnly) {
+      const other = await run(swappedBack.output);
+      assert.equal(other.inverse.name, 'key');
+    }
   });
   it('rejects invalid fields, captures, mismatched initializers, prototype changes and stale runtime code', () => {
     const { output } = forward(source);

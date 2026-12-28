@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
@@ -23,7 +24,7 @@ it('runs the beginner lesson in every profile and both binary formats', () => {
       profile,
       'javascript'
     );
-    if (!seen.has(code)) {
+    if (!translationOnly && !seen.has(code)) {
       assert.equal(runGreeting(profile, engine), 'Hello world!\n');
       seen.add(code);
     }

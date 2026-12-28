@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -507,10 +508,10 @@ function assertLinkedState(source, expected) {
   assert.ok(result.equivalent, JSON.stringify(result.differences));
   assert.match(result.translation, /WITH RECURSIVE ut_run/u);
   const back = translator.translate(result.translation, 'sql', 'javascript');
-  assert.equal(
-    observePortableOutput(translator.toMeta(back, 'javascript')),
-    expected
-  );
+  const meta = translator.toMeta(back, 'javascript');
+  if (!translationOnly) {
+    assert.equal(observePortableOutput(meta), expected);
+  }
 }
 
 describe('SQLite output from parallel loop state', () => {
@@ -690,6 +691,17 @@ describe('SQLite integer function compilation', () => {
   });
 });
 
+function translateNullableCase(test) {
+  const sql = selection(test);
+  return {
+    sql,
+    python: nativeExpression(translator.translate(sql, 'sql', 'python')),
+    javascript: nativeExpression(
+      translator.translate(sql, 'sql', 'javascript')
+    ),
+  };
+}
+
 describe('nullable SQL values', () => {
   for (const language of [
     'sql',
@@ -730,16 +742,10 @@ describe('nullable SQL values', () => {
 
   it('agrees with SQLite on nullable arithmetic, comparisons and every three-valued truth pair', () => {
     const people = [null, -7, -1, 0, 1, 2, 17, 18, 19].map((age) => ({ age }));
-    const programs = cases.map((test) => {
-      const sql = selection(test);
-      return {
-        sql,
-        python: nativeExpression(translator.translate(sql, 'sql', 'python')),
-        javascript: nativeExpression(
-          translator.translate(sql, 'sql', 'javascript')
-        ),
-      };
-    });
+    const programs = cases.map(translateNullableCase);
+    if (translationOnly) {
+      return;
+    }
     const results = native(
       'python3',
       'import json,sqlite3,sys\n' +
@@ -767,6 +773,12 @@ describe('nullable SQL values', () => {
 
   it('matches the SQLite call sequence for a scalar BETWEEN', () => {
     const sql = 'SELECT sample() BETWEEN lower() AND upper() FROM people;';
+    const { prefix, expression } = nativeExpression(
+      translator.translate(sql, 'sql', 'javascript')
+    );
+    if (translationOnly) {
+      return;
+    }
     const sqlite = native(
       'python3',
       [
@@ -780,9 +792,6 @@ describe('nullable SQL values', () => {
         'print(json.dumps([[row[0] for row in db.execute(sys.stdin.read())], calls]))',
       ].join('\n'),
       sql
-    );
-    const { prefix, expression } = nativeExpression(
-      translator.translate(sql, 'sql', 'javascript')
     );
     const javascript = JSON.parse(
       execFileSync(
@@ -1082,6 +1091,9 @@ console.log((7 <= 9) === (8 > 9));`;
       result.translation,
       /SELECT iif\(\(7 < 9\), 'true', 'false'\);/u
     );
+    if (translationOnly) {
+      return;
+    }
     const output = native(
       'python3',
       'import json,sqlite3,sys\n' +

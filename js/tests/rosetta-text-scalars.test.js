@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'test-anywhere';
@@ -50,7 +51,11 @@ function execute({ js, python, expected }) {
 }
 
 function check(task, output, ...args) {
-  const result = display(execute(task), ...args);
+  const input = execute(task);
+  if (translationOnly) {
+    return;
+  }
+  const result = display(input, ...args);
   expect(result.status).toBe(0);
   expect(result.stdout).toBe(output);
 }
@@ -76,6 +81,9 @@ it('orders by scalar value and preserves case, whitespace and multiplicity', () 
 
 it('rejects invalid scalars, unpaired surrogates and unterminated rows', () => {
   expect(() => reverseText('\ud800')).toThrow(/surrogate/u);
+  if (translationOnly) {
+    return;
+  }
   for (const input of [
     '65',
     '',
@@ -100,8 +108,10 @@ it('decodes one level, preserving plus signs, embedded LF and empty records', ()
     '%25\n+\n\n\n🌿\n',
     '--utf8'
   );
-  for (const bad of [256, 192, 255]) {
-    expect(display(`${bad}\n${endrow}`, '--utf8').status).not.toBe(0);
+  if (!translationOnly) {
+    for (const bad of [256, 192, 255]) {
+      expect(display(`${bad}\n${endrow}`, '--utf8').status).not.toBe(0);
+    }
   }
   expect(() => decodeUrls(['broken%'])).toThrow();
   expect(() => decodeUrls(['one\ntwo'])).toThrow();

@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -52,7 +53,9 @@ console.log(secondDelta);
     'javascript'
   );
   const written = checkProgram(program);
-  assert.equal(run(written), '12\n6\n5\n-7\n');
+  if (!translationOnly) {
+    assert.equal(run(written), '12\n6\n5\n-7\n');
+  }
 });
 
 it('keeps integer and real arrays from separate Bash calls', () => {
@@ -64,7 +67,9 @@ it('keeps integer and real arrays from separate Bash calls', () => {
     'utf8'
   );
   const written = checkProgram(translator.toMeta(source, 'javascript'));
-  assert.equal(run(written), '4\n0.25\n');
+  if (!translationOnly) {
+    assert.equal(run(written), '4\n0.25\n');
+  }
 });
 
 const operations = {
@@ -93,7 +98,7 @@ it('round trips Bash real operators and runs each numeric signature', () => {
       operations[probe.operator](base.value.value, print.value.right?.value)
     );
     const written = checkProgram(program);
-    if (process.platform !== 'win32') {
+    if (!translationOnly && process.platform !== 'win32') {
       const stdout = run(written);
       assert.match(stdout, /^-?\d+(?:\.\d+)?\n$/u);
       assert.ok(
@@ -114,7 +119,7 @@ it('preserves signed remainder, nested calls and real branch tests in Bash', () 
   assert.throws(() =>
     translator.toMeta(written.replace('lhs % rhs', 'lhs + rhs'), 'bash')
   );
-  if (process.platform !== 'win32') {
+  if (!translationOnly && process.platform !== 'win32') {
     assert.equal(run(written), '-1.5\n7.5\n1\n');
   }
 });
@@ -156,7 +161,7 @@ it('preserves named integer powers with either sign and rejects unsafe results',
       [result.operator, result.left.type, result.right.type, result.type],
       ['power', 'integer', 'integer', 'real']
     );
-    if (process.platform !== 'win32') {
+    if (!translationOnly && process.platform !== 'win32') {
       assert.equal(run(written), `${expected}\n`);
     }
   }
@@ -179,7 +184,7 @@ it('preserves named integer powers with either sign and rejects unsafe results',
   const reciprocal = checkProgram(
     translator.toMeta('console.log(2 ** -3);', 'javascript')
   );
-  if (process.platform !== 'win32') {
+  if (!translationOnly && process.platform !== 'win32') {
     assert.equal(run(reciprocal), '0.125\n');
   }
 });
@@ -192,7 +197,9 @@ it('keeps a single integer expansion as text for Bash scalar operations', () => 
     '}',
   ].join('\n');
   const bash = checkProgram(translator.toMeta(source, 'javascript'));
-  assert.equal(run(bash), '2\n');
+  if (!translationOnly) {
+    assert.equal(run(bash), '2\n');
+  }
   const js = translator.translate(bash, 'bash', 'javascript');
   assert.match(js, /ut_scalar_compare\("42", `\$\{n\}`\)/u);
 });
@@ -210,7 +217,9 @@ console.log(i);
   );
   const written = checkProgram(program);
   assert.match(written, /} && {/);
-  assert.equal(run(written), '2\n');
+  if (!translationOnly) {
+    assert.equal(run(written), '2\n');
+  }
 });
 
 it('evaluates text commands in the selected Bash elif test', () => {
@@ -224,7 +233,9 @@ it('evaluates text commands in the selected Bash elif test', () => {
     translator.toMeta(`${source}console.log(cases("aA!"));`, 'javascript')
   );
   assert.match(bash, /elif \{/u);
-  assert.equal(run(bash), 'AA!\naa!\nAa!\n');
+  if (!translationOnly) {
+    assert.equal(run(bash), 'AA!\naa!\nAa!\n');
+  }
 });
 
 it('passes each Bash text array as a count and separately quoted words', () => {
@@ -238,7 +249,9 @@ it('passes each Bash text array as a count and separately quoted words', () => {
     'javascript'
   );
   const written = checkProgram(program);
-  assert.equal(run(written), 'a b * \n$PATH\n');
+  if (!translationOnly) {
+    assert.equal(run(written), 'a b * \n$PATH\n');
+  }
   assert.throws(() =>
     translator.toMeta(written.replace('shift', 'echo'), 'bash')
   );

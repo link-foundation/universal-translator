@@ -1,3 +1,4 @@
+import { itNative as test } from './translation-only.js';
 import { sortingExamples } from '../../examples/rosetta/integer-search/sorts.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -167,7 +168,7 @@ describe('pinned integer searches', () => {
       }
     });
   }
-  it('displays complete matrix rows and checks all magic squares', () => {
+  test('displays complete matrix rows and checks all magic squares', () => {
     const display = fileURLToPath(
       new URL('../../examples/rosetta/display-matrix.mjs', import.meta.url)
     );
@@ -261,7 +262,7 @@ describe('pinned integer searches', () => {
   });
 });
 
-it('sorts independent arrays with repeated, zero and boundary digits', () => {
+test('sorts independent arrays with repeated, zero and boundary digits', () => {
   const cases = [
     [0],
     [7, 0],
@@ -349,7 +350,7 @@ function displayRows(pageid, input) {
   });
 }
 
-it('displays all matrix blocks in row order', () => {
+test('displays all matrix blocks in row order', () => {
   for (const [pageid, shapes] of [
     [900, [[3, 2]]],
     [
@@ -398,7 +399,7 @@ it('displays all matrix blocks in row order', () => {
   expect(displayRows(11611, '0\n').status).not.toBe(0);
 });
 
-it('preserves all three decimal places and distinguishes errors on page 9224', () => {
+test('preserves all three decimal places and distinguishes errors on page 9224', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 9224);
   const { stdout, status } = displayRows(9224, expected.join('\n'));
   expect(status).toBe(0);
@@ -418,7 +419,7 @@ it('preserves all three decimal places and distinguishes errors on page 9224', (
   expect(displayRows(9224, '1000').status).not.toBe(0);
 });
 
-it('prints the decimal square for every requested prefix of ones', () => {
+test('prints the decimal square for every requested prefix of ones', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 13560);
   const { stdout, status } = displayRows(13560, expected.join('\n'));
   expect(status).toBe(0);
@@ -433,7 +434,7 @@ it('prints the decimal square for every requested prefix of ones', () => {
   expect(displayRows(13560, '1\n100000000').status).not.toBe(0);
 });
 
-it('checks full Gregorian cycles, weekend counts and missing fifth weekdays', () => {
+test('checks full Gregorian cycles, weekend counts and missing fifth weekdays', () => {
   const values = (page) => tasks.find(({ pageid }) => pageid === page).expected;
   const lines = (page) => {
     const { stdout, status } = displayRows(page, values(page).join('\n'));
@@ -492,7 +493,7 @@ it('checks full Gregorian cycles, weekend counts and missing fifth weekdays', ()
   ).not.toBe(0);
 });
 
-it('prints aligned Floyd triangles and integer roots including the largest odd power', () => {
+test('prints aligned Floyd triangles and integer roots including the largest odd power', () => {
   const values = (page) => tasks.find(({ pageid }) => pageid === page).expected;
   const triangles = displayRows(8788, values(8788).join('\n'));
   expect(triangles.status).toBe(0);
@@ -528,7 +529,7 @@ it('checks the full Josephus elimination order and zero-based survivor', () => {
   expect(new Set(order.slice(5)).size).toBe(41);
 });
 
-it('prints the order-four gasket, upper multiplication table and prime factors', () => {
+test('prints the order-four gasket, upper multiplication table and prime factors', () => {
   const rows = (id) => {
     const { expected } = tasks.find(({ pageid }) => pageid === id);
     const { status, stdout } = displayRows(id, expected.join('\n'));
@@ -587,7 +588,7 @@ it('includes the three vertices and edge points on the half-unit grid', () => {
   }
 });
 
-it('lists all 30 population counts and partitions 0 through 59', () => {
+test('lists all 30 population counts and partitions 0 through 59', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 10001);
   const output = displayRows(10001, expected.join('\n'));
   expect(output.status).toBe(0);
@@ -609,7 +610,7 @@ it('lists all 30 population counts and partitions 0 through 59', () => {
   expect(displayRows(10001, expected.slice(1).join('\n')).status).not.toBe(0);
 });
 
-it('prints the full 148-digit repetend and stops exactly at the first repeat', () => {
+test('prints the full 148-digit repetend and stops exactly at the first repeat', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 13882);
   const output = displayRows(13882, expected.join('\n'));
   expect(output.status).toBe(0);
@@ -632,7 +633,7 @@ it('prints the full 148-digit repetend and stops exactly at the first repeat', (
   }
 });
 
-it('separates the first 25 pernicious numbers from the inclusive interval', () => {
+test('separates the first 25 pernicious numbers from the inclusive interval', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 10002);
   const output = displayRows(10002, expected.join('\n'));
   expect(output.status).toBe(0);
@@ -642,7 +643,7 @@ it('separates the first 25 pernicious numbers from the inclusive interval', () =
   ]);
 });
 
-it('pairs each tournament player once per round and once against each opponent', () => {
+test('pairs each tournament player once per round and once against each opponent', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 13989);
   const output = displayRows(13989, expected.join('\n'));
   expect(output.status).toBe(0);
@@ -662,7 +663,7 @@ it('pairs each tournament player once per round and once against each opponent',
   expect(opponents.size).toBe(66);
 });
 
-it('prints true only for exactly three adjacent threes with no other threes', () => {
+test('prints true only for exactly three adjacent threes with no other threes', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 14046);
   const output = displayRows(14046, expected.join('\n'));
   expect(output.status).toBe(0);
@@ -681,7 +682,7 @@ it('prints true only for exactly three adjacent threes with no other threes', ()
   );
 });
 
-it('displays six Pascal rows and validates the three packed BCD results', () => {
+test('displays six Pascal rows and validates the three packed BCD results', () => {
   const values = (id) =>
     tasks.find(({ pageid }) => id === pageid).expected.join('\n');
   const rows = displayRows(1239, values(1239));
@@ -705,7 +706,7 @@ it('displays six Pascal rows and validates the three packed BCD results', () => 
   expect(displayRows(14341, '32\n41\n250').status).not.toBe(0);
 });
 
-it('generates orthogonal Walsh rows and rejects values outside the sign alphabet', () => {
+test('generates orthogonal Walsh rows and rejects values outside the sign alphabet', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 19624);
   const cells = [...expected];
   for (const side of [2, 4, 8]) {
@@ -724,7 +725,7 @@ it('generates orthogonal Walsh rows and rejects values outside the sign alphabet
   ).not.toBe(0);
 });
 
-it('displays the exact centroids including negative coordinates', () => {
+test('displays the exact centroids including negative coordinates', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 18894);
   const { status, stdout } = displayRows(18894, expected.join('\n'));
   expect(status).toBe(0);
@@ -738,7 +739,7 @@ it('displays the exact centroids including negative coordinates', () => {
   expect(displayRows(18894, expected.slice(1).join('\n')).status).not.toBe(0);
 });
 
-it('preserves leading zeros and right adjacent bits across word boundaries', () => {
+test('preserves leading zeros and right adjacent bits across word boundaries', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 14083);
   const { status, stdout } = displayRows(14083, expected.join('\n'));
   expect(status).toBe(0);
@@ -767,7 +768,7 @@ it('preserves leading zeros and right adjacent bits across word boundaries', () 
   ).not.toBe(0);
 });
 
-it('draws five Cantor levels by removing each middle third', () => {
+test('draws five Cantor levels by removing each middle third', () => {
   const { expected } = tasks.find(({ pageid }) => pageid === 11912);
   const output = displayRows(11912, expected.join('\n'));
   expect(output.status).toBe(0);
@@ -786,7 +787,7 @@ it('draws five Cantor levels by removing each middle third', () => {
   );
 });
 
-it('displays the consolidated sets and intervals and each queue step', () => {
+test('displays the consolidated sets and intervals and each queue step', () => {
   function rows(id) {
     const { expected } = tasks.find(({ pageid }) => pageid === id);
     const { status, stdout } = displayRows(id, expected.join('\n'));
@@ -1103,7 +1104,7 @@ it('checks tree nesting depths and the indent round trip', () => {
   expect(expected).toEqual([...initial, ...levels, ...initial, 1]);
 });
 
-it('checks integer examples for PPM dimensions, corners and Wu coverage', () => {
+test('checks integer examples for PPM dimensions, corners and Wu coverage', () => {
   for (const [id, size, max] of [
     [1558, 5, 1],
     [9614, 8, 49],
@@ -1146,7 +1147,7 @@ it('checks integer examples for PPM dimensions, corners and Wu coverage', () => 
   expect(displayRows(1558, '1').status).toBe(1);
 });
 
-it('checks integer examples for ordered vector components and radix points', () => {
+test('checks integer examples for ordered vector components and radix points', () => {
   expect(displayRows(10563, exampleRows(10563).join('\n')).stdout).toBe(
     'u + v = (6, -1, 13)\nu - v = (10, -7, -1)\nu * 3 = (24, -12, 18)\nu / 2 = (4, -2, 3)\n'
   );
@@ -1155,7 +1156,7 @@ it('checks integer examples for ordered vector components and radix points', () 
   );
 });
 
-it('checks integer examples for rainfall termination and tree connectors', () => {
+test('checks integer examples for rainfall termination and tree connectors', () => {
   expect(displayRows(18107, exampleRows(18107).join('\n')).stdout).toBe(
     '1.5\nNo readings\n-2.0\n'
   );

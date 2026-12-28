@@ -1,3 +1,4 @@
+import { itNative, translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -205,10 +206,12 @@ describe('runtime documentation', () => {
           .value,
         docstring
       );
-      assert.equal(
-        execFileSync('python3', ['-c', python], { encoding: 'utf8' }),
-        `${docstring}\n`
-      );
+      if (!translationOnly) {
+        assert.equal(
+          execFileSync('python3', ['-c', python], { encoding: 'utf8' }),
+          `${docstring}\n`
+        );
+      }
     }
     assert.equal(
       cleanDocumentation('  Title\n\n\tIndented\n\t  child\n\t'),
@@ -258,30 +261,33 @@ describe('runtime documentation', () => {
     );
   });
 
-  it('executes translated documentation reads with the original contents', () => {
-    const expected = execFileSync('python3', ['-c', documented], {
-      encoding: 'utf8',
-    });
-    const version = execFileSync(
-      'python3',
-      ['-c', 'import sys; print(sys.version_info.minor)'],
-      { encoding: 'utf8' }
-    ).trim();
-    const from = Number(version) >= 13 ? 'python@3.13' : 'python@3.12';
-    const javascript = translator.translate(documented, from, 'javascript');
-    assert.equal(
-      execFileSync('node', ['--input-type=module', '-'], {
-        input: javascript,
+  itNative(
+    'executes translated documentation reads with the original contents',
+    () => {
+      const expected = execFileSync('python3', ['-c', documented], {
         encoding: 'utf8',
-      }),
-      expected
-    );
-    const python = translator.translate(javascript, 'javascript', 'python');
-    assert.equal(
-      execFileSync('python3', ['-c', python], { encoding: 'utf8' }),
-      expected
-    );
-  });
+      });
+      const version = execFileSync(
+        'python3',
+        ['-c', 'import sys; print(sys.version_info.minor)'],
+        { encoding: 'utf8' }
+      ).trim();
+      const from = Number(version) >= 13 ? 'python@3.13' : 'python@3.12';
+      const javascript = translator.translate(documented, from, 'javascript');
+      assert.equal(
+        execFileSync('node', ['--input-type=module', '-'], {
+          input: javascript,
+          encoding: 'utf8',
+        }),
+        expected
+      );
+      const python = translator.translate(javascript, 'javascript', 'python');
+      assert.equal(
+        execFileSync('python3', ['-c', python], { encoding: 'utf8' }),
+        expected
+      );
+    }
+  );
 
   it('reads native JavaScript reflection back into the same question', () => {
     for (const [source, aspect] of aspects.slice(0, 3)) {

@@ -1,3 +1,5 @@
+mod support;
+
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -33,6 +35,9 @@ fn translate(source: &str, from: &str, to: &str, common_library: bool) -> String
 
 #[test]
 fn standalone_runtime_compiles_with_the_native_runners_default_edition() {
+    if support::translation_only() {
+        return;
+    }
     // The native examples invoke rustc directly. Cargo's edition does not
     // apply there, including to the single-argument form of panic!.
     let output = Command::new("rustc")

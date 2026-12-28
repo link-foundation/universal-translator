@@ -1,3 +1,4 @@
+import { itNative as test } from './translation-only.js';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'test-anywhere';
@@ -136,7 +137,7 @@ it('checks integer examples for Chess960 back ranks and decimal precision', () =
   expect(exampleRows(6773).slice(0, 8)).toEqual([0, 2, 1, 2, 1, 4, 3, 4]);
 });
 
-it('checks integer examples for ordered partitions with different block sizes', () => {
+test('checks integer examples for ordered partitions with different block sizes', () => {
   const { js } = tasks.find(({ pageid }) => pageid === 6670);
   for (const [sizes, expected] of [
     [1202, exampleRows(6670)],
@@ -186,7 +187,7 @@ it('checks integer examples for channel differences and CIE rounding', () => {
   );
 });
 
-it('checks integer examples for XOR colors in a portable pixmap', () => {
+test('checks integer examples for XOR colors in a portable pixmap', () => {
   const script = fileURLToPath(
     new URL(
       '../../examples/rosetta/integer-search/display-xor.mjs',

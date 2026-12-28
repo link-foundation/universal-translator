@@ -1,3 +1,4 @@
+import { itNative as test } from './translation-only.js';
 import { runJava } from '../../examples/programs/java-source.mjs';
 import { createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
@@ -15,7 +16,7 @@ import { caseProblems } from '../../scripts/check-rosetta.mjs';
 const javaOptions =
   'set -eu\n[ "$1" = -XX:+PerfDisableSharedMem ]\n[ "$2" = -XX:ActiveProcessorCount=2 ]\nshift 2\n';
 
-it('compiles Crystal once and runs each input in a clean fixture directory', () => {
+test('compiles Crystal once and runs each input in a clean fixture directory', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-crystal-'));
   const priorPath = process.env.PATH;
   try {
@@ -49,7 +50,7 @@ chmod +x "$4"
   }
 });
 
-it('launches Java file-byte programs and their library as compiled classes', () => {
+test('launches Java file-byte programs and their library as compiled classes', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-java-library-'));
   const priorPath = process.env.PATH;
   try {
@@ -89,7 +90,7 @@ printf 'compiled\\n'
   }
 });
 
-it('redirects a declared regular file to stdin and preserves all bytes', () => {
+test('redirects a declared regular file to stdin and preserves all bytes', () => {
   const text = 'a\0\r\n\n🦊';
   const fixture = { stdinFile: 'in/data', files: { 'in/data': text } };
   const source = `import { fstatSync, readFileSync } from 'node:fs';
@@ -112,7 +113,7 @@ if (fstatSync(0).isFile()) process.stdout.write(readFileSync(0));`;
 });
 
 describe('Rosetta Code execution files', () => {
-  it('launches a named JVM class from its declared package', () => {
+  test('launches a named JVM class from its declared package', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-jvm-'));
     const priorPath = process.env.PATH;
     const source = readFileSync(
@@ -165,7 +166,7 @@ printf 'native %s\\n' "$4"
     ['cpp', 'g++', 'compiler'],
     ['go', 'go', 'go build'],
   ]) {
-    it(`passes stdin, arguments and files to native ${target}`, () => {
+    test(`passes stdin, arguments and files to native ${target}`, () => {
       const directory = mkdtempSync(join(tmpdir(), 'rosetta-io-'));
       const priorPath = process.env.PATH;
       try {
@@ -215,7 +216,7 @@ chmod +x "$2"
     });
   }
 
-  it('uses the same working directory to prepare and observe nested files', () => {
+  test('uses the same working directory to prepare and observe nested files', () => {
     const result = observeProgram(
       "require('node:fs').copyFileSync('nested/input.txt', 'nested/output.txt');",
       'javascript',
@@ -229,7 +230,7 @@ chmod +x "$2"
     ]);
   });
 
-  it('resolves the common library beside the program and copies file contents unchanged', () => {
+  test('resolves the common library beside the program and copies file contents unchanged', () => {
     const result = observeProgram(
       'import { readFile, writeFile } from "./common-library.mjs";\n' +
         'const contents = readFile("input.txt");\n' +
@@ -250,7 +251,7 @@ chmod +x "$2"
     });
   });
 
-  it('keeps test files with the same name as the program separate from its source', () => {
+  test('keeps test files with the same name as the program separate from its source', () => {
     const result = observeProgram(
       "console.log(require('node:fs').readFileSync('program.js', 'utf8'));",
       'javascript',

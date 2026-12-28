@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
@@ -327,9 +328,11 @@ it('keeps reordered Rust constructor arguments and a local str distinct from Pyt
     expect(translation).toContain('str_ = Lamp(2, True)');
     expect(translation).toContain('str(str_.enabled).lower()');
     if (to !== 'python@2') {
-      expect(
-        execFileSync('python3', ['-c', translation], { encoding: 'utf8' })
-      ).toBe('true\n2 false\n');
+      if (!translationOnly) {
+        expect(
+          execFileSync('python3', ['-c', translation], { encoding: 'utf8' })
+        ).toBe('true\n2 false\n');
+      }
     }
   }
 });
@@ -485,9 +488,13 @@ console.log(p.y,p.x);`;
     expect(equivalent).toBe(true);
     expect(translation).toContain('pY = pX;');
     expect(translation).toContain('pX += 8;');
-    expect(
-      execFileSync(process.execPath, ['-e', translation], { encoding: 'utf8' })
-    ).toBe('1\n1 7\n');
+    if (!translationOnly) {
+      expect(
+        execFileSync(process.execPath, ['-e', translation], {
+          encoding: 'utf8',
+        })
+      ).toBe('1\n1 7\n');
+    }
   });
   it('keeps records with escapes, aliases and unbound uses unsupported', () => {
     for (const tail of [

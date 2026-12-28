@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -48,10 +49,12 @@ describe('unevaluated C++ size comparisons', () => {
       assert.ok(!check.translation.includes('string::size_type'));
     }
     const input = translator.translate(source, 'cpp', 'javascript');
-    assert.equal(
-      execFileSync(process.execPath, ['-'], { input, encoding: 'utf8' }),
-      '4 4 4 1 0\n'
-    );
+    if (!translationOnly) {
+      assert.equal(
+        execFileSync(process.execPath, ['-'], { input, encoding: 'utf8' }),
+        '4 4 4 1 0\n'
+      );
+    }
   });
 
   it('preserves a separate evaluated call and handles reversed comparisons', () => {
@@ -64,10 +67,12 @@ describe('unevaluated C++ size comparisons', () => {
       )
       .replace('string s =', 'int result = advance();\n    string s =');
     const input = translator.translate(changed, 'cpp', 'javascript');
-    assert.equal(
-      execFileSync(process.execPath, ['-'], { input, encoding: 'utf8' }),
-      '6 6 6 0 1\n'
-    );
+    if (!translationOnly) {
+      assert.equal(
+        execFileSync(process.execPath, ['-'], { input, encoding: 'utf8' }),
+        '6 6 6 0 1\n'
+      );
+    }
   });
 
   it('requires an exact return type, an unambiguous declaration and matching arity', () => {

@@ -1,3 +1,4 @@
+import { itNative } from './translation-only.js';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import targets from '../../data/object-targets.json' with { type: 'json' };
@@ -33,7 +34,7 @@ for (const task of ['classes', 'polymorphism']) {
     });
   }
 
-  it(`runs ${task} with real WebAssembly dispatch`, async () => {
+  itNative(`runs ${task} with real WebAssembly dispatch`, async () => {
     const program = translator.toMeta(source, 'javascript');
     const result = await execute({
       program,

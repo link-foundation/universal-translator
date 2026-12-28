@@ -1,3 +1,4 @@
+import { itNative, translationOnly } from './translation-only.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import {
@@ -41,7 +42,7 @@ for (const [task, output] of [
       ).toBe(true);
     });
   }
-  it(`${task} executes in isolated WebAssembly`, async () => {
+  itNative(`${task} executes in isolated WebAssembly`, async () => {
     const result = await execute({
       program: translator.toMeta(source, 'python'),
       language: 'python',
@@ -89,13 +90,16 @@ it('reconstructs checked worker references from compiled WebAssembly', async () 
   const input = readFileSync(
     new URL('../../examples/programs/binary/wasm-workers.wasm', import.meta.url)
   );
-  const result = await execute({
-    program: translator.toMetaWasm(input),
-    language: 'wat',
-    mode: 'wasm',
-  });
-  expect(result.error).toBe(undefined);
-  expect(result.output).toBe('42\n22\n');
+  const program = translator.toMetaWasm(input);
+  if (!translationOnly) {
+    const result = await execute({
+      program,
+      language: 'wat',
+      mode: 'wasm',
+    });
+    expect(result.error).toBe(undefined);
+    expect(result.output).toBe('42\n22\n');
+  }
   const tag = input.indexOf(new Uint8Array([0x20, 0, 0x42, 1, 0x52]));
   expect(tag >= 0).toBe(true);
   input[tag + 3] = 0;

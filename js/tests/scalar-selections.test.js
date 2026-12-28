@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'test-anywhere';
@@ -40,11 +41,13 @@ for (const id of ['blood', 'kova']) {
     const wrapper = translator.translate('console.log(42);', 'javascript', id);
     const program = wrapper.replace('\n\n', `\n\n${host}\n`);
     const code = translator.translate(program, id, 'javascript');
-    const result = runInNewContext(`${code}
+    if (!translationOnly) {
+      const result = runInNewContext(`${code}
       Array.from({length: utCount(1)}, (_, index) =>
         ["age", "Name"].map(key => utLookup(utRow(1, index), key)))
     `);
-    expect(JSON.stringify(result)).toBe('[[101,102],[0,0]]');
+      expect(JSON.stringify(result)).toBe('[[101,102],[0,0]]');
+    }
     const lazy = translator.translate(
       'from item in items select item.Name;',
       'csharp',

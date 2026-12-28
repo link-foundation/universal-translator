@@ -1,3 +1,4 @@
+import { translationOnly, itNative } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
@@ -8,7 +9,7 @@ import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
 
 const translator = createTranslator();
-const assembler = wabt();
+const assembler = translationOnly ? undefined : wabt();
 async function compile(wat) {
   const mod = (await assembler).parseWat('array.wat', wat);
   try {
@@ -42,6 +43,11 @@ for (const [source, kind, result, stdout] of [
 ]) {
   it(`preserves a private ${kind} argument with ${result ?? 'integer'} result after assembly`, async () => {
     const wat = translator.translate(source, 'javascript', 'wat');
+    const translated = translator.translate(wat, 'wat', 'javascript');
+    if (translationOnly) {
+      assert.ok(translated);
+      return;
+    }
     const bytes = await compile(wat);
     if (source === integerInput) {
       assert.deepEqual(bytes, fixture);
@@ -51,7 +57,7 @@ for (const [source, kind, result, stdout] of [
     assert.equal(fn.returnType, result);
     assert.equal(await runWasm(bytes), stdout);
     for (const js of [
-      translator.translate(wat, 'wat', 'javascript'),
+      translated,
       translator.translateWasm(bytes, 'javascript'),
     ]) {
       assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
@@ -76,16 +82,19 @@ it('rejects out-of-range slots and forged handle tags in valid WebAssembly', () 
   }
 });
 
-it('bounds uninterrupted expressions even in large flat functions', async () => {
-  const code = 'i64.const 1\ni64.add\n'.repeat(260);
-  const bytes = await compile(
-    `(module (func (export "main") i64.const 0 ${code} drop))`
-  );
-  assert.throws(
-    () => readWasmBinary(bytes),
-    /too many instructions in an expression/u
-  );
-});
+itNative(
+  'bounds uninterrupted expressions even in large flat functions',
+  async () => {
+    const code = 'i64.const 1\ni64.add\n'.repeat(260);
+    const bytes = await compile(
+      `(module (func (export "main") i64.const 0 ${code} drop))`
+    );
+    assert.throws(
+      () => readWasmBinary(bytes),
+      /too many instructions in an expression/u
+    );
+  }
+);
 
 it('keeps a live text handle across integer negation and formatting', async () => {
   const bytes = readFileSync(
@@ -94,10 +103,12 @@ it('keeps a live text handle across integer negation and formatting', async () =
       import.meta.url
     )
   );
-  const stdout = await runWasm(bytes);
-  assert.equal(stdout, '42-75');
   const js = createTranslator().translateWasm(bytes, 'javascript');
-  assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
+  if (!translationOnly) {
+    const stdout = await runWasm(bytes);
+    assert.equal(stdout, '42-75');
+    assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
+  }
 
   // A different increment cannot be lifted as unary negation.
   const invalid = Buffer.from(bytes);
@@ -114,50 +125,52 @@ for (const [source, from, field, row] of [
 ]) {
   it(`executes and lifts the ${from} projection with null and exhaustion distinct`, async () => {
     const wat = translator.translate(source, from, 'wat');
-    const bytes = await compile(wat);
-    assert.deepEqual(
-      bytes,
-      readFileSync(
-        new URL(
-          `../../rust/tests/fixtures/selection-${from}.wasm`,
-          import.meta.url
-        )
+    const bytes = readFileSync(
+      new URL(
+        `../../rust/tests/fixtures/selection-${from}.wasm`,
+        import.meta.url
       )
     );
-    const rows = [0, 42];
-    const reads = [],
-      out = [];
-    const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
-      table_people: {
-        [field]: (index) => {
-          reads.push(index);
-          return rows[index];
+    if (!translationOnly) {
+      assert.deepEqual(await compile(wat), bytes);
+      const rows = [0, 42];
+      const reads = [],
+        out = [];
+      const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
+        table_people: {
+          [field]: (index) => {
+            reads.push(index);
+            return rows[index];
+          },
         },
-      },
-      ut: { emit: (cell) => out.push(cell) },
-    });
-    const project = instance.exports[`project_${row}`];
-    assert.equal(project(0, 0), 0);
-    assert.deepEqual(reads, []);
-    if (from === 'sql') {
-      assert.equal(project(2), 2);
-      rows[1] = 17;
-      assert.deepEqual(out, [0, 42]);
-    } else {
-      assert.equal(project(2, 0), 1);
-      assert.deepEqual(reads, [0]);
-      rows[1] = 17;
-      assert.equal(project(2, 1), 1);
-      assert.equal(project(2, 2), 0);
-      assert.equal(project(2, -1), 0);
-      assert.deepEqual(out, [0, 17]);
+        ut: { emit: (cell) => out.push(cell) },
+      });
+      const project = instance.exports[`project_${row}`];
+      assert.equal(project(0, 0), 0);
+      assert.deepEqual(reads, []);
+      if (from === 'sql') {
+        assert.equal(project(2), 2);
+        rows[1] = 17;
+        assert.deepEqual(out, [0, 42]);
+      } else {
+        assert.equal(project(2, 0), 1);
+        assert.deepEqual(reads, [0]);
+        rows[1] = 17;
+        assert.equal(project(2, 1), 1);
+        assert.equal(project(2, 2), 0);
+        assert.equal(project(2, -1), 0);
+        assert.deepEqual(out, [0, 17]);
+      }
+      assert.deepEqual(reads, [0, 1]);
     }
-    assert.deepEqual(reads, [0, 1]);
     const meta = translator.toMeta(source, from);
     assert.deepEqual(translator.toMeta(wat.replaceAll('\n', ' '), 'wat'), meta);
     assert.deepEqual(translator.toMetaWasm(bytes), meta);
     const changed = wat.replace('i32.ge_u', 'i32.gt_u');
     assert.throws(() => translator.toMeta(changed, 'wat'));
+    if (translationOnly) {
+      return;
+    }
     const altered = await compile(changed);
     assert.throws(
       () => translator.toMetaWasm(altered),

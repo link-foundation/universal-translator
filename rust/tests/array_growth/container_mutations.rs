@@ -137,6 +137,9 @@ fn alias_growth_observes_the_detached_allocation_in_order() {
     let read = translator.to_meta(&written, "javascript").unwrap();
     let expected = translator.to_meta("const xs = [1, 2]; console.log(xs.length); const utarray0 = [8, 9]; xs.push(xs[0]); console.log(xs.length); console.log(xs[2]); console.log(utarray0.length);","javascript").unwrap();
     assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+    if crate::support::translation_only() {
+        return;
+    }
     match std::process::Command::new("node")
         .args(["-e", &written])
         .output()

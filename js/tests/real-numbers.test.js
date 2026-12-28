@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, expect, it } from 'test-anywhere';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -1027,6 +1028,9 @@ it('prints round-tripping GML reals without the two-place debug conversion', () 
     translate('console.log(7);', 'javascript', 'gml'),
     /function ut_real_text/u
   );
+  if (translationOnly) {
+    return;
+  }
   // The decimal routine uses syntax shared by GML and JavaScript. Supply
   // its four native functions and compare with binary64's shortest form.
   const printer = new Function(

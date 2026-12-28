@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,15 +41,17 @@ describe('closed text modules through nested Links', () => {
     const rs = read(path);
     const recovered = translateTextModule(rs, 'rust');
     assert.ok(recovered);
-    const actual = await load(recovered.output);
-    assert.deepEqual(
-      Object.keys(actual).sort(),
-      Object.keys(objpakRuntime)
-        .map((id) => id.toUpperCase())
-        .sort()
-    );
-    for (const [name, value] of Object.entries(objpakRuntime)) {
-      assert.equal(actual[name.toUpperCase()], value);
+    if (!translationOnly) {
+      const actual = await load(recovered.output);
+      assert.deepEqual(
+        Object.keys(actual).sort(),
+        Object.keys(objpakRuntime)
+          .map((id) => id.toUpperCase())
+          .sort()
+      );
+      for (const [name, value] of Object.entries(objpakRuntime)) {
+        assert.equal(actual[name.toUpperCase()], value);
+      }
     }
     const forward = translateTextModule(recovered.output, 'javascript');
     assert.equal(forward.meta, recovered.meta);
@@ -105,11 +108,13 @@ describe('text tables through nested Links', () => {
     const table = readModules(recovered.meta)[0].values.at(-1);
     assert.equal(table.id, 'text-table-export');
     assert.equal(table.values[0].id, 'ontology-sources');
-    const { ontologySources } = await load(recovered.output);
-    assert.deepEqual(
-      table.values.slice(1).map((pair) => pair.values.map((item) => item.id)),
-      Object.entries(ontologySources)
-    );
+    if (!translationOnly) {
+      const { ontologySources } = await load(recovered.output);
+      assert.deepEqual(
+        table.values.slice(1).map((pair) => pair.values.map((item) => item.id)),
+        Object.entries(ontologySources)
+      );
+    }
     assert.equal(auditSource(path, js, translator).profile, recovered.profile);
   });
 
@@ -153,11 +158,13 @@ describe('ordered template tables through nested Links', () => {
       table.values.slice(1).map((pair) => pair.values.map((field) => field.id)),
       Object.entries(objpakRuntime)
     );
-    const actual = await load(recovered.output);
-    assert.deepEqual(
-      Object.entries(actual.objpakRuntime),
-      Object.entries(objpakRuntime)
-    );
+    if (!translationOnly) {
+      const actual = await load(recovered.output);
+      assert.deepEqual(
+        Object.entries(actual.objpakRuntime),
+        Object.entries(objpakRuntime)
+      );
+    }
     assert.equal(auditSource(path, js, translator).profile, table.id);
   });
 

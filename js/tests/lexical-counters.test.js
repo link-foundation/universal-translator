@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -8,6 +9,13 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const engine = javascriptEngine();
+
+function checkBehavior(source, target, runs) {
+  if (!translationOnly) {
+    assertBehavior(observeProgram, source, target, runs);
+  }
+}
+
 function roundTrip(source, stdout) {
   const translations = new Set();
   for (const target of [
@@ -25,7 +33,7 @@ function roundTrip(source, stdout) {
     translations.add(checkedTranslation(engine, machine, target, 'javascript'));
   }
   for (const back of translations) {
-    assertBehavior(observeProgram, back, 'javascript', [{ stdout }]);
+    checkBehavior(back, 'javascript', [{ stdout }]);
   }
 }
 
@@ -62,9 +70,7 @@ for (let j = 0; j < 1; j++) {
 `;
   const zig = checkedTranslation(engine, source, 'javascript', 'zig');
   const back = checkedTranslation(engine, zig, 'zig', 'javascript');
-  assertBehavior(observeProgram, back, 'javascript', [
-    { stdout: '0\n1\n3\n4\n' },
-  ]);
+  checkBehavior(back, 'javascript', [{ stdout: '0\n1\n3\n4\n' }]);
 });
 
 it('preserves shadowed outer variables and avoids collisions with user identifiers', () => {
@@ -152,9 +158,7 @@ it('reevaluates a classic loop bound that reads its counter or another updated v
       const out = checkedTranslation(engine, source, 'javascript', target);
       expect(out).toContain('while ');
       const back = checkedTranslation(engine, out, target, 'javascript');
-      assertBehavior(observeProgram, back, 'javascript', [
-        { stdout: expected },
-      ]);
+      checkBehavior(back, 'javascript', [{ stdout: expected }]);
     }
   }
 });
@@ -169,7 +173,7 @@ it('rechecks a native growing slice and groups the Rust length cast', () => {
     const out = checkedTranslation(engine, original, 'python', language);
     expect(out).toContain(spelling);
     const back = checkedTranslation(engine, out, language, 'javascript');
-    assertBehavior(observeProgram, back, 'javascript', [{ stdout: '4\n' }]);
+    checkBehavior(back, 'javascript', [{ stdout: '4\n' }]);
   }
 });
 
@@ -199,7 +203,7 @@ it('uses unconditional Go and Rust loops only for a literal true guard', () => {
       const out = checkedTranslation(engine, source, 'python', target);
       expect(out).toContain(header);
       const back = checkedTranslation(engine, out, target, 'javascript');
-      assertBehavior(observeProgram, back, 'javascript', [{ stdout }]);
+      checkBehavior(back, 'javascript', [{ stdout }]);
     }
   }
 });
@@ -223,7 +227,7 @@ it('captures Python range bounds before writes to their sources', () => {
     for (const target of ['go', 'javascript', 'rust']) {
       const out = checkedTranslation(engine, source, 'python', target);
       const back = checkedTranslation(engine, out, target, 'javascript');
-      assertBehavior(observeProgram, back, 'javascript', [{ stdout }]);
+      checkBehavior(back, 'javascript', [{ stdout }]);
     }
   }
 });
@@ -234,7 +238,7 @@ it('does not capture a length for a nested read-only length call', () => {
   const rust = checkedTranslation(engine, source, 'javascript', 'rust');
   const back = checkedTranslation(engine, rust, 'rust', 'javascript');
   expect(back).not.toContain('rangeEnd');
-  assertBehavior(observeProgram, back, 'javascript', [{ stdout: '3\n5\n6\n' }]);
+  checkBehavior(back, 'javascript', [{ stdout: '3\n5\n6\n' }]);
 });
 
 it('declares a later Python write after a fresh loop binding has expired in the target', () => {
@@ -256,7 +260,7 @@ for step in range(2):
       const out = checkedTranslation(engine, source, 'python', target);
       expect(out).toContain(declaration);
       if (target === 'javascript') {
-        assertBehavior(observeProgram, out, 'javascript', [
+        checkBehavior(out, 'javascript', [
           {
             stdout: `${
               iterable === 'values' ? '1\n2\n' : '0\n1\n'
@@ -281,7 +285,7 @@ for (let i = 0; i < 2; i++) {
   for (const target of ['scala', 'scala@2.9']) {
     const scala = checkedTranslation(engine, source, 'javascript', target);
     const back = checkedTranslation(engine, scala, target, 'javascript');
-    assertBehavior(observeProgram, back, 'javascript', [{ stdout: '4\n' }]);
+    checkBehavior(back, 'javascript', [{ stdout: '4\n' }]);
   }
 });
 
@@ -312,9 +316,7 @@ func main() {
     for (const target of ['javascript', 'python', 'rust']) {
       const out = checkedTranslation(engine, source, language, target);
       if (target === 'javascript') {
-        assertBehavior(observeProgram, out, target, [
-          { stdout: '0\n1\n3\n2\n' },
-        ]);
+        checkBehavior(out, target, [{ stdout: '0\n1\n3\n2\n' }]);
       }
     }
   }
@@ -340,9 +342,7 @@ func main() {
     const out = checkedTranslation(engine, source, 'go', target);
     if (target === 'javascript') {
       expect(out).toContain('let k = 1;');
-      assertBehavior(observeProgram, out, target, [
-        { stdout: '9\n1\n3\n13\n' },
-      ]);
+      checkBehavior(out, target, [{ stdout: '9\n1\n3\n13\n' }]);
     }
   }
 });
@@ -435,7 +435,7 @@ it('normalizes controlled counting loops and freezes changing range bounds', () 
     ],
   ]) {
     const out = checkedTranslation(engine, source, 'english', 'javascript');
-    assertBehavior(observeProgram, out, 'javascript', [{ stdout }]);
+    checkBehavior(out, 'javascript', [{ stdout }]);
   }
 });
 
@@ -449,9 +449,7 @@ for my $value (@{$items}) {
 }
 `;
   const js = checkedTranslation(engine, source, 'perl', 'javascript');
-  assertBehavior(observeProgram, js, 'javascript', [
-    { stdout: '13\n8\n5\n5\n8\n13\n' },
-  ]);
+  checkBehavior(js, 'javascript', [{ stdout: '13\n8\n5\n5\n8\n13\n' }]);
 });
 
 it('declares a local that reuses a finished Crystal or MATLAB loop index', () => {
@@ -464,9 +462,7 @@ it('declares a local that reuses a finished Crystal or MATLAB loop index', () =>
   ]) {
     const js = checkedTranslation(engine, source, language, 'javascript');
     expect(js).toContain('const i = 7;');
-    assertBehavior(observeProgram, js, 'javascript', [
-      { stdout: '0\n1\n2\n7\n' },
-    ]);
+    checkBehavior(js, 'javascript', [{ stdout: '0\n1\n2\n7\n' }]);
   }
 });
 

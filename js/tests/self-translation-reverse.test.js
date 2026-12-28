@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'test-anywhere';
@@ -41,35 +42,37 @@ const load = (source) =>
 describe('bidirectional engine translation', () => {
   it('runs the JS recovered from each independent Rust module and regenerates both ways', async () => {
     for (const [js, rs] of derivedModules) {
-      const original = await import(new URL(js, root).href);
       const recovered = reverse(read(rs), rs);
-      const actual = await load(
-        recovered.replace(
-          './question-aspects.js',
-          new URL('js/src/meta/question-aspects.js', root).href
-        )
-      );
-      assert.deepEqual(Object.keys(actual), Object.keys(original));
-      for (const name of Object.keys(original)) {
-        if (typeof original[name] === 'function') {
-          assert.ok(
-            ['splitVersion', 'questionKey', 'answerKey'].includes(name)
-          );
-          for (const text of [
-            '',
-            'python',
-            '@',
-            '@2',
-            'python@',
-            'a@@b',
-            '語🌿@Д@5',
-          ]) {
-            assert.deepEqual(actual[name](text), original[name](text));
+      if (!translationOnly) {
+        const original = await import(new URL(js, root).href);
+        const actual = await load(
+          recovered.replace(
+            './question-aspects.js',
+            new URL('js/src/meta/question-aspects.js', root).href
+          )
+        );
+        assert.deepEqual(Object.keys(actual), Object.keys(original));
+        for (const name of Object.keys(original)) {
+          if (typeof original[name] === 'function') {
+            assert.ok(
+              ['splitVersion', 'questionKey', 'answerKey'].includes(name)
+            );
+            for (const text of [
+              '',
+              'python',
+              '@',
+              '@2',
+              'python@',
+              'a@@b',
+              '語🌿@Д@5',
+            ]) {
+              assert.deepEqual(actual[name](text), original[name](text));
+            }
+            continue;
           }
-          continue;
+          assert.deepEqual(actual[name], original[name]);
+          assert.ok(Object.isFrozen(actual[name]));
         }
-        assert.deepEqual(actual[name], original[name]);
-        assert.ok(Object.isFrozen(actual[name]));
       }
       assert.equal(forward(recovered, js), read(rs));
       assert.equal(reverse(forward(read(js), js), rs), recovered);
@@ -119,11 +122,11 @@ describe('bidirectional engine translation', () => {
     const rust = forward(
       String.raw`export const WORDS = Object.freeze(['\u0000', 'a"b', '\u{1f680}']);`
     );
-    assert.deepEqual((await load(reverse(rust))).WORDS, [
-      '\u0000',
-      'a"b',
-      '\u{1f680}',
-    ]);
+    const js = reverse(rust);
+    assert.ok(js);
+    if (!translationOnly) {
+      assert.deepEqual((await load(js)).WORDS, ['\u0000', 'a"b', '\u{1f680}']);
+    }
     for (const invalid of [
       `//! comment\u2028run()\n${rust}`,
       rust.replace('; 3', '; 2'),
@@ -171,9 +174,11 @@ describe('bidirectional engine translation', () => {
         translator.toMeta(returned, 'javascript').functions,
         expected
       );
-      const actual = await load(`export ${returned}`);
-      for (const [a, b] of inputs) {
-        assert.equal(actual[name](a, b), original(a, b));
+      if (!translationOnly) {
+        const actual = await load(`export ${returned}`);
+        for (const [a, b] of inputs) {
+          assert.equal(actual[name](a, b), original(a, b));
+        }
       }
     }
   });
@@ -200,6 +205,9 @@ describe('text functions through the meta language', () => {
       translated.meta,
       /^ {4}steps toggle-quote skip-quoted enter-delimiter leave-delimiter$/mu
     );
+    if (translationOnly) {
+      return;
+    }
     const other = await load(recovered.output);
     for (const [
       prefix,
@@ -246,11 +254,13 @@ describe('text functions through the meta language', () => {
     const { output, meta } = translateTextModule(alternate, 'rust');
     assert.match(meta, /skip-quoted leave-delimiter enter-delimiter/u);
     assert.equal(forward(output), alternate);
-    const { scanRegion } = await load(output);
-    assert.deepEqual(scanRegion('|π|π|.', 0, ['|', '|'], true, true), {
-      end: 5,
-      closed: true,
-    });
+    if (!translationOnly) {
+      const { scanRegion } = await load(output);
+      assert.deepEqual(scanRegion('|π|π|.', 0, ['|', '|'], true, true), {
+        end: 5,
+        closed: true,
+      });
+    }
     assert.equal(reverse(rust.replace('depth -= 1', 'depth += 1')), undefined);
     assert.throws(
       () => reverse(rust.replace('end += open.len()', 'end += close.len()')),
@@ -301,6 +311,9 @@ export function empty(value) {
     const returned = translateTextModule(output, 'rust');
     assert.equal(returned.meta, meta);
     assert.equal(returned.output, source);
+    if (translationOnly) {
+      return;
+    }
     const functions = await load(returned.output);
     assert.equal(functions.startsHere('πx'), true);
     assert.equal(functions.endsHere('πx'), false);
@@ -318,6 +331,9 @@ export function empty(value) {
     const { output, meta } = translateTextModule(source, 'rust');
     assert.match(meta, /^ {4}name parse-pair$/mu);
     assert.equal(forward(output), source);
+    if (translationOnly) {
+      return;
+    }
     const { parsePair } = await load(output);
     assert.deepEqual(parsePair('aπ'), { left: 'a', rightSide: '' });
     assert.deepEqual(parsePair('🌐πbπc'), { left: '🌐', rightSide: 'bπc' });
@@ -353,16 +369,18 @@ describe('record suffix searches through the meta language', () => {
     const source = read('js/src/formal/machine-reader-wasm-control.js');
     const rust = forward(source);
     assert.equal(reverse(rust), source);
-    const { wasmLoopAcrossIfs } = await load(reverse(rust));
-    const outer = { top: 'outer' };
-    const inner = { top: 'inner' };
-    const branch = { otherwise: 'alternate' };
-    const frames = [outer, branch, inner, branch, branch];
-    const found = wasmLoopAcrossIfs(frames);
-    assert.equal(found.loop, inner);
-    assert.equal(found.depth, 2);
-    for (const input of [[], [branch], [inner], [outer, {}, branch]]) {
-      assert.equal(wasmLoopAcrossIfs(input), undefined);
+    if (!translationOnly) {
+      const { wasmLoopAcrossIfs } = await load(reverse(rust));
+      const outer = { top: 'outer' };
+      const inner = { top: 'inner' };
+      const branch = { otherwise: 'alternate' };
+      const frames = [outer, branch, inner, branch, branch];
+      const found = wasmLoopAcrossIfs(frames);
+      assert.equal(found.loop, inner);
+      assert.equal(found.depth, 2);
+      for (const input of [[], [branch], [inner], [outer, {}, branch]]) {
+        assert.equal(wasmLoopAcrossIfs(input), undefined);
+      }
     }
     assert.throws(
       () => reverse(rust.replace('!otherwise(item)', '!top(item)')),
@@ -401,6 +419,9 @@ describe('record suffix searches through the meta language', () => {
 `;
     const js = reverse(rust);
     assert.equal(forward(js), rust);
+    if (translationOnly) {
+      return;
+    }
     const { findGroup } = await load(js);
     const parent = { visible: true };
     assert.deepEqual(findGroup([parent, { nested: true }]), {

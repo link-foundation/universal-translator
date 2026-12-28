@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import {
   assertBehavior,
@@ -12,6 +13,11 @@ import squares from '../../examples/rosetta/14023.json' with { type: 'json' };
 import divisors from '../../examples/rosetta/13317.json' with { type: 'json' };
 import gap from '../../examples/rosetta/14003.json' with { type: 'json' };
 
+function assertPortableOutput(meta, expected) {
+  if (!translationOnly) {
+    assert.equal(observePortableOutput(meta), expected);
+  }
+}
 const translator = createTranslator();
 const check = (source, translation) =>
   checkEquivalence(translator, {
@@ -158,8 +164,8 @@ while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
     const report = check(source);
     assert.ok(report.equivalent, JSON.stringify(report.differences));
     const js = translator.translate(report.translation, 'sql', 'javascript');
-    assert.equal(
-      observePortableOutput(translator.toMeta(js, 'javascript')),
+    assertPortableOutput(
+      translator.toMeta(js, 'javascript'),
       '0\n1\n0\n1\n2\n0\n'
     );
     const moving = source.replace(
@@ -173,8 +179,8 @@ while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
       'sql',
       'javascript'
     );
-    assert.equal(
-      observePortableOutput(translator.toMeta(restored, 'javascript')),
+    assertPortableOutput(
+      translator.toMeta(restored, 'javascript'),
       '0\n1\n0\n1\n0\n'
     );
     // An increasing bound prevents the loop from terminating.
@@ -222,8 +228,8 @@ for (let base = 2; base < 7; base++) {
     const report = check(helper);
     assert.ok(report.equivalent, JSON.stringify(report.differences));
     const js = translator.translate(report.translation, 'sql', 'javascript');
-    assert.equal(
-      observePortableOutput(translator.toMeta(js, 'javascript')),
+    assertPortableOutput(
+      translator.toMeta(js, 'javascript'),
       '2\n3\n2\n5\n2\n'
     );
   });
@@ -246,8 +252,8 @@ for (let base = 2; base < 10; base++) {
     const result = check(source);
     assert.ok(result.equivalent, JSON.stringify(result.differences));
     const js = translator.translate(result.translation, 'sql', 'javascript');
-    assert.equal(
-      observePortableOutput(translator.toMeta(js, 'javascript')),
+    assertPortableOutput(
+      translator.toMeta(js, 'javascript'),
       '1\n1\n2\n1\n2\n1\n3\n2\n'
     );
     assert.throws(() => check(source.replace('total++;', 'return total;')));
@@ -262,10 +268,7 @@ for (let outer = 1; outer <= 2; outer++) {
     const result = check(source);
     assert.ok(result.equivalent, JSON.stringify(result.differences));
     const js = translator.translate(result.translation, 'sql', 'javascript');
-    assert.equal(
-      observePortableOutput(translator.toMeta(js, 'javascript')),
-      '12\n6\n6\n3\n'
-    );
+    assertPortableOutput(translator.toMeta(js, 'javascript'), '12\n6\n6\n3\n');
     assert.throws(() => check(source.replace('inner > 0', 'inner >= 0')));
     const guarded = source.replace('divide(outer * inner)', 'inner');
     assert.throws(() =>
@@ -360,10 +363,7 @@ describe('SQLite local integer initializers', () => {
     const report = check(local);
     assert.ok(report.equivalent, JSON.stringify(report.differences));
     const js = translator.translate(report.translation, 'sql', 'javascript');
-    assert.equal(
-      observePortableOutput(translator.toMeta(js, 'javascript')),
-      '29\n0\n10\n'
-    );
+    assertPortableOutput(translator.toMeta(js, 'javascript'), '29\n0\n10\n');
     const changed = check(
       local.replace('let total = 0;', 'let total = remaining;')
     );
@@ -443,10 +443,7 @@ console.log(multiples(15));`,
       const result = check(source);
       assert.ok(result.equivalent, JSON.stringify(result.differences));
       const js = translator.translate(result.translation, 'sql', 'javascript');
-      assert.equal(
-        observePortableOutput(translator.toMeta(js, 'javascript')),
-        expected
-      );
+      assertPortableOutput(translator.toMeta(js, 'javascript'), expected);
     });
   }
   it('rejects counter writes, unsafe arithmetic in later loops and effects in a helper', () => {
@@ -562,7 +559,9 @@ describe('SQLite line-consuming scalar queries', () => {
       const report = check(source);
       assert.ok(report.equivalent, JSON.stringify(report.differences));
       assert.match(report.translation, /ut_read_line\(\)/u);
-      assertBehavior(fixtureObserver(), report.translation, 'sql', runs);
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), report.translation, 'sql', runs);
+      }
     });
   }
   for (const page of [13289, 13291, 13296, 13394, 13399, 13412]) {
@@ -576,7 +575,9 @@ describe('SQLite line-consuming scalar queries', () => {
       assert.ok(report.equivalent, JSON.stringify(report.differences));
       const seed = 'ut_stream.t_entry';
       assert.ok(report.translation.includes(seed));
-      assertBehavior(fixtureObserver(), report.translation, 'sql', runs);
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), report.translation, 'sql', runs);
+      }
       for (const changed of [
         'ut_stream.i_entry',
         'ut_stream.t_unknown',
@@ -644,9 +645,11 @@ describe('SQLite interactive queries', () => {
     const sql = report.translation;
     assert.match(sql, /ut_floor_divide\(i_n, 2\)/u);
     assert.match(sql, /ut_integer_divide\(i_n, 2\)/u);
-    assertBehavior(fixtureObserver(), sql, 'sql', [
-      { input: 'a\0b\n', stdout: 'a\0b.-4:-3\n' },
-    ]);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), sql, 'sql', [
+        { input: 'a\0b\n', stdout: 'a\0b.-4:-3\n' },
+      ]);
+    }
     assert.throws(() =>
       translator.toMeta(sql.replace('i_n, 2', 'i_n, 0'), 'sql')
     );
@@ -658,12 +661,14 @@ describe('SQLite interactive queries', () => {
       })
     ).default;
     const sql = check(source).translation;
-    assertBehavior(fixtureObserver(), sql, 'sql', [
-      {
-        input: 'abcabc\nabcabz\n😊ab😊ab\n\nxyzxyz\n',
-        stdout: 'abcabc\n😊ab😊ab\n',
-      },
-    ]);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), sql, 'sql', [
+        {
+          input: 'abcabc\nabcabz\n😊ab😊ab\n\nxyzxyz\n',
+          stdout: 'abcabc\n😊ab😊ab\n',
+        },
+      ]);
+    }
   });
   it('correlates a nested query so SQLite reads a fresh line per iteration', () => {
     const source = `import { readLine } from "./common-library.mjs";
@@ -673,9 +678,11 @@ for (let i=0;i<2;i++) { console.log(echo(readLine())); }`;
     assert.ok(report.equivalent, JSON.stringify(report.differences));
     const seed = 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END';
     assert.ok(report.translation.includes(seed));
-    assertBehavior(fixtureObserver(), report.translation, 'sql', [
-      { input: 'first\nsecond\n', stdout: 'first\nsecond\n' },
-    ]);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), report.translation, 'sql', [
+        { input: 'first\nsecond\n', stdout: 'first\nsecond\n' },
+      ]);
+    }
     for (const changed of ['ut_read_line()', seed.replace('>= 0', '>= 1')]) {
       assert.throws(() =>
         translator.toMeta(report.translation.replace(seed, changed), 'sql')
@@ -696,10 +703,7 @@ console.log(y);`;
     'sql',
     'javascript'
   );
-  assert.equal(
-    observePortableOutput(translator.toMeta(recovered, 'javascript')),
-    '-2\n5\n'
-  );
+  assertPortableOutput(translator.toMeta(recovered, 'javascript'), '-2\n5\n');
   assert.throws(() => check(source.replace('2 + 3 * 3', '0')));
 });
 
@@ -720,8 +724,8 @@ for (let i = 0; i < 4; i++) {
     'sql',
     'javascript'
   );
-  assert.equal(
-    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+  assertPortableOutput(
+    translator.toMeta(recovered, 'javascript'),
     '0\n1\n0\n1\n'
   );
   for (const expression of ['x + n', 'twice(x)', 'half(x)']) {
@@ -748,8 +752,8 @@ for (let i = 0; i < 5; i++) {
     'sql',
     'javascript'
   );
-  assert.equal(
-    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+  assertPortableOutput(
+    translator.toMeta(recovered, 'javascript'),
     '0\n1\n3\n6\n10\n'
   );
   assert.throws(() => check(source.replace('total += k;', 'return k;')));
@@ -788,7 +792,7 @@ console.log(total);`,
     const report = check(source);
     assert.ok(report.equivalent, JSON.stringify(report.differences));
     const recovered = translator.toMeta(report.translation, 'sql');
-    assert.equal(observePortableOutput(recovered), expected);
+    assertPortableOutput(recovered, expected);
   }
   const outside =
     'let n = 0;\nif (n === 0) { let slot = 4; }\nconsole.log(slot);';
@@ -812,10 +816,7 @@ console.log(bound);`;
     'sql',
     'javascript'
   );
-  assert.equal(
-    observePortableOutput(translator.toMeta(recovered, 'javascript')),
-    '45\n10\n'
-  );
+  assertPortableOutput(translator.toMeta(recovered, 'javascript'), '45\n10\n');
   assert.throws(() =>
     check(source.replace('let next = n + 1;', 'const next = n; next += 1;'))
   );
@@ -857,7 +858,7 @@ console.log(total);`;
   const report = check(source);
   assert.ok(report.equivalent, JSON.stringify(report.differences));
   const sql = report.translation;
-  assert.equal(observePortableOutput(translator.toMeta(sql, 'sql')), '12\n');
+  assertPortableOutput(translator.toMeta(sql, 'sql'), '12\n');
   assert.match(sql, /ut_tick \+ 1, 10, NULL/u);
   // The actual loop exit is valid SQL for a different program.
   const exit = sql.replace('1, 10, NULL', '1, 12, NULL');
@@ -894,8 +895,8 @@ for (let i = 1; i < 4; i++) {
     'sql',
     'javascript'
   );
-  assert.equal(
-    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+  assertPortableOutput(
+    translator.toMeta(recovered, 'javascript'),
     '108\n109\n111\n'
   );
   assert.throws(() =>
@@ -924,8 +925,8 @@ for (let value = 0; value < 3; value++) {
     'sql',
     'javascript'
   );
-  assert.equal(
-    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+  assertPortableOutput(
+    translator.toMeta(recovered, 'javascript'),
     '0\n10\n1\n2\n11\n2\n4\n2\n12\n'
   );
   for (const expression of [
@@ -944,7 +945,9 @@ it('uses the current input for each invocation of a private SQLite accumulator',
   ).default;
   const result = check(source);
   assert.ok(result.equivalent, JSON.stringify(result.differences));
-  assertBehavior(fixtureObserver(), result.translation, 'sql', runs);
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), result.translation, 'sql', runs);
+  }
   for (const update of [
     'local += saved;',
     'local = 1;',
@@ -1132,7 +1135,9 @@ for (let i = 0; i < words.length; i++) {
     ['sql', sql],
     ['javascript', back],
   ]) {
-    assertBehavior(fixtureObserver(), program, language, runs);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), program, language, runs);
+    }
   }
   for (const changed of [
     sql.replace("'100%'", '100'),
@@ -1165,7 +1170,9 @@ console.log(right);`;
   const result = check(source);
   assert.ok(result.equivalent, JSON.stringify(result.differences));
   const sql = result.translation;
-  assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout: '01001\n010\n' }]);
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout: '01001\n010\n' }]);
+  }
   const changed = sql.replace("'0'", '0');
   assert.notEqual(changed, sql);
   assert.throws(() => translator.toMeta(changed, 'sql'));
@@ -1183,7 +1190,9 @@ describe('SQLite file scans', () => {
       assert.ok(report.equivalent, JSON.stringify(report.differences));
       const sql = report.translation;
       assert.match(sql, /CAST\(readfile\('input\.txt'\) AS TEXT\)/u);
-      assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      }
       const edited = [
         sql.replace("readfile('input.txt')", 'readfile(t_input)'),
       ];
@@ -1195,12 +1204,14 @@ describe('SQLite file scans', () => {
         );
         const quoted = check(source.replace('input.txt', "it's.txt"));
         assert.ok(quoted.equivalent);
-        assertBehavior(fixtureObserver(), quoted.translation, 'sql', [
-          {
-            files: { "it's.txt": '1\n2\n3\n4\n5\n6\n😀\0x\n' },
-            stdout: '😀\0x\n',
-          },
-        ]);
+        if (!translationOnly) {
+          assertBehavior(fixtureObserver(), quoted.translation, 'sql', [
+            {
+              files: { "it's.txt": '1\n2\n3\n4\n5\n6\n😀\0x\n' },
+              stdout: '😀\0x\n',
+            },
+          ]);
+        }
       } else {
         unsafe.push(
           source.replace('k < 26', 'k < 27'),
@@ -1234,15 +1245,17 @@ describe('SQLite path operations', () => {
       ['a\r\r\nlast\r', ['a\r', 'last\r']],
       ['x\0y\n"\\\t', ['x\0y', '"\\\t']],
     ];
-    assertBehavior(
-      fixtureObserver(),
-      sql,
-      'sql',
-      cases.map(([input, lines]) => ({
-        files: { 'input.txt': input },
-        stdout: `${JSON.stringify(lines)}\n`,
-      }))
-    );
+    if (!translationOnly) {
+      assertBehavior(
+        fixtureObserver(),
+        sql,
+        'sql',
+        cases.map(([input, lines]) => ({
+          files: { 'input.txt': input },
+          stdout: `${JSON.stringify(lines)}\n`,
+        }))
+      );
+    }
   });
   for (const page of [1404, 9630]) {
     it(`round-trips and executes line arrays on page ${page}`, async () => {
@@ -1255,7 +1268,9 @@ describe('SQLite path operations', () => {
       assert.ok(report.equivalent, JSON.stringify(report.differences));
       const sql = report.translation;
       assert.match(sql, /ut_read_file_lines/u);
-      assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      }
       const access = "json_extract(v_lines, printf('$[%d]', i_i))";
       const edits = ['0', page === 1404 ? 'i_peak' : 'i_total'].map((index) =>
         sql.replace(access, access.replace('i_i', index))
@@ -1289,7 +1304,9 @@ describe('SQLite path operations', () => {
       assert.ok(report.equivalent, JSON.stringify(report.differences));
       const sql = report.translation;
       assert.match(sql, /coalesce\(:ut_arguments, '\[\]'\)/u);
-      assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      }
       const edited = [
         sql.replace(':ut_arguments', ':other'),
         sql.replace("printf('$[%d]', 0)", "printf('$[%d]', 64)"),
@@ -1319,12 +1336,14 @@ console.log(fileSize("out"));`;
     assert.throws(() =>
       translator.toMeta(`${report.translation}\nSELECT 1;`, 'sql')
     );
-    assertBehavior(fixtureObserver(), report.translation, 'sql', [
-      {
-        directories: ['folder'],
-        stdout: 'a"b\n\uE000\n😀\n1\n',
-        written: { out: '\0' },
-      },
-    ]);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), report.translation, 'sql', [
+        {
+          directories: ['folder'],
+          stdout: 'a"b\n\uE000\n😀\n1\n',
+          written: { out: '\0' },
+        },
+      ]);
+    }
   });
 });

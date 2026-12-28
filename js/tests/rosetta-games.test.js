@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -11,12 +12,16 @@ const engine = javascriptEngine();
 function players(page) {
   const file = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
   const { source, sources } = JSON.parse(readFileSync(file, 'utf8'));
-  return Object.entries({ javascript: source, ...sources }).map(
+  return Object.entries({ javascript: source, ...sources }).flatMap(
     ([language, code]) => {
       const body =
         language === 'javascript'
           ? code
           : engine.translate(code, language, 'javascript');
+      assert.ok(body);
+      if (translationOnly) {
+        return [];
+      }
       const play = runInNewContext(`(function(readLine, console, Math) {
       ${body.replace(/^import .*$/gm, '')}
     })`);

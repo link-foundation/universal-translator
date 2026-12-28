@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { execFileSync } from 'node:child_process';
 import { expect, it } from 'test-anywhere';
 import { checkEquivalence, createTranslator } from '../src/index.js';
@@ -99,9 +100,11 @@ it('observes growth in order through aliases of a detached allocation', () => {
   const source =
     'xs = [1, 2]\nys = xs\nzs = ys\nprint(len(xs))\nxs = [8, 9]\nzs.append(ys[0])\nprint(len(ys))\nprint(ys[2])\nprint(len(xs))';
   const output = translator.translate(source, 'python', 'javascript');
-  expect(
-    execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
-  ).toBe('2\n3\n1\n2\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+    ).toBe('2\n3\n1\n2\n');
+  }
 });
 
 it('keeps conditional stores and appends on the original allocation', () => {
@@ -142,9 +145,11 @@ it('respects PHP copies before and after conditional stores', () => {
   const output = translator.translate(after, 'php', 'javascript');
   expect(output).toContain('const ys = [xs[0], xs[1]];');
   expect(output).toContain('const zs = [ys[0], ys[1]];');
-  expect(
-    execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
-  ).toBe('2\n7\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+    ).toBe('2\n7\n');
+  }
 });
 
 it('counts only executed append sites across both conditional branches', () => {
@@ -160,9 +165,11 @@ it('counts only executed append sites across both conditional branches', () => {
     [source.replace('[1, 2]', '[4, 2]'), '4\n3\n'],
   ]) {
     const output = translator.translate(input, 'javascript', 'javascript');
-    expect(
-      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
-    ).toBe(stdout);
+    if (!translationOnly) {
+      expect(
+        execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+      ).toBe(stdout);
+    }
   }
 });
 
@@ -234,9 +241,11 @@ it('snapshots PHP copies after stores at known immutable indices', () => {
   for (const binding of ['$i = 0;', '$j = 0; $i = $j;']) {
     const output = write(binding);
     expect(output).toContain('const ys = [xs[0]];');
-    expect(
-      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
-    ).toBe('4\n');
+    if (!translationOnly) {
+      expect(
+        execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+      ).toBe('4\n');
+    }
   }
   for (const binding of ['$i = 1;', '$i = 0; $i = 1;']) {
     expect(write(binding)).not.toContain('const ys = [xs[0]];');
@@ -279,9 +288,11 @@ it('keeps long chains linear while switching between new and existing arrays', (
       meaningDifference(meta, translator.toMeta(php, 'php'))
     ).toBeUndefined();
     const output = translator.translate(source, 'javascript', 'javascript');
-    expect(
-      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
-    ).toBe(stdout);
+    if (!translationOnly) {
+      expect(
+        execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+      ).toBe(stdout);
+    }
   }
 });
 

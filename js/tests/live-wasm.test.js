@@ -1,3 +1,4 @@
+import { itNative, translationOnly } from './translation-only.js';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -21,32 +22,45 @@ const programs = new URL('../../examples/programs/', import.meta.url);
 const examples = readdirSync(programs).filter((name) => name.endsWith('.js'));
 const standalone = examples.filter((name) => !demoInputForTask(name));
 for (const name of standalone) {
-  it(`runs the ${name} demo in WebAssembly with native stdout`, async () => {
-    const file = new URL(name, programs);
-    const expected = execFileSync('node', [fileURLToPath(file)], {
-      encoding: 'utf8',
-    });
-    expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
-  });
+  itNative(
+    `runs the ${name} demo in WebAssembly with native stdout`,
+    async () => {
+      const file = new URL(name, programs);
+      const expected = execFileSync('node', [fileURLToPath(file)], {
+        encoding: 'utf8',
+      });
+      expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
+    }
+  );
 }
 
-it('preserves a leading BOM in both literal and stored text', async () => {
-  const source =
-    'const text = "\\uFEFFhello"; console.log(text); console.log("\\uFEFF");';
-  expect(await run(source)).toBe('\uFEFFhello\n\uFEFF\n');
-});
+itNative(
+  'preserves a leading BOM in both literal and stored text',
+  async () => {
+    const source =
+      'const text = "\\uFEFFhello"; console.log(text); console.log("\\uFEFF");';
+    expect(await run(source)).toBe('\uFEFFhello\n\uFEFF\n');
+  }
+);
 
-it('links the bounded random import in the isolated WebAssembly host', async () => {
-  expect(await run('console.log(Math.floor(Math.random() * 1));')).toBe('0\n');
-});
+itNative(
+  'links the bounded random import in the isolated WebAssembly host',
+  async () => {
+    expect(await run('console.log(Math.floor(Math.random() * 1));')).toBe(
+      '0\n'
+    );
+  }
+);
 
-it('stores scalar sequences in distinct arrays including empty and NUL text', async () => {
-  const file = new URL(
-    '../../examples/programs/reverse-a-string.js',
-    import.meta.url
-  );
-  const [helper] = readFileSync(file, 'utf8').split('const input');
-  const source = `${helper}
+itNative(
+  'stores scalar sequences in distinct arrays including empty and NUL text',
+  async () => {
+    const file = new URL(
+      '../../examples/programs/reverse-a-string.js',
+      import.meta.url
+    );
+    const [helper] = readFileSync(file, 'utf8').split('const input');
+    const source = `${helper}
 const empty = ut_scalar_characters("");
 const letters = ut_scalar_characters("😀\\u0000");
 console.log(empty.length);
@@ -54,8 +68,9 @@ console.log(letters.length);
 console.log(letters[0]);
 console.log(letters[1]);
 `;
-  expect(await run(source)).toBe('0\n2\n😀\n\0\n');
-});
+    expect(await run(source)).toBe('0\n2\n😀\n\0\n');
+  }
+);
 
 const interactive = [
   ['command-line-arguments', 'one two\n\ncafé\n-flag\n', 'No demo arguments'],
@@ -73,6 +88,9 @@ for (const [name, output, error] of interactive) {
     const language = 'javascript';
     const program = translator.toMeta(readFileSync(file, 'utf8'), language);
     const request = { program, language, mode: 'wasm' };
+    if (translationOnly) {
+      return;
+    }
     const demoInput = demoInputForTask(`${name}.js`);
     const result = await execute({ ...request, demoInput });
     expect(result.error).toBe(undefined);
@@ -103,7 +121,9 @@ if (mapHas(colors, "😀")) {
 const keys = mapKeys(colors);
 for (const key of keys) { console.log(key); }
 `;
-  expect(await run(source)).toBe('3.5\n\uE000\n😀\n');
+  if (!translationOnly) {
+    expect(await run(source)).toBe('3.5\n\uE000\n😀\n');
+  }
   for (const target of ['wat', 'nasm', 'gas', 'arm64', 'llvm', 'jvm', 'cil']) {
     const assembly = translator.translate(source, 'javascript', target);
     if (['llvm', 'jvm', 'cil'].includes(target)) {
@@ -111,9 +131,10 @@ for (const key of keys) { console.log(key); }
       expect(assembly).toContain('map_get_f64');
       expect(assembly).toContain('absolute_real_f64');
     }
-    expect(
-      await run(translator.translate(assembly, target, 'javascript'))
-    ).toBe('3.5\n\uE000\n😀\n');
+    const lifted = translator.translate(assembly, target, 'javascript');
+    if (!translationOnly) {
+      expect(await run(lifted)).toBe('3.5\n\uE000\n😀\n');
+    }
   }
 });
 
@@ -131,9 +152,11 @@ const items = ${create}();
 ${access};
 `;
     const program = translator.toMeta(source, 'javascript');
-    expect(
-      (await execute({ program, language: 'javascript', mode: 'wasm' })).error
-    ).toContain(error);
+    if (!translationOnly) {
+      expect(
+        (await execute({ program, language: 'javascript', mode: 'wasm' })).error
+      ).toContain(error);
+    }
   }
 });
 
@@ -160,7 +183,9 @@ console.log(false);
 console.log(flag);
 console.log(9.2 < 8.5);
 `;
-  expect(await run(source)).toBe('true\nfalse\ntrue\nfalse\n');
+  if (!translationOnly) {
+    expect(await run(source)).toBe('true\nfalse\ntrue\nfalse\n');
+  }
   for (const target of ['wat', 'nasm', 'gas', 'arm64', 'llvm', 'jvm', 'cil']) {
     const assembly = translator.translate(source, 'javascript', target);
     expect(translator.translate(assembly, target, 'javascript')).toBe(source);
@@ -170,7 +195,7 @@ console.log(9.2 < 8.5);
 for (const name of readdirSync(new URL('callables/', programs)).filter((file) =>
   file.endsWith('.js')
 )) {
-  it(`runs the ${name} callback example with native stdout`, async () => {
+  itNative(`runs the ${name} callback example with native stdout`, async () => {
     const file = new URL(`callables/${name}`, programs);
     const expected = execFileSync('node', [fileURLToPath(file)], {
       encoding: 'utf8',

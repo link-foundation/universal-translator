@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import allocation from '../../examples/rosetta/9712.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -48,7 +49,9 @@ function checkRows(task) {
       'sql',
       'javascript'
     );
-    assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    }
   }
 }
 
@@ -228,7 +231,9 @@ it('binds independent literal text and integer vectors for a closed call', () =>
         'sql',
         'javascript'
       );
-      assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+      }
     }
   }
 });

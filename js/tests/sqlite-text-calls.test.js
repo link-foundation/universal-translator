@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
@@ -202,9 +203,11 @@ console.log(choose(1));
 console.log(choose(0));`;
   const sql = translator.translate(source, 'javascript', 'sql');
   const js = translator.translate(sql, 'sql', 'javascript');
-  assertBehavior(fixtureObserver(), js, 'javascript', [
-    { stdout: 'early\n55\n44\n' },
-  ]);
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), js, 'javascript', [
+      { stdout: 'early\n55\n44\n' },
+    ]);
+  }
   assert.throws(
     () =>
       translator.translate(
@@ -228,12 +231,14 @@ it('checks scalar token boundaries before replacing adjacent slices', () => {
     '🔵C🔵DCDCXCLXLXIXVIVI'
   );
   const sql = translator.translate(unicode, 'javascript', 'sql');
-  assertBehavior(
-    fixtureObserver(),
-    translator.translate(sql, 'sql', 'javascript'),
-    'javascript',
-    runs.map((run) => ({ ...run, stdout: run.stdout.replaceAll('M', '🔵') }))
-  );
+  if (!translationOnly) {
+    assertBehavior(
+      fixtureObserver(),
+      translator.translate(sql, 'sql', 'javascript'),
+      'javascript',
+      runs.map((run) => ({ ...run, stdout: run.stdout.replaceAll('M', '🔵') }))
+    );
+  }
   for (const invalid of [
     source.replace('16, 18, 19', '16, 18, 20'),
     source.replace('16, 18, 19', '16, 18, 17'),
@@ -264,5 +269,7 @@ it('uses scalar dispatch for small batches with long counted loops', () => {
     'sql',
     'javascript'
   );
-  assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+  }
 });

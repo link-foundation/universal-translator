@@ -1,3 +1,5 @@
+mod support;
+
 #[path = "support/machine_examples.rs"]
 mod machine_examples;
 use machine_examples::{golden, source, tasks};
@@ -16,8 +18,11 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
-/// What JavaScript source prints, or `None` when Node.js is not installed.
+/// What JavaScript source prints when execution is enabled and Node.js is installed.
 fn run(source: &str) -> Option<String> {
+    if support::translation_only() {
+        return None;
+    }
     let mut child = Command::new("node")
         .arg("--input-type=module")
         .stdin(Stdio::piped())
@@ -52,6 +57,9 @@ fn assert_same_reference(lifted: &str, original: &str, language: &str) {
         // Node can only compare JavaScript sources. Require structural
         // equivalence for references written in other languages.
         assert_eq!(language, "javascript", "{difference}\n{lifted}");
+        if support::translation_only() {
+            return;
+        }
         // Lifting may spell an equivalent program differently, so the
         // printed output decides when Node.js can run both.
         let (Some(expected), Some(actual)) = (run(original), run(lifted)) else {

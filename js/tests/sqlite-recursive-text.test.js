@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import task from '../../examples/rosetta/250.json' with { type: 'json' };
@@ -24,9 +25,11 @@ it('appends recursive text in traversal order', () => {
       to: 'javascript',
     });
     assert.ok(readback.equivalent, JSON.stringify(readback.differences));
-    const observe = fixtureObserver();
-    assertBehavior(observe, result.translation, 'sql', task.runs);
-    assertBehavior(observe, readback.translation, 'javascript', task.runs);
+    if (!translationOnly) {
+      const observe = fixtureObserver();
+      assertBehavior(observe, result.translation, 'sql', task.runs);
+      assertBehavior(observe, readback.translation, 'javascript', task.runs);
+    }
   }
 });
 
@@ -46,9 +49,11 @@ console.log(draw(0));
 `;
   const sql = translator.translate(source, 'javascript', 'sql');
   const readback = translator.translate(sql, 'sql', 'javascript');
-  assertBehavior(fixtureObserver(), readback, 'javascript', [
-    { stdout: '((leaf:1):2)\nleaf\n' },
-  ]);
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), readback, 'javascript', [
+      { stdout: '((leaf:1):2)\nleaf\n' },
+    ]);
+  }
   for (const bad of [
     source.replace('draw(2)', 'draw(65)'),
     source.replace('result +=', 'result ='),
@@ -85,10 +90,12 @@ console.log('');
     to: 'javascript',
   });
   assert.ok(readback.equivalent);
-  const observe = fixtureObserver();
   const runs = [{ stdout: '1%, 2%, 3\n' }];
-  assertBehavior(observe, result.translation, 'sql', runs);
-  assertBehavior(observe, readback.translation, 'javascript', runs);
+  if (!translationOnly) {
+    const observe = fixtureObserver();
+    assertBehavior(observe, result.translation, 'sql', runs);
+    assertBehavior(observe, readback.translation, 'javascript', runs);
+  }
   for (const bad of [
     source.replace("console.log('');", ''),
     source.replace("process.stdout.write('%, ')", "console.log('%, ')"),

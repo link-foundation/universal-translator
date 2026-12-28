@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -193,12 +194,14 @@ it('lifts Jasmin long output with a version 46 header', () => {
       translator.toMeta(javascript, 'javascript')
     )
   ).toBe(undefined);
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: javascript,
-      encoding: 'utf8',
-    })
-  ).toBe('-17\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: javascript,
+        encoding: 'utf8',
+      })
+    ).toBe('-17\n');
+  }
 
   const smallStack = replaceBytes([0, 4, 0, 1, 0, 0, 0, 12], [0, 3], source);
   expect(() => readJvmClass(smallStack)).toThrow(
@@ -229,14 +232,16 @@ it('preserves known JVM long arithmetic within the portable integer range', () =
       translator.toMeta(javascript, 'javascript')
     )
   ).toBe(undefined);
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: javascript,
-      encoding: 'utf8',
-    })
-  ).toBe(
-    '9007199254740991\n-9007199254740991\n9000000000000000\n-3002399751580330\n-1\n'
-  );
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: javascript,
+        encoding: 'utf8',
+      })
+    ).toBe(
+      '9007199254740991\n-9007199254740991\n9000000000000000\n-3002399751580330\n-1\n'
+    );
+  }
 
   const longConstant = (value) => {
     const bytes = Buffer.alloc(9);
@@ -271,12 +276,14 @@ it('preserves long comparisons used directly by JVM branches', () => {
       translator.toMeta(javascript, 'javascript')
     )
   ).toBe(undefined);
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: javascript,
-      encoding: 'utf8',
-    })
-  ).toBe('-17\n4\n2\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: javascript,
+        encoding: 'utf8',
+      })
+    ).toBe('-17\n4\n2\n');
+  }
 
   const branch = [0x1f, 0x21, 0x94, 0x9c];
   const rawResult = replaceBytes(branch, [0x1f, 0x21, 0x94, 0x57], source);
@@ -304,12 +311,14 @@ it('infers matching local types for pre-tested loops in version 46 classes', () 
       translator.toMeta(javascript, 'javascript')
     )
   ).toBe(undefined);
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: javascript,
-      encoding: 'utf8',
-    })
-  ).toBe('3\n4\n1\n2\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: javascript,
+        encoding: 'utf8',
+      })
+    ).toBe('3\n4\n1\n2\n');
+  }
 
   const modern = Uint8Array.from(source);
   modern[7] = 52;
@@ -337,12 +346,14 @@ it('retains the value of an unwritten JVM long local across loop iterations', ()
       translator.toMeta(javascript, 'javascript')
     )
   ).toBe(undefined);
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: javascript,
-      encoding: 'utf8',
-    })
-  ).toBe('4000000001\n4000000001\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: javascript,
+        encoding: 'utf8',
+      })
+    ).toBe('4000000001\n4000000001\n');
+  }
 
   const changed = replaceBytes([0x84, 1, 0], [0x09, 0x37, 2], source);
   expect(() => readJvmClass(changed)).toThrow(
@@ -368,12 +379,14 @@ it('lifts private signed long ranges from legacy JVM classes', () => {
   expect(
     meaningDifference(meta, translator.toMeta(javascript, 'javascript'))
   ).toBe(undefined);
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: javascript,
-      encoding: 'utf8',
-    })
-  ).toBe('7\n5\n3\n1\n-3\n0\n9007199254740990\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: javascript,
+        encoding: 'utf8',
+      })
+    ).toBe('7\n5\n3\n1\n-3\n0\n9007199254740990\n');
+  }
 
   const reversedGuard = replaceBytes([0x94, 0x9e, 0, 21], [0x94, 0x9c], source);
   const cursorRead = replaceBytes([0x21, 0xb6, 0, 26], [0x1f], source);
@@ -837,6 +850,9 @@ describe('JVM signed integer arithmetic', () => {
         translation: source,
       });
       expect(equivalence.differences).toEqual([]);
+      if (translationOnly) {
+        return;
+      }
       const result = spawnSync(process.execPath, ['-'], {
         input: source,
         encoding: 'utf8',
@@ -873,6 +889,9 @@ describe('JVM signed integer arithmetic', () => {
         translation: source,
       }).differences
     ).toEqual([]);
+    if (translationOnly) {
+      return;
+    }
     const actual = execFileSync(process.execPath, ['-'], {
       input: source,
       encoding: 'utf8',
@@ -924,6 +943,9 @@ describe('JVM signed integer arithmetic', () => {
         translation: source,
       }).differences
     ).toEqual([]);
+    if (translationOnly) {
+      return;
+    }
     expect(
       execFileSync(process.execPath, ['-'], { input: source, encoding: 'utf8' })
     ).toBe('-2147483648\n-2147483647\n17\n0\n');
@@ -957,8 +979,12 @@ describe('JVM array bounds', () => {
       bytes
     );
     const translator = createTranslator();
+    const input = translator.translateJvmClass(beyond, 'javascript');
+    if (translationOnly) {
+      return;
+    }
     const result = spawnSync(process.execPath, ['-'], {
-      input: translator.translateJvmClass(beyond, 'javascript'),
+      input,
       encoding: 'utf8',
     });
     expect(result.stdout).toBe('0\n');
@@ -1037,9 +1063,11 @@ it('joins the last conditional of a javac loop at its backward goto', () => {
   expect(source.toString('base64')).toBe(task.binaries['jvm-class'][0]);
   const translator = createTranslator();
   const js = translator.translateJvmClass(source, 'javascript');
-  expect(
-    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
-  ).toBe(task.runs[0].stdout);
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+    ).toBe(task.runs[0].stdout);
+  }
   const inside = replaceBytes([0xa0, 0xff, 0xd7], [0xa0, 0xff, 0xd8], source);
   expect(() => readJvmClass(inside)).toThrow(
     'outside the enclosing forward region'
@@ -1054,34 +1082,36 @@ it('merges nested branches threaded through the same javac loop header', () => {
     )
   );
   const js = createTranslator().translateJvmClass(source, 'javascript');
-  expect(
-    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
-  ).toBe(
-    [
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      12,
-      18,
-      20,
-      21,
-      24,
-      27,
-      30,
-      36,
-      40,
-      42,
-      1002,
-      '',
-    ].join('\n')
-  );
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+    ).toBe(
+      [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        18,
+        20,
+        21,
+        24,
+        27,
+        30,
+        36,
+        40,
+        42,
+        1002,
+        '',
+      ].join('\n')
+    );
+  }
   const wrongHeader = replaceBytes(
     [0xa0, 0xff, 0xc2],
     [0xa0, 0xff, 0xcf],
@@ -1104,9 +1134,11 @@ it('lifts a tail loop whose exit jumps straight to its outer header', () => {
   );
   expect(source.toString('base64')).toBe(task.binaries['jvm-class'][0]);
   const js = createTranslator().translateJvmClass(source, 'javascript');
-  expect(
-    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
-  ).toBe(task.runs[0].stdout);
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+    ).toBe(task.runs[0].stdout);
+  }
   const inside = replaceBytes([0xa3, 0xff, 0xca], [0xa3, 0xff, 0xcb], source);
   expect(() => readJvmClass(inside)).toThrow();
 });
@@ -1119,9 +1151,11 @@ it('keeps the guard on a conditional tail loop threaded by javac', () => {
     )
   );
   const js = createTranslator().translateJvmClass(source, 'javascript');
-  expect(
-    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
-  ).toBe('1\n1\n2\n3\n4\n6\n7\n');
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+    ).toBe('1\n1\n2\n3\n4\n6\n7\n');
+  }
   for (const [opcode, offset] of [
     [0x9e, 0x9b],
     [0xa4, 0x8e],
@@ -1141,13 +1175,15 @@ it('lifts a chain of three javac loops sharing a single final goto', () => {
   );
   const source = Buffer.from(task.binaries['jvm-class'][0], 'base64');
   const js = createTranslator().translateJvmClass(source, 'javascript');
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: js,
-      encoding: 'utf8',
-      timeout: 5000,
-    })
-  ).toBe(task.runs[0].stdout);
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: js,
+        encoding: 'utf8',
+        timeout: 5000,
+      })
+    ).toBe(task.runs[0].stdout);
+  }
   // Move each loop exit and the final goto one byte past its target.
   for (const branch of [
     [0x9e, 0, 0x87],
@@ -1172,13 +1208,15 @@ it('separates the enclosing if from a javac loop guard sharing its exit', () => 
   );
   const source = Buffer.from(task.binaries['jvm-class'][0], 'base64');
   const js = createTranslator().translateJvmClass(source, 'javascript');
-  expect(
-    execFileSync(process.execPath, ['-'], {
-      input: js,
-      encoding: 'utf8',
-      timeout: 5000,
-    })
-  ).toBe(task.runs[0].stdout);
+  if (!translationOnly) {
+    expect(
+      execFileSync(process.execPath, ['-'], {
+        input: js,
+        encoding: 'utf8',
+        timeout: 5000,
+      })
+    ).toBe(task.runs[0].stdout);
+  }
   // Both guards target 236. The inner branches return to 140 and 173.
   for (const [opcode, high, low] of [
     [0xa4, 0, 0x69],
@@ -1201,18 +1239,23 @@ it('checks dynamic primitive array lengths before allocating', () => {
     new URL('../../examples/programs/binary/ArraySizes.class', import.meta.url)
   );
   const translator = createTranslator();
-  const execute = (source) =>
+  const execute = (input) =>
     spawnSync(process.execPath, ['-'], {
-      input: translator.translateJvmClass(source, 'javascript'),
+      input,
       encoding: 'utf8',
     });
-  const result = execute(bytes);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, '0\n9\n');
+  const validCode = translator.translateJvmClass(bytes, 'javascript');
 
   // Change the argument of the second invokestatic from three to minus one.
   const invalid = replaceBytes([0x06, 0xb8], [0x02], bytes);
-  const failure = execute(invalid);
+  const invalidCode = translator.translateJvmClass(invalid, 'javascript');
+  if (translationOnly) {
+    return;
+  }
+  const result = execute(validCode);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '0\n9\n');
+  const failure = execute(invalidCode);
   assert.equal(failure.stdout, '0\n');
   assert.equal(failure.status, 1);
 });
@@ -1224,8 +1267,12 @@ it('resets temporary StringBuilders per iteration and formats signed ints', () =
       import.meta.url
     )
   );
+  const input = createTranslator().translateJvmClass(bytes, 'javascript');
+  if (translationOnly) {
+    return;
+  }
   const result = spawnSync(process.execPath, ['-'], {
-    input: createTranslator().translateJvmClass(bytes, 'javascript'),
+    input,
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);

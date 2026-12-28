@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,8 @@ import { readCProjection } from '../src/meta/c-selection.js';
 
 const translator = createTranslator();
 const native = itUnless(
-  spawnSync('clang', ['--version']).status !== 0 && 'requires clang'
+  (translationOnly && 'translation only') ||
+    (spawnSync('clang', ['--version']).status !== 0 && 'requires clang')
 );
 const host = `
 #include <assert.h>

@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -92,7 +93,8 @@ const deferred = `
 `;
 
 const native = itUnless(
-  spawnSync('gfortran', ['--version']).status !== 0 && 'requires gfortran'
+  (translationOnly && 'translation only') ||
+    (spawnSync('gfortran', ['--version']).status !== 0 && 'requires gfortran')
 );
 for (const [from, source] of cases) {
   native(`Fortran runs the ${from} projection across null cells`, () => {

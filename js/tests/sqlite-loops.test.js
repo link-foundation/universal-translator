@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -5,10 +6,13 @@ import { readFileSync } from 'node:fs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
-function execute(source, from) {
+function checkOutput(source, from, expected) {
   const result = checkEquivalence(translator, { source, from, to: 'sql' });
   assert.ok(result.equivalent, JSON.stringify(result.differences));
-  return execFileSync(
+  if (translationOnly) {
+    return;
+  }
+  const output = execFileSync(
     'python3',
     [
       '-c',
@@ -19,6 +23,7 @@ for row in db.execute(sys.stdin.read()):
     ],
     { input: result.translation, encoding: 'utf8' }
   );
+  assert.equal(output, expected);
 }
 
 describe('SQLite closed loops', () => {
@@ -48,13 +53,13 @@ describe('SQLite closed loops', () => {
         new URL(`../../examples/programs/${file}`, import.meta.url),
         'utf8'
       );
-      assert.equal(execute(source, from), output);
+      checkOutput(source, from, output);
     });
   }
 
   it('uses the divisor sign with either negative operand', () => {
-    assert.equal(execute('print(-8 % 3)\n', 'python'), '1\n');
-    assert.equal(execute('print(8 % -3)\n', 'python'), '-1\n');
+    checkOutput('print(-8 % 3)\n', 'python', '1\n');
+    checkOutput('print(8 % -3)\n', 'python', '-1\n');
   });
   it('follows reordered parameters only through pure forwarders', () => {
     const source = `def copies(n, token):
@@ -63,7 +68,7 @@ describe('SQLite closed loops', () => {
 print(copies(2, "ab"))
 print(3 * "z")
 `;
-    assert.equal(execute(source, 'python'), 'abab\nzzz\n');
+    checkOutput(source, 'python', 'abab\nzzz\n');
     assert.throws(() =>
       translator.translate(
         source.replace('return', 'print(token)\n    return'),

@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -364,22 +365,24 @@ it('defers nullable projections until a SQLite cursor reads the ordered view', (
   const meta = translator.toMeta(source, 'csharp');
   const view = translator.fromMeta(meta, 'sql');
   assert.ok(sameMeaning(meta, translator.toMeta(view, 'sql')), view);
-  const rows = execFileSync(
-    'python3',
-    [
-      '-c',
-      'import json,sqlite3,sys\n' +
-        'db=sqlite3.connect(":memory:")\n' +
-        'db.execute("CREATE TABLE people(Name TEXT)")\n' +
-        'db.executemany("INSERT INTO people VALUES (?)", [(None,), ("old",)])\n' +
-        'db.execute(sys.stdin.read())\n' +
-        'db.execute("UPDATE people SET Name = upper(Name)")\n' +
-        'db.execute("INSERT INTO people VALUES (42)")\n' +
-        'print(json.dumps(list(db.execute("SELECT * FROM temp.ut_deferred"))))',
-    ],
-    { input: view, encoding: 'utf8' }
-  );
-  assert.deepEqual(JSON.parse(rows), [[null], ['OLD'], ['42']]);
+  if (!translationOnly) {
+    const rows = execFileSync(
+      'python3',
+      [
+        '-c',
+        'import json,sqlite3,sys\n' +
+          'db=sqlite3.connect(":memory:")\n' +
+          'db.execute("CREATE TABLE people(Name TEXT)")\n' +
+          'db.executemany("INSERT INTO people VALUES (?)", [(None,), ("old",)])\n' +
+          'db.execute(sys.stdin.read())\n' +
+          'db.execute("UPDATE people SET Name = upper(Name)")\n' +
+          'db.execute("INSERT INTO people VALUES (42)")\n' +
+          'print(json.dumps(list(db.execute("SELECT * FROM temp.ut_deferred"))))',
+      ],
+      { input: view, encoding: 'utf8' }
+    );
+    assert.deepEqual(JSON.parse(rows), [[null], ['OLD'], ['42']]);
+  }
   for (const invalid of [
     view.replace('ut_deferred', 'other'),
     view.replace('ORDER BY _rowid_', 'ORDER BY Name'),
@@ -402,25 +405,27 @@ it('binds qualified columns and preserves literal periods in SQL identifiers', (
     assert.ok(sameMeaning(meta, translator.toMeta(written, 'sql')), written);
     return [source, written];
   });
-  const rows = JSON.parse(
-    execFileSync(
-      'python3',
-      [
-        '-c',
-        'import json, sqlite3, sys\ndata = json.load(sys.stdin)\n' +
-          'db = sqlite3.connect(":memory:")\ndb.executescript(data["schema"])\n' +
-          'print(json.dumps([db.execute(query).fetchall() for query in data["queries"]]))',
-      ],
-      {
-        encoding: 'utf8',
-        input: JSON.stringify({ schema: identifiers.schema, queries }),
-      }
-    )
-  );
-  assert.deepEqual(
-    rows,
-    identifiers.cases.flatMap(({ rows }) => [rows, rows])
-  );
+  if (!translationOnly) {
+    const rows = JSON.parse(
+      execFileSync(
+        'python3',
+        [
+          '-c',
+          'import json, sqlite3, sys\ndata = json.load(sys.stdin)\n' +
+            'db = sqlite3.connect(":memory:")\ndb.executescript(data["schema"])\n' +
+            'print(json.dumps([db.execute(query).fetchall() for query in data["queries"]]))',
+        ],
+        {
+          encoding: 'utf8',
+          input: JSON.stringify({ schema: identifiers.schema, queries }),
+        }
+      )
+    );
+    assert.deepEqual(
+      rows,
+      identifiers.cases.flatMap(({ rows }) => [rows, rows])
+    );
+  }
   assert.throws(
     () => translator.toMeta('SELECT missing.age FROM people;', 'sql'),
     /Unknown SQL column qualifier missing/u
@@ -538,6 +543,9 @@ describe('selection data, scopes and execution', () => {
   it('preserves filter-before-map side effects when either callback calls a function', () => {
     const source = 'people.filter(p => keep(p)).map(p => project(p));';
     const python = translator.translate(source, 'javascript', 'python');
+    if (translationOnly) {
+      return;
+    }
     const result = JSON.parse(
       execFileSync(
         'python3',
@@ -564,6 +572,9 @@ describe('selection data, scopes and execution', () => {
     const javascript = nativeExpression(
       translator.translate(sql, 'sql', 'javascript')
     );
+    if (translationOnly) {
+      return;
+    }
     const native = execFileSync(
       'python3',
       [
@@ -639,6 +650,9 @@ describe('direct callback projections', () => {
     const { expression } = nativeExpression(
       translator.fromMeta(meta, 'javascript@es5')
     );
+    if (translationOnly) {
+      return;
+    }
     const result = execFileSync(
       'node',
       [
@@ -673,6 +687,9 @@ describe('direct callback projections', () => {
     const { expression } = nativeExpression(
       translator.fromMeta(meta, 'javascript')
     );
+    if (translationOnly) {
+      return;
+    }
     const result = execFileSync(
       'node',
       [
@@ -707,6 +724,9 @@ describe('direct callback projections', () => {
     const { expression } = nativeExpression(
       translator.fromMeta(meta, 'javascript@es5')
     );
+    if (translationOnly) {
+      return;
+    }
     const result = execFileSync(
       'node',
       [
@@ -816,6 +836,9 @@ it('distinguishes a Perl iterator yielding undef from list-context exhaustion', 
     nativeExpression(translator.translate(source, from, 'perl')).expression;
   const eager = expression('SELECT x,y FROM points AS p;', 'sql');
   const lazy = expression('from p in points select p.x;', 'csharp');
+  if (translationOnly) {
+    return;
+  }
   const script = String.raw`
     use strict;
     use warnings;
@@ -876,6 +899,9 @@ describe('scoped questions and successive filters', () => {
     roundTrips(sqlMeta, ['sql', ...targets, 'english']);
     // The first row has no b field. Evaluating the second predicate on it fails.
     const output = translator.fromMeta(meta, 'python');
+    if (translationOnly) {
+      return;
+    }
     assert.equal(
       execFileSync(
         'python3',
@@ -933,13 +959,15 @@ describe('scoped questions and successive filters', () => {
         }));
         const values = ${written}
         console.log(JSON.stringify([values, events]));`;
-      const result = execFileSync(process.execPath, ['-e', script], {
-        encoding: 'utf8',
-      });
-      assert.deepEqual(JSON.parse(result), [
-        [null, [7]],
-        ['k0', 'p0', 'k1', 'k2', 'p2'],
-      ]);
+      if (!translationOnly) {
+        const result = execFileSync(process.execPath, ['-e', script], {
+          encoding: 'utf8',
+        });
+        assert.deepEqual(JSON.parse(result), [
+          [null, [7]],
+          ['k0', 'p0', 'k1', 'k2', 'p2'],
+        ]);
+      }
     }
   });
 
@@ -985,6 +1013,9 @@ describe('scoped questions and successive filters', () => {
     assert.equal(value.variable, 'y');
     assert.equal(value.projection.right.name, 'x');
     const output = translator.translate(source, 'javascript', 'python');
+    if (translationOnly) {
+      return;
+    }
     assert.equal(
       execFileSync(
         'python3',

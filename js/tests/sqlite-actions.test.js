@@ -1,3 +1,4 @@
+import { translationOnly, itNative } from './translation-only.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -74,6 +75,11 @@ assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
     { input, encoding: 'utf8' }
   );
 }
+function assertOutput(sql, expected) {
+  if (!translationOnly) {
+    assert.equal(execute(sql), expected);
+  }
+}
 function javascriptOutput(source) {
   return execFileSync(
     process.execPath,
@@ -131,10 +137,12 @@ describe('SQLite actions', () => {
       });
       assert.ok(checked.equivalent, JSON.stringify(checked.differences));
       assert.equal(checked.translation, sql);
-      assert.equal(
-        execute(sql),
-        expected[id] ?? javascriptOutput(sourceOf(id))
-      );
+      if (!translationOnly) {
+        assert.equal(
+          execute(sql),
+          expected[id] ?? javascriptOutput(sourceOf(id))
+        );
+      }
     });
   }
   it('preserves escaped Unicode keys, percent signs and signed values', () => {
@@ -147,7 +155,7 @@ describe('SQLite actions', () => {
       source,
     });
     assert.ok(checked.equivalent);
-    assert.equal(execute(checked.translation), "amber 1\n 2\n𐀀%s's -73\n");
+    assertOutput(checked.translation, "amber 1\n 2\n𐀀%s's -73\n");
   });
   it('rejects invalid occupancy, tampered repeats and mixed scripts', () => {
     for (const [id, before, after] of [
@@ -189,7 +197,7 @@ describe('SQLite integer arrays', () => {
       source,
     });
     assert.ok(result.equivalent);
-    assert.equal(execute(result.translation), '23\n');
+    assertOutput(result.translation, '23\n');
   });
   it('checks vector initialization, index ranges and every arithmetic step', () => {
     for (const source of [
@@ -212,7 +220,7 @@ describe('SQLite integer arrays', () => {
   });
 });
 
-it('separates CRLF and LF and preserves unterminated final lines', () => {
+itNative('separates CRLF and LF and preserves unterminated final lines', () => {
   const sql = scripts['read-a-file-line-by-line'];
   for (const [input, output] of [
     ['', ''],
@@ -235,7 +243,7 @@ it('keeps receiver identity and snapshots earlier method results', () => {
     source,
   });
   assert.ok(result.equivalent);
-  assert.equal(execute(result.translation), '3\n5\n7\n');
+  assertOutput(result.translation, '3\n5\n7\n');
 });
 it('refuses static call expansion if an arithmetic step overflows', () => {
   const source = sourceOf('callables/higher-order-functions').replace(
@@ -263,7 +271,7 @@ it('checks exact divisibility and the output precision of SQLite fixed-point ari
       .replace('measurements[1] -', 'measurements[0] -'),
   });
   assert.ok(checked.equivalent);
-  assert.equal(execute(checked.translation), '2\n1.0625\n-41.9375\n');
+  assertOutput(checked.translation, '2\n1.0625\n-41.9375\n');
   for (const [before, after] of [
     ['%.14g', '%.1g'],
     ['16.0', '16'],
@@ -306,7 +314,9 @@ it('runs renamed recurrences with changed ranges, labels, Unicode and output mul
       source,
     });
     assert.ok(result.equivalent, JSON.stringify(result.differences));
-    assert.equal(execute(result.translation), javascriptOutput(source));
+    if (!translationOnly) {
+      assert.equal(execute(result.translation), javascriptOutput(source));
+    }
   }
 });
 it('refuses altered recursive work, out-of-range inputs and unmatched SQL suffixes', () => {
@@ -350,7 +360,7 @@ it('runs changed worker operations and validates byte counts on local TCP stream
       source,
     });
     assert.ok(result.equivalent);
-    assert.equal(execute(result.translation), output);
+    assertOutput(result.translation, output);
   }
   assert.throws(() =>
     translator.translate(
@@ -393,7 +403,10 @@ describe('SQLite collections', () => {
     'record-write.js': '9 2\n',
     'stack-in-branch.js': 'one\n',
   })) {
-    it(`runs ${file}`, () => assert.equal(execute(translate(file)), output));
+    it(`runs ${file}`, () => {
+      const sql = translate(file);
+      assertOutput(sql, output);
+    });
   }
   it('keeps loop bounds, index reads and products in SQLite', () => {
     const sql = translate('numeric-array-counts.js', (s) =>
@@ -401,7 +414,7 @@ describe('SQLite collections', () => {
     );
     assert.match(sql, /json_extract/u);
     assert.match(sql, /\* /u);
-    assert.equal(execute(sql), '0\n2.25\n19.8125\n3.8125\n8\n');
+    assertOutput(sql, '0\n2.25\n19.8125\n3.8125\n8\n');
     assert.throws(
       () =>
         translate('numeric-array-counts.js', (s) =>
@@ -414,9 +427,9 @@ describe('SQLite collections', () => {
     const sql = translate('stack-in-branch.js', (s) =>
       s.replace("'one'", "'007'")
     );
-    assert.equal(execute(sql), '007\n');
+    assertOutput(sql, '007\n');
     const skipped = sql.replace('= 0 ;', '= 1 ;');
-    assert.equal(execute(skipped), '');
+    assertOutput(skipped, '');
     assert.throws(() => translator.toMeta(skipped, 'sql'));
     assert.throws(() =>
       translator.toMeta(sql.replace('CAST ( value AS TEXT )', 'value'), 'sql')
@@ -428,7 +441,7 @@ describe('SQLite collections', () => {
         .replace('mapCreate,', 'mapCreate, mapSet,')
         .replace('if (', "mapSet(colors, 'blue', 42);\nif (")
     );
-    assert.equal(execute(sql), '');
+    assertOutput(sql, '');
   });
 });
 
@@ -442,7 +455,7 @@ it('preserves ordered text bindings in SQLite joins and checks each read', () =>
   });
   assert.ok(result.equivalent);
   const sql = result.translation;
-  assert.equal(execute(sql), "😀 || it's:😀\n");
+  assertOutput(sql, "😀 || it's:😀\n");
   const changed = sql.replace('FROM v_left', 'FROM v_missing');
   assert.notEqual(changed, sql);
   assert.throws(() => translator.toMeta(changed, 'sql'));
@@ -471,7 +484,7 @@ describe('SQLite typed scalar operations', () => {
     it(`executes ${source.split(/[;\n]/u)[0]}`, () => {
       const result = checkEquivalence(translator, { source, from, to: 'sql' });
       assert.ok(result.equivalent);
-      assert.equal(execute(result.translation), expected);
+      assertOutput(result.translation, expected);
     });
   }
   it('checks repeated divisors, operand types and whole-result casts', () => {
@@ -520,7 +533,7 @@ it('executes named powers and rechecks the exponent on SQLite readback', () => {
     });
     assert.ok(equivalent, source);
     assert.match(translation, /pow .*FROM v_factor .*FROM v_degree/u);
-    assert.equal(execute(translation), `${expected}\n`);
+    assertOutput(translation, `${expected}\n`);
     if (exponent === 0 || exponent === 32) {
       const changed = translation.replace(
         `v_degree AS SELECT ${exponent}`,
@@ -548,7 +561,7 @@ echo $ys[0] . "\\n";`;
     to: 'sql',
   });
   assert.ok(equivalent);
-  assert.equal(execute(translation), '2\n7\n');
+  assertOutput(translation, '2\n7\n');
   const smaller = translation.replace('json_array(1, 2)', 'json_array(1)');
   assert.notEqual(smaller, translation);
   assert.throws(() => translator.toMeta(smaller, 'sql'));
@@ -569,7 +582,7 @@ console.log(xs[0]);`;
     to: 'sql',
   });
   assert.ok(equivalent);
-  assert.equal(execute(translation), '2\n7\n3\n5\n');
+  assertOutput(translation, '2\n7\n3\n5\n');
   const smaller = translation.replace('json_array(8, 9, 10)', 'json_array(8)');
   assert.notEqual(smaller, translation);
   assert.throws(() => translator.toMeta(smaller, 'sql'));
@@ -593,7 +606,7 @@ while (cursor < 3) {
     to: 'sql',
   });
   assert.ok(checked.equivalent, JSON.stringify(checked.differences));
-  assert.equal(execute(checked.translation), '7\n9\n8\n');
+  assertOutput(checked.translation, '7\n9\n8\n');
   for (const changed of [
     source.replace('2, 3, 1', '2, 3, 0'),
     source.replace('7, 8, 9', '7, 8'),
@@ -613,7 +626,7 @@ it('renders zero-length filled arrays without a trailing element', () => {
   });
   assert.ok(equivalent);
   assert.match(translation, /json_array\(\)/);
-  assert.equal(execute(translation), '0\n');
+  assertOutput(translation, '0\n');
   for (const changed of [
     source.replace('xs.length', 'xs[0]'),
     source.replace('(0)', '(-1)'),
@@ -639,7 +652,7 @@ console.log(total);`;
     to: 'sql',
   });
   assert.ok(equivalent);
-  assert.equal(execute(translation), '42000\n');
+  assertOutput(translation, '42000\n');
   for (const changed of [
     source.replace('size = 1', 'size = 1024'),
     source.replace('table[0]', 'table[Math.trunc(n / 5999)]'),
@@ -662,7 +675,7 @@ console.log(values[order[1] + 1]);`;
     to: 'sql',
   });
   assert.ok(checked.equivalent, JSON.stringify(checked.differences));
-  assert.equal(execute(checked.translation), '3\n5\n');
+  assertOutput(checked.translation, '3\n5\n');
   for (const changed of [
     source.replace('1, 0', '1, 2'),
     source.replace('order[order[0]]', 'order[order[0] + 1]'),
@@ -701,7 +714,7 @@ while (cursor > 0) {
     to: 'sql',
   });
   assert.ok(checked.equivalent, JSON.stringify(checked.differences));
-  assert.equal(execute(checked.translation), '1\n2\n3\n');
+  assertOutput(checked.translation, '1\n2\n3\n');
   for (const changed of [
     source.replace('top = top - 1;', ''),
     source.replace('top = top + 1;', 'top = top + 2;'),
@@ -726,7 +739,9 @@ it('prints entire SQLite files through a byte-counted write including NUL and tr
     assert.ok(equivalent);
     assert.match(translation, /ut_emit \( value \)/u);
     const readback = translator.translate(translation, 'sql', 'javascript');
-    assertBehavior(fixtureObserver(), readback, 'javascript', wholeFile.runs);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), readback, 'javascript', wholeFile.runs);
+    }
     assert.throws(() =>
       translator.toMeta(translation.replace('ut_emit', 'length'), 'sql')
     );
@@ -747,7 +762,14 @@ it('reverses SQLite file lines only for a complete descending traversal', () => 
     assert.ok(equivalent);
     assert.match(translation, /ORDER BY i DESC/u);
     const readback = translator.translate(translation, 'sql', 'javascript');
-    assertBehavior(fixtureObserver(), readback, 'javascript', reverseFile.runs);
+    if (!translationOnly) {
+      assertBehavior(
+        fixtureObserver(),
+        readback,
+        'javascript',
+        reverseFile.runs
+      );
+    }
     assert.throws(() =>
       translator.toMeta(translation.replace('DESC', 'ASC'), 'sql')
     );

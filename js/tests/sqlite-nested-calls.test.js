@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import task from '../../examples/rosetta/1390.json' with { type: 'json' };
@@ -23,7 +24,9 @@ it('preserves direct nested arguments and guarded tail calls', () => {
       'sql',
       'javascript'
     );
-    assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    }
   }
 });
 
@@ -43,9 +46,11 @@ console.log(grow(0, 2));
 `;
   const sql = translator.translate(source, 'javascript', 'sql');
   const readback = translator.translate(sql, 'sql', 'javascript');
-  assertBehavior(fixtureObserver(), readback, 'javascript', [
-    { stdout: '7\n5\n' },
-  ]);
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), readback, 'javascript', [
+      { stdout: '7\n5\n' },
+    ]);
+  }
   for (const bad of [
     source.replace('grow(2, 1)', 'grow(65, 1)'),
     source.replace('y), y - 1', 'y), grow(0, 0)'),

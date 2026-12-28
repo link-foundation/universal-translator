@@ -1,3 +1,4 @@
+import { itNative, translationOnly } from './translation-only.js';
 import { execute } from '../src/live/execution-runtime.js';
 import { describe, it } from 'test-anywhere';
 import { readFileSync } from 'node:fs';
@@ -130,6 +131,23 @@ it('preserves the C stream assignment, its declaration and its header', () => {
   );
 });
 
+async function checkWasmConsole(stream) {
+  const program = t.toMeta(stream, 'c');
+  for (const input of ['', '\uFEFFcafé\0猫🚃', Uint8Array.of(255, 65, 194)]) {
+    const result = await execute({
+      program,
+      language: 'c',
+      mode: 'wasm',
+      demoInput: { input },
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(
+      result.output,
+      typeof input === 'string' ? input : '\uFFFDA\uFFFD'
+    );
+  }
+}
+
 describe('C standard byte streams', () => {
   const stream = readFileSync(
     new URL(
@@ -207,22 +225,9 @@ describe('C standard byte streams', () => {
     );
   });
 
-  it('decodes adjacent bytes once in the isolated Wasm console', async () => {
-    const program = t.toMeta(stream, 'c');
-    for (const input of ['', '\uFEFFcafé\0猫🚃', Uint8Array.of(255, 65, 194)]) {
-      const result = await execute({
-        program,
-        language: 'c',
-        mode: 'wasm',
-        demoInput: { input },
-      });
-      assert.equal(result.error, undefined);
-      assert.equal(
-        result.output,
-        typeof input === 'string' ? input : '\uFFFDA\uFFFD'
-      );
-    }
-  });
+  itNative('decodes adjacent bytes once in the isolated Wasm console', () =>
+    checkWasmConsole(stream)
+  );
 
   it('uses verified helpers for independent byte operations in C-family targets', () => {
     const english = t.translate(stream, 'c', 'english');
@@ -240,15 +245,14 @@ describe('C standard byte streams', () => {
   });
 
   it('preserves EOF, NUL, invalid UTF-8, filtering and unsigned byte conversion', () => {
-    const run = (source, input) =>
-      execFileSync(
-        process.execPath,
-        ['-e', t.translate(source, 'c', 'javascript')],
-        { input }
-      );
+    const run = (code, input) =>
+      execFileSync(process.execPath, ['-e', code], { input });
     const input = Buffer.from([0, 13, 255, 128, 10, 192, 175, 65]);
-    assert.deepEqual(run(stream, Buffer.alloc(0)), Buffer.alloc(0));
-    assert.deepEqual(run(stream, input), input);
+    const streamCode = t.translate(stream, 'c', 'javascript');
+    if (!translationOnly) {
+      assert.deepEqual(run(streamCode, Buffer.alloc(0)), Buffer.alloc(0));
+      assert.deepEqual(run(streamCode, input), input);
+    }
     const filter = stream
       .replaceAll('byte', 'octet')
       .replace('getchar()', 'fgetc(stdin)')
@@ -256,16 +260,21 @@ describe('C standard byte streams', () => {
         'putchar(octet);',
         'if (octet != 13) { fputc(octet + 1, stdout); }'
       );
-    assert.deepEqual(
-      run(filter, input),
-      Buffer.from([1, 0, 129, 11, 193, 176, 66])
-    );
+    const filterCode = t.translate(filter, 'c', 'javascript');
+    if (!translationOnly) {
+      assert.deepEqual(
+        run(filterCode, input),
+        Buffer.from([1, 0, 129, 11, 193, 176, 66])
+      );
+    }
   });
 
   it('reads NUL as data and preserves every byte through Bash', () => {
     const input = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
     const code = t.translate(stream, 'c', 'bash');
-    assert.deepEqual(execFileSync('bash', ['-c', code], { input }), input);
+    if (!translationOnly) {
+      assert.deepEqual(execFileSync('bash', ['-c', code], { input }), input);
+    }
   });
 
   it('refuses lossy storage, skipped updates, alternate destinations and unrelated calls', () => {
@@ -345,10 +354,12 @@ describe('formatted C++ stream fields', () => {
       ['word +bad', 'word\n'],
       [Buffer.from([255, 32, 49]), Buffer.from([255, 32, 49, 10])],
     ]) {
-      assert.deepEqual(
-        execFileSync(process.execPath, ['-e', code], { input }),
-        Buffer.from(expected)
-      );
+      if (!translationOnly) {
+        assert.deepEqual(
+          execFileSync(process.execPath, ['-e', code], { input }),
+          Buffer.from(expected)
+        );
+      }
     }
   });
 
@@ -362,12 +373,14 @@ int main() {
   std::cout << position << ":" << octet << std::endl;
 }`;
     const code = t.translate(words, 'cpp', 'javascript');
-    assert.equal(
-      execFileSync(process.execPath, ['-e', code], {
-        input: ' a  b ',
-      }).toString(),
-      'b:a\n'
-    );
+    if (!translationOnly) {
+      assert.equal(
+        execFileSync(process.execPath, ['-e', code], {
+          input: ' a  b ',
+        }).toString(),
+        'b:a\n'
+      );
+    }
   });
 
   it('refuses unsafe field orders, non-int storage and other exception paths', () => {

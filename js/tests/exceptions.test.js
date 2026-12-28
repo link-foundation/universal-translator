@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'test-anywhere';
@@ -57,9 +58,10 @@ describe('typed exception handling', () => {
 
   it('executes the issue example with the same exit status', () => {
     for (const target of ['python', 'javascript']) {
-      expect(execute(translator.translate(source, 'cpp', target), target)).toBe(
-        8
-      );
+      const translation = translator.translate(source, 'cpp', target);
+      if (!translationOnly) {
+        expect(execute(translation, target)).toBe(8);
+      }
     }
   });
 
@@ -99,9 +101,10 @@ describe('typed exception handling', () => {
     const source =
       'int main() { try { throw 8; } catch (double realError) { return 3; } catch (int caughtError) { return caughtError; } }';
     for (const target of ['python', 'javascript']) {
-      expect(execute(translator.translate(source, 'cpp', target), target)).toBe(
-        8
-      );
+      const translation = translator.translate(source, 'cpp', target);
+      if (!translationOnly) {
+        expect(execute(translation, target)).toBe(8);
+      }
     }
   });
 
@@ -109,18 +112,20 @@ describe('typed exception handling', () => {
     const source =
       'int main() { try { try { throw 8; } catch (...) { throw; } } catch (int e) { return e; } }';
     for (const target of ['python', 'javascript']) {
-      expect(execute(translator.translate(source, 'cpp', target), target)).toBe(
-        8
-      );
+      const translation = translator.translate(source, 'cpp', target);
+      if (!translationOnly) {
+        expect(execute(translation, target)).toBe(8);
+      }
     }
   });
 
   it('preserves user bindings around runtime carriers', () => {
     const source =
       'int main() { int _ut_error0 = 5; try { throw 8; } catch(int e) { return _ut_error0 + e; } }';
-    expect(
-      execute(translator.translate(source, 'cpp', 'python'), 'python')
-    ).toBe(13);
+    const translation = translator.translate(source, 'cpp', 'python');
+    if (!translationOnly) {
+      expect(execute(translation, 'python')).toBe(13);
+    }
   });
 
   it('retains finally execution when a function returns', () => {
@@ -130,14 +135,16 @@ describe('typed exception handling', () => {
 console.log(result());`;
     for (const target of ['python', 'javascript']) {
       const translation = translator.translate(source, 'javascript', target);
-      const result = spawnSync(
-        target === 'python' ? 'python3' : 'node',
-        [target === 'python' ? '-c' : '-e', translation],
-        { encoding: 'utf8' }
-      );
-      expect(result.stderr).toBe('');
-      expect(result.status).toBe(0);
-      expect(result.stdout).toBe('1\n8\n');
+      if (!translationOnly) {
+        const result = spawnSync(
+          target === 'python' ? 'python3' : 'node',
+          [target === 'python' ? '-c' : '-e', translation],
+          { encoding: 'utf8' }
+        );
+        expect(result.stderr).toBe('');
+        expect(result.status).toBe(0);
+        expect(result.stdout).toBe('1\n8\n');
+      }
     }
   });
 

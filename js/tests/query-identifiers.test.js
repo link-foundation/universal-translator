@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -25,6 +26,9 @@ it('reads delimited SQLite names and emits equivalent quoted selections', () => 
     assert.ok(sameMeaning(meta, translator.toMeta(written, 'sql')), written);
     return [source, written];
   });
+  if (translationOnly) {
+    return;
+  }
   const rows = execFileSync(
     'python3',
     [
@@ -85,25 +89,27 @@ it('preserves output labels and qualified inputs with the same name', () => {
   assert.ok(sameMeaning(meta, translator.toMeta(explicit, 'sql')));
   const written = translator.fromMeta(meta, 'sql');
   assert.ok(sameMeaning(meta, translator.toMeta(written, 'sql')), written);
-  const result = execFileSync(
-    'python3',
-    [
-      '-c',
-      `import json, sqlite3, sys
+  if (!translationOnly) {
+    const result = execFileSync(
+      'python3',
+      [
+        '-c',
+        `import json, sqlite3, sys
 db = sqlite3.connect(":memory:")
 db.executescript("CREATE TABLE people(age, years, [*]); INSERT INTO people VALUES (7,0,2),(4,2,9);")
 def run(sql):
     cursor = db.execute(sql)
     return [[col[0] for col in cursor.description], cursor.fetchall()]
 print(json.dumps([run(sql) for sql in json.load(sys.stdin)]))`,
-    ],
-    {
-      encoding: 'utf8',
-      input: JSON.stringify([source, written]),
-    }
-  );
-  const expected = [['Years', 'from', 'name"tag'], [[5, 9, 4]]];
-  assert.deepEqual(JSON.parse(result), [expected, expected]);
+      ],
+      {
+        encoding: 'utf8',
+        input: JSON.stringify([source, written]),
+      }
+    );
+    const expected = [['Years', 'from', 'name"tag'], [[5, 9, 4]]];
+    assert.deepEqual(JSON.parse(result), [expected, expected]);
+  }
   assert.throws(() => translator.fromMeta(meta, 'python'), /SqlAlias/u);
 });
 

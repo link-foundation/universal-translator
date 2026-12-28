@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -67,7 +68,7 @@ function roundTrip(source, language, expected) {
   const pivot = language === 'javascript' ? 'python' : 'javascript';
   const translated = checkedTranslation(engine, source, language, pivot);
   const back = checkedTranslation(engine, translated, pivot, language);
-  if (expected) {
+  if (!translationOnly && expected) {
     const observe = (text, from) =>
       observePortableStreams(translator.toMeta(text, from));
     const streams = { stderr: '', ...expected };

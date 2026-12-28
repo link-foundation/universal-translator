@@ -1,3 +1,4 @@
+import { itNative as test } from './translation-only.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
@@ -41,7 +42,7 @@ it('reads the empty product and the zero exponent across textual profiles', () =
   assert.deepEqual(failures, []);
 });
 
-it('distinguishes the zero exponent from a positive power of zero and of two', () => {
+test('distinguishes the zero exponent from a positive power of zero and of two', () => {
   const observe = fixtureObserver();
   for (const [base, exponent, result] of [
     [0, 0, 1],

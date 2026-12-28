@@ -1,3 +1,4 @@
+import { translationOnly } from './translation-only.js';
 import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -31,9 +32,11 @@ describe('exported record constructors through nested Links', () => {
     assert.equal(recovered.profile, 'record-factory-export');
     assert.equal(auditSource(path, js, translator).profile, recovered.profile);
     const bindings = readModules(recovered.meta)[0].values;
-    const mod = await import(
-      `data:text/javascript;base64,${Buffer.from(recovered.output).toString('base64')}`
-    );
+    const mod = translationOnly
+      ? undefined
+      : await import(
+          `data:text/javascript;base64,${Buffer.from(recovered.output).toString('base64')}`
+        );
     // The literal record profile cannot use a helper call or a spread. Keep
     // the two independent lower-bound checks in sync across both translations.
     assert.deepEqual(
@@ -53,9 +56,11 @@ describe('exported record constructors through nested Links', () => {
       const code = fields.at(-1).values[1];
       assert.equal(code.id, 'ArrayLiteral');
       assert.equal(code.values.length, procedure().code.length);
-      const changed = mod[procedure.name]();
-      changed.code[0][1] = 9;
-      assert.deepEqual(mod[procedure.name](), procedure());
+      if (!translationOnly) {
+        const changed = mod[procedure.name]();
+        changed.code[0][1] = 9;
+        assert.deepEqual(mod[procedure.name](), procedure());
+      }
     }
   });
 
@@ -129,16 +134,18 @@ describe('ordered record exports and key snapshots', () => {
       auditSource(path, js, createGrammarTranslator()).status,
       'roundtrip'
     );
-    const original = await import('../src/formal/machine-targets.js');
-    const mod = await import(
-      `data:text/javascript;base64,${Buffer.from(recovered.output).toString('base64')}`
-    );
-    assert.deepEqual(mod.machineTargets, original.machineTargets);
-    assert.deepEqual(mod.machineTargetIds, original.machineTargetIds);
-    mod.machineTargets.other = {};
-    assert.equal(mod.supportsMachineArrayParameters('other'), false);
-    mod.machineTargetIds.push('other');
-    assert.equal(mod.supportsMachineArrayParameters('other'), true);
+    if (!translationOnly) {
+      const original = await import('../src/formal/machine-targets.js');
+      const mod = await import(
+        `data:text/javascript;base64,${Buffer.from(recovered.output).toString('base64')}`
+      );
+      assert.deepEqual(mod.machineTargets, original.machineTargets);
+      assert.deepEqual(mod.machineTargetIds, original.machineTargetIds);
+      mod.machineTargets.other = {};
+      assert.equal(mod.supportsMachineArrayParameters('other'), false);
+      mod.machineTargetIds.push('other');
+      assert.equal(mod.supportsMachineArrayParameters('other'), true);
+    }
     for (const bad of [
       js.replace(
         'Object.keys(machineTargets)',

@@ -1,3 +1,4 @@
+import { itNative as test } from './translation-only.js';
 import {
   draftEvidence,
   topics,
@@ -72,7 +73,7 @@ describe('pinned source and published output', () => {
       { id: 'arm64', source: 'adr x0, text', stdout: 'OK' },
     ]);
   });
-  it('requires a byte match before checking the target round trips', () => {
+  test('requires a byte match before checking the target round trips', () => {
     const sample = { id: 'python', source: 'print(2 + 3)', stdout: '5\n' };
     const report = inspectExample(sample, ['rust', 'english', 'javascript']);
     expect(report.stage).toBe('exact');
@@ -88,21 +89,21 @@ describe('pinned source and published output', () => {
       inspectExample({ ...sample, source: '\n'.repeat(401) }, []).stage
     ).toBe('size');
   });
-  it('uses the typed lowering for arrays, calls, comparisons and loops', () => {
+  test('uses the typed lowering for arrays, calls, comparisons and loops', () => {
     expect(
       observe(
         'function square(n) { return n * n; } const xs = [4, -2, 0]; for (const x of xs) { if (x !== 0) { console.log(square(x)); } }'
       )
     ).toBe('16\n4\n');
   });
-  it('observes floor division and modulo with either sign of divisor', () => {
+  test('observes floor division and modulo with either sign of divisor', () => {
     const source =
       'print(-7 // 3)\nprint(-7 % 3)\nprint(7 // -3)\nprint(7 % -3)\n';
     expect(observePortableOutput(translator.toMeta(source, 'python'))).toBe(
       '-3\n2\n-3\n-2\n'
     );
   });
-  it('rejects host calls, out-of-bounds indexing and excessive computation', () => {
+  test('rejects host calls, out-of-bounds indexing and excessive computation', () => {
     expect(() =>
       observe(
         "import { readLine } from './common-library.mjs'; console.log(readLine());"
@@ -113,7 +114,7 @@ describe('pinned source and published output', () => {
       observe('let counter = 0; while (counter < 50000) { counter += 1; }')
     ).toThrow('instruction limit');
   });
-  it('requires an explicit two-stream observation for standard error', () => {
+  test('requires an explicit two-stream observation for standard error', () => {
     const program = translator.toMeta(
       'console.log("one"); console.error("two"); console.log("three");',
       'javascript'
@@ -177,7 +178,7 @@ it('pairs spaced output markers and explicitly typed text without consuming a se
   ]);
 });
 
-it('separates bounded matches for unpaired blocks from published observations', () => {
+test('separates bounded matches for unpaired blocks from published observations', () => {
   const source = [
     '=={{header|Python}}==',
     '<lang python>print(1 + 1)</lang>',
@@ -196,7 +197,7 @@ it('separates bounded matches for unpaired blocks from published observations', 
   );
 });
 
-it('ranks matching outputs only after all three translations preserve the observation', () => {
+test('ranks matching outputs only after all three translations preserve the observation', () => {
   const { groups } = inspectDrafts({
     pageid: 42,
     revision: 3,
