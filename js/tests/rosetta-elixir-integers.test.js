@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import { integerInputs } from '../../examples/rosetta/priority/supplemental.mjs';
 
-it('compiles nested Elixir output with its enclosing tuple bindings', () => {
-  for (const pageid of [130, 144, 2457, 9548]) {
+it('compiles Elixir output with the branches that update tuple bindings', () => {
+  for (const pageid of [130, 144, 2457, 9548, 11548, 3839]) {
     const file = new URL(
       `../../examples/rosetta/${pageid}.json`,
       import.meta.url
@@ -16,11 +16,13 @@ it('compiles nested Elixir output with its enclosing tuple bindings', () => {
   }
 });
 
-it('keeps output after sibling branches at the Elixir script level', () => {
+it('keeps sibling branches inside a single loop at the script level', () => {
   const { elixir } = integerInputs(`n = 1
-if n == 1:
-    n = 2
-if n == 2:
-    print(n)`);
+while n < 3:
+    if n == 1:
+        n = 2
+    if n == 2:
+        print(n)
+    n = n + 1`);
   assert.doesNotMatch(elixir, /defmodule/u);
 });

@@ -102,13 +102,17 @@ function straightLine({ statements }) {
 
 function elixirInput(program) {
   const source = elixirInteger(program);
-  // Elixir's top-level evaluator can read stale tuple bindings when printing
-  // inside nested branches. Compile these statements together in a function.
+  // The script evaluator can read stale tuple bindings inside nested branches
+  // or after a top-level conditional returns its updated store.
   let branches = 0;
+  let returnedStore = false;
   for (const item of program.statements) {
     if (item.control === 'if') {
       branches += item.end ? -1 : 1;
-    } else if (branches >= 2 && item.output) {
+      if (item.end && item.depth === 0) {
+        returnedStore = true;
+      }
+    } else if (item.output && (branches >= 2 || returnedStore)) {
       const body = source.replace(/^./gmu, '    $&');
       return `defmodule Main do\n  def main() do\n${body}  end\nend\nMain.main()\n`;
     }
