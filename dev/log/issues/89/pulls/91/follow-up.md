@@ -932,3 +932,33 @@ and nine open groups at line 2268.
   reproduced this in the generated prelude. Both writers now match
   empty collections explicitly and both readers still recognize the
   two earlier preludes. All 91 JavaScript Agda tests passed locally.
+
+## Checks after 26a79f515
+
+[The validator job](https://github.com/link-foundation/universal-translator/actions/runs/52205940764/job/161438455875)
+passed all 139 profiles at line 435. Neither Agda warning recurred.
+The [program audit](https://github.com/link-foundation/universal-translator/actions/runs/52205940764/job/161438455474)
+found zero failed translations on 84 programs in 139 profiles at line 296.
+Line 2274 lists nine groups with 27 open checks. The [inventory](https://github.com/link-foundation/universal-translator/actions/runs/52205940764/job/161438455544)
+still counts 758 populated, 452 incomplete and 583 absent contracts at
+lines 328–329. The live category request returned HTTP 403 at line 481.
+Both Bun partitions passed after regenerating the inventory.
+
+- Calling an immutable regex alias directly could leave a call to an
+  undefined name after lowering. The [new case](regex.md#immutable-aliases)
+  failed before the fix and all 28 JavaScript regex tests passed afterward.
+  Run `bun --smol test js/tests/regex-literals.test.js` or
+  `cargo test -j 1 --test regex_literals`.
+- Rust now recovers private source origins and the concrete stream when
+  generalizing a saved tree. `cargo test -j 1 --lib meta::source_layout`
+  serializes a parse, reloads the JSON, checks nested UTF-8 byte positions,
+  compares repeated comment positions in both representations and rejects
+  invalid byte boundaries. The 20 corresponding JavaScript layout and Meta
+  form tests passed locally. Rust compilation runs on the hosted runner.
+- Matrix mode previously logged missing Swift 1 execution and returned
+  success. The runner now requires the historical compiler in every mode.
+  The upload precedes validator execution so a missing compiler cannot
+  cancel independent conformance shards. Five targeted workflow tests
+  passed. Native validator checks passed locally for Python, TypeScript,
+  JavaScript and both JavaScript editions, including ES5 on the pinned
+  Node 0.10.48 runtime. The SQLite probe also passed the aliased query.
