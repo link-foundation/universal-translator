@@ -102,7 +102,7 @@ function straightLine({ statements }) {
 
 function elixirInput(program) {
   const source = elixirInteger(program);
-  // The script evaluator can read stale tuple bindings inside nested branches
+  // The script evaluator can read stale tuple bindings inside branches
   // or after a top-level conditional returns its updated store.
   let branches = 0;
   let returnedStore = false;
@@ -112,7 +112,7 @@ function elixirInput(program) {
       if (item.end && item.depth === 0) {
         returnedStore = true;
       }
-    } else if (item.output && (branches >= 2 || returnedStore)) {
+    } else if (item.output && (branches > 0 || returnedStore)) {
       const body = source.replace(/^./gmu, '    $&');
       return `defmodule Main do\n  def main() do\n${body}  end\nend\nMain.main()\n`;
     }
@@ -146,7 +146,11 @@ export function integerInputs(python, extensions) {
     extensions ? extensions.program(id, program) : program;
   const natural = straightLine(program);
   return Object.fromEntries([
-    ['elixir', elixirInput(parts('elixir'))],
+    // Classic text extensions already assemble their own Main module.
+    [
+      'elixir',
+      extensions ? elixirInteger(parts('elixir')) : elixirInput(program),
+    ],
     ...Object.entries(natural.agda ? natural : agdaInteger(parts('agda'))),
     ...additionalControlled.map((id) => [
       id,
