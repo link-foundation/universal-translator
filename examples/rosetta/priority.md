@@ -17,8 +17,8 @@ with Node. The unsharded command still visits every page.
 Run `bun experiments/issue-89/priority-inputs.mjs elixir 245 1917` to
 translate two independent callback examples and check their behavior.
 Omit the page numbers for all controlled inputs. Set `UT_RUST` to the Rust
-CLI path to check both engines. The JavaScript reader passed 567 inputs
-each for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
+CLI path to check both engines. The controlled manifest has 569 pages. The first 567
+passed JavaScript readback for Ada, Agda, Blood, Crystal, Elixir, Kova, Lean, MATLAB, Rattle,
 Rocq and Zig.
 These checks compare meaning and observable behavior.
 The [profile list](priority/readback-profiles.mjs) identifies unavailable
@@ -51,8 +51,8 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 101 reviewed
-SQLite programs and 107 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 120 reviewed
+SQLite programs and 126 runs. They include argument handling, early returns,
 recursive queries, Unicode scalar scans, indexed text arrays and appends.
 Each source comes from the controlled recipe. The check runs the SQLite
 script and its JavaScript readback against the pinned observations.
@@ -77,7 +77,7 @@ node experiments/issue-89/priority-inputs.mjs jvm
 node experiments/issue-89/priority-inputs.mjs cil
 ```
 
-The 347 Bash inputs include file operations, numeric array results and
+The 407 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
@@ -87,7 +87,8 @@ Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
 
-The Jasmin and IL inputs share the same recipe tree, control flow and stack
+The 329 binary JVM inputs are tested separately in
+`js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
 operations as the native assembly profiles. Each uses its own calling
 conventions and array instructions. The managed inputs cover integer words,
 text handles and vectors. They require Jasmin and Java or ILAsm and .NET.
@@ -110,7 +111,7 @@ and omit `--write` to verify them.
 ## WebAssembly inputs
 
 The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
-and 230 modules compiled from the shared machine control flow. Each entry
+and 232 modules compiled from the shared machine control flow. Each entry
 binds the task revision, recipe, WAT and assembled bytes. Rebuild with
 `node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
 observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.

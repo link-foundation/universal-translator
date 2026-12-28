@@ -765,3 +765,27 @@ passed among 13 focused tests.
   and 583 absent contracts with no stale revisions. The source counts
   include 1,048 Bash and 756 SQLite inputs. The remaining 1,055 contracts
   keep both direction gates open.
+
+## Readback and inventory regressions at 1782466b3
+
+The [whole-program job](https://github.com/link-foundation/universal-translator/actions/runs/52191999947/job/161393778367)
+passed 84 programs across 139 profiles at line 313. Nine groups remained
+open at line 2291. The [inventory job](https://github.com/link-foundation/universal-translator/actions/runs/52191999947/job/161393778122)
+reported 1,055 incomplete contracts at line 412. The [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52191999947/job/161394489095)
+failed at lines 1086, 8765 and 9809. Adding pages 3157 and 14052 changed
+the JVM and WebAssembly counts and left both pages out of the four-language
+test. All three failures reproduced locally. Five focused tests passed
+with both pages exercised and the counts updated to 329 JVM classes and
+381 WebAssembly modules.
+
+- The [array probes](container-mutations.md) include PHP writes through
+  immutable integer indices and computed replacements after alias writes.
+  All 990 translations were equivalent, 973 had identical trees and the
+  90 native runs matched. The Elixir regex tests cover an unrelated
+  function parameter shadowing a captured binding.
+- Run `bun --smol experiments/issue-89/sql-recipes.mjs` for 126 pinned
+  runs of 120 reviewed scripts. Native SQLite and the JavaScript readbacks
+  agreed. Pages 401, 2564, 6183, 8192 and 13823 exercise character case,
+  stack pops, prefix guards, text joins and chunked array reads. The cursor
+  check recognizes stack reads after a depth decrement and still validates
+  all indexed operations during bounded execution.
