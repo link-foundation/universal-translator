@@ -126,6 +126,24 @@ it('distinguishes Unicode scalars from encoded bytes in Agda', () => {
   );
 });
 
+it('reads long Agda arrays in order and requires the joining helper', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/20632.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(checked.equivalent).toBe(true);
+  expect(checked.translation).toContain('(joinChunks (joinChunks ');
+  const missing = checked.translation.replace('appendChunk [] ys = ys', '');
+  expect(() => translator.toMeta(missing, 'agda')).toThrow();
+});
+
 it('bounds Agda list tails separately from arbitrary nesting', () => {
   const chain = (head, n) => `${`(${head} a `.repeat(n)}empty${')'.repeat(n)}`;
   expect(application(chain('cons', 512))[0]).toBe('cons');

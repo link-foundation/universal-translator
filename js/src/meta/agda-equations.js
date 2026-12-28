@@ -29,6 +29,7 @@ export const filesystem = `${data.filesystem.join('\n')}\n`;
 export const characterInput = `${data.characterInput.join('\n')}\n`;
 export const floorDivision = `${data.floorDivision.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
+export const chunks = `${data.chunks.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
 const network = `${data.network.join('\n')}\n`;
@@ -52,6 +53,18 @@ const variable = (name) => id('v', name);
 const type = (t) => requireValue(Object.hasOwn(types, t) && types[t]);
 const list = (values, emit) =>
   values.reduceRight((tail, v) => app('cons', emit(v), tail), 'empty');
+// Keep the list spine short without increasing the application depth budget.
+function arrayLiteral(values) {
+  if (values.length <= 256) {
+    return list(values, expr);
+  }
+  const mid = Math.floor(values.length / 2);
+  return app(
+    'joinChunks',
+    arrayLiteral(values.slice(0, mid)),
+    arrayLiteral(values.slice(mid))
+  );
+}
 function number(x) {
   const n = x.value;
   requireValue(
@@ -99,13 +112,14 @@ const numericHelpers = new Set(
     .filter((line) => line.includes(' : IO '))
     .map((line) => line.split(' ')[0])
 );
-export function needsNumeric(body) {
+export function expressionHelpers(body) {
+  let numbers = false;
+  let joined = false;
   for (const { token } of applicationTokens(body)) {
-    if (numericHelpers.has(token)) {
-      return true;
-    }
+    numbers ||= numericHelpers.has(token);
+    joined ||= token === 'joinChunks';
   }
-  return false;
+  return (numbers ? numeric : '') + (joined ? chunks : '');
 }
 function operand(v, expected) {
   if (expected === 'real' && v.type === 'integer') {
@@ -164,7 +178,7 @@ function expr(x) {
     case 'Binary':
       return binary(x);
     case 'ArrayLiteral':
-      return list(x.elements, expr);
+      return arrayLiteral(x.elements);
     case 'Length':
       return app('lengthOf', expr(x.array));
     case 'Index':
@@ -568,9 +582,7 @@ function actionPlan(program) {
     );
     const body = lines.join('\n');
     const result = `${
-      runtime(flags) +
-      (needsNumeric(body) ? numeric : '') +
-      (flags.network ? network : '')
+      runtime(flags) + expressionHelpers(body) + (flags.network ? network : '')
     }\n${body}`;
     if (body.length <= 64000) {
       // The generated equations must fit the same bounds as handwritten input.

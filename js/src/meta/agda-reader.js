@@ -4,7 +4,8 @@ import { node, block, walk } from './tree.js';
 import {
   application,
   numeric,
-  needsNumeric,
+  expressionHelpers,
+  chunks,
   commandLine,
   runtimeFeatures,
   growth,
@@ -64,6 +65,13 @@ function list(term, read) {
     term = term[2];
   }
   return values;
+}
+function arrayElements(term) {
+  if (term[0] !== 'joinChunks') {
+    return list(term, expression);
+  }
+  arity(term, 2);
+  return arrayElements(term[1]).concat(arrayElements(term[2]));
 }
 function shown(term) {
   arity(term, 1);
@@ -152,8 +160,8 @@ function call(term) {
     : node(k, { arguments: values });
 }
 function expression(term) {
-  if (term === 'empty' || term[0] === 'cons') {
-    return node('ArrayLiteral', { elements: list(term, expression) });
+  if (term === 'empty' || term[0] === 'cons' || term[0] === 'joinChunks') {
+    return node('ArrayLiteral', { elements: arrayElements(term) });
   }
   expect(Array.isArray(term) && typeof term[0] === 'string');
   const [head, a] = term;
@@ -446,15 +454,20 @@ function readRuntime(rest) {
       rest = rest.slice(body.length);
     }
   }
+  const start = rest;
   const hasNumeric = rest.startsWith(numeric);
   if (hasNumeric) {
     rest = rest.slice(numeric.length);
   }
+  if (rest.startsWith(chunks)) {
+    rest = rest.slice(chunks.length);
+  }
+  const helpers = start.slice(0, start.length - rest.length);
   const hasNetwork = rest.startsWith(network);
   if (hasNetwork) {
     rest = rest.slice(network.length);
   }
-  expect(rest.length <= 64001 && hasNumeric === needsNumeric(rest));
+  expect(rest.length <= 64001 && helpers === expressionHelpers(rest));
   return { rest, flags, hasNetwork };
 }
 export function readAgda(source, target) {

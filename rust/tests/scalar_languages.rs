@@ -376,6 +376,24 @@ fn agda_preserves_c_arguments_and_exit_status() {
 }
 
 #[test]
+fn agda_reads_long_arrays_in_order_and_requires_the_joining_helper() {
+    let t = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/20632.json")).unwrap();
+    let checked = universal_translator::check_equivalence(
+        &t,
+        (task["source"].as_str().unwrap(), "javascript"),
+        (None, "agda"),
+        universal_translator::Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    assert!(checked.translation.contains("(joinChunks (joinChunks "));
+    let missing = checked.translation.replace("appendChunk [] ys = ys", "");
+    assert!(t.to_meta(&missing, "agda").is_err());
+}
+
+#[test]
 fn agda_integer_array_growth_requires_its_helper() {
     let t = Translator::new();
     for (source, language) in [

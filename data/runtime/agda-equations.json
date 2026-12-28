@@ -750,6 +750,13 @@
     "postulate mapHas : IO Dict → IO String → IO Bool",
     "{-# COMPILE GHC mapHas = \\table key -> table >>= \\m -> key >>= \\k -> fmap (M.member k) (R.readIORef m) #-}"
   ],
+  "chunks": [
+    "appendChunk : List A → List A → List A",
+    "appendChunk [] ys = ys",
+    "appendChunk (x ∷ xs) ys = x ∷ appendChunk xs ys",
+    "joinChunks : IO (List A) → IO (List A) → IO (List A)",
+    "joinChunks = lift₂ appendChunk"
+  ],
   "growth": [
     "snocInt : Ints → Int → Ints",
     "snocInt [] v = v ∷ []",

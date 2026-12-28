@@ -39,6 +39,7 @@ pub(super) static BOOLEAN_COMPARISON: LazyLock<String> =
 pub(super) static BYTE_STREAM: LazyLock<String> = LazyLock::new(|| lines("byteStream"));
 pub(super) static FLOOR_DIVISION: LazyLock<String> = LazyLock::new(|| lines("floorDivision"));
 pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
+pub(super) static CHUNKS: LazyLock<String> = LazyLock::new(|| lines("chunks"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
 pub(super) static FILESYSTEM: LazyLock<String> = LazyLock::new(|| lines("filesystem"));
@@ -175,6 +176,18 @@ fn list(items: Vec<&Node>, emit: fn(&Node) -> Option<String>) -> Option<String> 
             Some(format!("(cons {} {tail})", emit(x)?))
         })
 }
+// Keep the list spine short without increasing the application depth budget.
+fn array_literal(mut items: Vec<&Node>) -> Option<String> {
+    if items.len() <= 256 {
+        return list(items, expr);
+    }
+    let right = items.split_off(items.len() / 2);
+    Some(format!(
+        "(joinChunks {} {})",
+        array_literal(items)?,
+        array_literal(right)?
+    ))
+}
 fn expr(x: &Node) -> Option<String> {
     let get = |key: &str| expr(x.node(key)?);
     Some(match x.kind.as_str() {
@@ -207,7 +220,7 @@ fn expr(x: &Node) -> Option<String> {
             format!("(notB {})", get("operand")?)
         }
         "Binary" => return binary(x),
-        "ArrayLiteral" => return list(x.nodes("elements"), expr),
+        "ArrayLiteral" => return array_literal(x.nodes("elements")),
         "Length" => format!("(lengthOf {})", get("array")?),
         "Index" => format!("(indexOf {} {})", get("array")?, get("index")?),
         "NewArray" => format!("(fill {} {})", get("length")?, get("fill")?),
@@ -565,11 +578,9 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     if body.encode_utf16().count() > 64000 || !super::agda_reader::within_limits(&body) {
         return None;
     }
-    let numeric = if super::agda_reader::needs_numeric(&body)? {
-        NUMERIC.as_str()
-    } else {
-        ""
-    };
+    let (numbers, joined) = super::agda_reader::expression_helpers(&body)?;
+    let chunks = if joined { CHUNKS.as_str() } else { "" };
+    let numeric = if numbers { NUMERIC.as_str() } else { "" };
     let net = if flags.network { NETWORK.as_str() } else { "" };
     let growth = if flags.append { GROWTH.as_str() } else { "" };
     let floor = if flags.floor_division {
@@ -604,7 +615,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{floor}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{net}\n{body}",
+        "{}{cli}{growth}{floor}{predicates}{comparison}{stream}{character}{filesystem}{random}{numeric}{chunks}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

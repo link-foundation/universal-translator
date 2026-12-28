@@ -3,9 +3,9 @@
 use super::{
     Node,
     agda_equations::{
-        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, COLLECTION_PREFIX, COMMAND_LINE, DATA,
-        FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, LEGACY_PREFIX, NETWORK, NUMERIC, PREDICATES,
-        PREFIX, PREVIOUS_PREFIX, RANDOM,
+        BOOLEAN_COMPARISON, BYTE_STREAM, CHARACTER_INPUT, CHUNKS, COLLECTION_PREFIX, COMMAND_LINE,
+        DATA, FILESYSTEM, FLOOR_DIVISION, GROWTH, IDENT, LEGACY_PREFIX, NETWORK, NUMERIC,
+        PREDICATES, PREFIX, PREVIOUS_PREFIX, RANDOM,
     },
     block, number, text, walk,
 };
@@ -120,6 +120,17 @@ impl<'a> Term<'a> {
         }
         (term.atom()? == "empty").then_some(items)
     }
+    fn array_elements(&self) -> Option<Vec<Node>> {
+        if self.head != "joinChunks" {
+            return self.list(false);
+        }
+        let [left, right] = self.args.as_slice() else {
+            return None;
+        };
+        let mut items = left.array_elements()?;
+        items.extend(right.array_elements()?);
+        Some(items)
+    }
     fn shown(&self) -> Option<Node> {
         let [x] = self.args.as_slice() else {
             return None;
@@ -206,7 +217,9 @@ impl<'a> Term<'a> {
     }
     fn expression(&self) -> Option<Node> {
         Some(match (self.head, self.args.as_slice()) {
-            ("empty" | "cons", _) => Node::new("ArrayLiteral").with("elements", self.list(false)?),
+            ("empty" | "cons" | "joinChunks", _) => {
+                Node::new("ArrayLiteral").with("elements", self.array_elements()?)
+            }
             ("integer", [value]) => {
                 let [arg] = value.args.as_slice() else {
                     return None;
@@ -396,7 +409,7 @@ fn reverse(table: &str, token: &str) -> Option<&'static str> {
         .iter()
         .find_map(|(k, v)| (v == token).then_some(k.as_str()))
 }
-pub(super) fn needs_numeric(body: &str) -> Option<bool> {
+pub(super) fn expression_helpers(body: &str) -> Option<(bool, bool)> {
     static HELPERS: LazyLock<Vec<&str>> = LazyLock::new(|| {
         NUMERIC
             .lines()
@@ -404,14 +417,15 @@ pub(super) fn needs_numeric(body: &str) -> Option<bool> {
             .collect()
     });
     let mut rest = body.trim_start();
+    let mut numbers = false;
+    let mut joined = false;
     while !rest.is_empty() {
         let token = TOKENS.find(rest)?;
-        if HELPERS.contains(&token.as_str()) {
-            return Some(true);
-        }
+        numbers |= HELPERS.contains(&token.as_str());
+        joined |= token.as_str() == "joinChunks";
         rest = rest[token.end()..].trim_start();
     }
-    Some(false)
+    Some((numbers, joined))
 }
 fn application(source: &str) -> Option<Term<'_>> {
     located_application(source, None, 0)
@@ -548,9 +562,13 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = random.unwrap_or(rest);
     let numeric = rest.strip_prefix(NUMERIC.as_str());
     let rest = numeric.unwrap_or(rest);
+    let chunks = rest.strip_prefix(CHUNKS.as_str());
+    let rest = chunks.unwrap_or(rest);
     let network = rest.strip_prefix(NETWORK.as_str());
     let rest = network.unwrap_or(rest);
-    if rest.encode_utf16().count() > 64001 || needs_numeric(rest)? != numeric.is_some() {
+    if rest.encode_utf16().count() > 64001
+        || expression_helpers(rest)? != (numeric.is_some(), chunks.is_some())
+    {
         return None;
     }
     let locator = SourceLocator::new(source);
@@ -769,8 +787,11 @@ mod tests {
     #[test]
     fn typed_numeric_actions_preserve_promoted_operands() {
         let code = "(lessF (toFloat (fetch v-x)) (decimal 2.5))";
-        assert_eq!(super::needs_numeric(code), Some(true));
-        assert_eq!(super::needs_numeric(r#"(string "lessF")"#), Some(false));
+        assert_eq!(super::expression_helpers(code), Some((true, false)));
+        assert_eq!(
+            super::expression_helpers(r#"(string "lessF joinChunks")"#),
+            Some((false, false))
+        );
         let comparison = application(code).unwrap().expression().unwrap();
         assert_eq!(comparison.str("operator"), Some("less"));
         assert_eq!(
