@@ -537,20 +537,38 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
         }
         part
     });
-    // Only the final return becomes a print. Leave guarded returns
-    // intact for the ordered CASE planner.
-    if !valid || returns != 1 {
+    if !valid {
         return None;
     }
     let mut items =
         super::sqlite_array_inputs::track_text(body.node("body")?.clone())?.node_list("statements");
-    let ret = items.pop()?;
-    items.push(
+    let print = |value: &Node| {
         Node::new("Print")
             .with("newline", true)
-            .with("value", ret.node("value")?.clone()),
-    );
-    Some(items)
+            .with("value", value.clone())
+    };
+    let ret = items.pop()?;
+    items.push(print(ret.node("value")?));
+    // Keep the suffix in the else arm so an early return skips later lookups.
+    for i in (0..items.len() - 1).rev() {
+        let item = &items[i];
+        if !item.is("If") || item.node("otherwise").is_some() {
+            continue;
+        }
+        let arm = item.node("then")?.nodes("statements");
+        if let [result] = arm.as_slice()
+            && result.is("Return")
+        {
+            let branch = when(
+                item.node("condition")?.clone(),
+                vec![print(result.node("value")?)],
+            );
+            let tail = items.split_off(i + 1);
+            items[i] = branch.with("otherwise", block(tail));
+            returns -= 1;
+        }
+    }
+    (returns == 1).then_some(items)
 }
 
 // Keep the predicate call in a branch so visit preserves early exits

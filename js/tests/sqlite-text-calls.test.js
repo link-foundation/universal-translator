@@ -115,3 +115,19 @@ it('executes literal text calls and local rebinding as SQLite expressions', () =
     assert.equal(check(changed).equivalent, false);
   }
 });
+
+it('takes the first matching text return and skips later lookups', () => {
+  const source =
+    'function label(i) { if (i < 0) return `negative=${i}`; if (i < 1) return `zero=${i}`; const names = ["one", "two"]; return `name=${names[i - 1]}`; } console.log(label(-1)); console.log(label(0)); console.log(label(2));';
+  const check = (translation) =>
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+      translation,
+    });
+  const result = check();
+  assert.ok(result.equivalent);
+  const changed = result.translation.replace('negative=', 'changed=');
+  assert.equal(check(changed).equivalent, false);
+});

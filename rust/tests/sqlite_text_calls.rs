@@ -119,3 +119,22 @@ fn sqlite_preserves_literal_text_calls_and_local_rebinding() {
         assert!(!check(Some(&changed)).unwrap().equivalent);
     }
 }
+
+#[test]
+fn sqlite_takes_the_first_matching_text_return_and_skips_later_lookups() {
+    let translator = Translator::new();
+    let source = r#"function label(i) { if (i < 0) return `negative=${i}`; if (i < 1) return `zero=${i}`; const names = ["one", "two"]; return `name=${names[i - 1]}`; } console.log(label(-1)); console.log(label(0)); console.log(label(2));"#;
+    let check = |translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let result = check(None);
+    assert!(result.equivalent);
+    let changed = result.translation.replace("negative=", "changed=");
+    assert!(!check(Some(&changed)).equivalent);
+}

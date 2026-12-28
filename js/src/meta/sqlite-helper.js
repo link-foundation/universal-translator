@@ -550,12 +550,12 @@ function branchBody(fn) {
 }
 
 function textBody(fn) {
-  // Only the final return becomes a print. Keep guarded returns intact
-  // for the ordered CASE planner.
-  const result = fn.body.statements.at(-1);
+  let returns = 0;
   walk(fn, (v) => {
+    if (v.kind === 'Return') {
+      returns++;
+    }
     if (
-      (v.kind === 'Return' && v !== result) ||
       ['LoopControl', 'Call'].includes(v.kind) ||
       /^(?:utcall|utarraynonempty|utarg[0-9]+)$/u.test(v.name ?? v.variable)
     ) {
@@ -567,7 +567,24 @@ function textBody(fn) {
   if (!last.value) {
     unsupported();
   }
-  return [...items, node('Print', { newline: true, value: last.value })];
+  const print = (value) => node('Print', { newline: true, value });
+  // Keep the entire suffix in the else arm so a taken return skips
+  // all later computations, including local array lookups.
+  items.push(print(last.value));
+  for (let i = items.length - 2; i >= 0; i--) {
+    const value = guardedReturn(items[i]);
+    if (value) {
+      items[i] = {
+        ...when(items[i].condition, [print(value)]),
+        otherwise: block(items.splice(i + 1)),
+      };
+      returns--;
+    }
+  }
+  if (returns !== 1) {
+    unsupported();
+  }
+  return items;
 }
 
 // Transpose closed literal calls into argument vectors. Each iteration
