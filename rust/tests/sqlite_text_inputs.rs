@@ -427,3 +427,56 @@ fn sqlite_checks_file_scans_and_histogram_ranges() {
         }
     }
 }
+
+#[test]
+fn sqlite_preserves_argument_vectors_and_standalone_filesystem_effects() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/475.json"),
+        include_str!("../../examples/rosetta/476.json"),
+        include_str!("../../examples/rosetta/477.json"),
+        include_str!("../../examples/rosetta/478.json"),
+        include_str!("../../examples/rosetta/479.json"),
+        include_str!("../../examples/rosetta/8307.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent);
+        let sql = report.translation;
+        assert!(sql.contains("coalesce(:ut_arguments, '[]')"));
+        let mut edited = vec![
+            sql.replace(":ut_arguments", ":other"),
+            sql.replace("printf('$[%d]', 0)", "printf('$[%d]', 64)"),
+        ];
+        if sql.contains("ut_write(") {
+            edited.push(sql.replace("ut_write(", "ut_emit("));
+        }
+        for change in edited {
+            assert_ne!(change, sql);
+            assert!(translator.to_meta(&change, "sql").is_err());
+        }
+    }
+    let mixed = r#"import { writeFile, fileSize } from './common-library.mjs';
+writeFile("out", "A");
+console.log(fileSize("out"));"#;
+    let report = check_equivalence(
+        &translator,
+        (mixed, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent);
+    assert!(
+        translator
+            .to_meta(&format!("{}\nSELECT 1;", report.translation), "sql")
+            .is_err()
+    );
+}

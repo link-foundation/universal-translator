@@ -10,6 +10,9 @@ const sqliteToken =
 const randomDrawName =
   /^(?:ut_random_below|"ut_random_below"|`ut_random_below`|\[ut_random_below\])$/iu;
 
+const pathName =
+  /^(?:["`[])?ut_(?:is_file|is_directory|is_symlink|file_size|list_directory|write_file|make_directory|remove_file|remove_directory|rename_path)(?:["`\]])?$/iu;
+
 const ioName =
   /^(?:["`[])?ut_(?:read_line|read_character|copy_stdin|token|integer|emit|write|compare|join|integer_divide|floor_divide|scalar_at|scalar_slice|scalar_length|utf16_length)(?:["`\]])?$/iu;
 
@@ -43,12 +46,41 @@ function runArguments(executeNativeReplay, file, args, input, execution) {
     return executeNativeReplay(
       file,
       'sqlite3',
-      [...args, '-cmd', bind, ':memory:'],
-      { ...current, args: [], input, onCompiled: undefined }
+      [
+        ...args,
+        '-cmd',
+        bind,
+        ':memory:',
+        ...(input === undefined ? [`.read ${JSON.stringify(file)}`] : []),
+      ],
+      {
+        ...current,
+        args: [],
+        input: input ?? current?.input,
+        onCompiled: undefined,
+      }
     );
   };
   execution?.onCompiled?.(launch);
   return launch(execution);
+}
+
+function inputModes(input, execution) {
+  const paths = usesOperation(input, pathName);
+  const streams = paths || usesOperation(input, ioName);
+  const streamArguments =
+    /^WITH RECURSIVE ut_stream\(/iu.test(input) &&
+    input.includes(':ut_arguments');
+  const nativeArguments = input.startsWith('WITH ut_argv(args) AS (');
+  const acceptsArguments =
+    input.trim() === argumentScript || nativeArguments || streamArguments;
+  if (
+    (execution?.input && !streams) ||
+    (execution?.args.length && !acceptsArguments)
+  ) {
+    throw new Error('SQL scripts do not accept process input or arguments');
+  }
+  return { paths, streams, nativeArguments, streamArguments };
 }
 
 export function createSqliteRunner({
@@ -62,15 +94,10 @@ export function createSqliteRunner({
     extension: '.sql',
     run(file, _library, execution) {
       const input = readFileSync(file, 'utf8');
-      const streams = usesOperation(input, ioName);
-      const nativeArguments = input.startsWith('WITH ut_argv(args) AS (');
-      const argumentsOnly = input.trim() === argumentScript || nativeArguments;
-      if (
-        (execution?.input && !streams) ||
-        (execution?.args.length && !argumentsOnly)
-      ) {
-        throw new Error('SQL scripts do not accept process input or arguments');
-      }
+      const { paths, streams, nativeArguments, streamArguments } = inputModes(
+        input,
+        execution
+      );
       const args = ['-batch', '-bail', '-init', devNull, '-noheader', '-list'];
       if (input.trim() === argumentScript) {
         return runArguments(executeNativeReplay, file, args, input, execution);
@@ -116,18 +143,19 @@ export function createSqliteRunner({
           '-o',
           extension,
           ...(nativeArguments ? ['-DUT_SQLITE_PROCESS'] : []),
+          ...(paths ? ['-DUT_SQLITE_PATHS'] : []),
           join(dirname(source), 'sqlite_io.c'),
         ]);
         args.push(
           '-cmd',
           `.load ${JSON.stringify(extension)} sqlite3_ut_io_init`
         );
-        if (nativeArguments) {
+        if (nativeArguments || streamArguments) {
           return runArguments(
             executeNativeReplay,
             file,
             args,
-            input,
+            streamArguments ? undefined : input,
             execution
           );
         }

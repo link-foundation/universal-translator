@@ -1,5 +1,8 @@
 /* Line and Unicode scalar operations for SQLite scripts. Pass the script
  * via .read so the process input stream remains available to ut_read_line. */
+#ifdef UT_SQLITE_PATHS
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <sqlite3ext.h>
 #include <stdio.h>
 #include <ctype.h>
@@ -52,6 +55,21 @@ static void read_line(sqlite3_context *ctx, int argc, sqlite3_value **args) {
 
 /* Consume exactly one UTF-8 scalar. A zero byte is a character, while
  * the empty string marks EOF. Line reads share the same stdio cursor. */
+static int utf8_width(int first) {
+    if ((first >= 0x80 && first < 0xc2) || first > 0xf4) return 0;
+    return first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+}
+
+static int valid_continuation(int first, int index, int ch) {
+    return ch >= 0x80 && ch <= 0xbf &&
+        !(index == 1 && ((first == 0xe0 && ch < 0xa0) || (first == 0xed && ch >= 0xa0) ||
+                         (first == 0xf0 && ch < 0x90) || (first == 0xf4 && ch >= 0x90)));
+}
+
+#ifdef UT_SQLITE_PATHS
+#include "sqlite_paths.h"
+#endif
+
 static void read_character(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     (void)argc;
     (void)args;
@@ -62,17 +80,15 @@ static void read_character(sqlite3_context *ctx, int argc, sqlite3_value **args)
         else sqlite3_result_text(ctx, "", 0, SQLITE_STATIC);
         return;
     }
-    if ((first >= 0x80 && first < 0xc2) || first > 0xf4) {
+    int width = utf8_width(first);
+    if (!width) {
         sqlite3_result_error(ctx, "invalid UTF-8 character", -1);
         return;
     }
     bytes[0] = (unsigned char)first;
-    int width = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
     for (int i = 1; i < width; ++i) {
         int ch = getchar();
-        if (ch < 0x80 || ch > 0xbf ||
-            (i == 1 && ((first == 0xe0 && ch < 0xa0) || (first == 0xed && ch >= 0xa0) ||
-                        (first == 0xf0 && ch < 0x90) || (first == 0xf4 && ch >= 0x90)))) {
+        if (!valid_continuation(first, i, ch)) {
             sqlite3_result_error(ctx, "invalid or truncated UTF-8 character", -1);
             return;
         }
@@ -235,6 +251,9 @@ int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *ap
     const int io = SQLITE_UTF8 | SQLITE_DIRECTONLY;
     const int pure = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS;
     int rc = sqlite3_create_function(db, "ut_read_line", 0, io, NULL, read_line, NULL, NULL);
+#ifdef UT_SQLITE_PATHS
+    if (rc == SQLITE_OK) rc = register_paths(db);
+#endif
     static int token, fragment;
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_read_character", 0, io, NULL, read_character, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_copy_stdin", 0, io, NULL, copy_stdin, NULL, NULL);

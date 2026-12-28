@@ -1192,7 +1192,14 @@ pub fn unsupported_concepts(
         && (super::real_reductions::plan(meta).is_some()
             || (target == "bash" && super::real_reductions::bash_arithmetic(meta)));
     let sqlite_stream = sqlite_script
-        && (present.contains("standard-input") || present.contains("file-io"))
+        && [
+            "standard-input",
+            "file-io",
+            "filesystem",
+            "process-arguments",
+        ]
+        .iter()
+        .any(|term| present.contains(*term))
         && super::sqlite_stream::plan(meta).is_some();
     let recursive = if sqlite_script {
         super::sqlite_recursions::plan(meta)
@@ -1255,6 +1262,8 @@ pub fn unsupported_concepts(
                         term.as_str(),
                         "non-query-program"
                             | "standard-input"
+                            | "filesystem"
+                            | "process-arguments"
                             | "file-io"
                             | "text-comparison"
                             | "text-indexing"

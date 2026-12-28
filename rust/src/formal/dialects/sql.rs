@@ -524,7 +524,9 @@ impl ParserDialect for Sql {
                 1,
             ));
         }
-        if items.iter().any(|item| item.is("Print")) && items.iter().any(|item| item.is("Evaluate"))
+        if state.flow_items.is_none()
+            && items.iter().any(|item| item.is("Print"))
+            && items.iter().any(|item| item.is("Evaluate"))
         {
             return Err(GrammarError::syntax(
                 "SQL mixes script output and relational queries",

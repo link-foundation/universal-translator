@@ -1223,3 +1223,55 @@ describe('SQLite file scans', () => {
     });
   }
 });
+
+describe('SQLite path operations', () => {
+  for (const page of [475, 476, 477, 478, 479, 8307]) {
+    it(`round-trips and executes paths on page ${page}`, async () => {
+      const { source, runs } = (
+        await import(`../../examples/rosetta/${page}.json`, {
+          with: { type: 'json' },
+        })
+      ).default;
+      const report = check(source);
+      assert.ok(report.equivalent, JSON.stringify(report.differences));
+      const sql = report.translation;
+      assert.match(sql, /coalesce\(:ut_arguments, '\[\]'\)/u);
+      assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      const edited = [
+        sql.replace(':ut_arguments', ':other'),
+        sql.replace("printf('$[%d]', 0)", "printf('$[%d]', 64)"),
+      ];
+      if (sql.includes('ut_write(')) {
+        edited.push(sql.replace('ut_write(', 'ut_emit('));
+      }
+      for (const change of edited) {
+        assert.notEqual(change, sql);
+        assert.throws(() => translator.toMeta(change, 'sql'));
+      }
+    });
+  }
+  it('orders and quotes directory entries by UTF-8 bytes and preserves a NUL in file contents', () => {
+    const source = `import { listDirectory, writeFile, fileSize } from './common-library.mjs';
+writeFile("folder/😀", "");
+writeFile("folder/", "");
+writeFile('folder/a"b', "");
+const names = listDirectory("folder");
+console.log(names[0]);
+console.log(names[1]);
+console.log(names[2]);
+writeFile("out", "\\0");
+console.log(fileSize("out"));`;
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    assert.throws(() =>
+      translator.toMeta(`${report.translation}\nSELECT 1;`, 'sql')
+    );
+    assertBehavior(fixtureObserver(), report.translation, 'sql', [
+      {
+        directories: ['folder'],
+        stdout: 'a"b\n\uE000\n😀\n1\n',
+        written: { out: '\0' },
+      },
+    ]);
+  });
+});

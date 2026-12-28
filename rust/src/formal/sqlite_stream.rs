@@ -18,7 +18,9 @@ fn table(query: &Query) -> String {
     )
 }
 fn column(query: &Query, key: &str) -> String {
-    format!("{}_{key}", &query.types[key][..1])
+    let ty = &query.types[key];
+    let prefix = if ty == "array<text>" { "v" } else { &ty[..1] };
+    format!("{prefix}_{key}")
 }
 fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
     let write = |v| render(v, query, helper);
@@ -29,6 +31,8 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
         }
         "Text" => format!("'{}'", value.str("value").unwrap().replace('\'', "''")),
         "Name" => column(query, value.str("name").unwrap()),
+        "ProcessArguments" => "coalesce(:ut_arguments, '[]')".to_owned(),
+        "Length" => format!("json_array_length({})", write(value.node("array").unwrap())),
         "NewArray" => {
             let length = value.node("length").unwrap().number("value").unwrap() as usize;
             format!("json_array({})", vec!["0"; length].join(", "))
@@ -232,8 +236,18 @@ fn array_operation(
             .with("fill", number(0.0)));
     }
     let array = p.expect_name()?.to_ascii_lowercase();
-    let array = array.strip_prefix("a_").ok_or_else(invalid)?;
-    if query.types.get(array).is_none_or(|ty| ty != "array") {
+    let (array, ty) = typed_key(&array, false)?;
+    if query.types.get(&array) != Some(&ty) {
+        return Err(invalid());
+    }
+    if id == "json_array_length" {
+        if ty != "array<text>" {
+            return Err(invalid());
+        }
+        p.expect(")")?;
+        return Ok(Node::new("Length").with("array", name(array)));
+    }
+    if !(ty == "array" || (ty == "array<text>" && id == "json_extract")) {
         return Err(invalid());
     }
     consume(p, ", printf (")?;
@@ -262,7 +276,7 @@ fn array_operation(
     let value = expression(p, query, helper, depth + 1)?;
     p.expect(")")?;
     Ok(Node::new("IndexAssignment")
-        .with("name", array)
+        .with("name", array.as_str())
         .with("index", index)
         .with("value", value))
 }
@@ -296,7 +310,10 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         return Ok(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
     }
     let id = p.expect_name()?.to_ascii_lowercase();
-    if matches!(id.as_str(), "json_array" | "json_extract" | "json_set") {
+    if matches!(
+        id.as_str(),
+        "json_array" | "json_array_length" | "json_extract" | "json_set"
+    ) {
         return array_operation(p, query, helper, depth, &id);
     }
     if let Some(key) = id.get(2..)
@@ -304,6 +321,14 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
         && column(query, key) == id
     {
         return Ok(name(key));
+    }
+    if id == "coalesce" {
+        consume(p, "( : ut_arguments ,")?;
+        if p.kind(0) != TokenType::Text || p.next_value()? != "[]" {
+            return Err(invalid());
+        }
+        p.expect(")")?;
+        return Ok(Node::new("ProcessArguments").with("includeProgram", false));
     }
     if id == "char" {
         p.expect("(")?;
@@ -437,6 +462,7 @@ fn typed_key(id: &str, function: bool) -> Parsed<(String, String)> {
         "t" => "text",
         "i" => "integer",
         "a" if !function => "array",
+        "v" if !function => "array<text>",
         _ => return Err(invalid()),
     };
     Ok((key, ty.to_owned()))

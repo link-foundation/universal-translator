@@ -9,11 +9,28 @@ import {
 } from '../meta/sqlite-stream.js';
 import { SyntaxError } from './lexer.js';
 
-const column = (types, key) => `${types.get(key)[0]}_${key}`;
+const column = (types, key) => {
+  const type = types.get(key);
+  return `${type === 'array<text>' ? 'v' : type[0]}_${key}`;
+};
 const tag = (query) =>
   query.name
     ? `fn_${query.returnType[0]}_${query.name.replaceAll('-', '__')}`
     : 'ut_stream';
+
+function renderText(expr) {
+  if (/^[\0\t\r\n]$/u.test(expr.value)) {
+    return `char(${expr.value.codePointAt(0)})`;
+  }
+  return `'${expr.value.replaceAll("'", "''")}'`;
+}
+
+function renderBinary(expr, write) {
+  if (streamDivisions.has(expr.operator)) {
+    return `${streamDivisions.get(expr.operator)}(${write(expr.left)}, ${write(expr.right)})`;
+  }
+  return `(${write(expr.left)} ${streamOperators.get(expr.operator)} ${write(expr.right)})`;
+}
 
 function render(expr, types, helper) {
   const write = (value) => render(value, types, helper);
@@ -21,14 +38,15 @@ function render(expr, types, helper) {
     case 'Number':
       return String(expr.value);
     case 'Text':
-      if (/^[\0\t\r\n]$/u.test(expr.value)) {
-        return `char(${expr.value.codePointAt(0)})`;
-      }
-      return `'${expr.value.replaceAll("'", "''")}'`;
+      return renderText(expr);
     case 'Name':
       return column(types, expr.name);
     case 'NewArray':
       return `json_array(${Array(expr.length.value).fill(0).join(', ')})`;
+    case 'ProcessArguments':
+      return "coalesce(:ut_arguments, '[]')";
+    case 'Length':
+      return `json_array_length(${write(expr.array)})`;
     case 'Index':
       return `json_extract(${write(expr.array)}, printf('$[%d]', ${write(expr.index)}))`;
     case 'IndexAssignment':
@@ -36,10 +54,7 @@ function render(expr, types, helper) {
     case 'Interpolation':
       return `ut_join(${expr.parts.map(write).join(', ')})`;
     case 'Binary':
-      if (streamDivisions.has(expr.operator)) {
-        return `${streamDivisions.get(expr.operator)}(${write(expr.left)}, ${write(expr.right)})`;
-      }
-      return `(${write(expr.left)} ${streamOperators.get(expr.operator)} ${write(expr.right)})`;
+      return renderBinary(expr, write);
     case 'ReadCharacter':
       return 'ut_read_character()';
     case 'ReadLine':
@@ -146,7 +161,15 @@ function arrayOperation(parser, context, depth, id) {
     });
   }
   const array = parser.expectName().toLowerCase();
-  check(array.startsWith('a_') && context.columns.has(array));
+  check(context.columns.has(array));
+  if (id === 'json_array_length') {
+    check(array.startsWith('v_'));
+    parser.expect(')');
+    return node('Length', { array: name(array.slice(2)) });
+  }
+  check(
+    array.startsWith('a_') || (id === 'json_extract' && array.startsWith('v_'))
+  );
   consume(parser, ', printf (');
   const path = parser.next();
   check(path.type === 'text' && path.value === '$[%d]');
@@ -175,7 +198,16 @@ function operation(parser, context, depth) {
   if (context.columns.has(id)) {
     return name(id.slice(2));
   }
-  if (['json_array', 'json_extract', 'json_set'].includes(id)) {
+  if (id === 'coalesce') {
+    consume(parser, '( : ut_arguments ,');
+    const fallback = parser.next();
+    check(fallback.type === 'text' && fallback.value === '[]');
+    parser.expect(')');
+    return node('ProcessArguments', { includeProgram: false });
+  }
+  if (
+    ['json_array', 'json_array_length', 'json_extract', 'json_set'].includes(id)
+  ) {
     return arrayOperation(parser, context, depth, id);
   }
   if (id === 'char') {
@@ -276,6 +308,10 @@ function transition(parser, context, table, index) {
       consume(parser, row.fragment ? '(' : 'ut_emit (');
     }
     row.value = expression(parser, context);
+    if (streamOperations.get(row.value.kind)?.[1] === 'nothing') {
+      check(row.fragment);
+      row.evaluate = true;
+    }
     if (!context.nested) {
       parser.expect(')');
     }
@@ -297,7 +333,8 @@ function transition(parser, context, table, index) {
   return row;
 }
 
-const typeOf = (tag_) => ({ i: 'integer', t: 'text', a: 'array' })[tag_];
+const typeOf = (tag_) =>
+  ({ i: 'integer', t: 'text', a: 'array', v: 'array<text>' })[tag_];
 function readQuery(parser, context) {
   consume(parser, 'with recursive');
   const table = parser.expectName().toLowerCase();
@@ -313,7 +350,7 @@ function readQuery(parser, context) {
     const id = parser.expectName().toLowerCase();
     check(
       types.size < 16 &&
-        /^[ita]_[a-z][a-z0-9_]*$/u.test(id) &&
+        /^[itav]_[a-z][a-z0-9_]*$/u.test(id) &&
         !types.has(id.slice(2))
     );
     types.set(id.slice(2), typeOf(id[0]));

@@ -784,6 +784,15 @@ impl Flow {
                 return None;
             }
             let value = step.value.as_ref()?;
+            if !bindings.returns
+                && step.key.is_none()
+                && step.fragment
+                && super::sqlite_stream::effect(value)
+            {
+                items.push(Node::new("Evaluate").with("expression", value.clone()));
+                index += 1;
+                continue;
+            }
             if value.is("IndexAssignment") {
                 items.push(value.clone());
                 index += 1;

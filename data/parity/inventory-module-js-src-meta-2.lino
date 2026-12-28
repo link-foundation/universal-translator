@@ -844,11 +844,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 49d878ef98625a8333acd65af119644c2efb3d70eef824591b88d0792e8df4c5
+          sha256 5a34a5b596030e0f5a37b3647a5f02d81978832150cd64bab4d859b04d719a9b
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 43d61aa51318887a356b0f5bca985b8ce2bd69322ff18c50a7fdba005293eb06
+          sha256 a700b1355a16475c07f7d5c02d111896f7aa4fa00235cbecb0965809aaad77b1
           reexports
     api
       evaluateguard
@@ -886,11 +886,11 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 822
+            rust/src/meta/sqlite_flow.rs function lift 831
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 669
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 672
       output
         implementations
           rust
@@ -1218,33 +1218,37 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 9d93f729e55ba36bb3c4dcdde615e0ebf348c3272dc0cdff53e762ba4e31c559
+          sha256 2b79e9784ca26e2367b4eac26b32d9df8a87ef0d96d9af7f13a48069ba429c15
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 bc1dea6aa0caa1d3fe73a28557b9fbccbe9fd56dd52cf27182de5e0ef71de5a2
+          sha256 20f979d01a36543b4497e8a1e2b7b50f58a76688117ff493b9520f2c98a70757
           reexports
     api
+      effect
+        implementations
+          rust
+            rust/src/meta/sqlite_stream.rs function effect 113
       identifier
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function identifier 55
+            rust/src/meta/sqlite_stream.rs function identifier 75
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 714
+            rust/src/meta/sqlite_stream.rs function plan 793
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 570
+            js/src/meta/sqlite-stream.js function planStream 663
       streamdivisions
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 29
+            js/src/meta/sqlite-stream.js VariableDeclarator streamDivisions 42
       streamoperations
         implementations
           javascript
-            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 22
+            js/src/meta/sqlite-stream.js VariableDeclarator streamOperations 34
       streamoperators
         implementations
           javascript

@@ -601,6 +601,7 @@ function validateScriptProgram(parser, program) {
     );
   }
   if (
+    !parser.flowItems &&
     program.items.some((item) => item.kind === 'Print') &&
     program.items.some((item) => item.kind === 'Evaluate')
   ) {

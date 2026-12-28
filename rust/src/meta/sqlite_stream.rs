@@ -26,6 +26,26 @@ pub(crate) const DIVISIONS: &[(&str, &str)] = &[
     ("floorDivide", "ut_floor_divide"),
 ];
 pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
+    ("IsFile", "ut_is_file", "boolean", &["text"]),
+    ("IsDirectory", "ut_is_directory", "boolean", &["text"]),
+    ("IsSymlink", "ut_is_symlink", "boolean", &["text"]),
+    ("FileSize", "ut_file_size", "integer", &["text"]),
+    (
+        "ListDirectory",
+        "ut_list_directory",
+        "array<text>",
+        &["text"],
+    ),
+    ("WriteFile", "ut_write_file", "nothing", &["text", "text"]),
+    ("MakeDirectory", "ut_make_directory", "nothing", &["text"]),
+    ("RemoveFile", "ut_remove_file", "nothing", &["text"]),
+    (
+        "RemoveDirectory",
+        "ut_remove_directory",
+        "nothing",
+        &["text"],
+    ),
+    ("RenamePath", "ut_rename_path", "nothing", &["text", "text"]),
     ("TextItem", "ut_scalar_at", "text", &["text", "integer"]),
     (
         "TextSlice",
@@ -90,6 +110,23 @@ fn array_size(value: &Node) -> Option<f64> {
     .then_some(n)
 }
 
+pub(crate) fn effect(expr: &Node) -> bool {
+    OPERATIONS
+        .iter()
+        .any(|(kind, _, ty, _)| *ty == "nothing" && expr.is(kind))
+}
+
+fn operation(expr: &Node, scope: &Scope, depth: usize) -> Option<&'static str> {
+    let (_, _, ty, params) = OPERATIONS.iter().find(|(kind, ..)| expr.is(kind))?;
+    let args = expr.nodes("arguments");
+    (args.len() == params.len()
+        && args
+            .into_iter()
+            .zip(*params)
+            .all(|(value, expected)| scalar(value, scope, depth + 1) == Some(*expected)))
+    .then_some(*ty)
+}
+
 fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
     if depth > 32 {
         return None;
@@ -100,10 +137,22 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
             let ty = scope.types.get(expr.str("name")?)?.as_str();
             matches!(ty, "text" | "integer").then_some(ty)
         }
+        "Length" => {
+            let array = expr.node("array")?;
+            (array.is("Name") && scope.types.get(array.str("name")?)? == "array<text>")
+                .then_some("integer")
+        }
         "Index" => {
             let array = expr.node("array")?;
             array.is("Name").then_some(())?;
-            scope.check_index(array.str("name")?, expr.node("index")?)?;
+            let key = array.str("name")?;
+            let index = expr.node("index")?;
+            if scope.types.get(key)? == "array<text>" {
+                let n = index.number("value")?;
+                return (index.is("Number") && n.fract() == 0.0 && (0.0..64.0).contains(&n))
+                    .then_some("text");
+            }
+            scope.check_index(key, index)?;
             Some("integer")
         }
         "Text" => {
@@ -156,15 +205,9 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
                 },
             )
         }
-        kind => {
-            let (_, _, ty, params) = OPERATIONS.iter().find(|(key, ..)| *key == kind)?;
-            let args = expr.nodes("arguments");
-            (args.len() == params.len()
-                && args
-                    .into_iter()
-                    .zip(*params)
-                    .all(|(value, expected)| recurse(value) == Some(*expected)))
-            .then_some(*ty)
+        _ => {
+            let ty = operation(expr, scope, depth)?;
+            matches!(ty, "integer" | "text" | "boolean").then_some(ty)
         }
     }
 }
@@ -586,6 +629,21 @@ impl Builder<'_> {
                     let ty = if value.is("NewArray") && item.is("Declaration") {
                         scope.sizes.insert(key.to_owned(), array_size(value)?);
                         "array".to_owned()
+                    } else if value.is("ProcessArguments") || value.is("ListDirectory") {
+                        if self.query.signature.is_some() {
+                            return None;
+                        }
+                        if value.is("ProcessArguments") {
+                            if value.flag("includeProgram") != Some(false)
+                                || !value.nodes("arguments").is_empty()
+                            {
+                                return None;
+                            }
+                            self.reads = true;
+                        } else {
+                            operation(value, &scope, 0)?;
+                        }
+                        "array<text>".to_owned()
                     } else if value.is("ReadFile") {
                         let args = value.nodes("arguments");
                         let [path] = args.as_slice() else { return None };
@@ -619,6 +677,17 @@ impl Builder<'_> {
                     }
                     self.add(Step {
                         key: Some(key.to_owned()),
+                        value: Some(value.clone()),
+                        ..Step::default()
+                    })?;
+                }
+                "Evaluate" => {
+                    let value = item.node("expression")?;
+                    if self.query.signature.is_some() || operation(value, &scope, 0)? != "nothing" {
+                        return None;
+                    }
+                    self.add(Step {
+                        fragment: true,
                         value: Some(value.clone()),
                         ..Step::default()
                     })?;
@@ -711,6 +780,16 @@ fn helper_query(function: &Node) -> Option<Query> {
     Some(builder.query)
 }
 
+fn uses_filesystem(body: &Node) -> bool {
+    let mut found = false;
+    super::walk(body, |item| {
+        found |= OPERATIONS
+            .iter()
+            .any(|(kind, ..)| !kind.starts_with("Text") && item.is(kind));
+    });
+    found
+}
+
 pub(crate) fn plan(program: &Node) -> Option<Program> {
     let body = program.node("main")?;
     if ["definitions", "imports", "mainParameters"]
@@ -737,7 +816,7 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     if !(if builder.helper.is_some() {
         builder.calls && (builder.reads || builder.helper.as_ref()?.input.is_none())
     } else {
-        builder.reads
+        builder.reads || uses_filesystem(body)
     }) {
         return None;
     }

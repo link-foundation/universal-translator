@@ -1016,12 +1016,16 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     return recursive.capabilities;
   }
   if (
-    (present.has('standard-input') || present.has('file-io')) &&
+    ['standard-input', 'file-io', 'filesystem', 'process-arguments'].some(
+      (term) => present.has(term)
+    ) &&
     planStream(meta)
   ) {
     return [
       'non-query-program',
       'standard-input',
+      'filesystem',
+      'process-arguments',
       'file-io',
       'text-comparison',
       'text-indexing',
