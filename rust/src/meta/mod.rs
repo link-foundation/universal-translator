@@ -56,6 +56,7 @@ pub(crate) mod sqlite_draw_loop;
 pub(crate) mod sqlite_files;
 mod sqlite_fixed;
 pub(crate) mod sqlite_flow;
+mod sqlite_guarded_results;
 mod sqlite_helper;
 pub(crate) mod sqlite_indexed_array;
 pub(crate) mod sqlite_list;
