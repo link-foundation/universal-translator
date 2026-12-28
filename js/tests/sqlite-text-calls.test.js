@@ -50,3 +50,24 @@ it('preserves signed floor division and rejects a zero divisor or a changed argu
   assert.equal(check(source, changed).equivalent, false);
   assert.throws(() => check(source.replace('7,-3', '7,0')));
 });
+
+it('evaluates a predicate with early loop exits for each literal call', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/657.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of [
+    ['javascript', task.source],
+    ['rust', task.sources.rust],
+  ]) {
+    const checked = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(checked.equivalent);
+    assert.match(checked.translation, /json_extract\(v_utarg0,/u);
+  }
+  const changed = task.source.replace('prime(value)', 'prime(value + 1)');
+  assert.throws(() =>
+    translator.translate(changed, 'javascript', 'sql', { allOrNothing: true })
+  );
+});

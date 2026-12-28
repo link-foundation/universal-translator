@@ -46,3 +46,30 @@ fn sqlite_preserves_signed_floor_division_and_rejects_zero_or_changed_arguments(
     assert!(!check(source, Some(&changed)).unwrap().equivalent);
     assert!(check(&source.replace("7,-3", "7,0"), None).is_err());
 }
+
+#[test]
+fn sqlite_evaluates_a_predicate_with_early_loop_exits_per_literal_call() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/657.json")).unwrap();
+    let translator = Translator::new();
+    let source = task["source"].as_str().unwrap();
+    for input in [
+        (source, "javascript"),
+        (task["sources"]["rust"].as_str().unwrap(), "rust"),
+    ] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarg0,"));
+    }
+    let changed = source.replace("prime(value)", "prime(value + 1)");
+    assert!(
+        check_equivalence(
+            &translator,
+            (&changed, "javascript"),
+            (None, "sql"),
+            Options::default()
+        )
+        .is_err()
+    );
+}

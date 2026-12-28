@@ -515,9 +515,58 @@ function argumentsOf(item, fn) {
   return call.arguments;
 }
 
+// A wrapper selecting two integer literals can evaluate its condition once
+// per row. Keep the call in an If so expand preserves predicate early exits.
+function branchBody(fn) {
+  const [branch, fallback] = fn.body.statements;
+  const yes = guardedReturn(branch);
+  const test = branch.condition;
+  if (
+    fn.body.statements.length !== 2 ||
+    yes?.kind !== 'Number' ||
+    fallback.value?.kind !== 'Number' ||
+    test?.kind !== 'Call' ||
+    !fn.parameters.every(
+      (p, i) =>
+        !/^(?:utcall|utoutput|utarg[0-9]+)$/u.test(p.name) &&
+        test.arguments[i]?.kind === 'Name' &&
+        test.arguments[i].name === p.name
+    ) ||
+    test.arguments.length !== fn.parameters.length
+  ) {
+    unsupported();
+  }
+  return [
+    declare('utoutput', fallback.value),
+    when(test, [set('utoutput', yes)]),
+    node('Print', { newline: true, value: name('utoutput') }),
+  ];
+}
+
+function textBody(fn) {
+  // Only the final return becomes a print. Keep guarded returns intact
+  // for the ordered CASE planner.
+  const result = fn.body.statements.at(-1);
+  walk(fn, (v) => {
+    if (
+      (v.kind === 'Return' && v !== result) ||
+      ['LoopControl', 'Call'].includes(v.kind) ||
+      /^(?:utcall|utarg[0-9]+)$/u.test(v.name ?? v.variable)
+    ) {
+      unsupported();
+    }
+  });
+  const items = rewrite(fn.body.statements, textTerm);
+  const last = items.pop();
+  if (!last.value) {
+    unsupported();
+  }
+  return [...items, node('Print', { newline: true, value: last.value })];
+}
+
 // Transpose closed literal calls into argument vectors. Each iteration
 // initializes fresh parameters and executes the original body exactly once.
-function textCalls(program, fn) {
+function literalCalls(program, fn, predicate) {
   const calls = program.main.statements.filter(
     (s) => !['Blank', 'Comment'].includes(s.kind)
   );
@@ -547,35 +596,34 @@ function textCalls(program, fn) {
       node('Index', { array: name(key), index: name(cursor) })
     );
   });
-  // Only the final return becomes a print. Keep guarded returns intact
-  // for the ordered CASE planner.
-  const result = fn.body.statements.at(-1);
-  walk(fn, (v) => {
-    if (
-      (v.kind === 'Return' && v !== result) ||
-      ['LoopControl', 'Call'].includes(v.kind) ||
-      /^(?:utcall|utarg[0-9]+)$/u.test(v.name ?? v.variable)
-    ) {
-      unsupported();
-    }
-  });
-  const items = rewrite(fn.body.statements, textTerm);
-  const last = items.pop();
-  if (!last.value) {
-    unsupported();
-  }
-  body.push(...items, node('Print', { newline: true, value: last.value }));
+  body.push(...(predicate ? branchBody(fn) : textBody(fn)));
   const loop = node('CountingLoop', {
     variable: cursor,
     start: number(0),
     end: number(rows.length),
     body: block(body),
   });
-  return {
+  const rowsProgram = {
     ...program,
     functions: [],
     main: { ...program.main, statements: [...vectors, loop] },
   };
+  return predicate
+    ? expand(rowsProgram, rangeHelper(predicate, rowsProgram.main))
+    : rowsProgram;
+}
+
+function predicateCalls(program, predicate, fields) {
+  const wrapper = program.functions.find((fn) => fn.returnType === 'integer');
+  if (
+    wrapper &&
+    wrapper.name !== predicate.name &&
+    integerFunction(wrapper, fields, false) &&
+    integerFunction(predicate, fields, true)
+  ) {
+    return literalCalls(program, wrapper, predicate);
+  }
+  return undefined;
 }
 
 export function inlineIntegerHelper(program, functionFields) {
@@ -583,20 +631,30 @@ export function inlineIntegerHelper(program, functionFields) {
   if (
     !functions.length ||
     functions.length > 16 ||
-    program.mainParameters?.length ||
-    !functions.every((fn) =>
-      integerFunction(fn, functionFields, functions.length === 1)
-    )
+    program.mainParameters?.length
   ) {
     return undefined;
   }
   try {
+    const predicate =
+      functions.length === 2 &&
+      functions.find((fn) => fn.returnType === 'boolean');
+    if (predicate) {
+      return predicateCalls(program, predicate, functionFields);
+    }
+    if (
+      !functions.every((fn) =>
+        integerFunction(fn, functionFields, functions.length === 1)
+      )
+    ) {
+      return undefined;
+    }
     if (functions.length > 1) {
       return compose(program);
     }
     const [fn] = functions;
     if (fn.returnType === 'text') {
-      return textCalls(program, fn);
+      return literalCalls(program, fn);
     }
     let calls = 0;
     walk(program.main, (part) => {

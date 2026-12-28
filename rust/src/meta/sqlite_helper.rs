@@ -549,9 +549,55 @@ fn text_body(function: &Node) -> Option<Vec<Node>> {
     Some(items)
 }
 
+// Keep the predicate call in a branch so visit preserves early exits
+// before selecting the wrapper's integer result for this row.
+fn branch_body(function: &Node) -> Option<Vec<Node>> {
+    let statements = function.node("body")?.nodes("statements");
+    let [branch, fallback] = statements.as_slice() else {
+        return None;
+    };
+    let arm = branch.node("then")?.nodes("statements");
+    let [result] = arm.as_slice() else {
+        return None;
+    };
+    let yes = result.node("value")?;
+    let no = fallback.node("value")?;
+    let test = branch.node("condition")?;
+    let args = test.nodes("arguments");
+    let params = function.nodes("parameters");
+    if !branch.is("If")
+        || branch.node("otherwise").is_some()
+        || !result.is("Return")
+        || !yes.is("Number")
+        || !no.is("Number")
+        || !test.is("Call")
+        || args.len() != params.len()
+    {
+        return None;
+    }
+    for (param, arg) in params.iter().zip(args) {
+        let id = param.str("name")?;
+        if matches!(id, "utcall" | "utoutput")
+            || id
+                .strip_prefix("utarg")
+                .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+            || !arg.is_name(id)
+        {
+            return None;
+        }
+    }
+    Some(vec![
+        declare("utoutput", no.clone()),
+        when(test.clone(), vec![set("utoutput", yes.clone())]),
+        Node::new("Print")
+            .with("newline", true)
+            .with("value", name("utoutput")),
+    ])
+}
+
 // Transpose closed literal calls into argument vectors and execute the
 // original body once per row with fresh copies of the parameters.
-fn text_calls(function: &Node, main: &Node) -> Option<Vec<Node>> {
+fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Option<Vec<Node>> {
     let params = function.nodes("parameters");
     if !(1..=16).contains(&params.len()) {
         return None;
@@ -602,7 +648,11 @@ fn text_calls(function: &Node, main: &Node) -> Option<Vec<Node>> {
                 .with("index", name("utcall")),
         ));
     }
-    body.extend(text_body(function)?);
+    body.extend(if predicate.is_some() {
+        branch_body(function)?
+    } else {
+        text_body(function)?
+    });
     vectors.push(
         Node::new("CountingLoop")
             .with("variable", "utcall")
@@ -610,6 +660,14 @@ fn text_calls(function: &Node, main: &Node) -> Option<Vec<Node>> {
             .with("end", number(rows.len() as f64))
             .with("body", block(body)),
     );
+    if let Some(predicate) = predicate {
+        let rows = block(vectors);
+        let helper = super::sqlite_range_helper::specialize(predicate, &rows)?;
+        let isolated = bindings(&helper, &rows)?;
+        let mut used = false;
+        let expanded = visit(&rows, &isolated, &mut used, 0)?;
+        return used.then(|| expanded.node_list("statements"));
+    }
     Some(vectors)
 }
 
@@ -625,13 +683,28 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     {
         return None;
     }
+    if functions.len() == 2
+        && let Some(predicate) = functions
+            .iter()
+            .find(|f| f.str("returnType") == Some("boolean"))
+    {
+        let wrapper = functions
+            .iter()
+            .find(|f| f.str("returnType") == Some("integer"))?;
+        integer_function(predicate, true)?;
+        integer_function(wrapper, false)?;
+        if predicate.str("name")? == wrapper.str("name")? {
+            return None;
+        }
+        return literal_calls(wrapper, main, Some(predicate));
+    }
     for function in &functions {
         integer_function(function, functions.len() == 1)?;
     }
     if let [single] = functions.as_slice()
         && single.str("returnType") == Some("text")
     {
-        return text_calls(single, main);
+        return literal_calls(single, main, None);
     }
     // Prefer a compact recurrence for closed calls when available.
     if super::sqlite_recurrence::plans(program).is_some() {
