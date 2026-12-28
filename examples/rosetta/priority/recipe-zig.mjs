@@ -75,9 +75,13 @@ function bindings(rows) {
   );
   const aliases = new Map();
   function bind(target, source) {
-    if (source?.[0] !== 'name') return;
+    if (source?.[0] !== 'name') {
+      return;
+    }
     const key = id(target);
-    if (!aliases.has(key)) aliases.set(key, new Set());
+    if (!aliases.has(key)) {
+      aliases.set(key, new Set());
+    }
     aliases.get(key).add(id(source));
   }
   function visit(term) {
@@ -117,9 +121,13 @@ function bindings(rows) {
     }
   }
   // Iterate to a fixed point, including cycles and chains of calls.
-  for (const target of mutable) written.add(target);
+  for (const target of mutable) {
+    written.add(target);
+  }
   for (const target of written) {
-    for (const source of aliases.get(target) ?? []) written.add(source);
+    for (const source of aliases.get(target) ?? []) {
+      written.add(source);
+    }
   }
   return { mutable, appended, written, used };
 }

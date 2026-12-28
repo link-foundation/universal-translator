@@ -137,10 +137,8 @@ function filledArray(term, blood, value, spelling, type) {
   return `Vec.filled(${count}, ${value(fill)})`;
 }
 
-function expressions(language, name, type, effects, helpers) {
-  const blood = language === 'blood';
-  const spelling = typeSpelling(language);
-  function invoke(fn, args, needs = new Set()) {
+function invocation(blood, effects) {
+  return function invoke(fn, args, needs = new Set()) {
     if (blood) {
       return `${fn}(${args.join(', ')})${needs.size ? '?' : ''}`;
     }
@@ -158,7 +156,13 @@ function expressions(language, name, type, effects, helpers) {
       }
     }
     return `${host ? 'try ' : ''}${fn}(${args.join(', ')})`;
-  }
+  };
+}
+
+function expressions(language, name, type, effects, helpers) {
+  const blood = language === 'blood';
+  const spelling = typeSpelling(language);
+  const invoke = invocation(blood, effects);
   function system(key, a) {
     if (!Object.hasOwn(io, key)) {
       throw new Error(`Unsupported ${language} operation ${key}`);
@@ -300,6 +304,20 @@ function expressions(language, name, type, effects, helpers) {
   return { spelling, value, index, fragment };
 }
 
+function copiedStringBindings(rows, type) {
+  const copiedStrings = new Set();
+  for (const [, kind, a] of rows) {
+    if (
+      ['declare', 'assign'].includes(kind) &&
+      a.value?.[0] === 'name' &&
+      type(a.value) === 'String'
+    ) {
+      copiedStrings.add(id(a.value));
+    }
+  }
+  return copiedStrings;
+}
+
 function source(input, language) {
   const blood = language === 'blood';
   const literals = new Map();
@@ -326,16 +344,7 @@ function source(input, language) {
     helpers
   );
   const binding = (n) => (!blood && mutable.has(id(n)) ? 'var' : 'let');
-  const copiedStrings = new Set();
-  for (const [, kind, a] of rows) {
-    if (
-      ['declare', 'assign'].includes(kind) &&
-      a.value?.[0] === 'name' &&
-      type(a.value) === 'String'
-    ) {
-      copiedStrings.add(id(a.value));
-    }
-  }
+  const copiedStrings = copiedStringBindings(rows, type);
   function annotation(item, target) {
     const typed =
       copiedStrings.has(id(target)) ||
