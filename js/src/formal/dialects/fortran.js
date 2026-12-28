@@ -645,21 +645,37 @@ const statements = (Base) =>
 
 // gfortran warns about implicit truncation of constant integer quotients.
 // Subtract the remainder first, then recover the original division on input.
-function integerLiteral(value) {
-  return (
-    value?.kind === 'Number' &&
-    value.type !== 'real' &&
-    /^\d+(?:_8)?$/u.test(value.value)
-  );
+function integerConstant(value) {
+  if (value.type === 'real') {
+    return null;
+  }
+  if (value.kind === 'Number' && /^\d+(?:_8)?$/u.test(value.value)) {
+    return BigInt(String(value.value).replace(/_8$/u, ''));
+  }
+  if (
+    value.kind !== 'Binary' ||
+    !['add', 'subtract', 'multiply'].includes(value.operator)
+  ) {
+    return null;
+  }
+  const a = integerConstant(value.left);
+  const b = integerConstant(value.right);
+  if (a === null || b === null) {
+    return null;
+  }
+  const result =
+    value.operator === 'add'
+      ? a + b
+      : value.operator === 'subtract'
+        ? a - b
+        : a * b;
+  return BigInt.asIntN(64, result) === result ? result : null;
 }
 
 function needsRemainder(left, right) {
-  if (!integerLiteral(left) || !integerLiteral(right)) {
-    return false;
-  }
-  const digits = (term) => BigInt(String(term.value).replace(/_8$/u, ''));
-  const divisor = digits(right);
-  return divisor !== 0n && digits(left) % divisor !== 0n;
+  const a = integerConstant(left);
+  const b = integerConstant(right);
+  return a !== null && b !== null && b !== 0n && a % b !== 0n;
 }
 
 function readQuotient(value) {
@@ -669,12 +685,9 @@ function readQuotient(value) {
     value.operator === 'divide' &&
     left?.operator === 'subtract' &&
     mod?.operator === 'remainder' &&
-    integerLiteral(left.left) &&
-    integerLiteral(right) &&
-    integerLiteral(mod.left) &&
-    integerLiteral(mod.right) &&
-    left.left.value === mod.left.value &&
-    right.value === mod.right.value
+    needsRemainder(left.left, right) &&
+    integerConstant(left.left) === integerConstant(mod.left) &&
+    integerConstant(right) === integerConstant(mod.right)
   ) {
     return { ...value, left: left.left };
   }
@@ -1102,8 +1115,8 @@ const expressionEmitter = (Base) =>
         expression.operator === 'divide' &&
         needsRemainder(expression.left, expression.right)
       ) {
-        const a = this.expression(expression.left);
-        const b = this.expression(expression.right);
+        const a = this.expression(expression.left, 7);
+        const b = this.expression(expression.right, 7);
         return `((${a} - mod(${a}, ${b})) / ${b})`;
       }
       if (expression.operator !== 'remainder') {

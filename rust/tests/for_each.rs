@@ -511,6 +511,14 @@ end Main;
 }
 
 #[test]
+fn preserves_a_compound_constant_numerator_in_fortran_integer_division() {
+    let source = "console.log(Math.trunc((1280000 + 112) / 225));\n";
+    let fortran = translate(source, "javascript", "fortran");
+    assert!(fortran.contains("mod((1280000 + 112), 225)"));
+    assert_eq!(translate(&fortran, "fortran", "javascript"), source);
+}
+
+#[test]
 fn makes_only_the_truncated_constant_shell_sort_gap_explicit_in_fortran() {
     let source = "let gap = Math.trunc(7 / 2);
 gap = Math.trunc(gap / 2);

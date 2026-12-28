@@ -56,23 +56,41 @@ struct TextScope {
 
 // gfortran warns about implicit truncation of constant integer quotients.
 // Subtract the remainder first, then recover the original division on input.
-fn integer_literal(value: &Node) -> Option<u64> {
-    if !value.is("Number") || value.str("type") == Some("real") {
+fn integer_constant(value: &Node) -> Option<i64> {
+    if value.str("type") == Some("real") {
         return None;
     }
-    let digits = number_text(value);
-    digits.strip_suffix("_8").unwrap_or(&digits).parse().ok()
+    if value.is("Number") {
+        let digits = number_text(value);
+        return digits.strip_suffix("_8").unwrap_or(&digits).parse().ok();
+    }
+    let operation = match value.str("operator")? {
+        "add" => i64::checked_add,
+        "subtract" => i64::checked_sub,
+        "multiply" => i64::checked_mul,
+        _ => return None,
+    };
+    operation(
+        integer_constant(value.node("left")?)?,
+        integer_constant(value.node("right")?)?,
+    )
+}
+
+fn needs_remainder(left: &Node, right: &Node) -> Option<bool> {
+    Some(integer_constant(left)?.checked_rem(integer_constant(right)?)? != 0)
 }
 
 fn quotient_numerator(value: &Node) -> Option<Node> {
     let difference = value.node("left")?;
     let remainder = difference.node("right")?;
     let numerator = difference.node("left")?;
+    let divisor = value.node("right")?;
     (value.str("operator")? == "divide"
         && difference.str("operator")? == "subtract"
         && remainder.str("operator")? == "remainder"
-        && integer_literal(numerator)? == integer_literal(remainder.node("left")?)?
-        && integer_literal(value.node("right")?)? == integer_literal(remainder.node("right")?)?)
+        && needs_remainder(numerator, divisor)?
+        && integer_constant(numerator)? == integer_constant(remainder.node("left")?)?
+        && integer_constant(divisor)? == integer_constant(remainder.node("right")?)?)
     .then(|| numerator.clone())
 }
 
@@ -993,12 +1011,9 @@ impl EmitterDialect for Fortran {
         }
         if operator == Some("divide") {
             let right = field(expression, "right")?;
-            if let (Some(a), Some(b)) = (integer_literal(left), integer_literal(right))
-                && b != 0
-                && !a.is_multiple_of(b)
-            {
-                let a = e.expression(left)?;
-                let b = e.expression(right)?;
+            if needs_remainder(left, right) == Some(true) {
+                let a = e.expression_in(left, 7.0)?;
+                let b = e.expression_in(right, 7.0)?;
                 return Ok(format!("(({a} - mod({a}, {b})) / {b})"));
             }
         }

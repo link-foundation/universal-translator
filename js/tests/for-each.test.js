@@ -404,6 +404,13 @@ end Main;
   ).toThrow();
 });
 
+it('preserves a compound constant numerator in Fortran integer division', () => {
+  const source = 'console.log(Math.trunc((1280000 + 112) / 225));\n';
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('mod((1280000 + 112), 225)');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toBe(source);
+});
+
 it('makes only the truncated constant Shell sort gap explicit in Fortran', () => {
   const source = `let gap = Math.trunc(7 / 2);
 gap = Math.trunc(gap / 2);
