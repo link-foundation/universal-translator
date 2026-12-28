@@ -400,6 +400,19 @@ fn rejects_crystal_int64_conversions_that_would_truncate_real_values() {
 }
 
 #[test]
+fn widens_crystal_sizes_inside_interpolated_array_indices() {
+    let source = r#"ends = [4_i64, 6_i64]
+counts = [10_i64, 20_i64, 30_i64]
+puts "last #{counts[ends.size.to_i64]}"
+"#;
+    let translator = Translator::new();
+    let translate =
+        |code: &str| translator.translate(code, "crystal", "javascript", Mode::default());
+    assert!(translate(source).unwrap().contains("counts[ends.length]"));
+    assert!(translate(&source.replace("to_i64", "to_i32")).is_err());
+}
+
+#[test]
 fn reads_crystal_integer_conversions_in_array_literals_and_updates() {
     use universal_translator::{Options, check_equivalence};
     let source =

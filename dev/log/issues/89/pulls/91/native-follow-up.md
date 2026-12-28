@@ -440,3 +440,21 @@ literals the explicit type `System.UTF8String`. The readers recognize this
 conversion for literal input, including doubled quotes. The JavaScript
 text operation and Rust text suites exercise direct output and typed arrays.
 The three focused JavaScript suites passed 180 tests.
+
+### Crystal sizes in interpolation on page 13386
+
+The [paired input log](https://github.com/link-foundation/universal-translator/actions/runs/52305217189/job/161778618495)
+shows a Rust rejection at line 6244 and 568 of 569 Crystal inputs passing
+at line 6680. Run `UT_RUST=target/debug/universal-translator bun
+experiments/issue-89/priority-inputs.mjs crystal 13386` to check both
+engines against the histogram observations.
+
+The hosted Rust binary for aa85010ab accepted `counts[ends.size.to_i64]`
+as an ordinary expression and `#{counts[ends.size]}` in a string. Combining
+them in `"last #{counts[ends.size.to_i64]}"` caused an unknown member
+diagnostic. The parser tokenizes each interpolation separately. Rust
+omitted Crystal from the languages that normalize the embedded token
+stream. The reader now applies the same exact size widening there as at
+the top level. Both scalar extension suites check that the resulting
+index uses `ends.length` and that a different conversion, `to_i32`, is
+still rejected. All 42 JavaScript scalar extension tests passed locally.

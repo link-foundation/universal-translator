@@ -412,6 +412,17 @@ it('rejects Crystal Int64 conversions that would truncate real values', () => {
   }
 });
 
+it('widens Crystal sizes inside interpolated array indices', () => {
+  const source = `ends = [4_i64, 6_i64]
+counts = [10_i64, 20_i64, 30_i64]
+puts "last #{counts[ends.size.to_i64]}"
+`;
+  const translate = (code) =>
+    translator.translate(code, 'crystal', 'javascript');
+  expect(translate(source)).toContain('counts[ends.length]');
+  expect(() => translate(source.replace('to_i64', 'to_i32'))).toThrow();
+});
+
 it('reads Crystal integer conversions in array literals and updates', () => {
   const source =
     'const n = 4; const items = [n, n + 1]; items[1] = items[0] + 2; console.log(items[1]);';

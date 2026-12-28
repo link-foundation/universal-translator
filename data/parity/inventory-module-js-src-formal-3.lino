@@ -8,7 +8,7 @@ modules:
           reexports
       rust
         rust/src/formal/scalar/reader.rs
-          sha256 379ced8a47f3680f87f83a47b2e4653b5bac623c6406d57d4b263346106ebdb7
+          sha256 a88ea2e848368bc6ef3425233e8ffec7287194e2ff9ac97e139e814c2b320437
           reexports
     api
       at

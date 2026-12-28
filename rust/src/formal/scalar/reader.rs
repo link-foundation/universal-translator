@@ -348,7 +348,7 @@ fn kova_literal(ts: &[Token], i: usize) -> Option<usize> {
 pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     // Interpolations are lexed separately, after outer list and arithmetic
     // operations have already been lowered.
-    if id == "elixir" {
+    if matches!(id, "elixir" | "crystal") {
         return normalize(ts, id);
     }
     if !matches!(id, "kova" | "blood") {
