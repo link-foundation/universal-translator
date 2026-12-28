@@ -1,6 +1,6 @@
 // Exercise a complete TypeScript validator as an executable target program.
 // Pin stdout so that truth formatting in a particular runtime is irrelevant.
-import { source, stdout, translate } from './regex-validator.mjs';
+import { stdout, validatorPrograms } from './regex-validator.mjs';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
 import {
   available,
@@ -31,17 +31,13 @@ if (!targets.length) {
 }
 for (const { target, runner } of targets) {
   try {
-    const program = translate(source, 'typescript', target);
-    if (matrix && runner === 'swift@1' && !available('swiftc-1')) {
-      console.log('unverified swift@1 (requires swiftc-1)');
-      continue;
+    const programs = validatorPrograms(target);
+    if (runner === 'swift@1' && !available('swiftc-1')) {
+      throw new Error('Native Swift 1 verification requires swiftc-1');
     }
-    assertBehavior(observeProgram, program, runner, [
-      {
-        input: '',
-        stdout,
-      },
-    ]);
+    for (const program of programs) {
+      assertBehavior(observeProgram, program, runner, [{ input: '', stdout }]);
+    }
     console.log('ok', target);
   } catch (error) {
     console.error(target, error.message);

@@ -18,7 +18,7 @@ import {
 const profiles = translationProfiles(createTranslator());
 // The SQL profile emits a parameterized query for each form. Run the query
 // itself, including embedded newlines, independently of the SQL reader.
-function checkSQLite(local, moduleTarget, standalone) {
+function checkSQLite(local, moduleTarget, aliasTarget, standalone) {
   const output = execFileSync(
     'python3',
     [
@@ -35,13 +35,19 @@ print(json.dumps([[bool(db.execute(query, {key: value}).fetchone()[0])
         [
           [local, 'value'],
           [moduleTarget, 'value'],
+          [aliasTarget, 'value'],
           [standalone, 'subject'],
         ],
         inputs,
       ]),
     }
   );
-  assert.deepEqual(JSON.parse(output), [expected, expected, expected]);
+  assert.deepEqual(JSON.parse(output), [
+    expected,
+    expected,
+    expected,
+    expected,
+  ]);
 }
 
 const selected = process.argv.length > 2 ? process.argv.slice(2) : profiles;
@@ -85,7 +91,7 @@ for (const id of selected) {
     const standalone = translate(declaration, 'typescript', id);
     if (id.split('@')[0] === 'sql') {
       stage = 'execute SQLite predicates';
-      checkSQLite(target, moduleTarget, standalone);
+      checkSQLite(target, moduleTarget, aliasTarget, standalone);
     }
     stage = 'read standalone literal';
     const readback = translate(standalone, id, 'javascript');

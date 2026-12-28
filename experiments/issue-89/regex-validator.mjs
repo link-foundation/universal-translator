@@ -40,3 +40,13 @@ ${inputs
   )
   .join('\n')}`;
 export const stdout = expected.map((value) => `${Number(value)}\n`).join('');
+
+// Compare complete programs so edits in one binding form cannot go untested.
+// Most portable targets emit identical code for all three bindings.
+export function validatorPrograms(target) {
+  return new Set(
+    [validator, captured, aliased].map((form) =>
+      translate(source.replace(validator, form), 'typescript', target)
+    )
+  );
+}

@@ -842,7 +842,10 @@ describe('Rosetta Code workflow checks', () => {
       result: 'success',
       outputs: { shards: '["1/1"]' },
     };
-    context.needs['native-translation'] = { result: 'success' };
+    context.needs['native-translation'] = {
+      result: 'success',
+      outputs: { translator: '123' },
+    };
 
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
     const shardCondition = getMultilineIfExpression(conformance);
@@ -866,7 +869,7 @@ describe('Rosetta Code workflow checks', () => {
       "ROSETTA_SHARD_COUNT: '64'",
     ]);
     expectOrdered(native, [
-      "- name: Build the shared Rosetta Code translator\n        if: matrix.target-group == 'other'",
+      "- name: Build the shared Rosetta Code translator\n        id: build-translator\n        if: matrix.target-group == 'other'",
       'cargo build --locked --bin universal-translator',
       '- name: Verify native machine string length',
       '- name: Upload the Rosetta Code translator',
@@ -895,12 +898,16 @@ describe('Rosetta Code workflow checks', () => {
     context.needs['detect-changes'].outputs['native-changed'] = 'true';
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
     context.needs['detect-changes'].outputs['native-changed'] = 'false';
+    context.needs['native-translation'].outputs.translator = '';
     context.needs['native-translation'].result = 'skipped';
     expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
 
     context.needs['rosetta-inventory'].result = 'success';
     context.needs['native-translation'].result = 'failure';
     expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
+    // A failed edition check cannot invalidate an already uploaded binary.
+    context.needs['native-translation'].outputs.translator = '123';
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
 
     context.github.event.action = 'ready_for_review';
     context.needs['rosetta-inventory'].result = 'failure';

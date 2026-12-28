@@ -7,15 +7,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { source, stdout, translate } from './regex-validator.mjs';
+import { stdout, validatorPrograms } from './regex-validator.mjs';
 
 const cwd = mkdtempSync(join(tmpdir(), 'ut-regex-'));
 function run(command, ...args) {
   return execFileSync(command, args, { cwd, encoding: 'utf8' });
 }
 
-function compile(target) {
-  const program = translate(source, 'typescript', target);
+function compile(target, program) {
   if (target === 'kova' || target === 'blood') {
     const file = `validator.${target}`;
     writeFileSync(join(cwd, file), program);
@@ -40,7 +39,9 @@ try {
   const targets = process.argv.slice(2);
   for (const target of targets.length ? targets : ['agda', 'crystal']) {
     try {
-      compile(target);
+      for (const program of validatorPrograms(target)) {
+        compile(target, program);
+      }
     } catch (error) {
       console.error(
         target,

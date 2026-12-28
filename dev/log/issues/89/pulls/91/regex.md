@@ -78,9 +78,11 @@ The edition check translates each version separately. An explicit default
 uses its base runner. Older editions use the versioned runners, including
 Scala 2.9 in the group that installs the legacy JVM. Put the bin directory
 from `experiments/issue-57-session/install-legacy-runtimes.sh` on PATH.
-The hosted Linux runners lack Swift 1. The matrix reports that edition as
-unverified. An explicit `bun experiments/issue-89/regex-native.mjs swift@1`
-requires a compiler that reports Swift 1.x and fails if it is missing.
+The hosted Linux runners lack Swift 1. Both matrix runs and an explicit
+`bun experiments/issue-89/regex-native.mjs swift@1` require a compiler
+that reports Swift 1.x and fail if it is missing. The native job uploads the
+translator first so independent Rosetta Code checks can still run. Both
+release paths require the native job to succeed.
 
 ## Kova and Blood
 
@@ -158,3 +160,15 @@ The JavaScript and Rust literal tests exercise chained aliases in SQL,
 Python and Elixir. The profile probe checks the five inputs with an
 aliased receiver for every edition, and the Elixir probe now has nine
 forms including that alias.
+
+Calling the alias itself as `second(value)` also needs a diagnostic. The
+member check used to return early for every name without a dot, leaving
+a call to a removed alias in Python. Both readers now report the called
+name, original pattern and line. Ordinary references remain valid.
+
+The native runners translate local, captured and aliased validators as
+complete programs. They run every distinct output once per edition. The
+three forms produced identical output on 55 of the 59 native profiles in
+the JavaScript engine. TypeScript and all three JavaScript profiles each
+produced three distinct programs. SQLite also runs the aliased query
+directly against all five inputs.

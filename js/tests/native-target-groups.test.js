@@ -12,6 +12,7 @@ import {
 } from '../../examples/programs/verify-native.mjs';
 import { createTranslator } from '../src/index.js';
 import { profileIds } from '../../scripts/parity/profiles.mjs';
+import { validatorPrograms } from '../../experiments/issue-89/regex-validator.mjs';
 import { regexTargets } from '../../experiments/issue-89/regex-targets.mjs';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
@@ -93,6 +94,26 @@ it('keeps modern Objective-C loop declarations on the GNU toolchain during obser
   expect(usesObjpak('#include <objpak.h>')).toBe(true);
   expect(usesObjpak('#import "objpak.h"')).toBe(true);
 });
+
+it('executes each distinct native form of the regex validator once', () => {
+  expect(validatorPrograms('typescript').size).toBe(3);
+  expect(validatorPrograms('python').size).toBe(1);
+});
+
+itUnless(sandboxed, noPosixShell)(
+  'reports missing Swift 1 native verification as a failure',
+  () => {
+    const result = spawnSync(
+      process.execPath,
+      ['experiments/issue-89/regex-native.mjs', 'swift@1'],
+      { env: { ...process.env, PATH: '' }, encoding: 'utf8' }
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'Native Swift 1 verification requires swiftc-1'
+    );
+  }
+);
 
 it('assigns each programming and machine profile to one native regex check', () => {
   const profiles = groups.flatMap(regexTargets);
