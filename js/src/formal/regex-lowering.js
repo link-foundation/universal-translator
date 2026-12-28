@@ -342,11 +342,11 @@ export function lowerRegex(program, target) {
   if (!hasRegex) {
     return program;
   }
-  const { functions, inlined } = checkRegexCalls(program, target);
+  const { checked, inlined } = checkRegexCalls(program, target);
   if (target === 'sql') {
-    return program;
+    return checked;
   }
   return target === 'elixir'
-    ? omitInlinedBindings({ ...program, functions }, inlined)
-    : specialize(program);
+    ? omitInlinedBindings(checked, inlined)
+    : specialize(checked);
 }

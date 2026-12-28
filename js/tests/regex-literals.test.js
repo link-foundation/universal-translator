@@ -38,6 +38,23 @@ it('translates local, module-level and inline regex tests', () => {
   }
 });
 
+it('follows immutable regex aliases without accepting other members', () => {
+  const source = `function valid(value: string): boolean {
+  ${declaration}
+  const first = pattern;
+  const second = first;
+  return second.test(value);
+}`;
+  expect(translate(source)).toContain('Regex.match?(second, value)');
+  for (const target of ['sql', 'python', 'elixir']) {
+    const output = translate(source, target);
+    expect(translate(output, 'javascript', target)).toContain('valid(value)');
+    expect(() => translate(source.replace('.test(', '.exec('), target)).toThrow(
+      /Unsupported regex call second.exec .*line 5/u
+    );
+  }
+});
+
 it('emits ASCII atom tests without an unavailable Unicode flag in ES5', () => {
   const es5 = translate(declaration, 'javascript@es5');
   expect(es5).toContain(literal.slice(0, -1));

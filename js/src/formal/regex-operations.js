@@ -89,24 +89,13 @@ function resolveStatements(items, bindings, elixir) {
   const captures = new Map(bindings);
   for (const item of items) {
     if (item.kind === 'Declaration') {
-      captures.delete(item.name);
-      if (item.mutable === false && item.value?.kind === 'RegexLiteral') {
-        captures.set(item.name, { constant: true, literal: item.value });
-      }
+      bindReceiver(item, captures);
     }
   }
   for (const item of items) {
     resolve(item, item.kind === 'Function' ? captures : bindings, elixir);
     if (item.kind === 'Declaration' || item.kind === 'Assignment') {
-      if (item.value?.kind === 'RegexLiteral') {
-        bindings.set(item.name, {
-          literal: item.value,
-          local: true,
-          constant: item.mutable === false,
-        });
-      } else {
-        bindings.delete(item.name);
-      }
+      bindReceiver(item, bindings);
     }
   }
 }
@@ -173,6 +162,20 @@ function checkMember(item, bindings) {
   }
 }
 
+// Native regex values keep their aliases. Portable predicates can replace
+// an immutable alias with its literal only when it is the test receiver.
+function testReceiver(item, bindings, context) {
+  if (item.kind !== 'RegexTest') {
+    return undefined;
+  }
+  const receiver = item.arguments[0];
+  const binding = receiver.kind === 'Name' && bindings.get(receiver.name);
+  if (!context.nativeValues && binding?.alias && binding.constant) {
+    item.arguments[0] = inheritOrigin({ ...binding.literal }, receiver);
+  }
+  return item.arguments[0];
+}
+
 function checkUses(item, bindings, context) {
   const binding = item.kind === 'Name' && bindings.get(item.name);
   if (binding?.capture) {
@@ -207,8 +210,7 @@ function checkUses(item, bindings, context) {
   if (['Call', 'Name', 'Method'].includes(item.kind)) {
     checkMember(item, bindings);
   }
-  // Only a test receiver and a direct literal binding have portable forms.
-  const permitted = item.kind === 'RegexTest' ? item.arguments[0] : undefined;
+  const permitted = testReceiver(item, bindings, context);
   visitChildren(item, (child) => {
     if (child !== permitted) {
       checkUses(child, bindings, context);
@@ -223,6 +225,8 @@ function bindReceiver(item, bindings) {
   if (literal?.kind === 'RegexLiteral') {
     bindings.set(item.name, {
       literal,
+      local: true,
+      alias: Boolean(bound),
       constant: item.mutable === false && (bound?.constant ?? true),
     });
   } else {
@@ -231,7 +235,20 @@ function bindReceiver(item, bindings) {
 }
 
 function checkStatements(items, bindings, context) {
+  let kept = 0;
   for (const item of items) {
+    // Other targets represent a stateless regex as a predicate. Fold only
+    // immutable aliases and keep checking all uses at their original sites.
+    if (
+      !context.nativeValues &&
+      item.kind === 'Declaration' &&
+      item.mutable === false &&
+      item.value?.kind === 'Name' &&
+      bindings.get(item.value.name)?.constant
+    ) {
+      bindReceiver(item, bindings);
+      continue;
+    }
     const binds = item.kind === 'Declaration' || item.kind === 'Assignment';
     if (!binds || item.value?.kind !== 'RegexLiteral') {
       checkUses(item, bindings, context);
@@ -239,24 +256,25 @@ function checkStatements(items, bindings, context) {
     if (binds) {
       bindReceiver(item, bindings);
     }
+    items[kept++] = item;
   }
+  items.length = kept;
 }
 
 export function checkRegexCalls(program, target) {
+  // A saved Meta tree may be specialized for several different targets.
+  const copy = rewrite(program, (item) => item);
   const globals = new Map();
   const context = { nativeValues: target === 'elixir', inlined: new Set() };
-  checkStatements(program.main.statements, globals, context);
-  // Only Elixir places these native values inside main/0. Copy the function
-  // tree so rewriting a captured reference cannot affect another target.
-  let { functions } = program;
+  checkStatements(copy.main.statements, globals, context);
+  // Only Elixir places these native values inside main/0.
   if (context.nativeValues && globals.size) {
     for (const binding of globals.values()) {
       binding.capture = true;
     }
-    functions = rewrite(functions, (item) => item);
   }
-  for (const fn of functions) {
+  for (const fn of copy.functions) {
     checkUses(fn, globals, context);
   }
-  return { functions, inlined: context.inlined };
+  return { checked: copy, inlined: context.inlined };
 }

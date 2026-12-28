@@ -12,6 +12,11 @@ export const validator = `function valid(value: string): boolean {
   return pattern.test(value);
 }`;
 
+export const aliased = `function valid(value: string): boolean {
+  ${declaration}
+  const receiver = pattern;
+  return receiver.test(value);
+}`;
 export const captured = `const pattern: RegExp =
   ${literal};
 export function valid(value: string): boolean {

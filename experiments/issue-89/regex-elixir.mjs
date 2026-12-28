@@ -8,6 +8,7 @@ import {
   declaration,
   literal,
   validator,
+  aliased,
   captured,
   translate,
 } from './regex-validator.mjs';
@@ -32,6 +33,7 @@ function check(source, expression, reference = expected) {
 
 check(declaration, 'Regex.match?(pattern, value)');
 check(validator, 'Main.valid(value)');
+check(aliased, 'Main.valid(value)');
 check(captured, 'Main.valid(value)');
 check(
   `${declaration}\nfunction get() { return pattern; }`,

@@ -10,6 +10,7 @@ struct Binding {
     literal: Node,
     local: bool,
     constant: bool,
+    alias: bool,
 }
 
 type Bindings = HashMap<String, Binding>;
@@ -20,27 +21,34 @@ pub(super) fn resolve(program: &mut Node, id: &str) {
     }
 }
 
+fn bind_receiver(item: &Node, scope: &mut Bindings) {
+    let Some(id) = item.str("name") else { return };
+    let value = item.node("value");
+    let bound = value
+        .filter(|v| v.is("Name"))
+        .and_then(|v| scope.get(v.str("name")?));
+    let literal = bound.map(|binding| &binding.literal).or(value);
+    if let Some(literal) = literal.filter(|v| v.is("RegexLiteral")) {
+        let binding = Binding {
+            literal: literal.clone(),
+            local: true,
+            constant: item.flag("mutable") == Some(false) && bound.is_none_or(|b| b.constant),
+            alias: bound.is_some(),
+        };
+        scope.insert(id.to_owned(), binding);
+    } else {
+        scope.remove(id);
+    }
+}
+
 fn statements(items: &mut [Value], mut scope: Bindings, language: &str) {
     // Later constants are visible in closures, but not in earlier initializers.
     let mut captures = scope.clone();
     for item in items.iter() {
         if let Value::Node(item) = item
             && item.is("Declaration")
-            && let Some(id) = item.str("name")
         {
-            captures.remove(id);
-            if item.flag("mutable") == Some(false)
-                && let Some(literal) = item.node("value").filter(|v| v.is("RegexLiteral"))
-            {
-                captures.insert(
-                    id.to_owned(),
-                    Binding {
-                        literal: literal.clone(),
-                        local: false,
-                        constant: true,
-                    },
-                );
-            }
+            bind_receiver(item, &mut captures);
         }
     }
     for item in items {
@@ -51,21 +59,8 @@ fn statements(items: &mut [Value], mut scope: Bindings, language: &str) {
             &scope
         };
         visit(item, visible, language);
-        if matches!(item.kind.as_str(), "Declaration" | "Assignment")
-            && let Some(id) = item.str("name")
-        {
-            if let Some(literal) = item.node("value").filter(|v| v.is("RegexLiteral")) {
-                scope.insert(
-                    id.to_owned(),
-                    Binding {
-                        literal: literal.clone(),
-                        local: true,
-                        constant: item.flag("mutable") == Some(false),
-                    },
-                );
-            } else {
-                scope.remove(id);
-            }
+        if matches!(item.kind.as_str(), "Declaration" | "Assignment") {
+            bind_receiver(item, &mut scope);
         }
     }
 }
@@ -203,30 +198,31 @@ fn check_statements(block: &mut Node, scope: &mut Bindings, context: &mut Uses) 
     let Some(Value::List(items)) = block.fields.get_mut("statements") else {
         return Ok(());
     };
-    for value in items {
-        let Value::Node(item) = value else { continue };
-        let binds = matches!(item.kind.as_str(), "Declaration" | "Assignment");
-        if !binds || !item.node("value").is_some_and(|v| v.is("RegexLiteral")) {
-            check_uses(item, scope, context)?;
-        }
-        if binds && let Some(id) = item.str("name") {
-            let value = item.node("value");
-            let bound = value
-                .filter(|v| v.is("Name"))
-                .and_then(|v| scope.get(v.str("name")?));
-            let literal = bound.map(|binding| &binding.literal).or(value);
-            if let Some(literal) = literal.filter(|v| v.is("RegexLiteral")) {
-                let binding = Binding {
-                    literal: literal.clone(),
-                    local: true,
-                    constant: item.flag("mutable") == Some(false)
-                        && bound.is_none_or(|b| b.constant),
-                };
-                scope.insert(id.to_owned(), binding);
-            } else {
-                scope.remove(id);
+    for mut value in std::mem::take(items) {
+        if let Value::Node(item) = &mut value {
+            // Only immutable aliases of stateless patterns can disappear.
+            // All uses are still checked in their own lexical scope.
+            if !context.native_values
+                && item.is("Declaration")
+                && item.flag("mutable") == Some(false)
+                && let Some(name) = item.node("value").filter(|v| v.is("Name"))
+                && name
+                    .str("name")
+                    .and_then(|id| scope.get(id))
+                    .is_some_and(|b| b.constant)
+            {
+                bind_receiver(item, scope);
+                continue;
+            }
+            let binds = matches!(item.kind.as_str(), "Declaration" | "Assignment");
+            if !binds || !item.node("value").is_some_and(|v| v.is("RegexLiteral")) {
+                check_uses(item, scope, context)?;
+            }
+            if binds {
+                bind_receiver(item, scope);
             }
         }
+        items.push(value);
     }
     Ok(())
 }
@@ -273,6 +269,19 @@ fn check_uses(item: &mut Node, scope: &Bindings, context: &mut Uses) -> Result<(
     }
     if matches!(item.kind.as_str(), "Call" | "Name" | "Method") {
         check_member(item, scope)?;
+    }
+    if item.is("RegexTest")
+        && !context.native_values
+        && let Some(Value::List(args)) = item.fields.get_mut("arguments")
+        && let Some(Value::Node(receiver)) = args.first_mut()
+        && receiver.is("Name")
+        && let Some(binding) = receiver.str("name").and_then(|id| scope.get(id))
+        && binding.alias
+        && binding.constant
+    {
+        let origin = receiver.origin.take();
+        *receiver = binding.literal.clone();
+        receiver.origin = origin;
     }
     let skip_receiver = usize::from(item.is("RegexTest"));
     for value in item.fields.values_mut() {

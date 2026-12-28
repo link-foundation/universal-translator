@@ -41,6 +41,32 @@ fn translates_local_module_and_inline_regex_tests() {
 }
 
 #[test]
+fn follows_immutable_regex_aliases_without_accepting_other_members() {
+    let source = format!(
+        "function valid(value: string): boolean {{
+  const pattern = {LITERAL};
+  const first = pattern;
+  const second = first;
+  return second.test(value);
+}}"
+    );
+    assert!(elixir(&source).contains("Regex.match?(second, value)"));
+    for target in ["sql", "python", "elixir"] {
+        let output = translate(&source, "typescript", target, Mode::default()).unwrap();
+        let js = translate(&output, target, "javascript", Mode::default()).unwrap();
+        assert!(js.contains("valid(value)"), "{js}");
+        let bad = source.replace(".test(", ".exec(");
+        let error = translate(&bad, "typescript", target, Mode::default())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("Unsupported regex call second.exec") && error.contains("line 5"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn agda_restores_the_name_of_a_standalone_regex() {
     let source = format!("const pattern = {LITERAL};");
     let agda = translate(&source, "typescript", "agda", Mode::default()).unwrap();

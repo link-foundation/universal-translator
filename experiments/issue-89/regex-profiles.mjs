@@ -11,6 +11,7 @@ import {
   declaration,
   captured,
   validator,
+  aliased,
   translate,
 } from './regex-validator.mjs';
 
@@ -57,6 +58,16 @@ for (const id of selected) {
       inputs.map((value) => valid(value)),
       expected
     );
+    stage = 'translate and execute aliased validator';
+    const aliasTarget = translate(aliased, 'typescript', id);
+    if (aliasTarget !== target) {
+      const js = translate(aliasTarget, id, 'javascript');
+      const validate = runInNewContext(`${js}\nvalid`);
+      assert.deepEqual(
+        inputs.map((value) => validate(value)),
+        expected
+      );
+    }
     stage = 'emit captured validator';
     const moduleTarget = translate(captured, 'typescript', id);
     stage = 'read captured validator';
