@@ -394,7 +394,7 @@ function initializeArrays(rows, language) {
 
 // The target main routine can host a sole call to a parameterless procedure.
 // Recursion requires a separate named function.
-function entryBody(rows) {
+export function entryBody(rows) {
   const first = rows[0];
   const last = rows.at(-1);
   if (

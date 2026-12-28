@@ -1,6 +1,6 @@
 // Recursively lower control flow once for native machine fixtures. Keep
 // scalar types, host operations and branch targets until target emission.
-import { expandSteps, infer } from './typed-braces.mjs';
+import { entryBody, expandSteps, infer } from './typed-braces.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { resolveEmptyArrays } from './typed-arrays.mjs';
@@ -154,7 +154,9 @@ export class MachineProcedure {
 }
 
 export function machineProgram(rows, Procedure) {
-  const arrays = resolveEmptyArrays(reserveAppends(typedCallbacks(rows)));
+  const arrays = resolveEmptyArrays(
+    reserveAppends(entryBody(typedCallbacks(rows)))
+  );
   const expanded = expandSteps(arrays, 'machine');
   const module = {
     type: infer(expanded),
