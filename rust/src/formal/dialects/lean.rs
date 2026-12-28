@@ -710,6 +710,14 @@ fn applied(written: String, parent: f64) -> String {
     }
 }
 
+fn lean_printed(e: &mut Emitter, part: &Node, parent: f64) -> Result<String> {
+    // Polymorphic output defaults literal arithmetic to Nat, truncating subtraction.
+    if part.is("Binary") && part.str("type") == Some("integer") {
+        return Ok(format!("({} : Int)", e.expression(part)?));
+    }
+    printed(e, part, parent)
+}
+
 /// An array index is a natural number.
 fn natural(e: &mut Emitter, index: &Node, parent: f64) -> Result<String> {
     if index.is("Number") && index.number("value").is_some_and(|value| value >= 0.0) {
@@ -927,7 +935,7 @@ impl EmitterDialect for Lean {
                 let value = e.escape(part.str("value").unwrap_or_default(), Format::None);
                 written.push_str(&value.replace('{', "\\{"));
             } else {
-                written.push_str(&format!("{{{}}}", printed(e, part, 0.0)?));
+                written.push_str(&format!("{{{}}}", lean_printed(e, part, 0.0)?));
             }
         }
         Ok(format!("s!\"{written}\""))
@@ -941,7 +949,7 @@ impl EmitterDialect for Lean {
                 } else {
                     "print"
                 };
-                let value = printed(e, field(statement, "value")?, 8.0)?;
+                let value = lean_printed(e, field(statement, "value")?, 8.0)?;
                 e.line(&format!("IO.{printer} {value}"));
             }
             "PrintError" => {

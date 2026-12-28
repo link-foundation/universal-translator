@@ -904,6 +904,15 @@ const emitter = (Base) =>
       return this.application(spelled, [left, right], parent);
     }
 
+    // Polymorphic output otherwise defaults literal arithmetic to Nat,
+    // where subtraction stops at zero.
+    printed(part, parent = 0) {
+      if (part.kind === 'Binary' && part.type === 'integer') {
+        return `(${this.expression(part)} : Int)`;
+      }
+      return super.printed(part, parent);
+    }
+
     // s!"text {value}": a brace in the text is escaped.
     interpolation(parts) {
       const written = parts
