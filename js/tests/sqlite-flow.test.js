@@ -1008,3 +1008,23 @@ for (let i = 0; i < words.length; i++) {
     assert.throws(() => translator.toMeta(changed, 'sql'));
   }
 });
+
+it('copies text columns without coercing their values or losing snapshot semantics', () => {
+  const source = `let left = "01";
+let right = "0";
+for (let n = 0; n < 2; n++) {
+  const previous = left;
+  const copy = previous;
+  left += right;
+  right = copy;
+}
+console.log(left);
+console.log(right);`;
+  const result = check(source);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const sql = result.translation;
+  assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout: '01001\n010\n' }]);
+  const changed = sql.replace("'0'", '0');
+  assert.notEqual(changed, sql);
+  assert.throws(() => translator.toMeta(changed, 'sql'));
+});

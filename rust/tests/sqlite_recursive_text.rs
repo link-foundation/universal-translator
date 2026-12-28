@@ -26,3 +26,26 @@ fn sqlite_resumes_recursive_text_after_each_call() {
         );
     }
 }
+
+#[test]
+fn sqlite_copies_text_through_loop_temporaries() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/20284.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let result =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(result.equivalent);
+        let changed = result.translation.replace("'0'", "0");
+        assert_ne!(changed, result.translation);
+        assert!(
+            translator
+                .translate(&changed, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+}

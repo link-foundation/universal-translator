@@ -135,14 +135,23 @@ fn text_value(expr: &Node) -> bool {
     expr.is("Text") || expr.is("Interpolation")
 }
 
+fn stored_text(expr: &Node, columns: &BTreeSet<&str>) -> bool {
+    text_value(expr)
+        || (expr.is("Name") && expr.str("name").is_some_and(|name| columns.contains(name)))
+}
+
 // Check the whole graph, including untaken branches. Only a direct
 // projection or interpolation can read a text column.
 fn text_columns(steps: &[Step]) -> Option<BTreeSet<&str>> {
-    let columns: BTreeSet<_> = steps
-        .iter()
-        .filter(|row| row.value.as_ref().is_some_and(text_value))
-        .filter_map(|row| row.key.as_deref())
-        .collect();
+    // Initializers dominate reads, including chains of text copies.
+    let mut columns = BTreeSet::new();
+    for row in steps {
+        if let (Some(key), Some(expr)) = (row.key.as_deref(), row.value.as_ref())
+            && stored_text(expr, &columns)
+        {
+            columns.insert(key);
+        }
+    }
     if columns.is_empty() {
         return Some(columns);
     }
@@ -151,11 +160,11 @@ fn text_columns(steps: &[Step]) -> Option<BTreeSet<&str>> {
             continue;
         };
         if let Some(key) = row.key.as_deref()
-            && columns.contains(key) != text_value(expr)
+            && columns.contains(key) != stored_text(expr, &columns)
         {
             return None;
         }
-        let printable = row.guard.is_none() && (row.key.is_none() || text_value(expr));
+        let printable = row.guard.is_none() && (row.key.is_none() || stored_text(expr, &columns));
         let mut valid = true;
         let mut check = |term: &Node| {
             if !printable || !term.is("Name") {
@@ -360,6 +369,7 @@ struct Builder<'a> {
     loops: Vec<LoopFrame<'a>>,
     plan: Flow,
     counters: BTreeSet<&'a str>,
+    strings: BTreeSet<&'a str>,
 }
 
 impl<'a> Builder<'a> {
@@ -595,10 +605,14 @@ impl<'a> Builder<'a> {
                         return None;
                     }
                     if item.is("Declaration") {
-                        if item.str("type")? != if text_value(expr) { "text" } else { "integer" } {
+                        let string = stored_text(&value, &self.strings);
+                        if item.str("type")? != if string { "text" } else { "integer" } {
                             return None;
                         }
                         self.declare(&mut scope, key)?;
+                        if string {
+                            self.strings.insert(key);
+                        }
                     } else if item.str("operator")? != "="
                         || !scope.contains_key(key)
                         || self.counters.contains(key)
@@ -805,7 +819,11 @@ impl Flow {
     // Rebuilding the transitions checks dominance, branch targets, and
     // both the test and increment on every recovered counting loop.
     pub(crate) fn lift(&self) -> Option<Node> {
-        let main = vector::lift_each(&self.read_block(None, false)?);
+        let types = text_columns(&self.steps)?
+            .into_iter()
+            .map(|key| (key.to_owned(), "text".to_owned()))
+            .collect();
+        let main = vector::lift_each(&self.read_block(Some(&types), false)?);
         if compile(&main)? != *self {
             return None;
         }

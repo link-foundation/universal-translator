@@ -137,18 +137,25 @@ export function flowOutput(expr, scope, invalid, sql = true) {
 const textValue = (value) =>
   value?.kind === 'Text' || value?.kind === 'Interpolation';
 
+const storedText = (value, columns) =>
+  textValue(value) || (value?.kind === 'Name' && columns.has(value.name));
+
 // A text column can be projected or interpolated, never coerced to a
 // number. Validate even unreachable assignments before simulating the rows.
 function textColumns(steps) {
-  const keys = new Set(
-    steps.filter((row) => row.key && textValue(row.value)).map((row) => row.key)
-  );
+  // Initializers dominate reads, so even chains of copies need just one pass.
+  const keys = new Set();
+  for (const { key, value } of steps) {
+    if (key && storedText(value, keys)) {
+      keys.add(key);
+    }
+  }
   if (!keys.size) {
     return keys;
   }
   for (const { key, guard, value } of steps) {
     if (key) {
-      requireFlow(keys.has(key) === textValue(value));
+      requireFlow(keys.has(key) === storedText(value, keys));
     }
     const expr = guard ?? value;
     if (!expr) {
@@ -368,7 +375,7 @@ function bindColumn(names, scope, key) {
   names.add(key);
   scope.set(key, key);
 }
-function scalar(item, scope, counters, declare) {
+function scalar(item, scope, counters, declare, strings) {
   const key = item.name;
   const isText = textValue(item.value);
   const value = vectorTerm(
@@ -380,8 +387,12 @@ function scalar(item, scope, counters, declare) {
   );
   requireFlow(value.kind !== 'Name' || value.name !== key);
   if (item.kind === 'Declaration') {
-    requireFlow(item.type === (isText ? 'text' : 'integer'));
+    const string = storedText(value, strings);
+    requireFlow(item.type === (string ? 'text' : 'integer'));
     declare(scope, key);
+    if (string) {
+      strings.add(key);
+    }
   } else {
     requireFlow(item.operator === '=' && scope.has(key) && !counters.has(key));
   }
@@ -390,6 +401,7 @@ function scalar(item, scope, counters, declare) {
 
 function compile(statements) {
   const names = new Set();
+  const strings = new Set();
   const steps = [];
   const counters = new Set();
   const loops = [];
@@ -518,7 +530,7 @@ function compile(statements) {
           value: vectorUpdate(item, item.name, scope, fail, false),
         });
       } else if (['Declaration', 'Assignment'].includes(item.kind)) {
-        add(scalar(item, scope, counters, declare));
+        add(scalar(item, scope, counters, declare, strings));
       } else if (!['Comment', 'Blank'].includes(item.kind)) {
         fail();
       }
@@ -652,7 +664,10 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
 
 export function liftIntegerFlow(plan, invalid) {
   try {
-    const statements = liftEach(readFlowBlock(plan).statements);
+    const types = new Map(
+      [...textColumns(plan.steps)].map((key) => [key, 'text'])
+    );
+    const statements = liftEach(readFlowBlock(plan, types).statements);
     const checked = compile(statements);
     requireFlow(JSON.stringify(checked) === JSON.stringify(plan));
     // After checking every allocation, expose only the portable array.
