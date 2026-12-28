@@ -99,11 +99,14 @@ function combineWidths([kind, operands], items, args) {
     if (kind === 'integer-divide') {
       return Math.trunc(x / y);
     }
+    if (kind === 'subtract') {
+      return x - y;
+    }
     return kind === 'add' ? x + y : x * y;
   });
 }
 
-const arithmetic = ['add', 'multiply', 'integer-divide'];
+const arithmetic = ['add', 'subtract', 'multiply', 'integer-divide'];
 
 export function vectorWidths(term, items, args) {
   if (arithmetic.includes(term[0])) {
