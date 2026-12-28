@@ -1,5 +1,7 @@
 // Proof clauses contain AnTT terms, not executable Rattle expressions. Keep
 // their binders and propositions apart from the code sent to the scalar reader.
+import { runtimeOperationSource } from './runtime-operations.js';
+
 const clauses = new Set([
   'requires',
   'ensures',
@@ -380,11 +382,13 @@ function readInvariant(source, tokens, pos, start) {
   };
 }
 
-export function readContracts(source, language) {
-  if (!hasContracts(source, language)) {
+export function readContracts(source, syntax) {
+  if (!hasContracts(source, syntax.id)) {
     return undefined;
   }
-  const tokens = topLevel(source);
+  // A verified runtime helper owns its attributes. Changing even a cfg
+  // line prevents the executable reader from recognizing the definition.
+  const tokens = topLevel(runtimeOperationSource(source, syntax).source);
   const routines = [];
   const ghosts = [];
   const structures = [];

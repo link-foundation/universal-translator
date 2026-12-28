@@ -444,11 +444,23 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     Ok(())
 }
 
-pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)>, GrammarError> {
-    if !present(source, language) {
+pub(crate) fn read(
+    source: &str,
+    syntax: &super::languages::Syntax,
+) -> Result<Option<(String, Node)>, GrammarError> {
+    if !present(source, syntax.id) {
         return Ok(None);
     }
-    let tokens = top_level(source, false)?;
+    // The runtime reader needs the complete verified helper including its
+    // cfg attributes. Keep those out of the contract declarations.
+    let helpers = super::runtime_operations::prepare_source(source, syntax, &[]);
+    let mut tokens = top_level(source, false)?;
+    tokens.retain(|t| {
+        !helpers
+            .definitions
+            .iter()
+            .any(|&(start, end)| t.start >= start && t.start < end)
+    });
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
     let mut ghosts = Vec::new();
     let mut structures = Vec::new();

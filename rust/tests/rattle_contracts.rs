@@ -220,3 +220,28 @@ fn generic_invariants_keep_type_arguments_and_lengths() {
             .is_err()
     );
 }
+
+#[test]
+fn verified_runtime_cfg_attributes_are_not_proof_metadata() {
+    let t = Translator::new();
+    let input = "console.log(Math.floor(Math.random() * 20));";
+    let output = t
+        .translate_with(input, "javascript", "rattle", Options::default())
+        .unwrap();
+    assert!(output.contains("#[cfg(ut_replay_random)]"));
+    let tree = t.to_meta(&output, "rattle").unwrap();
+    assert!(tree.node("rattle").is_none());
+    assert!(
+        t.from_meta(
+            &tree,
+            "javascript",
+            None,
+            universal_translator::Mode::default()
+        )
+        .unwrap()
+        .contains("Math.random()")
+    );
+    let changed = output.replace("word >> 30", "word >> 29");
+    assert_ne!(changed, output);
+    assert!(t.to_meta(&changed, "rattle").is_err());
+}

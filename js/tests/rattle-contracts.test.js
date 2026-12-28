@@ -212,3 +212,18 @@ it('reads generic Rattle type arguments and fixed array lengths independently of
     /duplicate type parameter/u
   );
 });
+
+it('keeps verified runtime cfg attributes out of proof metadata', () => {
+  const input = 'console.log(Math.floor(Math.random() * 20));';
+  const output = translator.translate(input, 'javascript', 'rattle');
+  assert.match(output, /#\[cfg\(ut_replay_random\)\]/u);
+  const tree = translator.toMeta(output, 'rattle');
+  assert.equal(tree.rattle, undefined);
+  assert.match(translator.fromMeta(tree, 'javascript'), /Math\.random\(\)/u);
+  const changed = output.replace('word >> 30', 'word >> 29');
+  assert.notEqual(changed, output);
+  assert.throws(
+    () => translator.toMeta(changed, 'rattle'),
+    /Unexpected character/u
+  );
+});

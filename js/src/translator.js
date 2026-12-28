@@ -1023,7 +1023,7 @@ function sourceReader({
         program: custom.parsed(reading, from),
       };
     }
-    const native = readContracts(source, splitVersion(from).id);
+    const native = readContracts(source, syntax);
     const tree = selection ?? parse(native?.code ?? source, syntax);
     trace('parsed', tree);
     const { syntax: concrete, ...parsed } = tree;

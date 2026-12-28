@@ -104,7 +104,7 @@ impl Translator {
             return Ok(wrap(read));
         }
         let syntax = languages::language_syntax(from)?;
-        let native = crate::formal::rattle_contracts::read(source, syntax.id)?;
+        let native = crate::formal::rattle_contracts::read(source, &syntax)?;
         let mut parsed = if let Some((code, contracts)) = native {
             (self.stages.parse)(&code, &syntax)?.with("rattle", contracts)
         } else if !syntax.machine {
