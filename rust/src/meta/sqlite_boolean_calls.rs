@@ -1,6 +1,8 @@
 //! Keep boolean bindings as 0 or 1 and execute each branch in SQLite.
-use super::{Node, binary, declare, integer_literal, name, number};
-use crate::meta::{Value, block};
+use super::{
+    Node, Value, binary, block, name, number, sqlite_helper::declare,
+    sqlite_recurrence::integer_literal,
+};
 use std::collections::BTreeMap;
 
 type Flags = BTreeMap<String, Node>;
@@ -58,7 +60,7 @@ fn populated(n: &Node, key: &str) -> bool {
         .is_some_and(|v| !v.is_empty())
 }
 
-pub(super) fn specialize(program: &Node) -> Option<Node> {
+pub(super) fn boolean_calls(program: &Node) -> Option<Node> {
     let [function]: [&Node; 1] = program.nodes("functions").try_into().ok()?;
     let main = program.node("main")?;
     let params = function.nodes("parameters");

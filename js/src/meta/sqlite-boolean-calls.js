@@ -17,18 +17,21 @@ function flag(expr, scope) {
   }
 }
 
+function printInteger(value) {
+  if (
+    value?.kind === 'Number' &&
+    value.type === 'integer' &&
+    Number.isSafeInteger(value.value) &&
+    !Object.is(value.value, -0)
+  ) {
+    return node('Print', { value, newline: true });
+  }
+}
+
 function outputs(items, scope) {
   const [first, ...tail] = items;
   if (first?.kind === 'Return' && !tail.length) {
-    const { value } = first;
-    if (
-      value?.kind === 'Number' &&
-      value.type === 'integer' &&
-      Number.isSafeInteger(value.value) &&
-      !Object.is(value.value, -0)
-    ) {
-      return node('Print', { value, newline: true });
-    }
+    return printInteger(first.value);
   }
   if (
     first?.kind !== 'If' ||
@@ -70,7 +73,7 @@ function printCall(item, fn, scope) {
   return outputs(fn.body.statements, local);
 }
 
-export function booleanCalls(program) {
+function booleanFunction(program) {
   const [fn] = program.functions;
   if (
     program.definitions?.length ||
@@ -82,6 +85,14 @@ export function booleanCalls(program) {
     !fn.parameters.length ||
     fn.parameters.some((p) => p.type !== 'boolean' || p.annotations?.length)
   ) {
+    return;
+  }
+  return fn;
+}
+
+export function booleanCalls(program) {
+  const fn = booleanFunction(program);
+  if (!fn) {
     return;
   }
   // Bound the amount of code copied at each call site.
