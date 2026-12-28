@@ -422,7 +422,7 @@ jobs:
     outputs:
       artifact-name: ${{ steps.cross-binary.outputs.artifact-name }}
       source-tree: ${{ steps.cross-binary.outputs.source-tree }}
-    env:
+    env: &rust-build
       UT_JS_RUNTIME: bun
       CARGO_BUILD_JOBS: '1'
       CARGO_INCREMENTAL: '0'
@@ -637,10 +637,7 @@ jobs:
       - name: Build the shared Rosetta Code translator
         id: build-translator
         if: matrix.target-group == 'other'
-        env:
-          CARGO_BUILD_JOBS: '1'
-          CARGO_INCREMENTAL: '0'
-          CARGO_PROFILE_DEV_DEBUG: '0'
+        env: *rust-build
         run: cargo build --locked --bin universal-translator
       - name: Verify native SQLite stream and file input with both engines
         if: matrix.target-group == 'other'
@@ -665,8 +662,7 @@ jobs:
           path: target/debug/universal-translator
           if-no-files-found: error
           retention-days: 3
-      # Verify every edition even when another native example failed.
-      # Upload first so the independent shards can still use the translator.
+      # Upload first so a missing edition cannot block independent shards.
       - name: Execute the translated regex validator in every native target group
         if: ${{ !cancelled() }}
         env: *native-group
