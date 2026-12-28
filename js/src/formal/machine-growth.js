@@ -15,6 +15,7 @@ const elementSource = (value) =>
     'Unary',
     'Text',
     'ReadLine',
+    'Call',
   ].includes(value.kind) &&
   (!value.type || ['integer', 'text'].includes(value.type));
 function ownedProducers(program) {
@@ -32,6 +33,35 @@ const initialArray = (item, producers) =>
   (['ArrayLiteral', 'NewArray'].includes(item.value?.kind) ||
     (item.value?.kind === 'Call' && producers.has(item.value.callee))) &&
   (!item.type || ['array', 'array<text>'].includes(item.type));
+
+function passesBuffer(statement, array) {
+  return (
+    statement.kind === 'Declaration' &&
+    statement.value?.kind === 'Call' &&
+    statement.value.arguments.some((v) => v.kind === 'Name' && v.name === array)
+  );
+}
+
+// A callee can retain the array. Only transfer the buffer at its last use
+// in the block that created it, never in a nested loop or before a resize.
+function finalArgument(body, array) {
+  const start = body.statements.findIndex(
+    (s) => s.kind === 'Declaration' && s.name === array
+  );
+  if (start === -1) {
+    return false;
+  }
+  for (let i = body.statements.length - 1; i > start; i--) {
+    const item = body.statements[i];
+    if (passesBuffer(item, array)) {
+      return true;
+    }
+    if (namesOf(item, (key) => key).has(array)) {
+      return false;
+    }
+  }
+  return false;
+}
 
 // These operations observe the logical length without retaining an alias.
 function exposesLength(statement, array) {
@@ -53,7 +83,10 @@ function shadows(item, array) {
 
 function local(program, array, producers) {
   let declarations = 0;
-  let references = 0;
+  const bodies = [program.main, ...program.functions.map((fn) => fn.body)];
+  let references = bodies.some((body) => body && finalArgument(body, array))
+    ? -1
+    : 0;
   let appends = 0;
   let safe = true;
   walk(program, (item) => {
@@ -137,7 +170,9 @@ function lower(program, names) {
           });
           return [op('grow'), store, op('advance')];
         }
-        return exposesLength(s, array) ? [op('trim'), s] : [s];
+        return exposesLength(s, array) || passesBuffer(s, array)
+          ? [op('trim'), s]
+          : [s];
       });
     }
     return item;

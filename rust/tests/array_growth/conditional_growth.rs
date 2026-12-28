@@ -39,3 +39,41 @@ fn leaves_unproven_growth_and_existing_count_names_alone() {
         );
     }
 }
+
+#[test]
+fn trims_final_array_argument_before_encoding_a_ppm_image() {
+    use universal_translator::Mode;
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/rosetta/1548.json")).unwrap();
+    let js = task["source"].as_str().unwrap();
+    for (from, source) in [
+        ("javascript", js),
+        ("rust", task["sources"]["rust"].as_str().unwrap()),
+    ] {
+        let input = translator.to_meta(source, from).unwrap();
+        for target in [
+            "wat", "nasm", "gas", "arm64", "cil", "jvm", "llvm", "fortran",
+        ] {
+            let output = translator
+                .translate(source, from, target, Mode::default())
+                .unwrap();
+            assert_eq!(
+                meaning_difference(&input, &translator.to_meta(&output, target).unwrap()),
+                None,
+                "{from} to {target}"
+            );
+        }
+    }
+    for suffix in ["raster.push(0);", "console.log(raster.length);"] {
+        let error = translator
+            .translate(
+                &format!("{js}{suffix}"),
+                "javascript",
+                "wat",
+                Mode::default(),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("array-growth"));
+    }
+}

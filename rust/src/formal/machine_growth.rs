@@ -19,6 +19,38 @@ fn owned_producers(program: &Node) -> HashSet<String> {
     producers
 }
 
+fn passes_buffer(item: &Node, array: &str) -> bool {
+    item.is("Declaration")
+        && item.node("value").is_some_and(|value| {
+            value.is("Call")
+                && value
+                    .nodes("arguments")
+                    .iter()
+                    .any(|arg| arg.is_name(array))
+        })
+}
+
+// A callee may retain the array. Only transfer it at the last use in the
+// block that created it, never in a nested loop or before a resize.
+fn final_argument(body: &Node, array: &str) -> bool {
+    let statements = body.nodes("statements");
+    let Some(start) = statements
+        .iter()
+        .position(|s| s.is("Declaration") && s.str("name") == Some(array))
+    else {
+        return false;
+    };
+    for item in statements[start + 1..].iter().rev() {
+        if passes_buffer(item, array) {
+            return true;
+        }
+        if names_of(item, str::to_owned).contains(array) {
+            return false;
+        }
+    }
+    false
+}
+
 // These operations observe the logical length without retaining an alias.
 fn exposes_length(statement: &Node, array: &str) -> bool {
     (statement.is("Return") && statement.node("value").is_some_and(|v| v.is_name(array)))
@@ -32,7 +64,18 @@ fn exposes_length(statement: &Node, array: &str) -> bool {
 }
 
 fn local(program: &Node, array: &str, producers: &HashSet<String>) -> bool {
-    let (mut declarations, mut references, mut appends) = (0, 0, 0);
+    let (mut declarations, mut appends) = (0, 0);
+    let transferred = program
+        .node("main")
+        .into_iter()
+        .chain(
+            program
+                .nodes("functions")
+                .into_iter()
+                .filter_map(|f| f.node("body")),
+        )
+        .any(|body| final_argument(body, array));
+    let mut references = if transferred { -1 } else { 0 };
     let mut safe = true;
     walk(program, |item| {
         if item.str("name") == Some(array) {
@@ -85,6 +128,7 @@ fn local(program: &Node, array: &str, producers: &HashSet<String>) -> bool {
                         | "Unary"
                         | "Text"
                         | "ReadLine"
+                        | "Call"
                 ) && v
                     .str("type")
                     .is_none_or(|t| matches!(t, "integer" | "text"))
@@ -177,7 +221,7 @@ impl Buffer {
                     );
                     result.push(self.op("advance"));
                 } else {
-                    if exposes_length(&s, &self.array) {
+                    if exposes_length(&s, &self.array) || passes_buffer(&s, &self.array) {
                         result.push(self.op("trim"));
                     }
                     result.push(s);

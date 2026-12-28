@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { throws } from 'node:assert/strict';
 import { termsOf } from '../src/meta/ontology.js';
 import { meaningDifference } from '../src/meta/tree.js';
@@ -1305,5 +1306,41 @@ console.log(words[2]);`;
     expect(
       meaningDifference(meta, translator.toMeta(output, target))
     ).toBeUndefined();
+  }
+});
+
+it('trims the final array argument before encoding a PPM image', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/1548.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of [
+    ['javascript', task.source],
+    ['rust', task.sources.rust],
+  ]) {
+    const input = translator.toMeta(source, from);
+    for (const target of [
+      'wat',
+      'nasm',
+      'gas',
+      'arm64',
+      'cil',
+      'jvm',
+      'llvm',
+      'fortran',
+    ]) {
+      const output = translator.translate(source, from, target);
+      expect(
+        meaningDifference(input, translator.toMeta(output, target))
+      ).toBeUndefined();
+    }
+  }
+  for (const change of ['raster.push(0);', 'console.log(raster.length);']) {
+    throws(
+      () => translator.translate(task.source + change, 'javascript', 'wat'),
+      /array-growth.*raster/u
+    );
   }
 });
