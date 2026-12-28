@@ -1206,7 +1206,7 @@ impl<'a> Lexer<'a> {
         let quote = self.source[start];
         let doubled =
             self.syntax.doubled_quotes || (self.syntax.id == "nim" && prefix == Some("fmt"));
-        let multiline = quote == '`' || matches!(self.syntax.id, "rocq" | "sql" | "vb");
+        let multiline = quote == '`' || matches!(self.syntax.id, "fortran" | "rocq" | "sql" | "vb");
         let raw_gml = self.syntax.id == "gml" && prefix.is_none();
         let style = interpolation_style(self.syntax, quote, prefix);
         let (raw, end) = if super::interpolation::has_nested_quotes(style)
@@ -1256,10 +1256,28 @@ impl<'a> Lexer<'a> {
         } else {
             TokenType::Text
         };
+        let lines = raw.matches('\n').count();
+        let raw = if self.syntax.id == "fortran" && lines > 0 {
+            let mut value = String::new();
+            let mut rest = raw.as_str();
+            while let Some((head, tail)) = rest.split_once('\n') {
+                let head = head.trim_end_matches([' ', '\t', '\r']).strip_suffix('&');
+                let tail = tail.trim_start_matches([' ', '\t']).strip_prefix('&');
+                let (Some(head), Some(tail)) = (head, tail) else {
+                    return Err(GrammarError::syntax("Unterminated text literal", self.line));
+                };
+                value.push_str(head);
+                rest = tail;
+            }
+            value.push_str(rest);
+            value
+        } else {
+            raw
+        };
         self.push_text(kind, &raw, Some(quote), style);
         // Doubled quotes are already read, so the text has no escapes left.
         self.tokens.last_mut().expect("pushed").decoded = doubled || raw_gml;
-        self.line += raw.matches('\n').count();
+        self.line += lines;
         self.index = end;
         Ok(true)
     }

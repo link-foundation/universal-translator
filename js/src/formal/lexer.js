@@ -872,7 +872,14 @@ class Lexer {
     );
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote !== "'";
-    this.push(identifier ? 'name' : 'text', raw, {
+    let value = raw;
+    if (this.syntax.id === 'fortran' && raw.includes('\n')) {
+      value = raw.replace(/&[ \t]*\r?\n[ \t]*&/gu, '');
+      if (value.includes('\n')) {
+        throw new SyntaxError('Unterminated text literal', this.line);
+      }
+    }
+    this.push(identifier ? 'name' : 'text', value, {
       quote,
       style,
       decoded: doubled || rawGml,
@@ -922,7 +929,7 @@ class Lexer {
       multiline:
         triple ||
         quote === '`' ||
-        ['rocq', 'sql', 'vb'].includes(this.syntax.id),
+        ['fortran', 'rocq', 'sql', 'vb'].includes(this.syntax.id),
     });
   }
 

@@ -898,6 +898,17 @@ fn wrap_fortran(line: &str) -> Vec<String> {
     let mut last_space = 0;
     let mut quote = None;
     for (i, ch) in line.bytes().enumerate() {
+        // A continued literal needs adjacent ampersands without added spaces.
+        // Leave room for the rest of a UTF-8 scalar or a doubled quote.
+        if quote.is_some()
+            && last_space <= start
+            && prefix.len() + i - start >= 126
+            && line.is_char_boundary(i)
+        {
+            parts.push(format!("{prefix}{}&", &line[start..i]));
+            start = i;
+            prefix = "    &";
+        }
         if let Some(delimiter) = quote {
             if ch == delimiter {
                 quote = None;
@@ -910,7 +921,8 @@ fn wrap_fortran(line: &str) -> Vec<String> {
                 _ => {}
             }
         }
-        if prefix.len() + i - start >= 130 && last_space > start {
+        let limit = if quote.is_some() { 126 } else { 130 };
+        if prefix.len() + i - start >= limit && last_space > start {
             parts.push(format!("{prefix}{} &", &line[start..last_space]));
             start = last_space + 1;
             prefix = "    & ";

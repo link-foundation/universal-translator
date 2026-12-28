@@ -49,6 +49,25 @@ it('forwards a real C buffer and avoids array result name collisions', () => {
   ).toBeUndefined();
 });
 
+it('continues long Fortran literals without changing spaces or Unicode', () => {
+  const text = " é😊 & it's ! ".repeat(48);
+  const source = `console.log("${text}");`;
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, 'fortran');
+  expect(written).toContain('&\n    &');
+  for (const line of written.split('\n')) {
+    expect(
+      new globalThis.TextEncoder().encode(line).length
+    ).toBeLessThanOrEqual(132);
+  }
+  expect(
+    meaningDifference(meta, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+  const invalid =
+    "program main\nprint *, 'first&\n second'\nend program main\n";
+  expect(() => translator.toMeta(invalid, 'fortran')).toThrow();
+});
+
 it('wraps long Fortran arrays and conditions outside quoted text', () => {
   const values = Array(36).fill(`"a b'c"`).join(', ');
   const condition = Array.from({ length: 16 }, (_, i) => `n === ${i}`).join(

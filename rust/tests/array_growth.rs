@@ -138,6 +138,24 @@ console.log(ut_text_cr + sample());"#;
 }
 
 #[test]
+fn continues_long_fortran_literals_without_changing_spaces_or_unicode() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let text = " é😊 & it's ! ".repeat(48);
+    let source = format!(r#"console.log("{text}");"#);
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    let written = translator
+        .translate(&source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(written.contains("&\n    &"));
+    assert!(written.lines().all(|line| line.len() <= 132), "{written}");
+    let read = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+    let invalid = "program main\nprint *, 'first&\n second'\nend program main\n";
+    assert!(translator.to_meta(invalid, "fortran").is_err());
+}
+
+#[test]
 fn wraps_fortran_expressions_outside_quoted_text() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

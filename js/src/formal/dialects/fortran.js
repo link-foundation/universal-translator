@@ -894,7 +894,7 @@ function parameterType(type, boxTextArrays) {
 }
 
 // Free-form Fortran 2018 limits a physical line to 132 characters.
-// Only break between tokens. Two consecutive apostrophes inside a
+// Prefer breaks between tokens. Two consecutive apostrophes inside a
 // literal toggle the quote state twice without exposing a break point.
 const encoding = new globalThis.TextEncoder();
 
@@ -908,9 +908,21 @@ function wrapFortran(line) {
   if (bytes.length <= 132 || /^\s*[!#]/u.test(line)) {
     return [line];
   }
-  const decoder = new globalThis.TextDecoder();
+  const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
   const slice = (end) => decoder.decode(bytes.subarray(start, end));
   for (let i = 0; i < bytes.length; i++) {
+    // A continued literal needs adjacent ampersands without added spaces.
+    // Leave room for the rest of a UTF-8 scalar or a doubled quote.
+    if (
+      quote &&
+      lastSpace <= start &&
+      prefix.length + i - start >= 126 &&
+      (bytes[i] & 0xc0) !== 0x80
+    ) {
+      parts.push(`${prefix}${slice(i)}&`);
+      start = i;
+      prefix = '    &';
+    }
     const ch = String.fromCharCode(bytes[i]);
     if (quote) {
       if (ch === quote) {
@@ -923,7 +935,7 @@ function wrapFortran(line) {
     } else if (ch === ' ' && i > start && bytes[i - 1] !== 32) {
       lastSpace = i;
     }
-    if (prefix.length + i - start >= 130 && lastSpace > start) {
+    if (prefix.length + i - start >= (quote ? 126 : 130) && lastSpace > start) {
       parts.push(`${prefix}${slice(lastSpace)} &`);
       start = lastSpace + 1;
       prefix = '    & ';
