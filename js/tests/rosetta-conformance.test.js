@@ -926,6 +926,15 @@ it('distinguishes missing coverage from broken Rosetta fixtures', () => {
   }
 });
 
+it('rejects a second JavaScript source that the runner would ignore', () => {
+  const test = completeInventoryFixture();
+  expect(caseProblems(test, test)).toEqual([]);
+  test.sources.javascript = 'console.log("ignored")';
+  expect(caseProblems(test, test)).toEqual([
+    'sources.javascript is ignored, use the top-level source field',
+  ]);
+});
+
 it('counts only current populated contracts in the inventory bar', () => {
   const test = completeInventoryFixture();
   const tasks = [1, 2, 3, 4].map((pageid) => ({

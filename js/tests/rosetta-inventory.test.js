@@ -243,6 +243,7 @@ describe('Rosetta Code shard reporting', () => {
       for (const broken of [
         { revision: -1 },
         { sources: { ...draft.sources, rubby: 'typo' } },
+        { sources: { ...draft.sources, javascript: 'ignored' } },
         { sources: { ...draft.sources, go: null } },
         { binaries: { wasmm: ['YQ=='] } },
         { binaries: { wasm: ['?'] } },

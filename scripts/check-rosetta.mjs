@@ -95,6 +95,11 @@ function fixtureKeyProblems(test) {
       issues.push(`malformed ${field} map`);
       continue;
     }
+    if (field === 'sources' && Object.hasOwn(inputs, 'javascript')) {
+      issues.push(
+        'sources.javascript is ignored, use the top-level source field'
+      );
+    }
     const unknown = Object.keys(inputs).filter((id) => !supported.includes(id));
     if (unknown.length) {
       issues.push(`unknown ${field}: ${unknown.join(', ')}`);
