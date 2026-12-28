@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { it } from 'test-anywhere';
+import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
+
+const name = (id) => ['name', id];
+const text = (value) => ['text', value];
+const number = (n) => ['number', String(n)];
+
+it('copies a file only when the write references the read binding', () => {
+  const write = { path: text('dest'), contents: name('data') };
+  const program = [
+    [
+      0,
+      'declare',
+      { name: name('data'), value: ['read-file', { path: text('src') }] },
+    ],
+    [0, 'evaluate', { expression: ['write-file', write] }],
+  ];
+  assert.match(sqlSource(program), /writefile\('dest', value\)/u);
+  write.contents = text('data');
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+});
+
+it('requires the argument binding, index and a unit stride for an argument projection', () => {
+  const args = name('args');
+  const loop = {
+    variable: name('index'),
+    start: number(0),
+    last: ['subtract', { left: ['length', { array: args }], right: number(1) }],
+  };
+  const access = { array: args, index: loop.variable };
+  const output = { value: name('item') };
+  const program = [
+    [
+      0,
+      'declare',
+      {
+        name: args,
+        value: ['process-arguments', { includeProgram: ['bool', false] }],
+      },
+    ],
+    [0, 'for', loop],
+    [1, 'declare', { name: name('item'), value: ['element', access] }],
+    [1, 'print-line', output],
+  ];
+  assert.match(sqlSource(program), /json_each/u);
+  output.value = text('item');
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+  output.value = name('item');
+  access.index = text('index');
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+  access.index = loop.variable;
+  loop.step = number(2);
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+});

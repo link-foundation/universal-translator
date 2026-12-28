@@ -119,13 +119,16 @@ function literalWrites(main) {
   return `${lines.join('\n')}\n`;
 }
 
+const matches = (term, kind, value) => term?.[0] === kind && term[1] === value;
+const refersTo = (term, binding) => matches(term, 'name', binding[1]);
+
 function fileCopy(main) {
   const [read, write] = main;
   if (
     main.length === 2 &&
     read.kind === 'declare' &&
     write.kind === 'evaluate' &&
-    write.expression[1].contents?.[1] === read.name[1] &&
+    refersTo(write.expression[1].contents, read.name) &&
     read.value[1].path?.[0] === 'text' &&
     write.expression[1].path?.[0] === 'text'
   ) {
@@ -154,14 +157,16 @@ function argumentsQuery(main) {
   const [read, write] = main;
   if (
     main.length === 2 &&
+    read.kind === 'declare' &&
     read.value?.[0] === 'process-arguments' &&
-    read.value[1].includeProgram[1] === false &&
+    matches(read.value[1].includeProgram, 'bool', false) &&
     write.kind === 'for' &&
-    write.start[1] === '0' &&
+    !write.step &&
+    matches(write.start, 'number', '0') &&
     write.last[0] === 'subtract' &&
-    write.last[1].right[1] === '1' &&
+    matches(write.last[1].right, 'number', '1') &&
     write.last[1].left[0] === 'length' &&
-    write.last[1].left[1].array[1] === read.name[1]
+    refersTo(write.last[1].left[1].array, read.name)
   ) {
     return printArguments(read, write);
   }
@@ -172,10 +177,10 @@ function printArguments(read, write) {
     write.body.length === 2 &&
     item.kind === 'declare' &&
     item.value[0] === 'element' &&
-    item.value[1].array[1] === read.name[1] &&
-    item.value[1].index[1] === write.variable[1] &&
+    refersTo(item.value[1].array, read.name) &&
+    refersTo(item.value[1].index, write.variable) &&
     output.kind === 'print-line' &&
-    output.value[1] === item.name[1]
+    refersTo(output.value, item.name)
   ) {
     return "SELECT value FROM json_each(coalesce(:ut_arguments, '[]')) ORDER BY key;\n";
   }
