@@ -18,7 +18,7 @@ async function profile(language) {
   if (language !== 'agda') {
     parts.push('expressions.ebnf');
   }
-  if (['blood', 'kova', 'rattle'].includes(language)) {
+  if (['blood', 'kova'].includes(language)) {
     parts.push('braces.ebnf');
   }
   const substitutions = ['agda', 'blood', 'crystal', 'rattle'].includes(

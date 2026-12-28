@@ -2010,17 +2010,12 @@
       "language": "rattle",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "577f0dd1861ee9340d9fc16437394744084cd5d33b8996c93e7ed90f3fd0abd9",
+      "revision": "d4730bf665ac178580288207844d0133a4ee1fee6fdc96816b50654318a1ef0c",
       "components": [
         {
           "id": "syntax",
           "format": "ebnf",
-          "parts": [
-            "rattle.ebnf",
-            "rattle-clauses.ebnf",
-            "expressions.ebnf",
-            "braces.ebnf"
-          ],
+          "parts": ["rattle.ebnf", "rattle-clauses.ebnf", "expressions.ebnf"],
           "parser": {
             "name": "clauses",
             "url": "https://raw.githubusercontent.com/ever-guild/rattle/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/compiler/syntax/src/parser/types.rt",
@@ -2048,22 +2043,17 @@
         {
           "name": "rattle.ebnf",
           "bundled": true,
-          "sha256": "a33f521fe7249c873549087b315090b1d0c1030a912b2840c7dbfba2cf715603"
+          "sha256": "a893197f0b0f73b649de60eff6c6cb250f6ece9e922d6e37f2e393308db5f8a3"
         },
         {
           "name": "rattle-clauses.ebnf",
           "bundled": true,
-          "sha256": "1649ac820fee6af197517c172b214dffa9e7a26161b4a11f6048f3404674b082"
+          "sha256": "a7c64b75963f724af30f68d36b91bce1515a7574f0e074fe3675262825511715"
         },
         {
           "name": "expressions.ebnf",
           "bundled": true,
           "sha256": "161d88fa6439516d6dedae0bf83d0e9956df0d421d307b5298e34f46089d6121"
-        },
-        {
-          "name": "braces.ebnf",
-          "bundled": true,
-          "sha256": "f38d6a774e317b703d9e7376fa6df128f508923691b3e168b0bb88e8a05bd2d6"
         },
         {
           "name": "lexicon.lino",
@@ -2078,7 +2068,7 @@
         {
           "name": "rattle-bindings.lino",
           "bundled": true,
-          "sha256": "f382ea249e6c79549403c4caf3ad5546a6c873339b9bdd1295ebbde685378bbd"
+          "sha256": "4bc61a3efbef948f8c7dafbe8f3cddde97587dc8c225c53bd7c205b22ad3d108"
         },
         {
           "name": "rattle.keywords",

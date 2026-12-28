@@ -54,7 +54,7 @@ export function compilerKeywords(id, source) {
 
 // Keep contextual clause heads out of the list of reserved identifiers.
 // The parser checks them only before a brace or a named proposition. The
-// separate "for 'lifetime" binder isn't an AnTT proposition.
+// quoted target after "for" and the colon in a ghost parameter are required.
 export function rattleClauses(parser, lexer) {
   const words = captures(
     block(parser, 'fn at_clause_word(', '\n}'),
@@ -69,22 +69,24 @@ export function rattleClauses(parser, lexer) {
     block(parser, 'fn at_clause(', '\n}'),
     /parser\.at\((\w+)\)/gu
   );
-  const heads = [
-    ...words,
-    ...kinds.filter((kind) => kind !== 'For').map((kind) => tokens.get(kind)),
-  ];
+  const expected = ['Requires', 'Ensures', 'For', 'Ghost'];
   if (
     !words.length ||
-    !kinds.length ||
-    heads.includes(undefined) ||
-    new Set(heads).size !== heads.length
+    kinds.length !== expected.length ||
+    !expected.every((kind) => kinds.includes(kind) && tokens.has(kind)) ||
+    new Set(words).size !== words.length ||
+    !parser.includes('parser.second_is(Quoted)')
   ) {
     throw new Error('Invalid Rattle contract clause table');
   }
-  return `clause = ${heads
+  // at_clause selects the head. The forms follow parser/signatures.rt's
+  // clause production. Only Requires and Ensures can precede a star.
+  const head = (kind) => JSON.stringify(tokens.get(kind));
+  const named = words
     .sort()
     .map((word) => JSON.stringify(word))
-    .join(' | ')} ;\n`;
+    .join(' | ');
+  return `clause = ( ${head('Requires')} | ${head('Ensures')} ) [ "*" ] [ name ] | ${head('Ghost')} name ":" | ${head('For')} string | ( ${named} ) [ name ] ;\n`;
 }
 
 // Test the complete matched lexeme, so "return0" never becomes "return" + "0".

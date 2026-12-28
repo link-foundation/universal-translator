@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -232,6 +233,25 @@ pub fn identity(x: i64) -> i64
 { x }`;
   const read = (text) => workspace.parse(text, { sourceId: id });
   assert.ok(read(contract).ok, 'native Rattle contracts');
+  for (const name of [
+    'identity',
+    'claims',
+    'even',
+    'block',
+    'model',
+    'limit',
+  ]) {
+    const example = readFileSync(`examples/rattle/${name}/src/lib.rt`, 'utf8');
+    assert.ok(read(example).ok, `Rattle ${name}`);
+  }
+  assert.ok(
+    read(contract.replace('requires positive', 'requires* positive')).ok
+  );
+  assert.ok(read(contract.replace('requires positive', 'for "entry"')).ok);
+  assert.equal(
+    read(contract.replace('requires positive', 'ghost limit')).ok,
+    false
+  );
   assert.ok(read(contract.replace('result ≡ x', 'P {𝓁} x')).ok);
   assert.equal(read(contract.replace('ensures', 'ensure')).ok, false);
   assert.equal(read(contract.replace('≡ x }', '≡ x')).ok, false);

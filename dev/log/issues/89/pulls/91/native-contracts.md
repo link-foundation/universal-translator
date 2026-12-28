@@ -91,3 +91,14 @@ Run `node bin/universal-translator.js translate rattle rattle examples/rattle/li
 The source and nonempty JavaScript output both passed interface and MIR
 checking with the pinned compiler. The tests also exercise starred and
 quoted clauses at the syntax level.
+
+### Composed grammar
+
+The composed Rattle grammar previously rejected declarations such as
+`pub struct Block<T>` and `impl<T> Model for Cell<T>` before reaching
+their specifications. The clause generator checks the contextual
+keywords against the pinned compiler and follows its syntax for quoted
+targets, starred conditions and typed ghost parameters. Run
+`node --test js/tests/grammar-compositions.test.js` from the root to
+parse all six example libraries and reject malformed contract heads.
+The production coverage test checks the corresponding ontology mappings.

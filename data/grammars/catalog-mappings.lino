@@ -1405,6 +1405,34 @@ catalog-mappings:
     program
       means Program
   rattle
+    structure
+      means RattleStruct
+    type_parameters
+      syntax declaration
+    field_type
+      syntax declaration
+    capacity
+      means Number
+    data_field
+      syntax declaration
+    trait_definition
+      means RattleTrait
+    ghost_member
+      means RattleAssociatedGhost
+    implementation
+      means RattleImpl
+    ghost_definition
+      means RattleAssociatedGhost
+    method_header
+      means RattleMethod
+    method_body
+      means expression
+    initializer
+      means RattleInitializer
+    returning
+      means Return
+    proof
+      means RattleProof
     ghost_import
       syntax directive
     attribute
