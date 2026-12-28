@@ -1,0 +1,31 @@
+# Rattle contracts and C definitions
+
+The [added requirements](https://github.com/link-foundation/universal-translator/pull/91#issuecomment-8163007538) cover [Rattle](issue-88.json) and [C macros](issue-98.json). The [macro follow-up](issues-98-comments.json) asks users to be able to select the representation.
+
+## Rattle
+
+The [reported feedback](rattle-feedback.jpg) challenges the distinction between Rust syntax and Rattle's specifications and proofs. Sharing an expression writer cannot recover a postcondition after it has been discarded. The parser now separates native annotations and ordered specification terms from executable code. The target writer checks the function signature before restoring a contract. Translating to Rust with obligations fails explicitly.
+
+Reproduce with the [identity library](../../../../../../examples/rattle/README.md) from the repository root.
+
+```sh
+node bin/universal-translator.js translate rattle rattle examples/rattle/identity/src/lib.rt --all-or-nothing
+bun test js/tests/rattle-contracts.test.js js/tests/rattle-project.test.js js/tests/grammar-compositions.test.js
+```
+
+* [Before](rattle-before.png) and [after](rattle-after.png) show the same input in the playground. Playwright also checked the diagnostic when switching to Rust.
+* The compiler, library and parser are pinned to [Rattle b49407d](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c). Both the original and the re-emitted source passed interface and MIR checks. Returning a boolean in place of the integer failed the compiler check.
+* Verification under bounded x86-64 emulation reached logic after interface and MIR and stopped with signal 5. The [upstream scheduler](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/bazel/proofs.bzl#L43-L52) budgets 3,600–5,000 MB for the proof stages. The local container allows 1.94 GiB. The signal alone does not establish the cause. Run the example's verification command on a suitably sized runner to check the proof.
+* Typed function round trips cover only part of the language. Complete crate translation, all invariant and proof forms, and successful proof checking remain open. No compiler pass substitutes for a proof verdict.
+
+## C to C++
+
+The original expression reader failed at the first `#` on line 1. The [supplied table](../../../../../../examples/translation/c-macros/conditions.h) spans physical lines, ends in a continuation and has nested arguments. Read logical directives before parsing expressions and track delimiters while scanning callback rows. Keeping the definition by default preserves the calling convention. A rectangular table permits the [alternative C++17 representations](../../../../../../examples/translation/c-macros/README.md). Selecting a different representation can require caller changes.
+
+```sh
+node bin/universal-translator.js translate c cpp examples/translation/c-macros/conditions.h --all-or-nothing --cpp-macros constexpr
+bun test js/tests/c-macros.test.js
+(cd rust && cargo test -j 1 --test c_macros)
+```
+
+The JavaScript tests include compile-only C++ assertions for each option. Playwright checked the default and [constexpr output](c-macros.png). The scope is standalone definition lists. Expanding dependencies or rewriting arbitrary callers would require a preprocessing context and use-site analysis.

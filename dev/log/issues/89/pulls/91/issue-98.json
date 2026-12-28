@@ -1,0 +1,10 @@
+{
+  "number": 98,
+  "html_url": "https://github.com/link-foundation/universal-translator/issues/98",
+  "state": "open",
+  "title": "Cant translate macros C->CPP",
+  "user": "meoovv",
+  "created_at": "2026-12-28T14:22:19Z",
+  "merged_at": null,
+  "body": "```\n#define CS_TABLE_CONDITIONS(a)\t\t\t\t\t\t\t\t\\\n\ta(CS_MEMPROT_READ,  cs_arg_bitop, Extra(num = PROT_READ))  \\\n\ta(CS_MEMPROT_WRITE, cs_arg_bitop, Extra(num = PROT_WRITE))  \\\n\ta(CS_MEMPROT_EXEC,  cs_arg_bitop, Extra(num = PROT_EXEC))\t\\\n```\ni think translating macros requires careful consideration in the context of cpp, there are many ways to replace them more effectively than direct translation. for example, you could detect an X-macro pattern and convert it into a constexpr array."
+}
