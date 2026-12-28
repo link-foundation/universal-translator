@@ -922,10 +922,11 @@ impl EmitterDialect for Sql {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let main = field(program, "main")?;
         e.comments(program, "comments");
-        if let Some(stream) = crate::meta::sqlite_stream::plan(program) {
-            e.lines.push(crate::formal::sqlite_stream::write(&stream));
-        } else if let Some(plan) = crate::meta::sqlite_actions::plan(program) {
+        // Whole-file actions materialize the read once and check the write status.
+        if let Some(plan) = crate::meta::sqlite_actions::plan(program) {
             e.lines.push(crate::formal::sqlite_actions::write(&plan));
+        } else if let Some(stream) = crate::meta::sqlite_stream::plan(program) {
+            e.lines.push(crate::formal::sqlite_stream::write(&stream));
         } else if let Some(items) = crate::meta::sqlite_files::plan(program) {
             e.lines.push(crate::formal::sqlite_files::write(
                 &items,

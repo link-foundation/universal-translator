@@ -777,13 +777,14 @@ function writeScriptScalar(emitter, scalar, predicate) {
 }
 
 function tableScript(program) {
-  const stream = planStream(program);
-  if (stream) {
-    return writeStream(stream);
-  }
+  // Whole-file actions materialize the read once and check the write status.
   const actions = planActions(program);
   if (actions) {
     return writeActions(actions);
+  }
+  const stream = planStream(program);
+  if (stream) {
+    return writeStream(stream);
   }
   const files = planFileOperations(program);
   if (files) {

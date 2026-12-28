@@ -237,11 +237,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/sql.js
-          sha256 4ec83a34fc77a5a1bef8e60c1c4d7d68610469518582b87c556bfe8f424ef351
+          sha256 c5ca206f7795dc6941857b87e5c3331695b2e9e19487bef855ded4c3ad5426c2
           reexports
       rust
         rust/src/formal/dialects/sql.rs
-          sha256 d6b87787dbfdb6caa228b795f0cab68d9b8eb84342aa5897a15fcbeca3e97292
+          sha256 587d4aca27cd712dcea1ab9ae6f96e910423a4f34d5e2b267f7da828b16943b5
           reexports
     api
       expression
@@ -280,7 +280,7 @@ modules:
       sql
         implementations
           javascript
-            js/src/formal/dialects/sql.js VariableDeclarator sql 944
+            js/src/formal/dialects/sql.js VariableDeclarator sql 945
       unary
         implementations
           rust
