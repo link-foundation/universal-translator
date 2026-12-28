@@ -92,6 +92,7 @@ export function render(steps, columns, textTables) {
 export function directScript(main, functions) {
   return (
     literalWrites(main) ??
+    printFile(main) ??
     fileCopy(main) ??
     argumentsQuery(main) ??
     lineScript(main, functions)
@@ -126,6 +127,26 @@ function literalWrites(main) {
 const matches = (term, kind, value) => term?.[0] === kind && term[1] === value;
 const refersTo = (term, binding) => matches(term, 'name', binding[1]);
 
+// A SELECT in the SQLite shell truncates a text cell at an embedded NUL.
+// ut_emit writes an explicit byte count. UPDATE discards its NULL result.
+function printFile(main) {
+  const [read, output] = main;
+  if (
+    main.length === 2 &&
+    read.kind === 'declare' &&
+    read.value[0] === 'read-file' &&
+    read.value[1].path?.[0] === 'text' &&
+    output.kind === 'print-line' &&
+    refersTo(output.value, read.name)
+  ) {
+    const path = quote(read.value[1].path[1]);
+    return `SAVEPOINT ut_script;
+CREATE TEMP TABLE file_data(value TEXT NOT NULL, status INTEGER); INSERT INTO file_data (value) VALUES (CAST(readfile(${path}) AS TEXT)); UPDATE file_data SET status = ut_emit(value);
+DROP TABLE file_data;
+RELEASE ut_script;
+`;
+  }
+}
 function fileCopy(main) {
   const [read, write] = main;
   if (

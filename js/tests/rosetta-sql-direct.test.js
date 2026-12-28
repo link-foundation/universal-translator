@@ -53,3 +53,21 @@ it('requires the argument binding, index and a unit stride for an argument proje
   loop.step = number(2);
   assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
 });
+
+it('prints the named text file without projecting a shell text cell', () => {
+  const program = [
+    [
+      0,
+      'declare',
+      { name: name('data'), value: ['read-file', { path: text("a'b") }] },
+    ],
+    [0, 'print-line', { value: name('data') }],
+  ];
+  const sql = sqlSource(program);
+  assert.match(sql, /readfile\('a''b'\)/u);
+  assert.match(sql, /ut_emit\(value\)/u);
+  program[1][1] = 'print';
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+  program[1] = [0, 'print-line', { value: name('other') }];
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+});

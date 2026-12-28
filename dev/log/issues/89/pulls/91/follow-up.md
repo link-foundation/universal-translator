@@ -1296,3 +1296,22 @@ That check passed, as did 122 focused tests in 15 files. Running
 `bun --smol experiments/issue-89/sql-recipes.mjs` verified 157 pinned
 observations across 141 scripts in JavaScript and native SQLite. The
 Rust source writer and the other native profiles require separate checks.
+
+### Print a whole file on page 5191
+
+Pipe `jq -r .source examples/rosetta/5191.json` into
+`node bin/universal-translator.js translate javascript sql - --all-or-nothing`.
+The SQL planner previously accepted a copy to another file but rejected
+printing the same binding with a file I/O diagnostic. Returning a normal
+SQLite shell text cell would also truncate the input at an embedded NUL.
+
+Both engines now materialize the file in a non-null column and use the
+existing byte-counted `ut_emit` operation. An update consumes the function
+result so the shell does not print an extra row. The independent recipe
+checks that the output refers to the file binding. Empty files, CRLF,
+trailing newlines, combining characters and a NUL before a Greek letter
+are covered by the three native runs. The readback check passed in all
+131 text profiles. The SQLite actions and direct recipe tests passed 80
+checks after the final refactor. Run `cargo test -j 1 --test sql_values`
+for the Rust checks and `bun --smol experiments/issue-89/sql-survey.mjs 5191`
+for the native SQLite and JavaScript observations.
