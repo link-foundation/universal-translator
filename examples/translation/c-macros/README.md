@@ -11,14 +11,14 @@ corresponding `CppMacros` variant in Rust. The example app offers the same choic
 for C to C++. The input is a standalone list of definitions. Line continuations
 are joined before interpretation.
 
-| Setting | Output and assumptions |
-| --- | --- |
-| `preserve` (default) | Keep the preprocessor interface, including stringification and token pasting. |
-| `auto` | Convert rectangular callback tables to token arrays and keep other definitions. |
-| `constexpr` | An array of rows of string views. Each cell records source tokens, so unresolved identifiers such as `PROT_READ` need no declarations. |
-| `values` | An array of tuples. Each row must have the same tuple type and every field must be a valid constant expression in scope. |
-| `visitor` | A function template that calls a visitor once per row in order. Supply declarations for the field expressions before the generated code. |
-| `inline` | Variables for constants and generic lambdas for simple expression macros. Only use for pure expressions where argument copying and single evaluation are appropriate. |
+| Setting              | Output and assumptions                                                                                                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preserve` (default) | Keep the preprocessor interface, including stringification and token pasting.                                                                                         |
+| `auto`               | Convert rectangular callback tables to token arrays and keep other definitions.                                                                                       |
+| `constexpr`          | An array of rows of string views. Each cell records source tokens, so unresolved identifiers such as `PROT_READ` need no declarations.                                |
+| `values`             | An array of tuples. Each row must have the same tuple type and every field must be a valid constant expression in scope.                                              |
+| `visitor`            | A function template that calls a visitor once per row in order. Supply declarations for the field expressions before the generated code.                              |
+| `inline`             | Variables for constants and generic lambdas for simple expression macros. Only use for pure expressions where argument copying and single evaluation are appropriate. |
 
 For table conversion the sole parameter must be called repeatedly with
 nonempty fields of equal arity. Nested calls, quoted commas and comments
