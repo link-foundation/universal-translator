@@ -1934,6 +1934,10 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         {
             return format!("{spelled}_");
         }
+        // The machine writers create their own main, including a Wasm export.
+        if syntax.machine && role == Role::Function && spelled.eq_ignore_ascii_case("main") {
+            return super::names::encoded_symbol(identifier, 1);
+        }
         let name = if syntax.machine
             || matches!(syntax.id, "elixir" | "kova" | "blood")
             || ((matches!(

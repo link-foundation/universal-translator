@@ -3360,6 +3360,7 @@ function make(n) { const data = new Array(n).fill(1); return data; } const a = m
 fn machine_targets_round_trip_boolean_output_typed_collections_and_filesystem_calls() {
     let translator = Translator::new();
     for source in [
+        r#"function main() { console.log("started"); } main();"#,
         "const flag = true; console.log(7 < 9); console.log(false); console.log(flag); console.log(9.2 < 8.5);",
         r#"
 import { mapCreate, mapSet, mapGet, mapHas } from '../../common-library/common-library.mjs';

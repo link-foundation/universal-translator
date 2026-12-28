@@ -235,6 +235,14 @@ export function spellNames(program, { from, to, target }) {
       return identifier;
     }
     const spelled = spellName(identifier, namingConvention(syntax, role));
+    // The machine writers create their own main, including a Wasm export.
+    if (
+      syntax.machine &&
+      role === 'function' &&
+      spelled.toLowerCase() === 'main'
+    ) {
+      return encodedSymbol(identifier);
+    }
     // Preserve mathematical letters and escape the marker itself on ASCII targets.
     const name =
       syntax.machine ||

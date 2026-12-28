@@ -102,6 +102,18 @@ console.log(dot(2, 3, 5, 7, 11, 13));`;
   ).toBe(true);
 });
 
+it('keeps a user main distinct from every generated machine entry point', () => {
+  const source = 'function main() { console.log("started"); } main();';
+  for (const to of machineTargetIds) {
+    const report = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(report.differences).toEqual([]);
+  }
+});
+
 it('loads the LLVM local %stack.addr separately from numbered spills', () => {
   const source = 'let stack = 2; stack = stack + 3; console.log(stack);';
   const report = checkEquivalence(translator, {
