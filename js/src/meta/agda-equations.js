@@ -494,15 +494,20 @@ export function application(source, locate, offset = 0) {
   // body() and list() consume sequence tails iteratively. Give those
   // tails a separate budget from nested expressions.
   const root = [];
-  const stack = [{ parts: root, depth: 0 }];
+  const stack = [{ parts: root, depth: 0, listTails: 0 }];
   for (const { token, start } of applicationTokens(source)) {
-    const { parts, depth } = stack.at(-1);
+    const { parts, depth, listTails } = stack.at(-1);
     if (token === '(') {
       const childDepth = depth + (isSequenceTail(parts) ? 0 : 1);
-      requireValue(childDepth < 100 && stack.length <= 160);
+      // A long literal can have many more cells than a block has statements.
+      const tails =
+        listTails + Number(parts[0] === 'cons' && parts.length === 2);
+      requireValue(
+        childDepth < 100 && stack.length - tails <= 160 && stack.length <= 512
+      );
       const child = [];
       parts.push(child);
-      stack.push({ parts: child, depth: childDepth });
+      stack.push({ parts: child, depth: childDepth, listTails: tails });
     } else if (token === ')') {
       requireValue(stack.length > 1 && typeof parts[0] === 'string');
       stack.pop();

@@ -44,20 +44,25 @@ impl<'a> Term<'a> {
         mut tokens: impl Iterator<Item = (&'a str, usize)>,
         locator: Option<&SourceLocator>,
     ) -> Option<Self> {
-        let mut stack: Vec<(Self, usize)> = Vec::new();
+        let mut stack: Vec<(Self, usize, usize)> = Vec::new();
         let mut result = None;
         while let Some((token, start)) = tokens.next() {
             let term = match token {
                 "(" => {
-                    let depth = stack.last().map_or(1, |(parent, depth)| {
+                    let (depth, tails) = stack.last().map_or((1, 0), |(parent, depth, tails)| {
                         let tail = matches!(
                             (parent.head, parent.args.len()),
                             ("next" | "cons", 1) | ("local", 2)
                         ) || (parent.head.starts_with("-- ") && parent.args.is_empty());
-                        depth + usize::from(!tail)
+                        let list_tail = parent.head == "cons" && parent.args.len() == 1;
+                        (depth + usize::from(!tail), tails + usize::from(list_tail))
                     });
                     let (head, at) = tokens.next()?;
-                    if depth >= 100 || stack.len() >= 160 || matches!(head, "(" | ")") {
+                    if depth >= 100
+                        || stack.len() - tails >= 160
+                        || stack.len() >= 512
+                        || matches!(head, "(" | ")")
+                    {
                         return None;
                     }
                     stack.push((
@@ -69,6 +74,7 @@ impl<'a> Term<'a> {
                                 .map(|l| l.range(at, at + head.chars().count())),
                         },
                         depth,
+                        tails,
                     ));
                     continue;
                 }
@@ -80,12 +86,12 @@ impl<'a> Term<'a> {
                         .filter(|_| {
                             stack
                                 .last()
-                                .is_some_and(|(parent, _)| parent.head == "fetch")
+                                .is_some_and(|(parent, ..)| parent.head == "fetch")
                         })
                         .map(|l| l.range(start, start + head.chars().count())),
                 },
             };
-            if let Some((parent, _)) = stack.last_mut() {
+            if let Some((parent, ..)) = stack.last_mut() {
                 parent.args.push(term);
             } else if result.replace(term).is_some() {
                 return None;
@@ -775,6 +781,17 @@ mod tests {
         ] {
             assert!(application(invalid).unwrap().expression().is_none());
         }
+    }
+
+    #[test]
+    fn list_tails_have_a_separate_bound() {
+        let chain = |head: &str, n: usize| {
+            format!("{}empty{}", format!("({head} a ").repeat(n), ")".repeat(n))
+        };
+        assert!(application(&chain("cons", 512)).is_some());
+        assert!(application(&chain("cons", 513)).is_none());
+        assert!(application(&chain("next", 161)).is_none());
+        assert!(application(&chain("other", 100)).is_none());
     }
 
     #[test]

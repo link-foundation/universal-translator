@@ -126,6 +126,14 @@ it('distinguishes Unicode scalars from encoded bytes in Agda', () => {
   );
 });
 
+it('bounds Agda list tails separately from arbitrary nesting', () => {
+  const chain = (head, n) => `${`(${head} a `.repeat(n)}empty${')'.repeat(n)}`;
+  expect(application(chain('cons', 512))[0]).toBe('cons');
+  expect(() => application(chain('cons', 513))).toThrow();
+  expect(() => application(chain('next', 161))).toThrow();
+  expect(() => application(chain('other', 100))).toThrow();
+});
+
 it('consumes quoted Agda arguments once and rejects malformed escapes', () => {
   const token = String.raw`"a \"(b)\" \\ \n\r\t λ"`;
   expect(application(`  (asText ${token}) `)).toEqual(['asText', token]);
@@ -551,7 +559,7 @@ it('Agda preserves a negative literal passed to a pure function', () => {
   }
 });
 
-for (const id of [10032, 132, 977, 13560, 13856, 2998, 5859]) {
+for (const id of [10032, 132, 977, 13560, 13856, 2998, 5859, 13943]) {
   it(`preserves sequential Agda loop actions for Rosetta ${id}`, () => {
     const { source } = JSON.parse(
       readFileSync(
