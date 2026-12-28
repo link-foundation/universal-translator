@@ -166,15 +166,16 @@ function inspect(fn) {
       const key = v.name ?? v.variable;
       check(!names.has(key));
       names.add(key);
-      if (v.kind === 'Declaration' && v.value.kind === 'TextItem') {
-        check(!v.mutable);
+      if (
+        v.kind === 'Declaration' &&
+        (v.value.kind === 'TextItem' ||
+          (v.value.kind === 'Name' && letters.has(v.value.name)))
+      ) {
         letters.add(key);
       }
     }
     if (v.kind === 'Assignment') {
-      check(
-        !parameters.has(v.name) && !letters.has(v.name) && !aliases.has(v.name)
-      );
+      check(!parameters.has(v.name) && !aliases.has(v.name));
     }
     inspectComparison(v);
     inspectTextSource(v);
@@ -468,7 +469,16 @@ function rewriteTerms(fn, info, refs, source, letter, project) {
     if (v.kind === 'Binary' && v.left.kind === 'TextCompare') {
       return compare(v, letter);
     }
-    if (v.kind === 'Declaration' && info.letters.has(v.name)) {
+    if (
+      ['Declaration', 'Assignment'].includes(v.kind) &&
+      info.letters.has(v.name)
+    ) {
+      // Keep a rank only when each write also represents one scalar.
+      check(v.value.kind === 'ScalarRank');
+      if (v.kind === 'Assignment') {
+        check(v.operator === '=');
+        return { ...v, value: letter(v.value) };
+      }
       return { ...v, type: 'integer', value: letter(v.value) };
     }
     if (

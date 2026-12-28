@@ -7,6 +7,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/6183.json"),
         include_str!("../../examples/rosetta/20278.json"),
         include_str!("../../examples/rosetta/117.json"),
+        include_str!("../../examples/rosetta/401.json"),
         include_str!("../../examples/rosetta/402.json"),
         include_str!("../../examples/rosetta/424.json"),
         include_str!("../../examples/rosetta/1454.json"),
@@ -160,6 +161,21 @@ fn sqlite_reads_previous_filled_vectors_only_for_nonempty_allocations() {
                 "javascript",
                 Mode::default()
             )
+            .is_err()
+    );
+}
+
+#[test]
+fn sqlite_rejects_multi_scalar_writes_to_a_copy_of_a_scalar() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/401.json")).unwrap();
+    let changed = task["source"]
+        .as_str()
+        .unwrap()
+        .replace("flip = hi;", "flip = hi + lo;");
+    assert!(
+        Translator::new()
+            .translate(&changed, "javascript", "sql", Mode::default())
             .is_err()
     );
 }

@@ -165,19 +165,17 @@ impl Info {
                         if !names.insert(key.to_owned()) {
                             return None;
                         }
-                        if v.is("Declaration") && v.node("value")?.is("TextItem") {
-                            if v.flag("mutable") == Some(true) {
-                                return None;
-                            }
+                        if v.is("Declaration")
+                            && let Some(value) = v.node("value")
+                            && (value.is("TextItem")
+                                || (value.is("Name") && info.letters.contains(value.str("name")?)))
+                        {
                             info.letters.insert(key.to_owned());
                         }
                     }
                     "Assignment" => {
                         let key = v.str("name")?;
-                        if params.contains(&key)
-                            || info.letters.contains(key)
-                            || info.aliases.contains_key(key)
-                        {
+                        if params.contains(&key) || info.aliases.contains_key(key) {
                             return None;
                         }
                     }
@@ -492,6 +490,14 @@ impl Tables {
                     return matches!(op, "equal" | "notEqual").then_some(v);
                 }
                 Some(binary(op, self.letter(left)?, self.letter(right)?))
+            }
+            "Assignment" if info.letters.contains(v.str("name")?) => {
+                // Keep a rank only when each write also represents one scalar.
+                if v.str("operator")? != "=" || !v.node("value")?.is("ScalarRank") {
+                    return None;
+                }
+                let value = self.letter(v.node("value")?)?;
+                Some(v.with("value", value))
             }
             "Declaration" if info.letters.contains(v.str("name")?) => {
                 let value = self.letter(v.node("value")?)?;

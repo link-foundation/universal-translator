@@ -15,8 +15,8 @@ function sourceFor(id) {
 }
 
 for (const id of [
-  117, 402, 424, 1454, 6120, 6183, 6990, 7241, 7293, 9670, 9740, 9861, 10608,
-  11937, 13641, 13823, 14162, 14323, 20278, 20283,
+  117, 401, 402, 424, 1454, 6120, 6183, 6990, 7241, 7293, 9670, 9740, 9861,
+  10608, 11937, 13641, 13823, 14162, 14323, 20278, 20283,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -112,5 +112,13 @@ it('reads old filled vectors only when every allocation is nonempty', () => {
   );
   assert.throws(() =>
     translator.toMeta(legacy(source.replace('= 3', '= 0')), 'sql')
+  );
+});
+
+it('rejects multi-scalar writes to a copy of a scalar', () => {
+  const changed = sourceFor(401).replace('flip = hi;', 'flip = hi + lo;');
+  assert.throws(
+    () => translator.translate(changed, 'javascript', 'sql'),
+    /non-query-program/u
   );
 });
