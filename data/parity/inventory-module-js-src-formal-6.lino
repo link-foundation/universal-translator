@@ -1429,21 +1429,21 @@ modules:
     files
       javascript
         js/src/formal/regex-lowering.js
-          sha256 4fd9bc50e1ee725f2cf61a0e936600d6ce1978d84e954802b138f534411165a6
+          sha256 c15b79607271c2a3b11a2818be7dc750c1f11cc6aed2ac30394574ee3a449548
           reexports
       rust
         rust/src/formal/regex_lowering.rs
-          sha256 52befb96e61dae1735a9eeb9d1f20e79e3b5d78bdd3efbad2d7236633c04615a
+          sha256 99bcc9ffe1e363333fc86f74a7aa19e7892eb8129d8f346dc27282fec36e2207
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/regex_lowering.rs function lower 388
+            rust/src/formal/regex_lowering.rs function lower 392
       lowerregex
         implementations
           javascript
-            js/src/formal/regex-lowering.js function lowerRegex 330
+            js/src/formal/regex-lowering.js function lowerRegex 331
   'module:js/src/formal/regex-operations.js'
     kind module
     files

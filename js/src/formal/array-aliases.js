@@ -221,22 +221,30 @@ function separateBindings(main) {
   });
 }
 
-// Keep the continuation in each arm of one conditional rebind. This
-// evaluates the condition once, before any writes, and avoids guessing the
-// surviving owner at the join. Only constant arrays can move before the if.
+// Work backwards so an earlier rebind also redirects the condition and
+// initializers of each later branch. Each split copies the continuation,
+// so limit expansion to eight paths. Storage checks the complete result.
 function pathBindings(main) {
   const lines = main.statements;
-  const split = lines.findIndex(
-    (line) =>
+  const splits = [];
+  for (const [index, line] of lines.entries()) {
+    if (
       line.kind === 'If' &&
       ['then', 'otherwise'].some((key) =>
         line[key]?.statements?.some((s) => s.kind === 'Assignment')
       )
-  );
-  if (split < 0 || split === lines.length - 1) {
+    ) {
+      splits.push(index);
+    }
+  }
+  if (
+    !splits.length ||
+    splits.length > 3 ||
+    splits.at(-1) === lines.length - 1
+  ) {
     return main;
   }
-  const prefix = lines.slice(0, split);
+  const prefix = lines.slice(0, splits[0]);
   if (prefix.some((s) => s.kind === 'Assignment')) {
     return main;
   }
@@ -245,27 +253,60 @@ function pathBindings(main) {
       .filter((s) => s.kind === 'Declaration' && s.type?.startsWith('array'))
       .map((s) => [s.name, s.type])
   );
-  const suffix = lines.slice(split + 1);
   const used = usedNames(main, []);
-  const branch = inheritOrigin({ ...lines[split] }, lines[split]);
-  for (const key of ['then', 'otherwise']) {
-    const body = branch[key] ?? { kind: 'Block', statements: [] };
-    if (body.kind !== 'Block') {
-      return main;
+  let end = lines.length;
+  let tail = [];
+  for (const split of splits.reverse()) {
+    const suffix = [...lines.slice(split + 1, end), ...tail];
+    const branch = inheritOrigin({ ...lines[split] }, lines[split]);
+    for (const key of ['then', 'otherwise']) {
+      const body = branch[key] ?? { kind: 'Block', statements: [] };
+      if (body.kind !== 'Block') {
+        return main;
+      }
+      const statements = pathStatements(
+        body.statements,
+        suffix,
+        arrays,
+        prefix,
+        used
+      );
+      if (!statements) {
+        return main;
+      }
+      branch[key] = inheritOrigin({ ...body, statements }, body);
     }
-    const statements = pathStatements(
-      body.statements,
-      suffix,
-      arrays,
-      prefix,
-      used
-    );
-    if (!statements) {
-      return main;
-    }
-    branch[key] = inheritOrigin({ ...body, statements }, body);
+    tail = [branch];
+    end = split;
   }
-  return inheritOrigin({ ...main, statements: [...prefix, branch] }, main);
+  return inheritOrigin({ ...main, statements: [...prefix, ...tail] }, main);
+}
+
+// Allocate fresh storage before the branch, but evaluate nonconstant
+// elements at the original write site, after any earlier alias stores.
+function reserveElement(element, index, name, writes) {
+  if (['Number', 'Text', 'Boolean'].includes(element.kind)) {
+    return element;
+  }
+  writes.push(
+    inheritOrigin(
+      {
+        kind: 'IndexAssignment',
+        name,
+        index: { kind: 'Number', type: 'integer', value: index },
+        value: element,
+      },
+      element
+    )
+  );
+  const { type } = element;
+  if (type === 'text') {
+    return { kind: 'Text', type, value: '' };
+  }
+  if (type === 'boolean') {
+    return { kind: 'Boolean', type, value: false };
+  }
+  return { kind: 'Number', type, value: 0 };
 }
 
 function pathStatements(lines, suffix, arrays, prefix, used) {
@@ -282,12 +323,13 @@ function pathStatements(lines, suffix, arrays, prefix, used) {
   ) {
     return undefined;
   }
+  const writes = [];
   let owner;
   if (value.kind === 'Name' && arrays.get(value.name) === value.type) {
     owner = value.name;
   } else if (
     value.kind === 'ArrayLiteral' &&
-    value.elements.every((e) => ['Number', 'Text', 'Boolean'].includes(e.kind))
+    value.elements.every((e) => scalar.has(e.type))
   ) {
     let next = 0;
     while (used.has(`utarray${next}`)) {
@@ -295,12 +337,15 @@ function pathStatements(lines, suffix, arrays, prefix, used) {
     }
     owner = `utarray${next}`;
     used.add(owner);
+    const elements = value.elements.map((e, i) =>
+      reserveElement(e, i, owner, writes)
+    );
     prefix.push(
       inheritOrigin(
         {
           kind: 'Declaration',
           name: owner,
-          value,
+          value: inheritOrigin({ ...value, elements }, value),
           type: value.type,
           mutable: false,
         },
@@ -316,7 +361,7 @@ function pathStatements(lines, suffix, arrays, prefix, used) {
     }
     return item;
   });
-  return [...lines.slice(0, split), ...tail];
+  return [...lines.slice(0, split), ...writes, ...tail];
 }
 
 // Pre-inference growth recognition deliberately leaves calls on names of

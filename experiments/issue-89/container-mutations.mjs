@@ -29,6 +29,21 @@ const probes = [
     'console.log(xs.length);',
   ],
   [
+    'computed-rebind',
+    'let xs = [1]; const ys = xs; if (xs[0] === 1) { ys[0] = 4; xs = [xs[0]]; } ys[0] = 7;',
+    '4',
+  ],
+  [
+    'successive-rebind',
+    'let xs = [1]; const ys = xs; if (xs[0] === 2) xs = [3]; if (ys[0] === 2) xs = [4]; ys[0] = 7;',
+    '7',
+  ],
+  [
+    'read-after-rebind',
+    'let xs = [1]; const ys = xs; if (xs[0] === 1) xs = [3]; if (xs[0] === 3) xs = [xs[0] + 1]; ys[0] = 7;',
+    '4',
+  ],
+  [
     'grow',
     'const xs = [1, 2]; const ys = xs; ys.push(7);',
     '3',
@@ -53,6 +68,13 @@ probes.push({
   source:
     '<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; $xs[0] = 5; $zs = $ys; $ys[1] = 3; echo $zs[1] . "\\n"; echo $ys[0] . "\\n";',
   stdout: '2\n7\n',
+});
+probes.push({
+  name: 'indexed-snapshot',
+  from: 'php',
+  source:
+    '<?php $xs = [1]; $i = 0; $xs[$i] = 4; $ys = $xs; $xs[0] = 7; echo $ys[0] . "\\n";',
+  stdout: '4\n',
 });
 const runtimes = new Map([
   ['javascript', ['node', '--permission', '--no-addons', '-']],

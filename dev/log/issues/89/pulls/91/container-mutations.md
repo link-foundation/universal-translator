@@ -3,7 +3,7 @@
 The [experiment](../../../../../../experiments/issue-89/container-mutations.mjs)
 uses the JavaScript translator and every registered formal target. It expands
 47 defaults and 19 explicit editions, keeping each distinct even when the
-writer produces identical bytes. Nine sources are JavaScript. Two
+writer produces identical bytes. Twelve sources are JavaScript. Three
 use PHP value assignment to test copying in the opposite direction.
 
 Run from the repository root with Node, /usr/bin/python3, PHP, Ruby, Perl and sqlite3.
@@ -18,7 +18,7 @@ the direct `meaningDifference` read-back comparison. `semantic` gives the
 repository's `checkEquivalence` result after target-specific normalization.
 Rejected translations, unreadable output, semantic discrepancies and native
 failures produce exit status 1. Add `--strict-tree` to require raw agreement
-as well. That stricter run exits 1 on the SQL growth case explained below.
+as well. That stricter run exits 1 on SQL growth and the nested conditionals described below.
 
 Omitting `--native` skips execution. The native check first validates each
 original against its specified output. For the six default interpreters it
@@ -39,7 +39,11 @@ only the grammar and equivalence checks.
 | Store into a PHP copy | 1 | 66 | 66 | 6 |
 | Conditional stores and growth through an alias | 7, 3 | 66 | 66 | 6 |
 | Copy a modified PHP array twice and mutate each source | 2, 7 | 66 | 66 | 6 |
-| **Total** | | **725** | **726** | **66** |
+| Replace an array after a write through its alias | 4 | 66 | 66 | 6 |
+| Skip both replacements and write through the original alias | 7 | 58 | 66 | 6 |
+| Read a previous replacement in the next condition and initializer | 4 | 58 | 66 | 6 |
+| Copy a PHP array after writing through an immutable index | 4 | 66 | 66 | 6 |
+| **Total** | | **973** | **990** | **90** |
 
 ## Failures and scope
 
@@ -99,9 +103,23 @@ was checked locally. Rust compilation and execution remain unverified here.
 
 The local alias pass follows scalar declarations and conditions that read an
 array without exposing it. When a branch rebinds a local to an existing
-array or a constant array literal, each path applies subsequent indexed
-writes to its own selected array. The tests distinguish the old owner from
+array or a scalar array literal, each path applies subsequent indexed
+writes to its selected array. The tests distinguish the old owner from
 the new one and include a user variable named `utarray0` to check generated
-names. A computed replacement must stay after writes that produce its
-elements. Multiple conditional rebindings and escaping references still
-need a more general representation. Six native PHP runs matched JavaScript.
+names. Both engines reserve new storage before the conditional and evaluate
+computed elements at the original assignment. For example, if a write
+through `ys` sets `xs[0]` to 4, then `xs = [xs[0]]` must copy 4. A later
+write through `ys` must leave the replacement alone.
+
+The pass processes successive conditions in reverse so that an earlier
+replacement also redirects later tests and initializers. It handles up to
+three such splits with one reassignment per arm, bounding expansion at
+eight paths. Escaping references and more general control flow remain open.
+Elixir and the seven machine targets read a single nested alternative as
+an `If` in place of a `Block` containing that `If`. This accounts for eight
+direct tree differences on each of the two successive replacement probes.
+All six native checks matched on each probe.
+
+PHP value copies now also snapshot a write through an immutable integer
+index, including a chain of immutable names. A mutable index or a value
+outside the declared length cannot prove that the array kept its shape.

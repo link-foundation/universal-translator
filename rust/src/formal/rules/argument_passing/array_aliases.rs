@@ -228,20 +228,28 @@ fn separate_bindings(main: &Node) -> Node {
     })
 }
 
-// Keep the continuation in each arm of one conditional rebind. This
-// evaluates the condition once before any writes. Only constant arrays
-// can move before the if. Storage::analyze still checks both entire paths.
+// Process splits backwards so a rebind also redirects later tests. Limit
+// continuation copying to eight paths. Storage::analyze checks the result.
 fn path_bindings(main: &Node) -> Option<Node> {
     let lines = main.nodes("statements");
-    let split = lines.iter().position(|line| {
-        line.is("If")
-            && ["then", "otherwise"].iter().any(|key| {
-                line.node(key)
-                    .is_some_and(|body| body.nodes("statements").iter().any(|s| s.is("Assignment")))
-            })
-    })?;
-    let suffix = &lines[split + 1..];
-    if suffix.is_empty() || lines[..split].iter().any(|s| s.is("Assignment")) {
+    let splits: Vec<_> = lines
+        .iter()
+        .enumerate()
+        .filter(|(_, line)| {
+            line.is("If")
+                && ["then", "otherwise"].iter().any(|key| {
+                    line.node(key).is_some_and(|body| {
+                        body.nodes("statements").iter().any(|s| s.is("Assignment"))
+                    })
+                })
+        })
+        .map(|(index, _)| index)
+        .collect();
+    let split = *splits.first()?;
+    if splits.len() > 3
+        || splits.last()? + 1 == lines.len()
+        || lines[..split].iter().any(|s| s.is("Assignment"))
+    {
         return None;
     }
     let arrays: HashMap<_, _> = lines[..split]
@@ -257,26 +265,68 @@ fn path_bindings(main: &Node) -> Option<Node> {
         .collect();
     let mut prefix: Vec<_> = lines[..split].iter().copied().cloned().collect();
     let mut used = crate::meta::for_each::used_names(main, &[]);
-    let mut branch = lines[split].clone();
-    for key in ["then", "otherwise"] {
-        let body = branch
-            .node(key)
-            .cloned()
-            .unwrap_or_else(|| crate::meta::block(vec![]));
-        if !body.is("Block") {
-            return None;
+    let mut end = lines.len();
+    let mut tail = None;
+    for split in splits.into_iter().rev() {
+        let suffix: Vec<&Node> = lines[split + 1..end]
+            .iter()
+            .copied()
+            .chain(tail.iter())
+            .collect();
+        let mut branch = lines[split].clone();
+        for key in ["then", "otherwise"] {
+            let body = branch
+                .node(key)
+                .cloned()
+                .unwrap_or_else(|| crate::meta::block(vec![]));
+            if !body.is("Block") {
+                return None;
+            }
+            let statements = path_statements(
+                &body.nodes("statements"),
+                &suffix,
+                &arrays,
+                &mut prefix,
+                &mut used,
+            )?;
+            branch.set(key, body.with("statements", statements));
         }
-        let statements = path_statements(
-            &body.nodes("statements"),
-            suffix,
-            &arrays,
-            &mut prefix,
-            &mut used,
-        )?;
-        branch.set(key, body.with("statements", statements));
+        tail = Some(branch);
+        end = split;
     }
-    prefix.push(branch);
+    prefix.push(tail?);
     Some(main.clone().with("statements", prefix))
+}
+
+// The allocation can move before the branch. Computed elements must be
+// evaluated at the original assignment site, after preceding stores.
+fn reserve_element(
+    element: &Node,
+    index: usize,
+    name: &str,
+    writes: &mut Vec<Node>,
+) -> Option<Node> {
+    let kind = element.str("type")?;
+    let initial = match kind {
+        "text" => crate::meta::text(""),
+        "boolean" => Node::new("Boolean").with("value", false),
+        "integer" | "real" => crate::meta::number(0.0),
+        _ => return None,
+    };
+    if matches!(element.kind.as_str(), "Number" | "Text" | "Boolean") {
+        return Some(element.clone());
+    }
+    writes.push(crate::source_origins::inherit(
+        Node::new("IndexAssignment")
+            .with("name", name)
+            .with(
+                "index",
+                crate::meta::number(index as f64).with("type", "integer"),
+            )
+            .with("value", element.clone()),
+        element,
+    ));
+    Some(initial.with("type", kind))
 }
 
 fn path_statements(
@@ -296,33 +346,34 @@ fn path_statements(
     if assignment.str("operator") != Some("=") || arrays.get(name) != Some(&kind) {
         return None;
     }
+    let mut statements: Vec<_> = lines[..split].iter().copied().cloned().collect();
     let owner = if value.is("Name") && arrays.get(value.str("name")?) == Some(&kind) {
         value.str("name")?.to_owned()
-    } else if value.is("ArrayLiteral")
-        && value
-            .nodes("elements")
-            .iter()
-            .all(|e| matches!(e.kind.as_str(), "Number" | "Text" | "Boolean"))
-    {
+    } else if value.is("ArrayLiteral") {
         let mut next = 0;
         while used.contains(&format!("utarray{next}")) {
             next += 1;
         }
         let fresh = format!("utarray{next}");
         used.insert(fresh.clone());
+        let elements = value
+            .nodes("elements")
+            .into_iter()
+            .enumerate()
+            .map(|(i, item)| reserve_element(item, i, &fresh, &mut statements))
+            .collect::<Option<Vec<_>>>()?;
         prefix.push(crate::source_origins::inherit(
             Node::new("Declaration")
                 .with("name", fresh.clone())
                 .with("type", kind)
                 .with("mutable", false)
-                .with("value", value.clone()),
+                .with("value", value.clone().with("elements", elements)),
             assignment,
         ));
         fresh
     } else {
         return None;
     };
-    let mut statements: Vec<_> = lines[..split].iter().copied().cloned().collect();
     statements.extend(lines[split + 1..].iter().chain(suffix).map(|line| {
         rewrite((*line).clone(), |mut item| {
             if (item.is("Name") || item.is("IndexAssignment")) && item.str("name") == Some(name) {

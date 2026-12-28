@@ -209,21 +209,16 @@ it('directs later stores to the array selected by a conditional rebind', () => {
       'const xs = [1]; const utarray1 = [3]; const utarray2 = [4]; if (xs[0] === 1) { utarray1[0] = 9; xs[0] = 7; console.log(utarray1[0]); console.log(xs[0]); } else { xs[0] = 7; console.log(utarray2[0]); console.log(xs[0]); }',
     ],
   ]) {
-    const expected = translator.toMeta(direct, 'javascript');
-    for (const target of ['php', 'python']) {
-      const written = translator.translate(source, 'javascript', target);
-      expect(
-        meaningDifference(expected, translator.toMeta(written, target))
-      ).toBeUndefined();
-    }
+    compareStorage(source, direct);
   }
 });
 
 it('keeps computed replacements after the writes they depend on', () => {
   const source =
-    'let xs = [1]; const ys = xs; if (xs[0] === 1) { ys[0] = 4; xs = [ys[0]]; } ys[0] = 7; console.log(xs[0]);';
-  const { statements } = translator.toMeta(source, 'javascript').main;
-  expect(statements[2].then.statements[1].kind).toBe('Assignment');
+    'let xs = [1]; const ys = xs; if (xs[0] === 1) { ys[0] = 4; xs = [xs[0]]; } ys[0] = 7; console.log(xs[0]);';
+  const direct =
+    'const xs = [1]; const utarray0 = [0]; if (xs[0] === 1) { xs[0] = 4; utarray0[0] = xs[0]; xs[0] = 7; console.log(utarray0[0]); } else { xs[0] = 7; console.log(xs[0]); }';
+  compareStorage(source, direct);
   expect(() =>
     translator.toMeta(source.replace('let', 'const'), 'javascript')
   ).toThrow('Cannot reassign constant');
@@ -246,4 +241,22 @@ it('snapshots PHP copies after stores at known immutable indices', () => {
   for (const binding of ['$i = 1;', '$i = 0; $i = 1;']) {
     expect(write(binding)).not.toContain('const ys = [xs[0]];');
   }
+});
+
+function compareStorage(source, direct) {
+  const expected = translator.toMeta(direct, 'javascript');
+  for (const target of ['php', 'python']) {
+    const written = translator.translate(source, 'javascript', target);
+    expect(
+      meaningDifference(expected, translator.toMeta(written, target))
+    ).toBeUndefined();
+  }
+}
+
+it('preserves the original alias on every path through successive rebindings', () => {
+  const source =
+    'let xs = [1]; const ys = xs; if (xs[0] === 2) xs = [3]; if (ys[0] === 2) xs = [4]; ys[0] = 7; console.log(xs[0]);';
+  const direct =
+    'const xs = [1]; const utarray0 = [4]; const utarray1 = [3]; if (xs[0] === 2) { if (xs[0] === 2) { xs[0] = 7; console.log(utarray0[0]); } else { xs[0] = 7; console.log(utarray1[0]); } } else { if (xs[0] === 2) { xs[0] = 7; console.log(utarray0[0]); } else { xs[0] = 7; console.log(xs[0]); } }';
+  compareStorage(source, direct);
 });

@@ -28,7 +28,7 @@ before it can be checked off. Completed groups are stored in
 - [ ] Inventory operators by source grammar, target grammar, operand type and edition. The [directed matrix](../dev/log/issues/89/pulls/91/operators.md) enumerates typed scalar signatures. Other operator families and native behavior need separate verification.
 - [ ] Preserve integer widths, overflow, zero divisors, signed zero, evaluation order and real arithmetic, with native comparisons at contract boundaries.
 - [ ] Verify every operator and supported lowering with cross-language round trips and observable-effect tests.
-- [ ] Audit mutable container bindings, element mutation and aliases across languages. The [mutation tests](../dev/log/issues/89/pulls/91/container-mutations.md) cover local growth and rebinding across 66 formal profiles. One conditional rebind to a known array or constant literal is covered. Computed replacements, multiple conditional rebindings and escaping aliases remain open.
+- [ ] Audit mutable container bindings, element mutation and aliases across languages. The [mutation tests](../dev/log/issues/89/pulls/91/container-mutations.md) cover local growth and rebinding across 66 formal profiles. Up to three successive conditional rebindings to known arrays or scalar array literals preserve the order of reads and writes. Escaping aliases and more general control flow remain open.
 
 ## UT-16.8 Complete framework and exception translation
 
