@@ -20,7 +20,8 @@ const workflow = readFileSync(
   '.github/workflows/release.yml',
   'utf8'
 ).replaceAll('\r\n', '\n');
-const native = parse(workflow).jobs['native-translation'];
+const { jobs } = parse(workflow);
+const native = jobs['native-translation'];
 const groups = native.strategy.matrix['target-group'];
 const nativeJob = workflow.slice(
   workflow.indexOf('\n  native-translation:\n'),
@@ -233,10 +234,21 @@ describe('native target cost groups', () => {
     expect(nativeJob).toContain(
       "- name: Run native verification for focused examples and experiments\n        if: matrix.target-group == 'other'"
     );
-    expect(
-      workflow.match(/needs\.native-translation\.result == 'success'/g)?.length
-    ).toBe(3);
-    expect(workflow).toContain('      - native-translation\n');
+    const conformance = jobs['rosetta-conformance'];
+    expect(native.outputs.translator).toBe(
+      '${{ steps.upload-translator.outputs.artifact-id }}'
+    );
+    expect(conformance.if).toContain(
+      "needs.native-translation.outputs.translator != ''"
+    );
+    expect(conformance.if).not.toContain('needs.native-translation.result');
+    for (const check of ['native-translation', 'rosetta-conformance']) {
+      expect(jobs['pipeline-status'].needs).toContain(check);
+      for (const release of [jobs.release, jobs['instant-release']]) {
+        expect(release.needs).toContain(check);
+        expect(release.if).toContain(`needs.${check}.result == 'success'`);
+      }
+    }
   });
 });
 
