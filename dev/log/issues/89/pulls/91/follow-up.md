@@ -1026,3 +1026,54 @@ passed 139 profiles at line 450. These checks cover different inputs.
   The latter checks both JavaScript and generated Rust source through the
   JavaScript engine against native SQLite observations and translated
   JavaScript. It does not exercise the Rust engine.
+
+## Native SQLite and CI checks after f2ff4f380
+
+The [inventory](https://github.com/link-foundation/universal-translator/actions/runs/52226655152/job/161504719583)
+verified membership of all 1,793 pages at line 455. The contract check at
+line 407 reported 583 missing and 452 incomplete. The [program check](https://github.com/link-foundation/universal-translator/actions/runs/52226655152/job/161504719917)
+passed 84 programs across 139 profiles at line 312 and listed nine
+outstanding groups at line 2290.
+
+- The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52226655152/job/161505587296)
+  found seven stale translations at lines 825–831. Regenerate the reviewed
+  examples and run `bun examples/programs/write-translations.mjs --check`.
+- [Bun partition one](https://github.com/link-foundation/universal-translator/actions/runs/52226655152/job/161505587385)
+  timed out at line 4820 while checking an entire alphabet with a three-second
+  Bash unit test. Use one lowercase letter, one uppercase letter and one
+  punctuation mark for the three possible branches. Native verification
+  still exercises the complete task. Lines 7971 and 7984 expect unsuffixed
+  exponents. Check the emitted Blood and Kova types and verify that changing
+  the exponent changes meaning. Line 8119 also reported the stale programs.
+- [Bun partition two](https://github.com/link-foundation/universal-translator/actions/runs/52226655152/job/161505587395)
+  reported eight independent Fortran search fixtures with the old `scale`
+  binding, starting at line 960. Only the identifier changed. The eight
+  fixture checks and four focused Bash and exponent tests passed locally.
+
+Run the following from the repository root to reproduce the 65 SQLite
+cases selected from the earlier conformance failures. The JavaScript
+engine checked 130 combinations of JavaScript or generated Rust input
+with SQL readback, native SQLite output and recovered JavaScript output.
+The separate Rust implementation has paired tests in `rust/tests`.
+The local SQLite suite passed 224 tests across 13 files.
+
+```sh
+bun --smol test js/tests/sqlite*.test.js
+bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs \
+  117 250 401 402 424 657 889 1141 1390 1454 1778 1975 2312 2323 2330 \
+  2564 2998 3160 4486 5187 5320 5331 5428 5859 6183 6636 7255 8192 \
+  8617 8892 9292 9741 9809 9835 9850 9861 9920 10143 10176 10608 10666 \
+  10834 10882 11503 11579 11581 11585 12040 12398 12579 12964 13091 \
+  13823 13943 13967 14162 14232 14299 18063 20275 20278 20283 20575 20632 22666
+```
+
+For page 20632 a linear chain of chunk tests exhausted the vector budget.
+A balanced decision tree selects one of at most 16 chunks in four tests.
+For page 7255 carrying input arrays through the inner loop exhausted
+120,000 rows. Small batches with long counted loops select scalar
+arguments once per invocation. Both plans retain the existing limits.
+Pages 9835 and 8192 bind independent read-only vectors. Page 12579
+evaluates both operands of a difference using private local variables.
+Mutating an input vector, adding an early exit to a nested helper or
+reading past a bound must fail. Set `UT_SQL_TRACE=1` to inspect the input
+and lowered Meta trees when a case fails.
