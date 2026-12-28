@@ -809,6 +809,13 @@ impl Flow {
         if compile(&main)? != *self {
             return None;
         }
+        // After checking every allocation, expose only the portable array.
+        let main = super::rewrite(main, |mut v| {
+            if v.is("NewArray") {
+                v.remove("nonempty");
+            }
+            v
+        });
         Some(Node::new("Statements").with("statements", main.node_list("statements")))
     }
 }

@@ -139,7 +139,7 @@ export function newVector(expr, scope, fail, sql) {
     ? fillArguments(expr, fail)
     : [expr.length, expr.fill, expr.fill];
   const length = vectorTerm(size, scope, fail, sql);
-  if (sql && Boolean(trimmed) !== (length.kind === 'Name')) {
+  if (trimmed && length.kind !== 'Name') {
     fail('invalid filled array');
   }
   const fill = integerExpression(final, scope, fail, sql);
@@ -154,7 +154,13 @@ export function newVector(expr, scope, fail, sql) {
   if (!sql && length.kind === 'Number' && length.value === 0) {
     return node('ArrayLiteral', { elements: [] });
   }
-  return node('NewArray', { length, fill });
+  // Retain the old initializer's lower bound through flow simulation.
+  const nonempty = sql ? !trimmed && length.kind === 'Name' : expr.nonempty;
+  return node('NewArray', {
+    length,
+    fill,
+    ...(nonempty && { nonempty: true }),
+  });
 }
 export function vectorUpdate(expr, key, scope, fail, sql) {
   if (sql && call(expr, 'printf')) {
@@ -293,7 +299,10 @@ export function vectorMemory(steps, values, fail) {
   function write(key, value) {
     if (value.kind === 'NewArray') {
       const length = evaluateInteger(resolve(value.length), values, fail);
-      if (length < (value.length.kind === 'Name' ? 0 : 1) || length > 1024) {
+      if (
+        length < (value.length.kind === 'Name' && !value.nonempty ? 0 : 1) ||
+        length > 1024
+      ) {
         fail('invalid vector length');
       }
       store(key, Array(length).fill(value.fill.value));

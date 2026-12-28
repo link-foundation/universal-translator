@@ -655,6 +655,12 @@ export function liftIntegerFlow(plan, invalid) {
     const statements = liftEach(readFlowBlock(plan).statements);
     const checked = compile(statements);
     requireFlow(JSON.stringify(checked) === JSON.stringify(plan));
+    // After checking every allocation, expose only the portable array.
+    walk(statements, (v) => {
+      if (v.kind === 'NewArray') {
+        delete v.nonempty;
+      }
+    });
     return node('Statements', { statements });
   } catch (error) {
     if (!(error instanceof RangeError)) {

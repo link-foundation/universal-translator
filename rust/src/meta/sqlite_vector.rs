@@ -167,18 +167,27 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
             return None;
         }
         let length = term(size, scope, fail, sql, integer_expression).ok()?;
-        if sql && (expr.nodes("arguments").len() == 2) != length.is("Name") {
+        let trimmed = sql && expr.nodes("arguments").len() == 2;
+        if trimmed && !length.is("Name") {
             return None;
         }
         // The untrimmed printf form appends a final element even at length zero.
         if !sql && length.is_number(0.0) {
             return Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
         }
-        return Some(
-            Node::new("NewArray")
-                .with("length", length)
-                .with("fill", fill),
-        );
+        // Retain the old initializer's lower bound through flow simulation.
+        let nonempty = if sql {
+            !trimmed && length.is("Name")
+        } else {
+            expr.flag("nonempty") == Some(true)
+        };
+        let mut array = Node::new("NewArray")
+            .with("length", length)
+            .with("fill", fill);
+        if nonempty {
+            array = array.with("nonempty", true);
+        }
+        return Some(array);
     }
     let elements = if sql && call(expr, "json_array") {
         expr.nodes("arguments")
@@ -414,11 +423,12 @@ impl<'a> Memory<'a> {
                     self.resolve(value.node("length")?, values)?.as_ref(),
                     values,
                 )?;
-                let min = if value.node("length")?.is("Name") {
-                    0.0
-                } else {
-                    1.0
-                };
+                let min =
+                    if value.node("length")?.is("Name") && value.flag("nonempty") != Some(true) {
+                        0.0
+                    } else {
+                        1.0
+                    };
                 if !(min..=1024.0).contains(&size) {
                     return None;
                 }

@@ -120,3 +120,42 @@ fn sqlite_text_inputs_validate_empty_vector_initialization() {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_reads_previous_filled_vectors_only_for_nonempty_allocations() {
+    let source =
+        "const count = 3; const data = new Array(count).fill(7); console.log(data.length);";
+    let current =
+        "printf('[%s]', rtrim(replace(hex(zeroblob(v_count)), '00', printf('%d,', 7)), ','))";
+    let previous =
+        "printf('[%s%d]', replace(hex(zeroblob(v_count - 1)), '00', printf('%d,', 7)), 7)";
+    let translator = Translator::new();
+    let legacy = |input: &str| {
+        translator
+            .translate(input, "javascript", "sql", Mode::default())
+            .unwrap()
+            .replace(current, previous)
+    };
+    let sql = legacy(source);
+    assert!(sql.contains(previous));
+    assert!(
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (Some(sql.as_str()), "sql"),
+            Options::default()
+        )
+        .unwrap()
+        .equivalent
+    );
+    assert!(
+        translator
+            .translate(
+                &legacy(&source.replace("= 3", "= 0")),
+                "sql",
+                "javascript",
+                Mode::default()
+            )
+            .is_err()
+    );
+}

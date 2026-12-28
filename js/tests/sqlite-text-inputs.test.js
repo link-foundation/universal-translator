@@ -90,3 +90,27 @@ it('rejects tampering with zero-length vector initialization', () => {
     translator.toMeta(sql.replace('rtrim(', 'ltrim('), 'sql')
   );
 });
+
+it('reads old filled vectors only when every allocation is nonempty', () => {
+  const source =
+    'const count = 3; const data = new Array(count).fill(7); console.log(data.length);';
+  const current =
+    "printf('[%s]', rtrim(replace(hex(zeroblob(v_count)), '00', printf('%d,', 7)), ','))";
+  const previous =
+    "printf('[%s%d]', replace(hex(zeroblob(v_count - 1)), '00', printf('%d,', 7)), 7)";
+  const legacy = (input) =>
+    translator.translate(input, 'javascript', 'sql').replace(current, previous);
+  const translation = legacy(source);
+  assert.ok(translation.includes(previous));
+  assert.ok(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+      translation,
+    }).equivalent
+  );
+  assert.throws(() =>
+    translator.toMeta(legacy(source.replace('= 3', '= 0')), 'sql')
+  );
+});
