@@ -94,3 +94,14 @@ growth through a detached alias. It printed 2, 3, 1 and 2 in order. The
 are registered under `cargo test --test array_growth container_mutations`.
 The native Rust-engine regression uses Node when installed. Rust formatting
 was checked locally. Rust compilation and execution remain unverified here.
+
+## Conditional rebinding
+
+The local alias pass follows scalar declarations and conditions that read an
+array without exposing it. When a branch rebinds a local to an existing
+array or a constant array literal, each path applies subsequent indexed
+writes to its own selected array. The tests distinguish the old owner from
+the new one and include a user variable named `utarray0` to check generated
+names. A computed replacement must stay after writes that produce its
+elements. Multiple conditional rebindings and escaping references still
+need a more general representation. Six native PHP runs matched JavaScript.

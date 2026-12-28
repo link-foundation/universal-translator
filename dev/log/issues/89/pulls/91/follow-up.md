@@ -732,3 +732,36 @@ numeric target in UT-16.18. The three remaining items in that group
 include original-source comparisons across the full historical catalog.
 The pinned inventory still has 736 populated, 472 partial and 585
 absent contracts, with no stale revisions.
+
+## Recheck after the original-source comparisons
+
+On [9e115aba8](https://github.com/link-foundation/universal-translator/actions/runs/52190251385)
+the whole-program matrix passed all 84 programs across 139 profiles.
+The requirements check still reported nine open groups. The
+[Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52190251385/job/161389379073)
+reported two missing ontology definitions at lines 16380 and 16395 and
+one unexpected Bash diagnostic at line 17588. Both engines used the same
+transient SQLite scalar rank. The shared ontology now defines its expression
+field and empty-text sentinel. The Bash regression requires the earlier
+numeric validation error. All three failures reproduced locally, then
+passed among 13 focused tests.
+
+- [Container writes](container-mutations.md) follow a conditional alias
+  change. Filtered projections in JavaScript and TypeScript evaluate a
+  getter before testing the next row. The new query regression catches the
+  previous two-pass ordering.
+- [Regex tests](regex.md) distinguish equal spellings and function captures.
+  The JavaScript profile probe passed 139 of 139 profiles. The local
+  workflow, parity, alias, query and regex run passed 103 tests.
+- [Compile-time calculation and Code Golf](../../../../../../examples/rosetta/priority.md)
+  add two revision-bound contracts. Run
+  `bun --smol experiments/issue-89/compile-and-golf.mjs` to inspect constant
+  folding in Bun and Python and check exact output bytes. A small Go and a
+  small Rust executable per page matched the recorded output. Both readers
+  checked the typed, machine, binary, SQL and Bash inputs using a previously
+  built Rust CLI for local comparisons. This does not verify the new Rust
+  source or native behavior of every language.
+- `node scripts/check-rosetta.mjs inventory` reports 738 populated, 472 partial
+  and 583 absent contracts with no stale revisions. The source counts
+  include 1,048 Bash and 756 SQLite inputs. The remaining 1,055 contracts
+  keep both direction gates open.

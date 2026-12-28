@@ -118,3 +118,22 @@ This exercises the generated program using `build --unproved`. It provides
 no formal proof. A bounded x86-64 emulation attempt on ARM stopped with
 SIGTRAP while building from library sources, so the workflow runs this
 check directly on Linux x86-64.
+
+## Distinct module bindings in Elixir
+
+For `const p = /^a$/; function get() { return p; }`, the generated function
+used to reference a name local to `main/0`. Elixir reported an undefined
+function. The writer now copies the immutable regex into the function.
+A parameter of the same name shadows the outer declaration. A reassigned
+capture reports the pattern and use site.
+
+For `const extra = /^a$/; function test(v: string) { return /^a$/.test(v); }`,
+the writer used to drop `extra` because its text matched the inline receiver.
+The reader now carries the original literal's source position through
+capture substitution. The writer removes a declaration only when it can
+identify the inlined binding and no references remain. The paired tests in
+`js/tests/regex-literals.test.js` and `rust/tests/regex_literals.rs` exercise
+both an inline receiver and two same-line declarations with equal patterns.
+The JavaScript regression failed before the change. The native Elixir
+probe in `experiments/issue-89/regex-elixir.mjs` exercises seven forms
+against all five requested input strings.
