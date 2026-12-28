@@ -11,7 +11,8 @@ pub(super) fn write(program: &Node) -> Option<String> {
 }
 
 // Use hex bytes so length and substr cannot stop at an embedded NUL.
-// Each non-ASCII UTF-8 byte breaks the run of matching ASCII bytes.
+// CAST to BLOB uses the database encoding. Locate the low byte of each
+// code unit using 'A' and require a zero high byte for UTF-16 ASCII.
 fn query(predicate: &Predicate<'_>) -> String {
     let Predicate {
         function,
@@ -19,7 +20,7 @@ fn query(predicate: &Predicate<'_>) -> String {
         raw,
         pattern,
     } = predicate;
-    let byte = "substr(bytes, pos * 2 + 1, 2)";
+    let byte = "substr(bytes, pos * width + low, 2)";
     let tests = pattern
         .ranges
         .iter()
@@ -37,7 +38,7 @@ fn query(predicate: &Predicate<'_>) -> String {
         conditions.push_str(" AND run = pos");
     }
     if pattern.end {
-        conditions.push_str(" AND pos * 2 = length(bytes)");
+        conditions.push_str(" AND pos * width = length(bytes)");
     }
     if pattern.start
         && pattern.end
@@ -48,12 +49,16 @@ fn query(predicate: &Predicate<'_>) -> String {
     format!(
         r#"{PREFIX}{raw}
 WITH RECURSIVE
-  input(bytes) AS (VALUES (hex(CAST(:{parameter} AS BLOB)))),
+  input(bytes, width, low) AS (SELECT hex(CAST(:{parameter} AS BLOB)),
+    length(marker), CASE WHEN marker = '0041' THEN 3 ELSE 1 END
+    FROM (SELECT hex(CAST('A' AS BLOB)) AS marker)),
   scan(pos, run) AS (
     SELECT 0, 0
     UNION ALL
-    SELECT pos + 1, CASE WHEN {tests} THEN run + 1 ELSE 0 END
-    FROM scan, input WHERE pos * 2 < length(bytes)
+    SELECT pos + 1, CASE WHEN
+      (width = 2 OR substr(bytes, pos * width + 4 - low, 2) = '00')
+      AND ({tests}) THEN run + 1 ELSE 0 END
+    FROM scan, input WHERE pos * width < length(bytes)
   )
 SELECT EXISTS (SELECT 1 FROM scan, input WHERE {conditions}) AS "{function}";
 "#

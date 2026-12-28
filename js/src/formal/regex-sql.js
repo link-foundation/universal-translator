@@ -1,6 +1,7 @@
 // SQLite exposes the predicate as a query with a named text parameter.
 // Scan hex bytes so a NUL cannot truncate a subject before the end check.
-// Every byte of a non-ASCII scalar breaks the run of matching ASCII bytes.
+// CAST to BLOB uses the database encoding. Locate the low byte of each
+// code unit using 'A' and require a zero high byte for UTF-16 ASCII.
 import { block, name, node } from '../meta/tree.js';
 import { sourceTree } from '../translation/source-syntax.js';
 import { parseRegexPattern } from '../meta/regex-pattern.js';
@@ -11,7 +12,7 @@ const prefix = '-- Regex predicate ';
 
 function render(raw, parameter, result) {
   const pattern = parseRegexPattern(raw);
-  const byte = 'substr(bytes, pos * 2 + 1, 2)';
+  const byte = 'substr(bytes, pos * width + low, 2)';
   const tests = pattern.ranges.map(([lo, hi]) =>
     lo === hi
       ? `${byte} = '${hex(lo)}'`
@@ -22,7 +23,7 @@ function render(raw, parameter, result) {
     conditions.push('run = pos');
   }
   if (pattern.end) {
-    conditions.push('pos * 2 = length(bytes)');
+    conditions.push('pos * width = length(bytes)');
   }
   if (pattern.start && pattern.end && pattern.max !== null) {
     conditions.push(`run <= ${pattern.max}`);
@@ -30,12 +31,16 @@ function render(raw, parameter, result) {
   return [
     prefix + raw,
     'WITH RECURSIVE',
-    `  input(bytes) AS (VALUES (hex(CAST(:${parameter} AS BLOB)))),`,
+    `  input(bytes, width, low) AS (SELECT hex(CAST(:${parameter} AS BLOB)),`,
+    "    length(marker), CASE WHEN marker = '0041' THEN 3 ELSE 1 END",
+    "    FROM (SELECT hex(CAST('A' AS BLOB)) AS marker)),",
     '  scan(pos, run) AS (',
     '    SELECT 0, 0',
     '    UNION ALL',
-    `    SELECT pos + 1, CASE WHEN ${tests.join(' OR ')} THEN run + 1 ELSE 0 END`,
-    '    FROM scan, input WHERE pos * 2 < length(bytes)',
+    '    SELECT pos + 1, CASE WHEN',
+    "      (width = 2 OR substr(bytes, pos * width + 4 - low, 2) = '00')",
+    `      AND (${tests.join(' OR ')}) THEN run + 1 ELSE 0 END`,
+    '    FROM scan, input WHERE pos * width < length(bytes)',
     '  )',
     `SELECT EXISTS (SELECT 1 FROM scan, input WHERE ${conditions.join(' AND ')}) AS "${result}";`,
     '',

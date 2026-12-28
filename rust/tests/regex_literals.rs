@@ -131,7 +131,7 @@ fn validator() -> String {
 fn sqlite_recovers_the_predicate_only_from_the_complete_query() {
     let sql = translate(&validator(), "typescript", "sql", Mode::default()).unwrap();
     assert!(sql.contains("hex(CAST(:value AS BLOB))"));
-    assert!(sql.contains("run >= 1 AND run = pos AND pos * 2 = length(bytes)"));
+    assert!(sql.contains("run >= 1 AND run = pos AND pos * width = length(bytes)"));
     let read = |query: &str| translate(query, "sql", "typescript", Mode::default());
     let restored = read(&sql).unwrap();
     assert!(
@@ -144,6 +144,7 @@ fn sqlite_recovers_the_predicate_only_from_the_complete_query() {
     );
     for changed in [
         sql.replace("run >= 1", "run >= 0"),
+        sql.replace("4 - low", "low"),
         format!("{sql}SELECT 1;"),
     ] {
         assert!(read(&changed).is_err());

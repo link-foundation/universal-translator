@@ -11,7 +11,11 @@ const cases = [
   'abc!',
   'abc\n',
   'é',
+  '䅁', // Both bytes of U+4141 look like ASCII 'A' in UTF-16.
+  'aš', // U+0161 has a low byte matching /a/.
+  '愀a', // U+6100 has a high byte matching /a/.
   'a\0',
+  '\0a',
   'a',
   'aa',
   'aaa',
@@ -42,13 +46,20 @@ it('executes prefix, suffix, full and unanchored regex predicates on SQLite and 
       '-c',
       `import json, sqlite3, sys
 cases, rows = json.load(sys.stdin)
-db = sqlite3.connect(':memory:')
+databases = []
+for encoding in ('UTF-8', 'UTF-16le', 'UTF-16be'):
+    db = sqlite3.connect(':memory:')
+    db.execute(f'PRAGMA encoding="{encoding}"')
+    db.execute('CREATE TABLE sample(x)')
+    assert db.execute('PRAGMA encoding').fetchone()[0].lower() == encoding.lower()
+    databases.append(db)
 results = []
 for query, program in rows:
     namespace = {}
     exec(program, namespace)
-    results.append([[bool(db.execute(query, {'value': s}).fetchone()[0]),
-                     namespace['valid'](s)] for s in cases])
+    results.append([[namespace['valid'](s)] + [
+        bool(db.execute(query, {'value': s}).fetchone()[0]) for db in databases
+    ] for s in cases])
 print(json.dumps(results))`,
     ],
     { encoding: 'utf8', input: JSON.stringify([cases, rows]) }
@@ -56,7 +67,7 @@ print(json.dumps(results))`,
   assert.deepEqual(
     JSON.parse(result),
     patterns.map((pattern) =>
-      cases.map((value) => [pattern.test(value), pattern.test(value)])
+      cases.map((value) => Array(4).fill(pattern.test(value)))
     )
   );
 });

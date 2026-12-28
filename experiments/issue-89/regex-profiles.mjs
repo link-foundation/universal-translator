@@ -25,9 +25,14 @@ function checkSQLite(local, moduleTarget, aliasTarget, standalone) {
       '-c',
       `import json, sqlite3, sys
 queries, inputs = json.load(sys.stdin)
-db = sqlite3.connect(':memory:')
-print(json.dumps([[bool(db.execute(query, {key: value}).fetchone()[0])
-                   for value in inputs] for query, key in queries]))`,
+results = {}
+for encoding in ('UTF-8', 'UTF-16le', 'UTF-16be'):
+    db = sqlite3.connect(':memory:')
+    db.execute(f'PRAGMA encoding="{encoding}"')
+    db.execute('CREATE TABLE sample(x)')
+    results[encoding] = [[bool(db.execute(query, {key: value}).fetchone()[0])
+                          for value in inputs] for query, key in queries]
+print(json.dumps(results))`,
     ],
     {
       encoding: 'utf8',
@@ -38,16 +43,18 @@ print(json.dumps([[bool(db.execute(query, {key: value}).fetchone()[0])
           [aliasTarget, 'value'],
           [standalone, 'subject'],
         ],
-        inputs,
+        [...inputs, '䅁', 'a\0'],
       ]),
     }
   );
-  assert.deepEqual(JSON.parse(output), [
-    expected,
-    expected,
-    expected,
-    expected,
-  ]);
+  const results = JSON.parse(output);
+  for (const encoding of ['UTF-8', 'UTF-16le', 'UTF-16be']) {
+    assert.deepEqual(
+      results[encoding],
+      Array(4).fill([...expected, false, false]),
+      encoding
+    );
+  }
 }
 
 const selected = process.argv.length > 2 ? process.argv.slice(2) : profiles;

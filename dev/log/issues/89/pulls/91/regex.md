@@ -43,9 +43,12 @@ The supported grammar accepts one ASCII atom or positive character class,
 optional anchors, a repetition and the optional Unicode flag. Stateful
 matching, alternation, groups and arbitrary escapes are outside this subset.
 Other targets can use a function over text. It counts matching runs and
-applies the parsed bounds. The SQL query walks bytes of the UTF-8 blob so an
-embedded NUL cannot hide a suffix. The reader checks the query against the
-original bounds before restoring a predicate.
+applies the parsed bounds. The SQL query scans a hex blob so an embedded
+NUL cannot hide a suffix. Casting text to a blob uses the database encoding.
+In a UTF-16 database the old byte scan rejected `abc_X-7` and accepted
+`䅁` (U+4141). The query now uses the encoding of `A` to locate the low
+byte of each code unit and checks that the high byte is zero in UTF-16.
+The reader checks the whole query before restoring a predicate.
 
 ## Acceptance checks
 
@@ -53,7 +56,7 @@ original bounds before restoring a predicate.
 | --- | --- |
 | Strict literal and function translation | `bun test js/tests/regex*.test.js` and the paired Rust lexer and literal suites cover standalone bindings, local constants, module declarations in either order, inline tests and diagnostics. |
 | Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` checks the standalone literal, local and captured typed validators, a function returning the expression and four more ways to bind or inline it. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
-| Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on ten inputs in Python and SQLite, including a NUL and repetitions with upper bounds. It also checks mutable bindings across branches, shadowed names, helper collisions and a modified SQL predicate. |
+| Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on 14 inputs in Python and SQLite with UTF-8, UTF-16LE and UTF-16BE databases, including embedded NULs and repetitions with upper bounds. It also checks mutable bindings across branches, shadowed names, helper collisions and a modified SQL predicate. |
 | Every registered profile | `bun experiments/issue-89/regex-profiles.mjs` translates the standalone literal and both typed validators to every profile and executes the JavaScript readback against all five values. Use `UT_RUST=target/debug/universal-translator` to run the Rust CLI path. |
 | Native execution | `bun experiments/issue-89/regex-native.mjs --target-group=other` and the groups `scala`, `kotlin` and `groovy-dotnet` select the 40 base targets and 19 explicit editions. Run `UT_RUST=target/debug/universal-translator bun experiments/issue-89/regex-native.mjs --all` for the Rust engine. SQLite, Elixir, Agda, Crystal, Kova, Blood and Rattle have separate checks. |
 
