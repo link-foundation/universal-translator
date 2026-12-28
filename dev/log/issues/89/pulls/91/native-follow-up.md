@@ -269,3 +269,20 @@ passed the 131 text profiles with `priority-page.mjs --readback`. The
 negative tests in `sqlite-flow`, `sqlite_text_inputs` and
 `rosetta-priority-inputs` cover mismatched columns, extra reads, changed
 steps and invalid indices. Hosted checks are needed for the new Rust code.
+
+### Character input and output boundaries
+
+SQLite rejected character input before it could plan a loop. Reading a line
+instead would discard terminators and merge adjacent scalars. Both translators
+now distinguish a single UTF-8 scalar from a line and retain the newline flag
+on each output. The extension reads up to four bytes, rejects malformed input
+and returns an empty string at EOF. Its output uses the byte count so that
+a zero byte survives.
+
+Run `bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 12142 9350 955`.
+The JavaScript engine passed native SQLite and JavaScript readback for
+JavaScript and Rust sources. The 169 independent scripts passed 213 pinned
+runs. The three new scripts include word counting at EOF, raw copies and a
+line per scalar. The four focused suites passed 181 tests and Cargo included
+all 396 referenced fixtures. The first check across 131 text profiles also
+exposed three Rattle input failures and a GameMaker output failure.

@@ -75,6 +75,11 @@ For increasing calls such as [Van Eck sequence](12412.json), the planner
 checks the bounds of each original call before sharing a scratch table and
 resuming the loop. The independent input checks subscripts against the
 current request even when a later request needs more space.
+[Input loop](955.json) counts words while consuming a single UTF-8 scalar
+at a time. The empty string marks EOF, so an embedded zero byte remains
+a character. [Copy stdin](12142.json) uses `ut_write` without a newline
+while [reading character by character](9350.json) uses `ut_emit` to add
+one newline per character.
 Whole-file output uses `ut_emit` to retain embedded NULs, Unicode and final
 line endings. A missing file fails before the script writes anything.
 [Reverse line output](13766.json) splits the file as bytes after CRLF
