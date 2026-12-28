@@ -22,6 +22,7 @@ include = [
     "/examples/rattle/identity/src/lib.rt",
     "/examples/rattle/claims/src/lib.rt",
     "/examples/rattle/even/src/lib.rt",
+    "/examples/rattle/block/src/lib.rt",
     "/examples/rosetta/priority/controlled-profiles.lino",
     "/examples/scalar/functions.lino",
     "/examples/rosetta/100-doors/**",
