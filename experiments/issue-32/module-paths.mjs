@@ -50,6 +50,7 @@ const portPaths = new Map([
     ['formal/machine_reader_jvm_class.rs'],
   ],
   ['formal/print-rules.js', ['formal/rules.rs']],
+  ['formal/spelling-rules.js', ['formal/rules.rs']],
   ['formal/function-parser.js', ['formal/parser/mod.rs']],
   ['formal/emitter-syntax.js', ['formal/emitter.rs']],
   ['formal/dialects/rocq-control.js', ['formal/dialects/rocq.rs']],
