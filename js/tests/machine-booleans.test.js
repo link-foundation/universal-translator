@@ -31,10 +31,12 @@ const parameters = [
   'console.log(bit(false));',
 ].join('\n');
 
-const forwarded = `function echo(value) { console.log(7); return value; }
-function pass(value) { return echo(value); }
-const result = pass(false) && echo(true);
-if (result) { console.log(1); }`;
+const forwarded = [
+  'function echo(value) { console.log(7); return value; }',
+  'function pass(value) { return echo(value); }',
+  'const result = pass(false) && echo(true);',
+  'if (result) { console.log(1); }',
+].join('\n');
 
 const shortCircuit = [
   'function probe() { console.log(44); return 1 < 2; }',
