@@ -263,8 +263,10 @@ fn keeps_equal_operands_separate_when_sql_inlines_a_literal_elsewhere() {
 #[test]
 fn follows_each_argument_through_reordered_and_repeated_sql_parameter_uses() {
     let source = "function delta(a, b) { return b - a + b; }\n\
+                  function same(n) { return n; }\n\
                   const alpha = 17;\nconst beta = 23;\n\
-                  console.log(delta(alpha, alpha));\nconsole.log(delta(beta, alpha));\n";
+                  console.log(delta(alpha, alpha));\nconsole.log(delta(beta, alpha));\n\
+                  console.log(same(alpha));\n";
     let translator = Translator::new();
     let options = Options {
         layout: TextLayout::Target,
@@ -284,7 +286,7 @@ fn follows_each_argument_through_reordered_and_repeated_sql_parameter_uses() {
         .skip(1)
         .map(|(i, _)| i)
         .collect();
-    assert_eq!(targets.len(), 5);
+    assert_eq!(targets.len(), 6);
     let links: Vec<Vec<_>> = source
         .match_indices("alpha")
         .skip(1)
@@ -311,7 +313,7 @@ fn follows_each_argument_through_reordered_and_repeated_sql_parameter_uses() {
                 .collect()
         })
         .collect();
-    assert_eq!(links, [vec![1], vec![0, 2], vec![3, 4]]);
+    assert_eq!(links, [vec![1], vec![0, 2], vec![3, 4], vec![5]]);
 }
 
 #[test]

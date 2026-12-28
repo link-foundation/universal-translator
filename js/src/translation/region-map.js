@@ -1,9 +1,11 @@
 // Match semantic nodes after final layout. Spelling is deliberately absent
 // from the matching rule: a print can become an echo, a sentence or instructions.
 import { lowerSqlOutput } from '../meta/sql-values.js';
+import { walk } from '../meta/tree.js';
 import {
   commentOrigins,
   expressionOrigins,
+  inheritOrigin,
   sourceOrigin,
 } from './source-origins.js';
 import { mergeSpans, remapSpans, spanLines } from './source-spans.js';
@@ -135,11 +137,33 @@ function inlinedSql(program) {
     return (
       body?.length === 1 &&
       body[0].kind === 'Return' &&
-      ['Binary', 'Unary'].includes(body[0].value?.kind)
+      ['Binary', 'Unary', 'Name'].includes(body[0].value?.kind)
     );
   };
   if (!program.functions?.length || !program.functions.every(direct)) {
     return undefined;
+  }
+  // JavaScript rewrite assigns the call's origin to the replacement root.
+  // For identity calls that root is the argument itself. Use its narrower
+  // range on this mapping reread, after collecting the original entries.
+  const identities = new Set(
+    program.functions
+      .filter((fn) => {
+        const value = fn.body.statements[0].value;
+        return (
+          value.kind === 'Name' &&
+          fn.parameters.length === 1 &&
+          value.name === fn.parameters[0].name
+        );
+      })
+      .map((fn) => fn.name)
+  );
+  if (identities.size) {
+    walk(program.main, (part) => {
+      if (part.kind === 'Call' && identities.has(part.callee)) {
+        inheritOrigin(part, part.arguments[0]);
+      }
+    });
   }
   const lowered = lowerSqlOutput(program, 'sql');
   return !lowered.functions?.length &&

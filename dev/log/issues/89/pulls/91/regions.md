@@ -75,6 +75,12 @@ The regression covers single-expression helpers with unchanged statement
 counts. It also checks that leaves keep separate identities when both
 readers lack a range for the enclosing expression.
 
+A second helper that returns its parameter unchanged previously disabled
+argument tracking for every helper in the program. Both mappers now
+accept a returned name when replaying SQL substitutions. The mixed
+helper test follows the four uses of `alpha` through SQL and back to
+positions `[[1], [0, 2], [3, 4], [5]]` in JavaScript.
+
 Passing the compound argument `0 - alpha` twice also exposed false
 links to the extra operands of the inlined helper. Both mappers now
 replay the entire argument and accept only ranges found in the source.

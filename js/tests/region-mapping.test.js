@@ -253,10 +253,12 @@ it('keeps equal operands separate when SQL inlines a literal elsewhere', () => {
 it('follows each argument through reordered and repeated SQL parameter uses', () => {
   const source = [
     'function delta(a, b) { return b - a + b; }',
+    'function same(n) { return n; }',
     'const alpha = 17;',
     'const beta = 23;',
     'console.log(delta(alpha, alpha));',
     'console.log(delta(beta, alpha));',
+    'console.log(same(alpha));',
     '',
   ].join('\n');
   const result = translator.translatePartial(source, 'javascript', 'sql', {
@@ -275,7 +277,7 @@ it('follows each argument through reordered and repeated SQL parameter uses', ()
   const references = (text) =>
     [...text.matchAll(/alpha/gu)].slice(1).map((m) => m.index);
   const targets = references(inverse.text);
-  expect(targets.length).toBe(5);
+  expect(targets.length).toBe(6);
   const links = references(source).map((start) => {
     const uses = result.regionMap.filter(
       (p) => p.source.start === start && p.source.end === start + 5
@@ -294,7 +296,7 @@ it('follows each argument through reordered and repeated SQL parameter uses', ()
         : []
     );
   });
-  expect(links).toEqual([[1], [0, 2], [3, 4]]);
+  expect(links).toEqual([[1], [0, 2], [3, 4], [5]]);
 });
 
 it('preserves whole compound arguments and their separate operands through SQL', () => {
