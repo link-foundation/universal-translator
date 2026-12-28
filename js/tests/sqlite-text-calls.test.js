@@ -94,3 +94,24 @@ it('checks every argument before deriving long consecutive inputs from the loop 
     /non-query-program/u
   );
 });
+
+it('executes literal text calls and local rebinding as SQLite expressions', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/9741.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of [
+    ['javascript', task.source],
+    ['rust', task.sources.rust],
+  ]) {
+    const check = (translation) =>
+      checkEquivalence(translator, { from, source, to: 'sql', translation });
+    const result = check();
+    assert.ok(result.equivalent);
+    assert.match(result.translation, /printf\('%s%s', 'Hello ', v_/u);
+    const changed = result.translation.replace('Hello ', 'Goodbye ');
+    assert.equal(check(changed).equivalent, false);
+  }
+});

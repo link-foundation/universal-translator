@@ -190,12 +190,79 @@ fn inline_output(statement: &Node, bindings: &BTreeMap<&str, &Node>) -> Option<N
     Some(result)
 }
 
-fn inline_call(statement: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Vec<Node>> {
+// Keep each call's parameters and locals in separate text columns. SQLite
+// evaluates every interpolation and rebinding, including self-references.
+fn text_result(
+    statement: &Node,
+    function: &Node,
+    arguments: Vec<&Node>,
+    index: usize,
+) -> Option<Vec<Node>> {
+    let mut slots = BTreeMap::new();
+    let mut body = Vec::new();
+    let column = |n| format!("uttext{index}x{n}");
+    let declare =
+        |key: &str, value: Node| super::sqlite_helper::declare(key, value).with("type", "text");
+    for (parameter, argument) in function.nodes("parameters").into_iter().zip(arguments) {
+        let id = column(slots.len());
+        body.push(declare(&id, argument.clone()));
+        slots.insert(parameter.str("name")?, id);
+    }
+    let items = function.node("body")?.nodes("statements");
+    for (i, item) in items.iter().enumerate() {
+        let expr = item.node("value")?;
+        let terms = if expr.is("Interpolation") {
+            expr.nodes("parts")
+        } else {
+            vec![expr]
+        };
+        if terms.is_empty() || terms.len() > 32 {
+            return None;
+        }
+        let parts = terms
+            .into_iter()
+            .map(|term| {
+                if text_value(term).is_some() {
+                    Some(term.clone())
+                } else if term.is("Name") {
+                    Some(super::name(slots.get(term.str("name")?)?.as_str()))
+                } else {
+                    None
+                }
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let value = Node::new("Interpolation")
+            .with("parts", parts)
+            .with("type", "text");
+        if item.is("Return") && i + 1 == items.len() {
+            body.push(statement.clone().with("value", value));
+            return Some(body);
+        }
+        let key = item.str("name")?;
+        if item.is("Declaration") && item.str("type")? == "text" && !slots.contains_key(key) {
+            let id = column(slots.len());
+            body.push(declare(&id, value));
+            slots.insert(key, id);
+        } else if item.is("Assignment") && item.str("operator")? == "=" {
+            body.push(super::sqlite_helper::set(slots.get(key)?, value));
+        } else {
+            return None;
+        }
+    }
+    None
+}
+
+fn inline_call(
+    statement: &Node,
+    functions: &BTreeMap<&str, &Node>,
+    index: usize,
+) -> Option<Vec<Node>> {
     if is_layout(statement) || is_output(statement) {
         return Some(vec![statement.clone()]);
     }
-    let call = statement.node("expression")?;
-    if !statement.is("Evaluate") || !call.is("Call") {
+    let printed = statement.is("Print") && statement.flag("newline")?;
+    let call = statement.node(if printed { "value" } else { "expression" })?;
+    if (!printed && !statement.is("Evaluate")) || !call.is("Call") {
         return None;
     }
     let function = functions.get(call.str("callee")?)?;
@@ -203,6 +270,16 @@ fn inline_call(statement: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Ve
     let arguments = call.nodes("arguments");
     if parameters.len() != arguments.len() || arguments.iter().any(|arg| text_value(arg).is_none())
     {
+        return None;
+    }
+    if printed {
+        return if function.str("returnType")? == "text" {
+            text_result(statement, function, arguments, index)
+        } else {
+            None
+        };
+    }
+    if function.str("returnType")? != "nothing" {
         return None;
     }
     let bindings = parameters
@@ -231,7 +308,7 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
     let mut by_name = BTreeMap::new();
     for function in functions {
         if !function.is("Function")
-            || function.str("returnType") != Some("nothing")
+            || !matches!(function.str("returnType"), Some("nothing" | "text"))
             || function
                 .get("comments")
                 .and_then(Value::as_list)
@@ -253,8 +330,8 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
         }
     }
     let mut outputs = Vec::new();
-    for statement in main.nodes("statements") {
-        outputs.extend(inline_call(statement, &by_name)?);
+    for (index, statement) in main.nodes("statements").into_iter().enumerate() {
+        outputs.extend(inline_call(statement, &by_name, index)?);
     }
     Some(outputs)
 }

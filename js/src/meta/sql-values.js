@@ -7,7 +7,7 @@ import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
-import { rewrite, walk } from './tree.js';
+import { name, node, rewrite, walk } from './tree.js';
 
 // Nullable SQL operations have their own value and truth contracts.
 export const sqlBinaryOperators = new Set([
@@ -238,17 +238,80 @@ function inlineOutput(statement, bindings) {
     : undefined;
 }
 
-function inlineCall(statement, functions) {
-  if (isLayout(statement) || isSqlOutput(statement)) {
+function textExpression(expr, slots) {
+  const part = (expr) => {
+    if (isSqlText(expr)) {
+      return expr;
+    }
+    return expr.kind === 'Name' ? slots.get(expr.name) : undefined;
+  };
+  if (!expr) {
+    return;
+  }
+  const parts = (expr.kind === 'Interpolation' ? expr.parts : [expr]).map(part);
+  if (!parts.length || parts.length > 32 || !parts.every(Boolean)) {
+    return;
+  }
+  return node('Interpolation', { parts, type: 'text' });
+}
+
+// Each invocation gets its own text columns. Keep interpolation and rebinding
+// in the SQLite program so both operations survive readback.
+function textResult(statement, fn, bindings, index) {
+  const slots = new Map();
+  const body = [];
+  function declare(key, value) {
+    const id = `uttext${index}x${slots.size}`;
+    slots.set(key, name(id));
+    body.push(
+      node('Declaration', { name: id, type: 'text', mutable: true, value })
+    );
+  }
+  for (const [key, value] of bindings) {
+    declare(key, value);
+  }
+  const items = fn.body.statements;
+  for (const item of items) {
+    const value = textExpression(item.value, slots);
+    if (!value) {
+      return;
+    }
+    if (item.kind === 'Return' && item === items.at(-1)) {
+      return [...body, { ...statement, value }];
+    }
+    if (
+      item.kind === 'Declaration' &&
+      item.type === 'text' &&
+      !slots.has(item.name)
+    ) {
+      declare(item.name, value);
+    } else if (
+      item.kind === 'Assignment' &&
+      item.operator === '=' &&
+      slots.has(item.name)
+    ) {
+      body.push({ ...item, name: slots.get(item.name).name, value });
+    } else {
+      return;
+    }
+  }
+}
+
+const isStandalone = (item) => isLayout(item) || isSqlOutput(item);
+
+function inlineCall(statement, functions, index) {
+  if (isStandalone(statement)) {
     return [statement];
   }
-  const call = statement.expression;
-  if (statement.kind !== 'Evaluate' || call?.kind !== 'Call') {
+  const printed = statement.kind === 'Print' && statement.newline;
+  const call = printed ? statement.value : statement.expression;
+  if ((!printed && statement.kind !== 'Evaluate') || call?.kind !== 'Call') {
     return undefined;
   }
   const fn = functions.get(call.callee);
   if (
     !fn ||
+    fn.returnType !== (printed ? 'text' : 'nothing') ||
     call.arguments.length !== fn.parameters.length ||
     !call.arguments.every(isSqlText)
   ) {
@@ -257,6 +320,9 @@ function inlineCall(statement, functions) {
   const bindings = new Map(
     fn.parameters.map(({ name }, index) => [name, call.arguments[index]])
   );
+  if (printed) {
+    return textResult(statement, fn, bindings, index);
+  }
   const outputs = fn.body.statements.map((item) =>
     inlineOutput(item, bindings)
   );
@@ -269,7 +335,7 @@ function outputFunctions(functions) {
     if (
       byName.has(fn.name) ||
       fn.kind !== 'Function' ||
-      fn.returnType !== 'nothing' ||
+      !['nothing', 'text'].includes(fn.returnType) ||
       fn.comments?.length ||
       !fn.body?.statements ||
       !fn.parameters?.every(({ type }) => type === 'text') ||
@@ -353,7 +419,7 @@ function inlineOutputCalls(program) {
   if (!byName) {
     return program;
   }
-  const outputs = main.statements.map((item) => inlineCall(item, byName));
+  const outputs = main.statements.map((item, i) => inlineCall(item, byName, i));
   if (!outputs.every(Boolean)) {
     return program;
   }

@@ -97,3 +97,23 @@ fn sqlite_checks_every_argument_before_deriving_long_consecutive_inputs() {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_preserves_literal_text_calls_and_local_rebinding() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/9741.json")).unwrap();
+    for input in [
+        (task["source"].as_str().unwrap(), "javascript"),
+        (task["sources"]["rust"].as_str().unwrap(), "rust"),
+    ] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(&translator, input, (translation, "sql"), Options::default())
+        };
+        let result = check(None).unwrap();
+        assert!(result.equivalent);
+        assert!(result.translation.contains("printf('%s%s', 'Hello ', v_"));
+        let changed = result.translation.replacen("Hello ", "Goodbye ", 1);
+        assert!(!check(Some(&changed)).unwrap().equivalent);
+    }
+}
