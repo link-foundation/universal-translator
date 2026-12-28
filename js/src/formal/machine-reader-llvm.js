@@ -414,6 +414,23 @@ class LlvmBody {
     }
   }
 
+  // For a nonliteral left operand, retrace an uninterrupted sequence
+  // of integer offsets/scales down to its local load before the draw.
+  drawLeft(value) {
+    for (let i = this.index - 1; i >= 0; i -= 1) {
+      const line = this.lines[i];
+      if (line.startsWith(`${value} = load i64, ptr `)) {
+        return this.defs.get(value)?.kind === 'load';
+      }
+      const parts = line.match(drawMath);
+      if (!parts || parts[1] !== value || !/^-?\d+$/u.test(parts[3])) {
+        return false;
+      }
+      value = parts[2];
+    }
+    return false;
+  }
+
   // Only cross a single pure instruction. Follow the result to a single
   // immediate consumer as well, so a later branch cannot skip or replay it.
   consumesDraw(name) {
@@ -427,7 +444,7 @@ class LlvmBody {
       const [, result, left, right] = math;
       const other = left === name ? right : right === name ? left : '';
       return (
-        /^-?\d+$/u.test(other) &&
+        (/^-?\d+$/u.test(other) || (right === name && this.drawLeft(left))) &&
         this.uses.get(result) === 1 &&
         directDrawUse(last, result)
       );

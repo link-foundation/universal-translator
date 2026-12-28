@@ -611,6 +611,28 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
+    // Follow an uninterrupted chain of offsets/scales back to the
+    // local load. This operand must still evaluate before the draw.
+    fn draw_left(&self, value: &str) -> bool {
+        let math = pattern_regex(&format!(
+            r"^({LOCAL_NAME}) = (?:add|sub|mul) i64 (\S+), -?\d+$"
+        ));
+        let mut expected = value;
+        for line in self.lines[..self.index].iter().rev() {
+            if line.starts_with(&format!("{expected} = load i64, ptr ")) {
+                return matches!(self.defs.get(expected), Some(Node::Load(_)));
+            }
+            let Some(parts) = math.captures(line) else {
+                return false;
+            };
+            if &parts[1] != expected {
+                return false;
+            }
+            expected = parts.get(2).unwrap().as_str();
+        }
+        false
+    }
+
     // Follow at most one pure instruction. Its result must also have
     // exactly one immediate consumer, before any branch or other effect.
     fn consumes_draw(&self, name: &str) -> bool {
@@ -644,7 +666,7 @@ impl<'a> LlvmBody<'a> {
             } else {
                 return false;
             };
-            return literal.is_match(other)
+            return (literal.is_match(other) || (&parts[3] == name && self.draw_left(&parts[2])))
                 && self.uses.get(&parts[1]) == Some(&1)
                 && consumes(last, &parts[1]);
         }

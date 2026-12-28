@@ -6,6 +6,7 @@ fn llvm_draws_stay_next_to_their_single_arithmetic_or_array_assignment() {
     for fixture in [
         include_str!("../../../examples/rosetta/6102.json"),
         include_str!("../../../examples/rosetta/6114.json"),
+        include_str!("../../../examples/rosetta/7373.json"),
         include_str!("../../../examples/rosetta/8935.json"),
         include_str!("../../../examples/rosetta/9651.json"),
     ] {

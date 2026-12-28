@@ -187,7 +187,7 @@ Extraction "extracted.ml" main.
 });
 
 it('keeps LLVM and Fortran draws next to their single arithmetic or array assignment', () => {
-  for (const id of [6102, 6114, 8935, 9651]) {
+  for (const id of [6102, 6114, 7373, 8935, 9651]) {
     const path = new URL(`../../examples/rosetta/${id}.json`, import.meta.url);
     const { source, sources } = JSON.parse(readFileSync(path, 'utf8'));
     for (const [from, input] of [
