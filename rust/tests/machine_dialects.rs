@@ -1670,6 +1670,21 @@ fn translate(source: &str, from: &str, to: &str) -> String {
         .unwrap_or_else(|error| panic!("{from} -> {to}: {error}"))
 }
 
+#[test]
+fn escapes_nasm_directives_in_definitions_and_calls() {
+    for name in ["common", "section", "times"] {
+        let source =
+            format!("function {name}(n) {{\n  return n + 1;\n}}\n\nconsole.log({name}(41));");
+        let code = translate(&source, "javascript", "nasm");
+        assert!(code.contains(&format!("\n{name}_:")));
+        assert!(code.contains(&format!("call {name}_\n")));
+        assert_eq!(
+            translate(&code, "nasm", "javascript"),
+            translate(&source, "javascript", "javascript")
+        );
+    }
+}
+
 /// A program without its comments, which name the language they are
 /// written in.
 fn without_comments(text: &str) -> String {

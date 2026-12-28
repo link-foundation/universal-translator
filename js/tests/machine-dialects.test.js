@@ -65,6 +65,22 @@ it('anchors trailing conditional labels inside managed methods', () => {
   }
 });
 
+it('escapes NASM directives at function definitions and calls', () => {
+  for (const name of ['common', 'section', 'times']) {
+    const source = `function ${name}(n) {
+  return n + 1;
+}
+
+console.log(${name}(41));`;
+    const code = translator.translate(source, 'javascript', 'nasm');
+    expect(code).toContain(`\n${name}_:`);
+    expect(code).toContain(`call ${name}_\n`);
+    expect(translator.translate(code, 'nasm', 'javascript')).toBe(
+      translator.translate(source, 'javascript', 'javascript')
+    );
+  }
+});
+
 it('ends the NASM prologue after all six register parameters', () => {
   const source = `function dot(a, b, c, x, y, z) {
   const first = a * x;

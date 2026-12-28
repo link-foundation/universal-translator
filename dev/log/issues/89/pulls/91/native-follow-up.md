@@ -343,3 +343,24 @@ LLVM and ARM64 also passed locally. NASM and GAS produced 17, 17, 42 and 2
 under x86-64 emulation. The focused JVM class, WebAssembly binary and
 priority input checks passed six tests. Hosted native checks on the new
 commit are still required.
+
+### NASM directives in function names
+
+On page 10522 both engines emitted a function named `common`. NASM
+interpreted its definition as a directive and warned about all six calls
+([lines 2258–2274](https://github.com/link-foundation/universal-translator/actions/runs/52275230852/job/161685138448)).
+The original failure, `identifier expected after common`, reproduces at
+line 28 of the generated assembly.
+
+```sh
+jq -r .source examples/rosetta/10522.json |
+  node bin/universal-translator.js translate javascript nasm - --all-or-nothing > program.asm
+nasm -Werror -f elf64 -o program.o program.asm
+```
+
+The paired naming rules now escape conflicting NASM directives in both
+definitions and calls. The machine dialect tests cover `common`, `section`
+and `times` and check the original name after readback. All 197 JavaScript
+machine dialect tests passed. The regenerated assembly passed NASM with
+warnings treated as errors and produced all six expected lines with
+`common-library/machine_host_io.c` under x86-64 emulation.

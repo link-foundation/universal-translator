@@ -247,7 +247,10 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
         "rocq",
         "as at by cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero",
     ),
-    ("nasm", "ut_print_real ut_real_remainder"),
+    (
+        "nasm",
+        "absolute align alignb bits common cpu default endstruc extern global incbin section segment struc times ut_print_real ut_real_remainder",
+    ),
     ("gas", "ut_print_real ut_real_remainder"),
     ("arm64", "ut_print_real ut_real_remainder"),
     ("llvm", "ut_print_real ut_real_remainder"),
