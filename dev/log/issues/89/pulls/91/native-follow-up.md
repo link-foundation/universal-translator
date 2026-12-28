@@ -324,3 +324,22 @@ implementations of “Sum to 100”.
 
 The same job ran the Rattle character examples 955, 9350 and 12142
 successfully with both engines on lines 7750–7806.
+
+### Arrays and append lengths
+
+Page 2437 originally failed independent SQL emission with
+`Unsupported SQL recipe: array-append`. Its independent typed and machine
+inputs also lacked a representation for an array growing one element at
+a time. The shared recipe now reserves slots for straight-line appends,
+keeps each appended expression at its original position and uses the
+length known at that point. Conditional growth, aliasing and reads of
+unwritten slots are rejected. The regression in
+`js/tests/rosetta-priority-inputs.test.js` checks the intermediate lengths.
+
+Run `bun --smol experiments/issue-89/priority-page.mjs --readback 2437`
+to reproduce the check across 131 text profiles. Both readers passed the
+19 typed inputs using the previously built Rust CLI. SQLite, JVM, CIL,
+LLVM and ARM64 also passed locally. NASM and GAS produced 17, 17, 42 and 2
+under x86-64 emulation. The focused JVM class, WebAssembly binary and
+priority input checks passed six tests. Hosted native checks on the new
+commit are still required.
