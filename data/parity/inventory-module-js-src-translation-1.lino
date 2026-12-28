@@ -794,21 +794,21 @@ modules:
     files
       javascript
         js/src/translation/region-map.js
-          sha256 4f2ca6429b7f31a68fa9f8e379dc0da2f51affb3ac890cccd041bb86fdf74e68
+          sha256 cfdddc6da5bb2587a33f09e5a56b10d35203dfc0b64e3cd736086d9b66421aad
           reexports
       rust
         rust/src/region_map.rs
-          sha256 093bc76f40f152572f0f0e073e702f74e596ade0ebeaca29786ad2fb5382757c
+          sha256 2f91d8f4058325f709fc5a0ccb2ce40e9f50e1676743f36ff82d8e4a28d72af0
           reexports
     api
       createregionmapper
         implementations
           javascript
-            js/src/translation/region-map.js function createRegionMapper 353
+            js/src/translation/region-map.js function createRegionMapper 377
       regionmap
         implementations
           rust
-            rust/src/region_map.rs function region_map 386
+            rust/src/region_map.rs function region_map 387
   'module:js/src/translation/source-document.js'
     kind module
     files
