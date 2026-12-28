@@ -1228,3 +1228,32 @@ passed 113 Bun tests including the three earlier failures.
 bun --smol test js/tests/ada-arithmetic.test.js js/tests/evaluation-order.test.js \
   js/tests/grammar.test.js js/tests/grammar-compositions.test.js
 ```
+
+### Terminated loop output and Cargo inputs on b3bb26643
+
+The [Rust packaging job](https://github.com/link-foundation/universal-translator/actions/runs/52253899774/job/161592676304)
+passed Clippy and stopped at lines 14588–14590. The Ada test included page
+1200, but the Cargo package omitted it. With the additional SQLite regression,
+`bun experiments/issue-57-session/check-cargo-fixtures.mjs` reported two
+missing inputs. After both manifest entries were added it found all 380.
+
+Page 1180 writes the current counter, breaks before the last separator
+and terminates one line after leaving the loop. Run
+`UT_SQL_TRACE=1 bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 1180`.
+The previous flow planner refused the first unterminated print. SQLite emits a
+line per result row, so yielding each fragment would insert extra newlines.
+The two lowerers instead introduce a fresh text binding, append each fragment
+at its original control point and project one result. The closed flow must
+prove termination and stay within the text and transition budgets. Earlier
+line endings and a missing final newline fall outside this transformation.
+
+The JavaScript engine passed native SQLite execution and JavaScript readback
+from JavaScript and Rust inputs. A separate controlled recipe passed
+`bun experiments/issue-89/priority-inputs.mjs sql 1180` with JavaScript
+and an earlier hosted Rust reader. The 105 focused Bun tests include the
+counter-name collision, literal percent sign, rejection cases and the
+independent SQLite programs. Run `cargo test -j 1 --test sqlite_recursive_text`
+for the paired implementation. `bun experiments/issue-89/priority-page.mjs 1180`
+reports the page populated. That check examines the selected source and binary
+inputs and leaves full inventory, native execution and semantic parity to the
+separate mandatory checks.

@@ -190,6 +190,19 @@ class Flow {
     return this.atom(kind, a, sub, scope);
   }
 
+  writeOutput(kind, value, term) {
+    if (kind === 'print' && this.line) {
+      this.emit({
+        key: this.line,
+        value: `printf('%s%s', ${this.line}, ${term(value)})`,
+      });
+    } else if (kind === 'print-line' && !this.line) {
+      this.output(value, term);
+    } else {
+      unsupported(kind);
+    }
+  }
+
   block(items, scope, exits) {
     const term = (v) => this.expression(v, scope);
     for (let i = 0; i < items.length; i++) {
@@ -202,13 +215,8 @@ class Flow {
           unsupported('early return');
         }
         return this.returnValue(value, term);
-      } else if (kind === 'print' && this.line) {
-        this.emit({
-          key: this.line,
-          value: `printf('%s%s', ${this.line}, ${term(value)})`,
-        });
-      } else if (kind === 'print-line' && !this.line) {
-        this.output(value, term);
+      } else if (kind === 'print' || kind === 'print-line') {
+        this.writeOutput(kind, value, term);
       } else if (kind === 'evaluate') {
         if (term(item.expression) !== undefined) {
           unsupported('ignored value');
