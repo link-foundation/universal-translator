@@ -234,6 +234,11 @@ class BaseParser extends FunctionParser {
     }
     return token.value;
   }
+  skipNewlines() {
+    while (this.peek().type === 'newline') {
+      this.next();
+    }
+  }
   skipSeparators() {
     while (this.peek().type === 'newline' || this.is(';')) {
       this.next();
@@ -627,9 +632,7 @@ class BaseParser extends FunctionParser {
   // ---- blocks ----
   block() {
     if (this.syntax.blocks === 'braces') {
-      while (this.peek().type === 'newline') {
-        this.next();
-      }
+      this.skipNewlines();
       this.expect('{');
       const statements = this.items(() => this.is('}'));
       this.expect('}');
@@ -827,8 +830,7 @@ class BaseParser extends FunctionParser {
     const mutable = this.accept('mut')
       ? true
       : !['const', 'val', 'let'].includes(keyword) ||
-        this.syntax.id === 'javascript' ||
-        this.syntax.id === 'typescript';
+        arrowLanguages.has(this.syntax.id);
     const writable = keyword !== 'const' && mutable;
     const first = this.declarator(writable);
     if (!arrowLanguages.has(this.syntax.id) || !this.is(',')) {
@@ -840,9 +842,7 @@ class BaseParser extends FunctionParser {
     const statements = [first];
     const names = new Set([first.name]);
     while (this.accept(',')) {
-      while (this.peek().type === 'newline') {
-        this.next();
-      }
+      this.skipNewlines();
       const next = this.declarator(writable);
       if (keyword !== 'var' && names.has(next.name)) {
         throw new SyntaxError(
@@ -866,17 +866,13 @@ class BaseParser extends FunctionParser {
   declarator(mutable) {
     const variable = this.expectName();
     let type;
-    if (this.accept(':')) {
-      type = this.typeExpression();
-    } else if (this.syntax.typed === 'suffix' && !this.is('=')) {
+    if (this.accept(':') || (this.syntax.typed === 'suffix' && !this.is('='))) {
       type = this.typeExpression();
     }
     let value;
     if (this.accept('=')) {
       if (arrowLanguages.has(this.syntax.id)) {
-        while (this.peek().type === 'newline') {
-          this.next();
-        }
+        this.skipNewlines();
       }
       value = this.expression();
     }
