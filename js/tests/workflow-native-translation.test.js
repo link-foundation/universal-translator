@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { describe, it, expect } from 'test-anywhere';
 
 import {
@@ -151,4 +151,30 @@ describe('native translation tool setup', () => {
       'sqlite-literal-output.mjs',
     ]);
   });
+});
+
+it('waits for both native source checks and fails if either one fails', () => {
+  for (const fail of ['none', 'native-regressions', 'extended-arrays']) {
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+        bun() { echo "$*"; [[ "$*" != *"$FAIL_CHECK"* ]]; }
+        export -f bun
+        bash scripts/check-native-examples.sh sources
+      `,
+      ],
+      { encoding: 'utf8', env: { ...process.env, FAIL_CHECK: fail } }
+    );
+    expect(result.status).toBe(fail === 'none' ? 0 : 1);
+    expect(result.stdout).toContain('native-regressions.mjs');
+    expect(result.stdout).toContain('--extended-arrays');
+    if (fail !== 'native-regressions') {
+      expect(result.stdout).toContain('path-recipes.mjs bash --native');
+    }
+    if (fail !== 'extended-arrays') {
+      expect(result.stdout).toContain('100-doors-fortran.mjs');
+    }
+  }
 });

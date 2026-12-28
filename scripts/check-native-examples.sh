@@ -3,11 +3,25 @@ set -euo pipefail
 
 case "${1:-}" in
   sources)
+    # The recipe compilers use isolated workspaces. Run them alongside the
+    # general examples within the same deadline and propagate either failure.
+    bash "$0" recipes &
+    recipes=$!
+    bash "$0" examples &
+    examples=$!
+    status=0
+    wait "$recipes" || status=$?
+    wait "$examples" || status=$?
+    exit "$status"
+    ;;
+  recipes)
     bun experiments/issue-89/native-regressions.mjs
     bun experiments/issue-89/rocq-recipes.mjs --native
     for language in lean rocq bash; do
       bun experiments/issue-89/path-recipes.mjs "$language" --native
     done
+    ;;
+  examples)
     bun examples/programs/collections/verify-native.mjs --extended-arrays
     bun examples/queries/verify-native.mjs
     bun examples/queries/verify-callbacks.mjs
@@ -89,7 +103,7 @@ case "${1:-}" in
     bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
     ;;
   *)
-    echo "Usage: $0 sources|binaries|managed|greetings|regex|regex-compiled|sqlite" >&2
+    echo "Usage: $0 sources|recipes|examples|binaries|managed|greetings|regex|regex-compiled|sqlite" >&2
     exit 2
     ;;
 esac
