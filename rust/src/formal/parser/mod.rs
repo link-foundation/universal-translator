@@ -1286,6 +1286,9 @@ impl Parser {
             kind = self.type_expression()?;
         }
         let value = if self.accept("=") {
+            if matches!(self.syntax.id, "javascript" | "typescript") {
+                self.skip_newlines();
+            }
             Some(self.expression()?)
         } else {
             None

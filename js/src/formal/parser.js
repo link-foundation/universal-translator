@@ -871,7 +871,15 @@ class BaseParser extends FunctionParser {
     } else if (this.syntax.typed === 'suffix' && !this.is('=')) {
       type = this.typeExpression();
     }
-    const value = this.accept('=') ? this.expression() : undefined;
+    let value;
+    if (this.accept('=')) {
+      if (arrowLanguages.has(this.syntax.id)) {
+        while (this.peek().type === 'newline') {
+          this.next();
+        }
+      }
+      value = this.expression();
+    }
     return node('Declaration', { name: variable, type, value, mutable });
   }
 

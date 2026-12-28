@@ -337,3 +337,29 @@ fn ignores_shadowing_parameters_when_checking_regex_uses_in_main() {
         "{output}"
     );
 }
+
+#[test]
+fn reads_a_multiline_regex_initializer_used_by_an_exported_validator() {
+    let source = format!(
+        "const pattern: RegExp =\n  {LITERAL};\nexport function valid(value: string): boolean {{ return pattern.test(value); }}"
+    );
+    let output = elixir(&source);
+    assert!(output.contains("def valid(value) do"), "{output}");
+    assert!(
+        output.contains(&format!("Regex.match?({SIGIL}, value)")),
+        "{output}"
+    );
+    assert!(!output.contains("pattern ="), "{output}");
+    let error = translate(
+        &source.replace(LITERAL, "/a/g"),
+        "typescript",
+        "elixir",
+        Mode::default(),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        error.contains("Unsupported regex literal /a/g") && error.contains("line 2"),
+        "{error}"
+    );
+}

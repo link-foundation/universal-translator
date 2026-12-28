@@ -170,3 +170,16 @@ function echo(pattern: string): string { return pattern; }`;
   expect(output).toContain(`pattern = ${sigil}`);
   expect(output).toContain('Regex.match?(pattern, "abc")');
 });
+
+it('reads a multiline regex initializer used by an exported validator', () => {
+  const source = `const pattern: RegExp =
+  ${literal};
+export function valid(value: string): boolean { return pattern.test(value); }`;
+  const output = translate(source);
+  expect(output).toContain('def valid(value) do');
+  expect(output).toContain(`Regex.match?(${sigil}, value)`);
+  expect(output).not.toContain('pattern =');
+  expect(() => translate(source.replace(literal, '/a/g'))).toThrow(
+    /Unsupported regex literal \/a\/g.*line 2/u
+  );
+});
