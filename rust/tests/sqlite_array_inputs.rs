@@ -314,3 +314,36 @@ fn sqlite_inlines_repeated_updates_of_a_single_array_alias() {
         );
     }
 }
+
+#[test]
+fn sqlite_floors_local_divisors_and_fits_three_array_inputs_in_the_flow_budget() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/9712.json")).unwrap();
+    let source = "function position(values, widths) {
+  const columns = widths.length;
+  const offset = values[0] - 5;
+  return Math.floor(offset / columns);
+}
+
+console.log(position([1], [1, 2, 3]));
+console.log(position([9], [1, 2]));";
+    let negative = source.replace("widths.length", "0 - widths.length");
+    for input in [task["source"].as_str().unwrap(), source, negative.as_str()] {
+        let rust = translator
+            .translate(input, "javascript", "rust", Mode::default())
+            .unwrap();
+        for pair in [(input, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, pair, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+        }
+    }
+    let empty = source.replace("[1, 2]", "[]");
+    assert!(
+        translator
+            .translate(&empty, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

@@ -1369,3 +1369,19 @@ the field and its source expression. The paired scalar interpolation tests
 exercise this case. Native Bash and Rocq produced the expected calendar
 output, and `bun --smol experiments/issue-89/priority-page.mjs --readback
 12206` passed the JavaScript checks across 131 text profiles.
+
+### Array offsets and the SQLite plan budget
+
+For Vogel's approximation method (9712), the input planner rejected
+`Math.floor(cell / cols)` because the divisor was a local array length.
+Subtracting the divisor-signed remainder works for local integer divisors
+of either sign. The simulator still rejects zero and overflow on any row.
+The next rejection was a plan with 102 transitions and 43 columns, above
+4,096 cells. Looking up each immutable input offset directly removes one
+column and one transition per input, reducing this plan to 99 by 40.
+
+Run `bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 9712` to
+check the generated SQLite and its JavaScript readback. Both JavaScript
+and Rust source inputs passed. The paired SQLite array tests also check
+negative dividends, negative divisors and a second call with a zero
+divisor. The Cargo fixture audit includes the allocation example.

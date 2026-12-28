@@ -497,19 +497,18 @@ function bodyOf(fn, key, helpers, args) {
     if (lengthDivision(v, lengths)) {
       return { ...v, operator: 'divide' };
     }
-    return floorDivision(v, columns) ?? shortCircuit(v);
+    return floorDivision(v) ?? shortCircuit(v);
   });
 }
 
-// Subtract the divisor-signed remainder before truncating negative quotients.
-function floorDivision(v, columns) {
+// Subtract the divisor-signed remainder before truncating. This works
+// for either sign. Flow simulation rejects zero or overflow on any row.
+function floorDivision(v) {
   if (
     v.kind === 'Binary' &&
     v.operator === 'floorDivide' &&
     ['Name', 'Index'].includes(v.left.kind) &&
-    ((integer(v.right) && v.right.value > 0) ||
-      (v.right.kind === 'Name' &&
-        columns.get(v.right.name)?.every((n) => n.value > 0)))
+    ((integer(v.right) && v.right.value !== 0) || v.right.kind === 'Name')
   ) {
     const rem = binary('remainder', v.left, v.right);
     const mod = binary('remainder', binary('add', rem, v.right), v.right);
@@ -977,11 +976,11 @@ function copyInput(key, count, suffix = '') {
   // Named lengths support empty fills, so input arrays need no padding.
   const source = `${data}${suffix}`;
   const positions = `${offsets}${suffix}`;
-  const start = `utarraystart${suffix}`;
+  const start = at(positions, name(row));
   const length = `${size}${suffix}`;
   const cursor = `utarraycursor${suffix}`;
   const end = at(positions, binary('add', name(row), number(1)));
-  const pos = binary('add', name(start), name(cursor));
+  const pos = binary('add', start, name(cursor));
   const copy = (value) =>
     node('IndexAssignment', { name: key, index: name(cursor), value });
   // Split at chunk boundaries so each element needs at most four guards,
@@ -1007,8 +1006,7 @@ function copyInput(key, count, suffix = '') {
   }
   const step = select(0, Math.ceil(count / 64));
   return [
-    declare(start, 'integer', at(positions, name(row))),
-    declare(length, 'integer', binary('subtract', end, name(start))),
+    declare(length, 'integer', binary('subtract', end, start)),
     {
       ...declare(
         key,

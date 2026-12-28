@@ -540,7 +540,11 @@ function compile(statements) {
   // Closed decisions still need a program counter even with no state columns.
   requireFlow(names.size || steps.some((row) => row.guard));
   requireFlow(steps.some((row) => row.value && !row.key));
-  requireFlow(steps.length <= flowStepLimit(names.size));
+  if (steps.length > flowStepLimit(names.size)) {
+    fail(
+      `SQLite flow exceeds the plan budget with ${steps.length} steps and ${names.size} columns`
+    );
+  }
   bounded(steps, names.size);
   return { names: [...names], steps };
 }

@@ -1,3 +1,4 @@
+import allocation from '../../examples/rosetta/9712.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
@@ -271,4 +272,25 @@ it('rejects an observable second alias, a different return and helper output', (
     assert.notEqual(changed, source);
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
+});
+
+it('floors array offsets using a local divisor and rejects zero on any row', () => {
+  checkRows(allocation);
+  const source = `function position(values, widths) {
+  const columns = widths.length;
+  const offset = values[0] - 5;
+  return Math.floor(offset / columns);
+}
+
+console.log(position([1], [1, 2, 3]));
+console.log(position([9], [1, 2]));
+`;
+  checkRows({ source, runs: [{ stdout: '-2\n2\n' }] });
+  checkRows({
+    source: source.replace('widths.length', '0 - widths.length'),
+    runs: [{ stdout: '1\n-2\n' }],
+  });
+  assert.throws(() =>
+    translator.translate(source.replace('[1, 2]', '[]'), 'javascript', 'sql')
+  );
 });

@@ -8,7 +8,6 @@ const SCALARS: &str = "utarrayscalars";
 const ROW: &str = "utarrayrow";
 const DATA: &str = "utarraydata";
 const OFFSETS: &str = "utarrayoffsets";
-const START: &str = "utarraystart";
 const SIZE: &str = "utarraysize";
 const CURSOR: &str = "utarraycursor";
 
@@ -523,17 +522,6 @@ fn unreachable_guard(item: &Node, columns: &BTreeMap<String, &[Node]>) -> bool {
         })
 }
 
-fn positive_divisor(n: &Node, columns: &BTreeMap<String, &[Node]>) -> bool {
-    let positive = |value: &Node| value.number("value").is_some_and(|d| d > 0.0);
-    if n.is("Name") {
-        return n
-            .str("name")
-            .and_then(|key| columns.get(key))
-            .is_some_and(|values| values.iter().all(positive));
-    }
-    integer(n) && positive(n)
-}
-
 fn body_of(
     function: &Node,
     key: &str,
@@ -642,11 +630,13 @@ fn body_of(
             return v.with("operator", "divide");
         }
         // Subtract the divisor-signed remainder for an exact quotient,
-        // including negative values. Flow validation checks overflow.
+        // for either sign. Flow validation rejects zero divisors and overflow.
         if v.is("Binary")
             && v.str("operator") == Some("floorDivide")
             && let Some(left) = v.node("left").filter(|n| n.is("Index") || n.is("Name"))
-            && let Some(right) = v.node("right").filter(|n| positive_divisor(n, &columns))
+            && let Some(right) = v
+                .node("right")
+                .filter(|n| n.is("Name") || (integer(n) && n.number("value") != Some(0.0)))
         {
             let rem = binary("remainder", left.clone(), right.clone());
             let modulo = binary(
@@ -1115,14 +1105,14 @@ fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
     // Named lengths support empty fills, so input arrays need no padding.
     let data = format!("{DATA}{suffix}");
     let offsets = format!("{OFFSETS}{suffix}");
-    let start = format!("{START}{suffix}");
+    let start = at(&offsets, name(ROW));
     let size = format!("{SIZE}{suffix}");
     let cursor = format!("{CURSOR}{suffix}");
     let end = at(&offsets, binary("add", name(ROW), number(1.0)));
     let array = Node::new("NewArray")
         .with("length", name(&size))
         .with("fill", number(0.0));
-    let pos = binary("add", name(&start), name(&cursor));
+    let pos = binary("add", start.clone(), name(&cursor));
     let assign = |value: Node| {
         Node::new("IndexAssignment")
             .with("name", key)
@@ -1157,8 +1147,7 @@ fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
     }
     let copy = select(&data, &pos, &assign, 0, count.div_ceil(64));
     vec![
-        declare(&start, "integer", at(&offsets, name(ROW))),
-        declare(&size, "integer", binary("subtract", end, name(&start))),
+        declare(&size, "integer", binary("subtract", end, start)),
         declare(key, "array", array).with("elementsAssigned", true),
         counted(&cursor, name(&size), vec![copy]),
     ]

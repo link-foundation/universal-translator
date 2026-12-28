@@ -660,37 +660,37 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 3188df420e8ee3cecc5a17642bcb034598f2149bdeaaa74bf5a21c69a7bd8999
+          sha256 f33fba7aac7f66040c66a41bc9bb23f9b16d69c4467b7f414d8777914d8ce510
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 c0165eb302de7ce00cbbd4e51b0e0e4ba023591abf77bdce341f54d6688925c9
+          sha256 0f5219e0477b2fc698f1bfd6f8575f4a069a9867ea84f1bdc68aeea19d035f79
           reexports
     api
       integer
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function integer 51
+            rust/src/meta/sqlite_array_inputs.rs function integer 50
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 1001
+            rust/src/meta/sqlite_array_inputs.rs function specialize 991
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 881
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 880
       substitute
         implementations
           javascript
             js/src/meta/sqlite-array-inputs.js function substitute 163
           rust
-            rust/src/meta/sqlite_array_inputs.rs function substitute 197
+            rust/src/meta/sqlite_array_inputs.rs function substitute 196
       tracktext
         implementations
           javascript
             js/src/meta/sqlite-array-inputs.js function trackText 269
           rust
-            rust/src/meta/sqlite_array_inputs.rs function track_text 330
+            rust/src/meta/sqlite_array_inputs.rs function track_text 329
   'module:js/src/meta/sqlite-array-updates.js'
     kind module
     files
@@ -844,7 +844,7 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 b0c08d90eb025647920b15bc55aea32e7fc7a3a038ae626cd74b077b24f53adb
+          sha256 e010e8c92a48f0c451e9bc084893cb956f5356469a5cd8d54d28196bb4c33eee
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
@@ -890,7 +890,7 @@ modules:
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 665
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 669
       output
         implementations
           rust
@@ -902,7 +902,7 @@ modules:
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 548
+            js/src/meta/sqlite-flow.js function planIntegerFlow 552
       readblock
         implementations
           rust
@@ -910,7 +910,7 @@ modules:
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 606
+            js/src/meta/sqlite-flow.js function readFlowBlock 610
   'module:js/src/meta/sqlite-guarded-results.js'
     kind module
     files
