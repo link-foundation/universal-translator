@@ -287,6 +287,37 @@ function requireStableEnd(steps, start) {
   });
 }
 
+// A stack is mutable, but the next cursor comes from a separate depth
+// variable. Require the push and pop steps in order. bounded() still
+// executes every transition and checks all indices, values and budgets.
+function stackPop(body, position) {
+  const { key, value } = body[position];
+  if (value.kind !== 'Index' || value.index.kind !== 'Name') {
+    return false;
+  }
+  const top = value.index.name;
+  const moves = (row, operator) =>
+    row?.key === top &&
+    row.value.kind === 'Binary' &&
+    row.value.operator === operator &&
+    row.value.left.kind === 'Name' &&
+    row.value.left.name === top &&
+    row.value.right.kind === 'Number' &&
+    row.value.right.value === 1;
+  return (
+    key !== top &&
+    moves(body[position - 1], 'subtract') &&
+    body.every(
+      (row, i) =>
+        row.key !== value.array.name ||
+        (row.value.kind === 'IndexAssignment' &&
+          row.value.index.kind === 'Name' &&
+          row.value.index.name === top &&
+          moves(body[i + 1], 'add'))
+    )
+  );
+}
+
 function requireIndependentCursor(test, steps, start) {
   // A read-only lookup can advance a cursor. Keep the indexed recurrence
   // restriction on feedback from a vector modified in the same loop.
@@ -298,8 +329,12 @@ function requireIndependentCursor(test, steps, start) {
   });
   const body = steps.slice(start + 1);
   const written = new Set(body.map((row) => row.key));
-  for (const row of body) {
-    if (tested.has(row.key) && row.value.kind !== 'IndexAssignment') {
+  for (const [position, row] of body.entries()) {
+    if (
+      tested.has(row.key) &&
+      row.value.kind !== 'IndexAssignment' &&
+      !stackPop(body, position)
+    ) {
       walk(row.value, (part) => {
         if (part.kind === 'Index') {
           requireFlow(!written.has(part.array.name));

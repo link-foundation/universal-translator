@@ -296,6 +296,46 @@ fn stable_end(steps: &[Step]) -> Option<()> {
     stable.then_some(())
 }
 
+// A stack pop uses a separate depth variable. Check the push and pop
+// steps in order. The bounded simulation still checks every index,
+// arithmetic operation and transition on the executed path.
+fn stack_pop(body: &[Step], position: usize) -> bool {
+    let step = &body[position];
+    let Some(read) = step.value.as_ref().filter(|v| v.is("Index")) else {
+        return false;
+    };
+    fn depth(n: &Node) -> Option<&str> {
+        n.node("index").filter(|i| i.is("Name"))?.str("name")
+    }
+    let Some(top) = depth(read) else {
+        return false;
+    };
+    let Some(array) = read.node("array").and_then(|n| n.str("name")) else {
+        return false;
+    };
+    let moves = |step: &Step, operator: &str| {
+        step.key.as_deref() == Some(top)
+            && step.value.as_ref().is_some_and(|v| {
+                v.is("Binary")
+                    && v.str("operator") == Some(operator)
+                    && v.node("left")
+                        .is_some_and(|n| n.is("Name") && n.str("name") == Some(top))
+                    && v.node("right").is_some_and(|n| n.is_number(1.0))
+            })
+    };
+    step.key.as_deref() != Some(top)
+        && position > 0
+        && moves(&body[position - 1], "subtract")
+        && body.iter().enumerate().all(|(i, row)| {
+            row.key.as_deref() != Some(array)
+                || row
+                    .value
+                    .as_ref()
+                    .is_some_and(|v| v.is("IndexAssignment") && depth(v) == Some(top))
+                    && body.get(i + 1).is_some_and(|next| moves(next, "add"))
+        })
+}
+
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
 struct LoopFrame<'a> {
     start: usize,
@@ -457,10 +497,10 @@ impl<'a> Builder<'a> {
             });
             let body = &self.plan.steps[start + 1..];
             let written: BTreeSet<_> = body.iter().filter_map(|s| s.key.as_deref()).collect();
-            for step in body {
+            for (position, step) in body.iter().enumerate() {
                 if step.key.as_ref().is_some_and(|k| tested.contains(k)) {
                     let value = step.value.as_ref()?;
-                    if value.is("IndexAssignment") {
+                    if value.is("IndexAssignment") || stack_pop(body, position) {
                         continue;
                     }
                     let mut feedback = false;

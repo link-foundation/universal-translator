@@ -672,3 +672,36 @@ console.log(values[order[1] + 1]);`;
   assert.notEqual(invalid, checked.translation);
   assert.throws(() => translator.toMeta(invalid, 'sql'));
 });
+
+it('advances a SQLite cursor from a bounded stack pop', () => {
+  const source = `const stack = [0, 0];
+let top = 0;
+let cursor = 1;
+while (cursor > 0) {
+  console.log(cursor);
+  if (cursor < 3) {
+    stack[top] = cursor + 1;
+    top = top + 1;
+  }
+  cursor = 0;
+  if (top > 0) {
+    top = top - 1;
+    cursor = stack[top];
+  }
+}`;
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent, JSON.stringify(checked.differences));
+  assert.equal(execute(checked.translation), '1\n2\n3\n');
+  for (const changed of [
+    source.replace('top = top - 1;', ''),
+    source.replace('top = top + 1;', 'top = top + 2;'),
+    source.replace('stack[top] =', 'stack[0] ='),
+    source.replace('top > 0', 'top >= 0'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});

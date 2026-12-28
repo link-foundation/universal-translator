@@ -413,3 +413,43 @@ console.log(values[order[1] + 1]);";
     assert_ne!(invalid, checked.translation);
     assert!(translator.to_meta(&invalid, "sql").is_err());
 }
+
+#[test]
+fn advances_a_sqlite_cursor_from_a_bounded_stack_pop() {
+    let translator = Translator::new();
+    let source = "const stack = [0, 0];
+let top = 0;
+let cursor = 1;
+while (cursor > 0) {
+  console.log(cursor);
+  if (cursor < 3) {
+    stack[top] = cursor + 1;
+    top = top + 1;
+  }
+  cursor = 0;
+  if (top > 0) {
+    top = top - 1;
+    cursor = stack[top];
+  }
+}";
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    for changed in [
+        source.replace("top = top - 1;", ""),
+        source.replace("top = top + 1;", "top = top + 2;"),
+        source.replace("stack[top] =", "stack[0] ="),
+        source.replace("top > 0", "top >= 0"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
