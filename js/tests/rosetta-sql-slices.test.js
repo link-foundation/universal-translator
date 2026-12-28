@@ -76,3 +76,27 @@ it('clamps both slice bounds without reading adjacent packed inputs', () => {
 it('decodes a returned slice into fresh text for every call', () => {
   check([[1, 'return-value', { value: slice }]], '😀a\né\n\n\nab\nabc\n');
 });
+
+it('updates presence only when a scalar or slice adds characters', () => {
+  const output = name('output');
+  const empty = ['text', ''];
+  const append = (right) => ({
+    name: output,
+    value: ['add', { left: output, right }],
+  });
+  const present = ['not-equal', { left: output, right: empty }];
+  const first = call('scalar-at', name('input'), ['number', '0']);
+  check(
+    [
+      [1, 'declare', { name: output, value: empty }],
+      [1, 'assign', append(slice)],
+      [1, 'if', { condition: present }],
+      [2, 'assign', { name: output, value: empty }],
+      [2, 'assign', append(first)],
+      [1, 'if', { condition: present }],
+      [2, 'assign', append(['text', '!'])],
+      [1, 'return-value', { value: output }],
+    ],
+    '😀!\né!\n\n\na!\na!\n'
+  );
+});

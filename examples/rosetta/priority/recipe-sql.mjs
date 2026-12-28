@@ -1044,12 +1044,15 @@ class Flow {
   }
 
   appendCharacter(key, scalar, alphabet) {
+    const flag = this.flags.get(key);
     for (const ch of alphabet) {
-      this.emit({
-        test: `(${scalar} = ${ch.codePointAt(0)})`,
-        next: this.steps.length + 2,
-      });
+      const match = this.emit({ test: `(${scalar} = ${ch.codePointAt(0)})` });
       this.emit({ key, value: `printf('%s%s', ${key}, ${quote(ch)})` });
+      // An empty slice executes no character writes and preserves the flag.
+      if (flag) {
+        this.emit({ key: flag.key, value: '1' });
+      }
+      match.next = this.steps.length;
     }
   }
 
@@ -1096,6 +1099,13 @@ class Flow {
       }
       trackAssignment(this, key, value, scope);
       if (this.flags.has(key)) {
+        const suffix = value[0] === 'add' && value[1].right[1]?.callee?.[1];
+        if (
+          ['scalar-at', 'scalar-slice'].includes(suffix) &&
+          this.append(key, value, term)
+        ) {
+          return;
+        }
         this.emit({
           key: this.flags.get(key).key,
           value:
