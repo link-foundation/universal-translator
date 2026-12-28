@@ -1292,7 +1292,7 @@ modules:
           reexports
       rust
         rust/src/formal/rules.rs
-          sha256 d580235b8a33ceb17129b14b6305b43dd80e95841455dff9560f83af3927a63e
+          sha256 90e46bc191c351507875a18211ee98b1aff352d6fec7bd0e8dad2154b11248ce
           reexports
     api
       adaptcomments

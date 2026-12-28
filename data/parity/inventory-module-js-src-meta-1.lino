@@ -32,28 +32,28 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 a17694a2ae66cbb4163d148e9cf99d562a7d83753e68b89177d3d8fe27c8f257
+          sha256 ad36a4500e57458286046424315b5aa756fca6407e38a5f09973c9eb2fd461d0
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 882dbacf1a72ceff5f9858487cd4dd48df8f6f2098f96dd7ee3345085414e40e
+          sha256 50bc845a020ed6b56dddb5f9430fd1ff53bd749f5adad17efc590ff70a3466c1
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 605
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 606
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 559
+            js/src/meta/agda-equations.js function agdaPlan 560
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 513
+            js/src/meta/agda-equations.js function application 514
       booleancomparison
         implementations
           javascript
@@ -113,7 +113,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 528
+            rust/src/meta/agda_equations.rs function plan 529
       predicates
         implementations
           javascript
@@ -135,7 +135,7 @@ modules:
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 622
+            rust/src/meta/agda_equations.rs function supports 623
   'module:js/src/meta/agda-reader.js'
     kind module
     files
@@ -145,7 +145,7 @@ modules:
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 8438a6578ec5b533c0b0c4ce177b87a30ca8a7ba94fe07d968e1e78cfd5b0576
+          sha256 4910de8720881840d5583f934432f5c198ec72f5489b75476d1bfe807862c587
           reexports
     api
       expressionhelpers
@@ -1253,6 +1253,26 @@ modules:
             js/src/meta/map-selections.js function mapSelections 113
           rust
             rust/src/meta/map_selections.rs function map_selections 96
+  'module:js/src/meta/named-actions.js'
+    kind module
+    files
+      javascript
+        js/src/meta/named-actions.js
+          sha256 2ba773cb3f1934db0fe71e8d4435af24ec5a6f8af2a385f5825919863e2237d0
+          reexports
+      rust
+        rust/src/meta/named_actions.rs
+          sha256 0d7f681492b558442b7f1edb34c709852de4e74334bba4a718e3d397cedf21a4
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/meta/named_actions.rs function lower 9
+      lowernamedactions
+        implementations
+          javascript
+            js/src/meta/named-actions.js function lowerNamedActions 199
   'module:js/src/meta/names.js'
     kind module
     files
@@ -1451,39 +1471,3 @@ modules:
             js/src/meta/questions.js function questionKey 4
           rust
             rust/src/meta/question_keys.rs function question_key 4
-  'module:js/src/meta/range-selection.js'
-    kind module
-    files
-      javascript
-        js/src/meta/range-selection.js
-          sha256 cf76cf432f669d87642a9c1574e55b815ebf07360fb61e8a4661c1caac6aaf20
-          reexports
-      rust
-        rust/src/meta/range_selection.rs
-          sha256 1f85c2cf7dd2e98cac9df8cf10f6e8bb41b94b8bb487a9605feb105386f15ed7
-          reexports
-    api
-      rangeprojection
-        implementations
-          javascript
-            js/src/meta/range-selection.js function rangeProjection 32
-      rangetargets
-        implementations
-          javascript
-            js/src/meta/range-selection.js VariableDeclarator rangeTargets 3
-      read
-        implementations
-          rust
-            rust/src/meta/range_selection.rs function read 76
-      readrangeprojection
-        implementations
-          javascript
-            js/src/meta/range-selection.js function readRangeProjection 49
-      render
-        implementations
-          rust
-            rust/src/meta/range_selection.rs function render 50
-      supports
-        implementations
-          rust
-            rust/src/meta/range_selection.rs function supports 12

@@ -1,4 +1,40 @@
 modules:
+  'module:js/src/meta/range-selection.js'
+    kind module
+    files
+      javascript
+        js/src/meta/range-selection.js
+          sha256 cf76cf432f669d87642a9c1574e55b815ebf07360fb61e8a4661c1caac6aaf20
+          reexports
+      rust
+        rust/src/meta/range_selection.rs
+          sha256 1f85c2cf7dd2e98cac9df8cf10f6e8bb41b94b8bb487a9605feb105386f15ed7
+          reexports
+    api
+      rangeprojection
+        implementations
+          javascript
+            js/src/meta/range-selection.js function rangeProjection 32
+      rangetargets
+        implementations
+          javascript
+            js/src/meta/range-selection.js VariableDeclarator rangeTargets 3
+      read
+        implementations
+          rust
+            rust/src/meta/range_selection.rs function read 76
+      readrangeprojection
+        implementations
+          javascript
+            js/src/meta/range-selection.js function readRangeProjection 49
+      render
+        implementations
+          rust
+            rust/src/meta/range_selection.rs function render 50
+      supports
+        implementations
+          rust
+            rust/src/meta/range_selection.rs function supports 12
   'module:js/src/meta/real-reductions.js'
     kind module
     files
@@ -1218,11 +1254,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 a1857ce4f68633d9696d6a0de20c83bd49475d255b55be7d974bac45a5d956b7
+          sha256 07bc689b4cb85e873e36f464e24cee61c58ab945cd5b98a2e60a0f9a6456fdaa
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 3ed4953f19c01c3b6da47e2b582d86a3643c4c9fd11f4ec7327ac26af4297aff
+          sha256 f88418709cd6ca4e73f97d3a94c5cd6172ee480bca1c071053ea117042ec6c58
           reexports
     api
       columnidentifier
@@ -1232,7 +1268,7 @@ modules:
       effect
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function effect 126
+            rust/src/meta/sqlite_stream.rs function effect 127
       identifier
         implementations
           rust
@@ -1240,11 +1276,11 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 838
+            rust/src/meta/sqlite_stream.rs function plan 851
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 701
+            js/src/meta/sqlite-stream.js function planStream 716
       streamdivisions
         implementations
           javascript
