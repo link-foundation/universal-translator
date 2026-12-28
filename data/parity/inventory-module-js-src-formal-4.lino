@@ -440,11 +440,11 @@ modules:
     files
       javascript
         js/src/formal/function-scope.js
-          sha256 dc46823530731eff337b1c5c1d7d440fb05472861ded534a1ebe930f59e0949f
+          sha256 d21cb4324607f4e6756acc1912d9afab114e9d29d2f684ca2f70a2b878fb34e1
           reexports
       rust
         rust/src/formal/function_scope.rs
-          sha256 f0ace2a7a37f77d3c9d1beafaf69cbd8cc2ae5e545d25d4ad00f44340be88430
+          sha256 a0d5b2fc227ef4880489c112e10d13cc45d107d4ae677e79a1da75558e269919
           reexports
     api
       adapt

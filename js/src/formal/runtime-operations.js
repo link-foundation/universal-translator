@@ -344,7 +344,12 @@ function simpleOperand(value, functions) {
   );
 }
 
-function isolatedDraw(value, isDraw, functions) {
+function isolatedDraw(value, isDraw, functions, target) {
+  // Fortran permits skipping operands that cannot affect the result.
+  // An additive offset needs the draw even when the other side is zero.
+  if (target === 'fortran' && !['add', 'subtract'].includes(value.operator)) {
+    return false;
+  }
   return (
     value.kind === 'Binary' &&
     [
@@ -369,16 +374,14 @@ function drawPosition(current, target, functions) {
   if (['Assignment', 'Declaration', 'Print', 'Return'].includes(current.kind)) {
     return current.value;
   }
-  if (target !== 'fortran') {
-    if (
-      current.kind === 'IndexAssignment' &&
-      simpleOperand(current.index, functions)
-    ) {
-      return current.value;
-    }
-    if (current.kind === 'If') {
-      return current.condition;
-    }
+  if (
+    current.kind === 'IndexAssignment' &&
+    simpleOperand(current.index, functions)
+  ) {
+    return current.value;
+  }
+  if (target !== 'fortran' && current.kind === 'If') {
+    return current.condition;
   }
   if (
     current.kind === 'Evaluate' &&
@@ -419,8 +422,7 @@ export function assertCompleteRandomDraws(
     const value = drawPosition(current, target, functions);
     if (
       value &&
-      (isDraw(value) ||
-        (target !== 'fortran' && isolatedDraw(value, isDraw, functions)))
+      (isDraw(value) || isolatedDraw(value, isDraw, functions, target))
     ) {
       complete += 1;
     }

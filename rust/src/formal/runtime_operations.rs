@@ -367,10 +367,16 @@ fn simple_operand(value: &Node, functions: &HashSet<String>) -> bool {
 }
 
 fn isolated_draw(
+    target: &str,
     value: &Node,
     is_draw: &impl Fn(&Node) -> bool,
     functions: &HashSet<String>,
 ) -> bool {
+    // Fortran may skip an operand when the result does not depend on it.
+    // Addition and subtraction require the draw even for a zero offset.
+    if target == "fortran" && !matches!(value.str("operator"), Some("add" | "subtract")) {
+        return false;
+    }
     let (Some(left), Some(right)) = (value.node("left"), value.node("right")) else {
         return false;
     };
@@ -424,10 +430,9 @@ pub(crate) fn assert_complete_draws(
         let value = match current.kind.as_str() {
             "Assignment" | "Declaration" | "Print" | "Return" => current.node("value"),
             "IndexAssignment"
-                if target != "fortran"
-                    && current
-                        .node("index")
-                        .is_some_and(|index| simple_operand(index, &functions)) =>
+                if current
+                    .node("index")
+                    .is_some_and(|index| simple_operand(index, &functions)) =>
             {
                 current.node("value")
             }
@@ -450,7 +455,7 @@ pub(crate) fn assert_complete_draws(
             _ => None,
         };
         complete += usize::from(value.is_some_and(|item| {
-            is_draw(item) || (target != "fortran" && isolated_draw(item, &is_draw, &functions))
+            is_draw(item) || isolated_draw(target, item, &is_draw, &functions)
         }));
     });
     if draws != complete || source_draws.is_some_and(|count| count != complete) {

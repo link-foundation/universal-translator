@@ -1321,3 +1321,46 @@ fn agda_separates_user_main_from_runner_and_escaped_symbol() {
         &translator.to_meta(&code, "agda").unwrap()
     ));
 }
+
+#[test]
+fn fortran_draws_preserve_offsets_and_indexed_stores_after_reusing_a_loop_name() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/6102.json"),
+        include_str!("../../examples/rosetta/6114.json"),
+        include_str!("../../examples/rosetta/7373.json"),
+        include_str!("../../examples/rosetta/8935.json"),
+        include_str!("../../examples/rosetta/9651.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        for (from, source) in [
+            ("javascript", &task["source"]),
+            ("rust", &task["sources"]["rust"]),
+        ] {
+            let input = source.as_str().unwrap();
+            let output = translator
+                .translate(input, from, "fortran", Mode::default())
+                .unwrap();
+            let expected = translator.to_meta(input, from).unwrap();
+            let actual = translator.to_meta(&output, "fortran").unwrap();
+            assert_eq!(
+                universal_translator::translator::meaning_difference(&expected, &actual),
+                None
+            );
+        }
+    }
+    for expr in [
+        "0 * Math.floor(Math.random() * 2)",
+        "Math.floor(Math.random() * 2) + Math.floor(Math.random() * 2)",
+    ] {
+        let error = translator
+            .translate(
+                &format!("const x = {expr};"),
+                "javascript",
+                "fortran",
+                Mode::default(),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("complete value"), "{error}");
+    }
+}

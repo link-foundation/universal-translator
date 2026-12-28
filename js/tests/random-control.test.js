@@ -14,10 +14,11 @@ const assertRoundTrip = (meta, target) => {
 
 it('preserves one draw beside simple arithmetic, array indices and comparisons', () => {
   const draw = 'Math.floor(Math.random() * 2)';
-  const source = `const bits = [0];
+  const assignments = `const bits = [0];
 bits[0] = ${draw};
 const head = 1 + ${draw};
-const tail = head * 2 + ${draw};
+const tail = head * 2 + ${draw};`;
+  const source = `${assignments}
 if (${draw} === 1) { console.log(tail); }
 `;
   for (const target of ['ada', 'pascal']) {
@@ -35,9 +36,10 @@ if (${draw} === 1) { console.log(tail); }
       ).toThrow(/complete value/u);
     }
   }
+  assertRoundTrip(read(assignments, 'javascript'), 'fortran');
   expect(() =>
     translator.fromMeta(
-      read(`const x = 1 + ${draw};`, 'javascript'),
+      read(`const x = 0 * ${draw};`, 'javascript'),
       'fortran',
       { from: 'javascript' }
     )
@@ -184,7 +186,7 @@ Extraction "extracted.ml" main.
   });
 });
 
-it('keeps LLVM draws next to their single arithmetic or array assignment', () => {
+it('keeps LLVM and Fortran draws next to their single arithmetic or array assignment', () => {
   for (const id of [6102, 6114, 8935, 9651]) {
     const path = new URL(`../../examples/rosetta/${id}.json`, import.meta.url);
     const { source, sources } = JSON.parse(readFileSync(path, 'utf8'));
@@ -192,6 +194,10 @@ it('keeps LLVM draws next to their single arithmetic or array assignment', () =>
       ['javascript', source],
       ['rust', sources.rust],
     ]) {
+      const fortran = translator.translate(input, from, 'fortran');
+      expect(
+        meaningDifference(read(input, from), read(fortran, 'fortran'))
+      ).toBe(undefined);
       const llvm = translator.translate(input, from, 'llvm');
       expect(meaningDifference(read(input, from), read(llvm, 'llvm'))).toBe(
         undefined
