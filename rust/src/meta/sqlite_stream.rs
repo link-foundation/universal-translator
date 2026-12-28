@@ -7,6 +7,7 @@ use super::{
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const OPERATORS: &[(&str, &str)] = &[
+    ("and", "AND"),
     ("add", "+"),
     ("subtract", "-"),
     ("multiply", "*"),
@@ -28,6 +29,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
 pub(crate) struct Query {
     pub(crate) flow: Flow,
     pub(crate) types: BTreeMap<String, String>,
+    pub(crate) correlated: bool,
     pub(crate) signature: Option<(String, String)>,
 }
 
@@ -61,9 +63,10 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
         }
         "Binary" => {
             let op = expr.str("operator")?;
+            let operand = if op == "and" { "boolean" } else { "integer" };
             if !OPERATORS.iter().any(|(key, _)| *key == op)
-                || recurse(expr.node("left")?)? != "integer"
-                || recurse(expr.node("right")?)? != "integer"
+                || recurse(expr.node("left")?)? != operand
+                || recurse(expr.node("right")?)? != operand
             {
                 return None;
             }
@@ -90,10 +93,37 @@ fn read(value: &Node) -> bool {
     value.is("ReadLine") && value.nodes("arguments").is_empty()
 }
 
+// A guarded scan advances the bounded cursor exactly once per iteration.
+fn scan(item: &Node, scope: &Scope) -> Option<()> {
+    let guard = item.node("condition")?;
+    let bound = if guard.str("operator") == Some("and") {
+        guard.node("left")?
+    } else {
+        guard
+    };
+    let body = item.node("body")?.nodes("statements");
+    let [step] = body.as_slice() else { return None };
+    let key = step.str("name")?;
+    let value = step.node("value")?;
+    let limit = bound.node("right")?;
+    (bound.is("Binary")
+        && bound.str("operator")? == "less"
+        && bound.node("left")?.is_name(key)
+        && limit.is("Number")
+        && limit.number("value")? <= 4096.0
+        && step.is("Assignment")
+        && value.is("Binary")
+        && value.str("operator")? == "add"
+        && value.node("left")?.is_name(key)
+        && value.node("right")?.is_number(1.0)
+        && scope.contains_key(key))
+    .then_some(())
+}
+
 #[derive(Default)]
 struct Builder<'a> {
     query: Query,
-    helper: Option<&'a Query>,
+    helper: Option<&'a mut Query>,
     counters: BTreeSet<String>,
     reads: bool,
     calls: bool,
@@ -152,7 +182,7 @@ impl Builder<'_> {
             binary("less", name(key), end.clone())
         } else {
             let guard = item.node("condition")?;
-            if item.node("otherwise").is_some() || scalar(guard, &scope, 0)? != "boolean" {
+            if scalar(guard, &scope, 0)? != "boolean" {
                 return None;
             }
             guard.clone()
@@ -163,12 +193,36 @@ impl Builder<'_> {
             ..Step::default()
         })?;
         self.visit(
-            item.node(if counted { "body" } else { "then" })?,
-            scope,
+            item.node(if item.is("If") { "then" } else { "body" })?,
+            scope.clone(),
             depth + 1,
         )?;
         if self.query.flow.steps.len() <= start + 1 {
             return None;
+        }
+        if let Some(arm) = item.node("otherwise") {
+            if !item.is("If") || depth >= 16 {
+                return None;
+            }
+            let jump = self.query.flow.steps.len();
+            self.add(Step::default())?;
+            self.query.flow.steps[start].next = jump + 1;
+            if arm.is("If") {
+                self.control(arm, scope, depth + 1)?;
+            } else {
+                self.visit(arm, scope, depth + 1)?;
+            }
+            let end = self.query.flow.steps.len();
+            if end <= jump + 1 {
+                return None;
+            }
+            self.query.flow.steps[jump].next = end;
+            return Some(());
+        }
+        if item.is("While") {
+            scan(item, &scope)?;
+            self.add(Step::default())?;
+            self.query.flow.steps.last_mut()?.next = start;
         }
         if counted {
             let key = item.str("variable")?;
@@ -188,15 +242,15 @@ impl Builder<'_> {
             return Some("text".to_owned());
         }
         if self.query.signature.is_none() && value.is("Call") {
-            // SQLite caches an uncorrelated subquery at a call site. Only
-            // allow sites visited once, at the top level.
-            let (key, ty) = self.helper?.signature.as_ref()?;
-            if depth != 0
-                || value.str("callee")? != key
+            // Prevent SQLite from reusing the first read across loop iterations.
+            let helper = self.helper.as_deref_mut()?;
+            let (key, ty) = helper.signature.as_ref()?;
+            if value.str("callee")? != key
                 || !matches!(value.nodes("arguments").as_slice(), [arg] if read(arg))
             {
                 return None;
             }
+            helper.correlated |= depth != 0;
             self.calls = true;
             return Some(ty.clone());
         }
@@ -208,7 +262,7 @@ impl Builder<'_> {
         }
         for item in body.nodes("statements") {
             match item.kind.as_str() {
-                "CountingLoop" | "If" => self.control(item, scope.clone(), depth)?,
+                "CountingLoop" | "If" | "While" => self.control(item, scope.clone(), depth)?,
                 "Assignment" | "Declaration" => {
                     let key = item.str("name")?;
                     let value = item.node("value")?;
@@ -267,7 +321,7 @@ fn helper_query(function: &Node) -> Option<Query> {
     let key = function.str("name")?;
     let ty = function.str("returnType")?;
     let body = function.node("body")?;
-    if !identifier(key)
+    if !identifier(&key.replace('-', "_"))
         || param.str("type")? != "text"
         || !matches!(ty, "text" | "integer")
         || !body.nodes("statements").last()?.is("Return")
@@ -298,17 +352,17 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     {
         return None;
     }
-    let helper = match program.nodes("functions").as_slice() {
+    let mut helper = match program.nodes("functions").as_slice() {
         [] => None,
         [function] => Some(helper_query(function)?),
         _ => return None,
     };
     let mut builder = Builder {
-        helper: helper.as_ref(),
+        helper: helper.as_mut(),
         ..Builder::default()
     };
     builder.visit(body, Scope::new(), 0)?;
-    if !(if helper.is_some() {
+    if !(if builder.helper.is_some() {
         builder.calls
     } else {
         builder.reads

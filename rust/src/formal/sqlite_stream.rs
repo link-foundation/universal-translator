@@ -14,7 +14,7 @@ use crate::meta::{
 fn table(query: &Query) -> String {
     query.signature.as_ref().map_or_else(
         || "ut_stream".to_owned(),
-        |(name, ty)| format!("fn_{}_{name}", &ty[..1]),
+        |(name, ty)| format!("fn_{}_{}", &ty[..1], name.replace('-', "__")),
     )
 }
 fn column(query: &Query, key: &str) -> String {
@@ -66,7 +66,11 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
     let mut initial = vec!["0", "NULL"];
     initial.extend(names.iter().enumerate().map(|(i, _)| {
         if nested && i == 0 {
-            "ut_read_line()"
+            if query.correlated {
+                "CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END"
+            } else {
+                "ut_read_line()"
+            }
         } else {
             "NULL"
         }
@@ -252,17 +256,27 @@ fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Pars
     Ok(row)
 }
 
-fn typed_key(id: &str) -> Parsed<(String, String)> {
+fn typed_key(id: &str, function: bool) -> Parsed<(String, String)> {
     let (ty, key) = id.split_once('_').ok_or_else(invalid)?;
-    if !sqlite_stream::identifier(key) {
-        return Err(invalid());
-    }
+    let key = if function {
+        // Only a double underscore separates hyphenated function names.
+        // Replacing it with one separator rejects ambiguous longer runs.
+        if !sqlite_stream::identifier(&key.replace("__", "_")) {
+            return Err(invalid());
+        }
+        key.replace("__", "-")
+    } else {
+        if !sqlite_stream::identifier(key) {
+            return Err(invalid());
+        }
+        key.to_owned()
+    };
     let ty = match ty {
         "t" => "text",
         "i" => "integer",
         _ => return Err(invalid()),
     };
-    Ok((key.to_owned(), ty.to_owned()))
+    Ok((key, ty.to_owned()))
 }
 
 fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Parsed<Query> {
@@ -270,13 +284,16 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     let mut query = Query::default();
     if is_helper {
         let table = p.expect_name()?.to_ascii_lowercase();
-        query.signature = Some(typed_key(table.strip_prefix("fn_").ok_or_else(invalid)?)?);
+        query.signature = Some(typed_key(
+            table.strip_prefix("fn_").ok_or_else(invalid)?,
+            true,
+        )?);
     } else {
         p.expect("ut_stream")?;
     }
     consume(p, "( ut_pc , ut_row")?;
     while p.accept(",") {
-        let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase())?;
+        let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
         if query.types.len() >= 16 || query.types.insert(key.clone(), ty).is_some() {
             return Err(invalid());
         }
@@ -288,14 +305,23 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     }
     consume(p, ", null")?;
     for i in 0..query.flow.names.len() {
-        consume(
-            p,
-            if is_helper && i == 0 {
-                ", ut_read_line ( )"
-            } else {
-                ", null"
-            },
-        )?;
+        p.expect(",")?;
+        if is_helper && i == 0 {
+            query.correlated = p.accept("case");
+            if query.correlated {
+                consume(p, "when ut_stream . ut_pc >=")?;
+                if index(p)? != 0 {
+                    return Err(invalid());
+                }
+                p.expect("then")?;
+            }
+            consume(p, "ut_read_line ( )")?;
+            if query.correlated {
+                p.expect("end")?;
+            }
+        } else {
+            p.expect("null")?;
+        }
     }
     p.expect(")")?;
     loop {
