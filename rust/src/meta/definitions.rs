@@ -259,6 +259,11 @@ mod tests {
             ("SourceItem", "field", "word"),
             ("SourceItem", "start", "count"),
             ("CField", "spelling", "word"),
+            ("ReadFilePrint", "c", "word"),
+            ("ReadFilePrint", "k", "Text"),
+            ("ReadFileLinesReverse", "c", "word"),
+            ("ReadFileLinesReverse", "k", "Text"),
+            ("ReadFileLinesReverse", "y", "word"),
         ] {
             assert_eq!(terms.field_sort(kind, field).as_deref(), Some(sort));
         }

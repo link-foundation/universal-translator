@@ -175,6 +175,14 @@ describe('recursive concept definitions', () => {
 });
 
 describe('ontology coverage in both engines', () => {
+  it('inherits the path and binding for SQLite file output plans', () => {
+    for (const kind of ['ReadFilePrint', 'ReadFileLinesReverse']) {
+      expect(fieldSort(kind, 'c')).toBe('word');
+      expect(fieldSort(kind, 'k')).toBe('Text');
+    }
+    expect(fieldSort('ReadFileLinesReverse', 'y')).toBe('word');
+  });
+
   it('distinguishes carried fields from relations and follows inherited fields', () => {
     expect(fieldSort('ReferenceFragment', 'binding')).toBe('AddressBinding');
     expect(fieldSort('SourceItem', 'field')).toBe('word');

@@ -2360,6 +2360,22 @@ ontology:
     signatureParameters text
     yields 'array<text>'
     gloss 'read the UTF-8 lines at the given path in order, without LF or CRLF terminators; a final terminator adds no extra line'
+  sqlite-file-output:
+    is node
+    carries c k
+    c word
+    k Text
+    gloss 'a SQLite plan that reads the path k into the file binding c before writing to standard output'
+  ReadFilePrint:
+    is sqlite-file-output
+    means ReadFile Print
+    gloss 'write the complete file with a final newline'
+  ReadFileLinesReverse:
+    is sqlite-file-output
+    carries y
+    y word
+    means ReadFileLines Length While Assignment Index Print
+    gloss 'start the counter y at the line count and decrement it before printing each indexed line'
   WriteFile:
     is IOOperation
     signatureParameters text text
