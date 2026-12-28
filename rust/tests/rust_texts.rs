@@ -959,3 +959,23 @@ fn explicit_meta_concatenation_preserves_the_joined_binding() {
         );
     }
 }
+
+#[test]
+fn carries_text_array_lengths_through_c_and_objc_calls() {
+    let source = r#"function last(words) { return words[words.length - 1]; } console.log(last(["a", "b c"]));"#;
+    let translator = Translator::new();
+    let input = translator.to_meta(source, "javascript").unwrap();
+    for target in ["c", "objc"] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains("ut_array_length"));
+        let reread = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&input, &reread), None, "{written}");
+        assert!(
+            translator
+                .to_meta(&written.replace("}, 2)", "}, 1)"), target)
+                .is_err()
+        );
+    }
+}

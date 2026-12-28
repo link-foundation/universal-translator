@@ -400,16 +400,15 @@ export function carryCArrayLengths(program, syntax) {
   if (!cFamily(syntax)) {
     return { program, prelude: '' };
   }
-  const counted = syntax.id === 'c' ? storedArray : numeric;
   const borrowed = borrowedResults(program.functions, false);
   const pointerType = `source:${syntax.types?.integer ?? 'int'} *`;
   const producers = ownedResults(program.functions, borrowed);
   let needsCounts =
-    borrowed.size > 0 || needsLengths(program, counted, producers);
+    borrowed.size > 0 || needsLengths(program, storedArray, producers);
   let needsEmpty = false;
   walk(program, (current) => {
     needsEmpty ||= emptyStorage(current, mayBeEmpty);
-    needsCounts ||= passesEmpty(program, current, counted);
+    needsCounts ||= passesEmpty(program, current, storedArray);
   });
   if (!needsCounts && !needsEmpty) {
     return { program, prelude: '' };
@@ -421,13 +420,13 @@ export function carryCArrayLengths(program, syntax) {
     program.functions
       .filter(
         ({ parameters }) =>
-          needsCounts && parameters.some(({ type }) => counted(type))
+          needsCounts && parameters.some(({ type }) => storedArray(type))
       )
       .map(({ name, parameters }) => [
         name,
         parameters.map((param) => ({
           ...param,
-          count: counted(param.type) ? fresh('ut_count', used) : undefined,
+          count: storedArray(param.type) ? fresh('ut_count', used) : undefined,
         })),
       ])
   );

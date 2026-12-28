@@ -93,10 +93,6 @@ fn counts_of(signature: Option<&Signature>) -> Counts {
         .collect()
 }
 
-fn counted(kind: Option<&str>, syntax: &Syntax) -> bool {
-    numeric(kind) || (syntax.id == "c" && kind == Some("array<text>"))
-}
-
 // A returned pointer can reuse its first argument's length only when
 // every exit returns that argument and the binding itself stays fixed.
 fn pointer(kind: Option<&str>) -> bool {
@@ -241,7 +237,7 @@ impl Borrowed {
 
 // A physical {0} must be distinguishable from the empty list it
 // stands for, even when the callee never measures that parameter.
-fn passes_empty(program: &Node, call: &Node, syntax: &Syntax) -> bool {
+fn passes_empty(program: &Node, call: &Node) -> bool {
     call.is("Call")
         && call
             .nodes("arguments")
@@ -254,17 +250,17 @@ fn passes_empty(program: &Node, call: &Node, syntax: &Syntax) -> bool {
                             && function
                                 .nodes("parameters")
                                 .get(index)
-                                .is_some_and(|p| counted(p.str("type"), syntax))
+                                .is_some_and(|p| stored_array(p.str("type")))
                     })
             })
 }
 
-fn needs_lengths(program: &Node, syntax: &Syntax, owned: &HashSet<String>) -> bool {
+fn needs_lengths(program: &Node, owned: &HashSet<String>) -> bool {
     program.nodes("functions").iter().any(|function| {
         let arrays: HashSet<_> = function
             .nodes("parameters")
             .into_iter()
-            .filter(|p| counted(p.str("type"), syntax))
+            .filter(|p| stored_array(p.str("type")))
             .filter_map(|p| p.str("name"))
             .collect();
         let mut needed = false;
@@ -690,12 +686,11 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
         false,
         syntax.number_suffix == Some("LL"),
     );
-    let mut needs_counts =
-        !borrowed.results.is_empty() || needs_lengths(program, syntax, &borrowed.owned);
+    let mut needs_counts = !borrowed.results.is_empty() || needs_lengths(program, &borrowed.owned);
     let mut needs_empty = false;
     walk(program, |node| {
         needs_empty |= empty_storage(node, may_be_empty);
-        needs_counts = needs_counts || passes_empty(program, node, syntax);
+        needs_counts = needs_counts || passes_empty(program, node);
     });
     if !needs_counts && !needs_empty {
         return Ok(None);
@@ -715,7 +710,7 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
             .into_iter()
             .map(|parameter| Slot {
                 parameter: parameter.clone(),
-                count: counted(parameter.str("type"), syntax).then(|| fresh("ut_count", &mut used)),
+                count: stored_array(parameter.str("type")).then(|| fresh("ut_count", &mut used)),
             })
             .collect();
         if signature.iter().any(|slot| slot.count.is_some()) {
