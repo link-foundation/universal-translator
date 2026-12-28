@@ -203,7 +203,7 @@ fn elixir_passes_rebound_state_through_nested_reductions() {
 }
 
 #[test]
-fn agda_nested_actions_require_provably_positive_divisors() {
+fn agda_nested_actions_preserve_dynamic_remainders_and_reject_literal_zero() {
     let t = Translator::new();
     let source = "for (let n=1; n<9; n++) { if (n % 2 === 0) { console.log(n); } else if (n < 5) { console.log(1); } else { console.log(2); } }";
     let meta = t.to_meta(source, "javascript").unwrap();
@@ -212,14 +212,21 @@ fn agda_nested_actions_require_provably_positive_divisors() {
         .unwrap();
     assert!(code.contains("Data.Nat.DivMod"));
     assert!(same_meaning(&meta, &t.to_meta(&code, "agda").unwrap()));
-    for divisor in ["n", "0"] {
-        let source = format!("let n = 2; console.log(13 % {divisor});");
-        let meta = t.to_meta(&source, "javascript").unwrap();
-        assert!(
-            t.from_meta(&meta, "agda", Some("javascript"), Mode::default())
-                .is_err()
-        );
-    }
+    let dynamic = t
+        .to_meta("let n = 2; console.log(13 % n);", "javascript")
+        .unwrap();
+    let agda = t
+        .from_meta(&dynamic, "agda", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(agda.contains("remainderI (integer (pos 13)) (fetch v-n)"));
+    assert!(same_meaning(&dynamic, &t.to_meta(&agda, "agda").unwrap()));
+    let zero = t
+        .to_meta("let n = 2; console.log(13 % 0);", "javascript")
+        .unwrap();
+    assert!(
+        t.from_meta(&zero, "agda", Some("javascript"), Mode::default())
+            .is_err()
+    );
 }
 
 #[test]
