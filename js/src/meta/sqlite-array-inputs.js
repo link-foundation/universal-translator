@@ -17,7 +17,7 @@ const vector = (key, elements) =>
 const loop = (variable, end, items) =>
   node('CountingLoop', { variable, start: number(0), end, body: block(items) });
 
-// The SQLite fill operation needs a positive length. Odd slots 2*i+1 in
+// Computed scratch lengths need a positive fill length. Odd slots 2*i+1 in
 // 2*n+1 cells preserve both bounds, including the empty input.
 const slot = (value) =>
   binary('add', binary('multiply', value, number(2)), number(1));
@@ -63,27 +63,26 @@ function argument(item, fn, index) {
     return;
   }
   const arg = call.arguments[index];
-  const scalar =
-    fn.parameters[1 - index]?.type === 'integer'
-      ? call.arguments[1 - index]
-      : undefined;
-  if (scalar && !integer(scalar)) {
+  const args = call.arguments.filter(
+    (_, i) => fn.parameters[i].type === 'integer'
+  );
+  if (!args.every(integer)) {
     return;
   }
   if (arg.kind === 'ArrayLiteral' && arg.type === 'array') {
-    return { elements: arg.elements, scalar };
+    return { elements: arg.elements, args };
   }
 }
 
 function inputs(main, fn, index) {
   const values = [],
-    args = [];
+    args = fn.parameters.filter((p) => p.type === 'integer').map(() => []);
   const starts = [number(0)];
   for (const item of main.statements) {
     if (['Blank', 'Comment'].includes(item.kind)) {
       continue;
     }
-    const { elements, scalar } = argument(item, fn, index) ?? {};
+    const { elements, args: rowArgs } = argument(item, fn, index) ?? {};
     if (
       !elements ||
       starts.length >= 64 ||
@@ -92,9 +91,7 @@ function inputs(main, fn, index) {
     ) {
       return;
     }
-    if (scalar) {
-      args.push(scalar);
-    }
+    rowArgs.forEach((arg, i) => args[i].push(arg));
     values.push(...elements);
     starts.push(number(values.length));
   }
@@ -112,9 +109,11 @@ function constantLength(v, key) {
   );
 }
 
-function inspect(body, key, other, pair) {
-  const names = new Set([key, other]);
-  const arrays = new Set(pair ? [key, other] : [key]);
+function inspect(body, key, parameters) {
+  const names = new Set(parameters.map((p) => p.name));
+  const arrays = new Set(
+    parameters.filter((p) => p.type === 'array').map((p) => p.name)
+  );
   const lengths = new Set();
   let valid = true;
   let count = 0;
@@ -397,7 +396,7 @@ function finishOutput(items, result) {
   }
 }
 
-function bodyOf(fn, key, other, helpers, pair) {
+function bodyOf(fn, key, helpers) {
   let count = 0;
   walk([fn.body, ...helpers.values()], () => {
     count++;
@@ -412,7 +411,7 @@ function bodyOf(fn, key, other, helpers, pair) {
   );
   const items = [...body.statements];
   const last = items.pop();
-  const lengths = inspect(body, key, other, pair);
+  const lengths = inspect(body, key, fn.parameters);
   if (last?.kind !== 'Return' || !last.value || !lengths) {
     return;
   }
@@ -423,7 +422,7 @@ function bodyOf(fn, key, other, helpers, pair) {
   } else {
     finishOutput(items, last.value);
   }
-  const padded = new Set(pair ? [other] : []);
+  const padded = new Set();
   walk(items, (v) => {
     if (v.kind === 'Declaration' && v.value.kind === 'NewArray') {
       padded.add(v.name);
@@ -440,9 +439,8 @@ function bodyOf(fn, key, other, helpers, pair) {
       return name(size);
     }
     if (
-      (v.kind === 'Index' &&
-        (v.array.name === key || padded.has(v.array.name))) ||
-      (v.kind === 'IndexAssignment' && (v.name === key || padded.has(v.name)))
+      (v.kind === 'Index' && padded.has(v.array.name)) ||
+      (v.kind === 'IndexAssignment' && padded.has(v.name))
     ) {
       return { ...v, index: slot(v.index) };
     }
@@ -503,27 +501,24 @@ function shortCircuit(v) {
 }
 
 function signature(fn) {
-  if (![1, 2].includes(fn.parameters.length)) {
-    return;
-  }
-  const [arrayParam, other] =
-    fn.parameters[0].type === 'array'
-      ? fn.parameters
-      : [...fn.parameters].reverse();
+  const params = fn.parameters;
+  const arrays = params.filter((p) => p.type === 'array');
   if (
-    arrayParam.type !== 'array' ||
-    (other &&
-      (!['integer', 'array'].includes(other.type) ||
-        other.name.startsWith('utarray') ||
-        other.name === arrayParam.name))
+    params.length > 3 ||
+    !arrays.length ||
+    (arrays.length > 1 && params.length !== 2) ||
+    params.some(
+      (p) =>
+        !['array', 'integer'].includes(p.type) || p.name.startsWith('utarray')
+    ) ||
+    new Set(params.map((p) => p.name)).size !== params.length
   ) {
     return;
   }
   return {
-    key: arrayParam.name,
-    other: other?.name,
-    pair: other?.type === 'array',
-    index: fn.parameters.indexOf(arrayParam),
+    key: arrays[0].name,
+    other: arrays[1]?.name,
+    index: params.indexOf(arrays[0]),
   };
 }
 
@@ -551,22 +546,22 @@ export function specializeArrayInputs(program, fields) {
   if (!params) {
     return;
   }
-  const { key, other, pair, index } = params;
+  const { key, index } = params;
   const table = inputs(program.main, fn, index);
-  if (!table || key.startsWith('utarray')) {
+  if (!table) {
     return;
   }
-  const items = bodyOf(fn, key, other, helpers, pair);
+  const items = bodyOf(fn, key, helpers);
   if (!items) {
     return;
   }
   return batch(program, fn, params, table, items);
 }
 
-function batch(program, fn, { key, other, pair }, table, items) {
+function batch(program, fn, { key, other }, table, items) {
   const statements = chunks(data, table.values);
   const inner = copyInput(key, table.values.length);
-  if (pair) {
+  if (other) {
     const second = inputs(program.main, fn, 1);
     if (!second) {
       return;
@@ -576,10 +571,14 @@ function batch(program, fn, { key, other, pair }, table, items) {
       vector(`${offsets}2`, second.starts)
     );
     inner.push(...copyInput(other, second.values.length, '2'));
-  } else if (other) {
-    statements.push(vector(scalars, table.args));
-    inner.push(declare(other, 'integer', at(scalars, name(row))));
   }
+  fn.parameters
+    .filter((p) => p.type === 'integer')
+    .forEach((p, i) => {
+      const column = i ? scalars + i : scalars;
+      statements.push(vector(column, table.args[i]));
+      inner.push(declare(p.name, 'integer', at(column, name(row))));
+    });
   statements.push(
     vector(offsets, table.starts),
     loop(row, number(table.starts.length - 1), [...inner, ...items])
@@ -597,6 +596,7 @@ function chunks(key, values) {
   return arrays;
 }
 function copyInput(key, count, suffix = '') {
+  // Named lengths support empty fills, so input arrays need no padding.
   const source = `${data}${suffix}`;
   const positions = `${offsets}${suffix}`;
   const start = `utarraystart${suffix}`;
@@ -605,7 +605,7 @@ function copyInput(key, count, suffix = '') {
   const end = at(positions, binary('add', name(row), number(1)));
   const pos = binary('add', name(start), name(cursor));
   const copy = (value) =>
-    node('IndexAssignment', { name: key, index: slot(name(cursor)), value });
+    node('IndexAssignment', { name: key, index: name(cursor), value });
   let step = copy(at(source, pos));
   for (let offset = 64; offset < count; offset += 64) {
     const index = binary('subtract', pos, number(offset));
@@ -622,7 +622,7 @@ function copyInput(key, count, suffix = '') {
       ...declare(
         key,
         'array',
-        node('NewArray', { length: slot(name(length)), fill: number(0) })
+        node('NewArray', { length: name(length), fill: number(0) })
       ),
       elementsAssigned: true,
     },

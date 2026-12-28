@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
+import grid from '../../examples/rosetta/13943.json' with { type: 'json' };
 import water from '../../examples/rosetta/11503.json' with { type: 'json' };
 import pathSum from '../../examples/rosetta/9920.json' with { type: 'json' };
 import linear from '../../examples/rosetta/10834.json' with { type: 'json' };
@@ -125,4 +126,8 @@ console.log(bucket([4]));
 `,
     runs: [{ stdout: '-3\n1\n-1\n' }],
   });
+});
+
+it('batches wide arrays with distinct width and span arguments', () => {
+  checkRows(grid);
 });

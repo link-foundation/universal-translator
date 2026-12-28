@@ -41,7 +41,7 @@ fn counted(key: &str, end: Node, items: Vec<Node>) -> Node {
         .with("body", block(items))
 }
 
-// The SQLite fill operation needs a positive length. Odd slots 2*i+1 in
+// Computed scratch lengths need a positive fill length. Odd slots 2*i+1 in
 // 2*n+1 cells preserve both bounds, including the empty input.
 fn slot(value: Node) -> Node {
     binary("add", binary("multiply", value, number(2.0)), number(1.0))
@@ -58,7 +58,7 @@ fn integer(v: &Node) -> bool {
 struct Inputs {
     values: Vec<Node>,
     starts: Vec<Node>,
-    args: Vec<Node>,
+    args: Vec<Vec<Node>>,
 }
 // Boolean calls may be rendered as an explicit numeric choice.
 fn printed_call(item: &Node) -> Option<&Node> {
@@ -86,7 +86,7 @@ fn printed_call(item: &Node) -> Option<&Node> {
 fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
     let params = function.nodes("parameters");
     let arity = params.len();
-    let mut args = Vec::new();
+    let mut args = vec![Vec::new(); arity];
     let mut values = Vec::new();
     let mut starts = vec![number(0.0)];
     for item in main.nodes("statements") {
@@ -98,12 +98,13 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
         if arguments.len() != arity {
             return None;
         }
-        if arity == 2 && params[1 - index].str("type")? == "integer" {
-            let scalar = arguments[1 - index];
-            if !integer(scalar) {
-                return None;
+        for (i, param) in params.iter().enumerate() {
+            if param.str("type")? == "integer" {
+                if !integer(arguments[i]) {
+                    return None;
+                }
+                args[i].push(arguments[i].clone());
             }
-            args.push(scalar.clone());
         }
         let arg = arguments[index];
         if (function.str("returnType") == Some("boolean")) != item.is("If")
@@ -131,9 +132,18 @@ fn inputs(main: &Node, function: &Node, index: usize) -> Option<Inputs> {
     })
 }
 
-fn inspect(body: &Node, key: &str, other: Option<&str>, pair: bool) -> Option<BTreeSet<String>> {
-    let mut names = BTreeSet::from([key.to_owned()]);
-    names.extend(other.map(str::to_owned));
+fn inspect(body: &Node, key: &str, function: &Node) -> Option<BTreeSet<String>> {
+    let mut names = BTreeSet::new();
+    let mut arrays = BTreeSet::new();
+    for p in function.nodes("parameters") {
+        let id = p.str("name")?;
+        if id.starts_with("utarray") || !names.insert(id.to_owned()) {
+            return None;
+        }
+        if p.str("type")? == "array" {
+            arrays.insert(id);
+        }
+    }
     let mut lengths = BTreeSet::new();
     let mut valid = true;
     let mut count = 0;
@@ -150,8 +160,7 @@ fn inspect(body: &Node, key: &str, other: Option<&str>, pair: bool) -> Option<BT
             valid &= names.insert(id.to_owned());
         }
         if v.is("Assignment")
-            && (id == key
-                || (pair && Some(id) == other)
+            && (arrays.contains(id)
                 || v.node("value")
                     .is_some_and(|n| n.is("NewArray") || n.is("ArrayLiteral")))
         {
@@ -461,13 +470,7 @@ fn finish_output(items: &mut Vec<Node>, result: Node) {
     }
 }
 
-fn body_of(
-    function: &Node,
-    key: &str,
-    other: Option<&str>,
-    pair: bool,
-    helpers: &Helpers<'_>,
-) -> Option<Vec<Node>> {
+fn body_of(function: &Node, key: &str, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
     let body = function.node("body")?;
     let mut count = 0;
     walk(body, |_| count += 1);
@@ -488,11 +491,8 @@ fn body_of(
                 .collect(),
         )
     });
-    let lengths = inspect(&body, key, other, pair)?;
+    let lengths = inspect(&body, key, function)?;
     let mut padded = BTreeSet::new();
-    if pair {
-        padded.insert(other?.to_owned());
-    }
     walk(&body, |v| {
         if v.is("Declaration")
             && v.node("value").is_some_and(|a| a.is("NewArray"))
@@ -538,7 +538,7 @@ fn body_of(
                 );
             return v.with("condition", left).with("body", block(vec![guard]));
         }
-        let encoded = |id: &str| id == key || padded.contains(id);
+        let encoded = |id: &str| padded.contains(id);
         if v.is("Length") && array == Some(key) {
             return name(SIZE);
         }
@@ -649,27 +649,26 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     }
     let function = helpers.remove(id)?;
     let params = function.nodes("parameters");
-    let (index, other) = match params.as_slice() {
-        [_] => (0, None),
-        [first, second]
-            if first.str("type") == Some("integer") && second.str("type") == Some("array") =>
-        {
-            (1, Some(first.str("name")?))
-        }
-        [_, second] if matches!(second.str("type")?, "integer" | "array") => {
-            (0, Some(second.str("name")?))
-        }
-        _ => return None,
-    };
+    let index = params.iter().position(|p| p.str("type") == Some("array"))?;
+    let pair = params
+        .iter()
+        .filter(|p| p.str("type") == Some("array"))
+        .count()
+        > 1;
+    if params.len() > 3
+        || (pair && params.len() != 2)
+        || params
+            .iter()
+            .any(|p| !matches!(p.str("type"), Some("integer" | "array")))
+    {
+        return None;
+    }
     let key = params[index].str("name")?;
     if !program.texts("imports").is_empty()
         || !program.nodes("definitions").is_empty()
         || !program.nodes("mainParameters").is_empty()
         || !main.nodes("parameters").is_empty()
         || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
-        || params[index].str("type")? != "array"
-        || key.starts_with("utarray")
-        || other.is_some_and(|s| s == key || s.starts_with("utarray"))
         || helpers
             .values()
             .any(|f| f.str("returnType") != Some("integer"))
@@ -682,21 +681,29 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         args,
     } = inputs(main, function, index)?;
     let count = starts.len() - 1;
-    let pair = params.len() == 2 && params[1 - index].str("type")? == "array";
     let mut inner = copy_input(key, values.len(), "");
     let mut statements = chunks(DATA, values);
-    if let Some(id) = other {
-        if pair {
-            let second = inputs(main, function, 1)?;
-            inner.extend(copy_input(id, second.values.len(), "2"));
-            statements.extend(chunks(&format!("{DATA}2"), second.values));
-            statements.push(vector(&format!("{OFFSETS}2"), second.starts));
-        } else {
-            statements.push(vector(SCALARS, args));
-            inner.push(declare(id, "integer", at(SCALARS, name(ROW))));
-        }
+    if pair {
+        let second = inputs(main, function, 1)?;
+        inner.extend(copy_input(params[1].str("name")?, second.values.len(), "2"));
+        statements.extend(chunks(&format!("{DATA}2"), second.values));
+        statements.push(vector(&format!("{OFFSETS}2"), second.starts));
     }
-    inner.extend(body_of(function, key, other, pair, &helpers)?);
+    for (i, (p, column)) in params
+        .iter()
+        .zip(args)
+        .filter(|(_, col)| !col.is_empty())
+        .enumerate()
+    {
+        let label = if i == 0 {
+            SCALARS.to_owned()
+        } else {
+            format!("{SCALARS}{i}")
+        };
+        statements.push(vector(&label, column));
+        inner.push(declare(p.str("name")?, "integer", at(&label, name(ROW))));
+    }
+    inner.extend(body_of(function, key, &helpers)?);
     statements.push(vector(OFFSETS, starts));
     statements.push(counted(ROW, number(count as f64), inner));
     Some(statements)
@@ -717,6 +724,7 @@ fn chunks(key: &str, values: Vec<Node>) -> Vec<Node> {
 }
 
 fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
+    // Named lengths support empty fills, so input arrays need no padding.
     let data = format!("{DATA}{suffix}");
     let offsets = format!("{OFFSETS}{suffix}");
     let start = format!("{START}{suffix}");
@@ -724,13 +732,13 @@ fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
     let cursor = format!("{CURSOR}{suffix}");
     let end = at(&offsets, binary("add", name(ROW), number(1.0)));
     let array = Node::new("NewArray")
-        .with("length", slot(name(&size)))
+        .with("length", name(&size))
         .with("fill", number(0.0));
     let pos = binary("add", name(&start), name(&cursor));
     let assign = |value: Node| {
         Node::new("IndexAssignment")
             .with("name", key)
-            .with("index", slot(name(&cursor)))
+            .with("index", name(&cursor))
             .with("value", value)
     };
     let mut copy = assign(at(&data, pos.clone()));
