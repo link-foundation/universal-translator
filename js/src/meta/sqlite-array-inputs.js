@@ -1,5 +1,6 @@
 // A closed sequence of calls can share one loop body. Each call copies its
 // own literal into a fresh vector before the program reads or writes it.
+import { textTables } from './sqlite-text-tables.js';
 import { block, name, node, number, rewrite, walk } from './tree.js';
 
 const scalars = 'utarrayscalars';
@@ -262,7 +263,8 @@ function expand(item, helpers) {
 
 // Track emptiness only for accumulators whose writes have a known text
 // length category. Printing an integer always produces at least one digit.
-export function trackText(items) {
+export function trackText(input) {
+  const { items, nonempty } = textTables(input);
   const keys = new Set();
   walk(items, (v) => {
     if (
@@ -294,7 +296,10 @@ export function trackText(items) {
     } else if (
       value.kind !== 'Interpolation' ||
       !value.parts.some(
-        (p) => p.type === 'integer' || (p.kind === 'Text' && p.value.length)
+        (p) =>
+          p.type === 'integer' ||
+          (p.kind === 'Text' && p.value.length) ||
+          (p.kind === 'Index' && nonempty.has(p.array.name))
       )
     ) {
       valid = false;

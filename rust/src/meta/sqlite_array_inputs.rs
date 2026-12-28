@@ -327,6 +327,7 @@ fn compared_text(v: &Node) -> Option<&str> {
 // Track emptiness only when all writes have a known length category.
 // Printing an integer always produces at least one digit.
 pub(super) fn track_text(body: Node) -> Option<Node> {
+    let (body, tables) = super::sqlite_text_tables::text_tables(body);
     let mut keys = BTreeSet::new();
     walk(&body, |v| {
         if let Some(key) = compared_text(v) {
@@ -359,6 +360,10 @@ pub(super) fn track_text(body: Node) -> Option<Node> {
                         && value.nodes("parts").iter().any(|p| {
                             p.str("type") == Some("integer")
                                 || (p.is("Text") && p.str("value") != Some(""))
+                                || (p.is("Index")
+                                    && p.node("array")
+                                        .and_then(|a| a.str("name"))
+                                        .is_some_and(|id| tables.contains(id)))
                         });
                     true
                 };

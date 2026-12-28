@@ -5,7 +5,7 @@ import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
-for (const id of [1018, 1090, 6441, 10666, 13299, 13556, 18063]) {
+for (const id of [1018, 1090, 6441, 6636, 10666, 13299, 13556, 18063]) {
   it(`preserves ordered text results in SQLite for Rosetta ${id}`, () => {
     const { source } = JSON.parse(
       readFileSync(
@@ -148,4 +148,29 @@ it('checks array bounds when lowering an indexed floor dividend', () => {
     () => check(source.replace('show(1)', 'show(2)')),
     /non-query-program/u
   );
+});
+
+it('uses scalar columns and rejects reads past the end of a table row', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/6636.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const input = source.replace(/"[01]+"/gu, (word) =>
+    word.replaceAll('1', '🟢')
+  );
+  const sql = translator.translate(input, 'javascript', 'sql');
+  assert.match(sql, /json_array\(128994, 48,/u);
+  for (const invalid of [
+    input.replace('4 * prints', '8 * prints'),
+    input.replace('🟢0000000', '🟢000'),
+    input.replace('Check power', ''),
+    input.replaceAll('rules', 'utcells0'),
+  ]) {
+    assert.throws(
+      () => translator.translate(invalid, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
 });
