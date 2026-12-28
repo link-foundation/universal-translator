@@ -1,5 +1,6 @@
 // A closed sequence of calls can share one loop body. Each call copies its
 // own literal into a fresh vector before the program reads or writes it.
+import { inlineArrayUpdates } from './sqlite-array-updates.js';
 import { textTables } from './sqlite-text-tables.js';
 import { block, name, node, number, rewrite, walk } from './tree.js';
 
@@ -427,6 +428,14 @@ function bodyOf(fn, key, helpers, args) {
   if (count > 512) {
     return;
   }
+  const helper = helpers.values().next().value;
+  if (helper?.returnType === 'array') {
+    const updated = inlineArrayUpdates(fn, helper, key, integer);
+    if (!updated) {
+      return;
+    }
+    fn = updated;
+  }
   const columns = scalarColumns(fn, args);
   const reachable = fn.body.statements.filter((s) => {
     const c = s.condition;
@@ -750,7 +759,8 @@ export function specializeArrayInputs(program, fields) {
         f.kind === 'Function' &&
         !f.comments?.length &&
         Object.keys(f).every((k) => fields.has(k)) &&
-        ['integer', 'text', 'boolean'].includes(f.returnType)
+        (['integer', 'text', 'boolean'].includes(f.returnType) ||
+          (f !== fn && helpers.size === 2 && f.returnType === 'array'))
     )
   ) {
     return;
@@ -764,7 +774,11 @@ export function specializeArrayInputs(program, fields) {
     return dispatch(program);
   }
   helpers.delete(id);
-  if ([...helpers.values()].some((f) => f.returnType !== 'integer')) {
+  if (
+    [...helpers.values()].some(
+      (f) => !['integer', 'array'].includes(f.returnType)
+    )
+  ) {
     return;
   }
   if (!helpers.size && fn.parameters.some((p) => p.type === 'array<text>')) {

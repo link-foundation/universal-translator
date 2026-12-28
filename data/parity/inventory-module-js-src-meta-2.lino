@@ -660,33 +660,55 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 522685dc485c592b8a979c5ada4cebbf7bcec651622e5dbe741c8c4d238d710d
+          sha256 24548fd9f419ba1e89fa47fa596223f8cc35c7a781930f412a328b6124f0152a
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 b8d66572d6171bd132cd3c061a6d65ffa3465cb91b02e327b61c716f65a2eeb3
+          sha256 7c278b8208310fd0f227867fea3293a9119b336e5e87d713340a6fe83deaf4ee
           reexports
     api
+      integer
+        implementations
+          rust
+            rust/src/meta/sqlite_array_inputs.rs function integer 51
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 866
+            rust/src/meta/sqlite_array_inputs.rs function specialize 883
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 740
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 749
       substitute
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function substitute 160
+            js/src/meta/sqlite-array-inputs.js function substitute 161
           rust
-            rust/src/meta/sqlite_array_inputs.rs function substitute 196
+            rust/src/meta/sqlite_array_inputs.rs function substitute 197
       tracktext
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function trackText 266
+            js/src/meta/sqlite-array-inputs.js function trackText 267
           rust
-            rust/src/meta/sqlite_array_inputs.rs function track_text 329
+            rust/src/meta/sqlite_array_inputs.rs function track_text 330
+  'module:js/src/meta/sqlite-array-updates.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-array-updates.js
+          sha256 a099a39571b1645f07ebaf6486092512d832a9571f95b935730b0c47b90ac44d
+          reexports
+      rust
+        rust/src/meta/sqlite_array_updates.rs
+          sha256 e75d3f808b67981aaeedbfd11cf8aced9b6a6c477860de8ab6685dc1b1980622
+          reexports
+    api
+      inlinearrayupdates
+        implementations
+          javascript
+            js/src/meta/sqlite-array-updates.js function inlineArrayUpdates 88
+          rust
+            rust/src/meta/sqlite_array_updates.rs function inline_array_updates 141
   'module:js/src/meta/sqlite-boolean-calls.js'
     kind module
     files

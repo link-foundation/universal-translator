@@ -1,5 +1,6 @@
 //! Reuse one loop body for closed calls with fresh writable integer arrays.
 //! The checked SQLite flow planner still validates every read and update.
+use super::sqlite_array_updates::inline_array_updates;
 use super::{Node, Value, binary, block, name, number, rewrite, tree::MAX_SAFE_INTEGER, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -47,7 +48,7 @@ fn slot(value: Node) -> Node {
     binary("add", binary("multiply", value, number(2.0)), number(1.0))
 }
 
-fn integer(v: &Node) -> bool {
+pub(super) fn integer(v: &Node) -> bool {
     v.is("Number")
         && v.str("type") == Some("integer")
         && v.number("value").is_some_and(|n| {
@@ -548,6 +549,22 @@ fn body_of(
     if count > 512 {
         return None;
     }
+    let updated;
+    let function = if let Some(helper) = helpers
+        .values()
+        .find(|f| f.str("returnType") == Some("array"))
+    {
+        if helpers.len() != 1 {
+            return None;
+        }
+        updated = function
+            .clone()
+            .with("body", inline_array_updates(function, key, helper)?);
+        &updated
+    } else {
+        function
+    };
+    let body = function.node("body")?;
     let columns = scalar_columns(function, args)?;
     let mut reachable = body.node_list("statements");
     reachable.retain(|s| !unreachable_guard(s, &columns));
@@ -914,7 +931,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     }
     if helpers
         .values()
-        .any(|f| f.str("returnType") != Some("integer"))
+        .any(|f| !matches!(f.str("returnType"), Some("integer" | "array")))
     {
         return None;
     }

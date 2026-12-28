@@ -22,6 +22,7 @@ import fibonacci from '../../examples/rosetta/8727.json' with { type: 'json' };
 import nonoblock from '../../examples/rosetta/10078.json' with { type: 'json' };
 import kolakoski from '../../examples/rosetta/11965.json' with { type: 'json' };
 import heapsort from '../../examples/rosetta/2337.json' with { type: 'json' };
+import binomial from '../../examples/rosetta/18610.json' with { type: 'json' };
 import components from '../../examples/rosetta/11579.json' with { type: 'json' };
 import {
   assertBehavior,
@@ -228,5 +229,31 @@ it('rejects writes to bound vectors and reads past an independent length', () =>
       () => translator.translate(changed, 'javascript', 'sql'),
       /non-query-program/u
     );
+  }
+});
+
+it('expands each update into the branch that calls it with fresh locals', () => {
+  checkRows(binomial);
+  const source = binomial.source
+    .replaceAll('transform', 'adjust')
+    .replaceAll('items', 'numbers')
+    .replaceAll('values', 'work')
+    .replaceAll('size', 'count');
+  checkRows({ ...binomial, source });
+});
+
+it('rejects an observable second alias, a different return and helper output', () => {
+  const { source } = binomial;
+  for (const changed of [
+    source.replace('k < values.length', 'k < data.length'),
+    source.replace('transform(values, 1)', 'transform(values, mode)'),
+    source.replace('items[j - 1]', 'items[j + 1]'),
+    source.replaceAll('size', 'utinline0xsize'),
+    source.replace('j--;', 'sign = 0; j--;'),
+    source.replace('return items;', 'return [1];'),
+    source.replace('return items;', 'console.log(sign);\n  return items;'),
+  ]) {
+    assert.notEqual(changed, source);
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });

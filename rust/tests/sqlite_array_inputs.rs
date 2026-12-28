@@ -251,3 +251,36 @@ fn sqlite_rejects_writes_and_out_of_bounds_reads_on_bound_vectors() {
         );
     }
 }
+
+#[test]
+fn sqlite_inlines_repeated_updates_of_a_single_array_alias() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/18610.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    for changed in [
+        source.replace("values[k]", "data[k]"),
+        source.replace("transform(values, 1)", "transform(values, mode)"),
+        source.replace("items[j - 1]", "items[j + 1]"),
+        source.replace("size", "utinline0xsize"),
+        source.replace("return items;", "return [1];"),
+        source.replace("j--;", "sign = 0; j--;"),
+    ] {
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err(),
+            "{changed}"
+        );
+    }
+}

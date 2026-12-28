@@ -4,25 +4,25 @@ modules:
     files
       javascript
         js/src/formal/regex-sql.js
-          sha256 6429412fb9f1af96897e57d6ce031989c13d39037677e8ab58792c0d6486169a
+          sha256 0a40c3c285ba963f2613968b899c15071ef6fd383d955a25779ff2c557de73f0
           reexports
       rust
         rust/src/formal/regex_sql.rs
-          sha256 2b348d796a0bc8d7a111600984f4f857e6cdefdff39f243b16a73852c898b7b1
+          sha256 7258bac73e468cb4be73a788ab6a80c60eca184626e747629d41f91fa524a010
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/regex_sql.rs function read 63
+            rust/src/formal/regex_sql.rs function read 68
       readregexquery
         implementations
           javascript
-            js/src/formal/regex-sql.js function readRegexQuery 52
+            js/src/formal/regex-sql.js function readRegexQuery 57
       regexquery
         implementations
           javascript
-            js/src/formal/regex-sql.js function regexQuery 45
+            js/src/formal/regex-sql.js function regexQuery 50
       write
         implementations
           rust
