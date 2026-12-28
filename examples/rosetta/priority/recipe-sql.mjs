@@ -7,6 +7,7 @@ import {
   scalarTerm,
   unsupported,
 } from './recipe-sql-render.mjs';
+import { textRecursion } from './recipe-sql-recursion.mjs';
 import { streamTextArray } from './recipe-sql-stream.mjs';
 import {
   mutableCharacters,
@@ -266,6 +267,12 @@ class Flow {
     if (!fn) {
       return false;
     }
+    return (
+      textRecursion(this, fn, body) || this.packInputs(fn, body, numericBatch)
+    );
+  }
+
+  packInputs(fn, body, numericBatch) {
     const params = fn.parameters[1];
     const projection = vectorProjection(fn.body);
     const scalars =
