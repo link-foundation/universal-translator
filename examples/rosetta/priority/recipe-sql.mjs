@@ -993,6 +993,11 @@ class Flow {
       return;
     }
     const initial = this.storageTerm(term(value));
+    // A local alias of a packed input still addresses just this call's slice.
+    if (initial.mutable && initial.offset && !initial.alphabet) {
+      scope.set(name[1], initial);
+      return;
+    }
     scope.set(
       name[1],
       initial.startsWith?.('(SELECT')
@@ -1090,9 +1095,19 @@ class Flow {
   }
   assign(name, value, scope, term) {
     const key = term(name);
-    if (key.mutable && key.alphabet) {
-      this.appendScalar(key, value, term);
-      return;
+    if (key.mutable) {
+      if (key.alphabet) {
+        this.appendScalar(key, value, term);
+        return;
+      }
+      if (key.offset) {
+        // Indexed writes already updated the caller's slice. A different
+        // array would require a new state layout.
+        if (value[0] !== 'call' || term(value) !== key) {
+          unsupported('input slice reassignment');
+        }
+        return;
+      }
     }
     if (key.startsWith?.('(SELECT')) {
       const next = term(value);

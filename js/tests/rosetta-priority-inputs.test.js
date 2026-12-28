@@ -136,7 +136,7 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 138);
+  assert.ok(sqlitePages.length >= 139);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
 });
 

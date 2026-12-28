@@ -1128,3 +1128,40 @@ equivalence check caught. Direct copies now round trip as names.
 - `bun --smol test js/tests/sqlite-flow.test.js js/tests/rosetta-sql-compact.test.js js/tests/rosetta-priority-inputs.test.js`
   passed 117 tests. Cargo packages all 377 referenced inputs including
   page 20284 for `cargo test -j 1 --test sqlite_recursive_text`.
+
+## Array aliases on page 18610 and checks after babad146e
+
+The binomial transform updates its input in a helper, returns the same
+array and can call the helper a second time. Both SQLite planners used
+to reject the array return. The independent SQL generator also dropped
+the offset when a local took the name of a packed input, so subsequent
+rows could address an earlier row.
+
+The planners now expand the checked helper in the program tree, giving
+each call distinct local names. They require a single visible array,
+literal scalar arguments and a return of that same array. The existing
+limits on expansion, indexed access and execution still apply. Tests
+change the returned array, reintroduce the original binding, modify a
+parameter, change an index or collide with a generated name and require
+rejection. The independent generator keeps both the offset and the
+length, and accepts reassignment only from a call returning that slice.
+
+- `bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 18610`
+  passed native SQLite execution and readback for JavaScript and Rust
+  sources using the JavaScript translator.
+- `bun --smol test js/tests/sqlite-array-inputs.test.js` passed 16 tests.
+  `cargo test -j 1 --test sqlite_array_inputs` checks the Rust translator
+  separately. The Cargo packaging check included all 378 fixtures.
+- `bun --smol experiments/issue-89/sql-recipes.mjs` compared 155 pinned
+  runs on 139 independent SQL inputs. The compact SQL and priority input
+  tests passed 66 checks. The previously built Rust reader also accepted
+  the independent SQL in `priority-inputs.mjs sql 18610`.
+- The [Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52231880717/job/161522617426)
+  passed the text copy test at line 16893. At lines 16697–16698 an older
+  assertion still required Agda to reject a variable divisor after
+  `662b21cb0` introduced a signed runtime operation for it. The Rust test
+  now checks the operation and its readback and still rejects literal
+  zero. The matching JavaScript regression passed locally.
+- The [regex audit](regex.md) includes the SQLite encoding regression.
+  The original query misclassified ASCII and non-ASCII input on UTF-16
+  databases. All 28 focused JavaScript tests passed after the fix.
