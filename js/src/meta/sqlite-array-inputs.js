@@ -761,15 +761,28 @@ function copyInput(key, count, suffix = '') {
   const pos = binary('add', name(start), name(cursor));
   const copy = (value) =>
     node('IndexAssignment', { name: key, index: name(cursor), value });
-  let step = copy(at(source, pos));
-  for (let offset = 64; offset < count; offset += 64) {
-    const index = binary('subtract', pos, number(offset));
-    step = node('If', {
-      condition: binary('less', pos, number(offset)),
-      then: block([step]),
-      otherwise: block([copy(at(`${source}tail${offset}`, index))]),
+  // Split at chunk boundaries so each element needs at most four guards,
+  // even in the largest input. Each branch only indexes its own chunk.
+  function select(lo, hi) {
+    if (hi - lo <= 1) {
+      const offset = lo * 64;
+      return lo
+        ? copy(
+            at(
+              `${source}tail${offset}`,
+              binary('subtract', pos, number(offset))
+            )
+          )
+        : copy(at(source, pos));
+    }
+    const mid = Math.ceil((lo + hi) / 2);
+    return node('If', {
+      condition: binary('less', pos, number(mid * 64)),
+      then: block([select(lo, mid)]),
+      otherwise: block([select(mid, hi)]),
     });
   }
+  const step = select(0, Math.ceil(count / 64));
   return [
     declare(start, 'integer', at(positions, name(row))),
     declare(length, 'integer', binary('subtract', end, name(start))),

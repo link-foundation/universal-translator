@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import declines from '../../examples/rosetta/20632.json' with { type: 'json' };
 import flatten from '../../examples/rosetta/2564.json' with { type: 'json' };
 import plot from '../../examples/rosetta/2998.json' with { type: 'json' };
 import propose from '../../examples/rosetta/5428.json' with { type: 'json' };
@@ -46,6 +47,10 @@ function checkRows(task) {
     assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
   }
 }
+
+it('copies long multi-chunk arrays within the vector work budget', () => {
+  checkRows(declines);
+});
 
 it('gives each SQLite invocation an isolated writable array including the empty row', () => {
   checkRows(heapsort);

@@ -104,6 +104,7 @@ fn sqlite_checks_guarded_reads_text_accumulators_and_predicate_exits() {
         include_str!("../../examples/rosetta/5859.json"),
         include_str!("../../examples/rosetta/8892.json"),
         include_str!("../../examples/rosetta/11581.json"),
+        include_str!("../../examples/rosetta/20632.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();

@@ -925,18 +925,33 @@ fn copy_input(key: &str, count: usize, suffix: &str) -> Vec<Node> {
             .with("index", name(&cursor))
             .with("value", value)
     };
-    let mut copy = assign(at(&data, pos.clone()));
-    for offset in (64..count).step_by(64) {
-        let index = binary("subtract", pos.clone(), number(offset as f64));
-        let tail = at(&format!("{data}tail{offset}"), index);
-        copy = Node::new("If")
+    // At most four guards for sixteen chunks. A branch never reads a
+    // chunk unless it owns the selected element.
+    fn select(
+        data: &str,
+        pos: &Node,
+        assign: &impl Fn(Node) -> Node,
+        lo: usize,
+        hi: usize,
+    ) -> Node {
+        if hi - lo <= 1 {
+            if lo == 0 {
+                return assign(at(data, pos.clone()));
+            }
+            let offset = lo * 64;
+            let index = binary("subtract", pos.clone(), number(offset as f64));
+            return assign(at(&format!("{data}tail{offset}"), index));
+        }
+        let mid = (lo + hi).div_ceil(2);
+        Node::new("If")
             .with(
                 "condition",
-                binary("less", pos.clone(), number(offset as f64)),
+                binary("less", pos.clone(), number((mid * 64) as f64)),
             )
-            .with("then", block(vec![copy]))
-            .with("otherwise", block(vec![assign(tail)]));
+            .with("then", block(vec![select(data, pos, assign, lo, mid)]))
+            .with("otherwise", block(vec![select(data, pos, assign, mid, hi)]))
     }
+    let copy = select(&data, &pos, &assign, 0, count.div_ceil(64));
     vec![
         declare(&start, "integer", at(&offsets, name(ROW))),
         declare(&size, "integer", binary("subtract", end, name(&start))),
