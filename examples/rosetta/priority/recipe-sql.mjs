@@ -40,6 +40,7 @@ import {
 } from './recipe-sql-guards.mjs';
 import {
   appendSlice,
+  appendView,
   sliceView,
   indexedText,
   lookupAlphabet,
@@ -1069,8 +1070,7 @@ class Flow {
       appendSlice(this, key, right, term);
       return true;
     }
-    if (right[0] === 'name' && this.characters?.keys.has(term(right))) {
-      appendCharacterLookup(this, key, term(right));
+    if (right[0] === 'name' && this.appendName(key, term(right))) {
       return true;
     }
     const alphabet = this.alphabet(right, term);
@@ -1078,6 +1078,17 @@ class Flow {
       return false;
     }
     this.appendCharacter(key, term(right), alphabet);
+    return true;
+  }
+
+  appendName(key, value) {
+    if (value?.alphabet && !value.mutable) {
+      appendView(this, key, value);
+    } else if (this.characters?.keys.has(value)) {
+      appendCharacterLookup(this, key, value);
+    } else {
+      return false;
+    }
     return true;
   }
 

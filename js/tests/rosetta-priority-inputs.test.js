@@ -142,6 +142,15 @@ it('retains all reviewed SQLite inputs without duplicating a page', () => {
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
 });
 
+it('decodes packed text arguments when interpolating SQLite results', () => {
+  for (const page of [1304, 6436, 6821]) {
+    assert.ok(sqlitePages.includes(page));
+    const sql = sqlSource(recipe(page));
+    assert.match(sql, /json_extract\(/u);
+    assert.match(sql, /printf\('%s%s/u);
+  }
+});
+
 it('reads lines independently for both text processing and CSV rewrites', () => {
   for (const page of [1404, 9630]) {
     assert.ok(sqlitePages.includes(page));

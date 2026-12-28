@@ -65,6 +65,12 @@ export function lookupAlphabet(source, index, term, domains) {
 }
 
 export function scalarOutput(flow, key, quote) {
+  if (key?.alphabet && !key.mutable) {
+    // Interpolate just this argument's span, including a possible empty span.
+    const text = flow.bind("''");
+    appendView(flow, text, key);
+    return text;
+  }
   const alphabet = flow.scalars?.get(key);
   if (!alphabet) {
     return key;
@@ -131,7 +137,10 @@ export function sliceEquality(flow, left, right, operator, sub) {
 }
 
 export function appendSlice(flow, key, term, sub) {
-  const view = sliceView(flow, term, sub);
+  appendView(flow, key, sliceView(flow, term, sub));
+}
+
+export function appendView(flow, key, view) {
   const index = flow.bind('0');
   const start = flow.steps.length;
   const more = flow.emit({ test: `(${index} < ${view.length})` });
