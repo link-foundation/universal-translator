@@ -105,7 +105,15 @@ jobs:
           node scripts/update-scalar-grammars.mjs
           git diff --exit-code -- data/grammars/catalog.json
           node --test js/tests/grammar-compositions.test.js js/tests/grammar-production-coverage.test.js
+      # The importer rechecks each input digest and rebuilds the derived
+      # grammars and reports even on a cache hit.
+      - uses: actions/cache@v6
+        with:
+          path: grammar-report/formal
+          key: grammar-catalog-v1-${{ hashFiles('data/grammars/catalog.json') }}
       - name: Verify upstream artifacts and executable grammar round trips
+        env:
+          GRAMMAR_GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/import-grammar-catalog.mjs data/grammars/catalog.json grammar-report/formal
       - name: Read base grammar declarations
         if: github.event_name == 'pull_request'

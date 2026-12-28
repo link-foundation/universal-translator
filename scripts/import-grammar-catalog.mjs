@@ -448,7 +448,8 @@ function correctNativeGoIdentifier(grammar, source) {
 export async function importGrammarCatalog(
   catalog,
   output,
-  fetchResponse = fetch
+  fetchResponse = fetch,
+  token
 ) {
   const ids = new Set();
   for (const entry of catalog.sources) {
@@ -485,7 +486,10 @@ export async function importGrammarCatalog(
         if (inputs.has(file.name)) {
           throw new Error(`Duplicate grammar artifact ${file.name}`);
         }
-        inputs.set(file.name, await artifact(file, directory, fetchResponse));
+        inputs.set(
+          file.name,
+          await artifact(file, directory, fetchResponse, token)
+        );
       }
       const descriptor = await prepareGrammar(entry, inputs, directory, result);
       const workspace = createGrammarWorkspace({
@@ -564,7 +568,9 @@ if (
     }
     const report = await importGrammarCatalog(
       JSON.parse(await readFile(manifest, 'utf8')),
-      resolve(output)
+      resolve(output),
+      fetch,
+      process.env.GRAMMAR_GITHUB_TOKEN
     );
     console.log(
       `${report.converted} converted; ${report.incomplete} incomplete; ${report.failed} failed; semantic lowering requires independent verification. See ${join(output, 'report.json')}`

@@ -39,7 +39,64 @@ function pinnedContents(url, cdn = false) {
   );
 }
 
-export async function artifact(file, directory, fetchResponse) {
+function bareForbidden(response) {
+  return (
+    response.status === 403 &&
+    !response.headers?.get('retry-after') &&
+    response.headers?.get('x-ratelimit-remaining') !== '0'
+  );
+}
+
+function download(file, fetchResponse, token) {
+  const url = new URL(file.url);
+  if (url.protocol !== 'https:') {
+    throw new Error('Grammar downloads require HTTPS');
+  }
+  // A cold catalog import can exhaust anonymous raw downloads midway.
+  // Only send the workflow token to an API URL constructed from a pin.
+  let alternate = token ? pinnedContents(url) : undefined;
+  return retryRead(async () => {
+    const contents = alternate;
+    alternate = undefined;
+    let response = contents
+      ? await fetchResponse(contents, {
+          headers: {
+            Accept: 'application/vnd.github.raw+json',
+            ...(token && { Authorization: `Bearer ${token}` }),
+          },
+          redirect: 'error',
+        })
+      : await fetchResponse(url);
+    // A cold runner can get persistent bare 403s for public raw files.
+    // As in update-meta-grammar, only mirror immutable, digest-pinned
+    // sources. Preserve explicit rate limits and all other refusals.
+    if (!contents && bareForbidden(response)) {
+      const mirror = pinnedContents(url, true);
+      if (mirror) {
+        await response.body?.cancel();
+        response = await fetchResponse(mirror);
+      }
+    }
+    if (!response.ok) {
+      if (!contents && response.status >= 500) {
+        alternate = pinnedContents(url);
+      }
+      throw HttpError.download(response, file.name);
+    }
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of response.body) {
+      length += chunk.length;
+      if (length > maxBytes) {
+        throw new Error(`${file.name}: exceeds ${maxBytes} bytes`);
+      }
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks);
+  });
+}
+
+export async function artifact(file, directory, fetchResponse, token) {
   if (!safeName(file.name) || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
     throw new Error('Artifact needs a safe name and SHA-256');
   }
@@ -70,51 +127,7 @@ export async function artifact(file, directory, fetchResponse) {
     bytes = undefined;
   }
   if (bytes === undefined) {
-    const url = new URL(file.url);
-    if (url.protocol !== 'https:') {
-      throw new Error('Grammar downloads require HTTPS');
-    }
-    let alternate;
-    bytes = await retryRead(async () => {
-      const contents = alternate;
-      alternate = undefined;
-      let response = contents
-        ? await fetchResponse(contents, {
-            headers: { Accept: 'application/vnd.github.raw+json' },
-          })
-        : await fetchResponse(url);
-      // A cold runner can get persistent bare 403s for public raw files.
-      // As in update-meta-grammar, only mirror immutable, digest-pinned
-      // sources. Preserve explicit rate limits and all other refusals.
-      if (
-        !contents &&
-        response.status === 403 &&
-        !response.headers?.get('retry-after') &&
-        response.headers?.get('x-ratelimit-remaining') !== '0'
-      ) {
-        const mirror = pinnedContents(url, true);
-        if (mirror) {
-          await response.body?.cancel();
-          response = await fetchResponse(mirror);
-        }
-      }
-      if (!response.ok) {
-        if (!contents && response.status >= 500) {
-          alternate = pinnedContents(url);
-        }
-        throw HttpError.download(response, file.name);
-      }
-      const chunks = [];
-      let length = 0;
-      for await (const chunk of response.body) {
-        length += chunk.length;
-        if (length > maxBytes) {
-          throw new Error(`${file.name}: exceeds ${maxBytes} bytes`);
-        }
-        chunks.push(chunk);
-      }
-      return Buffer.concat(chunks);
-    });
+    bytes = await download(file, fetchResponse, token);
     if (digest(bytes) !== file.sha256) {
       throw new Error(`${file.name}: SHA-256 or size mismatch`);
     }

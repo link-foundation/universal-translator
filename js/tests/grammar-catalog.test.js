@@ -443,6 +443,61 @@ it('round-trips real GameMaker syntax from the licensed catalog grammar', async 
   }
 });
 
+it('uses the authenticated contents API only for immutable GitHub grammar inputs', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'grammar-contents-'));
+  const revision = 'b'.repeat(40);
+  const file = {
+    name: 'grammar.json',
+    url: `https://raw.githubusercontent.com/example/parser/${revision}/src/grammar.json`,
+    sha256: createHash('sha256').update('source').digest('hex'),
+  };
+  const read = (body) => (url, options) => {
+    assert.equal(
+      url.href,
+      `https://api.github.com/repos/example/parser/contents/src/grammar.json?ref=${revision}`
+    );
+    assert.equal(options.headers.Accept, 'application/vnd.github.raw+json');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    assert.equal(options.redirect, 'error');
+    return new globalThis.Response(body);
+  };
+  try {
+    await assert.rejects(
+      artifact(file, directory, read('changed'), 'fixture'),
+      /SHA-256/u
+    );
+    for (const url of [
+      file.url.replace(revision, 'main'),
+      file.url.replace('raw.githubusercontent.com', 'example.org'),
+    ]) {
+      const external = (request, options) => {
+        assert.equal(request.href, url);
+        assert.equal(options, undefined);
+        return new globalThis.Response(null, { status: 404 });
+      };
+      await assert.rejects(
+        artifact({ ...file, url }, directory, external, 'fixture'),
+        /HTTP 404/u
+      );
+    }
+    assert.equal(
+      await artifact(file, directory, read('source'), 'fixture'),
+      'source'
+    );
+    assert.equal(
+      await artifact(
+        file,
+        directory,
+        () => assert.fail('cache miss'),
+        'fixture'
+      ),
+      'source'
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 it('uses the pinned CDN only for a bare raw 403 and checks the digest', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'grammar-403-'));
   const revision = 'a'.repeat(40);
