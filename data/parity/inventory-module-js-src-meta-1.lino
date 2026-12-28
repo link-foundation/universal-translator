@@ -534,14 +534,14 @@ modules:
           sha256 b586e0d7e3f3526fd34f9df56d9a0140b7ee0e475f5cb1cc348fae27faf18ced
           reexports
         js/src/meta/ontology.js
-          sha256 c586bb592daea9409bc865a58697526ee885ec5e051cd897bb2a2308bacacb89
+          sha256 26e37714d797d452f107b36119e7120ffc89b09ffa8cd4144a3d72f2ab7de217
           reexports
       rust
         rust/src/meta/definitions.rs
           sha256 5eb83da6f617fcadd64c22c4a6bb0f2feafb2f12a24542647d39fa17fecf16fd
           reexports
         rust/src/meta/ontology.rs
-          sha256 acc803d4c8ee7daca1ddfcb6dc90e0522263fe782f2ff2f250285a0c52bbcb8b
+          sha256 70b1017a6b2029d52b8615a1d95e4d13bf2422fcd39f8493d6f3060c1bffada1
           reexports
         rust/src/natural/schema.rs
           sha256 c9144ce05893f9261c889ce9fd69c03baf65db20cf4592c35a1544e06baf2b95
@@ -568,7 +568,7 @@ modules:
       definesupportgroup
         implementations
           javascript
-            js/src/meta/ontology.js function defineSupportGroup 957
+            js/src/meta/ontology.js function defineSupportGroup 966
       definitionalgebra
         implementations
           javascript
@@ -620,11 +620,11 @@ modules:
       isnaturaltarget
         implementations
           javascript
-            js/src/meta/ontology.js function isNaturalTarget 954
+            js/src/meta/ontology.js function isNaturalTarget 963
       issupportgroup
         implementations
           rust
-            rust/src/meta/ontology.rs function is_support_group 1107
+            rust/src/meta/ontology.rs function is_support_group 1112
       libraryspellings
         implementations
           javascript
@@ -664,9 +664,9 @@ modules:
       requireconceptsupport
         implementations
           javascript
-            js/src/meta/ontology.js function requireConceptSupport 1149
+            js/src/meta/ontology.js function requireConceptSupport 1158
           rust
-            rust/src/meta/ontology.rs function require_concept_support 1314
+            rust/src/meta/ontology.rs function require_concept_support 1319
       resolve
         implementations
           rust
@@ -678,13 +678,13 @@ modules:
       supportdeclarations
         implementations
           javascript
-            js/src/meta/ontology.js function supportDeclarations 935
+            js/src/meta/ontology.js function supportDeclarations 944
           rust
-            rust/src/meta/ontology.rs function support_declarations 1083
+            rust/src/meta/ontology.rs function support_declarations 1088
       supportways
         implementations
           javascript
-            js/src/meta/ontology.js VariableDeclarator supportWays 966
+            js/src/meta/ontology.js VariableDeclarator supportWays 975
       technical
         implementations
           rust
@@ -700,9 +700,9 @@ modules:
       termsof
         implementations
           javascript
-            js/src/meta/ontology.js function termsOf 782
+            js/src/meta/ontology.js function termsOf 791
           rust
-            rust/src/meta/ontology.rs function terms_of 1005
+            rust/src/meta/ontology.rs function terms_of 1010
       termsunder
         implementations
           javascript
@@ -712,15 +712,15 @@ modules:
       unsupportedconcepts
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedConcepts 1108
+            js/src/meta/ontology.js function unsupportedConcepts 1117
           rust
-            rust/src/meta/ontology.rs function unsupported_concepts 1165
+            rust/src/meta/ontology.rs function unsupported_concepts 1170
       unsupportedreason
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedReason 978
+            js/src/meta/ontology.js function unsupportedReason 987
           rust
-            rust/src/meta/ontology.rs function unsupported_reason 1142
+            rust/src/meta/ontology.rs function unsupported_reason 1147
       validate
         implementations
           rust
@@ -738,9 +738,9 @@ modules:
       validatesupport
         implementations
           javascript
-            js/src/meta/ontology.js function validateSupport 1160
+            js/src/meta/ontology.js function validateSupport 1169
           rust
-            rust/src/meta/ontology.rs function validate_support 1328
+            rust/src/meta/ontology.rs function validate_support 1333
       values
         implementations
           rust

@@ -327,7 +327,7 @@ const withOutputAndControlFlow = (Base) =>
       }
       return this.line(
         (['kova', 'blood'].includes(this.id) ? 'return ' : '') +
-          this.valueOfNode(s.value)
+          ownedValue(this, s.value)
       );
     }
     whileStatement(s) {
@@ -369,6 +369,16 @@ function bindingPrefix(id, s) {
   return id === 'kova' && (s.mutable || s.elementsAssigned) ? 'var ' : 'let ';
 }
 
+// Indexed text is borrowed. A stored or returned value needs its own copy.
+function ownedValue(writer, value) {
+  const code = writer.valueOfNode(value);
+  return ['blood', 'kova'].includes(writer.id) &&
+    value.kind === 'Index' &&
+    value.type === 'text'
+    ? `${code}.clone()`
+    : code;
+}
+
 function scalarBinding(writer, statement) {
   const prefix = bindingPrefix(writer.id, statement);
   const { name, type, value } = statement;
@@ -382,7 +392,7 @@ function scalarBinding(writer, statement) {
         ['NewArray', 'ArrayLiteral'].includes(value.kind)))
       ? `: ${scalarType(writer, type)}`
       : '';
-  return `${prefix}${name}${annotation} = ${writer.valueOfNode(value)}`;
+  return `${prefix}${name}${annotation} = ${ownedValue(writer, value)}`;
 }
 
 function isComprehension(id, s) {

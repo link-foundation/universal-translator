@@ -377,6 +377,34 @@ fn crystal_integer_arrays_have_the_same_width_for_empty_inputs() {
 }
 
 #[test]
+fn copies_borrowed_text_array_elements_only_when_retained() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = r#"function first(words) { const second = words[1]; console.log(second); return words[0]; } console.log(first(["hi", "there"]));"#;
+    let mutation = r#"function replace(words) { words[0] = "changed"; return words[0]; } console.log(replace(["old"]));"#;
+    for to in ["blood", "crystal", "elixir", "kova", "rattle"] {
+        let check = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+        if matches!(to, "blood" | "kova") {
+            assert!(check.translation.contains("words[0].clone()"));
+            assert!(check.translation.contains("words[1].clone()"));
+        }
+        assert!(
+            translator
+                .translate(mutation, "javascript", to, Mode::default())
+                .is_err(),
+            "{to}"
+        );
+    }
+}
+
+#[test]
 fn uses_mutable_locals_for_fresh_array_arguments_only() {
     use universal_translator::{Options, check_equivalence};
     let translator = Translator::new();

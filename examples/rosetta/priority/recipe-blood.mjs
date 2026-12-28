@@ -334,6 +334,9 @@ function source(input, language) {
   }
   const borrowed = new Set();
   function owned(item, bindingValue = true) {
+    if (item[0] === 'element' && type(item) === 'String') {
+      return `${value(item)}.clone()`;
+    }
     return item[0] === 'name' &&
       (borrowed.has(id(item)) || (bindingValue && type(item) === 'String'))
       ? `${value(item)}.clone()`

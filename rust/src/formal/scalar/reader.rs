@@ -613,6 +613,10 @@ pub(in crate::formal) fn normalize(tokens: Vec<Token>, id: &str) -> Parsed<Vec<T
     while i < ts.len() {
         let t = &ts[i];
         let previous = i.checked_sub(1).map(|n| ts[n].value.as_str());
+        if previous == Some("]") && at(ts, i, &[".", "clone", "(", ")"]) {
+            i += 4;
+            continue;
+        }
         if id == "kova"
             && t.value == "i64"
             && let Some(n) = kova_literal(ts, i)

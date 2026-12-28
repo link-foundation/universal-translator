@@ -606,21 +606,23 @@ fn is_numeric_array_parameter(node: &Node) -> bool {
     is_numeric_array(node.str("type"))
 }
 
+fn mutates_array_parameter(function: &Node, p: &Node) -> bool {
+    let mut mutated = p.str("passing") == Some("mutable-reference");
+    if let Some(body) = function.node("body") {
+        walk(body, |item| {
+            mutated |= (item.is("IndexAssignment") && item.str("name") == p.str("name"))
+                || (item.is("ArrayAppend")
+                    && item.node("array").and_then(|a| a.str("name")) == p.str("name"));
+        });
+    }
+    mutated
+}
+
 fn has_mutated_array_parameter(function: &Node) -> bool {
-    function.nodes("parameters").iter().any(|p| {
-        if !is_numeric_array_parameter(p) {
-            return false;
-        }
-        let mut mutated = p.str("passing") == Some("mutable-reference");
-        if let Some(body) = function.node("body") {
-            walk(body, |item| {
-                mutated |= (item.is("IndexAssignment") && item.str("name") == p.str("name"))
-                    || (item.is("ArrayAppend")
-                        && item.node("array").and_then(|a| a.str("name")) == p.str("name"));
-            });
-        }
-        mutated
-    })
+    function
+        .nodes("parameters")
+        .iter()
+        .any(|p| is_numeric_array_parameter(p) && mutates_array_parameter(function, p))
 }
 
 fn has_numeric_array_parameter_length(function: &Node) -> bool {
@@ -665,6 +667,9 @@ fn beyond_scalar(node: &Node, arrays: bool) -> bool {
                 let ty = p.str("type").unwrap_or_default();
                 if arrays && is_numeric_array_parameter(p) {
                     return false;
+                }
+                if arrays && ty == "array<text>" {
+                    return mutates_array_parameter(node, p);
                 }
                 if ty == "array" {
                     let mut written = false;

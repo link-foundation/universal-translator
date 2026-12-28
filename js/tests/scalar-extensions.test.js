@@ -399,6 +399,26 @@ it('uses the same integer width for filled, populated and empty Crystal arrays',
   expect(check.equivalent).toBe(true);
 });
 
+it('copies borrowed text array elements only when retained', () => {
+  const source =
+    'function first(words) { const second = words[1]; console.log(second); return words[0]; } console.log(first(["hi", "there"]));';
+  const mutation =
+    'function replace(words) { words[0] = "changed"; return words[0]; } console.log(replace(["old"]));';
+  for (const to of ['blood', 'crystal', 'elixir', 'kova', 'rattle']) {
+    const check = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(check.equivalent).toBe(true);
+    if (['blood', 'kova'].includes(to)) {
+      expect(check.translation).toContain('words[0].clone()');
+      expect(check.translation).toContain('words[1].clone()');
+    }
+    expect(() => translator.translate(mutation, 'javascript', to)).toThrow();
+  }
+});
+
 it('uses mutable locals for fresh array arguments only', () => {
   const change = 'function change(a) { a[0] = a[1]; return a[0]; }';
   const source = `${change} console.log(change([1, 2])); console.log(change(new Array(2).fill(3)));`;

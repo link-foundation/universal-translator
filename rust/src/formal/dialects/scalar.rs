@@ -254,6 +254,15 @@ fn value(e: &mut Emitter, v: &Node) -> Result<String> {
     }
 }
 
+// Indexed text is borrowed. A stored or returned value needs its own copy.
+fn owned_value(e: &mut Emitter, v: &Node) -> Result<String> {
+    let code = value(e, v)?;
+    if matches!(e.id(), "blood" | "kova") && v.is("Index") && v.str("type") == Some("text") {
+        return Ok(format!("{code}.clone()"));
+    }
+    Ok(code)
+}
+
 fn agda_function(e: &mut Emitter, f: &Node) -> Result<()> {
     let statements = field(f, "body")?.nodes("statements");
     let mut actions = statements
@@ -580,7 +589,7 @@ impl EmitterDialect for Scalar {
                 } else {
                     ""
                 };
-                format!("{prefix}{}", value(e, field(s, "value")?)?)
+                format!("{prefix}{}", owned_value(e, field(s, "value")?)?)
             }
             "Evaluate" => value(e, field(s, "expression")?)?,
             "Declaration" | "Assignment" => {
@@ -611,7 +620,7 @@ impl EmitterDialect for Scalar {
                 format!(
                     "{prefix}{}{annotation} = {}",
                     s.str("name").unwrap_or_default(),
-                    value(e, item)?
+                    owned_value(e, item)?
                 )
             }
             _ => return Err(unsupported(e, &s.kind)),

@@ -82,11 +82,11 @@ support:
   array-operations
     agda 'This dialect has no array operations'
   non-scalar-or-array-program
-    elixir 'This dialect writes scalar functions with numeric array parameters, results and array growth'
-    crystal 'The Crystal writer supports scalar functions with numeric array parameters, results and array growth'
-    blood 'This dialect writes scalar functions with numeric array parameters, results and array growth'
-    kova 'This dialect writes scalar functions with numeric array parameters, results and array growth'
-    rattle 'This dialect writes scalar functions with numeric array parameters, results and array growth'
+    elixir 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    crystal 'The Crystal writer supports scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    blood 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    kova 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
+    rattle 'This dialect writes scalar functions with numeric array parameters and results, array growth and read-only text array parameters'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
   non-query-program

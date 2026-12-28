@@ -480,17 +480,21 @@ function hasFileScopeReferences({ main, functions }) {
 // Shapes of nodes and fields in the typed program.
 const isNumericArray = (type) => type === 'array' || type === 'array<real>';
 
+function mutatesArrayParameter({ name, passing }, body) {
+  return (
+    passing === 'mutable-reference' ||
+    containsNode(
+      body,
+      (item) =>
+        (item.kind === 'IndexAssignment' && item.name === name) ||
+        (item.kind === 'ArrayAppend' && item.array.name === name)
+    )
+  );
+}
+
 function hasMutatedArrayParameter({ parameters = [], body }) {
   return parameters.some(
-    ({ name, type, passing }) =>
-      isNumericArray(type) &&
-      (passing === 'mutable-reference' ||
-        containsNode(
-          body,
-          (item) =>
-            (item.kind === 'IndexAssignment' && item.name === name) ||
-            (item.kind === 'ArrayAppend' && item.array.name === name)
-        ))
+    (p) => isNumericArray(p.type) && mutatesArrayParameter(p, body)
   );
 }
 
@@ -511,7 +515,10 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
 
 // Rust-family socket parameters acquire a borrow during lowering, before
 // the scalar shape check. Retain the same handle restrictions on both forms.
-function scalarInput(parameter, body) {
+function scalarInput(parameter, body, arrays) {
+  if (arrays && parameter.type === 'array<text>') {
+    return !mutatesArrayParameter(parameter, body);
+  }
   if (parameter.type === 'array') {
     return !containsNode(
       body,
@@ -543,7 +550,9 @@ function beyondScalar(node, arrays = false) {
         (arrays && isNumericArray(node.returnType))
       ) ||
       node.parameters.some(
-        (p) => !(arrays && isNumericArray(p.type)) && !scalarInput(p, node.body)
+        (p) =>
+          !(arrays && isNumericArray(p.type)) &&
+          !scalarInput(p, node.body, arrays)
       )
     );
   }

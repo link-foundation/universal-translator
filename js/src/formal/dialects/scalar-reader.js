@@ -477,6 +477,10 @@ function nativeTokens(tokens, id) {
       continue;
     }
     const at = (...v) => matches(tokens, i, ...v);
+    if (matches(tokens, i - 1, ']', '.', 'clone', '(', ')')) {
+      i += 3;
+      continue;
+    }
 
     if (
       (id === 'blood' && at('namespace')) ||
