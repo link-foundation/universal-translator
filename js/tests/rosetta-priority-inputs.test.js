@@ -138,8 +138,15 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 170);
+  assert.ok(sqlitePages.length >= 175);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
+});
+
+it('requires the interactive input to stop on an empty reply', () => {
+  const rows = recipe(6116);
+  assert.match(sqlSource(rows), /ut_integer_divide/u);
+  rows.at(-1)[2].value = ['number', '0'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
 });
 
 it('keeps the current vector length through straight-line SQLite appends', () => {

@@ -78,21 +78,30 @@ class Stream {
       check(!/[\r\n\0]/u.test(a));
       return ['t', `'${a.replaceAll("'", "''")}'`];
     }
+    if (kind === 'join') {
+      const parts = [];
+      const flatten = (term, level) => {
+        check(level < 28);
+        if (term[0] === 'join') {
+          flatten(term[1].left, level + 1);
+          flatten(term[1].right, level + 1);
+        } else {
+          const [type, value] = this.term(term, scope, level);
+          check(type !== 'b' && parts.length < 16);
+          parts.push(value);
+        }
+      };
+      flatten([kind, a], depth);
+      return ['t', `ut_join(${parts.join(', ')})`];
+    }
+    if (this.interactive && ['integer-divide', 'floor-divide'].includes(kind)) {
+      return this.division(kind, a, sub);
+    }
     if (kind === 'element') {
       return ['i', this.element(a.array, a.index, scope)];
     }
     if (kind === 'call') {
-      const args = a.arguments[1].map(sub);
-      if (is(a.callee, 'name', 'scalar-slice')) {
-        check(args.map(([t]) => t).join('') === 'tii');
-        return ['t', `ut_scalar_slice(${args.map(([, v]) => v).join(', ')})`];
-      }
-      const length = is(a.callee, 'name', 'scalar-length');
-      check(length || is(a.callee, 'name', 'scalar-at'));
-      check(args.map(([t]) => t).join('') === (length ? 't' : 'ti'));
-      return length
-        ? ['i', `ut_scalar_length(${args[0][1]})`]
-        : ['t', `ut_scalar_at(${args[0][1]}, ${args[1][1]})`];
+      return this.operation(a, sub);
     }
     if (kind === 'negate') {
       const [type, value] = sub(a.operand);
@@ -100,6 +109,29 @@ class Stream {
       return ['i', `(0 - ${value})`];
     }
     return this.binary(kind, a, sub);
+  }
+  division(kind, a, sub) {
+    const [type, left] = sub(a.left);
+    const [rightType, right] = sub(a.right);
+    check(type === 'i' && rightType === 'i' && /^[1-9]\d*$/u.test(right));
+    return ['i', `ut_${kind.replace('-', '_')}(${left}, ${right})`];
+  }
+  operation(a, sub) {
+    const args = a.arguments[1].map(sub);
+    if (is(a.callee, 'name', 'scalar-compare')) {
+      check(args.map(([t]) => t).join('') === 'tt');
+      return ['i', `ut_compare(${args[0][1]}, ${args[1][1]})`];
+    }
+    if (is(a.callee, 'name', 'scalar-slice')) {
+      check(args.map(([t]) => t).join('') === 'tii');
+      return ['t', `ut_scalar_slice(${args.map(([, v]) => v).join(', ')})`];
+    }
+    const length = is(a.callee, 'name', 'scalar-length');
+    check(length || is(a.callee, 'name', 'scalar-at'));
+    check(args.map(([t]) => t).join('') === (length ? 't' : 'ti'));
+    return length
+      ? ['i', `ut_scalar_length(${args[0][1]})`]
+      : ['t', `ut_scalar_at(${args[0][1]}, ${args[1][1]})`];
   }
   binary(kind, a, sub) {
     check(ops.has(kind));
@@ -243,12 +275,44 @@ class Stream {
       this.emit({ key, value: `(${key} + 1)`, next: loop });
     });
   }
+  conditional(item, alternate, scope, visit) {
+    const [type, test] = this.term(item.condition, scope);
+    check(type === 'b');
+    if (this.interactive && alternate?.kind === 'else') {
+      // Preserve both edges so the stream reader can follow an empty
+      // reply without inferring the values of synthetic local flags.
+      const guard = this.emit({ test });
+      visit(item.body);
+      const jump = this.emit({});
+      guard.next = this.rows.length;
+      visit(alternate.body);
+      jump.next = this.rows.length;
+      return 1;
+    } else if (alternate?.kind === 'else') {
+      // Remember the choice even if a branch changes the operands.
+      const flag = this.column('i');
+      this.emit({ key: flag, value: '0' });
+      this.branch(test, () => {
+        this.emit({ key: flag, value: '1' });
+        visit(item.body);
+      });
+      this.branch(`(${flag} = 0)`, () => visit(alternate.body));
+      return 1;
+    } else {
+      this.branch(test, () => visit(item.body));
+    }
+    return 0;
+  }
   block(items, scope, depth = 0) {
     check(depth < 15 && items.length && ++this.blocks <= 256);
     const visit = (body) => this.block(body, new Map(scope), depth + 1);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      if (item.kind === 'return-value') {
+      if (this.interactive && item.kind === 'print-line') {
+        const [type, value] = this.term(item.value, scope);
+        check(type !== 'b' && !item.body.length);
+        this.emit({ value });
+      } else if (item.kind === 'return-value') {
         const [type, value] = this.term(item.value, scope);
         check(!item.body.length && this.filter && type === 'i');
         this.emit({ value, returns: true });
@@ -257,22 +321,7 @@ class Stream {
       } else if (item.kind === 'while') {
         this.countdown(item, scope, visit, items[i - 1]);
       } else if (item.kind === 'if') {
-        const [type, test] = this.term(item.condition, scope);
-        check(type === 'b');
-        const alternate = items[i + 1];
-        if (alternate?.kind === 'else') {
-          // Remember the choice even if a branch changes the operands.
-          const flag = this.column('i');
-          this.emit({ key: flag, value: '0' });
-          this.branch(test, () => {
-            this.emit({ key: flag, value: '1' });
-            visit(item.body);
-          });
-          this.branch(`(${flag} = 0)`, () => visit(alternate.body));
-          i++;
-        } else {
-          this.branch(test, () => visit(item.body));
-        }
+        i += this.conditional(item, items[i + 1], scope, visit);
       } else {
         this.update(item, scope);
       }
@@ -467,6 +516,52 @@ function streamBody(header, loop, read) {
   return loop.body.slice(0, -1);
 }
 
+function correlatedScan(fn, line) {
+  const helper = new Stream();
+  helper.filter = `ut_stream.${line}`;
+  check(scan(helper, fn, false) === 'i');
+  return `(${helper.render('fn_i_scan', true)})`;
+}
+
+// Keep the result of a pure line helper in a local slot while updating
+// running totals or accumulating tied records in the enclosing stream.
+function accumulatedOutput(main, functions) {
+  const [header, loop, output] = main.slice(-3);
+  const [rank, ...updates] = streamBody(header, loop, 'read-line');
+  check(
+    rank?.kind === 'declare' && !rank.body.length && rank.value[0] === 'call'
+  );
+  const { callee, arguments: args } = rank.value[1];
+  const id = header.name[1];
+  check(
+    callee[0] === 'name' &&
+      functions.has(callee[1]) &&
+      args[1].length === 1 &&
+      is(args[1][0], 'name', id) &&
+      !writes(main, callee[1]) &&
+      !writes(updates, id)
+  );
+  const stream = new Stream();
+  const scope = new Map();
+  stream.block(main.slice(0, -3), scope);
+  const line = stream.bind(scope, header.name, 't');
+  stream.emit({ key: line, value: 'ut_read_line()' });
+  const start = stream.rows.length;
+  stream.branch(`(ut_compare(${line}, '') <> 0)`, () => {
+    const local = new Map(scope);
+    const key = stream.bind(local, rank.name, 'i');
+    stream.emit({ key, value: correlatedScan(functions.get(callee[1]), line) });
+    stream.block(updates, local);
+    stream.emit({ key: line, value: 'ut_read_line()' });
+    stream.emit({ next: start });
+  });
+  check(output.kind === 'print' && !output.body.length);
+  const [type, value] = stream.term(output.value, scope);
+  check(type === 't');
+  stream.emit({ value, fragment: true });
+  return `${stream.render('ut_stream')};\n`;
+}
+
 function filteredOutput(header, loop, functions) {
   check(functions.size === 1);
   const body = streamBody(header, loop, 'read-line');
@@ -496,14 +591,10 @@ function filteredOutput(header, loop, functions) {
   );
   const stream = new Stream();
   const line = stream.bind(new Map(), header.name, 't');
-  const helper = new Stream();
-  helper.filter = `ut_stream.${line}`;
-  check(scan(helper, functions.get(callee[1]), false) === 'i');
+  const score = correlatedScan(functions.get(callee[1]), line);
   stream.emit({ key: line, value: 'ut_read_line()' });
   stream.branch(`(ut_compare(${line}, '') <> 0)`, () => {
-    stream.branch(`((${helper.render('fn_i_scan', true)}) = 1)`, () =>
-      stream.emit({ value: line })
-    );
+    stream.branch(`(${score} = 1)`, () => stream.emit({ value: line }));
     stream.emit({ key: line, value: 'ut_read_line()' });
     stream.emit({ next: 1 });
   });
@@ -514,6 +605,74 @@ function loopOutput(header, loop, functions) {
   return header.value?.[0] === 'read-line'
     ? filteredOutput(header, loop, functions)
     : countedOutput(header, loop, functions);
+}
+
+// Follow the final decision on an empty reply. Earlier arms may only
+// match nonempty literals, so EOF must reach the flag assignment.
+function checkExit(items, reply, flag) {
+  const matches = ([op, { left, right }]) =>
+    op === 'equal' && is(left, 'name', reply) && right[0] === 'text';
+  let tail = items;
+  let test = tail.at(-1);
+  while (test?.kind === 'else') {
+    test = tail.at(-2);
+    check(test?.kind === 'if');
+    if (!matches(test.condition) || test.condition[1].right[1] === '') {
+      break;
+    }
+    tail = tail.at(-1).body;
+    test = tail.at(-1);
+  }
+  check(test?.kind === 'if' && test.body.length === 1);
+  const condition = test.condition;
+  const eof = condition[0] === 'or' ? condition[1].right : condition;
+  check(matches(eof) && eof[1].right[1] === '');
+  const [stop] = test.body;
+  check(
+    stop.kind === 'assign' &&
+      is(stop.name, 'name', flag.left[1]) &&
+      stop.value[0] === 'number' &&
+      stop.value[1] !== flag.right[1]
+  );
+}
+
+function interactiveOutput(main) {
+  const loop = main.at(-1);
+  if (loop?.kind !== 'while') {
+    return;
+  }
+  const index = loop.body.findIndex((item) => item.value?.[0] === 'read-line');
+  if (index < 0) {
+    return;
+  }
+  const read = loop.body[index];
+  check(read.kind === 'declare' && !read.body.length);
+  const condition = loop.condition;
+  const [op, flag] = condition[0] === 'and' ? condition[1].right : condition;
+  check(
+    op === 'equal' && flag.left[0] === 'name' && flag.right[0] === 'number'
+  );
+  const rest = loop.body.slice(index + 1);
+  check(!writes(rest, read.name[1]));
+  checkExit(rest, read.name[1], flag);
+
+  const stream = new Stream();
+  stream.interactive = true;
+  const scope = new Map();
+  stream.block(main.slice(0, -1), scope);
+  const [type, test] = stream.term(condition, scope);
+  check(type === 'b');
+  const start = stream.rows.length;
+  stream.branch(test, () => {
+    if (index) {
+      stream.block(loop.body.slice(0, index), scope);
+    }
+    const key = stream.bind(scope, read.name, 't');
+    stream.emit({ key, value: 'ut_read_line()' });
+    stream.block(rest, scope);
+    stream.emit({ next: start });
+  });
+  return `${stream.render('ut_stream')};\n`;
 }
 
 function characterOutput(main) {
@@ -556,13 +715,40 @@ function characterOutput(main) {
   return `${stream.render('ut_stream')};\n`;
 }
 
-export function lineScript(main, functions) {
+function straightLine(main, functions) {
   const stream = new Stream();
   const scope = new Map();
   let helper;
+  for (const item of main) {
+    check(!item.body.length);
+    check(['declare', 'print-line'].includes(item.kind));
+    const [kind] = item.value;
+    let result;
+    if (kind === 'read-line') {
+      result = ['t', 'ut_read_line()'];
+    } else if (kind === 'call') {
+      const fn = lineCall(item.value, functions);
+      check(!scope.has(fn.name[1]));
+      helper ??= scanner(fn);
+      result = helper;
+    } else {
+      result = stream.term(item.value, scope);
+    }
+    const [type, value] = result;
+    check(type !== 'b');
+    const key =
+      item.kind === 'declare' ? stream.bind(scope, item.name, type) : undefined;
+    stream.emit({ key, value });
+  }
+  if (helper && main.some(({ kind }) => kind === 'print-line')) {
+    return `${stream.render('ut_stream')};\n`;
+  }
+}
+
+export function lineScript(main, functions) {
   try {
     if (!functions?.size) {
-      return characterOutput(main);
+      return characterOutput(main) ?? interactiveOutput(main);
     }
     if (
       !main.some(
@@ -577,32 +763,10 @@ export function lineScript(main, functions) {
       return loopOutput(main[0], main[1], functions);
     }
     check(functions.size === 1);
-    for (const item of main) {
-      check(!item.body.length);
-      check(['declare', 'print-line'].includes(item.kind));
-      const [kind] = item.value;
-      let result;
-      if (kind === 'read-line') {
-        result = ['t', 'ut_read_line()'];
-      } else if (kind === 'call') {
-        const fn = lineCall(item.value, functions);
-        check(!scope.has(fn.name[1]));
-        helper ??= scanner(fn);
-        result = helper;
-      } else {
-        result = stream.term(item.value, scope);
-      }
-      const [type, value] = result;
-      check(type !== 'b');
-      const key =
-        item.kind === 'declare'
-          ? stream.bind(scope, item.name, type)
-          : undefined;
-      stream.emit({ key, value });
+    if (main.length > 3 && main.at(-2).kind === 'while') {
+      return accumulatedOutput(main, functions);
     }
-    if (helper && main.some(({ kind }) => kind === 'print-line')) {
-      return `${stream.render('ut_stream')};\n`;
-    }
+    return straightLine(main, functions);
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

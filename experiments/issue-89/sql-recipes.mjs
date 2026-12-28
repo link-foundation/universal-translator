@@ -40,7 +40,7 @@ for await (const record of createInterface({ input })) {
     } catch (error) {
       assert.match(
         error.message,
-        /Unsupported SQL recipe:|Unsupported recursive SQLite query:/u,
+        /Unsupported SQL recipe:|Unsupported recursive SQLite query:|^Unsupported array-append recipe$/u,
         String(pageid)
       );
     }
