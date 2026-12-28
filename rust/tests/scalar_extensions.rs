@@ -359,6 +359,25 @@ fn array_growth_and_numeric_parameters_in_scalar_profiles() {
 }
 
 #[test]
+fn crystal_seeds_decimal_accumulation_with_a_signed_64_bit_integer() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/469.json")).unwrap();
+    let translator = Translator::new();
+    let meta = translator
+        .to_meta(fixture["source"].as_str().unwrap(), "javascript")
+        .unwrap();
+    let code = translator
+        .from_meta(&meta, "crystal", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(code.contains("number = 0_i64"), "{code}");
+    assert!(code.contains("first = decimal(ut_read_line())"), "{code}");
+    assert!(same_meaning(
+        &meta,
+        &translator.to_meta(&code, "crystal").unwrap()
+    ));
+}
+
+#[test]
 fn crystal_integer_arrays_have_the_same_width_for_empty_inputs() {
     let source = "function copy(a) { const buffer = new Array(a.length).fill(0); for (let i = 0; i < a.length; i++) { buffer[i] = a[i]; } return buffer.length; } console.log(copy([7, -3])); console.log(copy([]));";
     let translator = Translator::new();

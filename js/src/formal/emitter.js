@@ -754,7 +754,7 @@ class BaseEmitter {
     }
     const declare = declarers[this.id] ?? declarers.typedPrefix;
     return (
-      wide.declaration(this.id, statement, initial) ??
+      wide.declaration(this.syntax.id, statement, initial) ??
       declare(this, { ...statement, initial })
     );
   }

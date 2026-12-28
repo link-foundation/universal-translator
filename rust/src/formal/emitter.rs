@@ -1121,7 +1121,7 @@ impl Emitter {
             return Ok(format!("{ty} {name} = {initial};"));
         }
         if let Some(declaration) =
-            super::wide_accumulators::declaration(self.id(), statement, &initial)
+            super::wide_accumulators::declaration(self.syntax.id, statement, &initial)
         {
             return Ok(declaration);
         }

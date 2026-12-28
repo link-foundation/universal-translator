@@ -89,6 +89,16 @@ describe('Rosetta Code generated readbacks for additional profiles', () => {
 });
 
 describe('Independent Rosetta inputs', () => {
+  it('keeps the Crystal decimal accumulators wide after reinitialization', () => {
+    const fixture = JSON.parse(
+      readFileSync(new URL('../../examples/rosetta/469.json', import.meta.url))
+    );
+    const { crystal } = classicInputs(469, fixture.sources.python);
+    for (const name of ['left', 'right']) {
+      assert.equal(crystal.split(`${name} = 0_i64\n`).length - 1, 2);
+    }
+  });
+
   it('declares signed, mutable integer locals in Blood and Kova', () => {
     const { blood, kova } = integerInputs('n = 0 - 99\nn = n + 1\nprint(n)\n');
     assert.match(blood, /let n: i64 = 0\n +n = 0 - 99\n +n = n \+ 1/u);

@@ -13,6 +13,7 @@ const widths = {
   csharp: 'long',
   kotlin: 'Long',
   r: 'numeric',
+  crystal: 'Int64',
 };
 const named = (value, name) => value?.kind === 'Name' && value.name === name;
 
@@ -361,6 +362,12 @@ export function declaration(id, statement, initial) {
     return;
   }
   const { name, mutable } = statement;
+  if (id === 'crystal') {
+    // The method's result and its callers infer their width from the seed.
+    return statement.value?.kind === 'Number'
+      ? `${name} = ${initial}_i64`
+      : undefined;
+  }
   if (id === 'r') {
     // A numeric seed keeps subsequent products out of R's 32-bit integer arithmetic.
     return `${name} <- ${initial.replace(/L$/u, '')}`;

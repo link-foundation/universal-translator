@@ -384,6 +384,20 @@ it('round trips array growth and numeric array parameters in scalar profiles', (
   }
 });
 
+it('seeds decimal accumulation in Crystal with a signed 64-bit integer', () => {
+  const { source } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/469.json', import.meta.url))
+  );
+  const check = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'crystal',
+  });
+  expect(check.translation).toContain('number = 0_i64');
+  expect(check.translation).toContain('first = decimal(ut_read_line())');
+  expect(check.equivalent).toBe(true);
+});
+
 it('uses the same integer width for filled, populated and empty Crystal arrays', () => {
   const source =
     'function copy(a) { const buffer = new Array(a.length).fill(0); for (let i = 0; i < a.length; i++) { buffer[i] = a[i]; } return buffer.length; } console.log(copy([7, -3])); console.log(copy([]));';

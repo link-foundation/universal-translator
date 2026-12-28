@@ -120,10 +120,12 @@ function nativeArray(id, syntax, key, total, values, real) {
   }
   return [
     ...lines,
-    syntax.declare
-      .replace('%s', total)
-      .replace('i64', 'f64')
-      .replace('= 0', '= 0.0'),
+    id === 'crystal'
+      ? `${total} = 0.0`
+      : syntax.declare
+          .replace('%s', total)
+          .replace('i64', 'f64')
+          .replace('= 0', '= 0.0'),
     each,
     `    ${add}`,
     end,

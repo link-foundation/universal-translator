@@ -23,7 +23,8 @@ export const additionalControlled = ['hebrew', 'minimal-hebrew'];
 const renderers = additionalControlled.map((id) => [id, renderer(id)]);
 const templates = {
   crystal: {
-    declare: '%s = 0',
+    declare: '%s = 0_i64',
+    integerSuffix: '_i64',
     while: 'while %s',
     if: 'if %s',
     close: 'end',
