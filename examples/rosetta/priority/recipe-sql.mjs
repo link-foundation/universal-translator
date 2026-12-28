@@ -1282,7 +1282,7 @@ export function sqlSource(rows) {
   }
 
   return (
-    directScript(main) ??
+    directScript(main, functions) ??
     `${new Flow(functions, testedStrings(rows)).query(main)}\n`
   );
 }
