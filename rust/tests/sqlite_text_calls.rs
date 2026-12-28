@@ -191,3 +191,19 @@ fn sqlite_preserves_guarded_calls_in_interpolated_results() {
         );
     }
 }
+
+#[test]
+fn sqlite_uses_scalar_dispatch_for_small_batches_with_long_counted_loops() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/7255.json")).unwrap();
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (task["source"].as_str().unwrap(), "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent);
+    assert!(!result.translation.contains("v_utarg"));
+}

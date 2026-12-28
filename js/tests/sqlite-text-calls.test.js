@@ -247,3 +247,18 @@ it('checks scalar token boundaries before replacing adjacent slices', () => {
     );
   }
 });
+
+it('uses scalar dispatch for small batches with long counted loops', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/7255.json', import.meta.url))
+  );
+  const checked = checkEquivalence(translator, {
+    source: task.source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent);
+  assert.doesNotMatch(checked.translation, /v_utarg/u);
+  const readback = translator.translate(checked.translation, 'sql', 'javascript');
+  assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+});

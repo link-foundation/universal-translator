@@ -743,10 +743,42 @@ fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Opti
     }
     let mut vectors = Vec::new();
     let mut body = Vec::new();
-    for (i, param) in params.iter().enumerate() {
-        let values = rows.iter().map(|row| row[i].clone()).collect();
-        let value = column(values, &format!("utarg{i}"), &mut vectors)?;
-        body.push(declare(param.str("name")?, value));
+    // Dispatch small batches once per row to avoid carrying JSON vectors
+    // through thousands of scalar transitions of a long counted loop.
+    let scalar = rows.len() <= 4
+        && params.len() * rows.len() <= 16
+        && function.node("body")?.nodes("statements").iter().any(|v| {
+            v.is("CountingLoop")
+                && params.iter().enumerate().any(|(i, p)| {
+                    p.str("name")
+                        .is_some_and(|key| v.node("end").is_some_and(|end| end.is_name(key)))
+                        && rows
+                            .iter()
+                            .any(|row| row[i].number("value").is_some_and(|n| n >= 1024.0))
+                })
+        });
+    if scalar {
+        for (i, row) in rows.iter().enumerate() {
+            let write = if i == 0 { declare } else { set };
+            let mut items = Vec::new();
+            for (param, value) in params.iter().zip(row) {
+                items.push(write(param.str("name")?, (*value).clone()));
+            }
+            if i == 0 {
+                body = items;
+            } else {
+                body.push(when(
+                    binary("equal", name("utcall"), number(i as f64)),
+                    items,
+                ));
+            }
+        }
+    } else {
+        for (i, param) in params.iter().enumerate() {
+            let values = rows.iter().map(|row| row[i].clone()).collect();
+            let value = column(values, &format!("utarg{i}"), &mut vectors)?;
+            body.push(declare(param.str("name")?, value));
+        }
     }
     body.extend(if predicate.is_some() {
         branch_body(function)?

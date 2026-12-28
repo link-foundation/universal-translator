@@ -678,6 +678,36 @@ function textBody(fn) {
 
 // Transpose closed literal calls into argument vectors. Each iteration
 // initializes fresh parameters and executes the original body exactly once.
+// Small batches with long counted loops can dispatch once per row and
+// avoid carrying JSON vectors through thousands of scalar transitions.
+function scalarRows(fn, rows, cursor) {
+  if (rows.length > 4 || rows.length * fn.parameters.length > 16) {
+    return;
+  }
+  const longLoop = fn.body.statements.some((v) => {
+    if (v.kind !== 'CountingLoop' || v.end.kind !== 'Name') {
+      return false;
+    }
+    const i = fn.parameters.findIndex((p) => p.name === v.end.name);
+    return i >= 0 && rows.some((row) => row[i].value >= 1024);
+  });
+  if (!longLoop) {
+    return;
+  }
+  const bind = (row, write) =>
+    fn.parameters.map((p, i) => write(p.name, row[i]));
+  const body = bind(rows[0], declare);
+  for (let i = 1; i < rows.length; i++) {
+    const test = node('Binary', {
+      operator: 'equal',
+      left: name(cursor),
+      right: number(i),
+    });
+    body.push(when(test, bind(rows[i], set)));
+  }
+  return body;
+}
+
 function literalCalls(program, fn, predicate) {
   const calls = program.main.statements.filter(
     (s) => !['Blank', 'Comment'].includes(s.kind)
@@ -693,25 +723,27 @@ function literalCalls(program, fn, predicate) {
   const rows = calls.map((s) => argumentsOf(s, fn));
   const cursor = 'utcall';
   const vectors = [];
-  const body = fn.parameters.map((p, i) => {
-    const { elements, value, index } = compactColumn(
-      rows.map((row) => row[i]),
-      name(cursor)
-    );
-    if (value) {
-      return declare(p.name, value);
-    }
-    const key = `utarg${i}`;
-    vectors.push(
-      node('Declaration', {
-        name: key,
-        type: 'array',
-        mutable: false,
-        value: node('ArrayLiteral', { elements }),
-      })
-    );
-    return declare(p.name, node('Index', { array: name(key), index }));
-  });
+  const body =
+    scalarRows(fn, rows, cursor) ??
+    fn.parameters.map((p, i) => {
+      const { elements, value, index } = compactColumn(
+        rows.map((row) => row[i]),
+        name(cursor)
+      );
+      if (value) {
+        return declare(p.name, value);
+      }
+      const key = `utarg${i}`;
+      vectors.push(
+        node('Declaration', {
+          name: key,
+          type: 'array',
+          mutable: false,
+          value: node('ArrayLiteral', { elements }),
+        })
+      );
+      return declare(p.name, node('Index', { array: name(key), index }));
+    });
   body.push(...(predicate ? branchBody(fn) : textBody(fn)));
   const loop = node('CountingLoop', {
     variable: cursor,
