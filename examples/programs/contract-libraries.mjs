@@ -1,3 +1,6 @@
+import { fileURLToPath } from 'node:url';
+import { copyFileSync } from 'node:fs';
+import { join } from 'node:path';
 import collectionTargets from '../../data/collection-targets.json' with { type: 'json' };
 import { linkedAppend } from '../../js/src/formal/c-array-growth.js';
 import {
@@ -148,3 +151,18 @@ export const libraryFiles = {
   rocq: ['common_library.v', 'common_library_io.v', 'rocq_host_io.ml'],
   gml: 'common_library.gml',
 };
+
+export const libraryFolder = fileURLToPath(
+  new URL('../../common-library', import.meta.url)
+);
+
+export function copyLibraries(directory, target) {
+  return [libraryFiles[target]]
+    .flat()
+    .filter(Boolean)
+    .map((name) => {
+      const copy = join(directory, name);
+      copyFileSync(join(libraryFolder, name), copy);
+      return copy;
+    });
+}

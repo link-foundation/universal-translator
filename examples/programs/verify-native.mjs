@@ -56,6 +56,8 @@ import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import {
   adjacentLibraryModules,
   libraryFiles,
+  libraryFolder,
+  copyLibraries,
   usesContractLibrary,
 } from './contract-libraries.mjs';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -88,18 +90,6 @@ export {
 const translator = createGrammarTranslator();
 
 export { libraryFiles };
-const libraryFolder = join(folder, '..', '..', 'common-library');
-
-function copyLibraries(directory, target) {
-  return [libraryFiles[target]]
-    .flat()
-    .filter(Boolean)
-    .map((name) => {
-      const copy = join(directory, name);
-      copyFileSync(join(libraryFolder, name), copy);
-      return copy;
-    });
-}
 
 function debugTiming(label, started) {
   if (process.env.NATIVE_DEBUG === '1') {
