@@ -75,6 +75,36 @@ function integerConstructor(parser) {
   });
 }
 
+function readSubroutine(parser) {
+  const expression = parser.called(parser.expression());
+  if (
+    !parser.commonLibrary ||
+    expression.callee?.toLowerCase() !== 'ut_append_text'
+  ) {
+    return node('Evaluate', { expression });
+  }
+  const [array] = expression.arguments;
+  if (
+    expression.arguments.length !== 2 ||
+    array.kind !== 'Name' ||
+    !parser.fortranTextScope.boxedArrays.has(array.name.toLowerCase())
+  ) {
+    throw new SyntaxError(
+      'Expected a ut_key array and text',
+      parser.peek().line
+    );
+  }
+  return node('Assignment', {
+    name: array.name,
+    operator: '=',
+    value: node('Call', {
+      callee: '$fortranAppend',
+      arguments: expression.arguments,
+      type: 'array<text>',
+    }),
+  });
+}
+
 function readArrayIndex(parser) {
   if (
     parser.commonLibrary &&
@@ -516,7 +546,7 @@ const statements = (Base) =>
         return this.fortranWrite();
       }
       if (this.accept('call')) {
-        return node('Evaluate', { expression: this.called(this.expression()) });
+        return readSubroutine(this);
       }
       if (this.accept('return')) {
         return node('Return', {});
@@ -1165,10 +1195,6 @@ const expressionEmitter = (Base) =>
     }
 
     appendConstructor(expression) {
-      if (expression.type === 'array<text>') {
-        const [array, item] = expression.arguments;
-        return `[ut_key :: ${this.expression(array)}, ut_key(${this.expression(item)})]`;
-      }
       return `[integer(8) :: ${expression.arguments
         .map((item) => this.expression(item))
         .join(', ')}]`;

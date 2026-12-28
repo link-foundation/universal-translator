@@ -403,10 +403,20 @@ const elementTypes = new Map([
 ]);
 const elementType = (type) => elementTypes.get(type);
 
+const freshArray = (value, target) =>
+  value?.kind === 'ArrayLiteral' ||
+  (['fortran', 'zig'].includes(target) && value?.kind === 'NewArray') ||
+  (target === 'fortran' &&
+    [
+      'ReadFileLines',
+      'ProcessArguments',
+      'ListDirectory',
+      'TextCharacters',
+    ].includes(value?.kind));
+
 const ownsArray = (n, producers, reading, target) =>
   ((elementType(n.type) || (reading && !n.type)) &&
-    (n.value?.kind === 'ArrayLiteral' ||
-      (['fortran', 'zig'].includes(target) && n.value?.kind === 'NewArray'))) ||
+    freshArray(n.value, target)) ||
   ((n.type === 'array' || (reading && !n.type)) &&
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
@@ -629,6 +639,18 @@ function writeLinkedGrowth(body, locals, helper) {
           name: n.array.name,
           operator: helper,
           value: n.value,
+        });
+      }
+      if (
+        helper === linkedAppend.get('fortran') &&
+        n.array.type === 'array<text>'
+      ) {
+        return node('Evaluate', {
+          expression: node('Call', {
+            callee: 'ut_append_text',
+            library: 'standard',
+            arguments: [n.array, n.value],
+          }),
         });
       }
       if (helper === 'System.Insert') {

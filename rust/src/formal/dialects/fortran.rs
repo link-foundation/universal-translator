@@ -333,7 +333,7 @@ fn action_statement(p: &mut Parser, conditional: bool) -> Parsed {
     }
     if p.accept("call") {
         let expression = Parser::called(p.expression()?);
-        return Ok(Node::new("Evaluate").with("expression", expression));
+        return declarations::read_subroutine(p, expression);
     }
     if p.accept("return") {
         return Ok(Node::new("Return"));
@@ -1021,11 +1021,6 @@ impl EmitterDialect for Fortran {
                 .into_iter()
                 .map(|item| e.expression(item))
                 .collect::<Result<Vec<_>>>()?;
-            if expression.str("type") == Some("array<text>")
-                && let [array, value] = items.as_slice()
-            {
-                return Ok(format!("[ut_key :: {array}, ut_key({value})]"));
-            }
             return Ok(format!("[integer(8) :: {}]", items.join(", ")));
         }
         if expression.is("ArrayLiteral")

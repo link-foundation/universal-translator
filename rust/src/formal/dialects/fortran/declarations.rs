@@ -263,3 +263,36 @@ pub(super) fn boxed_constructor(p: &mut Parser) -> Parsed {
         )
         .with("type", "array<text>"))
 }
+
+pub(super) fn read_subroutine(p: &mut Parser, expression: Node) -> Parsed {
+    let state = p.state::<Result_>();
+    if !state.common_library
+        || !expression
+            .str("callee")
+            .is_some_and(|id| id.eq_ignore_ascii_case("ut_append_text"))
+    {
+        return Ok(Node::new("Evaluate").with("expression", expression));
+    }
+    let arguments = expression.nodes("arguments");
+    if let [array, value] = arguments.as_slice()
+        && array.is("Name")
+        && let Some(id) = array.str("name")
+        && state
+            .text_scope
+            .boxed_arrays
+            .contains(&id.to_ascii_lowercase())
+    {
+        let append = Node::new("Call")
+            .with("callee", "$fortranAppend")
+            .with("arguments", vec![(*array).clone(), (*value).clone()])
+            .with("type", "array<text>");
+        return Ok(Node::new("Assignment")
+            .with("name", id)
+            .with("operator", "=")
+            .with("value", append));
+    }
+    Err(GrammarError::syntax(
+        "Expected a ut_key array and text",
+        p.current().line,
+    ))
+}

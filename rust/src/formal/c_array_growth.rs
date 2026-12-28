@@ -484,6 +484,14 @@ fn growable_locals(
                 let inferred = reading && n.str("type").is_none();
                 if ((element_type(n).is_some() || inferred)
                     && (value.is("ArrayLiteral")
+                        || (target == "fortran"
+                            && matches!(
+                                value.kind.as_str(),
+                                "ReadFileLines"
+                                    | "ProcessArguments"
+                                    | "ListDirectory"
+                                    | "TextCharacters"
+                            ))
                         || (matches!(target, "zig" | "fortran") && value.is("NewArray"))))
                     || ((n.str("type") == Some("array") || inferred) && produces(value))
                 {
@@ -697,6 +705,13 @@ fn write_linked_growth(body: &Node, locals: &HashSet<String>, helper: &str) -> N
                     .with("name", id)
                     .with("operator", helper)
                     .with("value", value.clone());
+            }
+            if helper == "$fortranAppend" && array.str("type") == Some("array<text>") {
+                let call = Node::new("Call")
+                    .with("library", "standard")
+                    .with("callee", "ut_append_text")
+                    .with("arguments", vec![array.clone(), value.clone()]);
+                return Node::new("Evaluate").with("expression", call);
             }
             if helper == "System.Insert" {
                 let end = Node::new("Call")

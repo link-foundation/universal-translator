@@ -417,11 +417,11 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 d38da5bf965acbbba62cb6eb64c2a7d0ffc0e07afbe229d24832363e9b95c7ef
+          sha256 bdf88764f303f208d0768b4ab53c362263dff60552d42f26bae5a6ae73e92864
           reexports
       rust
         rust/src/formal/c_array_growth.rs
-          sha256 a42308e753fba6c4ecbbff607cde5170600d98e2a9e3d54c7d5f48414eac2801
+          sha256 49a90dea9b568cfed4200ac5ae54ac0f8bbc78571ea4eb537ba4e7996d8b4a6d
           reexports
     api
       boundedgrowth
@@ -433,25 +433,25 @@ modules:
       checkfortranappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function checkFortranAppends 439
+            js/src/formal/c-array-growth.js function checkFortranAppends 449
           rust
-            rust/src/formal/c_array_growth.rs function check_fortran_appends 521
+            rust/src/formal/c_array_growth.rs function check_fortran_appends 529
       integerappendvalue
         implementations
           javascript
-            js/src/formal/c-array-growth.js function integerAppendValue 416
+            js/src/formal/c-array-growth.js function integerAppendValue 426
           rust
             rust/src/formal/c_array_growth.rs function integer_append_value 361
       linkedappend
         implementations
           javascript
-            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 529
+            js/src/formal/c-array-growth.js VariableDeclarator linkedAppend 539
       localgrowth
         implementations
           javascript
-            js/src/formal/c-array-growth.js function localGrowth 685
+            js/src/formal/c-array-growth.js function localGrowth 707
           rust
-            rust/src/formal/c_array_growth.rs function local_growth 757
+            rust/src/formal/c_array_growth.rs function local_growth 772
       raiseinferred
         implementations
           rust
@@ -465,9 +465,9 @@ modules:
       validatedappends
         implementations
           javascript
-            js/src/formal/c-array-growth.js function validateDAppends 502
+            js/src/formal/c-array-growth.js function validateDAppends 512
           rust
-            rust/src/formal/c_array_growth.rs function validate_d_appends 536
+            rust/src/formal/c_array_growth.rs function validate_d_appends 544
   'module:js/src/formal/c-array-lengths.js'
     kind module
     files

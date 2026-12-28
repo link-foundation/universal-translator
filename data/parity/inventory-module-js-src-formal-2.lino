@@ -460,14 +460,14 @@ modules:
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 43847d40e6715617bc750f46dab83674b09b290a611bb232fac72c36809f6db7
+          sha256 8f3ae801753c376e262fc943ed64543befe3e90c809ae0aa42bc9f8a0b2578b5
           reexports
         js/src/formal/dialects/fortran/output-imports.js
           sha256 df6fb3640b6eeb05d23968a2c1f31bd4c45751ef92cc55c02716c78d18689b10
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
-          sha256 002b20cfcad4c58f0129496b2a03c5ec6302d72ad0bc2f0951fcebc609d717d0
+          sha256 3e8041f292bee8a0cc9708b4bdbc3d8059c9ae206971c9fc0298a63c75c2d0a9
           reexports
     api
       binary
@@ -477,11 +477,11 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1197
+            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1192
       declaration
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method declaration 1161
+            rust/src/formal/dialects/fortran.rs trait-method declaration 1156
       emitoutputimports
         implementations
           javascript
@@ -497,15 +497,15 @@ modules:
       fortran
         implementations
           javascript
-            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1330
+            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1356
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method function_definition 1208
+            rust/src/formal/dialects/fortran.rs trait-method function_definition 1203
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method if_statement 1170
+            rust/src/formal/dialects/fortran.rs trait-method if_statement 1165
       interpolation
         implementations
           rust
@@ -517,16 +517,16 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print 1071
+            rust/src/formal/dialects/fortran.rs trait-method print 1066
       printerror
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print_error 1105
+            rust/src/formal/dialects/fortran.rs trait-method print_error 1100
       program
         implementations
           rust
             rust/src/formal/dialects/fortran.rs trait-method program 119
-            rust/src/formal/dialects/fortran.rs trait-method program 1268
+            rust/src/formal/dialects/fortran.rs trait-method program 1263
       quote
         implementations
           rust
@@ -534,12 +534,12 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method return_statement 1143
+            rust/src/formal/dialects/fortran.rs trait-method return_statement 1138
       statement
         implementations
           rust
             rust/src/formal/dialects/fortran.rs trait-method statement 151
-            rust/src/formal/dialects/fortran.rs trait-method statement 1130
+            rust/src/formal/dialects/fortran.rs trait-method statement 1125
       terminator
         implementations
           rust
@@ -551,7 +551,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method while_statement 1189
+            rust/src/formal/dialects/fortran.rs trait-method while_statement 1184
   'module:js/src/formal/dialects/fortran/arguments.js'
     kind module
     files
@@ -589,7 +589,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/fortran/declarations.rs
-          sha256 b62632ce44f9458b4dc9096745e9cdc76e6fbc4037a7fb8e5801877165b7f274
+          sha256 cbfc1de342959e1c1deca43b6e49fd0388f9a966eb21293538f351d0a0583941
           reexports
     api
       boxedconstructor
@@ -620,6 +620,10 @@ modules:
         implementations
           javascript
             js/src/formal/dialects/fortran/declarations.js function readErrorImport 59
+      readsubroutine
+        implementations
+          rust
+            rust/src/formal/dialects/fortran/declarations.rs function read_subroutine 267
       specification
         implementations
           rust

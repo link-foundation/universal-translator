@@ -1157,7 +1157,7 @@ fn fortran_appends_unpadded_text_to_a_fixed_width_initializer() {
     let output = translator
         .translate(input, "javascript", "fortran", Mode::default())
         .unwrap();
-    assert!(output.contains("[ut_key :: words, ut_key(next)]"));
+    assert!(output.contains("call ut_append_text(words, next)"));
     assert_eq!(
         meaning_difference(&expected, &translator.to_meta(&output, "fortran").unwrap()),
         None
@@ -1172,7 +1172,10 @@ fn fortran_appends_unpadded_text_to_a_fixed_width_initializer() {
     );
     assert!(
         translator
-            .to_meta(&output.replace("ut_key(next)", "next"), "fortran")
+            .to_meta(
+                &output.replace("ut_append_text(words, next)", "ut_append_text(words)"),
+                "fortran"
+            )
             .is_err()
     );
 }
@@ -1361,7 +1364,7 @@ fn fortran_local_appends_keep_each_text_length_and_integer_expression() {
     for (source, append) in [
         (
             r#"const words = ["a  "]; let next = "longer"; if (next.length > 0) { words.push(next); } console.log(words[1]);"#,
-            "words = [ut_key :: words, ut_key(next)]",
+            "call ut_append_text(words, next)",
         ),
         (
             "const data = new Array(0).fill(0); let divisor = 3; if (divisor > 0) { data.push(7 % divisor); } console.log(data.length);",
@@ -1375,8 +1378,11 @@ fn fortran_local_appends_keep_each_text_length_and_integer_expression() {
         assert!(written.contains(append), "{written}");
         let read = translator.to_meta(&written, "fortran").unwrap();
         assert_eq!(meaning_difference(&meta, &read), None, "{written}");
-        let (_, rhs) = append.split_once(" = ").unwrap();
-        let invalid = written.replace(append, &format!("other = {rhs}"));
+        let invalid = if append.starts_with("call") {
+            written.replace(append, "other = [ut_key :: words, ut_key(next)]")
+        } else {
+            written.replace(append, &append.replacen("data", "other", 1))
+        };
         let error = translator.to_meta(&invalid, "fortran").unwrap_err();
         assert!(error.to_string().contains("owned local array"), "{error}");
     }

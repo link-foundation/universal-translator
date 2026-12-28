@@ -401,6 +401,23 @@ contains
         end do
     end function
 
+    ! Keep each deferred-length allocation alive across a resize. Some
+    ! Fortran compilers copy only the descriptors in [items, ut_key(value)].
+    subroutine ut_append_text(items, value)
+        type(ut_key), allocatable, intent(inout) :: items(:)
+        character(*), intent(in) :: value
+        type(ut_key), allocatable :: larger(:)
+        integer :: i, n
+
+        n = size(items)
+        allocate(larger(n + 1))
+        larger(n + 1)%text = value
+        do i = 1, n
+            call move_alloc(items(i)%text, larger(i)%text)
+        end do
+        call move_alloc(larger, items)
+    end subroutine ut_append_text
+
     function ut_map_key_text(item) result(key)
         type(ut_key), intent(in) :: item
         character(:), allocatable :: key

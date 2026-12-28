@@ -1041,7 +1041,7 @@ it('uses unpadded strings for Fortran appends even with a fixed-width initialize
     'const words = ["a"]; let next = "two words "; if (words.length > 0) words.push(next); console.log(words[1]);';
   const expected = translator.toMeta(source, 'javascript');
   const output = translator.fromMeta(expected, 'fortran');
-  expect(output).toContain('[ut_key :: words, ut_key(next)]');
+  expect(output).toContain('call ut_append_text(words, next)');
   expect(
     meaningDifference(expected, translator.toMeta(output, 'fortran'))
   ).toBeUndefined();
@@ -1050,7 +1050,10 @@ it('uses unpadded strings for Fortran appends even with a fixed-width initialize
     /Expected a ut_key array/u
   );
   expect(() =>
-    translator.toMeta(output.replace('ut_key(next)', 'next'), 'fortran')
+    translator.toMeta(
+      output.replace('ut_append_text(words, next)', 'ut_append_text(words)'),
+      'fortran'
+    )
   ).toThrow();
 });
 
@@ -1193,7 +1196,7 @@ it('preserves a Kotlin string array initializer and its element type', () => {
 for (const [source, append] of [
   [
     'const words = ["a  "]; let next = "longer"; if (next.length > 0) { words.push(next); } console.log(words[1]);',
-    'words = [ut_key :: words, ut_key(next)]',
+    'call ut_append_text(words, next)',
   ],
   [
     'const data = new Array(0).fill(0); let divisor = 3; if (divisor > 0) { data.push(7 % divisor); } console.log(data.length);',
@@ -1207,7 +1210,12 @@ for (const [source, append] of [
     expect(
       meaningDifference(meta, translator.toMeta(written, 'fortran'))
     ).toBeUndefined();
-    const invalid = written.replace(append, append.replace(/^\w+/u, 'other'));
+    const invalid = written.replace(
+      append,
+      append.startsWith('call')
+        ? 'other = [ut_key :: words, ut_key(next)]'
+        : append.replace(/^\w+/u, 'other')
+    );
     expect(() => translator.toMeta(invalid, 'fortran')).toThrow(
       /owned local array/u
     );
