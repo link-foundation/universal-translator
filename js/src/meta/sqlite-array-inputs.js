@@ -666,6 +666,77 @@ function dispatch(program) {
   return { ...program, functions: [], main: { ...main, statements } };
 }
 
+function literalVector(arg, type) {
+  return (
+    ['array<text>', 'array'].includes(type) &&
+    arg.kind === 'ArrayLiteral' &&
+    arg.type === type &&
+    arg.elements.length > 0 &&
+    arg.elements.length <= 64 &&
+    arg.elements.every((v) =>
+      type === 'array' ? integer(v) : v.kind === 'Text'
+    )
+  );
+}
+
+function singleCall(main, fn) {
+  const calls = main.statements.filter(
+    (s) => !['Blank', 'Comment'].includes(s.kind)
+  );
+  const call = calls[0]?.value;
+  if (
+    fn.parameters.length > 5 ||
+    calls.length !== 1 ||
+    calls[0].kind !== 'Print' ||
+    !calls[0].newline ||
+    call?.kind !== 'Call' ||
+    call.callee !== fn.name ||
+    fn.returnType !== 'text' ||
+    call.arguments.length !== fn.parameters.length
+  ) {
+    return;
+  }
+  return call;
+}
+
+// A single closed call can bind literal text and integer arrays directly.
+// Keep their independent lengths and reject assignments to the inputs.
+function bindArrays(main, fn) {
+  const call = singleCall(main, fn);
+  if (!call) {
+    return;
+  }
+  const bindings = [];
+  const lengths = new Map();
+  for (const [i, p] of fn.parameters.entries()) {
+    const arg = call.arguments[i];
+    if (
+      lengths.has(p.name) ||
+      p.name.startsWith('utarray') ||
+      !literalVector(arg, p.type)
+    ) {
+      return;
+    }
+    lengths.set(p.name, arg.elements.length);
+    bindings.push(declare(p.name, p.type, arg));
+  }
+  let changed = false;
+  const body = rewrite(fn.body, (v) => {
+    if (
+      ['Assignment', 'IndexAssignment'].includes(v.kind) &&
+      lengths.has(v.name)
+    ) {
+      changed = true;
+    }
+    if (v.kind === 'Length' && lengths.has(v.array.name)) {
+      return number(lengths.get(v.array.name));
+    }
+    return v;
+  });
+  const items = !changed && bodyOf({ ...fn, body }, '', new Map(), []);
+  return items && [...bindings, ...items];
+}
+
 export function specializeArrayInputs(program, fields) {
   const id = program.main.statements.map(printedCall).find(Boolean)?.callee;
   const helpers = new Map(program.functions.map((f) => [f.name, f]));
@@ -695,6 +766,12 @@ export function specializeArrayInputs(program, fields) {
   helpers.delete(id);
   if ([...helpers.values()].some((f) => f.returnType !== 'integer')) {
     return;
+  }
+  if (!helpers.size && fn.parameters.some((p) => p.type === 'array<text>')) {
+    const statements = bindArrays(program.main, fn);
+    return statements
+      ? { ...program, functions: [], main: { ...program.main, statements } }
+      : undefined;
   }
   const params = signature(fn);
   if (!params) {

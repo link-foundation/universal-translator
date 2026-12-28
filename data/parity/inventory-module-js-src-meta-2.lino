@@ -660,21 +660,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 bda62cf4b42fd00cfbbe1260f3b67d04a1cb8f553d05a955d2c2f3ec6f959c51
+          sha256 522685dc485c592b8a979c5ada4cebbf7bcec651622e5dbe741c8c4d238d710d
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 32f18a756af6886af58e9c913e095716ade6f0b0261d10dd94c5fb785b587407
+          sha256 b8d66572d6171bd132cd3c061a6d65ffa3465cb91b02e327b61c716f65a2eeb3
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 802
+            rust/src/meta/sqlite_array_inputs.rs function specialize 866
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 669
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 740
       substitute
         implementations
           javascript

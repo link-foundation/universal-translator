@@ -799,6 +799,70 @@ fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
     Some(statements)
 }
 
+// Bind a single closed call directly. Lengths belong to each individual
+// literal and are only constant for read-only inputs.
+fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
+    let [item]: [&Node; 1] = super::sqlite_recurrence::executable_statements(main)
+        .try_into()
+        .ok()?;
+    let call = printed_call(item)?;
+    let params = function.nodes("parameters");
+    let args = call.nodes("arguments");
+    if !item.is("Print")
+        || !call.is("Call")
+        || call.str("callee")? != function.str("name")?
+        || function.str("returnType")? != "text"
+        || params.len() > 5
+        || args.len() != params.len()
+    {
+        return None;
+    }
+    let mut lengths = BTreeMap::new();
+    let mut bindings = Vec::new();
+    for (param, arg) in params.iter().zip(args) {
+        let ty = param.str("type")?;
+        let key = param.str("name")?;
+        let elements = arg.nodes("elements");
+        if !matches!(ty, "array" | "array<text>")
+            || !arg.is("ArrayLiteral")
+            || arg.str("type")? != ty
+            || !(1..=64).contains(&elements.len())
+            || !elements.iter().all(|v| {
+                if ty == "array" {
+                    integer(v)
+                } else {
+                    v.is("Text")
+                }
+            })
+        {
+            return None;
+        }
+        lengths.insert(key, elements.len());
+        bindings.push(declare(key, ty, arg.clone()));
+    }
+    let mut changed = false;
+    let body = rewrite(function.node("body")?.clone(), |v| {
+        if matches!(v.kind.as_str(), "Assignment" | "IndexAssignment")
+            && v.str("name").is_some_and(|key| lengths.contains_key(key))
+        {
+            changed = true;
+        }
+        if v.is("Length")
+            && let Some(key) = v.node("array").and_then(|a| a.str("name"))
+            && let Some(length) = lengths.get(key)
+        {
+            return number(*length as f64);
+        }
+        v
+    });
+    if changed {
+        return None;
+    }
+    let bound = function.clone().with("body", body);
+    bindings.extend(body_of(&bound, "", &Helpers::new(), &[])?);
+    Some(bindings)
+}
+
 pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let main = program.node("main")?;
     let id = main
@@ -814,6 +878,17 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     }
     let function = helpers.remove(id)?;
     let params = function.nodes("parameters");
+    if !program.texts("imports").is_empty()
+        || !program.nodes("definitions").is_empty()
+        || !program.nodes("mainParameters").is_empty()
+        || !main.nodes("parameters").is_empty()
+        || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
+    {
+        return None;
+    }
+    if helpers.is_empty() && params.iter().any(|p| p.str("type") == Some("array<text>")) {
+        return bind_arrays(main, function);
+    }
     let index = params.iter().position(|p| p.str("type") == Some("array"))?;
     if params.len() > 5
         || (params.len() > 3
@@ -829,14 +904,6 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         return None;
     }
     let key = params[index].str("name")?;
-    if !program.texts("imports").is_empty()
-        || !program.nodes("definitions").is_empty()
-        || !program.nodes("mainParameters").is_empty()
-        || !main.nodes("parameters").is_empty()
-        || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
-    {
-        return None;
-    }
     if main
         .nodes("statements")
         .into_iter()

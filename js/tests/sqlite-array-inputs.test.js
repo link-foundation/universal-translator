@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import declines from '../../examples/rosetta/20632.json' with { type: 'json' };
@@ -189,4 +190,43 @@ it('dispatches array calls in order with independent local variables', () => {
   checkRows({ ...scopes, source: renamed });
   const invalid = renamed.replace('items[i]', 'items[items.length]');
   assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
+});
+
+it('binds independent literal text and integer vectors for a closed call', () => {
+  for (const id of [9835, 8192]) {
+    const task = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${id}.json`, import.meta.url)
+      )
+    );
+    for (const from of ['javascript', 'rust']) {
+      const source =
+        from === 'javascript'
+          ? task.source
+          : translator.translate(task.source, 'javascript', from);
+      const result = checkEquivalence(translator, { source, from, to: 'sql' });
+      assert.ok(result.equivalent);
+      const readback = translator.translate(
+        result.translation,
+        'sql',
+        'javascript'
+      );
+      assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    }
+  }
+});
+
+it('rejects writes to bound vectors and reads past an independent length', () => {
+  const { source } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/9835.json', import.meta.url))
+  );
+  for (const changed of [
+    source.replace('out += days[i];', 'days[i] = gifts[0]; out += days[i];'),
+    source.replace('out += gifts[j];', 'out += gifts[j + 1];'),
+  ]) {
+    assert.throws(
+      () => translator.translate(changed, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
 });

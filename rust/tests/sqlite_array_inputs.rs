@@ -213,3 +213,41 @@ fn sqlite_dispatches_interleaved_helpers_with_independent_local_variables() {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_binds_independent_literal_text_and_integer_vectors() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/9835.json"),
+        include_str!("../../examples/rosetta/8192.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = translator
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+        }
+    }
+}
+
+#[test]
+fn sqlite_rejects_writes_and_out_of_bounds_reads_on_bound_vectors() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/9835.json")).unwrap();
+    let translator = Translator::new();
+    let source = task["source"].as_str().unwrap();
+    for changed in [
+        source.replace("out += days[i];", "days[i] = gifts[0]; out += days[i];"),
+        source.replace("out += gifts[j];", "out += gifts[j + 1];"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
