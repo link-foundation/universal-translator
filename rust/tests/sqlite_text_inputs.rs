@@ -22,6 +22,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/9670.json"),
         include_str!("../../examples/rosetta/9740.json"),
         include_str!("../../examples/rosetta/11937.json"),
+        include_str!("../../examples/rosetta/12579.json"),
         include_str!("../../examples/rosetta/13641.json"),
         include_str!("../../examples/rosetta/13823.json"),
         include_str!("../../examples/rosetta/14323.json"),
@@ -207,5 +208,24 @@ fn sqlite_stream_scans_digits_and_correlates_repeated_reads() {
                 assert!(translator.to_meta(&cached, "sql").is_err());
             }
         }
+    }
+}
+
+#[test]
+fn sqlite_text_helpers_reject_captures_early_returns_and_output() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/12579.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for changed in [
+        source.replace("delta", "utleaf0xyear"),
+        source.replace("let day = 0;", "if (year === 0) return 1; let day = 0;"),
+        source.replace("let day = 0;", "console.log(year); let day = 0;"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }

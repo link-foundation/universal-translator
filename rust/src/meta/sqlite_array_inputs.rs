@@ -193,7 +193,7 @@ type Helpers<'a> = BTreeMap<&'a str, &'a Node>;
 
 // Inline only read-only arguments. Reject capture of caller bindings and
 // leave duplicate locals for inspect to reject after expansion.
-fn substitute(function: &Node, call: &Node) -> Option<Vec<Node>> {
+pub(super) fn substitute(function: &Node, call: &Node) -> Option<Vec<Node>> {
     let args = call.nodes("arguments");
     let params = function.nodes("parameters");
     if args.len() != params.len() {

@@ -816,15 +816,9 @@ fn needs_text_loop(function: &Node) -> bool {
     needs_loop
 }
 
-pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
-    let [function]: [&Node; 1] = program.nodes("functions").try_into().ok()?;
-    let main = program.node("main")?;
+fn text_function(function: &Node) -> Option<()> {
     let params = function.nodes("parameters");
-    if !program.texts("imports").is_empty()
-        || !program.nodes("definitions").is_empty()
-        || !program.nodes("mainParameters").is_empty()
-        || !main.nodes("parameters").is_empty()
-        || !function.is("Function")
+    if !function.is("Function")
         || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
         || !(1..=8).contains(&params.len())
         || function
@@ -844,10 +838,99 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     {
         return None;
     }
-    let names = params
+    Some(())
+}
+
+// Both operands are eager. Give each invocation its own locals and store
+// its result before evaluating the next operand. Inspect still bounds the
+// size of the fully expanded tree.
+fn compose(root: &Node, leaf: &Node) -> Option<Node> {
+    let body = root.node("body")?;
+    let items = body.nodes("statements");
+    let (first, rest) = items.split_first()?;
+    let expr = first.node("value")?;
+    if root.str("name")? == leaf.str("name")?
+        || leaf.str("returnType")? != "integer"
+        || !first.is("Declaration")
+        || !expr.is("Binary")
+        || !matches!(expr.str("operator")?, "add" | "subtract" | "multiply")
+    {
+        return None;
+    }
+    let params = root.nodes("parameters");
+    let mut valid = !params
         .iter()
-        .map(|p| p.str("name"))
-        .collect::<Option<Vec<_>>>()?;
+        .any(|p| p.str("name").is_some_and(|key| key.starts_with("utleaf")));
+    walk(body, |v| {
+        valid &= !v
+            .str("name")
+            .or_else(|| v.str("variable"))
+            .is_some_and(|key| key.starts_with("utleaf"));
+    });
+    let mut statements = Vec::new();
+    let mut value = expr.clone();
+    for (side, prefix) in [("left", "utleaf0x"), ("right", "utleaf1x")] {
+        let call = expr.node(side)?;
+        if !call.is("Call") || call.str("callee")? != leaf.str("name")? {
+            return None;
+        }
+        let args = call.nodes("arguments");
+        for arg in &args {
+            let key = arg.str("name")?;
+            let ty = arg.str("type")?;
+            if !params
+                .iter()
+                .any(|p| p.str("name") == Some(key) && p.str("type") == Some(ty))
+            {
+                return None;
+            }
+        }
+        let mut parts = super::sqlite_array_inputs::substitute(leaf, call)?;
+        let last = parts.pop()?;
+        if !last.is("Return") {
+            return None;
+        }
+        let mut rename = |mut v: Node| {
+            valid &= !v.is("Return");
+            let field = if v.is("CountingLoop") {
+                "variable"
+            } else {
+                "name"
+            };
+            if let Some(key) = v.str(field)
+                && !args.iter().any(|arg| arg.is_name(key))
+            {
+                v.set(field, format!("{prefix}{key}"));
+            }
+            v
+        };
+        for part in parts {
+            statements.push(rewrite(part, &mut rename));
+        }
+        let key = format!("{prefix}result");
+        let result = rewrite(last.node("value")?.clone(), rename);
+        statements.push(declare(&key, "integer", result));
+        value.set(side, name(key));
+    }
+    statements.push((*first).clone().with("value", value));
+    statements.extend(rest.iter().copied().cloned());
+    valid.then(|| root.clone().with("body", block(statements)))
+}
+
+pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
+    let main = program.node("main")?;
+    let functions = program.nodes("functions");
+    if !(1..=2).contains(&functions.len())
+        || !program.texts("imports").is_empty()
+        || !program.nodes("definitions").is_empty()
+        || !program.nodes("mainParameters").is_empty()
+        || !main.nodes("parameters").is_empty()
+    {
+        return None;
+    }
+    for function in &functions {
+        text_function(function)?;
+    }
     let calls = main
         .nodes("statements")
         .into_iter()
@@ -856,6 +939,31 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     if !(1..=63).contains(&calls.len()) {
         return None;
     }
+    let first = calls.first()?;
+    let target = first
+        .node("value")
+        .or_else(|| first.node("condition"))?
+        .str("callee")?;
+    let root = functions
+        .iter()
+        .copied()
+        .find(|f| f.str("name") == Some(target))?;
+    let composed;
+    let function = if functions.len() == 2 {
+        let leaf = functions
+            .iter()
+            .copied()
+            .find(|f| f.str("name") != Some(target))?;
+        composed = compose(root, leaf)?;
+        &composed
+    } else {
+        root
+    };
+    let params = function.nodes("parameters");
+    let names = params
+        .iter()
+        .map(|p| p.str("name"))
+        .collect::<Option<Vec<_>>>()?;
     let rows = calls
         .into_iter()
         .map(|item| arguments(item, function, &params))

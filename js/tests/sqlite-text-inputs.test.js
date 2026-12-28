@@ -16,7 +16,7 @@ function sourceFor(id) {
 
 for (const id of [
   117, 401, 402, 424, 1454, 6120, 6183, 6990, 7241, 7293, 9670, 9740, 9861,
-  10608, 11937, 13641, 13823, 14162, 14323, 20278, 20283,
+  10608, 11937, 12579, 13641, 13823, 14162, 14323, 20278, 20283,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -121,4 +121,18 @@ it('rejects multi-scalar writes to a copy of a scalar', () => {
     () => translator.translate(changed, 'javascript', 'sql'),
     /non-query-program/u
   );
+});
+
+it('keeps SQLite text helpers private and rejects conditional exits', () => {
+  const source = sourceFor(12579);
+  for (const changed of [
+    source.replaceAll('delta', 'utleaf0xyear'),
+    source.replace('let day = 0;', 'if (year === 0) return 1; let day = 0;'),
+    source.replace('let day = 0;', 'console.log(year); let day = 0;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(changed, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
 });

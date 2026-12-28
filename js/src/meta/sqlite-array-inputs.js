@@ -157,12 +157,7 @@ function lengthDivision(v, lengths) {
 }
 
 // Reject mutations of parameters and capture of names from the caller.
-function substitute(item, helpers) {
-  const call = item.value;
-  const fn =
-    item.kind === 'Declaration' &&
-    call?.kind === 'Call' &&
-    helpers.get(call.callee);
+export function substitute(fn, call) {
   if (!fn || fn.parameters.length !== call.arguments.length) {
     return;
   }
@@ -208,7 +203,12 @@ function substitute(item, helpers) {
 }
 
 function expand(item, helpers) {
-  const body = substitute(item, helpers);
+  const call = item.value;
+  const fn =
+    item.kind === 'Declaration' &&
+    call?.kind === 'Call' &&
+    helpers.get(call.callee);
+  const body = substitute(fn, call);
   if (!body) {
     return [item];
   }

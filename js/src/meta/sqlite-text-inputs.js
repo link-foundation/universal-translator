@@ -2,6 +2,7 @@
 // A character's rank preserves scalar order. Rank zero represents the empty
 // result of reading at the end of a string, including an empty input.
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
+import { substitute } from './sqlite-array-inputs.js';
 import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 
@@ -677,19 +678,70 @@ function textFunction(fn, fields) {
   );
 }
 
-export function specializeTextInputs(program, fields) {
-  if (program.functions.length !== 1 || program.mainParameters?.length) {
-    return;
+// Evaluate the two eager operands in order, keeping each helper's locals
+// private. The expanded body still has to pass inspect's ordinary limits.
+function compose(root, leaf) {
+  const [first, ...rest] = root.body.statements;
+  const expr = first?.value;
+  check(
+    root.name !== leaf.name &&
+      leaf.returnType === 'integer' &&
+      first?.kind === 'Declaration' &&
+      expr?.kind === 'Binary' &&
+      ['add', 'subtract', 'multiply'].includes(expr.operator)
+  );
+  const parameters = new Map(root.parameters.map((p) => [p.name, p.type]));
+  walk(root.body, (v) => {
+    check(!(v.name ?? v.variable)?.startsWith('utleaf'));
+  });
+  check(root.parameters.every((p) => !p.name.startsWith('utleaf')));
+  const statements = [];
+  function operand(call, prefix) {
+    check(
+      call.kind === 'Call' &&
+        call.callee === leaf.name &&
+        call.arguments.every((a) => parameters.get(a.name) === a.type)
+    );
+    const inputs = new Set(call.arguments.map((a) => a.name));
+    const body = check(substitute(leaf, call));
+    const last = body.pop();
+    check(last?.kind === 'Return' && last.value);
+    function rename(v) {
+      check(v.kind !== 'Return');
+      if (v.kind === 'CountingLoop') {
+        return { ...v, variable: prefix + v.variable };
+      }
+      return v.name && !inputs.has(v.name)
+        ? { ...v, name: prefix + v.name }
+        : v;
+    }
+    const key = prefix + 'result';
+    statements.push(
+      ...rewrite(body, rename),
+      declare(key, 'integer', rewrite(last.value, rename))
+    );
+    return name(key);
   }
-  const [fn] = program.functions;
-  if (!textFunction(fn, fields)) {
+  const left = operand(expr.left, 'utleaf0x');
+  const right = operand(expr.right, 'utleaf1x');
+  statements.push({ ...first, value: { ...expr, left, right } }, ...rest);
+  return { ...root, body: block(statements) };
+}
+
+export function specializeTextInputs(program, fields) {
+  if (program.functions.length > 2 || program.mainParameters?.length) {
     return;
   }
   try {
+    check(program.functions.every((f) => textFunction(f, fields)));
     const calls = program.main.statements.filter(
       (s) => !['Blank', 'Comment'].includes(s.kind)
     );
     check(calls.length && calls.length <= 63);
+    const target = (calls[0].value ?? calls[0].condition)?.callee;
+    const root = check(program.functions.find((f) => f.name === target));
+    const leaf = program.functions.find((f) => f !== root);
+    const fn = leaf ? compose(root, leaf) : root;
     const statements = specialize(
       fn,
       calls.map((s) => argumentsOf(s, fn))
