@@ -66,9 +66,9 @@ fn format(parts: Vec<Node>) -> Node {
         .with("type", "text")
 }
 
-fn literal(v: &Node) -> Option<&str> {
+fn literal(v: &Node, limit: usize) -> Option<&str> {
     let s = text_value(v)?;
-    (s.encode_utf16().count() <= 128 && writes_unescaped(s)).then_some(s)
+    (s.encode_utf16().count() <= limit && writes_unescaped(s)).then_some(s)
 }
 
 fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Vec<&'a Node>> {
@@ -111,7 +111,7 @@ fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Ve
                 return None;
             }
         } else {
-            literal(arg)?;
+            literal(arg, 512)?;
         }
     }
     Some(args)
@@ -203,7 +203,7 @@ impl Info {
                                 .entry(source.str("name")?.to_owned())
                                 .or_insert_with(|| format!("utinputlength{id}"));
                         } else if source.is("Text") {
-                            let s = literal(source)?;
+                            let s = literal(source, 128)?;
                             if !info.constants.iter().any(|value| value == s) {
                                 info.constants.push(s.to_owned());
                             }
@@ -332,7 +332,7 @@ impl Tables {
         let mut data = Vec::new();
         for row in rows {
             data.extend(self.codes(text_value(row[i])?)?);
-            if data.len() > 256 {
+            if data.len() > 1024 {
                 return None;
             }
             starts.push(number(data.len() as f64));
@@ -759,6 +759,23 @@ impl Tables {
     }
 }
 
+// Leave straight-line integer calls to the ordinary helper planner.
+// Loop returns need the per-call unwinding in this planner.
+fn early_text_return(function: &Node) -> bool {
+    if function.str("returnType") != Some("text") {
+        return false;
+    }
+    let mut early = false;
+    if let Some(body) = function.node("body") {
+        walk(body, |item| {
+            if matches!(item.kind.as_str(), "CountingLoop" | "While") {
+                walk(item, |v| early |= v.is("Return"));
+            }
+        });
+    }
+    early
+}
+
 pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let [function]: [&Node; 1] = program.nodes("functions").try_into().ok()?;
     let main = program.node("main")?;
@@ -769,12 +786,12 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         || !main.nodes("parameters").is_empty()
         || !function.is("Function")
         || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
-        || !(1..=4).contains(&params.len())
+        || !(1..=8).contains(&params.len())
         || function
             .get("comments")
             .and_then(Value::as_list)
             .is_some_and(|items| !items.is_empty())
-        || !params.iter().any(|p| p.str("type") == Some("text"))
+        || !(params.iter().any(|p| p.str("type") == Some("text")) || early_text_return(function))
         || params
             .iter()
             .any(|p| !matches!(p.str("type"), Some("text" | "integer")))

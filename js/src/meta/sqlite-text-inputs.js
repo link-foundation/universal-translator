@@ -78,7 +78,7 @@ function argumentsOf(input, fn) {
     }
     check(
       arg.kind === 'Text' &&
-        arg.value.length <= 128 &&
+        arg.value.length <= 512 &&
         sqliteWritesUnescaped(arg.value)
     );
     return arg.value;
@@ -240,7 +240,7 @@ function tables(fn, rows, info) {
       starts.push(starts.at(-1) + [...value].length);
     }
     // Keep each json_array call within the vector arity limit.
-    check(data.length <= 256);
+    check(data.length <= 1024);
     const pos = `${key}pos`;
     const off = `${key}off`;
     const size = `${key}size`;
@@ -571,15 +571,32 @@ function specialize(fn, rows) {
   return [...outer, loop(cursor, number(0), number(rows.length), inner)];
 }
 
+// Leave straight-line integer calls to the ordinary helper planner.
+// Loop returns need the per-call unwinding in this planner.
+function earlyTextReturn(fn) {
+  if (fn.returnType !== 'text') {
+    return false;
+  }
+  let early = false;
+  walk(fn.body, (loopNode) => {
+    if (['CountingLoop', 'While'].includes(loopNode.kind)) {
+      walk(loopNode.body, (v) => {
+        early ||= v.kind === 'Return';
+      });
+    }
+  });
+  return early;
+}
+
 function textFunction(fn, fields) {
   return (
     fn.kind === 'Function' &&
     ['text', 'integer', 'boolean'].includes(fn.returnType) &&
     fn.body?.statements &&
     fn.parameters?.length &&
-    fn.parameters.length <= 4 &&
+    fn.parameters.length <= 8 &&
     !fn.comments?.length &&
-    fn.parameters.some((p) => p.type === 'text') &&
+    (fn.parameters.some((p) => p.type === 'text') || earlyTextReturn(fn)) &&
     fn.parameters.every((p) => ['text', 'integer'].includes(p.type)) &&
     Object.keys(fn).every((key) => fields.has(key))
   );
