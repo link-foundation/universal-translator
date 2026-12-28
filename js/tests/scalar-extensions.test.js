@@ -384,6 +384,21 @@ it('round trips array growth and numeric array parameters in scalar profiles', (
   }
 });
 
+it('uses the same integer width for filled, populated and empty Crystal arrays', () => {
+  const source =
+    'function copy(a) { const buffer = new Array(a.length).fill(0); for (let i = 0; i < a.length; i++) { buffer[i] = a[i]; } return buffer.length; } console.log(copy([7, -3])); console.log(copy([]));';
+  const check = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'crystal',
+  });
+  expect(check.translation).toContain('Array.new(a.size, 0_i64)');
+  expect(check.translation).toContain('[7_i64, -3_i64]');
+  expect(check.translation).toContain('buffer[i] = Int64.new(a[i])');
+  expect(check.translation).toContain('[] of Int64');
+  expect(check.equivalent).toBe(true);
+});
+
 it('uses mutable locals for fresh array arguments only', () => {
   const change = 'function change(a) { a[0] = a[1]; return a[0]; }';
   const source = `${change} console.log(change([1, 2])); console.log(change(new Array(2).fill(3)));`;

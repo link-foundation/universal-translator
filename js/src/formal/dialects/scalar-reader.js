@@ -288,6 +288,30 @@ function interpolationCalls(tokens, id) {
   }
   return out;
 }
+function crystalTokens(tokens) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    // Keep the grouping around an integer stored in a Crystal array.
+    if (
+      matches(tokens, i, 'Int64', '.', 'new', '(') &&
+      (matches(tokens, i - 2, ']', '=') ||
+        matches(tokens, i - 2, 'push', '(') ||
+        matches(tokens, i - 1, '[') ||
+        matches(tokens, i - 1, ','))
+    ) {
+      i += 2;
+    } else if (
+      ['Int8', 'Int16', 'Int32', 'Int64'].includes(t.value) &&
+      matches(tokens, i - 1, ':')
+    ) {
+      out.push(word(t, 'int'));
+    } else {
+      out.push(t);
+    }
+  }
+  return out;
+}
 function surfaceTokens(tokens, id, inner) {
   if (inner && ['blood', 'kova'].includes(id)) {
     tokens = interpolationCalls(tokens, id);
@@ -299,12 +323,7 @@ function surfaceTokens(tokens, id, inner) {
     return elixir(elixirArithmetic(lowerState(earlyReturns(tokens, closing))));
   }
   if (id === 'crystal') {
-    return tokens.map((t, i) =>
-      ['Int8', 'Int16', 'Int32', 'Int64'].includes(t.value) &&
-      matches(tokens, i - 1, ':')
-        ? word(t, 'int')
-        : t
-    );
+    return crystalTokens(tokens);
   }
   return ['blood', 'kova'].includes(id) ? nativeTokens(tokens, id) : tokens;
 }

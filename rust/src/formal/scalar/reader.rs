@@ -567,7 +567,33 @@ pub(in crate::formal) fn attached_calls(mut program: Node, line: usize) -> Parse
     error.map_or(Ok(program), Err)
 }
 
-pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
+fn crystal_tokens(tokens: &[Token]) -> Vec<Token> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        let t = &tokens[i];
+        // Retain the parentheses when reading a widened array value.
+        if at(tokens, i, &["Int64", ".", "new", "("])
+            && ((i >= 2 && (at(tokens, i - 2, &["]", "="]) || at(tokens, i - 2, &["push", "("])))
+                || (i >= 1 && (at(tokens, i - 1, &["["]) || at(tokens, i - 1, &[","]))))
+        {
+            i += 3;
+            continue;
+        }
+        if i >= 1
+            && at(tokens, i - 1, &[":"])
+            && matches!(t.value.as_str(), "Int8" | "Int16" | "Int32" | "Int64")
+        {
+            out.push(word(t, "int"));
+        } else {
+            out.push(t.clone());
+        }
+        i += 1;
+    }
+    out
+}
+
+pub(in crate::formal) fn normalize(tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
         "elixir" => {
@@ -575,19 +601,7 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                 &tokens,
             )?)?);
         }
-        "crystal" => {
-            for i in 1..tokens.len() {
-                if at(&tokens, i - 1, &[":"])
-                    && matches!(
-                        tokens[i].value.as_str(),
-                        "Int8" | "Int16" | "Int32" | "Int64"
-                    )
-                {
-                    tokens[i].value = "int".to_owned();
-                }
-            }
-            return Ok(tokens);
-        }
+        "crystal" => return Ok(crystal_tokens(&tokens)),
         "kova" | "blood" => {}
         _ => return Ok(tokens),
     }

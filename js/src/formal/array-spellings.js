@@ -22,6 +22,18 @@ const sharedNumber = new Set([
 ]);
 
 export function arrayValue(emitter, value, type) {
+  // Crystal infers Int32 for small literals. Use the same element type as
+  // [] of Int64 when a caller passes an empty array to the same function.
+  if (
+    emitter.syntax.id === 'crystal' &&
+    type !== realArray &&
+    value.type === 'integer'
+  ) {
+    const written = emitter.expression(value);
+    return /^-?\d+$/u.test(written)
+      ? `${written}_i64`
+      : `Int64.new(${written})`;
+  }
   if (
     emitter.id === 'python' &&
     value.kind === 'Number' &&

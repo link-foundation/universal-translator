@@ -297,6 +297,15 @@ impl Emitter {
     }
 
     pub(crate) fn array_value(&mut self, value: &Node, real: bool) -> Result<String> {
+        // Keep small literals in the same element type as [] of Int64.
+        if self.array_id() == "crystal" && !real && value.str("type") == Some("integer") {
+            let written = self.expression(value)?;
+            let digits = written.strip_prefix('-').unwrap_or(&written);
+            if !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()) {
+                return Ok(format!("{written}_i64"));
+            }
+            return Ok(format!("Int64.new({written})"));
+        }
         if self.id() == "python"
             && value.is("Number")
             && value.origin.as_ref().is_some_and(|o| o.python_integer)
