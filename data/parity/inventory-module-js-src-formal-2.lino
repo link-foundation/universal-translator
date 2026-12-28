@@ -4,17 +4,17 @@ modules:
     files
       javascript
         js/src/formal/dialects/ada.js
-          sha256 b5885caea5117dba5cc91b84c98399bff0864f40f8e1bd4d028f3156ac10ff16
+          sha256 10d267f4d077771f3ae83420dd4c022ad137315d641d0c68a72ed9da560e1302
           reexports
       rust
         rust/src/formal/dialects/ada.rs
-          sha256 d2aef9dc8416d0611c6abcf6d55a2e90feb09c5508d328e7a94ccc3470291384
+          sha256 173e77b973e18075d63261349da2e0ef576b4207c9c7faefd25a6d1e28008405
           reexports
     api
       ada
         implementations
           javascript
-            js/src/formal/dialects/ada.js VariableDeclarator ada 1429
+            js/src/formal/dialects/ada.js VariableDeclarator ada 1434
       body
         implementations
           rust
@@ -22,7 +22,7 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method counting_loop 1197
+            rust/src/formal/dialects/ada.rs trait-method counting_loop 1201
       declaration
         implementations
           rust
@@ -34,11 +34,11 @@ modules:
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method function_definition 1213
+            rust/src/formal/dialects/ada.rs trait-method function_definition 1217
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method if_statement 1168
+            rust/src/formal/dialects/ada.rs trait-method if_statement 1172
       interpolation
         implementations
           rust
@@ -58,12 +58,12 @@ modules:
       printerror
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method print_error 1148
+            rust/src/formal/dialects/ada.rs trait-method print_error 1152
       program
         implementations
           rust
             rust/src/formal/dialects/ada.rs trait-method program 122
-            rust/src/formal/dialects/ada.rs trait-method program 1229
+            rust/src/formal/dialects/ada.rs trait-method program 1233
       quote
         implementations
           rust
@@ -79,7 +79,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method while_statement 1187
+            rust/src/formal/dialects/ada.rs trait-method while_statement 1191
   'module:js/src/formal/dialects/bash-conditions.js'
     kind module
     files

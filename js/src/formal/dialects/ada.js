@@ -1066,7 +1066,12 @@ function writeCountingLoop(emitter, { variable, start, end, body }) {
 
 function scalarDeclaration(emitter, name, type, value) {
   const written = emitter.expression(value ?? number(0));
-  if (emitter.tested.has(name) && ['integer', 'boolean'].includes(type)) {
+  // Stream reads are already dynamic. Keep each read at its assignment.
+  if (
+    value?.kind !== 'ReadByte' &&
+    emitter.tested.has(name) &&
+    ['integer', 'boolean'].includes(type)
+  ) {
     emitter.uses.add(`ada-input-${type}`);
     return `${name} := ${emitter.inputPrefix}${type} (${written});`;
   }

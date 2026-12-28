@@ -1133,7 +1133,11 @@ impl EmitterDialect for Ada {
             None => e.expression(&number(0.0))?,
         };
         let kind = statement.str("type").unwrap_or("integer");
-        if matches!(kind, "integer" | "boolean") && e.state::<Inputs>().tested.contains(name) {
+        // Stream reads are already dynamic. Keep each read at its assignment.
+        if !statement.node("value").is_some_and(|v| v.is("ReadByte"))
+            && matches!(kind, "integer" | "boolean")
+            && e.state::<Inputs>().tested.contains(name)
+        {
             e.uses.insert(if kind == "integer" {
                 "ada-input-integer"
             } else {
