@@ -44,7 +44,9 @@ include = [
     "/examples/rosetta/11965.json",
     "/examples/rosetta/1200.json",
     "/examples/rosetta/12040.json",
+    "/examples/rosetta/12055.json",
     "/examples/rosetta/12142.json",
+    "/examples/rosetta/12312.json",
     "/examples/rosetta/12398.json",
     "/examples/rosetta/12412.json",
     "/examples/rosetta/12579.json",
@@ -57,6 +59,7 @@ include = [
     "/examples/rosetta/13317.json",
     "/examples/rosetta/13394.json",
     "/examples/rosetta/13399.json",
+    "/examples/rosetta/13411.json",
     "/examples/rosetta/13412.json",
     "/examples/rosetta/13556.json",
     "/examples/rosetta/13560.json",
@@ -104,6 +107,11 @@ include = [
     "/examples/rosetta/424.json",
     "/examples/rosetta/4486.json",
     "/examples/rosetta/469.json",
+    "/examples/rosetta/475.json",
+    "/examples/rosetta/476.json",
+    "/examples/rosetta/477.json",
+    "/examples/rosetta/478.json",
+    "/examples/rosetta/479.json",
     "/examples/rosetta/5187.json",
     "/examples/rosetta/5191.json",
     "/examples/rosetta/5320.json",
@@ -111,8 +119,10 @@ include = [
     "/examples/rosetta/552.json",
     "/examples/rosetta/564.json",
     "/examples/rosetta/5859.json",
+    "/examples/rosetta/6116.json",
     "/examples/rosetta/6120.json",
     "/examples/rosetta/6124.json",
+    "/examples/rosetta/6175.json",
     "/examples/rosetta/6183.json",
     "/examples/rosetta/6441.json",
     "/examples/rosetta/657.json",
@@ -121,9 +131,12 @@ include = [
     "/examples/rosetta/7241.json",
     "/examples/rosetta/7255.json",
     "/examples/rosetta/7293.json",
+    "/examples/rosetta/7423.json",
     "/examples/rosetta/780.json",
+    "/examples/rosetta/7826.json",
     "/examples/rosetta/8088.json",
     "/examples/rosetta/8192.json",
+    "/examples/rosetta/8307.json",
     "/examples/rosetta/832.json",
     "/examples/rosetta/8727.json",
     "/examples/rosetta/889.json",
@@ -612,6 +625,10 @@ path = "rust/tests/lookup_questions.rs"
 [[test]]
 name = "pointer_examples"
 path = "rust/tests/pointer_examples.rs"
+
+[[test]]
+name = "kova_append"
+path = "rust/tests/kova_append.rs"
 
 [[test]]
 name = "scalar_languages"
