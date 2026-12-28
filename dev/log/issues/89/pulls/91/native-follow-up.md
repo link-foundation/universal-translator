@@ -370,3 +370,31 @@ reported a second directive collision on page 9524 at lines 2257–2279.
 Both test suites also exercise `align`. Repeating the assembly check with
 9524 and linking the same host under x86-64 emulation produced all 16
 expected lines, including the alignment gaps.
+
+### SQLite line and file input
+
+Running `bun experiments/issue-89/sql-screen.mjs 6116 6175 12055 12312 13411 7423 7826`
+previously stopped at an unsupported line or file read. The independent
+reader now follows the input loop and verifies an empty reply can reach
+an exit. The paired translators check the same control flow. The tests
+in `js/tests/sqlite-flow.test.js` and `rust/tests/sqlite_text_inputs.rs`
+change that exit and push the midpoint arithmetic outside the safe
+integer range. The new native operators preserve signed division and
+byte-counted joins, including embedded NUL.
+
+For 7423 and 7826 the eligibility check initially rejected file I/O even
+when the stream planner could supply it. Both engines now accept the
+validated plan, require literal paths and check the length bound on file
+scans. The histogram uses zero-initialized fixed arrays. Tests change the
+path to an expression, reverse a cursor, replace the length and let a
+counter exceed the array size. The SQLite observer also checks a quoted
+filename and a seventh line containing both a supplementary character
+and NUL.
+
+The JavaScript flow and priority input suites passed all 142 tests.
+`bun experiments/issue-89/sql-recipes.mjs` matched 241 JavaScript
+and native SQLite observations over 177 reviewed scripts. Passing the
+seven page numbers to `bun experiments/issue-89/priority-page.mjs --readback`
+checked generated and independent inputs across 131 profiles. These
+checks establish input coverage for those pages. The hosted native
+execution matrix tests the two engines separately.

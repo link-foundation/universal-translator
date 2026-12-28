@@ -148,6 +148,9 @@ class Stream {
     }
     const arithmetic = ['+', '-', '*', '%'].includes(op);
     if (type === 't') {
+      if (this.fileLengths && kind === 'add') {
+        return ['t', `ut_join(${left}, ${right})`];
+      }
       check(['=', '<>'].includes(op));
       return ['b', `(ut_compare(${left}, ${right}) ${op} 0)`];
     }
@@ -197,6 +200,42 @@ class Stream {
         visit(body);
       }
       this.emit({ key: index, value: `(${index} + 1)`, next: start });
+    });
+  }
+  cursor({ condition, body }, scope, visit) {
+    // The only write advances one component of the position by one.
+    // The upper bound must still hold the input's scalar length.
+    const [step] = body;
+    check(
+      body.length === 1 &&
+        step.kind === 'assign' &&
+        step.name[0] === 'name' &&
+        step.value[0] === 'add'
+    );
+    const id = step.name[1];
+    const { left, right } = step.value[1];
+    check(is(left, 'name', id) && is(right, 'number', '1'));
+    const [op, test] = condition[0] === 'and' ? condition[1].left : condition;
+    check(
+      op === 'less' &&
+        test.right[0] === 'name' &&
+        this.fileLengths.has(scope.get(test.right[1])) &&
+        test.right[1] !== id
+    );
+    const [kind, position] = test.left;
+    check(
+      is(test.left, 'name', id) ||
+        (kind === 'add' &&
+          position.left[0] === 'name' &&
+          position.left[1] !== id &&
+          is(position.right, 'name', id))
+    );
+    const [type, guard] = this.term(condition, scope);
+    check(type === 'b');
+    const start = this.rows.length;
+    this.branch(guard, () => {
+      visit(body);
+      this.emit({ next: start });
     });
   }
   element(array, index, scope) {
@@ -303,23 +342,36 @@ class Stream {
     }
     return 0;
   }
+  output(item, scope) {
+    const [type, value] = this.term(item.value, scope);
+    check(!item.body.length && type !== 'b');
+    if (item.kind === 'return-value') {
+      check(this.filter);
+      this.returnType ??= type;
+      check(type === this.returnType);
+      this.emit({ value, returns: true });
+    } else {
+      check(this.interactive);
+      this.emit({ value });
+    }
+  }
   block(items, scope, depth = 0) {
     check(depth < 15 && items.length && ++this.blocks <= 256);
     const visit = (body) => this.block(body, new Map(scope), depth + 1);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      if (this.interactive && item.kind === 'print-line') {
-        const [type, value] = this.term(item.value, scope);
-        check(type !== 'b' && !item.body.length);
-        this.emit({ value });
-      } else if (item.kind === 'return-value') {
-        const [type, value] = this.term(item.value, scope);
-        check(!item.body.length && this.filter && type === 'i');
-        this.emit({ value, returns: true });
+      if (['print-line', 'return-value'].includes(item.kind)) {
+        this.output(item, scope);
       } else if (item.kind === 'for' || item.kind === 'for-stepped') {
         this.counted(item, scope, depth);
       } else if (item.kind === 'while') {
-        this.countdown(item, scope, visit, items[i - 1]);
+        const test = item.condition;
+        const bound = test[0] === 'and' ? test[1].left : test;
+        if (this.fileLengths && bound[0] === 'less') {
+          this.cursor(item, scope, visit);
+        } else {
+          this.countdown(item, scope, visit, items[i - 1]);
+        }
       } else if (item.kind === 'if') {
         i += this.conditional(item, items[i + 1], scope, visit);
       } else {
@@ -349,6 +401,15 @@ class Stream {
           key !== value &&
           key !== this.parameter
       );
+      if (this.fileLengths) {
+        check(!this.fileLengths.has(key));
+        if (
+          item.kind === 'declare' &&
+          value === `ut_scalar_length(${this.parameter})`
+        ) {
+          this.fileLengths.add(key);
+        }
+      }
       this.emit({ key, value });
     }
   }
@@ -403,7 +464,7 @@ function scan(stream, fn, inline) {
   check(result?.kind === 'return-value' && !result.body.length);
   stream.block(fn.body.slice(0, -1), scope);
   const [type, value] = stream.term(result.value, scope);
-  check(type !== 'b');
+  check(type !== 'b' && (!stream.returnType || stream.returnType === type));
   stream.emit({ value });
   return type;
 }
@@ -516,11 +577,16 @@ function streamBody(header, loop, read) {
   return loop.body.slice(0, -1);
 }
 
-function correlatedScan(fn, line) {
+function correlatedScan(fn, line, file = false) {
   const helper = new Stream();
   helper.filter = `ut_stream.${line}`;
-  check(scan(helper, fn, false) === 'i');
-  return `(${helper.render('fn_i_scan', true)})`;
+  if (file) {
+    helper.fileLengths = new Set();
+  } else {
+    helper.returnType = 'i';
+  }
+  const type = scan(helper, fn, false);
+  return `(${helper.render(`fn_${type}_scan`, true)})`;
 }
 
 // Keep the result of a pure line helper in a local slot while updating
@@ -715,6 +781,35 @@ function characterOutput(main) {
   return `${stream.render('ut_stream')};\n`;
 }
 
+function fileOutput([read, output], functions) {
+  const { path } = read.value[1];
+  check(
+    functions.size === 1 &&
+      read.kind === 'declare' &&
+      !read.body.length &&
+      path?.[0] === 'text' &&
+      !/[\0\r\n]/u.test(path[1]) &&
+      output.kind === 'print-line' &&
+      !output.body.length &&
+      output.value[0] === 'call'
+  );
+  const { callee, arguments: args } = output.value[1];
+  check(
+    callee[0] === 'name' &&
+      functions.has(callee[1]) &&
+      callee[1] !== read.name[1] &&
+      args[1].length === 1 &&
+      is(args[1][0], 'name', read.name[1])
+  );
+  const stream = new Stream();
+  const scope = new Map();
+  const key = stream.bind(scope, read.name, 't');
+  const [, literal] = stream.term(path, scope);
+  stream.emit({ key, value: `CAST(readfile(${literal}) AS TEXT)` });
+  stream.emit({ value: correlatedScan(functions.get(callee[1]), key, true) });
+  return `${stream.render('ut_stream')};\n`;
+}
+
 function straightLine(main, functions) {
   const stream = new Stream();
   const scope = new Map();
@@ -749,6 +844,9 @@ export function lineScript(main, functions) {
   try {
     if (!functions?.size) {
       return characterOutput(main) ?? interactiveOutput(main);
+    }
+    if (main.length === 2 && main[0].value?.[0] === 'read-file') {
+      return fileOutput(main, functions);
     }
     if (
       !main.some(

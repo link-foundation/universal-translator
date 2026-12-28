@@ -138,8 +138,18 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 175);
+  assert.ok(sqlitePages.length >= 177);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
+});
+
+it('checks every exit type in a file scan', () => {
+  for (const page of [7423, 7826]) {
+    assert.ok(sqlitePages.includes(page));
+    assert.match(sqlSource(recipe(page)), /readfile\('input\.txt'\)/u);
+  }
+  const rows = recipe(7423);
+  rows.find(([, kind]) => kind === 'return-value')[2].value = ['number', '0'];
+  assert.throws(() => sqlSource(rows), /Unsupported SQL recipe/u);
 });
 
 it('requires the interactive input to stop on an empty reply', () => {
