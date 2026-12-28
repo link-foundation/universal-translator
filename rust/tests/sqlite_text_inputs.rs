@@ -4,6 +4,9 @@ use universal_translator::{Mode, Options, Translator, check_equivalence};
 fn sqlite_preserves_closed_unicode_inputs() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/1304.json"),
+        include_str!("../../examples/rosetta/6436.json"),
+        include_str!("../../examples/rosetta/6821.json"),
         include_str!("../../examples/rosetta/6183.json"),
         include_str!("../../examples/rosetta/20278.json"),
         include_str!("../../examples/rosetta/117.json"),

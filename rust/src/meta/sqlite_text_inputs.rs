@@ -323,12 +323,30 @@ impl Tables {
         for (i, s) in info.constants.iter().enumerate() {
             let slot = format!("utinputliteral{i}");
             let mut data = tables.codes(s)?;
-            if data.len() >= 100 {
-                return None;
-            }
             let size = number(data.len() as f64);
-            data.push(number(0.0));
-            tables.outer.push(vector(&slot, "array", data));
+            if data.len() < 100 {
+                data.push(number(0.0));
+                tables.outer.push(vector(&slot, "array", data));
+            } else {
+                if data.len() >= 1024 {
+                    return None;
+                }
+                let key = format!("{slot}data");
+                let j = format!("{slot}j");
+                tables
+                    .outer
+                    .push(vector(&key, "array", data[..64].to_vec()));
+                let read = tables.packed_read(&key, &data, &slot, &j, name(&j));
+                let array = Node::new("NewArray")
+                    .with("length", number((data.len() + 1) as f64))
+                    .with("fill", number(0.0));
+                tables
+                    .outer
+                    .push(declare(&slot, "array", array).with("elementsAssigned", true));
+                tables
+                    .outer
+                    .push(counted(&j, number(0.0), size.clone(), vec![read]));
+            }
             tables.literals.insert(s.clone(), Source { slot, size });
         }
         // The flow checker proves that all reads and appends fit this vector.
@@ -392,14 +410,28 @@ impl Tables {
         self.inner
             .push(declare(&slot, "array", array).with("elementsAssigned", true));
         let index = binary("add", name(&off), name(&j));
+        let read = self.packed_read(key, &data, &slot, &j, index);
+        self.inner
+            .push(counted(&j, number(0.0), name(&size), vec![read]));
+        self.inputs.insert(
+            param.to_owned(),
+            Source {
+                slot,
+                size: name(size),
+            },
+        );
+        Some(())
+    }
+
+    fn packed_read(&mut self, key: &str, data: &[Node], slot: &str, j: &str, index: Node) -> Node {
         let copy = |value: Node| {
             Node::new("IndexAssignment")
-                .with("name", slot.as_str())
-                .with("index", name(&j))
+                .with("name", slot)
+                .with("index", name(j))
                 .with("value", value)
         };
         let mut read = copy(at(key, index.clone()));
-        for (part, chunk) in chunks.enumerate() {
+        for (part, chunk) in data.chunks(64).skip(1).enumerate() {
             let start = (part + 1) * 64;
             let tail = format!("{key}tail{start}");
             self.outer.push(vector(&tail, "array", chunk.to_vec()));
@@ -412,16 +444,7 @@ impl Tables {
                 ))]),
             );
         }
-        self.inner
-            .push(counted(&j, number(0.0), name(&size), vec![read]));
-        self.inputs.insert(
-            param.to_owned(),
-            Source {
-                slot,
-                size: name(size),
-            },
-        );
-        Some(())
+        read
     }
 
     fn source(&self, v: &Node) -> Option<&Source> {
@@ -555,6 +578,31 @@ impl Tables {
                 Some(vec![print(0.0)]),
             )]);
         }
+        let value = if expr.is("Interpolation") {
+            let parts = expr
+                .nodes("parts")
+                .into_iter()
+                .map(|part| self.unpack(part, counter, &mut statements))
+                .collect::<Option<_>>()?;
+            format(parts)
+        } else {
+            self.unpack(expr, counter, &mut statements)?
+        };
+        statements.push(
+            Node::new("Print")
+                .with("value", value)
+                .with("newline", true),
+        );
+        Some(statements)
+    }
+
+    // Reconstruct each requested input span in its own buffer on this path.
+    fn unpack(
+        &mut self,
+        expr: &Node,
+        counter: Option<&str>,
+        statements: &mut Vec<Node>,
+    ) -> Option<Node> {
         let mut value = self.project(expr.clone())?;
         if value.is("TextSlice")
             || (value.is("Name") && self.inputs.contains_key(value.str("name")?))
@@ -590,12 +638,7 @@ impl Tables {
             statements.push(counted(&i, start, bound, items));
             value = name(key);
         }
-        statements.push(
-            Node::new("Print")
-                .with("value", value)
-                .with("newline", true),
-        );
-        Some(statements)
+        Some(value)
     }
 
     fn condition(&mut self, test: &Node, statements: &mut Vec<Node>) -> Option<Node> {
@@ -746,6 +789,21 @@ impl Tables {
                     let array = item.node("value")?.clone();
                     statements.push(declare(&key, "integer", array.node("length")?.clone()));
                     statements.push(item.with("value", array.with("length", name(key))));
+                }
+                "Declaration" if item.node("value")?.is("TextCompare") => {
+                    // A stored comparison exposes only the sign of the rank difference.
+                    let [left, right]: [&Node; 2] =
+                        item.node("value")?.nodes("arguments").try_into().ok()?;
+                    let key = item.str("name")?;
+                    let delta = binary("subtract", self.letter(left)?, self.letter(right)?);
+                    statements.push(declare(key, "integer", delta).with("mutable", true));
+                    for (op, sign) in [("less", -1.0), ("greater", 1.0)] {
+                        statements.push(branch(
+                            binary(op, name(key), number(0.0)),
+                            vec![assign(key, number(sign))],
+                            None,
+                        ));
+                    }
                 }
                 "Declaration" if item.str("type") == Some("boolean") => {
                     if item.flag("mutable") == Some(true) {

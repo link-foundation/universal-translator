@@ -207,6 +207,22 @@ function inspect(fn) {
 
 // Each invocation gets an independent vector. An out-of-range index cannot
 // spill into the next call's text, even when both share a backing table.
+function packedRead(outer, key, data, slot, j, index) {
+  const copy = (value) =>
+    node('IndexAssignment', { name: slot, index: name(j), value });
+  let read = copy(at(key, index));
+  for (let start = 64; start < data.length; start += 64) {
+    const tail = `${key}tail${start}`;
+    outer.push(vector(tail, data.slice(start, start + 64)));
+    read = branch(
+      bin('less', index, number(start)),
+      [read],
+      [copy(at(tail, bin('subtract', index, number(start))))]
+    );
+  }
+  return read;
+}
+
 function tables(fn, rows, info) {
   const outer = [];
   const inner = [];
@@ -274,18 +290,7 @@ function tables(fn, rows, info) {
     const slot = `${key}slot`;
     outer.push(vector(key, data.slice(0, 64)), vector(pos, starts.map(number)));
     const index = bin('add', name(off), name(j));
-    const copy = (value) =>
-      node('IndexAssignment', { name: slot, index: name(j), value });
-    let read = copy(at(key, index));
-    for (let start = 64; start < data.length; start += 64) {
-      const tail = `${key}tail${start}`;
-      outer.push(vector(tail, data.slice(start, start + 64)));
-      read = branch(
-        bin('less', index, number(start)),
-        [read],
-        [copy(at(tail, bin('subtract', index, number(start))))]
-      );
-    }
+    const read = packedRead(outer, key, data, slot, j, index);
     inner.push(
       declare(off, 'integer', at(pos, name(cursor))),
       declare(
@@ -311,8 +316,29 @@ function tables(fn, rows, info) {
   for (const s of info.constants) {
     const slot = `utinputliteral${literals.size}`;
     const data = codes(s);
-    check(data.length < 100);
-    outer.push(vector(slot, [...data, number(0)]));
+    if (data.length < 100) {
+      outer.push(vector(slot, [...data, number(0)]));
+    } else {
+      check(data.length < 1024);
+      const key = `${slot}data`;
+      const j = `${slot}j`;
+      outer.push(vector(key, data.slice(0, 64)));
+      const read = packedRead(outer, key, data, slot, j, name(j));
+      outer.push(
+        {
+          ...declare(
+            slot,
+            'array',
+            node('NewArray', {
+              length: number(data.length + 1),
+              fill: number(0),
+            })
+          ),
+          elementsAssigned: true,
+        },
+        loop(j, number(0), number(data.length), [read])
+      );
+    }
     literals.set(s, { slot, size: number(data.length) });
   }
   // Mirror indexed accumulators with zero-filled rank vectors. The checked
@@ -486,7 +512,20 @@ function arithmetic(v) {
 }
 
 // Boolean locals need a fresh value on every pass through the input loop.
-function localState(item, info) {
+function localState(item, info, letter) {
+  if (item.kind === 'Declaration' && item.value.kind === 'TextCompare') {
+    // A stored comparison exposes the sign, not the distance between ranks.
+    const [left, right] = item.value.arguments.map(letter);
+    const key = item.name;
+    return [
+      {
+        ...declare(key, 'integer', bin('subtract', left, right)),
+        mutable: true,
+      },
+      branch(bin('less', name(key), number(0)), [assign(key, number(-1))]),
+      branch(bin('greater', name(key), number(0)), [assign(key, number(1))]),
+    ];
+  }
   if (
     item.kind === 'Declaration' &&
     item.value.kind === 'NewArray' &&
@@ -644,14 +683,23 @@ function specialize(fn, rows) {
       const print = (n) => node('Print', { value: number(n), newline: true });
       return [branch(expr, [print(1)], [print(0)])];
     }
-    let value = project(expr);
-    if (
-      value.kind === 'TextSlice' ||
-      (value.kind === 'Name' && info.inputs.has(value.name))
-    ) {
+    // Decode only the spans used on this path. Interpolated arguments
+    // need their own distinct buffers, just like a whole returned slice.
+    function unpack(part) {
+      const value = project(part);
+      if (
+        value.kind !== 'TextSlice' &&
+        !(value.kind === 'Name' && info.inputs.has(value.name))
+      ) {
+        return value;
+      }
       lookup = true;
-      value = copySlice(value, counter, source, statements, slices++ || '');
+      return copySlice(value, counter, source, statements, slices++ || '');
     }
+    const value =
+      expr.kind === 'Interpolation'
+        ? format(expr.parts.map(unpack))
+        : unpack(expr);
     statements.push(node('Print', { value, newline: true }));
     return statements;
   }
@@ -663,7 +711,7 @@ function specialize(fn, rows) {
   function lower(body, depth) {
     const statements = [];
     for (const item of body) {
-      const state = localState(item, info);
+      const state = localState(item, info, letter);
       if (state) {
         statements.push(...state);
       } else if (item.kind === 'Return') {
