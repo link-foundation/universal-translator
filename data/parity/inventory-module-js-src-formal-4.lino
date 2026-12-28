@@ -390,7 +390,7 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 e48585ec95548c3ad43714b3e7660ec510e7ba60d3302034e83a6a15b439b18b
+          sha256 6a2fc98f2d6c9b0b56620ac9c73c9aef6e64a13736488b33ffea47cd87cfb2e9
           reexports
             SyntaxError
       rust
@@ -401,25 +401,25 @@ modules:
       bashdelimiterend
         implementations
           javascript
-            js/src/formal/lexer.js function bashDelimiterEnd 29
+            js/src/formal/lexer.js function bashDelimiterEnd 33
           rust
             rust/src/formal/lexer.rs function bash_delimiter_end 103
       blockcommenttext
         implementations
           javascript
-            js/src/formal/lexer.js function blockCommentText 278
+            js/src/formal/lexer.js function blockCommentText 282
           rust
             rust/src/formal/lexer.rs function block_comment_text 421
       commenttext
         implementations
           javascript
-            js/src/formal/lexer.js function commentText 272
+            js/src/formal/lexer.js function commentText 276
           rust
             rust/src/formal/lexer.rs function comment_text 415
       decodeescapes
         implementations
           javascript
-            js/src/formal/lexer.js function decodeEscapes 236
+            js/src/formal/lexer.js function decodeEscapes 240
           rust
             rust/src/formal/lexer.rs function decode_escapes 284
       decodeescapesfor
@@ -433,7 +433,7 @@ modules:
       rubydelimiterend
         implementations
           javascript
-            js/src/formal/lexer.js function rubyDelimiterEnd 20
+            js/src/formal/lexer.js function rubyDelimiterEnd 24
       shown
         implementations
           rust
@@ -445,7 +445,7 @@ modules:
       tokenize
         implementations
           javascript
-            js/src/formal/lexer.js function tokenize 288
+            js/src/formal/lexer.js function tokenize 292
           rust
             rust/src/formal/lexer.rs function tokenize 463
       withsymbols

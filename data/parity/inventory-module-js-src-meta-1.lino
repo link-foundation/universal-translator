@@ -1254,11 +1254,11 @@ modules:
     files
       javascript
         js/src/meta/names.js
-          sha256 e46f1291a6331f6107ae8d91e327542e272139b893e1bc7b2d8e74207b534671
+          sha256 91a441b09516334e83d0f8237a6dea5e52dcce13b4ee2903f60397b575421130
           reexports
       rust
         rust/src/meta/names.rs
-          sha256 03eb1e6ec8c9205c2519b24962f8ca4063180927d57c3a10e3f28c425f031d47
+          sha256 f308537b537ec5973fee722d502ad548ae44240a06f10111ea6358c4db303d13
           reexports
     api
       asciilowercase

@@ -17,6 +17,10 @@ import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
 export { SyntaxError };
 
+function interpolationScanner(language, style) {
+  return language === 'lean' && style === 'braces' ? 'lean' : style;
+}
+
 export function rubyDelimiterEnd(source, start, delimiter) {
   return bracedDelimiterEnd(source, start, delimiter, 'hash-braces');
 }
@@ -893,8 +897,7 @@ class Lexer {
       }
       return { raw: this.source.slice(start + 1, end), end: end + 1 };
     }
-    const scanner =
-      this.syntax.id === 'lean' && style === 'braces' ? 'lean' : style;
+    const scanner = interpolationScanner(this.syntax.id, style);
     if (hasNestedQuotes(scanner)) {
       const end = bracedDelimiterEnd(this.source, start + 1, quote, scanner);
       if (end === undefined) {
