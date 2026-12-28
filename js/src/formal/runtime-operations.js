@@ -1002,9 +1002,10 @@ function writeNativeCall(emitter, expression, binding, arguments_) {
     ioOperations.has(expression.kind) ||
     ['RandomBelow', 'ReadByte', 'WriteByte'].includes(expression.kind);
   if (emitter.id === 'kova' && usesIO) {
-    const args = isPathOperation(expression.kind)
-      ? [...arguments_, 'io']
-      : ['io', ...arguments_];
+    const args =
+      isPathOperation(expression.kind) || expression.kind === 'RandomBelow'
+        ? [...arguments_, 'io']
+        : ['io', ...arguments_];
     return `try ${binding}(${args.join(', ')})`;
   }
   const call = `${binding}(${arguments_.join(', ')})`;

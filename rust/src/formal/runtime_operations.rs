@@ -1002,7 +1002,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 "RandomBelow" | "ReadByte" | "WriteByte"
             ))
     {
-        if is_path_operation(&expression.kind) {
+        if is_path_operation(&expression.kind) || expression.is("RandomBelow") {
             args.push("io".to_owned());
         } else {
             args.insert(0, "io".to_owned());

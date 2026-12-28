@@ -32,6 +32,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { runScalarReplay } from './scalar-random.mjs';
 import { scalarRunners } from './scalar-runners.mjs';
 import { runDSource } from './d-source.mjs';
 import {
@@ -902,8 +903,9 @@ const pythonEdition = (version) =>
       runRandomReplay(tool, [], execution, 'replay-random.py', file)
   );
 
+const scalarNative = scalarRunners(execute);
 const observationRunners = {
-  ...scalarRunners(execute),
+  ...scalarNative,
   'swift@1': swiftOneRunner({ run, execute, executeWithRandomFixture }),
   gml: runners.gml,
   'javascript@es5': editionRunner(
@@ -1079,6 +1081,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'wat',
       'wasm',
       ...compiledMachines,
+      ...Object.keys(scalarNative),
       ...cFamilyTargets,
     ].includes(base)
   ) {
@@ -1182,7 +1185,12 @@ function observeBatch(source, target, fixtures) {
       }
       const runProgram =
         launch ??
-        ((io) => (prepared ? prepared.run(io) : runner.run(file, library, io)));
+        ((io) => {
+          if (io?.randomDraws && scalarNative[target]) {
+            return runScalarReplay(target, runner, file, library, io);
+          }
+          return prepared ? prepared.run(io) : runner.run(file, library, io);
+        });
       return {
         ...observeContractProcess(runProgram, execution, sample, target),
         files: observeFiles(workdir, sample),

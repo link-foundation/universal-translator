@@ -633,7 +633,8 @@ function kovaIo(tokens, i, out, skip) {
   }
   if (
     at('try') &&
-    isPathBinding(tokens[i + 1]?.value) &&
+    (isPathBinding(tokens[i + 1]?.value) ||
+      /^ut_random_below[0-9]*$/u.test(tokens[i + 1]?.value)) &&
     matches(tokens, i + 2, '(')
   ) {
     const end = closing(tokens, i + 2);

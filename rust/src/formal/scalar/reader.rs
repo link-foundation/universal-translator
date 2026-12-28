@@ -734,7 +734,9 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                     .to_owned()
             };
             if at(ts, i, &["try"])
-                && ts.get(i + 1).is_some_and(|t| path_binding(&t.value))
+                && ts
+                    .get(i + 1)
+                    .is_some_and(|t| path_binding(&t.value) || base(t) == "ut_random_below")
                 && at(ts, i + 2, &["("])
             {
                 let end = close(ts, i + 2, "(", ")")?;

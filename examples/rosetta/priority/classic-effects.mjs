@@ -113,12 +113,12 @@ import std::stdout
 
 fn main(io: std::Io) !std::IoError {
     for {
-        let a = try ut_random_below(io, 20)
+        let a = try ut_random_below(20, io)
         try stdout::print("\${a}\\n", io)
         if a == 10 {
             break
         }
-        let b = try ut_random_below(io, 20)
+        let b = try ut_random_below(20, io)
         try stdout::print("\${b}\\n", io)
     }
 }
@@ -217,9 +217,9 @@ function quarters() {
 
 pub fn main() fails { std.sys.IoError } {
     provide { std.sys.Host } {
-        let table = Vec.filled(511, 0)
-        for i in 2..511 {
-            table[i] = table[i - 2] + (i - 1)
+        let table: Vec<i64> = Vec.filled(511, 0)
+        for i in 2i64..511 {
+            table[(i).to_u64()] = table[(i - 2).to_u64()] + (i - 1)
         }
         for sample in 0..10 {
             let x = ut_random_below(256)?
@@ -228,7 +228,7 @@ pub fn main() fails { std.sys.IoError } {
             if d < 0 {
                 d = y - x
             }
-            let result = table[x + y] - table[d]
+            let result = table[(x + y).to_u64()] - table[(d).to_u64()]
             let expected = x * y
             std.sys.Stdio.write_out("\${x} \${y} \${result} \${expected}\\n")?
         }
@@ -241,12 +241,12 @@ import std::stdout
 
 fn main(io: std::Io) !std::IoError {
     var table = List<i64>.filled(usize(511), 0)
-    for i in 2..<511 {
+    for i in i64(2)..<511 {
         table[usize(i)] = table[usize(i - 2)] + (i - 1)
     }
     for sample in 0..<10 {
-        let x = try ut_random_below(io, 256)
-        let y = try ut_random_below(io, 256)
+        let x = try ut_random_below(256, io)
+        let y = try ut_random_below(256, io)
         var d = x - y
         if d < 0 {
             d = y - x

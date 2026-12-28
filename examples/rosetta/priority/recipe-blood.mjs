@@ -151,7 +151,7 @@ function expressions(language, name, type, effects, helpers) {
     if (host) {
       // Kova requires capabilities last in recipe procedures. The checked
       // runtime helpers have their own fixed signatures.
-      if (effects.has(fn) || needs.has('Fs')) {
+      if (effects.has(fn) || needs.has('Fs') || needs.has('Random')) {
         args.push('io');
       } else {
         args.unshift('io');
