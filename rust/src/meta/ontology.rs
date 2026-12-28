@@ -751,12 +751,14 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
 
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
-        "incompatible-numeric-append" => !matches!(
+        "incompatible-array-append" => !matches!(
             (
                 node.node("array").and_then(|a| a.str("type")),
                 node.node("value").and_then(|v| v.str("type"))
             ),
-            (Some("array" | "array<real>"), Some("integer")) | (Some("array<real>"), Some("real"))
+            (Some("array" | "array<real>"), Some("integer"))
+                | (Some("array<real>"), Some("real"))
+                | (Some("array<text>"), Some("text"))
         ),
         "has-mutated-array-parameter" => has_mutated_array_parameter(node),
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),

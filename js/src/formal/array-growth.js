@@ -181,6 +181,20 @@ function recognizePush(current, call, method, nonArrays, language) {
   return current;
 }
 
+// Blood and Kova push take ownership. Only a zero-argument clone of
+// a plain local in the argument of a recognized push is a value copy.
+function appendedValue(language, value) {
+  if (
+    ['blood', 'kova'].includes(language) &&
+    value.kind === 'Call' &&
+    !value.arguments.length &&
+    /^[\p{L}_][\p{L}\p{N}_]*\.clone$/u.test(value.callee)
+  ) {
+    return inheritOrigin(name(value.callee.slice(0, -6)), value);
+  }
+  return value;
+}
+
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   if (['lean', 'pascal', 'zig'].includes(language)) {
@@ -302,7 +316,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     }
     return node('ArrayAppend', {
       array: name(receiver),
-      value: call.arguments[0],
+      value: appendedValue(language, call.arguments[0]),
       sourceMember: call.sourceMember ?? call.callee,
     });
   };
@@ -329,7 +343,14 @@ function initialNonArrays(program, language, method) {
 
 export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
-  const element = arrayValue(emitter, value, array.type);
+  let element = arrayValue(emitter, value, array.type);
+  if (
+    ['blood', 'kova'].includes(emitter.id) &&
+    array.type === 'array<text>' &&
+    ['Name', 'Index'].includes(value.kind)
+  ) {
+    element += '.clone()';
+  }
   if (emitter.id === 'r') {
     return `${receiver} <- ${methodOf(emitter.id)}(${receiver}, ${element})`;
   }

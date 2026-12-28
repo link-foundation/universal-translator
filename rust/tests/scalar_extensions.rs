@@ -944,3 +944,43 @@ fn scalar_dialects_retain_text_list_elements() {
         }
     }
 }
+
+#[test]
+fn text_push_copies_borrowed_values_and_preserves_the_source() {
+    use universal_translator::{Options, check_equivalence};
+    let t = Translator::new();
+    for id in ["blood", "kova", "rattle", "elixir"] {
+        for initial in [r#"["oak"]"#, "[]"] {
+            let source = format!(
+                r#"const items = {initial}; const word = "elm"; items.push(word); items.push(items[0]); console.log(word); console.log(items[1]);"#
+            );
+            let code = t
+                .translate(&source, "javascript", id, Mode::default())
+                .unwrap();
+            let check = check_equivalence(
+                &t,
+                (&source, "javascript"),
+                (Some(&code), id),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(check.equivalent, "{id}: {:?}", check.differences);
+            if matches!(id, "blood" | "kova") {
+                assert!(code.contains("push(word.clone())"), "{code}");
+                assert!(code.contains("push(items[0].clone())"), "{code}");
+            }
+        }
+        for mixed in [
+            r#"const a = [1]; a.push("two");"#,
+            r#"const a = ["one"]; a.push(2);"#,
+        ] {
+            let error = t
+                .translate(mixed, "javascript", id, Mode::default())
+                .unwrap_err();
+            assert!(
+                error.to_string().contains("incompatible-array-growth"),
+                "{error}"
+            );
+        }
+    }
+}

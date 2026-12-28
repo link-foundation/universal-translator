@@ -1209,9 +1209,9 @@ ontology:
   has-numeric-array-parameter:
     is shape
     gloss 'a function parameter list that includes an integer or real array'
-  incompatible-numeric-append:
+  incompatible-array-append:
     is shape
-    gloss 'an append outside the numeric vector subset or requiring a change of element type'
+    gloss 'an append outside the numeric or text vector subset or requiring a change of element type'
   has-mutated-array-parameter:
     is shape
     gloss 'a function that writes to a numeric array parameter or forwards it by mutable reference'
@@ -2675,7 +2675,7 @@ ontology:
   incompatible-array-growth:
     is capability
     means ArrayAppend
-    with incompatible-numeric-append
+    with incompatible-array-append
   mutated-array-parameter:
     is capability
     means Function

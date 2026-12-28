@@ -1486,7 +1486,7 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 c998bf090d0af527fdf3823e6dac0e7e58795cbc79c2dbb421b42577dc8f2978
+          sha256 17d7b5b5b7038310ce75d694aba42895b66b7f715bc464d567bf24a736951f05
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files

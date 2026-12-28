@@ -392,6 +392,15 @@ function inferAppends(body, typed, reals) {
       candidates.delete(item.name);
     }
     if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+      // Reading the same list cannot provide independent evidence of
+      // the element type. The initial inference pass assumes integers.
+      if (
+        item.value.kind === 'Index' &&
+        item.value.array.kind === 'Name' &&
+        item.value.array.name === item.array.name
+      ) {
+        return;
+      }
       candidates.get(item.array.name)?.add(item.value.type);
     }
   });

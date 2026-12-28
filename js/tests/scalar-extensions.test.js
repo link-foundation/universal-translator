@@ -808,3 +808,32 @@ it('retains text element types in Blood and Kova lists', () => {
     }
   }
 });
+
+it('appends text values without transferring the original or borrowing a list being grown', () => {
+  for (const id of ['blood', 'kova', 'rattle', 'elixir']) {
+    for (const initial of ['["oak"]', '[]']) {
+      const source = `const items = ${initial}; const word = "elm"; items.push(word); items.push(items[0]); console.log(word); console.log(items[1]);`;
+      const code = translator.translate(source, 'javascript', id);
+      expect(
+        checkEquivalence(translator, {
+          source,
+          from: 'javascript',
+          to: id,
+          translation: code,
+        }).equivalent
+      ).toBe(true);
+      if (id === 'blood' || id === 'kova') {
+        expect(code).toContain('push(word.clone())');
+        expect(code).toContain('push(items[0].clone())');
+      }
+    }
+    for (const mixed of [
+      'const a = [1]; a.push("two");',
+      'const a = ["one"]; a.push(2);',
+    ]) {
+      expect(() => translator.translate(mixed, 'javascript', id)).toThrow(
+        /incompatible-array-growth/u
+      );
+    }
+  }
+});

@@ -390,7 +390,7 @@ impl Reader<'_> {
         crate::source_origins::inherit(
             Node::new("ArrayAppend")
                 .with("array", name(receiver))
-                .with("value", arguments[0].clone())
+                .with("value", appended_value(self.language, arguments[0]))
                 .with(
                     "sourceMember",
                     call.str("sourceMember")
@@ -400,6 +400,21 @@ impl Reader<'_> {
             &current,
         )
     }
+}
+
+// Only recover a value copy in an ownership-taking array push.
+fn appended_value(language: &str, value: &Node) -> Node {
+    if matches!(language, "blood" | "kova")
+        && value.is("Call")
+        && value.nodes("arguments").is_empty()
+        && let Some(receiver) = value
+            .str("callee")
+            .and_then(|callee| callee.strip_suffix(".clone"))
+        && plain_name(receiver)
+    {
+        return crate::source_origins::inherit(name(receiver), value);
+    }
+    value.clone()
 }
 
 fn plain_name(receiver: &str) -> bool {
@@ -415,7 +430,14 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
         method(emitter.id()).ok_or_else(|| GrammarError::new("Missing array append writer"))?;
     let array = super::emitter::field(statement, "array")?;
     let receiver = emitter.expression(array)?;
-    let value = emitter.array_element_value(array, super::emitter::field(statement, "value")?)?;
+    let item = super::emitter::field(statement, "value")?;
+    let mut value = emitter.array_element_value(array, item)?;
+    if matches!(emitter.id(), "blood" | "kova")
+        && array.str("type") == Some("array<text>")
+        && matches!(item.kind.as_str(), "Name" | "Index")
+    {
+        value.push_str(".clone()");
+    }
     if emitter.id() == "r" {
         return Ok(format!("{receiver} <- {method}({receiver}, {value})"));
     }

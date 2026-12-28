@@ -590,6 +590,14 @@ fn infer_appends(body: &Node, typed: &[Node], reals: &mut Reals) {
                     .and_then(|a| a.str("name"))
                 && let Some(types) = candidates.get_mut(name)
             {
+                // Reading the same list only repeats the provisional type.
+                if item.node("value").is_some_and(|v| {
+                    v.is("Index")
+                        && v.node("array")
+                            .is_some_and(|a| a.is("Name") && a.str("name") == Some(name))
+                }) {
+                    return;
+                }
                 types.insert(
                     item.node("value")
                         .and_then(|v| v.str("type"))

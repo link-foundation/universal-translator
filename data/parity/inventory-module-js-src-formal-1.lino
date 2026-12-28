@@ -146,11 +146,11 @@ modules:
     files
       javascript
         js/src/formal/array-growth.js
-          sha256 59fef5057596e3608f0a3faa344e60f477094959258ae9706f83e0be15c5f18f
+          sha256 dafaf4582f1105bfa275ac792eb0a2064e7a4cdbedd2b14594747b9c3ea76f7f
           reexports
       rust
         rust/src/formal/array_growth.rs
-          sha256 ff15820507cbcedbbb2cfb3da9306ad57d33b6106cb9d560a69e4ae52e66454f
+          sha256 aeefd9eb0f1cf19b6e684236a71fc698a09317465d64fb4e4891b7d85cec32b1
           reexports
     api
       recognize
@@ -160,7 +160,7 @@ modules:
       recognizearraygrowth
         implementations
           javascript
-            js/src/formal/array-growth.js function recognizeArrayGrowth 184
+            js/src/formal/array-growth.js function recognizeArrayGrowth 198
       supports
         implementations
           rust
@@ -172,11 +172,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/array_growth.rs function write 413
+            rust/src/formal/array_growth.rs function write 428
       writearrayappend
         implementations
           javascript
-            js/src/formal/array-growth.js function writeArrayAppend 330
+            js/src/formal/array-growth.js function writeArrayAppend 344
   'module:js/src/formal/array-parser.js'
     kind module
     files

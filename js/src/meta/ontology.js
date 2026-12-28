@@ -647,12 +647,14 @@ const shapes = {
   'has-numeric-array-parameter': (parameters) =>
     Array.isArray(parameters) &&
     parameters.some(({ type }) => isNumericArray(type)),
-  'incompatible-numeric-append': ({ array, value }) =>
-    !isNumericArray(array.type) ||
-    !(
-      value.type === 'integer' ||
-      (array.type === 'array<real>' && value.type === 'real')
-    ),
+  'incompatible-array-append': ({ array, value }) =>
+    array.type === 'array<text>'
+      ? value.type !== 'text'
+      : !isNumericArray(array.type) ||
+        !(
+          value.type === 'integer' ||
+          (array.type === 'array<real>' && value.type === 'real')
+        ),
   'has-mutated-array-parameter': hasMutatedArrayParameter,
   'has-numeric-array-parameter-length': hasNumericArrayParameterLength,
   'duplicate-record-names': (definitions) =>

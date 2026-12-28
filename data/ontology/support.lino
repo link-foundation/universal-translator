@@ -134,10 +134,10 @@ support:
   array-growth
     writer-array-growth 'The target writer uses fixed-size arrays or has no growable-array lowering'
   incompatible-array-growth
-    elixir 'Array growth requires compatible numeric elements'
-    blood 'Array growth requires compatible numeric elements'
-    kova 'Array growth requires compatible numeric elements'
-    rattle 'Array growth requires compatible numeric elements'
+    elixir 'Array growth requires compatible numeric or text elements'
+    blood 'Array growth requires compatible numeric or text elements'
+    kova 'Array growth requires compatible numeric or text elements'
+    rattle 'Array growth requires compatible numeric or text elements'
   mutated-array-parameter
     elixir 'Elixir list parameters are immutable'
     blood 'The Blood writer handles read-only numeric array parameters'
