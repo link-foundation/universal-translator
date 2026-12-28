@@ -1,4 +1,24 @@
 modules:
+  'module:js/src/formal/cpp-strings.js'
+    kind module
+    files
+      javascript
+        js/src/formal/cpp-strings.js
+          sha256 995feb6f451bbfd40e83b11611a1fd74c0c62071d87b1050e8b7aa7e13a7317e
+          reexports
+      rust
+        rust/src/formal/cpp_strings.rs
+          sha256 878c18d29ab1e1644c163a27d828c65c3fd4c2f9c699b54f0fb8eadbb9ee686c
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/cpp_strings.rs function lower 29
+      lowercppstrings
+        implementations
+          javascript
+            js/src/formal/cpp-strings.js function lowerCppStrings 207
   'module:js/src/formal/dart-async.js'
     kind module
     files
@@ -1436,54 +1456,3 @@ modules:
         implementations
           javascript
             js/src/formal/dialects/scalar-handles.js function scalarHandles 40
-  'module:js/src/formal/dialects/scalar-io.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dialects/scalar-io.js
-          sha256 4249f083eddb382b7b48a8ef3f98746745f983e14221b1b7073abd4f0d3b6de3
-          reexports
-      rust
-        rust/src/formal/dialects/scalar/io.rs
-          sha256 31ac73db1d821af60941d91f6db8c72fcfe566b0a28f8219ffbd15d32bfb268d
-          reexports
-        rust/src/formal/scalar/capabilities.rs
-          sha256 e716b266dc5606bad9065088ffa3bdfc42edc0caded6c9a0514c836e061dfee0
-          reexports
-    api
-      attemptedmethod
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-io.js function attemptedMethod 249
-          rust
-            rust/src/formal/scalar/capabilities.rs function attempted_method 7
-      call
-        implementations
-          rust
-            rust/src/formal/dialects/scalar/io.rs function call 145
-      capabilitycall
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-io.js function capabilityCall 112
-      capabilitytokens
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-io.js function capabilityTokens 264
-      lower
-        implementations
-          rust
-            rust/src/formal/scalar/capabilities.rs function lower 25
-      prepare
-        implementations
-          rust
-            rust/src/formal/dialects/scalar/io.rs function prepare 6
-      scalario
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-io.js function scalarIO 23
-      signature
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-io.js function signature 88
-          rust
-            rust/src/formal/dialects/scalar/io.rs function signature 76

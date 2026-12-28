@@ -1353,3 +1353,31 @@ fn kotlin_preserves_string_array_initializers() {
         assert!(translator.to_meta(&bad, "kotlin").is_err(), "{bad}");
     }
 }
+
+#[test]
+fn fortran_local_appends_keep_each_text_length_and_integer_expression() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for (source, append) in [
+        (
+            r#"const words = ["a  "]; let next = "longer"; if (next.length > 0) { words.push(next); } console.log(words[1]);"#,
+            "words = [ut_key :: words, ut_key(next)]",
+        ),
+        (
+            "const data = new Array(0).fill(0); let divisor = 3; if (divisor > 0) { data.push(7 % divisor); } console.log(data.length);",
+            "data = [integer(8) :: data, mod(7_8, divisor)]",
+        ),
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "fortran", Mode::default())
+            .unwrap();
+        assert!(written.contains(append), "{written}");
+        let read = translator.to_meta(&written, "fortran").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+        let (_, rhs) = append.split_once(" = ").unwrap();
+        let invalid = written.replace(append, &format!("other = {rhs}"));
+        let error = translator.to_meta(&invalid, "fortran").unwrap_err();
+        assert!(error.to_string().contains("owned local array"), "{error}");
+    }
+}

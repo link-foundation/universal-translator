@@ -406,7 +406,7 @@ const elementType = (type) => elementTypes.get(type);
 const ownsArray = (n, producers, reading, target) =>
   ((elementType(n.type) || (reading && !n.type)) &&
     (n.value?.kind === 'ArrayLiteral' ||
-      (target === 'zig' && n.value?.kind === 'NewArray'))) ||
+      (['fortran', 'zig'].includes(target) && n.value?.kind === 'NewArray'))) ||
   ((n.type === 'array' || (reading && !n.type)) &&
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
@@ -423,13 +423,29 @@ export function integerAppendValue(value, typeOf) {
       return typeOf(value.array) === 'array';
     case 'Binary':
       return (
-        ['add', 'subtract', 'multiply'].includes(value.operator) &&
+        ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+          value.operator
+        ) &&
         integerAppendValue(value.left, typeOf) &&
         integerAppendValue(value.right, typeOf)
       );
     default:
       return false;
   }
+}
+
+// A constructor that was not lifted to an owned append makes a new
+// array. Never expose the parser's private marker as a user function.
+export function checkFortranAppends(program) {
+  walk(program, (n) => {
+    if (n.kind === 'Call' && n.callee === linkedAppend.get('fortran')) {
+      throw new SyntaxError(
+        'Fortran append requires an owned local array',
+        sourceOrigin(n)?.lines[0]
+      );
+    }
+  });
+  return program;
 }
 
 function writableAppend(n, target) {

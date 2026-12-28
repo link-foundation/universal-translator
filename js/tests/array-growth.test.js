@@ -1189,3 +1189,27 @@ it('preserves a Kotlin string array initializer and its element type', () => {
     ).toThrow();
   }
 });
+
+for (const [source, append] of [
+  [
+    'const words = ["a  "]; let next = "longer"; if (next.length > 0) { words.push(next); } console.log(words[1]);',
+    'words = [ut_key :: words, ut_key(next)]',
+  ],
+  [
+    'const data = new Array(0).fill(0); let divisor = 3; if (divisor > 0) { data.push(7 % divisor); } console.log(data.length);',
+    'data = [integer(8) :: data, mod(7_8, divisor)]',
+  ],
+]) {
+  it(`round trips an owned Fortran append ${append}`, () => {
+    const meta = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(meta, 'fortran');
+    expect(written).toContain(append);
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'fortran'))
+    ).toBeUndefined();
+    const invalid = written.replace(append, append.replace(/^\w+/u, 'other'));
+    expect(() => translator.toMeta(invalid, 'fortran')).toThrow(
+      /owned local array/u
+    );
+  });
+}

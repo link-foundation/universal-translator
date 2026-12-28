@@ -367,12 +367,14 @@ pub(crate) fn integer_append_value(value: &Node, declared: &impl Fn(&Node, &str)
         }
         "Index" => value.node("array").is_some_and(|a| declared(a, "array")),
         "Binary" => {
-            matches!(value.str("operator"), Some("add" | "subtract" | "multiply"))
-                && ["left", "right"].iter().all(|key| {
-                    value
-                        .node(key)
-                        .is_some_and(|v| integer_append_value(v, declared))
-                })
+            matches!(
+                value.str("operator"),
+                Some("add" | "subtract" | "multiply" | "divide" | "remainder")
+            ) && ["left", "right"].iter().all(|key| {
+                value
+                    .node(key)
+                    .is_some_and(|v| integer_append_value(v, declared))
+            })
         }
         _ => false,
     }
@@ -481,7 +483,8 @@ fn growable_locals(
                 }
                 let inferred = reading && n.str("type").is_none();
                 if ((element_type(n).is_some() || inferred)
-                    && (value.is("ArrayLiteral") || (target == "zig" && value.is("NewArray"))))
+                    && (value.is("ArrayLiteral")
+                        || (matches!(target, "zig" | "fortran") && value.is("NewArray"))))
                     || ((n.str("type") == Some("array") || inferred) && produces(value))
                 {
                     local.insert(id.to_owned());
@@ -511,6 +514,21 @@ fn growable_locals(
     });
     appended.retain(|id| local.contains(id) && !excluded.contains(id));
     appended
+}
+
+// Refuse constructors that did not lift to a local append. The parser's
+// private marker is never a user-callable function.
+pub(crate) fn check_fortran_appends(program: Node) -> Result<Node, crate::meta::GrammarError> {
+    let mut invalid = false;
+    walk(&program, |n| {
+        invalid |= n.is("Call") && n.str("callee") == Some("$fortranAppend");
+    });
+    if invalid {
+        return Err(crate::meta::GrammarError::new(
+            "Fortran append requires an owned local array",
+        ));
+    }
+    Ok(program)
 }
 
 // A D slice can move on concatenation. An alias still has its original

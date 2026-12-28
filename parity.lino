@@ -67,11 +67,11 @@ parity:
     data/parity/inventory-module-common-library-1.lino
       sha256 ba4ae7f9afdea1b4d1c0a413618a5bbcc42eb9786f23123c055a017bf04f518c
     data/parity/inventory-module-js-src-formal-1.lino
-      sha256 ad2b23a8c9467bcd53da754965ce807a1bb7dd7f0405d7d1273014dd6c4ef13a
+      sha256 6b87e373d0288270ffeb4362c7f2ed4562e2c77d7a973a5564237d613f6a1765
     data/parity/inventory-module-js-src-formal-2.lino
-      sha256 4e2a9cfcce7e31cb8c362d83508855fe816acff6104d697dfb3b365335e2e213
+      sha256 1f49e5ab95441713edfca1b41b854c6244c7bd0a843b6ac34a4f17951d102013
     data/parity/inventory-module-js-src-formal-3.lino
-      sha256 169489c0caa0ad1eacb03c6d853f12a844fbfed5968500af8a4f65576636dba2
+      sha256 189085f180c70cd76d13ac7503bc9ee46705352592fd5803eb0d8799e16a0e82
     data/parity/inventory-module-js-src-formal-4.lino
       sha256 a0f8a59fe3a8a004693d90dadaf19fb1c546233debfa72dca1b69decb8428f66
     data/parity/inventory-module-js-src-formal-5.lino
@@ -81,7 +81,7 @@ parity:
     data/parity/inventory-module-js-src-formal-7.lino
       sha256 8176e0affb1a23ffb6c8758de6045412f35a1dc61845522e803e243ea61fdb59
     data/parity/inventory-module-js-src-formal-8.lino
-      sha256 b7c962555d1345022541422f723d44f7a5de43b4cc68c25536019a70519f7eb8
+      sha256 f2beaeb04589a18b34d476cd119eba9567ff95e4ffd38112f7b5b5c00bb0ea89
     data/parity/inventory-module-js-src-grammar-1.lino
       sha256 eecabf59107584e03767c0099bdc7ee7aa8222d7518a5b944acd66fc1298177b
     data/parity/inventory-module-js-src-1.lino
@@ -101,7 +101,7 @@ parity:
     data/parity/inventory-module-js-src-translation-1.lino
       sha256 fa8977a0dfab1a59277aa1a65ace64da57dbcadf26dfb86ccde8d77d003f544d
     data/parity/inventory-module-js-src-translator-1.lino
-      sha256 91da19d105eba08b506c6760fe84cf2cf4060a86644d3ac238283e49c9608239
+      sha256 f63b63f860c370f077cb658f4634001b338dbb41744b6a29a37cd438392eb1d6
     data/parity/inventory-rule-set-1.lino
       sha256 d115b66eca2a562a9b2e1a4df00a2c406d1b316cccdb9512a5acd16157f75f14
     data/parity/inventory-rule-set-2.lino

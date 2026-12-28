@@ -31,6 +31,7 @@ import {
 } from './formal/arrays.js';
 import {
   boundedGrowth,
+  checkFortranAppends,
   localGrowth,
   usesFixedAppendStorage,
 } from './formal/c-array-growth.js';
@@ -872,22 +873,32 @@ const routeFirst = (route, own) => [
   ),
 ];
 
+function validateInferredArrays(program, language, from) {
+  switch (language) {
+    case 'python':
+      return checkPythonSlices(program, from);
+    case 'javascript':
+    case 'typescript':
+      return checkFilledArrayLengths(program);
+    case 'fortran':
+      return checkFortranAppends(program);
+    case 'crystal':
+      return checkCrystalConversions(program);
+    default:
+      return program;
+  }
+}
+
 function typeFormal(infer, meaning, program, from, reading = false) {
   const language = splitVersion(from).id;
   const input = usesNativeByteText(language)
     ? { ...program, nativeByteText: true }
     : program;
   const source = reading ? { ...input, memberLanguage: from } : input;
-  let inferred = infer(source);
-  if (reading && language === 'python') {
-    inferred = checkPythonSlices(inferred, from);
-  }
-  if (reading && ['javascript', 'typescript'].includes(language)) {
-    inferred = checkFilledArrayLengths(inferred);
-  }
-  if (reading && language === 'crystal') {
-    inferred = checkCrystalConversions(inferred);
-  }
+  const initial = infer(source);
+  const inferred = reading
+    ? validateInferredArrays(initial, language, from)
+    : initial;
   const typed =
     reading && ['c', 'objc', 'java'].includes(language)
       ? checkCasts(inferred, language)

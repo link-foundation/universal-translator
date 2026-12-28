@@ -1,4 +1,55 @@
 modules:
+  'module:js/src/formal/dialects/scalar-io.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/scalar-io.js
+          sha256 4249f083eddb382b7b48a8ef3f98746745f983e14221b1b7073abd4f0d3b6de3
+          reexports
+      rust
+        rust/src/formal/dialects/scalar/io.rs
+          sha256 31ac73db1d821af60941d91f6db8c72fcfe566b0a28f8219ffbd15d32bfb268d
+          reexports
+        rust/src/formal/scalar/capabilities.rs
+          sha256 e716b266dc5606bad9065088ffa3bdfc42edc0caded6c9a0514c836e061dfee0
+          reexports
+    api
+      attemptedmethod
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-io.js function attemptedMethod 249
+          rust
+            rust/src/formal/scalar/capabilities.rs function attempted_method 7
+      call
+        implementations
+          rust
+            rust/src/formal/dialects/scalar/io.rs function call 145
+      capabilitycall
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-io.js function capabilityCall 112
+      capabilitytokens
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-io.js function capabilityTokens 264
+      lower
+        implementations
+          rust
+            rust/src/formal/scalar/capabilities.rs function lower 25
+      prepare
+        implementations
+          rust
+            rust/src/formal/dialects/scalar/io.rs function prepare 6
+      scalario
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-io.js function scalarIO 23
+      signature
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-io.js function signature 88
+          rust
+            rust/src/formal/dialects/scalar/io.rs function signature 76
   'module:js/src/formal/dialects/scalar-reader.js'
     kind module
     files

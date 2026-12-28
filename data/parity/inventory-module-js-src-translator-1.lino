@@ -8,7 +8,7 @@ modules:
           reexports
       rust
         rust/src/translator/forms.rs
-          sha256 e1b0af8bf65e4c79602badb59e5e79e3dc93fa64e6fe15a1dd3a81cd8da3e853
+          sha256 322f717cead4898ce9b042df9c12f91c59f5bc2015685e7dbd3b3108bc59fada
           reexports
     api
       generalizemeta
