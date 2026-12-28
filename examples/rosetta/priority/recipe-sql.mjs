@@ -1,3 +1,4 @@
+import { streamTextArray } from './recipe-sql-stream.mjs';
 import {
   mutableCharacters,
   appendCharacterLookup,
@@ -313,13 +314,14 @@ class Flow {
         ),
       ])
     );
-    const items = projection?.items ?? fn.body;
+    let items = projection?.items ?? fn.body;
     this.tables = new Map();
     for (const text of literals) {
       this.tables.set(text, this.column(codePoints(text)));
     }
-    scalars?.prepare();
     if (scalars) {
+      scalars.prepare();
+      items = streamTextArray(items, inputs) ?? items;
       this.characters = mutableCharacters(this, items, params, body, quote);
       this.indexed = indexedText(this, items, filledArray);
     }

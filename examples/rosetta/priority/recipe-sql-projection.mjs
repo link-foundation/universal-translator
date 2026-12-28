@@ -52,13 +52,13 @@ function gridSeparator([comparison, check], counter, delimiter) {
   }
 }
 
-function projectedArray(loop, result) {
+function projectedArray(loop, result, operator) {
   const [, value, join] = loop.body;
   const append = join ?? value;
   if (
     append.kind !== 'assign' ||
     !named(append.name, result) ||
-    append.value[0] !== 'join' ||
+    append.value[0] !== operator ||
     !named(append.value[1].left, result)
   ) {
     return;
@@ -157,7 +157,7 @@ function contiguous(loop) {
   );
 }
 
-export function vectorProjection(body) {
+export function orderedJoin(body, operator) {
   const [initial, loop, ret] = body.slice(-3);
   if (
     initial?.kind !== 'declare' ||
@@ -169,17 +169,23 @@ export function vectorProjection(body) {
     return;
   }
   const result = initial.name[1];
-  const array = projectedArray(loop, result);
+  const array = projectedArray(loop, result, operator);
   const split = separator(loop.body[0], loop.variable[1], result);
   if (!array || !split) {
     return;
   }
+  return { array, size: loop.last[1].left, ...split };
+}
+
+export function vectorProjection(body) {
+  const split = orderedJoin(body, 'join');
+  if (!split) {
+    return;
+  }
   const items = guardedReads(body.slice(0, -3));
-  const size = loop.last[1].left;
+  const { size } = split;
   return {
     items,
-    array,
-    size,
     ...split,
     widths: (args) => vectorWidths(size, items, args),
   };
