@@ -444,21 +444,21 @@ modules:
     files
       javascript
         js/src/formal/sqlite-actions.js
-          sha256 033d6894c9d63ccb936626adda3a54f5b9578ebd3289b3d69faae5e57a4cf354
+          sha256 306b15142271a88bd14e586156b677aabaaa8904efb728fe6d56b373d31df363
           reexports
       rust
         rust/src/formal/sqlite_actions.rs
-          sha256 a2ecdea8b15ed314a7ba9b21ed1b942235bb026360ec77ffe3bcc18b8b0680a3
+          sha256 73c462af9226515a15c583ce583f0829e60fc723940e55f3693160d2bfa8a226
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_actions.rs function read 419
+            rust/src/formal/sqlite_actions.rs function read 447
       readactions
         implementations
           javascript
-            js/src/formal/sqlite-actions.js function readActions 356
+            js/src/formal/sqlite-actions.js function readActions 378
       write
         implementations
           rust
@@ -466,7 +466,7 @@ modules:
       writeactions
         implementations
           javascript
-            js/src/formal/sqlite-actions.js function writeActions 57
+            js/src/formal/sqlite-actions.js function writeActions 58
   'module:js/src/formal/sqlite-draw-loop.js'
     kind module
     files

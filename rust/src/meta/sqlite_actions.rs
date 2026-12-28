@@ -319,6 +319,52 @@ fn single_body<'a>(loop_: &'a Node, key: &str, scope: &Scope) -> Option<&'a Node
     let [stmt]: [&Node; 1] = executable(loop_.node("body")?).try_into().ok()?;
     Some(stmt)
 }
+fn counter_operation(v: &Node, key: &str, op: &str, amount: f64) -> Option<bool> {
+    let rhs = v.node("right")?;
+    Some(
+        v.is("Binary")
+            && v.str("operator")? == op
+            && v.node("left")?.is_name(key)
+            && integer(rhs)
+            && rhs.is_number(amount),
+    )
+}
+fn reverse_lines(item: &Node, counter: &Node, loop_: &Node, scope: &Scope) -> Option<Node> {
+    let [path]: [&Node; 1] = item.node("value")?.nodes("arguments").try_into().ok()?;
+    let c = item.str("name")?;
+    let y = counter.str("name")?;
+    let length = counter.node("value")?;
+    if !literal(path)
+        || item.str("type")? != "array<text>"
+        || counter.str("type")? != "integer"
+        || !identifier(y)
+        || y == c
+        || scope.contains_key(y)
+        || !length.is("Length")
+        || !length.node("array")?.is_name(c)
+        || !loop_.is("While")
+        || !counter_operation(loop_.node("condition")?, y, "greater", 0.0)?
+    {
+        return None;
+    }
+    let [update, output]: [&Node; 2] = executable(loop_.node("body")?).try_into().ok()?;
+    let access = output.node("value")?;
+    (update.is("Assignment")
+        && update.str("name")? == y
+        && update.str("operator")? == "="
+        && counter_operation(update.node("value")?, y, "subtract", 1.0)?
+        && output.is("Print")
+        && output.flag("newline") == Some(true)
+        && access.is("Index")
+        && access.node("array")?.is_name(c)
+        && access.node("index")?.is_name(y))
+    .then(|| {
+        Node::new("ReadFileLinesReverse")
+            .with("c", c)
+            .with("k", path.clone())
+            .with("y", y)
+    })
+}
 fn file_pair(item: &Node, next: &Node, scope: &Scope) -> Option<Node> {
     let value = item.node("value")?;
     let [path]: [&Node; 1] = value.nodes("arguments").try_into().ok()?;
@@ -491,7 +537,13 @@ pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
             }
         }
         if item.is("Declaration") && matches!(v.kind.as_str(), "ReadFile" | "ReadFileLines") {
-            result.push(file_pair(item, items.next()?, &scope)?);
+            let next = *items.next()?;
+            if v.is("ReadFileLines") && next.is("Declaration") {
+                result.push(reverse_lines(item, next, items.next()?, &scope)?);
+                bind(&mut scope, next.str("name")?, "file");
+            } else {
+                result.push(file_pair(item, next, &scope)?);
+            }
             bind(&mut scope, item.str("name")?, "file");
             useful = true;
         } else if item.is("Declaration") && v.is("TextCharacters") {

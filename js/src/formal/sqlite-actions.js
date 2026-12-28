@@ -47,6 +47,7 @@ function tables(plan) {
           'ReadFile',
           'ReadFilePrint',
           'ReadFileLines',
+          'ReadFileLinesReverse',
         ].includes(op)
     )
     .map(
@@ -265,6 +266,27 @@ function liftFile({ op, c, k, j, y }) {
       }),
     ];
   }
+  if (op === 'ReadFileLinesReverse') {
+    const counter = (operator, value) =>
+      node('Binary', { operator, left: name(y), right: number(value) });
+    const update = node('Assignment', {
+      name: y,
+      operator: '=',
+      value: counter('subtract', 1),
+    });
+    const access = node('Index', { array: name(c), index: name(y) });
+    return [
+      declare(c, 'array<text>', node('ReadFileLines', { arguments: [k] })),
+      {
+        ...declare(y, 'integer', node('Length', { array: name(c) })),
+        mutable: true,
+      },
+      node('While', {
+        condition: counter('greater', 0),
+        body: block([update, print(access)]),
+      }),
+    ];
+  }
   if (op === 'ReadFileLines') {
     return [
       declare(c, 'array<text>', node(op, { arguments: [k] })),
@@ -309,7 +331,7 @@ function liftAction(action) {
   if (op === 'stack-pop-text') {
     return [print(call('stack-pop', [name(c)], 'text'))];
   }
-  if (['ReadFile', 'ReadFilePrint', 'ReadFileLines'].includes(op)) {
+  if (op.startsWith('ReadFile')) {
     return liftFile(action);
   }
   if (op === 'TextCharacters') {

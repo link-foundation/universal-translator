@@ -18,7 +18,7 @@ fn tables(plan: &[Node]) -> Vec<String> {
         .filter_map(|row| {
             let prefix = match row.kind.as_str() {
                 "true" | "false" | "text" | "integer" | "real" | "array" => "v",
-                "ReadFile" | "ReadFilePrint" | "ReadFileLines" => "file",
+                "ReadFile" | "ReadFilePrint" | "ReadFileLines" | "ReadFileLinesReverse" => "file",
                 other => other.strip_suffix("-create")?,
             };
             Some(format!("{prefix}_{}", row.str("c")?))
@@ -357,6 +357,34 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
             return Some(vec![
                 declare(c, "text", Node::new(op).with("arguments", args(&["k"]))),
                 Node::new("Evaluate").with("expression", write),
+            ]);
+        }
+        "ReadFileLinesReverse" => {
+            let y = row.str("y")?;
+            let update = Node::new("Assignment")
+                .with("name", y)
+                .with("operator", "=")
+                .with(
+                    "value",
+                    crate::meta::binary("subtract", name(y), number(1.0)),
+                );
+            let access = Node::new("Index")
+                .with("array", name(c))
+                .with("index", name(y));
+            return Some(vec![
+                declare(
+                    c,
+                    "array<text>",
+                    Node::new("ReadFileLines").with("arguments", args(&["k"])),
+                ),
+                declare(y, "integer", Node::new("Length").with("array", name(c)))
+                    .with("mutable", true),
+                Node::new("While")
+                    .with(
+                        "condition",
+                        crate::meta::binary("greater", name(y), number(0.0)),
+                    )
+                    .with("body", block(vec![update, print(access)])),
             ]);
         }
         "ReadFileLines" => {

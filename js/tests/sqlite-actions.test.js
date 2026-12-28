@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 import wholeFile from '../../examples/rosetta/5191.json' with { type: 'json' };
+import reverseFile from '../../examples/rosetta/13766.json' with { type: 'json' };
 import {
   assertBehavior,
   fixtureObserver,
@@ -729,5 +730,33 @@ it('prints entire SQLite files through a byte-counted write including NUL and tr
     assert.throws(() =>
       translator.toMeta(translation.replace('ut_emit', 'length'), 'sql')
     );
+  }
+});
+
+it('reverses SQLite file lines only for a complete descending traversal', () => {
+  for (const from of ['javascript', 'rust']) {
+    const source =
+      from === 'javascript'
+        ? reverseFile.source
+        : translator.translate(reverseFile.source, 'javascript', from);
+    const { translation, equivalent } = checkEquivalence(translator, {
+      source,
+      from,
+      to: 'sql',
+    });
+    assert.ok(equivalent);
+    assert.match(translation, /ORDER BY i DESC/u);
+    const readback = translator.translate(translation, 'sql', 'javascript');
+    assertBehavior(fixtureObserver(), readback, 'javascript', reverseFile.runs);
+    assert.throws(() =>
+      translator.toMeta(translation.replace('DESC', 'ASC'), 'sql')
+    );
+  }
+  for (const changed of [
+    reverseFile.source.replace('remaining > 0', 'remaining > 1'),
+    reverseFile.source.replace('remaining--;', 'remaining = remaining - 2;'),
+    reverseFile.source.replace('lines[remaining]', 'lines[0]'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });

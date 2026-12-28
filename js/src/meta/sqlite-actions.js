@@ -58,7 +58,58 @@ function singleBody(loop, key, scope) {
     return body[0];
   }
 }
-function filePair(item, next, scope) {
+function counterOperation(v, key, operator, amount) {
+  return (
+    v?.kind === 'Binary' &&
+    v.operator === operator &&
+    ref(v.left) === key &&
+    integer(v.right) &&
+    v.right.value === amount
+  );
+}
+function reverseLoop(loop, c, y) {
+  if (
+    loop?.kind !== 'While' ||
+    !counterOperation(loop.condition, y, 'greater', 0)
+  ) {
+    return false;
+  }
+  const body = executable(loop.body.statements);
+  const [update, output] = body;
+  return (
+    body.length === 2 &&
+    update.kind === 'Assignment' &&
+    update.name === y &&
+    update.operator === '=' &&
+    counterOperation(update.value, y, 'subtract', 1) &&
+    line(output) &&
+    output.value.kind === 'Index' &&
+    ref(output.value.array) === c &&
+    ref(output.value.index) === y
+  );
+}
+function linesOutput(c, k, next, loop, scope) {
+  if (next?.kind === 'Declaration') {
+    const { name: y, type, value } = next;
+    if (
+      type === 'integer' &&
+      safeName(y) &&
+      !scope.has(y) &&
+      value?.kind === 'Length' &&
+      ref(value.array) === c &&
+      reverseLoop(loop, c, y)
+    ) {
+      scope.set(y, { type: 'file' });
+      return { op: 'ReadFileLinesReverse', c, k, y };
+    }
+    return;
+  }
+  const print = singleBody(next, c, scope);
+  if (line(print) && ref(print.value) === next.variable) {
+    return { op: 'ReadFileLines', c, k, y: next.variable };
+  }
+}
+function filePair(item, next, loop, scope) {
   const { value, type, name: c } = item;
   const op = value.kind;
   const [k] = value.arguments;
@@ -69,10 +120,7 @@ function filePair(item, next, scope) {
     return wholeFileOutput(next, c, k);
   }
   if (op === 'ReadFileLines' && type === 'array<text>') {
-    const print = singleBody(next, c, scope);
-    if (line(print) && ref(print.value) === next.variable) {
-      return { op, c, k, y: next.variable };
-    }
+    return linesOutput(c, k, next, loop, scope);
   }
 }
 function wholeFileOutput(next, c, k) {
@@ -393,7 +441,7 @@ function declaration(item, scope, next, print) {
   const { type, name: c, value } = item;
   if (['ReadFile', 'ReadFileLines'].includes(value.kind)) {
     scope.set(c, { type: 'file' });
-    return filePair(item, next, scope);
+    return filePair(item, next, print, scope);
   }
   if (value.kind === 'TextCharacters') {
     const action = prepend(item, next, print, scope);
@@ -530,6 +578,7 @@ const consumed = new Map([
   ['ReadFile', 1],
   ['ReadFilePrint', 1],
   ['ReadFileLines', 1],
+  ['ReadFileLinesReverse', 2],
   ['TextCharacters', 2],
   ['map-keys', 1],
 ]);

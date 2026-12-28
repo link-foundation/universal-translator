@@ -172,7 +172,7 @@ modules:
     files
       shared
         data/runtime/sqlite-actions.json
-          sha256 14ab33b432b22f3f8ccef78abdc5c6fb2daa0c2e7d63a28b22f77ed95d8d046c
+          sha256 297feee1058d6ff11bdc832e5505d50a0b265e84ef0df4c13c02954edfc426cb
   'rule-set:data/runtime/sqlite-native.json'
     kind rule-set
     files

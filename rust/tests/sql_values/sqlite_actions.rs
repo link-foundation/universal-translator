@@ -476,3 +476,37 @@ fn sqlite_prints_whole_files_using_a_byte_counted_write() {
         );
     }
 }
+
+#[test]
+fn sqlite_reverses_only_a_complete_descending_line_traversal() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/rosetta/13766.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("ORDER BY i DESC"));
+        let changed = checked.translation.replace("DESC", "ASC");
+        assert!(
+            translator
+                .translate(&changed, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+    for changed in [
+        source.replace("remaining > 0", "remaining > 1"),
+        source.replace("remaining--;", "remaining = remaining - 2;"),
+        source.replace("lines[remaining]", "lines[0]"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

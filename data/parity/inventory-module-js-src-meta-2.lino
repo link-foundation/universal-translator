@@ -614,27 +614,27 @@ modules:
     files
       javascript
         js/src/meta/sqlite-actions.js
-          sha256 15e67bce3d90e1aea06bfa6ce58ab0129e708b3ec56ea503b66b9b219cbe2887
+          sha256 f1d48d5eba7e49743d76d4dca7d13d27cf8b0921b588ace4f669e90acd5843f1
           reexports
       rust
         rust/src/meta/sqlite_actions.rs
-          sha256 6174e4bfda0f10e3fe7d7af7fd16a1343294453a73e6966ce87c267cb27f078c
+          sha256 6c3251db12714ec92a7127a5878232037323f0549178d7a57c09463fb88a5a5d
           reexports
     api
       actions
         implementations
           javascript
-            js/src/meta/sqlite-actions.js function actions 536
+            js/src/meta/sqlite-actions.js function actions 585
           rust
-            rust/src/meta/sqlite_actions.rs function actions 465
+            rust/src/meta/sqlite_actions.rs function actions 511
       plan
         implementations
           rust
-            rust/src/meta/sqlite_actions.rs function plan 538
+            rust/src/meta/sqlite_actions.rs function plan 590
       planactions
         implementations
           javascript
-            js/src/meta/sqlite-actions.js function planActions 558
+            js/src/meta/sqlite-actions.js function planActions 607
   'module:js/src/meta/sqlite-array-calls.js'
     kind module
     files
