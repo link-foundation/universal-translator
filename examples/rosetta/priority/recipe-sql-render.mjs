@@ -1,3 +1,4 @@
+import { lineScript } from './recipe-sql-lines.mjs';
 // Render validated recipe operands, recursive state transitions and
 // SQLite shell scripts that do not require a recursive query.
 export function unsupported(kind) {
@@ -84,8 +85,13 @@ export function render(steps, columns, textTables) {
   ].join('\n');
 }
 
-export function directScript(main) {
-  return literalWrites(main) ?? fileCopy(main) ?? argumentsQuery(main);
+export function directScript(main, functions) {
+  return (
+    literalWrites(main) ??
+    fileCopy(main) ??
+    argumentsQuery(main) ??
+    lineScript(main, functions)
+  );
 }
 
 // SQLite's shell normally terminates every result row with a newline.
