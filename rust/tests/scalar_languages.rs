@@ -1255,3 +1255,28 @@ fn zig_avoids_primitive_integer_type_names() {
         &translator.to_meta(&zig, "zig").unwrap()
     ));
 }
+
+#[test]
+fn kova_unicode_list_owns_each_item_and_accepts_previous_helpers() {
+    let runtime: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/runtime/runtime-operations.json")).unwrap();
+    let helper = runtime["javascript"]["TextCharacters"]
+        .as_str()
+        .unwrap()
+        .replace("@NAME@", "ut_scalar_characters");
+    let source = format!(
+        "// Universal Translator Unicode scalar operation: ut_scalar_characters\n{helper}\nconst items = ut_scalar_characters(\"AΔ😀\");\nconsole.log(items[2]);\n"
+    );
+    let t = Translator::new();
+    let original = t.to_meta(&source, "javascript").unwrap();
+    let written = t
+        .from_meta(&original, "kova", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(written.contains("result->push(own item)"));
+    for program in [&written, &written.replace("push(own item)", "push(item)")] {
+        assert!(same_meaning(
+            &original,
+            &t.to_meta(program, "kova").unwrap()
+        ));
+    }
+}

@@ -144,3 +144,24 @@ for (const language of ['blood', 'kova']) {
     expect(roundTrip('', language)).toContain('fn main(');
   });
 }
+
+it('transfers each decoded Unicode scalar into its Kova list and reads older helpers', () => {
+  const source = [
+    '// Universal Translator Unicode scalar operation: ut_scalar_characters',
+    runtime.javascript.TextCharacters.replaceAll(
+      '@NAME@',
+      'ut_scalar_characters'
+    ),
+    'const items = ut_scalar_characters("AΔ😀");',
+    'console.log(items[2]);',
+  ].join('\n');
+  const written = roundTrip(source, 'kova');
+  expect(written).toContain('result->push(own item)');
+  const legacy = written.replace('push(own item)', 'push(item)');
+  expect(
+    meaningDifference(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(legacy, 'kova')
+    )
+  ).toBe(undefined);
+});

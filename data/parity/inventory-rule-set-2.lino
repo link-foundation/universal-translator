@@ -124,7 +124,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 21391df3b7467f6219d46135159bf2a62ac85901dd393c4043e0d35620520371
+          sha256 83da58e8366f7869e00128ed29af57c2ec1b693c3aeb7f3ec161e6e26d816987
   'rule-set:data/runtime/scalar-imports.json'
     kind rule-set
     files
