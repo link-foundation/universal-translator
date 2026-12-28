@@ -1139,3 +1139,32 @@ fn scalar_native_ownership_and_entry_points() {
         }
     }
 }
+
+#[test]
+fn agda_empty_program_and_socket_dependencies() {
+    let translator = Translator::new();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/18433.json")).unwrap();
+    for (source, from, sockets) in [
+        ("", "javascript", false),
+        (fixture["source"].as_str().unwrap(), "javascript", false),
+        (
+            include_str!("../../examples/programs/objects-and-concurrency/sockets.py"),
+            "python",
+            true,
+        ),
+    ] {
+        let meta = translator.to_meta(source, from).unwrap();
+        let code = translator
+            .from_meta(&meta, "agda", Some(from), Mode::default())
+            .unwrap();
+        if source.is_empty() {
+            assert!(code.contains("main : Main\nmain = run (return tt)"));
+        }
+        assert_eq!(code.contains("Network.Socket"), sockets);
+        assert!(same_meaning(
+            &meta,
+            &translator.to_meta(&code, "agda").unwrap()
+        ));
+    }
+}

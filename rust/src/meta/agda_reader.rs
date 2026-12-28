@@ -523,7 +523,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = random.unwrap_or(rest);
     let numeric = rest.strip_prefix(NUMERIC.as_str());
     let rest = numeric.unwrap_or(rest);
-    let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
+    let network = rest.strip_prefix(NETWORK.as_str());
+    let rest = network.unwrap_or(rest);
     if rest.encode_utf16().count() > 64001 || needs_numeric(rest)? != numeric.is_some() {
         return None;
     }
@@ -589,6 +590,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         || flags.character_input != character.is_some()
         || flags.filesystem != filesystem.is_some()
         || flags.random != random.is_some()
+        || (flags.network && network.is_none())
     {
         return None;
     }

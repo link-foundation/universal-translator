@@ -725,6 +725,12 @@ impl EmitterDialect for Scalar {
                 ] {
                     e.line(line);
                 }
+                if functions.is_empty() && !main {
+                    e.line("open import IO using (return)");
+                    e.line("open import Data.Unit.Polymorphic.Base using (tt)");
+                    e.line("main : Main");
+                    e.line("main = run (return tt)");
+                }
                 let mut division = false;
                 crate::meta::walk(p, |node| {
                     division |= matches!(node.str("operator"), Some("divide" | "remainder"))

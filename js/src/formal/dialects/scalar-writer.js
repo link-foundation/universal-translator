@@ -130,6 +130,12 @@ function agdaAction(e, s) {
 
 function agdaImports(e, program) {
   agdaPrelude.forEach((line) => e.line(line));
+  if (!program.functions.length && !program.main.statements.length) {
+    e.line('open import IO using (return)');
+    e.line('open import Data.Unit.Polymorphic.Base using (tt)');
+    e.line('main : Main');
+    e.line('main = run (return tt)');
+  }
   let division = false;
   walk(program, (item) => {
     division ||= ['divide', 'remainder'].includes(item.operator);

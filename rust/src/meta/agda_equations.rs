@@ -38,10 +38,6 @@ pub(super) static FILESYSTEM: LazyLock<String> = LazyLock::new(|| lines("filesys
 pub(super) static CHARACTER_INPUT: LazyLock<String> = LazyLock::new(|| lines("characterInput"));
 pub(super) static RANDOM: LazyLock<String> = LazyLock::new(|| lines("random"));
 pub(super) static NETWORK: LazyLock<String> = LazyLock::new(|| lines("network"));
-static SOCKET: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b")
-        .unwrap()
-});
 pub(super) static IDENT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("^[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*$").unwrap());
 fn id(prefix: &str, key: &str) -> Option<String> {
@@ -418,6 +414,7 @@ pub(super) struct RuntimeFeatures {
     pub filesystem: bool,
     pub boolean_comparison: bool,
     pub random: bool,
+    pub network: bool,
 }
 pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
     let mut flags = RuntimeFeatures::default();
@@ -432,6 +429,10 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
             .is_some_and(|spec| spec[2] == "filesystem");
         flags.character_input |= x.is("ReadCharacter");
         flags.random |= x.is("RandomBelow");
+        flags.network |= x.kind.starts_with("Tcp")
+            || [x.str("type"), x.str("returnType")]
+                .into_iter()
+                .any(|t| matches!(t, Some("tcp-stream" | "tcp-listener")));
     });
     flags
 }
@@ -540,11 +541,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     } else {
         ""
     };
-    let net = if SOCKET.is_match(&body) {
-        NETWORK.as_str()
-    } else {
-        ""
-    };
+    let net = if flags.network { NETWORK.as_str() } else { "" };
     let growth = if flags.append { GROWTH.as_str() } else { "" };
     let predicates = if flags.predicates {
         PREDICATES.as_str()

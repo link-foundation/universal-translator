@@ -335,6 +335,7 @@ export function runtimeFeatures(program) {
     booleanComparison: false,
     predicates: false,
     random: false,
+    network: false,
   };
   walk(program, (x) => {
     flags.cli ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
@@ -345,6 +346,11 @@ export function runtimeFeatures(program) {
     flags.characterInput ||= x.kind === 'ReadCharacter';
     flags.filesystem ||= calls[x.kind]?.[2] === 'filesystem';
     flags.random ||= x.kind === 'RandomBelow';
+    flags.network ||=
+      x.kind.startsWith('Tcp') ||
+      [x.type, x.returnType].some(
+        (type) => type === 'tcp-stream' || type === 'tcp-listener'
+      );
   });
   return flags;
 }
@@ -529,11 +535,7 @@ function actionPlan(program) {
     const result = `${
       runtime(flags) +
       (needsNumeric(body) ? numeric : '') +
-      (/\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b/u.test(
-        body
-      )
-        ? network
-        : '')
+      (flags.network ? network : '')
     }\n${body}`;
     if (body.length <= 64000) {
       // The generated equations must fit the same bounds as handwritten input.

@@ -206,7 +206,9 @@ fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
                 if at(line, begin, &["do"]) {
                     begin += 1;
                 }
-                application(&line[begin..], &arities, &mut out)?;
+                if line.len() != 7 || !at(line, 2, &["run", "(", "return", "tt", ")"]) {
+                    application(&line[begin..], &arities, &mut out)?;
+                }
             } else if at(line, 0, &["let"]) && at(line, 2, &["="]) {
                 let first = bindings.insert(line[1].value.as_str());
                 out.extend_from_slice(&line[usize::from(!first)..3]);

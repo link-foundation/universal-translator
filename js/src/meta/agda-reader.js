@@ -438,11 +438,12 @@ function readRuntime(rest) {
   if (hasNumeric) {
     rest = rest.slice(numeric.length);
   }
-  if (rest.startsWith(network)) {
+  const hasNetwork = rest.startsWith(network);
+  if (hasNetwork) {
     rest = rest.slice(network.length);
   }
   expect(rest.length <= 64001 && hasNumeric === needsNumeric(rest));
-  return { rest, flags };
+  return { rest, flags, hasNetwork };
 }
 export function readAgda(source, target) {
   if (target !== 'agda') {
@@ -453,7 +454,9 @@ export function readAgda(source, target) {
   if (!library) {
     return readSelection(source);
   }
-  const { rest, flags } = readRuntime(normalized.slice(library.length));
+  const { rest, flags, hasNetwork } = readRuntime(
+    normalized.slice(library.length)
+  );
   expect(rest.length <= 64001);
   const locate = sourceLocator(source);
   // Match the runtime with LF, then read the original equation bytes.
@@ -468,6 +471,8 @@ export function readAgda(source, target) {
     flags.cli
   );
   const needed = runtimeFeatures(items);
+  // Older writers included this library for names such as "send".
+  expect(!needed.network || hasNetwork);
   expect(Object.keys(flags).every((key) => flags[key] === needed[key]));
   // The AST keeps one comment and its full range. Give the line-oriented
   // CST a lexical view for each physical comment in that range.

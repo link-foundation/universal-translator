@@ -157,6 +157,9 @@ function agdaAction(line, arities, depth = 0) {
 }
 
 function agdaMainStart(line) {
+  if (line.length === 7 && matches(line, 2, 'run', '(', 'return', 'tt', ')')) {
+    return line.length;
+  }
   const start = matches(line, 2, 'run') ? 3 : 2;
   return matches(line, start, 'do') ? start + 1 : start;
 }

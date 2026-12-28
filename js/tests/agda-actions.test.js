@@ -11,6 +11,7 @@ import {
   growth,
   prefix,
   libraryPrefixes,
+  network,
   characterInput,
   filesystem,
 } from '../src/meta/agda-equations.js';
@@ -583,4 +584,25 @@ it('preserves a single assignment inside an Agda counting loop', () => {
   });
   expect(checked.equivalent).toBe(true);
   expect(checked.translation.includes('(assign v-n ')).toBe(true);
+});
+
+it('loads socket support for TCP operations and excludes unrelated names', () => {
+  for (const [file, from, usesSockets] of [
+    ['rosetta/18433.json', 'javascript', false],
+    ['programs/objects-and-concurrency/sockets.py', 'python', true],
+  ]) {
+    const content = readFileSync(
+      new URL(`../../examples/${file}`, import.meta.url),
+      'utf8'
+    );
+    const source = from === 'javascript' ? JSON.parse(content).source : content;
+    const checked = checkEquivalence(translator, { source, from, to: 'agda' });
+    expect(checked.equivalent).toBe(true);
+    expect(checked.translation.includes('Network.Socket')).toBe(usesSockets);
+    if (usesSockets) {
+      expect(() =>
+        translator.toMeta(checked.translation.replace(network, ''), 'agda')
+      ).toThrow();
+    }
+  }
 });

@@ -205,3 +205,12 @@ it('checks the accumulator and handler of each Elixir transfer', () => {
     expect(() => translator.toMeta(altered, 'elixir')).toThrow();
   }
 });
+
+it('runs an empty Agda program without printing a line', () => {
+  const meta = translator.toMeta('', 'javascript');
+  const code = translator.fromMeta(meta, 'agda', { from: 'javascript' });
+  expect(code).toContain('main : Main\nmain = run (return tt)');
+  expect(meaningDifference(meta, translator.toMeta(code, 'agda'))).toBe(
+    undefined
+  );
+});
