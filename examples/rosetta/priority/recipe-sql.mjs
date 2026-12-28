@@ -98,6 +98,9 @@ function numericElements([kind, a]) {
 
 const codePoints = (text) => Array.from(text, (c) => c.codePointAt(0));
 
+const hasFragment = (items) =>
+  items.some(({ kind, body }) => kind === 'print' || hasFragment(body));
+
 class Flow {
   constructor(functions, tested, columnLimit = 32) {
     this.columnLimit = columnLimit;
@@ -199,7 +202,12 @@ class Flow {
           unsupported('early return');
         }
         return this.returnValue(value, term);
-      } else if (kind === 'print-line') {
+      } else if (kind === 'print' && this.line) {
+        this.emit({
+          key: this.line,
+          value: `printf('%s%s', ${this.line}, ${term(value)})`,
+        });
+      } else if (kind === 'print-line' && !this.line) {
         this.output(value, term);
       } else if (kind === 'evaluate') {
         if (term(item.expression) !== undefined) {
@@ -647,6 +655,19 @@ class Flow {
   }
 
   query(body) {
+    const end = body.at(-1);
+    if (
+      !this.functions.size &&
+      end?.kind === 'print-line' &&
+      end.value[0] === 'text' &&
+      end.value[1] === '' &&
+      hasFragment(body)
+    ) {
+      this.line = this.bind("''");
+      this.block(body.slice(0, -1), new Map());
+      this.emit({ output: this.line });
+      return render(this.steps, this.columns, this.textTables);
+    }
     if (sequenceCalls(this, body)) {
       return render(this.steps, this.columns, this.textTables);
     }
