@@ -1294,6 +1294,41 @@ describe('SQLite path operations', () => {
       );
     }
   });
+  it('bounds per-line calls by an unchanged count of the same file', () => {
+    const source = `import { readFileLines } from './common-library.mjs';
+function echo(line) { return line; }
+const words = readFileLines("words.txt");
+const size = words.length;
+for (let i = 0; i < size; i++) {
+  const word = words[i];
+  console.log(echo(word));
+}`;
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const sql = report.translation;
+    assert.match(sql, /ut_read_file_lines/u);
+    assert.match(sql, /i_i < i_size/u);
+    if (!translationOnly) {
+      assertBehavior(fixtureObserver(), sql, 'sql', [
+        { files: { 'words.txt': '' }, stdout: '' },
+        { files: { 'words.txt': 'é\r\n\nlast' }, stdout: 'é\n\nlast\n' },
+      ]);
+    }
+    for (const change of [
+      source
+        .replace('const size', 'let size')
+        .replace('for (', 'size = 9; for ('),
+      source.replace(
+        'const size = words',
+        'const other = readFileLines("other"); const size = other'
+      ),
+    ]) {
+      assert.throws(() => translator.translate(change, 'javascript', 'sql'));
+    }
+    assert.throws(() =>
+      translator.toMeta(sql.replace('i_i < i_size', 'i_i < 10'), 'sql')
+    );
+  });
   for (const page of [1404, 9630]) {
     it(`round-trips and executes line arrays on page ${page}`, async () => {
       const { source, runs } = (

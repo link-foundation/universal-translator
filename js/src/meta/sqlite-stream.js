@@ -449,6 +449,11 @@ function checkCounter(item, scope) {
       const key = item.end.array.name;
       scope.set(`${item.variable}:array`, key);
       scope.set(`${key}:bound`, true);
+    } else if (
+      item.end.kind === 'Name' &&
+      scope.has(`${item.end.name}:count`)
+    ) {
+      scope.set(`${item.variable}:array`, scope.get(`${item.end.name}:count`));
     }
   }
 }
@@ -536,7 +541,7 @@ function validateQuery(
   }
 }
 
-function query(body, helper, parameter) {
+function query(body, helper, parameter, assigned = new Set()) {
   const types = new Map();
   const steps = [];
   const counters = new Set();
@@ -606,6 +611,9 @@ function query(body, helper, parameter) {
       reads++;
     } else if (['ListDirectory', 'ReadFileLines'].includes(value.kind)) {
       type = pathVectorType(item, scope, parameter);
+      if (value.kind === 'ReadFileLines') {
+        reads++;
+      }
     } else if (value.kind === 'ReadFile') {
       requireStream(!parameter && depth === 0 && literalFile(value));
       reads++;
@@ -619,6 +627,13 @@ function query(body, helper, parameter) {
     if (item.kind === 'Declaration') {
       requireStream(item.type === type);
       declare(scope, key, type);
+      if (
+        value.kind === 'Length' &&
+        scope.has(`${value.array.name}:lines`) &&
+        !assigned.has(key)
+      ) {
+        scope.set(`${key}:count`, value.array.name);
+      }
     } else {
       requireStream(
         item.operator === '=' &&
@@ -704,7 +719,12 @@ export function planStream(program) {
   }
   try {
     // A generated counter must never be visible in the source or lifted body.
+    const assigned = new Set();
     walk([program.main, ...(program.functions ?? [])], (item) => {
+      // A later iteration may observe a changed line count.
+      if (item.kind === 'Assignment') {
+        assigned.add(item.name);
+      }
       requireStream(
         !item.name?.startsWith?.('uteach__') &&
           !item.variable?.startsWith?.('uteach__')
@@ -713,7 +733,10 @@ export function planStream(program) {
     const [fn] = program.functions ?? [];
     const helper = fn && functionQuery(fn);
     const statements = lowerEach(program.main.statements, 'text');
-    return { main: query({ ...program.main, statements }, helper), helper };
+    return {
+      main: query({ ...program.main, statements }, helper, undefined, assigned),
+      helper,
+    };
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

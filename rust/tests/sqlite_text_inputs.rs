@@ -556,3 +556,47 @@ fn sqlite_round_trips_directory_enumeration_with_a_private_counter() {
     assert_ne!(exposed, sql);
     assert!(translator.to_meta(&exposed, "sql").is_err());
 }
+
+#[test]
+fn sqlite_bounds_per_line_calls_by_an_unchanged_count_of_the_same_file() {
+    let translator = Translator::new();
+    let source = r#"import { readFileLines } from './common-library.mjs';
+function echo(line) { return line; }
+const words = readFileLines("words.txt");
+const size = words.length;
+for (let i = 0; i < size; i++) {
+  const word = words[i];
+  console.log(echo(word));
+}"#;
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    assert!(sql.contains("ut_read_file_lines"));
+    assert!(sql.contains("i_i < i_size"));
+    for change in [
+        source
+            .replace("const size", "let size")
+            .replace("for (", "size = 9; for ("),
+        source.replace(
+            "const size = words",
+            r#"const other = readFileLines("other"); const size = other"#,
+        ),
+    ] {
+        assert!(
+            translator
+                .translate(&change, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+    assert!(
+        translator
+            .to_meta(&sql.replace("i_i < i_size", "i_i < 10"), "sql")
+            .is_err()
+    );
+}

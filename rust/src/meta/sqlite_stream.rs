@@ -98,6 +98,7 @@ struct Scope {
     sizes: BTreeMap<String, f64>,
     ranges: BTreeMap<String, f64>,
     line_arrays: BTreeSet<String>,
+    line_counts: BTreeMap<String, String>,
     highest: BTreeMap<String, f64>,
     array_bounds: BTreeMap<String, String>,
 }
@@ -462,6 +463,7 @@ struct Builder<'a> {
     helper: Option<&'a mut Query>,
     counters: BTreeSet<String>,
     limits: Vec<CursorLimit>,
+    assigned: BTreeSet<String>,
     reads: bool,
     calls: bool,
 }
@@ -517,6 +519,10 @@ impl Builder<'_> {
                 } else if end.is("Length") {
                     let array = end.node("array")?.str("name")?;
                     scope.array_bounds.insert(key.to_owned(), array.to_owned());
+                } else if end.is("Name")
+                    && let Some(array) = scope.line_counts.get(end.str("name")?)
+                {
+                    scope.array_bounds.insert(key.to_owned(), array.clone());
                 }
             }
             self.add(Step {
@@ -684,6 +690,7 @@ impl Builder<'_> {
                             if value.is("ReadFileLines") {
                                 item.is("Declaration").then_some(())?;
                                 scope.line_arrays.insert(key.to_owned());
+                                self.reads = true;
                             }
                         }
                         "array<text>".to_owned()
@@ -711,6 +718,12 @@ impl Builder<'_> {
                             return None;
                         }
                         self.declare(&mut scope, key, &ty)?;
+                        if value.is("Length") && !self.assigned.contains(key) {
+                            let array = value.node("array")?.str("name")?;
+                            if scope.line_arrays.contains(array) {
+                                scope.line_counts.insert(key.to_owned(), array.to_owned());
+                            }
+                        }
                     } else if item.str("operator")? != "="
                         || scope.types.get(key)? != &ty
                         || self.counters.contains(key)
@@ -857,6 +870,12 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     // Generated counters must not be visible in source or lifted bodies.
     let mut reserved = false;
     super::walk(program, |item| {
+        // A later iteration may observe a changed line count.
+        if item.is("Assignment")
+            && let Some(key) = item.str("name")
+        {
+            builder.assigned.insert(key.to_owned());
+        }
         reserved |= ["name", "variable"].iter().any(|field| {
             item.str(field)
                 .is_some_and(|key| key.starts_with("uteach__"))
