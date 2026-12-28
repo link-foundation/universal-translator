@@ -32,7 +32,12 @@ import {
   appendCharacterLookup,
   appendedState,
 } from './recipe-sql-characters.mjs';
-import { branchTest, predicateCalls, splitLoop } from './recipe-sql-guards.mjs';
+import {
+  branchTest,
+  emptyTest,
+  predicateCalls,
+  splitLoop,
+} from './recipe-sql-guards.mjs';
 import {
   appendSlice,
   sliceView,
@@ -55,6 +60,7 @@ import {
 import { largeArray, packedNumbers } from './recipe-sql-arrays.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
+import { lowerCallbacks } from './recipe-callbacks.mjs';
 import { recipeTree } from './recipe-range.mjs';
 
 class Flow {
@@ -107,7 +113,14 @@ class Flow {
       branch.next = this.steps.length;
       return key;
     }
-    if (['call', 'call-without-arguments', 'invoke'].includes(kind)) {
+    if (
+      [
+        'call',
+        'call-without-arguments',
+        'invoke',
+        'invoke-without-arguments',
+      ].includes(kind)
+    ) {
       return this.scalarOperation(a, sub) ?? this.invoke(a, sub);
     }
     if (kind === 'format-text') {
@@ -529,6 +542,15 @@ class Flow {
       return this.block(fn.body, scope);
     });
   }
+  printPredicate(test) {
+    const branch = this.emit({ test });
+    this.emit({ output: '1' });
+    const jump = this.emit({});
+    branch.next = this.steps.length;
+    this.emit({ output: '0' });
+    jump.next = this.steps.length;
+  }
+
   inputLoop(count, run) {
     const index = this.bind('0');
     const start = this.steps.length;
@@ -537,12 +559,7 @@ class Flow {
       this.bind(`json_extract(${key}, printf('$[%d]', ${index}))`);
     const output = run(select, index);
     if (this.predicate) {
-      const branch = this.emit({ test: `(${scalarTerm(output)} <> 0)` });
-      this.emit({ output: '1' });
-      const jump = this.emit({});
-      branch.next = this.steps.length;
-      this.emit({ output: '0' });
-      jump.next = this.steps.length;
+      this.printPredicate(`(${scalarTerm(output)} <> 0)`);
     } else if (output !== undefined) {
       this.emit({ output });
     }
@@ -597,6 +614,22 @@ class Flow {
     const calls = predicateCalls(body);
     if (calls) {
       const batch = new Flow(this.functions, this.tested, this.columnLimit);
+      const tests = calls.map((call) => emptyTest(this.functions, call));
+      if (tests.every(Boolean)) {
+        const words = new Map();
+        for (const { text, operator } of tests) {
+          if (!words.has(text)) {
+            words.set(
+              text,
+              text ? batch.column(codePoints(text)) : batch.bind('json_array()')
+            );
+          }
+          batch.printPredicate(
+            `(json_array_length(${words.get(text)}) ${operator} 0)`
+          );
+        }
+        return render(batch.steps, batch.columns, batch.textTables);
+      }
       batch.predicate = true;
       if (batch.packedCalls(calls) || batch.packedCalls(calls, true)) {
         return render(batch.steps, batch.columns, batch.textTables);
@@ -1322,6 +1355,15 @@ class Flow {
   }
 }
 export function sqlSource(rows) {
+  // Resolve factories before Flow specializes each call. Nested captures
+  // then refer to distinct ordinary functions and require no SQL closures.
+  if (
+    rows.some(
+      ([, kind, item]) => kind === 'return-value' && item.value[0] === 'lambda'
+    )
+  ) {
+    rows = lowerCallbacks(rows, { lifted: true });
+  }
   const functions = new Map();
   const main = [];
   for (const item of recipeTree(reserveAppends(rows))) {

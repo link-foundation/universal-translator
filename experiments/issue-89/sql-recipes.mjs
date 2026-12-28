@@ -23,7 +23,9 @@ assert.equal(sqlSource(line(['text', "isn't"])), "SELECT 'isn''t';\n");
 
 // Keep the acceptance boundary explicit. A newly supported recipe must
 // pass both executions before joining the reviewed inputs.
-const pages = new Set(profiles.sql.reviewed);
+const translationOnly = process.env.UT_TRANSLATION_ONLY === '1';
+const selected = new Set(process.argv.slice(2).map(Number));
+const pages = new Set(selected.size ? selected : profiles.sql.reviewed);
 const unexpected = [];
 const engine = javascriptEngine();
 const base = new URL('../../examples/rosetta/', import.meta.url);
@@ -31,6 +33,9 @@ const input = createReadStream(new URL('priority/controlled.jsonl', base));
 let count = 0;
 for await (const record of createInterface({ input })) {
   const { pageid, rows } = JSON.parse(record);
+  if (selected.size && !selected.has(pageid)) {
+    continue;
+  }
   if (!pages.delete(pageid)) {
     // Some scripts render before the reader can prove the loop bounds.
     // Fail on unexpected parser errors or newly accepted, unreviewed pages.
@@ -146,7 +151,42 @@ for await (const record of createInterface({ input })) {
   if (pageid === 7921) {
     assert.match(sql, /json_set\(/u);
   }
-  if (pageid === 13766) {
+  if (pageid === 1917) {
+    assert.match(sql, /v_cell\d+ \* v_cell\d+/u);
+    const changed = JSON.parse(before);
+    const factory = changed.find(([, kind]) => kind === 'declare');
+    factory[2].value[1].arguments[1][0] = ['number', '4'];
+    assert.throws(() => sqlSource(changed), /dynamic callback capture/u);
+  }
+  if (pageid === 10163) {
+    assert.match(sql, /'ping'/u);
+    assert.match(sql, /'pong'/u);
+    const changed = JSON.parse(before);
+    const callback = changed.find(
+      ([, kind]) => kind === 'function-without-parameters'
+    );
+    callback[1] = 'function';
+    callback[2].parameters = ['params', [['name', 'extra']]];
+    assert.throws(() => sqlSource(changed), /argument count/u);
+  }
+  if (pageid === 7375) {
+    assert.match(sql, /json_array_length\(v_cell\d+\) = 0/u);
+    assert.match(sql, /json_array_length\(v_cell\d+\) <> 0/u);
+    assert.match(sql, /json_array\(127823, 32, 97, 110, 100, 32, 127818\)/u);
+    const changed = JSON.parse(before);
+    changed.find(([, kind]) => kind === 'declare')[2].value = ['text', ' '];
+    assert.throws(() => sqlSource(changed), /Unsupported SQL/u);
+  }
+  if (pageid === 10192) {
+    assert.match(sql, /ut_list_directory\('\.'\)/u);
+    assert.match(sql, /json_array_length\(v_slot\d+\)/u);
+    const changed = JSON.parse(before);
+    // A write to the source vector would invalidate the loop bound.
+    const vector = changed[0][2];
+    changed.push([1, 'assign', vector]);
+    assert.throws(() => sqlSource(changed), /Unsupported SQL/u);
+  }
+  if (!translationOnly && pageid === 13766) {
     assertBehavior(observeProgram, sql, 'sql', [
       {
         files: { 'input.txt': 'one\0two\r\n\n🍏\r' },
@@ -155,6 +195,10 @@ for await (const record of createInterface({ input })) {
     ]);
   }
   const js = checkedTranslation(engine, sql, 'sql', 'javascript');
+  if (translationOnly) {
+    count++;
+    continue;
+  }
   const { runs } = JSON.parse(
     readFileSync(new URL(`${pageid}.json`, base), 'utf8')
   );
@@ -164,4 +208,8 @@ for await (const record of createInterface({ input })) {
 }
 assert.equal(pages.size, 0);
 assert.deepEqual(unexpected, []);
-console.log(`Verified ${count} pinned SQL runs on JavaScript and SQLite`);
+console.log(
+  translationOnly
+    ? `Verified ${count} SQL translations`
+    : `Verified ${count} pinned SQL runs on JavaScript and SQLite`
+);

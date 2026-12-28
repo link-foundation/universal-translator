@@ -396,7 +396,7 @@ class Stream {
     const [op, source] = last[1].left;
     let vector;
     let bound = limit;
-    if (this.fileLines && op === 'length' && source.array[0] === 'name') {
+    if (this.paths && op === 'length' && source.array[0] === 'name') {
       const id = source.array[1];
       check(initial === '0' && !writes(body, id));
       vector = scope.get(id);

@@ -89,3 +89,50 @@ export function predicateCalls(body) {
   }
   return calls.length ? calls : undefined;
 }
+
+// Recognize predicates that compare their sole parameter to the empty
+// string, possibly through a local constant. Keep the actual comparison
+// in SQL so alternating predicates can share the same input vector.
+function emptyOperand(body, right, parameter) {
+  const empty = ([type, text]) => type === 'text' && text === '';
+  if (body.length === 1) {
+    return empty(right);
+  }
+  const local = body[0];
+  return (
+    body.length === 2 &&
+    local.kind === 'declare' &&
+    empty(local.value) &&
+    right[0] === 'name' &&
+    right[1] === local.name[1] &&
+    right[1] !== parameter
+  );
+}
+
+export function emptyTest(functions, { value: [, call] }) {
+  const fn = functions.get(call.callee[1]);
+  const params = fn?.parameters?.[1];
+  const [input] = call.arguments[1];
+  if (
+    params?.length !== 1 ||
+    call.arguments[1].length !== 1 ||
+    input[0] !== 'text'
+  ) {
+    return;
+  }
+  const ret = fn.body.at(-1);
+  if (ret?.kind !== 'return-value') {
+    return;
+  }
+  const [kind, { left, right }] = ret.value;
+  if (
+    !['equal', 'not-equal'].includes(kind) ||
+    left[0] !== 'name' ||
+    left[1] !== params[0][1]
+  ) {
+    return;
+  }
+  if (emptyOperand(fn.body, right, left[1])) {
+    return { text: input[1], operator: kind === 'equal' ? '=' : '<>' };
+  }
+}
