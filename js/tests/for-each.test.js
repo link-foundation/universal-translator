@@ -404,6 +404,18 @@ end Main;
   ).toThrow();
 });
 
+it('makes only the truncated constant Shell sort gap explicit in Fortran', () => {
+  const source = `let gap = Math.trunc(7 / 2);
+gap = Math.trunc(gap / 2);
+console.log(gap + Math.trunc(6 / 2));
+`;
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('gap = ((7 - mod(7, 2)) / 2)');
+  expect(fortran).toContain('gap = gap / 2');
+  expect(fortran).toContain('gap + 6 / 2');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toBe(source);
+});
+
 it('preserves Fortran literal division inside calls to a user-defined scale', () => {
   const source =
     'function scale(a, b) { return a * b; }\nconsole.log(scale(Math.trunc(17 / 5), 2));\n';

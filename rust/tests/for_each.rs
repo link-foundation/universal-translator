@@ -511,6 +511,19 @@ end Main;
 }
 
 #[test]
+fn makes_only_the_truncated_constant_shell_sort_gap_explicit_in_fortran() {
+    let source = "let gap = Math.trunc(7 / 2);
+gap = Math.trunc(gap / 2);
+console.log(gap + Math.trunc(6 / 2));
+";
+    let fortran = translate(source, "javascript", "fortran");
+    assert!(fortran.contains("gap = ((7 - mod(7, 2)) / 2)"));
+    assert!(fortran.contains("gap = gap / 2"));
+    assert!(fortran.contains("gap + 6 / 2"));
+    assert_eq!(translate(&fortran, "fortran", "javascript"), source);
+}
+
+#[test]
 fn preserves_fortran_literal_division_in_calls_to_user_defined_scale() {
     let source =
         "function scale(a, b) { return a * b; }\nconsole.log(scale(Math.trunc(17 / 5), 2));\n";
