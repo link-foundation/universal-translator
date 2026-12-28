@@ -1,3 +1,6 @@
+mod sqlite_mutual;
+mod sqlite_recursive_text;
+
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]

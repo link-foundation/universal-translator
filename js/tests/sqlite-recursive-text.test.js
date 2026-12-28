@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { it } from 'test-anywhere';
+import task from '../../examples/rosetta/250.json' with { type: 'json' };
+import {
+  assertBehavior,
+  fixtureObserver,
+} from '../../scripts/check-rosetta.mjs';
+import { checkEquivalence, createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+
+it('appends recursive text in traversal order', () => {
+  for (const from of ['javascript', 'rust']) {
+    const source =
+      from === 'javascript'
+        ? task.source
+        : translator.translate(task.source, 'javascript', from);
+    const result = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(result.equivalent);
+    assert.match(result.translation, /json_extract\(v_utframestack4,/u);
+    const readback = translator.translate(
+      result.translation,
+      'sql',
+      'javascript'
+    );
+    assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+  }
+});
+
+it('emits initial text and base results on every call and restores caller arguments', () => {
+  const source = `function draw(x) {
+  if (x === 0) {
+    return "leaf";
+  }
+  let result = "(";
+  result += draw(x - 1);
+  result = \`\${result}:\${x})\`;
+  return result;
+}
+
+console.log(draw(2));
+console.log(draw(0));
+`;
+  const sql = translator.translate(source, 'javascript', 'sql');
+  const readback = translator.translate(sql, 'sql', 'javascript');
+  assertBehavior(fixtureObserver(), readback, 'javascript', [
+    { stdout: '((leaf:1):2)\nleaf\n' },
+  ]);
+  for (const bad of [
+    source.replace('draw(2)', 'draw(65)'),
+    source.replace('result +=', 'result ='),
+  ]) {
+    assert.throws(
+      () => translator.translate(bad, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
+});

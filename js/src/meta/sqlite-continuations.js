@@ -1,7 +1,6 @@
-// A nested call followed by a tail call only needs the caller's arguments
-// and the completed result. The ordinary SQLite flow checker validates the
-// stack bounds, arithmetic and termination before emitting a recursive query.
-import { block, name, node, number, rewrite, walk } from './tree.js';
+// Save suspended calls in SQLite vector columns. The ordinary flow checker
+// validates stack bounds, arithmetic, output size and termination.
+import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 const depth = 'utframedepth';
 const ready = 'utframeready';
@@ -148,10 +147,10 @@ function transitions(fn, keys) {
   ];
 }
 
-function eligible(fn, fields) {
+function eligible(fn, fields, result = 'integer') {
   return (
     fn.kind === 'Function' &&
-    fn.returnType === 'integer' &&
+    fn.returnType === result &&
     fn.parameters.length >= 1 &&
     fn.parameters.length <= 4 &&
     fn.parameters.every(
@@ -170,7 +169,7 @@ export function specializeContinuations(program, fields) {
   if (
     program.functions.length !== 1 ||
     program.mainParameters?.length ||
-    !eligible(fn, fields)
+    !eligible(fn, fields, fn.returnType === 'text' ? 'text' : 'integer')
   ) {
     return;
   }
@@ -178,7 +177,10 @@ export function specializeContinuations(program, fields) {
   if (new Set(keys).size !== keys.length) {
     return;
   }
-  const steps = transitions(fn, keys);
+  const steps =
+    fn.returnType === 'text'
+      ? textTransitions(fn, keys)
+      : transitions(fn, keys);
   const columns = steps && argumentsByColumn(fn, program.main);
   if (!columns) {
     return;
@@ -375,4 +377,153 @@ function dispatch(program, fields) {
     })
   );
   return { ...program, functions: [], main: { ...program.main, statements } };
+}
+
+// An append-only result never needs to be read by a recursive callee.
+// Emit all fragments into one string, saving only arguments and the next
+// append position. Guards depend solely on the restored arguments.
+const output = 'utframeoutput';
+const append = (parts) =>
+  assign(
+    output,
+    node('Interpolation', { type: 'text', parts: [name(output), ...parts] })
+  );
+function fragments(fn, keys, local, items) {
+  const sequence = [];
+  const names = new Set(keys);
+  for (const item of items) {
+    const guard = item.kind === 'If' ? item.condition : undefined;
+    if (guard && (item.otherwise || !scalar(guard, names))) {
+      return;
+    }
+    for (const stmt of guard ? item.then.statements : [item]) {
+      if (
+        stmt.kind !== 'Assignment' ||
+        stmt.name !== local ||
+        stmt.operator !== '=' ||
+        stmt.value.kind !== 'Interpolation'
+      ) {
+        return;
+      }
+      const [prefix, ...parts] = stmt.value.parts;
+      if (prefix?.kind !== 'Name' || prefix.name !== local || !parts.length) {
+        return;
+      }
+      for (const part of parts) {
+        if (
+          part.kind !== 'Text' &&
+          !scalar(part, names) &&
+          !call(part, fn, names)
+        ) {
+          return;
+        }
+        sequence.push({ guard, part });
+        if (sequence.length > 64) {
+          return;
+        }
+      }
+    }
+  }
+  if (sequence.some(({ part }) => part.kind === 'Call')) {
+    return sequence;
+  }
+}
+function textTransitions(fn, keys) {
+  const items = fn.body.statements;
+  const start = items.findIndex((item) => item.kind === 'Declaration');
+  if (start < 0) {
+    return;
+  }
+  const local = items[start],
+    end = items.at(-1);
+  if (
+    local.type !== 'text' ||
+    !local.mutable ||
+    local.value.kind !== 'Text' ||
+    keys.includes(local.name) ||
+    end.kind !== 'Return' ||
+    end.value.kind !== 'Name' ||
+    end.value.name !== local.name
+  ) {
+    return;
+  }
+  const sequence = fragments(fn, keys, local.name, items.slice(start + 1, -1));
+  if (!sequence) {
+    return;
+  }
+  const body = [];
+  const entry = () => binary('equal', name(ready), number(0));
+  for (const item of items.slice(0, start)) {
+    const exits = item.then?.statements;
+    if (
+      item.kind !== 'If' ||
+      item.otherwise ||
+      !scalar(item.condition, new Set(keys)) ||
+      exits?.length !== 1 ||
+      exits[0].kind !== 'Return' ||
+      exits[0].value.kind !== 'Text'
+    ) {
+      return;
+    }
+    body.push(
+      branch(entry(), [
+        branch(item.condition, [
+          append([exits[0].value]),
+          assign(ready, number(sequence.length + 1)),
+        ]),
+      ])
+    );
+  }
+  if (local.value.value) {
+    body.push(branch(entry(), [append([local.value])]));
+  }
+  const frame = [...keys, ready];
+  for (const [i, { part, guard }] of sequence.entries()) {
+    const steps =
+      part.kind === 'Call'
+        ? [
+            ...frame.map((key, j) =>
+              node('IndexAssignment', {
+                name: stack(j),
+                index: name(depth),
+                value: key === ready ? number(i + 1) : name(key),
+              })
+            ),
+            assign(depth, binary('add', name(depth), number(1))),
+            ...part.arguments.map((arg, j) => assign(next(j), arg)),
+            ...keys.map((key, j) => assign(key, name(next(j)))),
+            assign(ready, number(0)),
+            resume(),
+          ]
+        : [append([part])];
+    body.push(
+      branch(
+        binary('lessOrEqual', name(ready), number(i)),
+        guard ? [branch(guard, steps)] : steps
+      )
+    );
+  }
+  body.push(
+    branch(binary('equal', name(depth), number(0)), [
+      node('LoopControl', { action: 'break' }),
+    ]),
+    assign(depth, binary('subtract', name(depth), number(1))),
+    ...frame.map((key, j) => assign(key, at(stack(j), depth)))
+  );
+  return [
+    {
+      ...variable(
+        stack(keys.length),
+        node('NewArray', { length: number(64), fill: number(0) }),
+        'array'
+      ),
+      elementsAssigned: true,
+    },
+    variable(output, text(''), 'text'),
+    node('While', {
+      condition: binary('greaterOrEqual', name(depth), number(0)),
+      body: block(body),
+    }),
+    node('Print', { value: name(output), newline: true }),
+  ];
 }
