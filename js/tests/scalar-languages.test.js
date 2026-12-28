@@ -149,7 +149,7 @@ it('passes Elixir rebinding through both branches and nested reductions', () => 
   }
 });
 
-it('nests Agda actions and only divides by provably positive naturals', () => {
+it('nests Agda actions and preserves dynamic remainders while rejecting literal zero', () => {
   const source =
     'for (let n=1; n<9; n++) { if (n % 2 === 0) { console.log(n); } else if (n < 5) { console.log(1); } else { console.log(2); } }';
   const meta = translator.toMeta(source, 'javascript');
@@ -158,15 +158,22 @@ it('nests Agda actions and only divides by provably positive naturals', () => {
   expect(meaningDifference(meta, translator.toMeta(code, 'agda'))).toBe(
     undefined
   );
-  for (const divisor of ['n', '0']) {
-    expect(() =>
-      translator.translate(
-        `let n = 2; console.log(13 % ${divisor});`,
-        'javascript',
-        'agda'
-      )
-    ).toThrow();
-  }
+  const dynamic = 'let n = 2; console.log(13 % n);';
+  const agda = translator.translate(dynamic, 'javascript', 'agda');
+  expect(agda).toContain('remainderI (integer (pos 13)) (fetch v-n)');
+  expect(
+    meaningDifference(
+      translator.toMeta(dynamic, 'javascript'),
+      translator.toMeta(agda, 'agda')
+    )
+  ).toBe(undefined);
+  expect(() =>
+    translator.translate(
+      'let n = 2; console.log(13 % 0);',
+      'javascript',
+      'agda'
+    )
+  ).toThrow();
 });
 
 it('keeps effects distinct across every scalar dialect', () => {

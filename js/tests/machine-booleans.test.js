@@ -16,18 +16,20 @@ console.log(!flag);
 console.log(0 === 1);
 console.log(1 !== 0);`;
 
-const parameters = `function bit(enabled) {
-  if (enabled) { return 1; }
-  return 0;
-}
-const on = true;
-const off = false;
-console.log(bit(on));
-console.log(bit(off));
-console.log(bit(!on));
-console.log(bit(!off));
-console.log(bit(true));
-console.log(bit(false));`;
+const parameters = [
+  'function bit(enabled) {',
+  '  if (enabled) { return 1; }',
+  '  return 0;',
+  '}',
+  'const on = true;',
+  'const off = false;',
+  'console.log(bit(on));',
+  'console.log(bit(off));',
+  'console.log(bit(!on));',
+  'console.log(bit(!off));',
+  'console.log(bit(true));',
+  'console.log(bit(false));',
+].join('\n');
 
 const shortCircuit = [
   'function probe() { console.log(44); return 1 < 2; }',
