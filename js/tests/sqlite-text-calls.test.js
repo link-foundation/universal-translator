@@ -273,3 +273,31 @@ it('uses scalar dispatch for small batches with long counted loops', () => {
     assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
   }
 });
+
+it('preserves interleaved text predicates and scalar lengths in SQLite', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/7375.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of [
+    ['javascript', task.source],
+    ['rust', task.sources.rust],
+  ]) {
+    const checked = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(checked.equivalent);
+    assert.match(
+      checked.translation,
+      /json_array\(0, 0, 5, 5, 7, 7, 2, 2, 1, 1, 2, 2\)/u
+    );
+  }
+  const changed = task.source.replace(
+    'const blank = "";',
+    'const blank = "x";'
+  );
+  assert.throws(
+    () => translator.translate(changed, 'javascript', 'sql'),
+    /non-query-program/u
+  );
+});

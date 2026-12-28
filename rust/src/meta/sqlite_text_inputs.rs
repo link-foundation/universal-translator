@@ -994,6 +994,73 @@ fn compose(root: &Node, leaf: &Node) -> Option<Node> {
     valid.then(|| root.clone().with("body", block(statements)))
 }
 
+// Ordering against empty text is equivalent to ordering its scalar length
+// against zero. Leave each comparison and its branches in SQLite.
+fn length_test(function: &Node) -> Option<&Node> {
+    let [param]: [&Node; 1] = function.nodes("parameters").try_into().ok()?;
+    let id = param.str("name")?;
+    let items = function.node("body")?.nodes("statements");
+    let (result, locals) = items.split_last()?;
+    let test = result.node("value")?;
+    let left = test.node("left")?;
+    let right = test.node("right")?;
+    let args = left.nodes("arguments");
+    let input = args.first()?;
+    if param.str("type")? != "text"
+        || !result.is("Return")
+        || !test.is("Binary")
+        || !input.is("Name")
+        || input.str("name")? != id
+        || !right.is("Number")
+        || right.str("type")? != "integer"
+    {
+        return None;
+    }
+    match (left.kind.as_str(), args.as_slice(), locals) {
+        ("TextLength", [_], []) => Some(test),
+        ("TextCompare", [_, blank], _) if right.is_number(0.0) => {
+            let value = match locals {
+                [] => *blank,
+                [local]
+                    if local.is("Declaration")
+                        && !local.flag("mutable").unwrap_or(false)
+                        && local.str("name")? != id
+                        && blank.is("Name")
+                        && blank.str("name")? == local.str("name")? =>
+                {
+                    local.node("value")?
+                }
+                _ => return None,
+            };
+            text_value(value)?.is_empty().then_some(test)
+        }
+        _ => None,
+    }
+}
+
+fn length_predicates(functions: &[&Node], calls: &[&Node]) -> Option<Vec<Node>> {
+    let mut tests = BTreeMap::new();
+    for &function in functions {
+        let entry = (function, length_test(function)?);
+        tests.insert(function.str("name")?, entry);
+    }
+    if tests.len() != functions.len() {
+        return None;
+    }
+    let key = "utinputlengths";
+    let mut lengths = Vec::new();
+    let mut branches = Vec::new();
+    for (i, &item) in calls.iter().enumerate() {
+        let &(function, test) = tests.get(item.node("condition")?.str("callee")?)?;
+        let args = arguments(item, function, &function.nodes("parameters"))?;
+        lengths.push(number(text_value(args[0])?.chars().count() as f64));
+        let condition = test.clone().with("left", at(key, number(i as f64)));
+        branches.push(item.clone().with("condition", condition));
+    }
+    branches.insert(0, vector(key, "array", lengths));
+    Some(branches)
+}
+
 pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let main = program.node("main")?;
     let functions = program.nodes("functions");
@@ -1015,6 +1082,13 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         .collect::<Vec<_>>();
     if !(1..=63).contains(&calls.len()) {
         return None;
+    }
+    if functions.len() == 2
+        && functions
+            .iter()
+            .all(|f| f.str("returnType") == Some("boolean"))
+    {
+        return length_predicates(&functions, &calls);
     }
     let first = calls.first()?;
     let target = first

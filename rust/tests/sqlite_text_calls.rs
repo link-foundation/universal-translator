@@ -207,3 +207,30 @@ fn sqlite_uses_scalar_dispatch_for_small_batches_with_long_counted_loops() {
     assert!(result.equivalent);
     assert!(!result.translation.contains("v_utarg"));
 }
+
+#[test]
+fn sqlite_preserves_interleaved_text_predicates() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/7375.json")).unwrap();
+    let translator = Translator::new();
+    let source = task["source"].as_str().unwrap();
+    for input in [
+        (source, "javascript"),
+        (task["sources"]["rust"].as_str().unwrap(), "rust"),
+    ] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(
+            checked
+                .translation
+                .contains("json_array(0, 0, 5, 5, 7, 7, 2, 2, 1, 1, 2, 2)")
+        );
+    }
+    let changed = source.replace("const blank = \"\";", "const blank = \"x\";");
+    assert!(
+        translator
+            .translate(&changed, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

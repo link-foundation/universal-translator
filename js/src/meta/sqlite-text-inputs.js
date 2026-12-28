@@ -815,6 +815,64 @@ function compose(root, leaf) {
   return { ...root, body: block(statements) };
 }
 
+function checkEmptyText(value, items, param) {
+  let blank = value;
+  if (items.length) {
+    const [local] = items;
+    check(
+      items.length === 1 &&
+        local.kind === 'Declaration' &&
+        !local.mutable &&
+        local.name !== param.name &&
+        blank.kind === 'Name' &&
+        blank.name === local.name
+    );
+    blank = local.value;
+  }
+  check(blank.kind === 'Text' && blank.value === '');
+}
+
+// Comparing a string with the empty string has the same ordering as
+// comparing its scalar length with zero. Keep the comparison in SQLite.
+function lengthTest(fn) {
+  const [param] = fn.parameters;
+  check(fn.parameters.length === 1 && param.type === 'text');
+  const items = fn.body.statements.slice();
+  const result = items.pop();
+  const test = result?.value;
+  check(result?.kind === 'Return' && test?.kind === 'Binary');
+  const args = test.left.arguments;
+  check(args?.[0]?.kind === 'Name' && args[0].name === param.name);
+  if (test.left.kind === 'TextLength') {
+    check(!items.length && args.length === 1);
+  } else {
+    check(
+      test.left.kind === 'TextCompare' &&
+        args.length === 2 &&
+        test.right.kind === 'Number' &&
+        test.right.value === 0
+    );
+    checkEmptyText(args[1], items, param);
+  }
+  check(test.right.kind === 'Number' && test.right.type === 'integer');
+  return test;
+}
+
+function lengthPredicates(functions, calls) {
+  const tests = new Map(functions.map((fn) => [fn.name, lengthTest(fn)]));
+  check(tests.size === functions.length);
+  const lengths = [];
+  const key = 'utinputlengths';
+  const branches = calls.map((item, i) => {
+    const fn = check(functions.find((f) => f.name === item.condition?.callee));
+    const [value] = argumentsOf(item, fn);
+    lengths.push(number([...value].length));
+    const condition = { ...tests.get(fn.name), left: at(key, number(i)) };
+    return { ...item, condition };
+  });
+  return [vector(key, lengths), ...branches];
+}
+
 export function specializeTextInputs(program, fields, onRejection) {
   if (program.functions.length > 2 || program.mainParameters?.length) {
     return;
@@ -825,6 +883,17 @@ export function specializeTextInputs(program, fields, onRejection) {
       (s) => !['Blank', 'Comment'].includes(s.kind)
     );
     check(calls.length && calls.length <= 63);
+    if (
+      program.functions.length === 2 &&
+      program.functions.every((fn) => fn.returnType === 'boolean')
+    ) {
+      const statements = lengthPredicates(program.functions, calls);
+      return {
+        ...program,
+        functions: [],
+        main: { ...program.main, statements },
+      };
+    }
     const target = (calls[0].value ?? calls[0].condition)?.callee;
     const root = check(program.functions.find((f) => f.name === target));
     const leaf = program.functions.find((f) => f !== root);
