@@ -112,7 +112,7 @@
     "vietnamese": "Viết “\u0007” và xuống dòng.\n",
     "nim": "let greeting = \"\u0007\"\necho greeting\n",
     "pascal": "program Greeting;\nbegin\n  writeln('\u0007');\nend.\n",
-    "ada": "with Ada.Text_IO; use Ada.Text_IO;\n\nprocedure Main is\nbegin\n   Put_Line (\"\u0007\");\nend Main;\n",
+    "ada": "with Ada.Text_IO; use Ada.Text_IO;\nwith Ada.Characters.Latin_1;\n\nprocedure Main is\nbegin\n   Put_Line (\"\" & Ada.Characters.Latin_1.BEL);\nend Main;\n",
     "d": "import std.stdio;\n\nvoid main() {\n    writeln(\"\u0007\");\n}\n",
     "groovy": "println '\u0007'\n",
     "scala": "object Main extends App {\n  println(\"\u0007\")\n}\n",

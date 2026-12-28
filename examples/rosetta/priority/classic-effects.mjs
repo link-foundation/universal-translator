@@ -22,8 +22,8 @@ pub fn main() fails { std.sys.IoError } {
 import std::fs
 
 fn main(io: std::Io) !std::IoError {
-    let buffer = try ut_read_file_bytes(io, "input.txt")
-    try ut_write_file_bytes(io, "output.txt", buffer)
+    let buffer = try ut_read_file_bytes("input.txt", io)
+    try ut_write_file_bytes("output.txt", buffer, io)
 }
 `,
     crystal:

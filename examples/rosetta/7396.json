@@ -112,7 +112,7 @@
     "vietnamese": "Viết “\u001b[2;2H\u001b[D\u001b[C\u001b[A\u001b[B\u001b[1G\u001b[9999G\u001b[H\u001b[9999;9999H\u001b[H” và xuống dòng.\n",
     "nim": "let greeting = \"\u001b[2;2H\u001b[D\u001b[C\u001b[A\u001b[B\u001b[1G\u001b[9999G\u001b[H\u001b[9999;9999H\u001b[H\"\necho greeting\n",
     "pascal": "program Greeting;\nbegin\n  writeln('\u001b[2;2H\u001b[D\u001b[C\u001b[A\u001b[B\u001b[1G\u001b[9999G\u001b[H\u001b[9999;9999H\u001b[H');\nend.\n",
-    "ada": "with Ada.Text_IO; use Ada.Text_IO;\n\nprocedure Main is\nbegin\n   Put_Line (\"\u001b[2;2H\u001b[D\u001b[C\u001b[A\u001b[B\u001b[1G\u001b[9999G\u001b[H\u001b[9999;9999H\u001b[H\");\nend Main;\n",
+    "ada": "with Ada.Text_IO; use Ada.Text_IO;\nwith Ada.Characters.Latin_1;\n\nprocedure Main is\nbegin\n   Put_Line (\"\" & Ada.Characters.Latin_1.ESC & \"[2;2H\" & Ada.Characters.Latin_1.ESC & \"[D\" & Ada.Characters.Latin_1.ESC & \"[C\" & Ada.Characters.Latin_1.ESC & \"[A\" & Ada.Characters.Latin_1.ESC & \"[B\" & Ada.Characters.Latin_1.ESC & \"[1G\" & Ada.Characters.Latin_1.ESC & \"[9999G\" & Ada.Characters.Latin_1.ESC & \"[H\" & Ada.Characters.Latin_1.ESC & \"[9999;9999H\" & Ada.Characters.Latin_1.ESC & \"[H\");\nend Main;\n",
     "d": "import std.stdio;\n\nvoid main() {\n    writeln(\"\u001b[2;2H\u001b[D\u001b[C\u001b[A\u001b[B\u001b[1G\u001b[9999G\u001b[H\u001b[9999;9999H\u001b[H\");\n}\n",
     "groovy": "println '\u001b[2;2H\u001b[D\u001b[C\u001b[A\u001b[B\u001b[1G\u001b[9999G\u001b[H\u001b[9999;9999H\u001b[H'\n",
     "scala": "object Main extends App {\n  println(\"\u001b[2;2H\u001b[D\u001b[C\u001b[A\u001b[B\u001b[1G\u001b[9999G\u001b[H\u001b[9999;9999H\u001b[H\")\n}\n",

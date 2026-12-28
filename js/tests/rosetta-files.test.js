@@ -1,3 +1,6 @@
+import { createTranslator } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
+import { effectInputs } from '../../examples/rosetta/priority/classic-effects.mjs';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -254,4 +257,30 @@ chmod +x "$2"
     );
     expect(result.stdout).toBe('input data\n');
   });
+});
+
+it('passes Kova file capabilities after the path and data', () => {
+  const { kova } = effectInputs(16);
+  expect(kova).toContain('ut_read_file_bytes("input.txt", io)');
+  expect(kova).toContain('ut_write_file_bytes("output.txt", buffer, io)');
+});
+
+it('uses Ada character names for terminal controls and preserves their bytes', () => {
+  const translator = createTranslator();
+  for (const page of [5908, 5909, 5994, 6076, 6078, 6803, 7396, 7753]) {
+    const fixture = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const { ada } = fixture.sources;
+    expect(ada).toContain('Ada.Characters.Latin_1.');
+    expect(ada).not.toContain(String.fromCharCode(7));
+    expect(ada).not.toContain(String.fromCharCode(27));
+    const meta = translator.toMeta(ada, 'ada');
+    expect(
+      meaningDifference(meta, translator.toMeta(fixture.source, 'javascript'))
+    ).toBe(undefined);
+  }
 });
