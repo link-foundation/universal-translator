@@ -120,3 +120,57 @@ describe('SQLite native library operations', () => {
     );
   });
 });
+
+describe('SQLite Unicode character streams', () => {
+  function translate(page) {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    return result.translation;
+  }
+  it('counts words across CRLF, tabs and a final unterminated word', () => {
+    const sql = translate(955);
+    assert.match(sql, /char\(10\)/u);
+    assert.equal(execute(sql, ' One\r\ntwo\t三 𝄞'), '4\n');
+    assert.equal(execute(sql), '0\n');
+    assert.throws(() =>
+      translator.toMeta(sql.replace('char(10)', 'char(11)'), 'sql')
+    );
+  });
+  it('rejects a truncated UTF-8 scalar at EOF', () => {
+    assert.deepEqual(
+      execute(translate(12142), Buffer.from([0xf0, 0x9f]), [], 1),
+      Buffer.alloc(0)
+    );
+  });
+  for (const [page, newline] of [
+    [12142, false],
+    [9350, true],
+  ]) {
+    it(`preserves every scalar and output boundary on page ${page}`, () => {
+      const sql = translate(page);
+      assert.equal(sql.match(/ut_read_character\(\)/gu)?.length, 2);
+      const input = 'a\0é日𝄞\r\n';
+      assert.equal(
+        execute(sql, input),
+        newline ? Array.from(input, (c) => `${c}\n`).join('') : input
+      );
+      assert.equal(execute(sql), '');
+      assert.throws(() =>
+        translator.toMeta(sql.replaceAll('ut_read_character()', "''"), 'sql')
+      );
+      assert.throws(() =>
+        translator.toMeta(sql.replace(/ut_(?:emit|write)\(/u, 'length('), 'sql')
+      );
+    });
+  }
+});

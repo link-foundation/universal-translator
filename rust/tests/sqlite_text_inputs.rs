@@ -290,3 +290,35 @@ fn sqlite_text_helpers_reject_captures_early_returns_and_output() {
         );
     }
 }
+
+#[test]
+fn sqlite_preserves_character_streams() {
+    let translator = Translator::new();
+    for (fixture, output) in [
+        (
+            include_str!("../../examples/rosetta/12142.json"),
+            "ut_write(",
+        ),
+        (include_str!("../../examples/rosetta/9350.json"), "ut_emit("),
+        (include_str!("../../examples/rosetta/955.json"), "ut_emit("),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = translator
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            let sql = checked.translation;
+            assert_eq!(sql.matches("ut_read_character()").count(), 2);
+            assert!(sql.contains(output));
+            assert!(
+                translator
+                    .to_meta(&sql.replace("ut_read_character()", "''"), "sql")
+                    .is_err()
+            );
+        }
+    }
+}

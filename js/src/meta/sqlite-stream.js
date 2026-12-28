@@ -42,7 +42,10 @@ function scalar(expr, scope, depth = 0) {
       requireStream(scope.has(expr.name));
       return scope.get(expr.name);
     case 'Text':
-      requireStream(!['\0', '\r', '\n'].some((c) => expr.value.includes(c)));
+      requireStream(
+        expr.value.length === 1 ||
+          !['\0', '\r', '\n'].some((c) => expr.value.includes(c))
+      );
       return 'text';
     case 'Number':
       requireStream(Number.isSafeInteger(expr.value));
@@ -75,9 +78,10 @@ function scalar(expr, scope, depth = 0) {
   }
 }
 
-const read = (expr) => expr?.kind === 'ReadLine' && !expr.arguments.length;
+const read = (expr) =>
+  ['ReadLine', 'ReadCharacter'].includes(expr?.kind) && !expr.arguments.length;
 
-// Each pass must consume another line or advance the bounded cursor.
+// Each pass must consume another input or advance the bounded cursor.
 function lineScan(item) {
   const guard = item.condition;
   if (guard.operator === 'notEqual' && guard.left.kind === 'TextCompare') {
@@ -155,10 +159,11 @@ function setInput(helper, value, scope, depth, calls) {
     helper && value.callee === helper.name && value.arguments.length === 1
   );
   const [arg] = value.arguments;
-  const input = read(arg) ? undefined : arg.name;
-  requireStream(
-    read(arg) || (arg.kind === 'Name' && scope.get(input) === 'text')
-  );
+  // A direct nested read seeds a line query. Character reads must be
+  // bound in the outer query first, so the seed keeps its input unit.
+  const direct = arg.kind === 'ReadLine' && read(arg);
+  const input = direct ? undefined : arg.name;
+  requireStream(direct || (arg.kind === 'Name' && scope.get(input) === 'text'));
   requireStream(!calls || helper.input === input);
   helper.input = input;
   if (depth && !input) {
@@ -274,11 +279,9 @@ function query(body, helper, parameter) {
           break;
         case 'Print':
           requireStream(
-            !parameter &&
-              item.newline !== false &&
-              result(item.value, scope, depth) !== 'boolean'
+            !parameter && result(item.value, scope, depth) !== 'boolean'
           );
-          add({ value: item.value });
+          add({ value: item.value, fragment: item.newline === false });
           break;
         case 'Blank':
         case 'Comment':

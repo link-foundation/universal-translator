@@ -87,6 +87,7 @@ fn supports_linked_io(target: &str) -> bool {
 pub(crate) fn supports_character_input(target: &str) -> bool {
     let (id, _) = split_version(target);
     super::runtime_operations::supports("ReadCharacter", target)
+        || id == "sql"
         || supports_streams(id)
         || super::machine_io::supports(id)
         || matches!(

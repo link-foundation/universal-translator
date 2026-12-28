@@ -65,7 +65,10 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
     let recurse = |child| scalar(child, scope, depth + 1);
     match expr.kind.as_str() {
         "Name" => Some(scope.get(expr.str("name")?)?),
-        "Text" => (!expr.str("value")?.contains(['\0', '\r', '\n'])).then_some("text"),
+        "Text" => {
+            let s = expr.str("value")?;
+            (s.len() == 1 || !s.contains(['\0', '\r', '\n'])).then_some("text")
+        }
         "Number" => {
             let n = expr.number("value")?;
             (n.abs() <= 9_007_199_254_740_991.0 && n.fract() == 0.0).then_some("integer")
@@ -110,10 +113,10 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
 }
 
 fn read(value: &Node) -> bool {
-    value.is("ReadLine") && value.nodes("arguments").is_empty()
+    (value.is("ReadLine") || value.is("ReadCharacter")) && value.nodes("arguments").is_empty()
 }
 
-// Each pass must consume another line or advance the bounded cursor.
+// Each pass must consume another input or advance the bounded cursor.
 fn scan(item: &Node, scope: &Scope) -> Option<()> {
     let guard = item.node("condition")?;
     let body = item.node("body")?.nodes("statements");
@@ -276,7 +279,7 @@ impl Builder<'_> {
                 next: start,
                 key: Some(key.to_owned()),
                 value: Some(binary("add", name(key), number(1.0))),
-                guard: None,
+                ..Step::default()
             })?;
         }
         self.query.flow.steps[start].next = self.query.flow.steps.len();
@@ -293,7 +296,8 @@ impl Builder<'_> {
             let (key, ty) = helper.signature.as_ref()?;
             let args = value.nodes("arguments");
             let [arg] = args.as_slice() else { return None };
-            let input = if read(arg) {
+            // A direct nested read always seeds a line query.
+            let input = if arg.is("ReadLine") && read(arg) {
                 None
             } else if arg.is("Name") && scope.get(arg.str("name")?)? == "text" {
                 Some(arg.str("name")?.to_owned())
@@ -349,12 +353,12 @@ impl Builder<'_> {
                             return None;
                         }
                     } else if self.query.signature.is_some()
-                        || item.flag("newline") == Some(false)
                         || self.result(value, &scope, depth)? == "boolean"
                     {
                         return None;
                     }
                     self.add(Step {
+                        fragment: item.is("Print") && item.flag("newline") == Some(false),
                         value: Some(value.clone()),
                         ..Step::default()
                     })?;

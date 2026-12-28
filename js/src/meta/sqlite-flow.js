@@ -642,7 +642,7 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
         items.push(
           returns
             ? node('Return', { value })
-            : node('Print', { value, newline: true })
+            : node('Print', { value, newline: !steps[i].fragment })
         );
       } else if (value.kind === 'IndexAssignment') {
         items.push(value);

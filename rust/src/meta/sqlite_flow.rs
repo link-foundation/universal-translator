@@ -30,6 +30,7 @@ pub(crate) struct Flow {
 
 #[derive(Default, PartialEq)]
 pub(crate) struct Step {
+    pub(crate) fragment: bool,
     pub(crate) next: usize,
     pub(crate) key: Option<String>,
     pub(crate) value: Option<Node>,
@@ -411,7 +412,7 @@ impl<'a> Builder<'a> {
             next: self.plan.steps.len() + 1,
             key: key.map(str::to_owned),
             value: Some(value),
-            guard: None,
+            ..Step::default()
         });
     }
     // A continue executes the counting loop's increment before its test.
@@ -420,7 +421,7 @@ impl<'a> Builder<'a> {
             next: start,
             key: key.map(str::to_owned),
             value: key.map(|id| binary("add", name(id), number(1.0))),
-            guard: None,
+            ..Step::default()
         });
     }
     fn jump(&mut self, action: &str) -> Option<()> {
@@ -790,7 +791,7 @@ impl Flow {
             }
             let item = match &step.key {
                 None if returning => Node::new("Return"),
-                None => Node::new("Print").with("newline", true),
+                None => Node::new("Print").with("newline", !step.fragment),
                 Some(key) if bindings.declared.insert(key.clone()) => Node::new("Declaration")
                     .with("name", key.as_str())
                     .with(

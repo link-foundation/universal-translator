@@ -164,6 +164,7 @@ export function supportsCharacterInput(target) {
   const { id } = splitVersion(target);
   return (
     supportsRuntimeOperation('ReadCharacter', target) ||
+    id === 'sql' ||
     supportsStreams(id) ||
     [
       ...machineTargetIds,

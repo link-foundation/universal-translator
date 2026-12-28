@@ -50,6 +50,37 @@ static void read_line(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     sqlite3_result_text64(ctx, bytes, used, sqlite3_free, SQLITE_UTF8);
 }
 
+/* Consume exactly one UTF-8 scalar. A zero byte is a character, while
+ * the empty string marks EOF. Line reads share the same stdio cursor. */
+static void read_character(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)argc;
+    (void)args;
+    unsigned char bytes[4];
+    int first = getchar();
+    if (first == EOF) {
+        if (ferror(stdin)) sqlite3_result_error(ctx, "cannot read stdin", -1);
+        else sqlite3_result_text(ctx, "", 0, SQLITE_STATIC);
+        return;
+    }
+    if ((first >= 0x80 && first < 0xc2) || first > 0xf4) {
+        sqlite3_result_error(ctx, "invalid UTF-8 character", -1);
+        return;
+    }
+    bytes[0] = (unsigned char)first;
+    int width = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+    for (int i = 1; i < width; ++i) {
+        int ch = getchar();
+        if (ch < 0x80 || ch > 0xbf ||
+            (i == 1 && ((first == 0xe0 && ch < 0xa0) || (first == 0xed && ch >= 0xa0) ||
+                        (first == 0xf0 && ch < 0x90) || (first == 0xf4 && ch >= 0x90)))) {
+            sqlite3_result_error(ctx, "invalid or truncated UTF-8 character", -1);
+            return;
+        }
+        bytes[i] = (unsigned char)ch;
+    }
+    sqlite3_result_text(ctx, (const char *)bytes, width, SQLITE_TRANSIENT);
+}
+
 /* Copy arbitrary bytes, including invalid UTF-8 and embedded zeroes. */
 static void copy_stdin(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     (void)argc;
@@ -92,7 +123,9 @@ static void emit(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     (void)argc;
     const unsigned char *s = sqlite3_value_text(args[0]);
     size_t size = (size_t)sqlite3_value_bytes(args[0]);
-    if (!s || fwrite(s, 1, size, stdout) != size || putchar('\n') == EOF || fflush(stdout)) {
+    const int newline = sqlite3_user_data(ctx) == NULL;
+    if (!s || fwrite(s, 1, size, stdout) != size ||
+        (newline && putchar('\n') == EOF) || fflush(stdout)) {
         sqlite3_result_error(ctx, "cannot write stdout", -1);
         return;
     }
@@ -160,7 +193,8 @@ int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *ap
     const int io = SQLITE_UTF8 | SQLITE_DIRECTONLY;
     const int pure = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS;
     int rc = sqlite3_create_function(db, "ut_read_line", 0, io, NULL, read_line, NULL, NULL);
-    static int token;
+    static int token, fragment;
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_read_character", 0, io, NULL, read_character, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_copy_stdin", 0, io, NULL, copy_stdin, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_token", 0, io, &token, read_line, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_integer", 0, io, NULL, read_integer, NULL, NULL);
@@ -168,6 +202,7 @@ int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *ap
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_exit", 1, io, NULL, exit_process, NULL, NULL);
 #endif
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_emit", 1, io, NULL, emit, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_write", 1, io, &fragment, emit, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_compare", 2, pure, NULL, compare, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_at", 2, pure, NULL, scalar, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_slice", 3, pure, NULL, scalar, NULL, NULL);

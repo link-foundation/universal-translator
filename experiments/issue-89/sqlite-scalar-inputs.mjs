@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createTranslator, checkEquivalence } from '../../js/src/index.js';
 import { lowerSqlOutput } from '../../js/src/meta/sql-values.js';
+import { planStream } from '../../js/src/meta/sqlite-stream.js';
 import { planIntegerFlow } from '../../js/src/meta/sqlite-flow.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { assertBehavior } from '../../scripts/check-rosetta.mjs';
@@ -35,11 +36,13 @@ for (const id of inputs.length
         console.error(JSON.stringify(program.main.statements.slice(0, 2)));
         console.error(JSON.stringify(lowered.main));
       }
-      planIntegerFlow(lowered, {
-        onRejection(e) {
-          throw e;
-        },
-      });
+      if (!planStream(lowered)) {
+        planIntegerFlow(lowered, {
+          onRejection(e) {
+            throw e;
+          },
+        });
+      }
       const result = checkEquivalence(translator, {
         source: input,
         from,

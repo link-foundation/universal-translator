@@ -20,11 +20,16 @@ function render(expr, types, helper) {
     case 'Number':
       return String(expr.value);
     case 'Text':
+      if (/^[\0\t\r\n]$/u.test(expr.value)) {
+        return `char(${expr.value.codePointAt(0)})`;
+      }
       return `'${expr.value.replaceAll("'", "''")}'`;
     case 'Name':
       return column(types, expr.name);
     case 'Binary':
       return `(${write(expr.left)} ${streamOperators.get(expr.operator)} ${write(expr.right)})`;
+    case 'ReadCharacter':
+      return 'ut_read_character()';
     case 'ReadLine':
       return 'ut_read_line()';
     case 'Call':
@@ -56,7 +61,9 @@ function writeQuery(query, helper) {
       : row.next;
     const value = row.value && !row.key ? write(row.value) : undefined;
     const result =
-      value && !query.name ? `ut_emit(${value})` : (value ?? 'NULL');
+      value && !query.name
+        ? `${row.fragment ? 'ut_write' : 'ut_emit'}(${value})`
+        : (value ?? 'NULL');
     const updates = names.map((key, j) =>
       key === row.key ? write(row.value) : columns[j]
     );
@@ -113,6 +120,17 @@ function operation(parser, context, depth) {
   const id = parser.expectName().toLowerCase();
   if (context.columns.has(id)) {
     return name(id.slice(2));
+  }
+  if (id === 'char') {
+    parser.expect('(');
+    const code = integer(parser, 13);
+    check([0, 9, 10, 13].includes(code));
+    parser.expect(')');
+    return text(String.fromCodePoint(code));
+  }
+  if (id === 'ut_read_character') {
+    consume(parser, '( )');
+    return node('ReadCharacter', { arguments: [] });
   }
   if (id === 'ut_read_line') {
     consume(parser, '( )');
@@ -171,7 +189,8 @@ function transition(parser, context, table, index) {
   parser.expect(',');
   if (!parser.accept('null')) {
     if (!context.nested) {
-      consume(parser, 'ut_emit (');
+      row.fragment = parser.accept('ut_write');
+      consume(parser, row.fragment ? '(' : 'ut_emit (');
     }
     row.value = expression(parser, context);
     if (!context.nested) {

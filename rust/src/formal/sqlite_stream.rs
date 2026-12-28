@@ -24,6 +24,9 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
     let write = |v| render(v, query, helper);
     match value.kind.as_str() {
         "Number" => (value.number("value").unwrap() as i64).to_string(),
+        "Text" if matches!(value.str("value"), Some("\0" | "\t" | "\n" | "\r")) => {
+            format!("char({})", value.str("value").unwrap().as_bytes()[0])
+        }
         "Text" => format!("'{}'", value.str("value").unwrap().replace('\'', "''")),
         "Name" => column(query, value.str("name").unwrap()),
         "Binary" => {
@@ -38,6 +41,7 @@ fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
                 write(value.node("right").unwrap())
             )
         }
+        "ReadCharacter" => "ut_read_character()".to_owned(),
         "ReadLine" => "ut_read_line()".to_owned(),
         "Call" => format!("({})", write_query(helper.unwrap(), None)),
         kind => {
@@ -97,6 +101,7 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
         );
         let result = match (&row.value, &row.key) {
             (Some(value), None) if nested => write(value),
+            (Some(value), None) if row.fragment => format!("ut_write({})", write(value)),
             (Some(value), None) => format!("ut_emit({})", write(value)),
             _ => "NULL".to_owned(),
         };
@@ -199,6 +204,19 @@ fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: 
     {
         return Ok(name(key));
     }
+    if id == "char" {
+        p.expect("(")?;
+        let code = integer(p, 13)?;
+        p.expect(")")?;
+        return match code {
+            0 | 9 | 10 | 13 => Ok(text(char::from(code as u8))),
+            _ => Err(invalid()),
+        };
+    }
+    if id == "ut_read_character" {
+        consume(p, "( )")?;
+        return Ok(Node::new("ReadCharacter").with("arguments", Vec::<Node>::new()));
+    }
     if id == "ut_read_line" {
         consume(p, "( )")?;
         return Ok(read_line());
@@ -236,7 +254,8 @@ fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Pars
     p.expect(",")?;
     if !p.accept("null") {
         if query.signature.is_none() {
-            consume(p, "ut_emit (")?;
+            row.fragment = p.accept("ut_write");
+            consume(p, if row.fragment { "(" } else { "ut_emit (" })?;
         }
         row.value = Some(expression(p, query, helper, 0)?);
         if query.signature.is_none() {
