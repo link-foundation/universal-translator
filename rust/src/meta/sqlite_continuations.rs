@@ -545,6 +545,9 @@ fn fragments<'a>(
                 if !part.is("Text") && !scalar(part, keys) && call(part, function, keys).is_none() {
                     return None;
                 }
+                if part.is("Text") && part.str("value")?.is_empty() {
+                    continue;
+                }
                 sequence.push((guard, part));
                 if sequence.len() > 64 {
                     return None;
@@ -590,16 +593,13 @@ fn text_transitions(function: &Node, keys: &[&str]) -> Option<Vec<Node>> {
         {
             return None;
         }
-        body.push(branch(
-            entry(),
-            vec![branch(
-                condition.clone(),
-                vec![
-                    append(part),
-                    assign(READY, number((sequence.len() + 1) as f64)),
-                ],
-            )],
-        ));
+        // An empty return only advances the frame. Template literals lose empty parts.
+        let mut steps = vec![];
+        if !part.str("value")?.is_empty() {
+            steps.push(append(part));
+        }
+        steps.push(assign(READY, number((sequence.len() + 1) as f64)));
+        body.push(branch(entry(), vec![branch(condition.clone(), steps)]));
     }
     if !initial.str("value")?.is_empty() {
         body.push(branch(entry(), vec![append(initial)]));

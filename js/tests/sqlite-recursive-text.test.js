@@ -18,12 +18,15 @@ it('appends recursive text in traversal order', () => {
     const result = checkEquivalence(translator, { source, from, to: 'sql' });
     assert.ok(result.equivalent);
     assert.match(result.translation, /json_extract\(v_utframestack4,/u);
-    const readback = translator.translate(
-      result.translation,
-      'sql',
-      'javascript'
-    );
-    assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+    const readback = checkEquivalence(translator, {
+      source: result.translation,
+      from: 'sql',
+      to: 'javascript',
+    });
+    assert.ok(readback.equivalent, JSON.stringify(readback.differences));
+    const observe = fixtureObserver();
+    assertBehavior(observe, result.translation, 'sql', task.runs);
+    assertBehavior(observe, readback.translation, 'javascript', task.runs);
   }
 });
 

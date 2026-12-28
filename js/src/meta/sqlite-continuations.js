@@ -492,6 +492,9 @@ function fragments(fn, keys, local, items) {
         return;
       }
       for (const part of parts) {
+        if (part.kind === 'Text' && part.value === '') {
+          continue;
+        }
         sequence.push({ guard, part });
         if (sequence.length > 64) {
           return;
@@ -518,14 +521,11 @@ function textEntry(items, keys, initial, exit) {
     ) {
       return;
     }
-    body.push(
-      branch(entry(), [
-        branch(item.condition, [
-          append([exits[0].value]),
-          assign(ready, number(exit)),
-        ]),
-      ])
-    );
+    // An empty return only advances the frame. Template literals lose empty parts.
+    const part = exits[0].value;
+    const steps = part.value ? [append([part])] : [];
+    steps.push(assign(ready, number(exit)));
+    body.push(branch(entry(), [branch(item.condition, steps)]));
   }
   if (initial.value) {
     body.push(branch(entry(), [append([initial])]));
