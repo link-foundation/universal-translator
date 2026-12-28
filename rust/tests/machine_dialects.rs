@@ -1672,7 +1672,7 @@ fn translate(source: &str, from: &str, to: &str) -> String {
 
 #[test]
 fn escapes_nasm_directives_in_definitions_and_calls() {
-    for name in ["common", "section", "times"] {
+    for name in ["common", "section", "times", "align"] {
         let source =
             format!("function {name}(n) {{\n  return n + 1;\n}}\n\nconsole.log({name}(41));");
         let code = translate(&source, "javascript", "nasm");

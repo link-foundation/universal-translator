@@ -364,3 +364,9 @@ and `times` and check the original name after readback. All 197 JavaScript
 machine dialect tests passed. The regenerated assembly passed NASM with
 warnings treated as errors and produced all six expected lines with
 `common-library/machine_host_io.c` under x86-64 emulation.
+
+The [alignment shard](https://github.com/link-foundation/universal-translator/actions/runs/52275230852/job/161685138333)
+reported a second directive collision on page 9524 at lines 2257–2279.
+Both test suites also exercise `align`. Repeating the assembly check with
+9524 and linking the same host under x86-64 emulation produced all 16
+expected lines, including the alignment gaps.

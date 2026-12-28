@@ -66,7 +66,7 @@ it('anchors trailing conditional labels inside managed methods', () => {
 });
 
 it('escapes NASM directives at function definitions and calls', () => {
-  for (const name of ['common', 'section', 'times']) {
+  for (const name of ['common', 'section', 'times', 'align']) {
     const source = `function ${name}(n) {
   return n + 1;
 }
