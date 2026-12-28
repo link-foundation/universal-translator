@@ -1,5 +1,6 @@
 // Independent shell inputs from the Python recipe tree. Keep Bash words
 // distinct from arithmetic expressions and pack only dense integer vectors.
+import { proofRadix } from './recipe-proof-radix.mjs';
 import { localTextArrays } from './bash-arrays.mjs';
 import { callbackTypes, scopedRows } from './recipe-signatures.mjs';
 import { symbols, operation } from './recipe-operations.mjs';
@@ -126,20 +127,24 @@ function callbacks({ inputs, type }, helpers) {
   const tags = new Map();
   for (const [id, targets] of inputs) {
     const functions = [...targets];
-    const params = functions[0].parameters[1].map((_, i) => `arg${i + 1}`);
+    // Procedures without a return value have no inferred result type.
+    const result = type(functions[0].name);
+    const argumentsOf = (fn) => fn.parameters?.[1] ?? [];
+    const params = argumentsOf(functions[0]).map((_, i) => `arg${i + 1}`);
     if (
       params.length > 8 ||
+      (result !== undefined && result !== 'int') ||
       functions.some(
         (fn) =>
-          fn.parameters[1].length !== params.length ||
-          fn.parameters[1].some((p) => type(p) !== 'int') ||
-          type(fn.name) !== 'int'
+          argumentsOf(fn).length !== params.length ||
+          argumentsOf(fn).some((p) => type(p) !== 'int') ||
+          type(fn.name) !== result
       )
     ) {
       throw new Error('Expected integer Bash callbacks of equal arity');
     }
     const fn = `dispatch_${id}`;
-    const args = params.map((p) => `"$${p}"`).join(' ');
+    const args = params.map((p) => ` "$${p}"`).join('');
     const bindings = ['tag', ...params].map((p, i) => `${p}=$${i + 1}`);
     const lines = [`${fn}() {`, `  local ${bindings.join(' ')}`];
     for (const target of functions) {
@@ -149,7 +154,7 @@ function callbacks({ inputs, type }, helpers) {
       }
       lines.push(
         `  if (( tag == ${tags.get(callee)} )); then`,
-        `    ${callee} ${args}; return`,
+        `    ${callee}${args}; return`,
         '  fi'
       );
     }
@@ -165,7 +170,7 @@ function commands(helpers, argument, numeric) {
       return [
         `dispatch_${name(a.target)}`,
         argument(a.target),
-        ...a.arguments[1].map(argument),
+        ...(a.arguments?.[1] ?? []).map(argument),
       ].join(' ');
     }
     const id = a.callee[1];
@@ -325,6 +330,11 @@ function expressions(signature, emit, helpers, local) {
       return tag;
     }
     if (vector(term)) {
+      if (key === 'call' || key === 'call-without-arguments') {
+        const temp = `vector${++serial}`;
+        emit(`${local()}${temp}=${word(term)}`);
+        return `"\${${temp}[*]}"`;
+      }
       return packedVector(term, numeric);
     }
     if (key === 'number' || key === 'bool') {
@@ -466,12 +476,12 @@ function typedRecipe(recipe) {
   }
 }
 
-export function bashSource(recipe) {
-  const { rows, signature } = typedRecipe(recipe);
-  const { lines, blocks, emit, local, open, close } = program();
-  const helpers = new Map();
-  const values = expressions(signature, emit, helpers, local);
-  const { vector, word, numeric, command, io } = values;
+function arrayOperations(output, { numeric, word, appendElement }) {
+  const { lines, blocks, emit, local, open, close } = output;
+  // Only a direct array initializer in the current function or at top level
+  // establishes an array for += in the Bash reader. Other dense arrays can
+  // grow by writing at the first unused index.
+  const directArrays = new Set();
   function allocate(a) {
     const id = name(a.name);
     const { length, fill } = a.value[1];
@@ -493,8 +503,41 @@ export function bashSource(recipe) {
     emit(`${id}[${counter}]=${word(fill)}`);
     close(blocks.length - 1);
   }
+  function track(depth, key, a) {
+    if (key === 'declare') {
+      const id = name(a.name);
+      if (
+        depth === (local() ? 1 : 0) &&
+        ['array', 'new-array'].includes(a.value[0])
+      ) {
+        directArrays.add(id);
+      } else {
+        directArrays.delete(id);
+      }
+    }
+  }
+  function append(a) {
+    const id = name(a.array);
+    if (directArrays.has(id)) {
+      emit(`${id}+=(${appendElement(a.value)})`);
+    } else {
+      emit(`${id}[\${#${id}[@]}]=${word(a.value)}`);
+    }
+  }
+  return { allocate, track, append };
+}
+
+export function bashSource(recipe) {
+  const { rows, signature } = typedRecipe(proofRadix(recipe));
+  const output = program();
+  const { lines, blocks, emit, local, open, close } = output;
+  const helpers = new Map();
+  const values = expressions(signature, emit, helpers, local);
+  const { vector, word, numeric, command, io } = values;
+  const arrays = arrayOperations(output, values);
   for (const [depth, key, a] of rows) {
     close(depth + Number(key === 'else'));
+    arrays.track(depth, key, a);
     switch (key) {
       case 'function':
       case 'function-without-parameters': {
@@ -551,7 +594,7 @@ export function bashSource(recipe) {
   }
   function assign(key, a) {
     if (key === 'declare' && a.value[0] === 'new-array') {
-      allocate(a);
+      arrays.allocate(a);
     } else if (
       ['and', 'or'].includes(a.value[0]) &&
       ['call', 'call-without-arguments'].includes(a.value[1].right[0])
@@ -572,7 +615,14 @@ export function bashSource(recipe) {
   function statement(key, a) {
     switch (key) {
       case 'evaluate':
-        if (['call', 'call-without-arguments'].includes(a.expression[0])) {
+        if (
+          [
+            'call',
+            'call-without-arguments',
+            'invoke',
+            'invoke-without-arguments',
+          ].includes(a.expression[0])
+        ) {
           emit(command(a.expression[1]));
         } else {
           io.write(a.expression);
@@ -583,7 +633,7 @@ export function bashSource(recipe) {
         assign(key, a);
         break;
       case 'array-append':
-        emit(`${name(a.array)}+=(${values.appendElement(a.value)})`);
+        arrays.append(a);
         break;
       case 'set-element':
         emit(

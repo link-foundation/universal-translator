@@ -26,6 +26,20 @@ const cases = new Map([
       stdout: '',
     },
   ],
+  [
+    1548,
+    {
+      files: {
+        'raster.bin': {
+          base64: Buffer.from([0, 1, 0, 1, 0, 31, 0, 12, 0, 8, 0, 30]).toString(
+            'base64'
+          ),
+        },
+      },
+      written: { 'color.ppm': 'P6\n1 1\n31\n\f\b\x1e' },
+      stdout: '',
+    },
+  ],
   [1219, { stdout: '11\n12\n13\n7\n1\n4\n9\n16\n' }],
   [2330, { stdout: '1\n0\n0\n1\n' }],
   [6175, { input: 'aa🌱\na🌱a\nabc\n', stdout: 'aa🌱\nabc\n' }],
@@ -69,6 +83,9 @@ const observe = fixtureObserver();
 function check(rows, run) {
   const source = bashSource(rows);
   const js = checkedTranslation(engine, source, 'bash', 'javascript');
+  if (process.env.UT_TRANSLATION_ONLY === '1') {
+    return;
+  }
   assertBehavior(observeProgram, source, 'bash', [run]);
   assertBehavior(observe, js, 'javascript', [run]);
 }
@@ -89,6 +106,34 @@ check(wideBinding('9007199254740991'), { stdout: '9007199254740990\n' });
 throws(
   () => bashSource(wideBinding('9223372036854775808')),
   /signed 64-bit range/u
+);
+
+// Exercise both conversions with mixed-case base-36 digits outside the
+// pinned examples. The result must keep its sign when changing bases.
+const convert = (op, input, radix) => [
+  'call',
+  {
+    callee: ['name', op],
+    arguments: ['items', [input, ['number', String(radix)]]],
+  },
+];
+check(
+  [
+    [
+      0,
+      'declare',
+      {
+        name: ['name', 'var0'],
+        value: convert('parse-integer-radix', ['text', '-Aa'], 36),
+      },
+    ],
+    [
+      0,
+      'print-line',
+      { value: convert('format-integer-radix', ['name', 'var0'], 16) },
+    ],
+  ],
+  { stdout: '-172\n' }
 );
 
 // A direct draw stores REPLY, while an arithmetic operand runs in a
@@ -169,6 +214,34 @@ check(
     ],
   ],
   { stdout: '0\n1\n2\n' }
+);
+
+// A zero-argument procedure writes to stdout through the dispatcher.
+check(
+  [
+    [0, 'function-without-parameters', { name: callee }],
+    [1, 'print-line', { value: ['text', 'called'] }],
+    [0, 'function', { name: counter, parameters: ['params', [parameter]] }],
+    [
+      1,
+      'evaluate',
+      { expression: ['invoke-without-arguments', { target: parameter }] },
+    ],
+    [
+      0,
+      'evaluate',
+      {
+        expression: [
+          'call',
+          {
+            callee: counter,
+            arguments: ['items', [['function-reference', { name: callee }]]],
+          },
+        ],
+      },
+    ],
+  ],
+  { stdout: 'called\n' }
 );
 
 // A text parameter and a numeric local share a recipe name. The adjacent
