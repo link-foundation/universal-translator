@@ -1,10 +1,10 @@
-//! Specialize closed calls with statically known zero-argument actions.
+//! Specialize closed calls with statically known scalar callbacks.
 //! Keep data arguments at the original call site, in evaluation order.
-use super::callables::{function_signature, only_function_arguments};
+use super::callables::{function_signature, function_type, only_function_arguments};
 use super::{Node, Value, rewrite, walk};
 use std::collections::{HashMap, HashSet};
 
-const ACTION: &str = "function<;nothing>";
+const UNARY_INTEGER: &str = "function<integer;integer>";
 
 pub(crate) fn lower(program: Node, target: &str) -> Node {
     if matches!(
@@ -37,7 +37,7 @@ pub(crate) fn lower(program: Node, target: &str) -> Node {
                     .is_none_or(|v| v.as_list().is_some_and(<[Value]>::is_empty))
             })
         && only_function_arguments(&program, false)
-        && let Some((functions, main)) = specialize(&program)
+        && let Some((functions, main)) = specialize(&program, target)
     {
         return program.with("functions", functions).with("main", main);
     }
@@ -61,7 +61,7 @@ impl Consumer<'_> {
             .iter()
             .map(|&i| {
                 let arg = arguments[i];
-                (arg.is("FunctionReference") && arg.str("type") == Some(ACTION))
+                (arg.is("FunctionReference") && arg.str("type") == self.parameters[i].str("type"))
                     .then_some(arg.str("name")?.to_owned())
             })
             .collect()
@@ -81,15 +81,22 @@ impl Consumer<'_> {
             .actions
             .iter()
             .zip(bindings)
-            .map(|(&i, binding)| (self.parameters[i].str("name").unwrap(), binding.as_str()))
+            .map(|(&i, binding)| {
+                let parameter = self.parameters[i];
+                (
+                    parameter.str("name").unwrap(),
+                    (parameter, binding.as_str()),
+                )
+            })
             .collect();
         let body = rewrite(function.node("body")?.clone(), |mut item| {
             if item.is("Invoke")
-                && item.nodes("arguments").is_empty()
                 && let Some(target) = item.node("target")
                 && target.is("Name")
-                && target.str("type") == Some(ACTION)
-                && let Some(&callee) = target.str("name").and_then(|id| names.get(id))
+                && let Some(&(parameter, callee)) = target.str("name").and_then(|id| names.get(id))
+                && target.str("type") == parameter.str("type")
+                && let Some((inputs, _)) = parameter.str("type").and_then(function_signature)
+                && inputs.len() == item.nodes("arguments").len()
             {
                 item.kind = "Call".into();
                 item.remove("target");
@@ -115,18 +122,25 @@ impl Consumer<'_> {
     }
 }
 
-fn specialize(program: &Node) -> Option<(Vec<Node>, Node)> {
+fn specialize(program: &Node, target: &str) -> Option<(Vec<Node>, Node)> {
     let mut consumers = HashMap::new();
     let mut declared = HashSet::new();
-    let mut callbacks = HashSet::new();
+    let mut callbacks = HashMap::new();
+    // Keep existing native unary integer lowering where available.
+    let mut needs_specialization = target == "objc";
     for function in program.nodes("functions") {
         let name = function.str("name")?;
         if !function.is("Function") || !declared.insert(name) {
             return None;
         }
         let parameters = function.nodes("parameters");
-        if parameters.is_empty() && function.str("returnType") == Some("nothing") {
-            callbacks.insert(name);
+        if let Some(result) = function.str("returnType")
+            && let Some(inputs) = parameters
+                .iter()
+                .map(|p| p.str("type").map(str::to_owned))
+                .collect::<Option<Vec<_>>>()
+        {
+            callbacks.insert(name, function_type(&inputs, result));
         }
         let mut actions = Vec::new();
         let mut seen = HashSet::new();
@@ -135,9 +149,7 @@ fn specialize(program: &Node) -> Option<(Vec<Node>, Node)> {
                 return None;
             }
             if param.str("type").and_then(function_signature).is_some() {
-                if param.str("type") != Some(ACTION) {
-                    return None;
-                }
+                needs_specialization |= param.str("type") != Some(UNARY_INTEGER);
                 actions.push(i);
             }
         }
@@ -165,7 +177,7 @@ fn specialize(program: &Node) -> Option<(Vec<Node>, Node)> {
             );
         }
     }
-    if consumers.is_empty() {
+    if consumers.is_empty() || !needs_specialization {
         return None;
     }
 
@@ -210,7 +222,10 @@ fn specialize(program: &Node) -> Option<(Vec<Node>, Node)> {
             valid = false;
             return;
         };
-        valid &= item.is("Call") && bindings.iter().all(|id| callbacks.contains(id.as_str()));
+        valid &= item.is("Call")
+            && consumer.actions.iter().zip(&bindings).all(|(&i, id)| {
+                callbacks.get(id.as_str()).map(String::as_str) == consumer.parameters[i].str("type")
+            });
         references -= bindings.len();
         if valid && !consumer.copies.iter().any(|(tuple, _)| tuple == &bindings) {
             count += 1;
@@ -293,6 +308,67 @@ mod tests {
             let args = call.nodes("arguments");
             assert_eq!(args.len(), 1);
             assert!(args[0].is_number(count));
+        }
+    }
+
+    #[test]
+    fn unary_integer_callbacks_keep_native_lowering_except_on_objc() {
+        let program = crate::Translator::new()
+            .to_meta(
+                "function increment(n) { return n + 1; }
+             function twice(f, x) { return f(f(x)); }
+             console.log(twice(increment, 3));",
+                "javascript",
+            )
+            .unwrap();
+        assert_eq!(lower(program.clone(), "bash"), program);
+        let lowered = lower(program, "objc");
+        let mut calls = Vec::new();
+        walk(&lowered, |item| {
+            assert!(!item.is("Invoke") && !item.is("FunctionReference"));
+            if item.is("Call") {
+                calls.push(item.str("callee").unwrap().to_owned());
+            }
+        });
+        assert_eq!(calls, ["increment", "increment", "bound-action1"]);
+    }
+
+    #[test]
+    fn binary_callbacks_preserve_argument_order_and_require_matching_signatures() {
+        let program = crate::Translator::new()
+            .to_meta(
+                "function subtract(a, b) { return a - b; }
+             function applyPair(operation, inputs) { return operation(inputs[0], inputs[1]); }
+             const values = [11, 3];
+             console.log(applyPair(subtract, values));",
+                "javascript",
+            )
+            .unwrap();
+        let result = lower(program.clone(), "wat");
+        let returned = |function: &Node| {
+            function.node("body").unwrap().nodes("statements")[0]
+                .node("value")
+                .unwrap()
+                .clone()
+        };
+        let before = returned(program.nodes("functions")[1]);
+        let after = returned(result.nodes("functions")[1]);
+        assert!(before.is("Invoke") && after.is("Call"));
+        assert_eq!(after.str("callee"), Some("subtract"));
+        assert_eq!(before.nodes("arguments"), after.nodes("arguments"));
+        for wrong_arity in [true, false] {
+            let invalid = rewrite(program.clone(), |mut item| {
+                if wrong_arity && item.is("Invoke") {
+                    item.set("arguments", vec![super::super::number(1.)]);
+                } else if !wrong_arity
+                    && item.is("Function")
+                    && item.str("name") == Some("subtract")
+                {
+                    item.set("returnType", "boolean");
+                }
+                item
+            });
+            assert_eq!(lower(invalid.clone(), "wat"), invalid);
         }
     }
 
