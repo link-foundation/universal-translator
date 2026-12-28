@@ -221,6 +221,9 @@ function verifyElixirState(workspace, examples, mapping) {
 }
 
 function checkRattleContracts(workspace, id) {
+  if (id !== 'rattle') {
+    return;
+  }
   const contract = `ghost { from std.Logic use inl };
 #[total]
 pub fn identity(x: i64) -> i64
@@ -294,9 +297,7 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         'utf8'
       );
       checkRangeSyntax(workspace, id);
-      if (id === 'rattle') {
-        checkRattleContracts(workspace, id);
-      }
+      checkRattleContracts(workspace, id);
       if (id === 'crystal') {
         checkCrystalInteger(workspace, id);
       }

@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'test-anywhere';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { callTable } from '../../scripts/rattle-call-table.mjs';
+import {
+  checkRattleProject,
+  libraryHash,
+} from '../../scripts/rattle-project.mjs';
+
+function fixture(test) {
+  const root = mkdtempSync(join(tmpdir(), 'rattle-check-'));
+  const file = (path, text = '') => {
+    const name = join(root, path);
+    mkdirSync(dirname(name), { recursive: true });
+    writeFileSync(name, text);
+    return name;
+  };
+  const steps = {};
+  const run = (step, args) => {
+    steps[step] = args;
+    expect(args.includes('--unproved')).toBe(false);
+    writeFileSync(args[args.indexOf('--output') + 1], step);
+  };
+  try {
+    file('antt/BUILD.bazel');
+    file(
+      'bazel/BUILD.bazel',
+      '{"//logic/std": "std", "//logic/generated": "RattleGenerated"}'
+    );
+    file('logic/std/src/Lib.antt', 'lib');
+    file('logic/generated/src/Lib.antt');
+    file('proofs/Lib.antt');
+    file('proofs/Impls.antt');
+    file('proofs/Invariants.antt');
+    file('lemmas/A.antt');
+    file('specs/Lib.antt');
+    const check = (verify, compiler = run) =>
+      checkRattleProject(
+        root,
+        'fixture',
+        verify,
+        compiler,
+        join(root, 'library')
+      );
+    test({ root, file, run, steps, check });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+describe('native Rattle project checks', () => {
+  it('checks exactly one root and requires compiler output', () => {
+    fixture(({ check, file, steps }) => {
+      expect(() => check(false)).toThrow('exactly one');
+      file('src/lib.rt');
+      expect(() => check(false, () => {})).toThrow('no interface');
+      check(false);
+      expect(Object.keys(steps)).toEqual(['interface', 'mir']);
+      file('src/main.rt');
+      expect(() => check(true)).toThrow('exactly one');
+    });
+  });
+  it('checks library contracts, proofs and invariants in their own namespaces', () => {
+    fixture(({ check, root, file, steps }) => {
+      file('src/lib.rt');
+      check(true);
+      expect(Object.keys(steps)).toEqual([
+        'interface',
+        'mir',
+        'logic',
+        'contracts',
+        'theorem',
+        'typing',
+      ]);
+      expect(steps.contracts).toContain(
+        `../proofs/Impls.antt=${join(root, 'proofs/Impls.antt')}`
+      );
+      expect(steps.contracts).toContain(
+        `Lemmas/A.antt=${join(root, 'lemmas/A.antt')}`
+      );
+      expect(steps.theorem).toContain(
+        `Invariants.antt=${join(root, 'proofs/Invariants.antt')}`
+      );
+      expect(steps.theorem).toContain('--contracts');
+      expect(existsSync(steps.typing.at(-1))).toBe(false);
+    });
+  });
+  it('propagates a rejected binary verdict and removes temporary outputs', () => {
+    fixture(({ check, run, file, steps }) => {
+      file('src/main.rt');
+      expect(() =>
+        check(true, (step, args) => {
+          run(step, args);
+          if (step === 'verdict') {
+            throw new Error('invalid proof');
+          }
+        })
+      ).toThrow('invalid proof');
+      expect(steps.theorem).toContain('--spec');
+      expect(steps.verdict).toContain('--mir');
+      expect(existsSync(steps.verdict.at(-1))).toBe(false);
+    });
+  });
+  it('hashes byte lengths and sorted NUL-delimited modules', () => {
+    fixture(({ file, root }) => {
+      file('logic/std/src/A.antt', 'λ');
+      const expected = createHash('sha256')
+        .update(Buffer.from([7, 0, 0, 0, 0, 0, 0, 0]))
+        .update('λ\0lib\0')
+        .digest('hex');
+      expect(libraryHash('std', join(root, 'logic/std/src'))).toBe(
+        `std ${expected} A.antt Lib.antt`
+      );
+    });
+  });
+  it('checks model digests before rewriting AnTT references', () => {
+    fixture(({ file, root }) => {
+      const text = 'from X86.Foo use bar';
+      const path = 'x86/antt/X86/Base/Foo.antt';
+      file(
+        'rattle/logic/linux/table/model.lock',
+        `${createHash('sha256').update(text).digest('hex')}  ${path}\n`
+      );
+      const model = file(`x86-model/${path}`, text);
+      const table = () => callTable(join(root, 'rattle'), root);
+      expect(readFileSync(join(table(), 'Base/Foo.antt'), 'utf8')).toBe(
+        'from RattleCallTable.Foo use bar'
+      );
+      writeFileSync(model, 'changed');
+      expect(table).toThrow('digest mismatch');
+    });
+  });
+});

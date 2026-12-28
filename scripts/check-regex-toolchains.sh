@@ -5,6 +5,7 @@ set -euo pipefail
 # shellcheck source=/dev/null
 source scripts/with-scalar-compilers.sh
 status=0
+node scripts/rattle-project.mjs verify examples/rattle/identity || status=1
 bash scripts/check-native-examples.sh regex-compiled || status=1
 env -u UT_RUST bun experiments/issue-89/regex-compiled.mjs kova blood rattle || status=1
 bun experiments/issue-89/regex-compiled.mjs kova blood rattle || status=1

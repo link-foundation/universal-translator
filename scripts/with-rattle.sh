@@ -24,10 +24,18 @@ if [[ -z ${RATTLE_LIBRARY:-} ]]; then
   source_dir="$root/rattle-source"
   git init -q "$source_dir"
   git -C "$source_dir" sparse-checkout set rattle/library rattle/bazel rattle/logic rattle/antt \
-    antt/lib antt/port/collections antt/port/seplogic
+    antt/lib antt/port/collections antt/port/seplogic \
+    x86-model/x86/antt/X86/{Base,Init,Std} x86-model/x86-user/antt/X86User/{Abi,Linux/External,Machine} \
+    x86-model/third_party/lean4/x86/antt/X86
   git -C "$source_dir" remote add origin "$repository.git"
   git -C "$source_dir" fetch -q --filter=blob:none --depth=1 origin "$revision"
   git -C "$source_dir" checkout -q --detach "$revision"
+  # AnTT and Rattle link to modules outside the initially selected libraries.
+  (
+    cd "$source_dir"
+    find antt/lib antt/port rattle/logic -xtype l -name '*.antt' -exec realpath -m --relative-to=. {} + |
+      sed 's,/[^/]*$,,' | LC_ALL=C sort -u | git sparse-checkout add --stdin
+  )
   export RATTLE_LIBRARY="$source_dir/rattle/library"
 fi
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
