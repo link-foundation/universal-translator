@@ -122,3 +122,51 @@ it('parses consecutive proof statements separately from executable tokens', () =
     );
   }
 });
+
+it('keeps ghost fields with their struct, separate from executable storage', () => {
+  const code = readFileSync('examples/rattle/even/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [structure] = tree.rattle.structures;
+  assert.equal(structure.name, 'Even');
+  assert.equal(structure.fields[0].spelling, 'u8');
+  assert.deepEqual(structure.fields[1], {
+    kind: 'RattleGhostField',
+    name: 'even',
+    term: 'n % 2 ≡ 0',
+  });
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  structure.fields[1].term = '0 ≡ n % 2';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('n % 2 ≡ 0', '0 ≡ n % 2')
+  );
+  assert.throws(
+    () => translator.translate(code, 'rattle', 'rust'),
+    /cannot preserve AnTT/u
+  );
+});
+
+it('checks fields before removing a Rattle declaration from runtime code', () => {
+  const declaration =
+    '#[derive(Drop)] pub struct Data { pub x: u8, ghost valid: { f { x } } }';
+  const tree = translator.toMeta(`${declaration}\n${source}`, 'rattle');
+  const out = translator.fromMeta(tree, 'rattle');
+  assert.match(out, /pub x: u8,\s*ghost valid: \{ f \{ x \} \},/u);
+  assert.deepEqual(translator.toMeta(out, 'rattle').rattle, tree.rattle);
+  for (const bad of [
+    'x: u8 x: u8',
+    'ghost x: {}',
+    'x: u8, ghost x: { x }',
+    'ghost x: u8',
+    'x:',
+  ]) {
+    assert.throws(
+      () =>
+        translator.toMeta(
+          `struct Data { ${bad}, ghost proof: { x } }`,
+          'rattle'
+        ),
+      /Rattle contract/u
+    );
+  }
+});

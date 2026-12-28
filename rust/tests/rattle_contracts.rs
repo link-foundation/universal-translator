@@ -123,3 +123,51 @@ fn handles_adjacent_goals_and_rejects_malformed_prove_statements() {
         );
     }
 }
+
+#[test]
+fn struct_invariants_are_distinct_from_runtime_fields() {
+    let code = include_str!("../../examples/rattle/even/src/lib.rt");
+    let t = Translator::new();
+    let meta = t.to_meta(code, "rattle").unwrap();
+    let structure = meta.node("rattle").unwrap().nodes("structures")[0];
+    assert_eq!(structure.str("name"), Some("Even"));
+    let fields = structure.nodes("fields");
+    assert_eq!(fields[0].str("spelling"), Some("u8"));
+    assert_eq!(fields[1].kind, "RattleGhostField");
+    assert_eq!(fields[1].str("term"), Some("n % 2 ≡ 0"));
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    assert!(
+        t.translate_with(code, "rattle", "rust", Options::default())
+            .is_err()
+    );
+    let mixed = format!(
+        "#[derive(Drop)] pub struct Data {{ pub x: u8, ghost valid: {{ f {{ x }} }} }}\n{SOURCE}"
+    );
+    let out = t
+        .translate_with(&mixed, "rattle", "rattle", Options::default())
+        .unwrap();
+    assert!(out.contains("pub x: u8,\n    ghost valid: { f { x } },"));
+    assert_eq!(
+        t.to_meta(&out, "rattle").unwrap().node("rattle"),
+        t.to_meta(&mixed, "rattle").unwrap().node("rattle")
+    );
+    for bad in [
+        "x: u8 x: u8",
+        "ghost x: {}",
+        "x: u8, ghost x: { x }",
+        "ghost x: u8",
+        "x:",
+    ] {
+        assert!(
+            t.to_meta(
+                &format!("struct Data {{ {bad}, ghost proof: {{ x }} }}"),
+                "rattle"
+            )
+            .is_err()
+        );
+    }
+}

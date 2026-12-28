@@ -1,7 +1,7 @@
 //! Retain AnTT propositions as proof obligations, separate from runtime code.
 use crate::meta::{GrammarError, Node};
 use regex::Regex;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::sync::LazyLock;
 
@@ -232,6 +232,103 @@ fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), Gram
     Ok(())
 }
 
+fn identifier(word: &str) -> Result<&str, GrammarError> {
+    static IDENT: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z_0-9]*$").unwrap());
+    if !IDENT.is_match(word) {
+        return Err(invalid("expected identifier"));
+    }
+    Ok(word)
+}
+
+// Keep ghost fields attached to their type, separate from runtime storage.
+fn structure(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: usize,
+    start: usize,
+) -> Result<Option<Node>, GrammarError> {
+    let Some(body) = tokens.get(pos + 2).filter(|t| t.word == "{") else {
+        return Ok(None);
+    };
+    let code = &source[body.start + 1..body.end - 1];
+    let members = top_level(code, false)?;
+    if !members.iter().any(|t| t.word == "ghost") {
+        return Ok(None);
+    }
+    let name = identifier(tokens[pos + 1].word)?;
+    let word = |i| members.get(i).map_or("", |t: &Token<'_>| t.word);
+    let mut names = HashSet::new();
+    let mut fields = Vec::new();
+    let mut i = 0;
+    while i < members.len() {
+        let keyword = word(i);
+        if matches!(keyword, "pub" | "ghost") {
+            i += 1;
+        }
+        let field = identifier(word(i))?;
+        if !names.insert(field) || word(i + 1) != ":" {
+            return Err(invalid("duplicate or malformed struct field"));
+        }
+        i += 2;
+        let node = if keyword == "ghost" {
+            Node::new("RattleGhostField")
+                .with("name", field)
+                .with("term", proposition(code, members.get(i))?)
+        } else {
+            Node::new("RattleField")
+                .with("name", field)
+                .with("visibility", if keyword == "pub" { "pub" } else { "" })
+                .with("spelling", identifier(word(i))?)
+        };
+        fields.push(node);
+        i += 1;
+        if i < members.len() && word(i) != "," {
+            return Err(invalid("expected comma between fields"));
+        }
+        i += 1;
+    }
+    Ok(Some(
+        Node::new("RattleStruct")
+            .with("name", name)
+            .with("attributes", source[start..tokens[pos].start].trim())
+            .with("fields", fields),
+    ))
+}
+
+fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
+        write!(output, "{attrs} ").unwrap();
+    }
+    writeln!(output, "struct {} {{", node.str("name").unwrap_or_default()).unwrap();
+    for field in node.nodes("fields") {
+        let name = field.str("name").unwrap_or_default();
+        match field.kind.as_str() {
+            "RattleGhostField" => writeln!(
+                output,
+                "    ghost {name}: {{ {} }},",
+                field.str("term").unwrap_or_default()
+            )
+            .unwrap(),
+            "RattleField" => {
+                output.push_str("    ");
+                if let Some(visibility) = field.str("visibility").filter(|s| !s.is_empty()) {
+                    write!(output, "{visibility} ").unwrap();
+                }
+                writeln!(
+                    output,
+                    "{name}: {},",
+                    field.str("spelling").unwrap_or_default()
+                )
+                .unwrap();
+            }
+            _ => return Err(invalid("unexpected struct field")),
+        }
+    }
+    output.push_str("}\n");
+    Ok(())
+}
+
 pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)>, GrammarError> {
     if !present(source, language) {
         return Ok(None);
@@ -239,6 +336,7 @@ pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)
     let tokens = top_level(source, false)?;
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
     let mut ghosts = Vec::new();
+    let mut structures = Vec::new();
     let mut routines = Vec::new();
     let mut code = String::new();
     let mut cursor = 0;
@@ -266,14 +364,29 @@ pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)
             continue;
         }
         let first = pos;
-        while word(pos) == "#" && word(pos + 1) == "[" && word(pos + 3) == "]" {
-            pos += 4;
+        while word(pos) == "#" && word(pos + 1) == "[" {
+            pos += 2;
+            while pos < tokens.len() && word(pos) != "]" {
+                pos += 1;
+            }
+            if pos == tokens.len() {
+                return Err(invalid("unclosed attribute"));
+            }
+            pos += 1;
         }
         if word(pos) == "pub" {
             pos += 1;
         }
+        if word(pos) == "struct"
+            && let Some(node) = structure(source, &tokens, pos, start)?
+        {
+            structures.push(node);
+            erase(start, tokens[pos + 2].end);
+            pos += 3;
+            continue;
+        }
         if word(pos) != "fn" {
-            if first != pos {
+            if first != pos && word(pos) != "struct" {
                 return Err(invalid("expected function"));
             }
             pos += 1;
@@ -294,6 +407,7 @@ pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)
             code,
             Node::new("RattleContracts")
                 .with("ghosts", ghosts)
+                .with("structures", structures)
                 .with("routines", routines),
         )));
     }
@@ -329,6 +443,9 @@ pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
             import.str("term").unwrap_or_default()
         )
         .unwrap();
+    }
+    for node in contracts.nodes("structures") {
+        write_structure(node, &mut output)?;
     }
     let tokens = top_level(&text, false)?;
     let mut cursor = 0;

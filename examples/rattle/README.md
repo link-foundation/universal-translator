@@ -74,3 +74,15 @@ of statement terminators and block boundaries since the preceding proof,
 starting at the function's opening brace. The writer checks those boundaries
 before inserting the claim. The compiler's interface and MIR stages accept
 this example. It still requires proof answers for verification.
+
+### Struct invariants
+
+[Even](even/src/lib.rt) pairs an unsigned byte with an invariant from
+[Rattle's reference](https://github.com/ever-guild/rattle/blob/1.0.0-alpha.2/rattle/docs/REFERENCE.md#invariants-and-models).
+The example has no standard library dependency. The reader keeps named
+fields with simple type names and braced ghost fields in declaration order.
+A `RattleGhostField` carries a proposition and takes no runtime storage.
+The writer reconstructs the declaration from its fields. A target that
+cannot express the obligation rejects the translation. The compiler's
+interface and MIR checks cover the declaration. They do not prove that
+constructors satisfy the invariant.

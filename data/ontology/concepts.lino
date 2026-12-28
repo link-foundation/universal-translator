@@ -3311,9 +3311,27 @@ ontology:
     replacement word
   RattleContracts:
     is node
-    carries ghosts routines
+    carries ghosts routines structures
     ghosts nodes
     routines nodes
+    structures nodes
+  RattleStruct:
+    is node
+    carries name attributes fields
+    name word
+    attributes word
+    fields nodes
+  RattleField:
+    is node
+    carries name visibility spelling
+    name word
+    visibility word
+    spelling word
+  RattleGhostField:
+    is node
+    carries name term
+    name word
+    term word
   RattleImport:
     is node
     carries term

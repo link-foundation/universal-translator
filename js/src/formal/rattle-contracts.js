@@ -184,17 +184,95 @@ function writeProofs(code, proofs) {
 }
 
 function afterAttributes(tokens, pos) {
-  while (
-    tokens[pos]?.word === '#' &&
-    tokens[pos + 1]?.word === '[' &&
-    tokens[pos + 3]?.word === ']'
-  ) {
-    pos += 4;
+  while (tokens[pos]?.word === '#' && tokens[pos + 1]?.word === '[') {
+    pos += 2;
+    while (tokens[pos] && tokens[pos].word !== ']') {
+      pos++;
+    }
+    if (!tokens[pos++]) {
+      invalid('unclosed attribute');
+    }
   }
   if (tokens[pos]?.word === 'pub') {
     pos++;
   }
   return pos;
+}
+
+function identifier(token) {
+  if (!token || !/^[A-Za-z_]\w*$/u.test(token.word)) {
+    invalid('expected identifier');
+  }
+  return token.word;
+}
+
+// Invariants belong to the type. They never occupy a runtime field slot.
+function readFields(code, members) {
+  const names = new Set();
+  const fields = [];
+  let i = 0;
+  while (i < members.length) {
+    const keyword = members[i].word;
+    if (keyword === 'pub' || keyword === 'ghost') {
+      i++;
+    }
+    const field = identifier(members[i++]);
+    if (names.has(field) || members[i++]?.word !== ':') {
+      invalid('duplicate or malformed struct field');
+    }
+    names.add(field);
+    if (keyword === 'ghost') {
+      const term = proposition(code, members[i++]);
+      fields.push({ kind: 'RattleGhostField', name: field, term });
+    } else {
+      const visibility = keyword === 'pub' ? keyword : '';
+      const spelling = identifier(members[i++]);
+      fields.push({ kind: 'RattleField', name: field, visibility, spelling });
+    }
+    if (i < members.length && members[i++].word !== ',') {
+      invalid('expected comma between fields');
+    }
+  }
+  return fields;
+}
+
+function writeStructure({ name, attributes, fields }) {
+  const parts = [attributes ? `${attributes} ` : '', `struct ${name} {\n`];
+  for (const field of fields) {
+    if (field.kind === 'RattleGhostField') {
+      parts.push(`    ghost ${field.name}: { ${field.term} },\n`);
+    } else if (field.kind === 'RattleField') {
+      const prefix = field.visibility ? `${field.visibility} ` : '';
+      parts.push(`    ${prefix}${field.name}: ${field.spelling},\n`);
+    } else {
+      invalid('unexpected struct field');
+    }
+  }
+  return `${parts.join('')}}\n`;
+}
+
+function isGhostImport(tokens, pos) {
+  return tokens[pos].word === 'ghost' && tokens[pos + 1]?.word === '{';
+}
+
+function readInvariant(source, tokens, pos, start) {
+  const body = tokens[pos + 2];
+  if (tokens[pos]?.word !== 'struct' || body?.word !== '{') {
+    return undefined;
+  }
+  const code = source.slice(body.start + 1, body.end - 1);
+  const members = topLevel(code);
+  if (!members.some(({ word }) => word === 'ghost')) {
+    return undefined;
+  }
+  const name = identifier(tokens[pos + 1]);
+  const attributes = source.slice(start, tokens[pos].start).trim();
+  return {
+    kind: 'RattleStruct',
+    name,
+    attributes,
+    fields: readFields(code, members),
+  };
 }
 
 export function readContracts(source, language) {
@@ -204,6 +282,7 @@ export function readContracts(source, language) {
   const tokens = topLevel(source);
   const routines = [];
   const ghosts = [];
+  const structures = [];
   const parts = [];
   let cursor = 0;
   const erase = (start, end) => {
@@ -215,7 +294,7 @@ export function readContracts(source, language) {
   };
   for (let pos = 0; pos < tokens.length; pos++) {
     const start = tokens[pos].start;
-    if (tokens[pos].word === 'ghost' && tokens[pos + 1]?.word === '{') {
+    if (isGhostImport(tokens, pos)) {
       ghosts.push({
         kind: 'RattleImport',
         term: proposition(source, tokens[pos + 1]),
@@ -228,8 +307,16 @@ export function readContracts(source, language) {
       continue;
     }
     pos = afterAttributes(tokens, pos);
-    if (tokens[pos]?.word !== 'fn') {
-      if (start !== tokens[pos]?.start) {
+    const structure = readInvariant(source, tokens, pos, start);
+    if (structure) {
+      structures.push(structure);
+      pos += 2;
+      erase(start, tokens[pos].end);
+      continue;
+    }
+    const word = tokens[pos]?.word;
+    if (word !== 'fn') {
+      if (start !== tokens[pos]?.start && word !== 'struct') {
         invalid('expected function');
       }
       continue;
@@ -253,7 +340,7 @@ export function readContracts(source, language) {
   }
   return {
     code: parts.join('') + source.slice(cursor),
-    contracts: { kind: 'RattleContracts', ghosts, routines },
+    contracts: { kind: 'RattleContracts', ghosts, routines, structures },
   };
 }
 
@@ -273,6 +360,9 @@ export function writeContracts(text, contracts) {
   const main = remaining.has('main');
   const tokens = topLevel(text);
   const parts = contracts.ghosts.map(({ term }) => `ghost { ${term} };\n`);
+  for (const node of contracts.structures ?? []) {
+    parts.push(writeStructure(node));
+  }
   let cursor = 0;
   for (let pos = 0; pos < tokens.length; pos++) {
     const { word, start } = tokens[pos];
