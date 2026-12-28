@@ -1336,3 +1336,24 @@ emoji and a bare final CR. `bun --smol experiments/issue-89/priority-page.mjs
 recipe and priority input suites passed 148 tests. The Rust counterpart
 runs under `cargo test -j 1 --test sql_values`. Both suites reject a
 changed sort order, skipped rows or an unrelated subscript.
+
+## SQLite definitions and the pinned Python mirror on 903a80fb9
+
+The [Bun run](https://github.com/link-foundation/universal-translator/actions/runs/52261025265/job/161616044244)
+at line 5301 reported two undefined node kinds in the SQLite planner.
+`bun --smol test js/tests/definitions.test.js` reproduced both omissions.
+The two plans now inherit their path and file binding from the same node.
+Only reverse traversal carries the line counter. The definitions, ontology
+and SQLite action suites passed 230 tests. Both engines check the inherited
+field sorts.
+
+The [Rust comparison](https://github.com/link-foundation/universal-translator/actions/runs/52261025265/job/161616044239)
+at line 14755 stopped after pages 1341 and 2331 when the mirror returned
+HTTP 503 for page 781. The first such response was fatal. The mirror test in
+`js/tests/rosetta-originals.test.js` reproduces the outage on loopback.
+It verifies the successful bytes after retry and rejects a subsequent 404
+without retrying it. The downloader retains the 4 KiB limit and checks
+each pinned source digest before translation. All six tests passed under
+Bun and Node. Running `bun --smol experiments/issue-89/original-mirror.mjs
+--current --python "$UT_RUST_CLI"` with a previously built Rust CLI also
+verified all three published Python programs against the live mirror.

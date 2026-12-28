@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import { describe, it } from 'test-anywhere';
 
+import { downloadOriginal } from '../../experiments/issue-89/mirror-download.mjs';
+import { itUnless, sandboxed } from './helpers/skip.js';
 import { observePortableStreams } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { createTranslator } from '../src/index.js';
 import {
@@ -384,6 +387,34 @@ function checkPublishedResult(row, verified, published, outputs) {
   }
   verified.add(pageid);
 }
+
+describe('Rosetta Code mirror', () => {
+  itUnless(sandboxed)(
+    'mirror retries a temporary outage but rejects a missing source',
+    async () => {
+      let requests = 0;
+      const server = createServer((_request, response) => {
+        requests += 1;
+        if (requests === 1) {
+          response.writeHead(503).end('temporarily unavailable');
+        } else if (requests === 3) {
+          response.writeHead(404).end('missing');
+        } else {
+          response.end('print(1)\n');
+        }
+      });
+      try {
+        await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+        const url = `http://127.0.0.1:${server.address().port}/source.py`;
+        assert.equal(await downloadOriginal(url), 'print(1)\n');
+        await assert.rejects(downloadOriginal(url));
+        assert.equal(requests, 3);
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
+    }
+  );
+});
 
 describe('Original Rosetta Code evidence', () => {
   it('counts historical native results once per page across engines, sources and routes', () => {

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { downloadOriginal } from './mirror-download.mjs';
 import { translate } from '../../js/src/index.js';
 
 const [baselineModule, ...args] = process.argv.slice(2);
@@ -29,21 +30,10 @@ const cases = JSON.parse(
 // and the mirrored file. The offline test checks its published block digest.
 const commit = '1d475861d7141ef2fafff293d9339f56e4b0f5db';
 const mirror = 'https://raw.githubusercontent.com/acmeism/RosettaCodeData/';
-function load(path) {
+async function load(path) {
   const raw = directory
     ? readFileSync(join(directory, basename(path)), 'utf8')
-    : execFileSync(
-        'curl',
-        [
-          '-qfsS',
-          '--max-time',
-          '12',
-          '--max-filesize',
-          '4096',
-          `${mirror + commit}/${path}`,
-        ],
-        { encoding: 'utf8', maxBuffer: 4096 }
-      );
+    : await downloadOriginal(`${mirror + commit}/${path}`);
   return raw.trim();
 }
 function checkDigest(program, expected) {
@@ -157,7 +147,7 @@ const rows = languageFilter
 assert.ok(rows.length, 'No matching mirror cases');
 for (const row of rows) {
   const language = row.language ?? 'javascript';
-  const source = load(row.path);
+  const source = await load(row.path);
   checkDigest(source, row.original);
   if (baseline) {
     assert.throws(() => baseline.translate(source, language, language), {
