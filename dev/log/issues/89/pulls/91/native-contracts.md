@@ -116,3 +116,19 @@ groups, aliases, globs and public re-exports in the program import list.
 The writer restores those imports before the declarations that depend on
 them. AnTT imports remain separate. Both contract suites test the alias
 and reject incomplete paths, absent semicolons and malformed groups.
+
+### Borrowed slices and integer inference
+
+The [counting example](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/docs/REFERENCE.md#L338-L361)
+failed with `signature changed during emission`. Translating the body
+without the contract exposed three problems. The type writer treated
+`[u32]` as a generic argument, the loop writer borrowed the slice a second
+time and the declaration writer forced the counter to `i64`.
+
+Run `node bin/universal-translator.js translate rattle rattle examples/rattle/readings/src/lib.rt --all-or-nothing`.
+The executable loop now reads `for &x in readings`. Both contract suites
+check the slice and the inferred and explicit widths of the counter. The
+grammar composition test also parses the original source. A standalone
+interface check of the original stopped at `this needs the lang item
+ref_slice` on line 2. The compiler needs its core library here. Native
+verification of that example remains open.

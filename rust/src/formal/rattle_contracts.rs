@@ -227,6 +227,59 @@ fn routine(
     Ok((declaration, header_end, index))
 }
 
+// A contracted return type can determine the width of an unannotated
+// counter. Keep let bindings in order, including shadowed names.
+fn local_slots<'a, 'b>(
+    tokens: &'b [Token<'a>],
+) -> impl Iterator<Item = (&'b Token<'a>, &'b Token<'a>, &'a str)> {
+    let word = move |i| tokens.get(i).map_or("", |t: &Token<'_>| t.word);
+    tokens.iter().enumerate().filter_map(move |(i, token)| {
+        if token.word != "let" {
+            return None;
+        }
+        let index = i + if word(i + 1) == "mut" { 2 } else { 1 };
+        let name = tokens.get(index)?;
+        let ty = tokens.get(index + 2)?;
+        let width = match word(index + 1) {
+            "=" => "infer",
+            ":" if integer_type(ty.word) && word(index + 3) == "=" => ty.word,
+            _ => "other",
+        };
+        Some((name, ty, width))
+    })
+}
+
+fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
+    let tokens = top_level(code, true)?;
+    let mut slots = local_slots(&tokens);
+    let mut result = String::new();
+    let mut cursor = 0;
+    for local in node.nodes("locals") {
+        let (name, ty, width) = slots
+            .next()
+            .ok_or_else(|| invalid("local binding count changed during emission"))?;
+        if Some(name.word) != local.str("name") {
+            return Err(invalid("local binding renamed during emission"));
+        }
+        let original = local.str("width").unwrap_or_default();
+        if width == "i64" && original != "other" {
+            result.push_str(&code[cursor..name.end]);
+            if original != "infer" {
+                if !integer_type(original) {
+                    return Err(invalid("invalid local integer width"));
+                }
+                write!(result, ": {original}").unwrap();
+            }
+            cursor = ty.end;
+        }
+    }
+    if slots.next().is_some() {
+        return Err(invalid("local binding count changed during emission"));
+    }
+    result.push_str(&code[cursor..]);
+    Ok(result)
+}
+
 fn boundary(word: &str) -> bool {
     matches!(word, "{" | "}" | ";")
 }
@@ -240,10 +293,20 @@ fn read_proofs(
     mut erase: impl FnMut(usize, usize),
 ) -> Result<(), GrammarError> {
     let code = &source[body.start..body.end];
-    if !code.contains("prove") {
+    if !code.contains("prove") && !code.contains("let") {
         return Ok(());
     }
     let tokens = top_level(code, true)?;
+    let locals: Vec<_> = local_slots(&tokens)
+        .map(|(name, _, width)| {
+            Node::new("RattleBinding")
+                .with("name", name.word)
+                .with("width", width)
+        })
+        .collect();
+    if !locals.is_empty() {
+        declaration.set("locals", locals);
+    }
     let word = |i| tokens.get(i).map_or("", |t: &Token<'_>| t.word);
     let mut proofs = Vec::new();
     let mut after = String::new();
@@ -726,7 +789,11 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         let conditions = node.nodes("conditions");
         write_conditions(&conditions, "    ", &mut output);
         output.push(if conditions.is_empty() { ' ' } else { '\n' });
-        if !node.nodes("proofs").is_empty() {
+        if !node.nodes("locals").is_empty() {
+            let code = write_locals(&text[cursor..tokens[index].end], node)?;
+            write_proofs(&code, node, &mut output)?;
+            cursor = tokens[index].end;
+        } else if !node.nodes("proofs").is_empty() {
             write_proofs(&text[cursor..tokens[index].end], node, &mut output)?;
             cursor = tokens[index].end;
         }

@@ -246,6 +246,7 @@ pub fn identity(x: i64) -> i64
     'block',
     'model',
     'limit',
+    'readings',
   ]) {
     const example = readFileSync(`examples/rattle/${name}/src/lib.rt`, 'utf8');
     assert.ok(read(example).ok, `Rattle ${name}`);

@@ -406,20 +406,20 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 5c64835a827466dc4f6f81c5364a6dccd162784e9a3ffb3bffb72ecc4ed08f59
+          sha256 70c0698591b4a055c7977d2825798ae9d92238067abdcf894976e552d59dffe7
           reexports
       rust
         rust/src/formal/parser/types.rs
           sha256 aced8eee7d0e6facd842da2dcfa27b7c3a5580b892c405ee31a424f62f76c91e
           reexports
         rust/src/formal/type_metadata.rs
-          sha256 4418dc1d1185543cee2da8c9a3219743809e52ba6ea704d7c1ee8ae3822cf78e
+          sha256 2a9f58bcf03f94e6029d6c6106ea09dd2cfd1bd60b96c366b85bfcde99902aa8
           reexports
     api
       metadatasignature
         implementations
           rust
-            rust/src/formal/type_metadata.rs function metadata_signature 89
+            rust/src/formal/type_metadata.rs function metadata_signature 96
       namedtype
         implementations
           javascript
@@ -445,11 +445,11 @@ modules:
       withtypemetadata
         implementations
           javascript
-            js/src/formal/type-metadata.js function withTypeMetadata 214
+            js/src/formal/type-metadata.js function withTypeMetadata 217
       writeannotations
         implementations
           rust
-            rust/src/formal/type_metadata.rs function write_annotations 75
+            rust/src/formal/type_metadata.rs function write_annotations 82
   'module:js/src/formal/variadic.js'
     kind module
     files

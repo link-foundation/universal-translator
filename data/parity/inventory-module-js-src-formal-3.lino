@@ -573,7 +573,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 b5108555044674abfab9caa5b7440774bc67f05225f2211d4541dd2f84018bba
+          sha256 fa7dcd5b195df417c3b7685b241f707726c82961c21415763172ce843b887ea5
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -581,7 +581,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 dcbd2b7fc13ff7807d6e8e9ebc88a4a32894492225a76148706d7e1a159b6470
+          sha256 160f6c4f340d08d104eec57a957e4af5d1faba3036c2f20d1bf7a1696f871ff6
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
@@ -628,11 +628,11 @@ modules:
       baseforwarddeclaration
         implementations
           rust
-            rust/src/formal/emitter.rs function base_forward_declaration 1781
+            rust/src/formal/emitter.rs function base_forward_declaration 1787
       basefunctiondefinition
         implementations
           rust
-            rust/src/formal/emitter.rs function base_function_definition 1714
+            rust/src/formal/emitter.rs function base_function_definition 1720
       baseifstatement
         implementations
           rust
@@ -644,7 +644,7 @@ modules:
       basemain
         implementations
           rust
-            rust/src/formal/emitter.rs function base_main 1801
+            rust/src/formal/emitter.rs function base_main 1807
       baseprelude
         implementations
           rust
@@ -656,7 +656,7 @@ modules:
       baseprogram
         implementations
           rust
-            rust/src/formal/emitter.rs function base_program 1837
+            rust/src/formal/emitter.rs function base_program 1843
       basequote
         implementations
           rust
@@ -668,7 +668,7 @@ modules:
       basesignature
         implementations
           rust
-            rust/src/formal/emitter.rs function base_signature 1557
+            rust/src/formal/emitter.rs function base_signature 1563
       basestatement
         implementations
           rust
@@ -722,7 +722,7 @@ modules:
       comments
         implementations
           rust
-            rust/src/formal/emitter.rs function comments 1710
+            rust/src/formal/emitter.rs function comments 1716
       commentwith
         implementations
           rust
@@ -778,13 +778,13 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1295
+            js/src/formal/emitter.js function emitProgram 1297
           rust
-            rust/src/formal/emitter.rs function emit_program 1946
+            rust/src/formal/emitter.rs function emit_program 1952
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1320
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1322
       escape
         implementations
           rust
@@ -814,11 +814,11 @@ modules:
       forwarddeclaration
         implementations
           rust
-            rust/src/formal/emitter.rs function forward_declaration 1776
+            rust/src/formal/emitter.rs function forward_declaration 1782
       functiondefinition
         implementations
           rust
-            rust/src/formal/emitter.rs function function_definition 1696
+            rust/src/formal/emitter.rs function function_definition 1702
       id
         implementations
           rust
@@ -858,11 +858,11 @@ modules:
       main
         implementations
           rust
-            rust/src/formal/emitter.rs function main 1796
+            rust/src/formal/emitter.rs function main 1802
       mainheader
         implementations
           rust
-            rust/src/formal/emitter.rs function main_header 1757
+            rust/src/formal/emitter.rs function main_header 1763
       mergetexts
         implementations
           javascript
@@ -902,7 +902,7 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/emitter.rs function program 1832
+            rust/src/formal/emitter.rs function program 1838
       quote
         implementations
           rust
@@ -918,7 +918,7 @@ modules:
       signature
         implementations
           rust
-            rust/src/formal/emitter.rs function signature 1552
+            rust/src/formal/emitter.rs function signature 1558
       signatures
         implementations
           javascript
@@ -926,7 +926,7 @@ modules:
       spacedafter
         implementations
           rust
-            rust/src/formal/emitter.rs function spaced_after 1942
+            rust/src/formal/emitter.rs function spaced_after 1948
       state
         implementations
           rust

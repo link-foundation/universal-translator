@@ -1530,6 +1530,12 @@ impl Emitter {
             format!("for {variable} in {written}.iter()")
         } else if self.id() == "rust" && array.str("type") == Some("array<text>") {
             format!("for {variable} in &{written}")
+        } else if self.id() == "rust"
+            && array
+                .str("type")
+                .is_some_and(|ty| ty.starts_with("source:&"))
+        {
+            format!("for &{variable} in {written}")
         } else {
             self.syntax
                 .for_each

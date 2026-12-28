@@ -515,8 +515,11 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
 
 // Rust-family socket parameters acquire a borrow during lowering, before
 // the scalar shape check. Retain the same handle restrictions on both forms.
-function scalarInput(parameter, body, arrays) {
-  if (arrays && parameter.type === 'array<text>') {
+function scalarInput(parameter, body, arrays, contracted) {
+  const slice =
+    contracted &&
+    /^source:&\s*\[\s*[ui](?:8|16|32|64|128|size)\s*\]$/u.test(parameter.type);
+  if (arrays && (parameter.type === 'array<text>' || slice)) {
     return !mutatesArrayParameter(parameter, body);
   }
   if (parameter.type === 'array') {
@@ -533,7 +536,7 @@ function scalarInput(parameter, body, arrays) {
     ].includes(parameter.type)
   );
 }
-function beyondScalar(node, arrays = false) {
+function beyondScalar(node, arrays = false, contracted = false) {
   if (arrays && node.kind === 'ArrayAppend') {
     return false;
   }
@@ -552,7 +555,7 @@ function beyondScalar(node, arrays = false) {
       node.parameters.some(
         (p) =>
           !(arrays && isNumericArray(p.type)) &&
-          !scalarInput(p, node.body, arrays)
+          !scalarInput(p, node.body, arrays, contracted)
       )
     );
   }
@@ -616,7 +619,9 @@ function containsNode(program, test) {
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
   'beyond-array-functions': (program) =>
-    containsNode(program, (node) => beyondScalar(node, true)),
+    containsNode(program, (node) =>
+      beyondScalar(node, true, Boolean(program.rattle))
+    ),
   'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
   'nonlocal-branch-effect': ({ main }) =>
     main && containsNode(main, (item) => item.kind === 'Return'),

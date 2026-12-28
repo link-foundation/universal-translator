@@ -647,7 +647,15 @@ fn has_numeric_array_parameter_length(function: &Node) -> bool {
     found
 }
 
-fn beyond_scalar(node: &Node, arrays: bool) -> bool {
+fn integer_slice(ty: &str) -> bool {
+    ty.strip_prefix("source:&")
+        .and_then(|s| s.trim_start().strip_prefix('['))
+        .and_then(|s| s.strip_suffix(']'))
+        .and_then(|s| s.trim().strip_prefix(['u', 'i']))
+        .is_some_and(|size| matches!(size, "8" | "16" | "32" | "64" | "128" | "size"))
+}
+
+fn beyond_scalar(node: &Node, arrays: bool, contracted: bool) -> bool {
     if arrays && node.is("ArrayAppend") {
         return false;
     }
@@ -668,7 +676,7 @@ fn beyond_scalar(node: &Node, arrays: bool) -> bool {
                 if arrays && is_numeric_array_parameter(p) {
                     return false;
                 }
-                if arrays && ty == "array<text>" {
+                if arrays && (ty == "array<text>" || (contracted && integer_slice(ty))) {
                     return mutates_array_parameter(node, p);
                 }
                 if ty == "array" {
@@ -752,8 +760,11 @@ fn has_node_shape(shape: &str, node: &Node) -> bool {
         ),
         "has-mutated-array-parameter" => has_mutated_array_parameter(node),
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
-        "beyond-array-functions" => contains_node(node, |item| beyond_scalar(item, true)),
-        "beyond-scalar-functions" => contains_node(node, |item| beyond_scalar(item, false)),
+        "beyond-array-functions" => {
+            let contracted = node.node("rattle").is_some();
+            contains_node(node, |item| beyond_scalar(item, true, contracted))
+        }
+        "beyond-scalar-functions" => contains_node(node, |item| beyond_scalar(item, false, false)),
         "nonlocal-branch-effect" => node
             .node("main")
             .is_some_and(|main| contains_node(main, |item| item.is("Return"))),

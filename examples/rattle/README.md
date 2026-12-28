@@ -117,3 +117,15 @@ rejects renaming an argument or changing its type under the existing clauses.
 Both readers also distinguish `requires*` and `ensures*` from ordinary
 preconditions and postconditions, and handle `for` with a quoted binder.
 The syntax checks leave memory and other proof obligations to Rattle.
+
+### Borrowed slices
+
+[Readings](readings/src/lib.rt) uses the counting loop from
+[the compiler reference](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/docs/REFERENCE.md#L338-L361).
+Run `node bin/universal-translator.js translate rattle rattle examples/rattle/readings/src/lib.rt --all-or-nothing`.
+The parameter already borrows the slice, so the loop iterates over
+`readings` directly. The return type constrains the counter to `usize`.
+Translation preserves both inferred and explicit integer widths in the
+contracted function. Checking this example with Rattle requires its core
+library for slice types and the corresponding AnTT specification for
+`specs.above`.

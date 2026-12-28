@@ -3415,13 +3415,19 @@ ontology:
     term word
   RattleRoutine:
     is node
-    carries name attributes signature integerTypes conditions proofs
+    carries name attributes signature integerTypes conditions proofs locals
     name word
     attributes word
     signature word
     integerTypes words
     conditions nodes
     proofs nodes
+    locals nodes
+  RattleBinding:
+    is node
+    carries name width
+    name word
+    width word
   RattleProof:
     is node
     carries after term

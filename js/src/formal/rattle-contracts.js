@@ -186,16 +186,76 @@ function routine(source, tokens, pos, start) {
   };
 }
 
+// A contracted result (e.g. usize) may determine the width of an
+// unannotated counter. Keep let bindings in order, including shadowed names.
+function localSlots(tokens) {
+  const slots = [];
+  for (const [i, token] of tokens.entries()) {
+    if (token.word !== 'let') {
+      continue;
+    }
+    const index = i + (tokens[i + 1]?.word === 'mut' ? 2 : 1);
+    const name = tokens[index];
+    const type = tokens[index + 2];
+    let width = 'other';
+    if (tokens[index + 1]?.word === '=') {
+      width = 'infer';
+    } else if (
+      tokens[index + 1]?.word === ':' &&
+      integerType.test(type?.word) &&
+      tokens[index + 3]?.word === '='
+    ) {
+      width = type.word;
+    }
+    slots.push({ name, type, width });
+  }
+  return slots;
+}
+
+function writeLocals(code, locals) {
+  const slots = localSlots(topLevel(code, true));
+  if (slots.length !== locals.length) {
+    invalid('local binding count changed during emission');
+  }
+  let result = '';
+  let cursor = 0;
+  for (const [index, { name, type, width }] of slots.entries()) {
+    const local = locals[index];
+    if (name.word !== local.name) {
+      invalid('local binding renamed during emission');
+    }
+    if (width === 'i64' && local.width !== 'other') {
+      if (local.width !== 'infer' && !integerType.test(local.width)) {
+        invalid('invalid local integer width');
+      }
+      result += code.slice(cursor, name.end);
+      if (local.width !== 'infer') {
+        result += `: ${local.width}`;
+      }
+      cursor = type.end;
+    }
+  }
+  return result + code.slice(cursor);
+}
+
 // Attach each claim to the executable boundaries since the preceding claim.
 // This distinguishes a proof before a branch from one inside the branch.
 const boundary = (word) => ['{', '}', ';'].includes(word);
 
 function readProofs(source, body, declaration, erase) {
   const code = source.slice(body.start, body.end);
-  if (!code.includes('prove')) {
+  if (!code.includes('prove') && !code.includes('let')) {
     return;
   }
   const tokens = topLevel(code, true);
+  const locals = localSlots(tokens);
+  if (locals.length) {
+    declaration.locals = locals.map(({ name, width }) => ({
+      kind: 'RattleBinding',
+      name: name.word,
+      width,
+    }));
+  }
   const proofs = [];
   let after = '';
   for (let i = 0; i < tokens.length; i++) {
@@ -739,6 +799,11 @@ export function requireContracts(meta, target) {
   }
 }
 
+function writeRoutineBody(body, node) {
+  const code = node.locals ? writeLocals(body, node.locals) : body;
+  return node.proofs ? writeProofs(code, node.proofs) : code;
+}
+
 export function writeContracts(
   text,
   { rattle: contracts, imports = [] },
@@ -786,13 +851,9 @@ export function writeContracts(
       parts.push(`\n    ${clauseText(clause)}`);
     }
     parts.push(node.conditions.length ? '\n' : ' ');
-    cursor = tokens[index].start;
-    if (node.proofs) {
-      parts.push(
-        writeProofs(text.slice(cursor, tokens[index].end), node.proofs)
-      );
-      cursor = tokens[index].end;
-    }
+    const body = tokens[index];
+    parts.push(writeRoutineBody(text.slice(body.start, body.end), node));
+    cursor = body.end;
     pos = index;
   }
   if (remaining.size) {

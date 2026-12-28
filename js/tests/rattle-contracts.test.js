@@ -362,3 +362,26 @@ it('retains executable imports independently of ghost imports and contract decla
     );
   }
 });
+
+it('keeps a borrowed Rattle slice and lets the result constrain the counter', () => {
+  const readings = readFileSync('examples/rattle/readings/src/lib.rt', 'utf8');
+  for (const width of ['', ': usize']) {
+    const input = readings.replace('let mut count', `let mut count${width}`);
+    const meta = translator.toMeta(input, 'rattle');
+    assert.equal(
+      meta.rattle.routines[0].locals[0].width,
+      width ? 'usize' : 'infer'
+    );
+    assert.equal(
+      translator.fromMeta(meta, 'rattle'),
+      input
+        .replace('#[total]\n', '#[total] ')
+        .replace('    count\n', '    return count;\n')
+    );
+    meta.rattle.routines[0].locals[0].width = 'u32; break';
+    assert.throws(
+      () => translator.fromMeta(meta, 'rattle'),
+      /local integer width/u
+    );
+  }
+});

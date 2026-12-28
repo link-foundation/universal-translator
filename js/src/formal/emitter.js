@@ -946,7 +946,9 @@ class BaseEmitter {
     const template =
       this.id === 'rust' && array.type === 'array<text>'
         ? 'for {variable} in &{array}'
-        : this.syntax.forEach;
+        : this.id === 'rust' && array.type?.startsWith('source:&')
+          ? 'for &{variable} in {array}'
+          : this.syntax.forEach;
     this.openBlock(template.replace(/\{([a-z-]+)\}/g, (_, key) => fill[key]));
     if (this.id === 'matlab' && array.type === 'array<text>') {
       this.line(`${fill.variable} = ${fill.variable}{1};`);

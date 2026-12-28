@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 ea922d05c692ee5c6ba64521c3e0dc83564f112360728fc99d1089618186d675
+          sha256 2a2920bdfac192acbb91ce179c5c56e86d8e9f74a8bd9f4755f1c163e61521fc
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 a7e443d1e0f18168320a2f48d2de91b002bb8331ddc52f9bd43f3b7b436fcd39
+          sha256 db8e2c5a81a1c7170f5263c3e82d87a597a984fcc30e7202a29c8a399bdaa346
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 de9f43010843ed36c3ae7fa47328dafc92bc9e25bdcbce13fa1d6ca47f9ce8c7
@@ -195,29 +195,29 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 550
+            rust/src/formal/rattle_contracts.rs function read 613
             rust/src/formal/rattle_contracts/associated.rs function read 144
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 665
+            js/src/formal/rattle-contracts.js function readContracts 725
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 640
+            rust/src/formal/rattle_contracts.rs function require 703
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 736
+            js/src/formal/rattle-contracts.js function requireContracts 796
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 670
+            rust/src/formal/rattle_contracts.rs function write 733
             rust/src/formal/rattle_contracts/associated.rs function write 248
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 742
+            js/src/formal/rattle-contracts.js function writeContracts 807
   'module:js/src/formal/real-printing.js'
     kind module
     files

@@ -405,3 +405,24 @@ fn executable_imports_and_reexports() {
         assert!(t.to_meta(&format!("{bad}\n{SOURCE}"), "rattle").is_err());
     }
 }
+
+#[test]
+fn borrowed_slice_and_counter_width() {
+    let t = Translator::new();
+    let readings = include_str!("../../examples/rattle/readings/src/lib.rt");
+    for width in ["", ": usize"] {
+        let input = readings.replace("let mut count", &format!("let mut count{width}"));
+        let meta = t.to_meta(&input, "rattle").unwrap();
+        assert_eq!(
+            meta.node("rattle").unwrap().nodes("routines")[0].nodes("locals")[0].str("width"),
+            Some(if width.is_empty() { "infer" } else { "usize" })
+        );
+        assert_eq!(
+            t.from_meta_with(&meta, "rattle", Some("rattle"), Options::default())
+                .unwrap(),
+            input
+                .replace("#[total]\n", "#[total] ")
+                .replace("    count\n", "    return count;\n")
+        );
+    }
+}
