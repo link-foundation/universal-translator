@@ -176,11 +176,18 @@ modules:
         rust/src/formal/rattle_contracts.rs
           sha256 bf57bb35c6f9a3e61006ede7587e17fab01f4d547dfad31a33523887f334c2cd
           reexports
+        rust/src/formal/rattle_contracts/associated.rs
+          sha256 6f38476ec3cd0253c4f6f57fdfe2d5ed7c44b79c9f0bee89d5922fdcf7f4ab36
+          reexports
     api
       hascontracts
         implementations
           javascript
             js/src/formal/rattle-contracts.js function hasContracts 15
+      hasobligations
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function has_obligations 12
       present
         implementations
           rust
@@ -189,6 +196,7 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function read 487
+            rust/src/formal/rattle_contracts/associated.rs function read 144
       readcontracts
         implementations
           javascript
@@ -205,6 +213,7 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function write 601
+            rust/src/formal/rattle_contracts/associated.rs function write 248
       writecontracts
         implementations
           javascript

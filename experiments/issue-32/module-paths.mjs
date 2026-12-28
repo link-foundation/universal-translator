@@ -18,6 +18,10 @@ const portPaths = new Map([
   ['questions/source.js', ['questions.rs']],
   ['questions/discovery.js', ['live.rs']],
   ['questions/search.js', ['live.rs']],
+  [
+    'formal/rattle-contracts.js',
+    ['formal/rattle_contracts.rs', 'formal/rattle_contracts/associated.rs'],
+  ],
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
   [
     'formal/conditional-growth.js',
