@@ -20,6 +20,11 @@ import {
 import { exampleRows } from './integer-rows.js';
 import { fixtureTranslator } from './helpers/fixture-translator.js';
 
+it('makes truncation explicit in independent Fortran integer fixtures', () => {
+  const sources = independentSources('value = 9876543 // 504\nprint(value)');
+  expect(sources.fortran).toContain('((9876543 - mod(9876543, 504)) / 504)');
+});
+
 it('keeps size local to scalar Fortran fixtures without calling the array intrinsic', () => {
   const program = { names: ['size', 'count', 'utcount'], statements: [] };
   expect(fixtureLocals(program, 'fortran').names).toEqual([

@@ -404,6 +404,17 @@ end Main;
   ).toThrow();
 });
 
+it('preserves Fortran literal division inside calls to a user-defined scale', () => {
+  const source =
+    'function scale(a, b) { return a * b; }\nconsole.log(scale(Math.trunc(17 / 5), 2));\n';
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('function scale_(');
+  expect(fortran).toContain('scale_(((17_8 - mod(17_8, 5_8)) / 5_8), 2_8)');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toContain(
+    'scale(Math.trunc(17 / 5), 2)'
+  );
+});
+
 it('avoids shadowing the Fortran PARITY intrinsic in declarations and calls', () => {
   const source =
     'function parity(n) { return n % 2; }\nconsole.log(parity(4));\n';

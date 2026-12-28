@@ -445,6 +445,10 @@ const quotient = {
 
 function formalValue(left, op, right, syntax, atom, id) {
   if (op === '//') {
+    // Make truncation explicit for constant Fortran integer division.
+    if (id === 'fortran' && number(left) && number(right)) {
+      return `((${left} - mod(${left}, ${right})) / ${right})`;
+    }
     return (quotient[id] ?? 'A / B')
       .replace('A', atom(left))
       .replace('B', atom(right));

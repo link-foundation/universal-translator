@@ -643,6 +643,44 @@ const statements = (Base) =>
     }
   };
 
+// gfortran warns about implicit truncation of constant integer quotients.
+// Subtract the remainder first, then recover the original division on input.
+function integerLiteral(value) {
+  return (
+    value?.kind === 'Number' &&
+    value.type !== 'real' &&
+    /^\d+(?:_8)?$/u.test(value.value)
+  );
+}
+
+function needsRemainder(left, right) {
+  if (!integerLiteral(left) || !integerLiteral(right)) {
+    return false;
+  }
+  const digits = (term) => BigInt(String(term.value).replace(/_8$/u, ''));
+  const divisor = digits(right);
+  return divisor !== 0n && digits(left) % divisor !== 0n;
+}
+
+function readQuotient(value) {
+  const { left, right } = value;
+  const mod = left?.right;
+  if (
+    value.operator === 'divide' &&
+    left?.operator === 'subtract' &&
+    mod?.operator === 'remainder' &&
+    integerLiteral(left.left) &&
+    integerLiteral(right) &&
+    integerLiteral(mod.left) &&
+    integerLiteral(mod.right) &&
+    left.left.value === mod.left.value &&
+    right.value === mod.right.value
+  ) {
+    return { ...value, left: left.left };
+  }
+  return value;
+}
+
 const parser = (Base) =>
   class FortranParser extends statements(keywordParser(Base)) {
     // Logical equivalence binds less tightly than OR and AND in Fortran.
@@ -653,7 +691,7 @@ const parser = (Base) =>
           this.next().value.toLowerCase() === '.eqv.' ? 'equal' : 'notEqual';
         left = node('Binary', { operator, left, right: super.expression() });
       }
-      return left;
+      return readQuotient(left);
     }
     program() {
       this.formats = this.formatStatements();
@@ -1059,6 +1097,14 @@ const expressionEmitter = (Base) =>
       ) {
         const operator = expression.operator === 'equal' ? '.eqv.' : '.neqv.';
         return `(${this.expression(expression.left)} ${operator} ${this.expression(expression.right)})`;
+      }
+      if (
+        expression.operator === 'divide' &&
+        needsRemainder(expression.left, expression.right)
+      ) {
+        const a = this.expression(expression.left);
+        const b = this.expression(expression.right);
+        return `((${a} - mod(${a}, ${b})) / ${b})`;
       }
       if (expression.operator !== 'remainder') {
         return super.binary(expression, parent);

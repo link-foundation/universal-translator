@@ -54,6 +54,28 @@ struct TextScope {
     stepped_do: HashSet<String>,
 }
 
+// gfortran warns about implicit truncation of constant integer quotients.
+// Subtract the remainder first, then recover the original division on input.
+fn integer_literal(value: &Node) -> Option<u64> {
+    if !value.is("Number") || value.str("type") == Some("real") {
+        return None;
+    }
+    let digits = number_text(value);
+    digits.strip_suffix("_8").unwrap_or(&digits).parse().ok()
+}
+
+fn quotient_numerator(value: &Node) -> Option<Node> {
+    let difference = value.node("left")?;
+    let remainder = difference.node("right")?;
+    let numerator = difference.node("left")?;
+    (value.str("operator")? == "divide"
+        && difference.str("operator")? == "subtract"
+        && remainder.str("operator")? == "remainder"
+        && integer_literal(numerator)? == integer_literal(remainder.node("left")?)?
+        && integer_literal(value.node("right")?)? == integer_literal(remainder.node("right")?)?)
+    .then(|| numerator.clone())
+}
+
 // ---- reading ----
 
 impl ParserDialect for Fortran {
@@ -69,6 +91,9 @@ impl ParserDialect for Fortran {
                 .with("operator", operator)
                 .with("left", left)
                 .with("right", p.base_expression()?);
+        }
+        if let Some(numerator) = quotient_numerator(&left) {
+            left.set("left", numerator);
         }
         Ok(left)
     }
@@ -965,6 +990,17 @@ impl EmitterDialect for Fortran {
                 e.expression(left)?,
                 e.expression(field(expression, "right")?)?
             ));
+        }
+        if operator == Some("divide") {
+            let right = field(expression, "right")?;
+            if let (Some(a), Some(b)) = (integer_literal(left), integer_literal(right))
+                && b != 0
+                && !a.is_multiple_of(b)
+            {
+                let a = e.expression(left)?;
+                let b = e.expression(right)?;
+                return Ok(format!("(({a} - mod({a}, {b})) / {b})"));
+            }
         }
         if expression.str("operator") != Some("remainder") {
             return e.base_binary(expression, parent);

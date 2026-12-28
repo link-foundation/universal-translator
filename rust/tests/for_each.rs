@@ -511,6 +511,16 @@ end Main;
 }
 
 #[test]
+fn preserves_fortran_literal_division_in_calls_to_user_defined_scale() {
+    let source =
+        "function scale(a, b) { return a * b; }\nconsole.log(scale(Math.trunc(17 / 5), 2));\n";
+    let fortran = translate(source, "javascript", "fortran");
+    assert!(fortran.contains("function scale_("));
+    assert!(fortran.contains("scale_(((17_8 - mod(17_8, 5_8)) / 5_8), 2_8)"));
+    assert!(translate(&fortran, "fortran", "javascript").contains("scale(Math.trunc(17 / 5), 2)"));
+}
+
+#[test]
 fn avoids_shadowing_the_fortran_parity_intrinsic() {
     let source = "function parity(n) { return n % 2; }\nconsole.log(parity(4));\n";
     let fortran = translate(source, "javascript", "fortran");
