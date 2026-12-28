@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 import { planIntegerFlow } from '../src/meta/sqlite-flow.js';
+import callbacks from '../../examples/rosetta/10163.json' with { type: 'json' };
 import postTest from '../../examples/rosetta/1175.json' with { type: 'json' };
 import squares from '../../examples/rosetta/14023.json' with { type: 'json' };
 import divisors from '../../examples/rosetta/13317.json' with { type: 'json' };
@@ -27,6 +28,17 @@ const check = (source, translation) =>
     translation,
   });
 describe('SQLite integer control flow', () => {
+  it('specializes named callbacks inside independent counted loops', () => {
+    const result = check(callbacks.source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /WITH RECURSIVE/u);
+    assertPortableOutput(
+      translator.toMeta(result.translation, 'sql'),
+      callbacks.runs[0].stdout
+    );
+    const changed = callbacks.source.replace('pong, 0', 'pong, 2');
+    assert.equal(check(changed, result.translation).equivalent, false);
+  });
   it('resumes at the innermost test or counted increment and validates exits', () => {
     const source = `for (let outer = 0; outer < 3; outer++) {
   if (outer === 1) { continue; }

@@ -1,7 +1,7 @@
 //! Specialize closed calls into ordered integer bindings. Static environments
 //! and identities select the method, SQLite evaluates every arithmetic step.
 use super::{
-    Node, binary, name, number,
+    Node, binary, block, name, number,
     sqlite_helper::{declare, set},
     sqlite_recurrence::integer_literal,
     walk,
@@ -59,14 +59,19 @@ struct Compiler<'a> {
     output: Vec<Node>,
     budget: usize,
     count: usize,
+    prints: bool,
 }
 impl<'a> Compiler<'a> {
-    fn column(&mut self, value: Node) -> Option<Node> {
+    fn slot(&mut self) -> Option<String> {
         if self.count >= 32 {
             return None;
         }
         let key = format!("utslot{}", self.count);
         self.count += 1;
+        Some(key)
+    }
+    fn column(&mut self, value: Node) -> Option<Node> {
+        let key = self.slot()?;
         self.output.push(declare(&key, value));
         Some(name(key))
     }
@@ -217,6 +222,32 @@ impl<'a> Compiler<'a> {
                     let value = get("value")?.scalar()?;
                     self.output.push(set(key, value));
                 }
+                "CountingLoop" if item.get("step").is_none() => {
+                    // Bind the callback once and leave the iteration to SQLite.
+                    let start = get("start")?.scalar()?;
+                    let end = get("end")?.scalar()?;
+                    let variable = self.slot()?;
+                    let mut local = scope.clone();
+                    local.insert(
+                        item.str("variable")?.to_owned(),
+                        Binding::Integer(name(variable.clone())),
+                    );
+                    let offset = self.output.len();
+                    if !matches!(
+                        self.statements(item.node("body")?, local, depth + 1, receiver)?,
+                        Binding::Nothing
+                    ) {
+                        return None;
+                    }
+                    let body = block(self.output.split_off(offset));
+                    self.output.push(
+                        Node::new("CountingLoop")
+                            .with("variable", variable)
+                            .with("start", start)
+                            .with("end", end)
+                            .with("body", body),
+                    );
+                }
                 "ForEach" => {
                     let Binding::Array(values) = get("array")? else {
                         return None;
@@ -236,7 +267,11 @@ impl<'a> Compiler<'a> {
                     get("expression")?;
                 }
                 "Print" if item.flag("newline") == Some(true) => {
-                    let value = get("value")?.scalar()?;
+                    let value = match item.node("value")? {
+                        v if v.is("Text") => v.clone(),
+                        _ => get("value")?.scalar()?,
+                    };
+                    self.prints = true;
                     self.output.push(
                         Node::new("Print")
                             .with("value", value)
@@ -276,12 +311,13 @@ pub(super) fn specialize(program: &Node) -> Option<Node> {
         output: vec![],
         budget: 256,
         count: 0,
+        prints: false,
     };
     if !matches!(
         compiler.statements(main, Scope::new(), 0, None)?,
         Binding::Nothing
     ) || compiler.count == 0
-        || !compiler.output.iter().any(|n| n.is("Print"))
+        || !compiler.prints
     {
         return None;
     }

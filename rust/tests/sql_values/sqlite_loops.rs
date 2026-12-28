@@ -254,3 +254,25 @@ console.log(word);"#;
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_specializes_named_callbacks_inside_independent_counted_loops() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/rosetta/10163.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let check = |source: &str, sql: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (sql, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let result = check(source, None);
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE"));
+    let changed = source.replace("pong, 0", "pong, 2");
+    assert!(!check(&changed, Some(&result.translation)).equivalent);
+}

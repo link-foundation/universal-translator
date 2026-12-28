@@ -2,7 +2,7 @@
 // compiler tracks identities and environments, SQLite evaluates every
 // arithmetic operation. There are no runtime choices of callable or class.
 import { booleanCalls } from './sqlite-boolean-calls.js';
-import { name, node, number, walk } from './tree.js';
+import { block, name, node, number, walk } from './tree.js';
 
 function requireKnown(value) {
   if (!value) {
@@ -33,10 +33,14 @@ class Specialization {
     this.output = [];
     this.budget = 256;
     this.count = 0;
+    this.prints = false;
+  }
+  slot() {
+    requireKnown(this.count < 32);
+    return `utslot${this.count++}`;
   }
   column(value) {
-    requireKnown(this.count < 32);
-    const key = `utslot${this.count++}`;
+    const key = this.slot();
     this.output.push(
       node('Declaration', { name: key, type: 'integer', mutable: true, value })
     );
@@ -152,6 +156,21 @@ class Specialization {
           );
           break;
         }
+        case 'CountingLoop': {
+          // Bind the callback once and leave the iteration to SQLite.
+          requireKnown(!item.step);
+          const start = scalar(get(item.start));
+          const end = scalar(get(item.end));
+          const variable = this.slot();
+          const local = new Map(scope).set(item.variable, name(variable));
+          const offset = this.output.length;
+          requireKnown(!this.statements(item.body, local, depth + 1, self));
+          const body = block(this.output.splice(offset));
+          this.output.push(
+            node('CountingLoop', { variable, start, end, body })
+          );
+          break;
+        }
         case 'ForEach': {
           const values = get(item.array);
           requireKnown(Array.isArray(values));
@@ -166,8 +185,15 @@ class Specialization {
           break;
         case 'Print':
           requireKnown(item.newline);
+          this.prints = true;
           this.output.push(
-            node('Print', { value: scalar(get(item.value)), newline: true })
+            node('Print', {
+              value:
+                item.value.kind === 'Text'
+                  ? item.value
+                  : scalar(get(item.value)),
+              newline: true,
+            })
           );
           break;
         case 'Return':
@@ -202,9 +228,7 @@ export function specializeCalls(program) {
   try {
     const compiler = new Specialization(program);
     requireKnown(!compiler.statements(program.main, new Map(), 0));
-    requireKnown(
-      compiler.count && compiler.output.some((item) => item.kind === 'Print')
-    );
+    requireKnown(compiler.count && compiler.prints);
     return {
       ...program,
       definitions: [],
