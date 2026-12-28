@@ -47,11 +47,11 @@ contains
 
     recursive integer(8) function make_adder(offset) result(make_adder_result)
         integer(8), value :: offset
-        integer(8) :: scale
+        integer(8) :: scale_
         integer(8) :: add
 
-        scale = 2
-        add = ut_fn_make0(offset, scale)
+        scale_ = 2
+        add = ut_fn_make0(offset, scale_)
         make_adder_result = add
         return
     end function make_adder

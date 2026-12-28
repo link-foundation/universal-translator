@@ -7,6 +7,8 @@ procedure Main is
 
     type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;
 
+    function Ut_Input_integer (Item : Long_Long_Integer) return Long_Long_Integer is (Item);
+
     Wanted : Long_Long_Integer;
     Position : Long_Long_Integer;
     Current : Long_Long_Integer;
@@ -20,7 +22,7 @@ begin
         Position := -1;
         Current := 0;
         for Index in Long_Long_Integer range 0 .. Numbers'Length - 1 loop
-            Number := Numbers (Index);
+            Number := Ut_Input_integer (Numbers (Index));
             if Number = Wanted and then Position < 0 then
                 Position := Current;
             end if;
