@@ -2,6 +2,7 @@
 //! A scalar subquery reads one line and stops at the helper's first return.
 use super::{
     Node, binary, name, number,
+    sql_values::writes_unescaped,
     sqlite_flow::{FLOW_LIMIT, Flow, Step},
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -61,14 +62,50 @@ pub(crate) fn identifier(key: &str) -> bool {
         })
 }
 
-type Scope = BTreeMap<String, String>;
+#[derive(Clone, Default)]
+struct Scope {
+    types: BTreeMap<String, String>,
+    sizes: BTreeMap<String, f64>,
+    ranges: BTreeMap<String, f64>,
+}
+
+impl Scope {
+    fn check_index(&self, key: &str, index: &Node) -> Option<()> {
+        let size = *self.sizes.get(key)?;
+        if index.is("Name") {
+            return (*self.ranges.get(index.str("name")?)? <= size).then_some(());
+        }
+        let n = index.number("value")?;
+        (index.is("Number") && n.fract() == 0.0 && n >= 0.0 && n < size).then_some(())
+    }
+}
+
+fn array_size(value: &Node) -> Option<f64> {
+    let length = value.node("length")?;
+    let n = length.number("value")?;
+    (length.is("Number")
+        && n.fract() == 0.0
+        && (1.0..=64.0).contains(&n)
+        && value.node("fill")?.is_number(0.0))
+    .then_some(n)
+}
+
 fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
     if depth > 32 {
         return None;
     }
     let recurse = |child| scalar(child, scope, depth + 1);
     match expr.kind.as_str() {
-        "Name" => Some(scope.get(expr.str("name")?)?),
+        "Name" => {
+            let ty = scope.types.get(expr.str("name")?)?.as_str();
+            matches!(ty, "text" | "integer").then_some(ty)
+        }
+        "Index" => {
+            let array = expr.node("array")?;
+            array.is("Name").then_some(())?;
+            scope.check_index(array.str("name")?, expr.node("index")?)?;
+            Some("integer")
+        }
         "Text" => {
             let s = expr.str("value")?;
             (s.len() == 1 || !s.contains(['\0', '\r', '\n'])).then_some("text")
@@ -285,8 +322,19 @@ fn interactive_scan(guard: &Node, steps: &[Step], start: usize) -> Option<()> {
     exits_on_eof(guard, &writes, steps, start)
 }
 
+struct CursorLimit {
+    key: String,
+    base: Option<String>,
+}
+
 // Each pass must consume another input or advance the bounded cursor.
-fn scan(item: &Node, scope: &Scope, steps: &[Step], start: usize) -> Option<()> {
+fn scan(
+    item: &Node,
+    scope: &Scope,
+    steps: &[Step],
+    start: usize,
+    limits: &mut Vec<CursorLimit>,
+) -> Option<()> {
     let guard = item.node("condition")?;
     let body = item.node("body")?.nodes("statements");
     if guard.str("operator")? == "notEqual" && guard.node("left")?.is("TextCompare") {
@@ -317,16 +365,33 @@ fn scan(item: &Node, scope: &Scope, steps: &[Step], start: usize) -> Option<()> 
     let limit = bound.node("right")?;
     (bound.is("Binary")
         && bound.str("operator")? == "less"
-        && bound.node("left")?.is_name(key)
-        && limit.is("Number")
-        && limit.number("value")? <= 4096.0
         && step.is("Assignment")
         && value.is("Binary")
-        && value.str("operator")? == "add"
-        && value.node("left")?.is_name(key)
-        && value.node("right")?.is_number(1.0)
-        && scope.contains_key(key))
-    .then_some(())
+        && offset(value, key, "add")
+        && scope.types.contains_key(key))
+    .then_some(())?;
+    let left = bound.node("left")?;
+    if limit.is("Number") {
+        return (limit.number("value")? <= 4096.0 && left.is_name(key)).then_some(());
+    }
+    limit.is("Name").then_some(())?;
+    let base = if left.is_name(key) {
+        None
+    } else {
+        let first = left.node("left")?;
+        (left.is("Binary")
+            && left.str("operator")? == "add"
+            && first.is("Name")
+            && !first.is_name(key)
+            && left.node("right")?.is_name(key))
+        .then_some(())?;
+        Some(first.str("name")?.to_owned())
+    };
+    limits.push(CursorLimit {
+        key: limit.str("name")?.to_owned(),
+        base,
+    });
+    Some(())
 }
 
 #[derive(Default)]
@@ -334,6 +399,7 @@ struct Builder<'a> {
     query: Query,
     helper: Option<&'a mut Query>,
     counters: BTreeSet<String>,
+    limits: Vec<CursorLimit>,
     reads: bool,
     calls: bool,
 }
@@ -351,7 +417,7 @@ impl Builder<'_> {
             return None;
         }
         self.query.flow.names.push(key.to_owned());
-        scope.insert(key.to_owned(), ty.to_owned());
+        scope.types.insert(key.to_owned(), ty.to_owned());
         Some(())
     }
     fn add(&mut self, step: Step) -> Option<()> {
@@ -383,6 +449,9 @@ impl Builder<'_> {
             }
             self.declare(&mut scope, key, "integer")?;
             self.counters.insert(key.to_owned());
+            if start.is("Number") && start.number("value")? >= 0.0 && end.is("Number") {
+                scope.ranges.insert(key.to_owned(), end.number("value")?);
+            }
             self.add(Step {
                 key: Some(key.to_owned()),
                 value: Some(start.clone()),
@@ -441,7 +510,13 @@ impl Builder<'_> {
             return Some(());
         }
         if item.is("While") {
-            scan(item, &scope, &self.query.flow.steps, start)?;
+            scan(
+                item,
+                &scope,
+                &self.query.flow.steps,
+                start,
+                &mut self.limits,
+            )?;
             self.add(Step::default())?;
             self.query.flow.steps.last_mut()?.next = start;
         }
@@ -471,7 +546,7 @@ impl Builder<'_> {
             // A direct nested read always seeds a line query.
             let input = if arg.is("ReadLine") && read(arg) {
                 None
-            } else if arg.is("Name") && scope.get(arg.str("name")?)? == "text" {
+            } else if arg.is("Name") && scope.types.get(arg.str("name")?)? == "text" {
                 Some(arg.str("name")?.to_owned())
             } else {
                 return None;
@@ -493,10 +568,40 @@ impl Builder<'_> {
         for item in body.nodes("statements") {
             match item.kind.as_str() {
                 "CountingLoop" | "If" | "While" => self.control(item, scope.clone(), depth)?,
+                "IndexAssignment" => {
+                    let key = item.str("name")?;
+                    scope.check_index(key, item.node("index")?)?;
+                    if scalar(item.node("value")?, &scope, 0)? != "integer" {
+                        return None;
+                    }
+                    self.add(Step {
+                        key: Some(key.to_owned()),
+                        value: Some(item.clone()),
+                        ..Step::default()
+                    })?;
+                }
                 "Assignment" | "Declaration" => {
                     let key = item.str("name")?;
                     let value = item.node("value")?;
-                    let ty = self.result(value, &scope, depth)?;
+                    let ty = if value.is("NewArray") && item.is("Declaration") {
+                        scope.sizes.insert(key.to_owned(), array_size(value)?);
+                        "array".to_owned()
+                    } else if value.is("ReadFile") {
+                        let args = value.nodes("arguments");
+                        let [path] = args.as_slice() else { return None };
+                        if self.query.signature.is_some()
+                            || depth != 0
+                            || !path.is("Text")
+                            || path.str("value")?.contains(['\t', '\n'])
+                            || !writes_unescaped(path.str("value")?)
+                        {
+                            return None;
+                        }
+                        self.reads = true;
+                        "text".to_owned()
+                    } else {
+                        self.result(value, &scope, depth)?
+                    };
                     if ty == "boolean" || value.is_name(key) {
                         return None;
                     }
@@ -506,7 +611,7 @@ impl Builder<'_> {
                         }
                         self.declare(&mut scope, key, &ty)?;
                     } else if item.str("operator")? != "="
-                        || scope.get(key)? != &ty
+                        || scope.types.get(key)? != &ty
                         || self.counters.contains(key)
                         || (self.query.signature.is_some() && self.query.flow.names.first()? == key)
                     {
@@ -559,10 +664,44 @@ fn helper_query(function: &Node) -> Option<Query> {
         return None;
     }
     let mut builder = Builder::default();
-    let mut scope = Scope::new();
+    let mut scope = Scope::default();
     builder.query.signature = Some((key.to_owned(), ty.to_owned()));
     builder.declare(&mut scope, param.str("name")?, "text")?;
     builder.visit(body, scope, 0)?;
+    // Include later assignments on an enclosing back edge.
+    for CursorLimit { key, base } in &builder.limits {
+        if let Some(base) = base {
+            let mut updates = builder
+                .query
+                .flow
+                .steps
+                .iter()
+                .filter(|s| s.key.as_ref() == Some(base));
+            let initial = updates.next()?.value.as_ref()?;
+            if !initial.is("Number")
+                || initial.number("value")? < 0.0
+                || !updates.all(|s| s.value.as_ref().is_some_and(|v| offset(v, base, "add")))
+            {
+                return None;
+            }
+        }
+        let mut writes = builder
+            .query
+            .flow
+            .steps
+            .iter()
+            .filter(|s| s.key.as_ref() == Some(key));
+        let value = writes.next()?.value.as_ref()?;
+        if writes.next().is_some()
+            || !value.is("TextLength")
+            || !value
+                .nodes("arguments")
+                .first()?
+                .is_name(param.str("name")?)
+        {
+            return None;
+        }
+    }
     let end = builder.query.flow.steps.len();
     for step in &mut builder.query.flow.steps {
         if step.key.is_none() && step.value.is_some() {
@@ -591,7 +730,10 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
         helper: helper.as_mut(),
         ..Builder::default()
     };
-    builder.visit(body, Scope::new(), 0)?;
+    builder.visit(body, Scope::default(), 0)?;
+    if !builder.limits.is_empty() {
+        return None;
+    }
     if !(if builder.helper.is_some() {
         builder.calls && (builder.reads || builder.helper.as_ref()?.input.is_none())
     } else {

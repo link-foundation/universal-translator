@@ -1,6 +1,7 @@
 // A stream query advances one statement per SQLite row. A nested scalar
 // query consumes a single line and stops at the helper's first return.
 import { closedMain } from './sql-recurrence.js';
+import { sqliteWritesUnescaped } from './sql-values.js';
 import { flowLimit } from './sqlite-flow.js';
 import { name, node, number } from './tree.js';
 
@@ -57,13 +58,49 @@ function binaryType({ operator, left, right }, recurse) {
     : 'boolean';
 }
 
+// Metadata keys cannot be identifiers and follow the same lexical scope.
+function checkIndex(key, index, scope) {
+  const size = scope.get(`${key}:size`);
+  requireStream(scope.get(key) === 'array');
+  if (index.kind === 'Name') {
+    requireStream(scope.get(`${index.name}:range`) <= size);
+  } else {
+    requireStream(
+      index.kind === 'Number' &&
+        Number.isInteger(index.value) &&
+        index.value >= 0 &&
+        index.value < size
+    );
+  }
+}
+
+function declareArray(item, scope) {
+  const { length, fill } = item.value;
+  requireStream(
+    item.kind === 'Declaration' &&
+      item.type === 'array' &&
+      length.kind === 'Number' &&
+      Number.isInteger(length.value) &&
+      length.value >= 1 &&
+      length.value <= 64 &&
+      fill.kind === 'Number' &&
+      fill.value === 0
+  );
+  scope.set(`${item.name}:size`, length.value);
+  return 'array';
+}
+
 function scalar(expr, scope, depth = 0) {
   requireStream(depth <= 32);
   const recurse = (child) => scalar(child, scope, depth + 1);
   switch (expr.kind) {
     case 'Name':
-      requireStream(scope.has(expr.name));
+      requireStream(['integer', 'text'].includes(scope.get(expr.name)));
       return scope.get(expr.name);
+    case 'Index':
+      requireStream(expr.array.kind === 'Name');
+      checkIndex(expr.array.name, expr.index, scope);
+      return 'integer';
     case 'Text':
       requireStream(
         expr.value.length === 1 ||
@@ -92,6 +129,18 @@ function scalar(expr, scope, depth = 0) {
 
 const read = (expr) =>
   ['ReadLine', 'ReadCharacter'].includes(expr?.kind) && !expr.arguments.length;
+
+function literalFile(value) {
+  const [path] = value.arguments;
+  return (
+    value.arguments.length === 1 &&
+    path.kind === 'Text' &&
+    typeof path.value === 'string' &&
+    !path.value.includes('\t') &&
+    !path.value.includes('\n') &&
+    sqliteWritesUnescaped(path.value)
+  );
+}
 
 // Each pass must consume another input or advance the bounded cursor.
 function lineScan(item) {
@@ -237,13 +286,13 @@ function interactiveScan(guard, steps, start) {
   return line && exitsOnEof(guard, writes, steps, start);
 }
 
-function scan(item, steps, start) {
+function scan(item, steps, start, limits) {
   if (!lineScan(item) && !interactiveScan(item.condition, steps, start)) {
-    cursorScan(item);
+    cursorScan(item, limits);
   }
 }
 
-function cursorScan(item) {
+function cursorScan(item, limits) {
   const guard = item.condition;
   const bound = guard.operator === 'and' ? guard.left : guard;
   const [step] = item.body.statements;
@@ -251,18 +300,49 @@ function cursorScan(item) {
   requireStream(
     bound.kind === 'Binary' &&
       bound.operator === 'less' &&
-      bound.left.kind === 'Name' &&
-      bound.right.kind === 'Number' &&
-      bound.right.value <= 4096 &&
       step.kind === 'Assignment' &&
-      step.name === bound.left.name &&
       step.value.kind === 'Binary' &&
-      step.value.operator === 'add' &&
-      step.value.left.kind === 'Name' &&
-      step.value.left.name === step.name &&
-      step.value.right.kind === 'Number' &&
-      step.value.right.value === 1
+      offset(step.value, step.name, 'add')
   );
+  const { left, right } = bound;
+  if (right.kind === 'Number') {
+    requireStream(right.value <= 4096 && named(left, step.name));
+    return;
+  }
+  requireStream(right.kind === 'Name');
+  let base;
+  if (!named(left, step.name)) {
+    requireStream(
+      left.kind === 'Binary' &&
+        left.operator === 'add' &&
+        left.left.kind === 'Name' &&
+        left.left.name !== step.name &&
+        named(left.right, step.name)
+    );
+    base = left.left.name;
+  }
+  limits.push({ key: right.name, base });
+}
+
+// Check all writes, including later assignments on an enclosing back edge.
+function checkLimits(limits, steps, parameter) {
+  for (const { key, base } of limits) {
+    const writes = steps.filter((step) => step.key === key);
+    requireStream(
+      parameter &&
+        writes.length === 1 &&
+        writes[0].value.kind === 'TextLength' &&
+        named(writes[0].value.arguments[0], parameter)
+    );
+    if (base) {
+      const updates = steps.filter((step) => step.key === base);
+      requireStream(
+        updates[0]?.value.kind === 'Number' &&
+          updates[0].value.value >= 0 &&
+          updates.slice(1).every((step) => offset(step.value, base, 'add'))
+      );
+    }
+  }
 }
 
 function checkedGuard(item, scope, depth, result) {
@@ -306,10 +386,26 @@ function setInput(helper, value, scope, depth, calls) {
   }
 }
 
+function checkCounter(item, scope) {
+  requireStream(
+    !item.step &&
+      scalar(item.start, scope) === 'integer' &&
+      scalar(item.end, scope) === 'integer'
+  );
+  if (
+    item.start.kind === 'Number' &&
+    item.start.value >= 0 &&
+    item.end.kind === 'Number'
+  ) {
+    scope.set(`${item.variable}:range`, item.end.value);
+  }
+}
+
 function query(body, helper, parameter) {
   const types = new Map();
   const steps = [];
   const counters = new Set();
+  const limits = [];
   let reads = 0;
   let calls = 0;
   function declare(scope, key, type) {
@@ -325,11 +421,7 @@ function query(body, helper, parameter) {
     const { variable: key } = item;
     let guard;
     if (item.kind === 'CountingLoop') {
-      requireStream(
-        !item.step &&
-          scalar(item.start, scope) === 'integer' &&
-          scalar(item.end, scope) === 'integer'
-      );
+      checkCounter(item, scope);
       declare(scope, key, 'integer');
       counters.add(key);
       add({ key, value: item.start });
@@ -352,7 +444,7 @@ function query(body, helper, parameter) {
       return;
     }
     if (item.kind === 'While') {
-      scan(item, steps, start);
+      scan(item, steps, start, limits);
       add({});
       steps.at(-1).next = start;
     }
@@ -375,10 +467,18 @@ function query(body, helper, parameter) {
   }
   function assignment(item, scope, depth) {
     const { name: key, value } = item;
-    const type = result(value, scope, depth);
+    let type;
+    if (value.kind === 'NewArray') {
+      type = declareArray(item, scope);
+    } else if (value.kind === 'ReadFile') {
+      requireStream(!parameter && depth === 0 && literalFile(value));
+      reads++;
+      type = 'text';
+    } else {
+      type = result(value, scope, depth);
+    }
     requireStream(
-      ['text', 'integer'].includes(type) &&
-        !(value.kind === 'Name' && value.name === key)
+      type !== 'boolean' && !(value.kind === 'Name' && value.name === key)
     );
     if (item.kind === 'Declaration') {
       requireStream(item.type === type);
@@ -401,6 +501,11 @@ function query(body, helper, parameter) {
         case 'If':
         case 'CountingLoop':
           control(item, new Map(scope), depth);
+          break;
+        case 'IndexAssignment':
+          checkIndex(item.name, item.index, scope);
+          requireStream(scalar(item.value, scope) === 'integer');
+          add({ key: item.name, value: item });
           break;
         case 'Assignment':
         case 'Declaration':
@@ -431,6 +536,7 @@ function query(body, helper, parameter) {
     declare(scope, parameter, 'text');
   }
   visit(body, scope, 0);
+  checkLimits(limits, steps, parameter);
   if (parameter) {
     requireStream(body.statements.at(-1)?.kind === 'Return');
     for (const row of steps) {

@@ -1015,10 +1015,14 @@ function sqliteScriptCapabilities(meta, target, route, present) {
   if (recursive) {
     return recursive.capabilities;
   }
-  if (present.has('standard-input') && planStream(meta)) {
+  if (
+    (present.has('standard-input') || present.has('file-io')) &&
+    planStream(meta)
+  ) {
     return [
       'non-query-program',
       'standard-input',
+      'file-io',
       'text-comparison',
       'text-indexing',
       'text-substring',

@@ -1170,3 +1170,56 @@ console.log(right);`;
   assert.notEqual(changed, sql);
   assert.throws(() => translator.toMeta(changed, 'sql'));
 });
+
+describe('SQLite file scans', () => {
+  for (const page of [7423, 7826]) {
+    it(`reads a literal file and validates scan bounds for page ${page}`, async () => {
+      const { source, runs } = (
+        await import(`../../examples/rosetta/${page}.json`, {
+          with: { type: 'json' },
+        })
+      ).default;
+      const report = check(source);
+      assert.ok(report.equivalent, JSON.stringify(report.differences));
+      const sql = report.translation;
+      assert.match(sql, /CAST\(readfile\('input\.txt'\) AS TEXT\)/u);
+      assertBehavior(fixtureObserver(), sql, 'sql', runs);
+      const edited = [
+        sql.replace("readfile('input.txt')", 'readfile(t_input)'),
+      ];
+      const unsafe = [];
+      if (page === 7423) {
+        unsafe.push(
+          source.replace('end++;', 'end--;'),
+          source.replace('size = ut_scalar_length(text)', 'size = 99')
+        );
+        const quoted = check(source.replace('input.txt', "it's.txt"));
+        assert.ok(quoted.equivalent);
+        assertBehavior(fixtureObserver(), quoted.translation, 'sql', [
+          {
+            files: { "it's.txt": '1\n2\n3\n4\n5\n6\n😀\0x\n' },
+            stdout: '😀\0x\n',
+          },
+        ]);
+      } else {
+        unsafe.push(
+          source.replace('k < 26', 'k < 27'),
+          source.replace('counts[k]++', 'counts[26]++'),
+          source.replace('fill(0)', 'fill(2)')
+        );
+        edited.push(
+          sql.replace('i_k < 26', 'i_k < 27'),
+          sql.replace('$[%d]', '$[%s]')
+        );
+      }
+      for (const change of edited) {
+        assert.notEqual(change, sql);
+        assert.throws(() => translator.toMeta(change, 'sql'));
+      }
+      for (const change of unsafe) {
+        assert.notEqual(change, source);
+        assert.throws(() => translator.translate(change, 'javascript', 'sql'));
+      }
+    });
+  }
+});

@@ -378,3 +378,52 @@ fn sqlite_proves_interactive_exits_and_preserves_ranked_lines() {
         );
     }
 }
+
+#[test]
+fn sqlite_checks_file_scans_and_histogram_ranges() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/7423.json"),
+        include_str!("../../examples/rosetta/7826.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent);
+        let sql = report.translation;
+        assert!(sql.contains("CAST(readfile('input.txt') AS TEXT)"));
+        let mut edited = vec![sql.replace("readfile('input.txt')", "readfile(t_input)")];
+        let invalid = if source.contains("seventh(") {
+            vec![
+                source.replace("end++;", "end--;"),
+                source.replace("size = ut_scalar_length(text)", "size = 99"),
+            ]
+        } else {
+            edited.push(sql.replace("i_k < 26", "i_k < 27"));
+            edited.push(sql.replace("$[%d]", "$[%s]"));
+            vec![
+                source.replace("k < 26", "k < 27"),
+                source.replace("counts[k]++", "counts[26]++"),
+                source.replace("fill(0)", "fill(2)"),
+            ]
+        };
+        for change in edited {
+            assert_ne!(change, sql);
+            assert!(translator.to_meta(&change, "sql").is_err());
+        }
+        for change in invalid {
+            assert_ne!(change, source);
+            assert!(
+                translator
+                    .translate(&change, "javascript", "sql", Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}

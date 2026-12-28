@@ -27,6 +27,12 @@ function render(expr, types, helper) {
       return `'${expr.value.replaceAll("'", "''")}'`;
     case 'Name':
       return column(types, expr.name);
+    case 'NewArray':
+      return `json_array(${Array(expr.length.value).fill(0).join(', ')})`;
+    case 'Index':
+      return `json_extract(${write(expr.array)}, printf('$[%d]', ${write(expr.index)}))`;
+    case 'IndexAssignment':
+      return `json_set(${column(types, expr.name)}, printf('$[%d]', ${write(expr.index)}), ${write(expr.value)})`;
     case 'Interpolation':
       return `ut_join(${expr.parts.map(write).join(', ')})`;
     case 'Binary':
@@ -38,6 +44,8 @@ function render(expr, types, helper) {
       return 'ut_read_character()';
     case 'ReadLine':
       return 'ut_read_line()';
+    case 'ReadFile':
+      return `CAST(readfile(${write(expr.arguments[0])}) AS TEXT)`;
     case 'Call':
       return `(${writeQuery(helper)})`;
     default:
@@ -122,10 +130,53 @@ function nested(parser, context) {
   });
 }
 
+function arrayOperation(parser, context, depth, id) {
+  parser.expect('(');
+  if (id === 'json_array') {
+    let length = 0;
+    do {
+      check(length < 64 && integer(parser) === 0);
+      length++;
+    } while (parser.accept(','));
+    parser.expect(')');
+    return node('NewArray', {
+      type: 'array',
+      length: number(length),
+      fill: number(0),
+    });
+  }
+  const array = parser.expectName().toLowerCase();
+  check(array.startsWith('a_') && context.columns.has(array));
+  consume(parser, ', printf (');
+  const path = parser.next();
+  check(path.type === 'text' && path.value === '$[%d]');
+  parser.expect(',');
+  let index;
+  if (parser.peek().type === 'number') {
+    index = number(integer(parser, 63));
+  } else {
+    const key = parser.expectName().toLowerCase();
+    check(key.startsWith('i_') && context.columns.has(key));
+    index = name(key.slice(2));
+  }
+  parser.expect(')');
+  if (id === 'json_extract') {
+    parser.expect(')');
+    return node('Index', { array: name(array.slice(2)), index });
+  }
+  parser.expect(',');
+  const value = expression(parser, context, depth + 1);
+  parser.expect(')');
+  return node('IndexAssignment', { name: array.slice(2), index, value });
+}
+
 function operation(parser, context, depth) {
   const id = parser.expectName().toLowerCase();
   if (context.columns.has(id)) {
     return name(id.slice(2));
+  }
+  if (['json_array', 'json_extract', 'json_set'].includes(id)) {
+    return arrayOperation(parser, context, depth, id);
   }
   if (id === 'char') {
     parser.expect('(');
@@ -141,6 +192,13 @@ function operation(parser, context, depth) {
   if (id === 'ut_read_line') {
     consume(parser, '( )');
     return readLine();
+  }
+  if (id === 'cast') {
+    consume(parser, '( readfile (');
+    check(parser.peek().type === 'text');
+    const path = text(parser.next().value);
+    consume(parser, ') as text )');
+    return node('ReadFile', { arguments: [path] });
   }
   if (id === 'ut_join') {
     parser.expect('(');
@@ -228,6 +286,9 @@ function transition(parser, context, table, index) {
       check(!row.value);
       row.key = id.slice(2);
       row.value = expression(parser, context);
+      if (row.value.kind === 'IndexAssignment') {
+        check(row.value.name === row.key);
+      }
     }
   }
   check(!row.guard || !row.value);
@@ -236,7 +297,7 @@ function transition(parser, context, table, index) {
   return row;
 }
 
-const typeOf = (tag_) => (tag_ === 'i' ? 'integer' : 'text');
+const typeOf = (tag_) => ({ i: 'integer', t: 'text', a: 'array' })[tag_];
 function readQuery(parser, context) {
   consume(parser, 'with recursive');
   const table = parser.expectName().toLowerCase();
@@ -252,7 +313,7 @@ function readQuery(parser, context) {
     const id = parser.expectName().toLowerCase();
     check(
       types.size < 16 &&
-        /^[it]_[a-z][a-z0-9_]*$/u.test(id) &&
+        /^[ita]_[a-z][a-z0-9_]*$/u.test(id) &&
         !types.has(id.slice(2))
     );
     types.set(id.slice(2), typeOf(id[0]));
