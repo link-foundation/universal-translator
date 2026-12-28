@@ -55,14 +55,17 @@ fn follows_immutable_regex_aliases_without_accepting_other_members() {
         let output = translate(&source, "typescript", target, Mode::default()).unwrap();
         let js = translate(&output, target, "javascript", Mode::default()).unwrap();
         assert!(js.contains("valid(value)"), "{js}");
-        let bad = source.replace(".test(", ".exec(");
-        let error = translate(&bad, "typescript", target, Mode::default())
-            .unwrap_err()
-            .to_string();
-        assert!(
-            error.contains("Unsupported regex call second.exec") && error.contains("line 5"),
-            "{error}"
-        );
+        for (replacement, member) in [(".exec(", "second.exec"), ("(", "second")] {
+            let bad = source.replace(".test(", replacement);
+            let error = translate(&bad, "typescript", target, Mode::default())
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains(&format!("Unsupported regex call {member} on {LITERAL}"))
+                    && error.contains("line 5"),
+                "{error}"
+            );
+        }
     }
 }
 

@@ -149,13 +149,13 @@ function checkMember(item, bindings) {
   const call = item.kind === 'Call';
   const member = call ? item.callee : item.name;
   const dot = member.indexOf('.');
-  if (dot < 0) {
+  if (dot < 0 && !call) {
     return;
   }
   const receiver =
     dot === 0 && call
       ? item.arguments[0]
-      : bindings.get(member.slice(0, dot))?.literal;
+      : bindings.get(dot < 0 ? member : member.slice(0, dot))?.literal;
   if (receiver?.kind === 'RegexLiteral') {
     const operation = call ? 'call' : 'property';
     unsupportedRegex(item, receiver, `${operation} ${member} on`);

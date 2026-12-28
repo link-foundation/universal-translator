@@ -52,6 +52,9 @@ it('follows immutable regex aliases without accepting other members', () => {
     expect(() => translate(source.replace('.test(', '.exec('), target)).toThrow(
       /Unsupported regex call second.exec .*line 5/u
     );
+    expect(() => translate(source.replace('.test(', '('), target)).toThrow(
+      /Unsupported regex call second on .*line 5/u
+    );
   }
 });
 

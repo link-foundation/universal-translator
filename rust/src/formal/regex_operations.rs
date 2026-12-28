@@ -318,8 +318,10 @@ fn check_member(item: &Node, scope: &Bindings) -> Result<()> {
         ("name", "property")
     };
     let member = item.str(field).unwrap_or_default();
-    let Some((id, _)) = member.split_once('.') else {
-        return Ok(());
+    let id = match member.split_once('.') {
+        Some((id, _)) => id,
+        None if item.is("Call") => member,
+        None => return Ok(()),
     };
     let receiver = if id.is_empty() && item.is("Call") {
         item.nodes("arguments").first().copied()
