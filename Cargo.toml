@@ -97,6 +97,7 @@ include = [
     "/examples/rosetta/21137.json",
     "/examples/rosetta/21902.json",
     "/examples/rosetta/2206.json",
+    "/examples/rosetta/22236.json",
     "/examples/rosetta/22873.json",
     "/examples/rosetta/2312.json",
     "/examples/rosetta/2330.json",
