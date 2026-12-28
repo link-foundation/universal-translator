@@ -3,7 +3,7 @@
 The [experiment](../../../../../../experiments/issue-89/container-mutations.mjs)
 uses the JavaScript translator and every registered formal target. It expands
 47 defaults and 19 explicit editions, keeping each distinct even when the
-writer produces identical bytes. Twelve sources are JavaScript. Three
+writer produces identical bytes. Fourteen sources are JavaScript. Three
 use PHP value assignment to test copying in the opposite direction.
 
 Run from the repository root with Node, /usr/bin/python3, PHP, Ruby, Perl and sqlite3.
@@ -43,7 +43,9 @@ only the grammar and equivalence checks.
 | Skip both replacements and write through the original alias | 7 | 58 | 66 | 6 |
 | Read a previous replacement in the next condition and initializer | 4 | 58 | 66 | 6 |
 | Copy a PHP array after writing through an immutable index | 4 | 66 | 66 | 6 |
-| **Total** | | **973** | **990** | **90** |
+| Rebind four times with a shared original | 7, 2 | 66 | 66 | 6 |
+| Rebind five times with a detached original | 2, 3 | 66 | 66 | 6 |
+| **Total** | | **1,105** | **1,122** | **102** |
 
 ## Failures and scope
 
@@ -114,7 +116,17 @@ write through `ys` must leave the replacement alone.
 The pass processes successive conditions in reverse so that an earlier
 replacement also redirects later tests and initializers. It handles up to
 three such splits with one reassignment per arm, bounding expansion at
-eight paths. Escaping references and more general control flow remain open.
+eight paths. Beyond three splits, loop-free programs over integer arrays
+can instead store every allocation in a separate slice of a single buffer.
+Rebinding changes the offset for one name. Each condition runs once, and
+the translator checks that no name escapes, the index stays in bounds for
+every allocation and the total fits in 16,384 integer slots. Length reads,
+growth and unproven indices fall outside this transformation. Reproduce the
+two cases separately with `--probe=offset-rebind-4 --probe=offset-rebind-5`.
+The paired tests also check chains of 12 and 13 conditions and a collision
+with the first generated buffer name.
+
+Escaping references and more general control flow remain open.
 Elixir and the seven machine targets read a single nested alternative as
 an `If` in place of a `Block` containing that `If`. This accounts for eight
 direct tree differences on each of the two successive replacement probes.

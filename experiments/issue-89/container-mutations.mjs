@@ -43,6 +43,18 @@ const probes = [
     'let xs = [1]; const ys = xs; if (xs[0] === 1) xs = [3]; if (xs[0] === 3) xs = [xs[0] + 1]; ys[0] = 7;',
     '4',
   ],
+  ...[4, 5].map((count) => [
+    `offset-rebind-${count}`,
+    [
+      'let xs = [1, 2]; const ys = xs;',
+      'if (xs[0] === 1) { xs = [xs[0] + 1, xs[1] + 1]; } else { xs = ys; } '.repeat(
+        count
+      ),
+      'ys[0] = 7;',
+    ].join(' '),
+    count % 2 ? '2\n3' : '7\n2',
+    'console.log(xs[1]);',
+  ]),
   [
     'grow',
     'const xs = [1, 2]; const ys = xs; ys.push(7);',
@@ -157,7 +169,19 @@ const profiles = translator
 const native = process.argv.includes('--native');
 const strictTree = process.argv.includes('--strict-tree');
 let failed = false;
+const selected = process.argv
+  .filter((arg) => arg.startsWith('--probe='))
+  .map((arg) => arg.slice('--probe='.length));
+for (const key of selected) {
+  assert.ok(
+    probes.some(({ name }) => name === key),
+    `Unknown probe ${key}`
+  );
+}
 for (const probe of probes) {
+  if (selected.length && !selected.includes(probe.name)) {
+    continue;
+  }
   if (native) {
     assert.deepEqual(observe(probe.from, probe.source), {
       status: 0,
