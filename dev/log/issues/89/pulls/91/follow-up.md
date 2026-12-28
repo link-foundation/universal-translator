@@ -999,3 +999,30 @@ passed 139 profiles at line 450. These checks cover different inputs.
   enclosing production. Run `cargo test -j 1 --lib meta::source_layout`.
   The JavaScript Meta form and power suites passed 20 tests, and the
   inventory and sync checks passed 21 tests after regeneration.
+
+### Native observations and repeated input
+
+- At `550a9a434` the [Rust tests](https://github.com/link-foundation/universal-translator/actions/runs/52209732934/job/161451538673)
+  passed signed source layout and checked 8,203 typed inputs. The two Bun
+  partitions passed 3,662 and 4,528 tests. The
+  [native regex job](https://github.com/link-foundation/universal-translator/actions/runs/52209732934/job/161451538743)
+  could run 58 of 59 native profiles. Swift 1 was still unavailable for
+  both engines at lines 7118 and 7193. The full inventory and native
+  directions remain incomplete. Passing a source check alone cannot prove
+  runtime behavior.
+- At `727f58de5` the [lint job](https://github.com/link-foundation/universal-translator/actions/runs/52224956303/job/161500295900)
+  found eight brace and string formatting violations in the native probe
+  at lines 489–500. The [web build](https://github.com/link-foundation/universal-translator/actions/runs/52224956415)
+  flagged the formal translator bundle at line 734. Keep C array storage
+  and layout with their only consumers, the dialect parser and emitter.
+  The three chunk tests check both path separators and dependency cycles.
+  The warning threshold is unchanged.
+- A nested SQLite query with no outer reference could cache a line read
+  across loop iterations. A checked reference to the current program
+  counter now forces a fresh evaluation. Test with two different lines,
+  then remove the reference or change its guard. The reader must reject
+  both mutations. Run `bun test js/tests/sqlite-flow.test.js` and
+  `bun experiments/issue-89/sqlite-scalar-inputs.mjs 4486 9809 12040`.
+  The latter checks both JavaScript and generated Rust source through the
+  JavaScript engine against native SQLite observations and translated
+  JavaScript. It does not exercise the Rust engine.
