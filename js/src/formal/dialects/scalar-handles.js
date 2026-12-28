@@ -99,14 +99,16 @@ const handleTypes = [
   ['net', '::', 'Connection'],
   ['net', '::', 'Listener'],
 ];
-export function handleTokens(tokens, matches, word) {
+export function handleTokens(tokens, id, matches, word) {
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     const previous = tokens[i - 1]?.value;
     if (
       ['(', ':', ','].includes(previous) &&
-      ['move', 'own'].some((k) => matches(tokens, i, k))
+      tokens[i + 1]?.type === 'name' &&
+      ((id === 'blood' && matches(tokens, i, 'move')) ||
+        (id === 'kova' && matches(tokens, i, 'own')))
     ) {
       continue;
     }

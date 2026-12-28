@@ -458,7 +458,10 @@ fn handle_tokens(ts: &[Token], id: &str) -> Vec<Token> {
             continue;
         }
         let prev = i.checked_sub(1).map(|n| ts[n].value.as_str());
-        if matches!(prev, Some("(" | ":" | ",")) && (at(ts, i, &["move"]) || at(ts, i, &["own"])) {
+        if matches!(prev, Some("(" | ":" | ","))
+            && ts.get(i + 1).is_some_and(|t| t.kind == TokenType::Name)
+            && ((id == "blood" && at(ts, i, &["move"])) || (id == "kova" && at(ts, i, &["own"])))
+        {
             i += 1;
             continue;
         }

@@ -465,7 +465,7 @@ function nativeTokens(tokens, id) {
     tokens = taskTokens(tokens, matches);
   }
   tokens = capabilityTokens(
-    handleTokens(tokens, matches, word),
+    handleTokens(tokens, id, matches, word),
     id,
     matches,
     closing

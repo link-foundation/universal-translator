@@ -176,3 +176,10 @@ it('transfers each decoded Unicode scalar into its Kova list and reads older hel
     )
   ).toBe(undefined);
 });
+
+it('keeps move as a Kova operand in grouped expressions and call arguments', () => {
+  const source =
+    'const move = 2; const delta = (move + 1) % 2; console.log(move); console.log(delta);';
+  const code = roundTrip(source, 'kova');
+  expect(code).toContain('(move + 1)');
+});

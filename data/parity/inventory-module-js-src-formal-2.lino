@@ -1445,7 +1445,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-handles.js
-          sha256 4fdebed7128b91c291246b79c777492bf8a38955f823a5c5ad8ca62614b41379
+          sha256 78abd1e59c2b5100086031ab10471b05c45f013b5478c9767d45a6b64fd675f8
           reexports
       rust
         rust/src/formal/dialects/scalar/handles.rs

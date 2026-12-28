@@ -1364,3 +1364,16 @@ fn fortran_draws_preserve_offsets_and_indexed_stores_after_reusing_a_loop_name()
         assert!(error.to_string().contains("complete value"), "{error}");
     }
 }
+
+#[test]
+fn kova_move_is_an_operand_in_grouped_expressions_and_arguments() {
+    let t = Translator::new();
+    let source =
+        "const move = 2; const delta = (move + 1) % 2; console.log(move); console.log(delta);";
+    let code = t
+        .translate(source, "javascript", "kova", Mode::default())
+        .unwrap();
+    assert!(code.contains("(move + 1)"), "{code}");
+    let original = t.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(&original, &t.to_meta(&code, "kova").unwrap()));
+}
