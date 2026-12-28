@@ -4,6 +4,7 @@ import { expandSteps, infer } from './typed-braces.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { resolveEmptyArrays } from './typed-arrays.mjs';
+import { typedCallbacks } from './typed-callbacks.mjs';
 
 export const arithmetic = {
   add: 'add',
@@ -153,7 +154,7 @@ export class MachineProcedure {
 }
 
 export function machineProgram(rows, Procedure) {
-  const arrays = resolveEmptyArrays(reserveAppends(rows));
+  const arrays = resolveEmptyArrays(reserveAppends(typedCallbacks(rows)));
   const expanded = expandSteps(arrays, 'machine');
   const module = {
     type: infer(expanded),
