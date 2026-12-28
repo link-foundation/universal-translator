@@ -30,6 +30,9 @@ export function planQuery(Flow, functions, tested, body) {
 // function body. Read offsets, sizes and immutable numbers where used.
 // A writable parameter still needs its own cell for the current call.
 export function compactRead(flow, input, index) {
+  if (input.expression) {
+    return input.expression(index);
+  }
   return input.read((key) => flow.element(key, index), index);
 }
 

@@ -73,3 +73,26 @@ it('skips trailing zero copies without reducing the reserved size or its limit',
     /Unsupported SQL recipe: large array/u
   );
 });
+
+it('keeps cyclic, increasing and repeated numeric inputs compact across large batches', () => {
+  const [fn, assign, result] = batch(17);
+  result[2].value = ['add', { left: name('arg0'), right: name('arg15') }];
+  const calls = Array.from({ length: 66 }, (_, i) => {
+    const args = Array.from({ length: 17 }, (_, n) =>
+      number(n === 16 ? Math.floor(i / 3) : n === 15 ? i : i % 2)
+    );
+    return [
+      0,
+      'print-line',
+      {
+        value: ['call', { callee: name('update'), arguments: ['items', args] }],
+      },
+    ];
+  });
+  const sql = sqlSource([fn, assign, result, ...calls]);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const stdout = calls
+    .map((_, i) => `${i + (i % 2) + Math.floor(i / 3)}\n`)
+    .join('');
+  assertBehavior(fixtureObserver(), js, 'javascript', [{ stdout }]);
+});
