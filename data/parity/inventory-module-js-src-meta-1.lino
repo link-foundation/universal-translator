@@ -32,28 +32,28 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 ad36a4500e57458286046424315b5aa756fca6407e38a5f09973c9eb2fd461d0
+          sha256 b5a80c374cd9607c400846dfa4b95c9aa41504459c28ed2181489116a3cb9152
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 50bc845a020ed6b56dddb5f9430fd1ff53bd749f5adad17efc590ff70a3466c1
+          sha256 5db5f478acf7043c2ce4fe3c396365c7a94435f59e8afbf7dc07a8004781b859
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 606
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 607
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 560
+            js/src/meta/agda-equations.js function agdaPlan 561
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 514
+            js/src/meta/agda-equations.js function application 515
       booleancomparison
         implementations
           javascript
@@ -113,7 +113,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 529
+            rust/src/meta/agda_equations.rs function plan 533
       predicates
         implementations
           javascript
@@ -135,7 +135,7 @@ modules:
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 623
+            rust/src/meta/agda_equations.rs function supports 627
   'module:js/src/meta/agda-reader.js'
     kind module
     files
@@ -145,7 +145,7 @@ modules:
           reexports
       rust
         rust/src/meta/agda_reader.rs
-          sha256 4910de8720881840d5583f934432f5c198ec72f5489b75476d1bfe807862c587
+          sha256 497984e53f439d1d0f02e8922d246eac4e4684773cd8272af681214c0ef8a32c
           reexports
     api
       expressionhelpers
@@ -1258,11 +1258,11 @@ modules:
     files
       javascript
         js/src/meta/named-actions.js
-          sha256 2ba773cb3f1934db0fe71e8d4435af24ec5a6f8af2a385f5825919863e2237d0
+          sha256 640366702e3df077bf737c253273f6d9a81792df9f1dd04c76673bc709c82d58
           reexports
       rust
         rust/src/meta/named_actions.rs
-          sha256 0d7f681492b558442b7f1edb34c709852de4e74334bba4a718e3d397cedf21a4
+          sha256 97313663244ca285281b063735033984c91334dc75bb38864e0b5827fffca970
           reexports
     api
       lower
@@ -1272,7 +1272,7 @@ modules:
       lowernamedactions
         implementations
           javascript
-            js/src/meta/named-actions.js function lowerNamedActions 199
+            js/src/meta/named-actions.js function lowerNamedActions 214
   'module:js/src/meta/names.js'
     kind module
     files

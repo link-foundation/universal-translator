@@ -1234,21 +1234,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-specialize.js
-          sha256 22757c7c3f4d900592f4982c48cbdcd1774f8da3c575a572eae38a105884f16c
+          sha256 ca4ff2ddce6a2376394087cca5b2a229e526f5a8d9c1ac2937a0285236ee08c5
           reexports
       rust
         rust/src/meta/sqlite_specialize.rs
-          sha256 852e3f688e0bf90a28799a0202838e6b3640b60a245fbc64186e4b4e3d797527
+          sha256 89662242af07d3ec4309fedcb1f9c399a9ccc2578bd311c7fd32cbdab9ffa3fc
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_specialize.rs function specialize 290
+            rust/src/meta/sqlite_specialize.rs function specialize 300
       specializecalls
         implementations
           javascript
-            js/src/meta/sqlite-specialize.js function specializeCalls 208
+            js/src/meta/sqlite-specialize.js function specializeCalls 219
   'module:js/src/meta/sqlite-stream.js'
     kind module
     files
