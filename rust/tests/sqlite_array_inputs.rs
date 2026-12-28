@@ -347,3 +347,31 @@ console.log(position([9], [1, 2]));";
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_binds_indexed_text_helper_arguments_before_appending_a_guarded_result() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/3847.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    for changed in [
+        source.replace("fraction(values[t]", "fraction(values[n]"),
+        source.replace("let x = a;", "a = 0; let x = a;"),
+        source.replace("top", "scale"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

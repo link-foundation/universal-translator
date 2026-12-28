@@ -205,7 +205,60 @@ export function substitute(fn, call) {
   );
 }
 
+// Bind the scalar arguments once, before the helper starts. The enclosing
+// inspect pass rejects collisions between these names and caller locals.
+function appendHelper(item, helpers) {
+  const value = item.value;
+  if (
+    item.operator !== '=' ||
+    value.kind !== 'Interpolation' ||
+    value.parts.length !== 2
+  ) {
+    return;
+  }
+  const [receiver, call] = value.parts;
+  const fn = call.kind === 'Call' && helpers.get(call.callee);
+  if (
+    receiver.kind !== 'Name' ||
+    receiver.name !== item.name ||
+    fn?.returnType !== 'text' ||
+    fn.parameters.length !== call.arguments.length ||
+    fn.parameters.some((p) => p.type !== 'integer')
+  ) {
+    return;
+  }
+  const args = fn.parameters.map((p) => ({ ...name(p.name), type: 'integer' }));
+  const body = substitute(fn, { ...call, arguments: args });
+  const last = body?.pop();
+  if (last?.kind !== 'Return' || !last.value) {
+    return;
+  }
+  finishOutput(body, last.value, (part) => ({
+    ...item,
+    value: {
+      ...value,
+      parts: [
+        receiver,
+        ...(part.kind === 'Interpolation' ? part.parts : [part]),
+      ],
+    },
+  }));
+  return [
+    ...fn.parameters.map((p, i) =>
+      declare(p.name, 'integer', call.arguments[i])
+    ),
+    ...body,
+  ];
+}
+
 function expand(item, helpers) {
+  if (item.kind === 'Assignment') {
+    return appendHelper(item, helpers) ?? [item];
+  }
+  return expandDeclaration(item, helpers);
+}
+
+function expandDeclaration(item, helpers) {
   const call = item.value;
   const fn =
     item.kind === 'Declaration' &&
@@ -383,8 +436,11 @@ function predicate(items, condition) {
 
 // A taken return must skip all subsequent statements, including reads
 // that require the guard to be false. Build the fallthrough arm backwards.
-function finishOutput(items, result) {
-  const print = (value) => node('Print', { value, newline: true });
+function finishOutput(
+  items,
+  result,
+  print = (value) => node('Print', { value, newline: true })
+) {
   items.push(print(result));
   for (let i = items.length - 2; i >= 0; i--) {
     const guard = items[i];
@@ -907,7 +963,7 @@ export function specializeArrayInputs(program, fields) {
   helpers.delete(id);
   if (
     [...helpers.values()].some(
-      (f) => !['integer', 'array'].includes(f.returnType)
+      (f) => !['integer', 'array', 'text'].includes(f.returnType)
     )
   ) {
     return;

@@ -24,6 +24,7 @@ import strongComponents from '../../examples/rosetta/11581.json' with { type: 'j
 import fibonacci from '../../examples/rosetta/8727.json' with { type: 'json' };
 import nonoblock from '../../examples/rosetta/10078.json' with { type: 'json' };
 import kolakoski from '../../examples/rosetta/11965.json' with { type: 'json' };
+import deconvolution from '../../examples/rosetta/3847.json' with { type: 'json' };
 import heapsort from '../../examples/rosetta/2337.json' with { type: 'json' };
 import binomial from '../../examples/rosetta/18610.json' with { type: 'json' };
 import components from '../../examples/rosetta/11579.json' with { type: 'json' };
@@ -298,4 +299,15 @@ console.log(position([9], [1, 2]));
   assert.throws(() =>
     translator.translate(source.replace('[1, 2]', '[]'), 'javascript', 'sql')
   );
+});
+
+it('binds indexed text helper arguments before appending a guarded result', () => {
+  checkRows(deconvolution);
+  for (const changed of [
+    deconvolution.source.replace('fraction(values[t]', 'fraction(values[n]'),
+    deconvolution.source.replace('let x = a;', 'a = 0; let x = a;'),
+    deconvolution.source.replaceAll(/\btop\b/gu, 'scale'),
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
 });

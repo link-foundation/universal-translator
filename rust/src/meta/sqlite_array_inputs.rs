@@ -252,9 +252,55 @@ pub(super) fn substitute(function: &Node, call: &Node) -> Option<Vec<Node>> {
     )
 }
 
+// Bind arguments once before running a text helper. The enclosing inspect
+// pass rejects collisions between these bindings and caller locals.
+fn append_helper(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
+    let value = item.node("value")?;
+    if item.str("operator")? != "=" || !value.is("Interpolation") {
+        return None;
+    }
+    let [receiver, call]: [&Node; 2] = value.nodes("parts").try_into().ok()?;
+    if !receiver.is_name(item.str("name")?) || !call.is("Call") {
+        return None;
+    }
+    let helper = helpers.get(call.str("callee")?)?;
+    let params = helper.nodes("parameters");
+    let arguments = call.nodes("arguments");
+    if helper.str("returnType")? != "text" || params.len() != arguments.len() {
+        return None;
+    }
+    let mut bindings = Vec::new();
+    let mut names = Vec::new();
+    for (param, arg) in params.into_iter().zip(arguments) {
+        if param.str("type")? != "integer" {
+            return None;
+        }
+        let key = param.str("name")?;
+        names.push(name(key).with("type", "integer"));
+        bindings.push(declare(key, "integer", arg.clone()));
+    }
+    let mut body = substitute(helper, &call.clone().with("arguments", names))?;
+    let last = body.pop().filter(|n| n.is("Return"))?;
+    finish_output(&mut body, last.node("value")?.clone(), |part| {
+        let mut parts = vec![receiver.clone()];
+        if part.is("Interpolation") {
+            parts.extend(part.node_list("parts"));
+        } else {
+            parts.push(part);
+        }
+        item.clone()
+            .with("value", value.clone().with("parts", parts))
+    });
+    bindings.extend(body);
+    Some(bindings)
+}
+
 // A constant fallback can be initialized before the final counted loop.
 // An early return overrides that result and immediately exits the loop.
 fn expand(item: &Node, helpers: &Helpers<'_>) -> Option<Vec<Node>> {
+    if item.is("Assignment") {
+        return append_helper(item, helpers);
+    }
     if !item.is("Declaration") {
         return None;
     }
@@ -452,12 +498,7 @@ fn predicate(items: &mut Vec<Node>, condition: Node) -> Option<()> {
 }
 
 // Nest the fallthrough suffix so a taken return skips all following reads.
-fn finish_output(items: &mut Vec<Node>, result: Node) {
-    let print = |value: Node| {
-        Node::new("Print")
-            .with("value", value)
-            .with("newline", true)
-    };
+fn finish_output(items: &mut Vec<Node>, result: Node, print: impl Fn(Node) -> Node) {
     let end = items.len();
     items.push(print(result));
     for i in (0..end).rev() {
@@ -584,7 +625,11 @@ fn body_of(
     if function.str("returnType") == Some("boolean") {
         predicate(&mut items, last.node("value")?.clone())?;
     } else {
-        finish_output(&mut items, last.node("value")?.clone());
+        finish_output(&mut items, last.node("value")?.clone(), |value| {
+            Node::new("Print")
+                .with("value", value)
+                .with("newline", true)
+        });
     }
     let rewritten = rewrite(track_text(block(items))?, |v| {
         let array = v.node("array").and_then(|a| a.str("name"));
@@ -1041,7 +1086,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     }
     if helpers
         .values()
-        .any(|f| !matches!(f.str("returnType"), Some("integer" | "array")))
+        .any(|f| !matches!(f.str("returnType"), Some("integer" | "array" | "text")))
     {
         return None;
     }
