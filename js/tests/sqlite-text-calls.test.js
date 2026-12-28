@@ -259,6 +259,10 @@ it('uses scalar dispatch for small batches with long counted loops', () => {
   });
   assert.ok(checked.equivalent);
   assert.doesNotMatch(checked.translation, /v_utarg/u);
-  const readback = translator.translate(checked.translation, 'sql', 'javascript');
+  const readback = translator.translate(
+    checked.translation,
+    'sql',
+    'javascript'
+  );
   assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
 });

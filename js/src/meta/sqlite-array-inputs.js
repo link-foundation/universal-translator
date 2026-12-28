@@ -580,8 +580,8 @@ function signature(fn) {
   };
 }
 
-// Once the signature is checked, the ordinary input validator can pack
-// every row into the same vector regardless of which function reads it.
+// Functions with matching signatures share an input vector. Tag each
+// row with the function that reads it.
 function taggedRows(main, functions) {
   const tags = [];
   const rows = [];

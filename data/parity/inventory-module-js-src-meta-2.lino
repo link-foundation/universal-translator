@@ -660,21 +660,27 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 6a7a8a8714c0a8d1027dcdcdcc4ea01142dc5d1055540602fb98ffc468290431
+          sha256 bda62cf4b42fd00cfbbe1260f3b67d04a1cb8f553d05a955d2c2f3ec6f959c51
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 2bd0651267c439746a5df322800a66ca7becacb5f9609d7a527d6d7e17ad6d8f
+          sha256 32f18a756af6886af58e9c913e095716ade6f0b0261d10dd94c5fb785b587407
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 721
+            rust/src/meta/sqlite_array_inputs.rs function specialize 802
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 580
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 669
+      substitute
+        implementations
+          javascript
+            js/src/meta/sqlite-array-inputs.js function substitute 160
+          rust
+            rust/src/meta/sqlite_array_inputs.rs function substitute 196
       tracktext
         implementations
           javascript
@@ -704,21 +710,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-continuations.js
-          sha256 ee3500b953826fd732110a85a2cb2bbe4561039cdf48558be3fd43ecc368d29b
+          sha256 f15f83648bb5f27b84f0defd6ff8dc2fc94450992134756ff5448e52f59bc628
           reexports
       rust
         rust/src/meta/sqlite_continuations.rs
-          sha256 b794477d7f07c7b5c57f84d9d1d85a587557c06c9ec9a0e12d038eefe75a5e8b
+          sha256 d2abba50584b5e7382d96ef134b6dc503444c2b7b31d015238bfcdb03c379cf9
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_continuations.rs function specialize 219
+            rust/src/meta/sqlite_continuations.rs function specialize 258
       specializecontinuations
         implementations
           javascript
-            js/src/meta/sqlite-continuations.js function specializeContinuations 164
+            js/src/meta/sqlite-continuations.js function specializeContinuations 220
   'module:js/src/meta/sqlite-draw-loop.js'
     kind module
     files
@@ -914,11 +920,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-helper.js
-          sha256 e1b85f2b7767df680f576ac907196f3482e0b1920a297a008c1b1de4c17fe382
+          sha256 76c8901bcc3fb6b9dbb1c49b844b6dea1e392d15ec681a6b71c5bbe4799681ba
           reexports
       rust
         rust/src/meta/sqlite_helper.rs
-          sha256 ce5b9a90f58d1919065df6d8d399aee7e75f1e57959c90ddb995c755d2e8ec18
+          sha256 50a589b6cfae0f6ba1ada9ca69b83b9b91790e1880ddd8d4e7ebe6162d4068e4
           reexports
     api
       declare
@@ -928,17 +934,17 @@ modules:
       floorterm
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function floorTerm 490
+            js/src/meta/sqlite-helper.js function floorTerm 530
           rust
-            rust/src/meta/sqlite_helper.rs function floor_term 490
+            rust/src/meta/sqlite_helper.rs function floor_term 521
       inline
         implementations
           rust
-            rust/src/meta/sqlite_helper.rs function inline 743
+            rust/src/meta/sqlite_helper.rs function inline 806
       inlineintegerhelper
         implementations
           javascript
-            js/src/meta/sqlite-helper.js function inlineIntegerHelper 707
+            js/src/meta/sqlite-helper.js function inlineIntegerHelper 779
       set
         implementations
           rust
@@ -1222,39 +1228,39 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 50a6c46154d8a6646a9646f4743fb3335361fc0ee5f15110f8ccee1817c36e22
+          sha256 bfd9b40fb5bd53d6a152bb4d219305741987260dd5b0ed2b2a92670ebf30049c
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 3248bc3efb7c5d05e8c6d1948619730cca3d0a024e9bf275b74d3177f6330216
+          sha256 062c47cd72bb43feb94ae4d6bdc646cd23d82942e3781950e30fb60f952dc053
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 819
+            rust/src/meta/sqlite_text_inputs.rs function specialize 920
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 680
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 731
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
       javascript
         js/src/meta/sqlite-text-tables.js
-          sha256 503f91acc8971dfb16e1cb330219b059465c8d97204706a7dd3f733ac9e0f3a4
+          sha256 23d1120dfc5cea41c19423642270f2e4585fad9d3134f8ccb0ff85563b3338c4
           reexports
       rust
         rust/src/meta/sqlite_text_tables.rs
-          sha256 6576802ab86a0e25c4f2dc9cf361fa756f61759c45a6e7e13d99a39f5c924f58
+          sha256 efdbe5601f7c5a097f545f852d8726bfa13366b7ed07739a25d71bbfd719b427
           reexports
     api
       texttables
         implementations
           javascript
-            js/src/meta/sqlite-text-tables.js function textTables 55
+            js/src/meta/sqlite-text-tables.js function textTables 157
           rust
-            rust/src/meta/sqlite_text_tables.rs function text_tables 74
+            rust/src/meta/sqlite_text_tables.rs function text_tables 155
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files

@@ -700,7 +700,7 @@ modules:
     files
       shared
         examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.adb
-          sha256 198ea89d867718a47be62098ca738d1f7745c7a6697c5763e5f11a65ad5dca98
+          sha256 9f3fb81dd5708768e0de05a5116cb0c0083b4abd45af4558ac728dd2ba3da959
   'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.arm64'
     kind golden
     files

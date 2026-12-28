@@ -1366,7 +1366,7 @@ modules:
     files
       shared
         examples/programs/translated/sum-of-squares/sum-of-squares.adb
-          sha256 bfb4165ec073548ffd6172e99842dc64c2288ea1769192aa805cfce7e9f29883
+          sha256 7b68f0cee94bd7dea9d80db92871c6e8a4ff347ea8d016c060d0de2ab9a747d6
   'golden:examples/programs/translated/sum-of-squares/sum-of-squares.arm64'
     kind golden
     files

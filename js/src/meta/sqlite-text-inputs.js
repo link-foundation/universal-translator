@@ -715,7 +715,7 @@ function compose(root, leaf) {
         ? { ...v, name: prefix + v.name }
         : v;
     }
-    const key = prefix + 'result';
+    const key = `${prefix}result`;
     statements.push(
       ...rewrite(body, rename),
       declare(key, 'integer', rewrite(last.value, rename))

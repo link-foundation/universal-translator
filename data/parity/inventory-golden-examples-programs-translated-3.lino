@@ -622,7 +622,7 @@ modules:
     files
       shared
         examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.adb
-          sha256 8a8007c4315102023e381f8596cc7c9d3f15ef68e782799f62c29574ce2c42f1
+          sha256 c3868abfe9a07f5598ec6115ee3d319a8205c733568e201c52a483e4163ef7c5
   'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.arm64'
     kind golden
     files

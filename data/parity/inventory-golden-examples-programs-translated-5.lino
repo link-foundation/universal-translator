@@ -274,7 +274,7 @@ modules:
     files
       shared
         examples/programs/translated/perfect-numbers/perfect-numbers.adb
-          sha256 df81d89104e135a45ad642ec7a339add29f3578d4370875bea478de184f280ec
+          sha256 8e69da110fd36b9e018e84e47be104e8214943bcf3b856420641afa662217b9d
   'golden:examples/programs/translated/perfect-numbers/perfect-numbers.arm64'
     kind golden
     files

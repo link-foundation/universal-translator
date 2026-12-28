@@ -4,7 +4,7 @@ modules:
     files
       shared
         examples/programs/translated/closures-value-capture/closures-value-capture.f90
-          sha256 5e71c84e9c437425aa96e1cfac9c6ab3a3a214c44b33df203d2bf8e028fb931f
+          sha256 fa89927bbc57bcbef31b0245691702968e65c2ef88be7a1919ec312bc1854b12
   'golden:examples/programs/translated/closures-value-capture/closures-value-capture.gml'
     kind golden
     files
