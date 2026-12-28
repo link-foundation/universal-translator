@@ -1,5 +1,5 @@
 // Shared fixture-only inference for typed callbacks and array arguments.
-import { infer } from './typed-braces.mjs';
+import { infer } from './typed-inference.mjs';
 
 const isFunction = ({ kind }) =>
   kind === 'function' || kind === 'function-without-parameters';

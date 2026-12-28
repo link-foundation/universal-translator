@@ -485,3 +485,38 @@ it('rejects stale, conflicting and duplicate Fortran evidence', () => {
   test.sources.fortran = 'other';
   assert.throws(() => attach(record, test), /Unexpected Fortran/u);
 });
+
+it('binds closed callbacks and evaluates procedure arguments once in typed inputs', () => {
+  const engine = javascriptEngine();
+  for (const id of [245, 796, 1917, 7434, 10163, 22236]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id),
+      line(fortranFile, id)
+    );
+    for (const profile of [...typedProfiles, 'fortran']) {
+      const js = checkedTranslation(
+        engine,
+        test.sources[profile],
+        profile,
+        'javascript'
+      );
+      assertBehavior(observeProgram, js, 'javascript', test.runs);
+    }
+  }
+});
+
+it('rejects recursive action expansion in a typed callback fixture', () => {
+  const { rows } = JSON.parse(line(controlledFile, 10163));
+  rows[1] = [
+    1,
+    'evaluate',
+    { expression: ['call-without-arguments', { callee: rows[0][2].name }] },
+  ];
+  assert.throws(
+    () => typedSource(rows, 'java'),
+    /Recursive or mismatched procedure call/u
+  );
+});
