@@ -91,8 +91,9 @@ function nativeArray(id, syntax, key, total, values, real) {
     }[id] ?? literal;
   const term = syntax.term ?? ';';
   const prefix = ['crystal', 'elixir'].includes(id) ? '' : 'let ';
+  const annotation = id === 'blood' ? `: Vec<${real ? 'f64' : 'i64'}>` : '';
   const lines = [
-    `${prefix}${key} = ${values.length ? list : empty[id]}${term}`,
+    `${prefix}${key}${annotation} = ${values.length ? list : empty[id]}${term}`,
   ];
   const each =
     {

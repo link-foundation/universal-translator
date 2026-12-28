@@ -372,3 +372,20 @@ it('anchors literal arithmetic in Blood and Kova interpolations', () => {
   checkInput('blood', 3157);
   checkInput('kova', 3157);
 });
+
+for (const [page, vector] of [
+  [780, ': Vec<f64> = Vec.filled(0, 0.0)'],
+  [1173, ': Vec<i64> = [7, -4, 7, 0]'],
+]) {
+  it(`types the independent Blood traversal on page ${page}`, () => {
+    const fixture = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const sources = classicInputs(page, fixture.sources.python);
+    assert.ok(sources.blood.includes(vector));
+    verifySource({ ...fixture, sources }, 'blood', javascriptEngine());
+  });
+}
