@@ -1,5 +1,6 @@
 // Regenerate from the reviewed instruction producer, never from translator
 // output. Use --write after checking changes to the recipe or assembler.
+import { binarySelection } from './binary-selection.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -24,10 +25,15 @@ const existing = new Set(
     .filter((row) => row.jvm)
     .map((row) => row.pageid)
 );
-const rows = records(controlledFile).filter(
+if (process.argv.includes('--add') && !process.argv.includes('--write')) {
+  throw new Error('Use --add with --write to extend the JVM manifest');
+}
+const selection = binarySelection(jvmFile);
+const eligible = records(controlledFile).filter(
   ({ pageid }) =>
     profiles.jvm.reviewed.includes(pageid) && !existing.has(pageid)
 );
+const rows = eligible.filter(({ pageid }) => selection.needsBuild(pageid));
 const assembler = fileURLToPath(
   new URL('AssembleClasses.java', import.meta.url)
 );
@@ -35,21 +41,23 @@ const inputs = rows.map(({ rows: body }) =>
   Buffer.from(typedJasmin(body)).toString('base64')
 );
 const config = ['-XX:ActiveProcessorCount=1', '-Xmx128m', '-cp'];
-const output = execFileSync(
-  'java',
-  [
-    ...config,
-    process.env.JASMIN_CLASSPATH ??
-      '/usr/share/java/jasmin-sable.jar:/usr/share/java/cup.jar',
-    assembler,
-  ],
-  {
-    input: `${inputs.join('\n')}\n`,
-    encoding: 'utf8',
-    maxBuffer: 4 * 1024 * 1024,
-  }
-);
-const bytes = output.trimEnd().split('\n');
+const output = rows.length
+  ? execFileSync(
+      'java',
+      [
+        ...config,
+        process.env.JASMIN_CLASSPATH ??
+          '/usr/share/java/jasmin-sable.jar:/usr/share/java/cup.jar',
+        assembler,
+      ],
+      {
+        input: `${inputs.join('\n')}\n`,
+        encoding: 'utf8',
+        maxBuffer: 4 * 1024 * 1024,
+      }
+    )
+  : '';
+const bytes = output ? output.trimEnd().split('\n') : [];
 assert.equal(bytes.length, inputs.length);
 const dir = mkdtempSync(join(tmpdir(), 'ut-classes-'));
 const entries = [];
@@ -94,7 +102,10 @@ try {
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
-const manifest = `${entries.join('\n')}\n`;
+const manifest = selection.manifest(
+  entries,
+  eligible.map((row) => row.pageid)
+);
 if (process.argv.includes('--write')) {
   writeFileSync(jvmFile, manifest);
 } else {

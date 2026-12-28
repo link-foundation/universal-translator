@@ -1,6 +1,7 @@
 // Compare native SQLite and readback for scalar operations on closed calls.
 import { readFileSync } from 'node:fs';
 import { createTranslator, checkEquivalence } from '../../js/src/index.js';
+import { boundedGrowth } from '../../js/src/formal/c-array-growth.js';
 import { lowerSqlOutput } from '../../js/src/meta/sql-values.js';
 import { planStream } from '../../js/src/meta/sqlite-stream.js';
 import { planIntegerFlow } from '../../js/src/meta/sqlite-flow.js';
@@ -25,7 +26,7 @@ for (const id of inputs.length
     try {
       const program = translator.toMeta(input, from);
       const lowered = lowerSqlOutput(
-        program,
+        boundedGrowth(program, false),
         'sql',
         process.env.UT_SQL_TRACE
           ? (error) => console.error(id, error.stack)

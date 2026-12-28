@@ -1,6 +1,7 @@
 // node experiments/issue-89/build-wasm-inputs.mjs
 // Only reviewed, deterministic programs. WABT assembles the input, independently
 // of either translator. Never substitute the expected output into a module.
+import { binarySelection } from './binary-selection.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import wabt from 'wabt';
@@ -39,12 +40,18 @@ const stackPages = new Set(
   profiles.jvm.reviewed.filter((id) => !selected.has(id))
 );
 const assembler = await wabt();
+const selection = binarySelection(wasmFile);
+const pages = [];
 const out = [];
 for (const line of readFileSync(controlledFile, 'utf8').trimEnd().split('\n')) {
   const recipe = JSON.parse(line);
   const { pageid } = recipe;
   const layout = stackPages.delete(pageid) ? 'stack' : undefined;
   if (!layout && !selected.delete(pageid)) {
+    continue;
+  }
+  pages.push(pageid);
+  if (!selection.needsBuild(pageid)) {
     continue;
   }
   const test = JSON.parse(
@@ -75,4 +82,4 @@ for (const line of readFileSync(controlledFile, 'utf8').trimEnd().split('\n')) {
 if (selected.size || stackPages.size) {
   throw Error('Missing controlled recipes');
 }
-writeFileSync(wasmFile, `${out.join('\n')}\n`);
+writeFileSync(wasmFile, selection.manifest(out, pages));
