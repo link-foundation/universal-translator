@@ -71,3 +71,40 @@ it('prints the named text file without projecting a shell text cell', () => {
   program[1] = [0, 'print-line', { value: name('other') }];
   assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
 });
+
+it('only reverses the full range of the named file lines', () => {
+  const start = [
+    'subtract',
+    { left: ['length', { array: name('lines') }], right: number(1) },
+  ];
+  const loop = {
+    variable: name('i'),
+    start,
+    end: number(-1),
+    step: number(-1),
+  };
+  const access = { array: name('lines'), index: name('i') };
+  const program = [
+    [
+      0,
+      'declare',
+      {
+        name: name('lines'),
+        value: ['read-file-lines', { path: text("a'b") }],
+      },
+    ],
+    [0, 'for-stepped', loop],
+    [1, 'print-line', { value: ['element', access] }],
+  ];
+  const sql = sqlSource(program);
+  assert.match(sql, /readfile\('a''b'\)/u);
+  assert.match(sql, /ORDER BY i DESC/u);
+  loop.step = number(-2);
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+  loop.step = number(-1);
+  access.index = name('other');
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+  access.index = name('i');
+  start[1].right = number(2);
+  assert.throws(() => sqlSource(program), /Unsupported SQL recipe/u);
+});

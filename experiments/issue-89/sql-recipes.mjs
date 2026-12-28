@@ -140,6 +140,14 @@ for await (const record of createInterface({ input })) {
   if (pageid === 7921) {
     assert.match(sql, /json_set\(/u);
   }
+  if (pageid === 13766) {
+    assertBehavior(observeProgram, sql, 'sql', [
+      {
+        files: { 'input.txt': 'one\0two\r\n\n🍏\r' },
+        stdout: '🍏\r\n\none\0two\n',
+      },
+    ]);
+  }
   const js = checkedTranslation(engine, sql, 'sql', 'javascript');
   const { runs } = JSON.parse(
     readFileSync(new URL(`${pageid}.json`, base), 'utf8')

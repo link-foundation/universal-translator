@@ -92,6 +92,7 @@ export function render(steps, columns, textTables) {
 export function directScript(main, functions) {
   return (
     literalWrites(main) ??
+    reverseFile(main) ??
     printFile(main) ??
     fileCopy(main) ??
     argumentsQuery(main) ??
@@ -208,5 +209,48 @@ function printArguments(read, write) {
     refersTo(output.value, item.name)
   ) {
     return "SELECT value FROM json_each(coalesce(:ut_arguments, '[]')) ORDER BY key;\n";
+  }
+}
+
+function reversedRange(loop, lines) {
+  return (
+    loop.kind === 'for-stepped' &&
+    !refersTo(loop.variable, lines) &&
+    matches(loop.step, 'number', '-1') &&
+    matches(loop.end, 'number', '-1') &&
+    loop.start[0] === 'subtract' &&
+    matches(loop.start[1].right, 'number', '1') &&
+    loop.start[1].left[0] === 'length' &&
+    refersTo(loop.start[1].left[1].array, lines)
+  );
+}
+
+function reverseFile(main) {
+  const [read, loop] = main;
+  if (
+    main.length !== 2 ||
+    read.kind !== 'declare' ||
+    read.value[0] !== 'read-file-lines' ||
+    read.value[1].path?.[0] !== 'text' ||
+    !reversedRange(loop, read.name)
+  ) {
+    return;
+  }
+  const [output] = loop.body;
+  if (
+    loop.body.length === 1 &&
+    output.kind === 'print-line' &&
+    output.value[0] === 'element' &&
+    refersTo(output.value[1].array, read.name) &&
+    refersTo(output.value[1].index, loop.variable)
+  ) {
+    const path = quote(read.value[1].path[1]);
+    // Split bytes so that an embedded NUL does not end a line. An empty
+    // file has no rows, whereas a single LF yields one empty string.
+    return `SAVEPOINT ut_script;
+CREATE TEMP TABLE file_data(value BLOB NOT NULL, status INTEGER); INSERT INTO file_data(value) VALUES (CAST(replace(CAST(readfile(${path}) AS TEXT), char(13, 10), char(10)) AS BLOB)); WITH RECURSIVE lines_data(i, rest, v_remaining) AS (SELECT 0, value, NULL FROM file_data UNION ALL SELECT i + 1, CASE WHEN instr(rest, CAST(char(10) AS BLOB)) > 0 THEN substr(rest, instr(rest, CAST(char(10) AS BLOB)) + 1) END, CAST(CASE WHEN instr(rest, CAST(char(10) AS BLOB)) = 0 THEN rest ELSE substr(rest, 1, instr(rest, CAST(char(10) AS BLOB)) - 1) END AS TEXT) FROM lines_data WHERE length(rest) > 0) UPDATE file_data SET status = (SELECT ut_emit(group_concat(v_remaining, char(10))) FROM (SELECT v_remaining FROM lines_data WHERE i > 0 ORDER BY i DESC) HAVING count(*) > 0);
+DROP TABLE file_data;
+RELEASE ut_script;
+`;
   }
 }

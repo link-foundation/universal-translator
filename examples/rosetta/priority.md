@@ -51,8 +51,8 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 142 reviewed
-SQLite programs and 160 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 143 reviewed
+SQLite programs and 164 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
 A bounded in-order traversal keeps pending right branches on a stack.
 The tests check argument permutations and distinct separators between children.
@@ -67,6 +67,9 @@ resuming the loop. The independent input checks subscripts against the
 current request even when a later request needs more space.
 Whole-file output uses `ut_emit` to retain embedded NULs, Unicode and final
 line endings. A missing file fails before the script writes anything.
+[Reverse line output](13766.json) splits the file as bytes after CRLF
+normalization. It preserves empty and unterminated lines and emits nothing
+for an empty file.
 Each source comes from the controlled recipe. The check runs the SQLite
 script and its JavaScript readback against the pinned observations.
 It requires the SQLite CLI, its development headers and a C compiler.

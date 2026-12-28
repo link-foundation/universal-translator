@@ -1315,3 +1315,24 @@ are covered by the three native runs. The readback check passed in all
 checks after the final refactor. Run `cargo test -j 1 --test sql_values`
 for the Rust checks and `bun --smol experiments/issue-89/sql-survey.mjs 5191`
 for the native SQLite and JavaScript observations.
+
+## Printing file lines in reverse on page 13766
+
+Pipe the source from `jq -r .source examples/rosetta/13766.json` to
+`node bin/universal-translator.js translate javascript sql - --all-or-nothing`.
+The earlier file planner rejected the descending traversal. It only
+recognized a forward loop. Both engines now check the length initializer,
+positive counter guard, unit decrement and matching subscript before
+emitting the recursive query. The independent Python recipe requires the
+same complete traversal using a negative step.
+
+The query splits a blob after CRLF normalization, so an embedded NUL cannot
+hide later lines. Its final aggregate distinguishes an empty file from a
+file containing one LF. `bun --smol experiments/issue-89/sql-recipes.mjs`
+passed 164 pinned observations on JavaScript and SQLite across 143 scripts,
+plus a native check combining an embedded NUL, CRLF, a blank line, an
+emoji and a bare final CR. `bun --smol experiments/issue-89/priority-page.mjs
+--readback 13766` checked 131 text profiles. The SQLite actions, direct
+recipe and priority input suites passed 148 tests. The Rust counterpart
+runs under `cargo test -j 1 --test sql_values`. Both suites reject a
+changed sort order, skipped rows or an unrelated subscript.
