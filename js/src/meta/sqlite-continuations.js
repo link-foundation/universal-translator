@@ -1,7 +1,7 @@
 // A nested call followed by a tail call only needs the caller's arguments
 // and the completed result. The ordinary SQLite flow checker validates the
 // stack bounds, arithmetic and termination before emitting a recursive query.
-import { block, name, node, number, walk } from './tree.js';
+import { block, name, node, number, rewrite, walk } from './tree.js';
 
 const depth = 'utframedepth';
 const ready = 'utframeready';
@@ -62,7 +62,7 @@ function argumentsByColumn(fn, main) {
 }
 
 // Keep the guards in source order, with one exit per base case.
-function guards(items, names, result) {
+function guards(items, names, result, flag = ready, state = 1) {
   const tests = [];
   for (const item of items) {
     const body = item.then?.statements;
@@ -79,7 +79,7 @@ function guards(items, names, result) {
     tests.push(
       branch(item.condition, [
         assign(result, body[0].value),
-        assign(ready, number(1)),
+        assign(flag, number(state)),
         resume(),
       ])
     );
@@ -163,6 +163,9 @@ function eligible(fn, fields) {
 }
 
 export function specializeContinuations(program, fields) {
+  if (program.functions.length > 1 && !program.mainParameters?.length) {
+    return dispatch(program, fields);
+  }
   const [fn] = program.functions;
   if (
     program.functions.length !== 1 ||
@@ -205,6 +208,169 @@ export function specializeContinuations(program, fields) {
         variable(depth, number(0)),
         variable(ready, number(0)),
         ...steps,
+      ]),
+    })
+  );
+  return { ...program, functions: [], main: { ...program.main, statements } };
+}
+
+// A unary call chain can use one register for both argument and result.
+// Save deferred calls and arithmetic in reverse evaluation order. A zero
+// instruction pops a continuation, including the caller's saved argument.
+const pc = 'utframepc';
+const value = 'utframevalue';
+const saved = 'utframesaved';
+const is = (i) => binary('equal', name(pc), number(i));
+const push = (i) => [
+  ...[number(i), name(value)].map((v, j) =>
+    node('IndexAssignment', { name: stack(j), index: name(depth), value: v })
+  ),
+  assign(depth, binary('add', name(depth), number(1))),
+];
+const target = (ids, expr) =>
+  expr?.kind === 'Call' && expr.arguments.length === 1 && ids.get(expr.callee);
+
+function callColumns(program, ids) {
+  const columns = [[], []];
+  for (const item of program.main.statements) {
+    if (['Blank', 'Comment'].includes(item.kind)) {
+      continue;
+    }
+    const id = target(ids, item.value);
+    if (item.kind !== 'Print' || !item.newline || !id) {
+      return;
+    }
+    const arg = item.value.arguments[0];
+    if (arg.kind !== 'Number' || arg.type !== 'integer') {
+      return;
+    }
+    columns[0].push(number(id));
+    columns[1].push(arg);
+  }
+  if (!columns[0].length || columns[0].length > 64) {
+    return;
+  }
+
+  return columns;
+}
+function dispatchFunction(fn, ids, body) {
+  const id = ids.get(fn.name);
+  const keys = new Set([fn.parameters[0].name]);
+  const bind = (expr, key) =>
+    rewrite(expr, (v) => (v.kind === 'Name' ? name(key) : v));
+  const items = fn.body.statements;
+  const tail = items.at(-1);
+  if (items.length < 2 || tail.kind !== 'Return') {
+    return;
+  }
+
+  const steps = guards(items.slice(0, -1), keys, value, pc, 0)?.map((item) =>
+    rewrite(item, (v) =>
+      v.kind === 'Name' && keys.has(v.name) ? name(value) : v
+    )
+  );
+  if (!steps) {
+    return;
+  }
+  let expr = tail.value;
+  if (expr.kind === 'Binary') {
+    const left = scalar(expr.left, keys);
+    const operand = left ? expr.left : expr.right;
+    if (
+      !scalar(operand, keys) ||
+      !['add', 'subtract', 'multiply'].includes(expr.operator) ||
+      expr.type === 'real'
+    ) {
+      return;
+    }
+    const combine = {
+      ...expr,
+      [left ? 'left' : 'right']: bind(operand, saved),
+      [left ? 'right' : 'left']: name(value),
+    };
+    body.push(
+      branch(is(ids.size + id), [
+        assign(value, combine),
+        assign(pc, number(0)),
+        resume(),
+      ])
+    );
+    steps.push(...push(ids.size + id));
+    expr = left ? expr.right : expr.left;
+  }
+  while (target(ids, expr) && target(ids, expr.arguments[0])) {
+    steps.push(...push(target(ids, expr)));
+    expr = expr.arguments[0];
+  }
+  const callee = target(ids, expr);
+  if (!callee || !scalar(expr.arguments[0], keys)) {
+    return;
+  }
+  steps.push(
+    assign(value, bind(expr.arguments[0], value)),
+    assign(pc, number(callee)),
+    resume()
+  );
+  return branch(is(id), steps);
+}
+function dispatch(program, fields) {
+  const functions = program.functions;
+  const ids = new Map(functions.map((fn, i) => [fn.name, i + 1]));
+  if (functions.length > 4 || ids.size !== functions.length) {
+    return;
+  }
+
+  const columns = callColumns(program, ids);
+  if (!columns) {
+    return;
+  }
+  const body = [
+    branch(is(0), [
+      branch(binary('equal', name(depth), number(0)), [
+        node('LoopControl', { action: 'break' }),
+      ]),
+      assign(depth, binary('subtract', name(depth), number(1))),
+      assign(pc, at(stack(0), depth)),
+      assign(saved, at(stack(1), depth)),
+    ]),
+  ];
+  for (const fn of functions) {
+    if (!eligible(fn, fields) || fn.parameters.length !== 1) {
+      return;
+    }
+
+    const step = dispatchFunction(fn, ids, body);
+    if (!step) {
+      return;
+    }
+    body.push(step);
+  }
+  const statements = columns.map((elements, i) =>
+    variable(input(i), node('ArrayLiteral', { elements }), 'array')
+  );
+  statements.push(
+    node('CountingLoop', {
+      variable: row,
+      start: number(0),
+      end: number(columns[0].length),
+      body: block([
+        variable(pc, at(input(0), row)),
+        variable(value, at(input(1), row)),
+        variable(saved, number(0)),
+        variable(depth, number(0)),
+        ...columns.map((_, i) => ({
+          ...variable(
+            stack(i),
+            node('NewArray', { length: number(64), fill: number(0) }),
+            'array'
+          ),
+          elementsAssigned: true,
+        })),
+        node('While', {
+          condition: binary('greaterOrEqual', name(depth), number(0)),
+          body: block(body),
+        }),
+        node('Print', { value: name(value), newline: true }),
       ]),
     })
   );
