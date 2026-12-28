@@ -321,18 +321,24 @@ function source(input, language) {
       (blood && ['array', 'new-array'].includes(item[0]));
     return typed ? `: ${spelling(type(item))}` : '';
   }
+  const borrowed = new Set();
+  function owned(item) {
+    return item[0] === 'name' && borrowed.has(id(item))
+      ? `${value(item)}.clone()`
+      : value(item);
+  }
   function statement(a) {
     switch (a.kind) {
       case 'declare':
-        return `${binding(a.name)} ${name(a.name)}${annotation(a.value)} = ${value(a.value)}`;
+        return `${binding(a.name)} ${name(a.name)}${annotation(a.value)} = ${owned(a.value)}`;
       case 'assign':
-        return `${name(a.name)} = ${value(a.value)}`;
+        return `${name(a.name)} = ${owned(a.value)}`;
       case 'array-append':
         return `${value(a.array)}${blood ? '.' : '->'}push(${value(a.value)})`;
       case 'set-element':
         return `${index(a.name, a.index)} = ${value(a.value)}`;
       case 'return-value':
-        return `return ${value(a.value)}`;
+        return `return ${owned(a.value)}`;
       case 'break-loop':
         return 'break';
       case 'evaluate':
@@ -376,9 +382,14 @@ function source(input, language) {
     const args = a.parameters[1].map((p) => {
       const t = type(p);
       let n = name(p);
-      if (mutable.has(id(p)) && !t?.endsWith('[]')) {
-        locals.push(`    ${binding(p)} ${n} = input_${n}`);
+      if (mutable.has(id(p))) {
+        // Array arguments may be temporaries. Copy the read borrow into
+        // owned storage before mutation.
+        const copy = t?.endsWith('[]') ? '.clone()' : '';
+        locals.push(`    ${binding(p)} ${n} = input_${n}${copy}`);
         n = `input_${n}`;
+      } else if (t?.endsWith('[]')) {
+        borrowed.add(id(p));
       }
       return `${n}: ${spelling(t)}`;
     });

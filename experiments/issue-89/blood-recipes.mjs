@@ -77,6 +77,10 @@ const cases = new Map([
   [1392, /ut_read_file_lines\(/u],
   [1606, /\.filled\((?:usize\(0\)|0), ""\)/u],
 ]);
+const arrayCopies = [889, 2337, 9408, 9712, 9753, 9920, 12998, 13007, 18610];
+for (const pageid of arrayCopies) {
+  cases.set(pageid, / = (?:input_)?var\d+\.clone\(\)/u);
+}
 const reader = createTranslator();
 const input = createReadStream(
   new URL('../../examples/rosetta/priority/controlled.jsonl', import.meta.url)
@@ -95,6 +99,7 @@ for await (const line of createInterface({ input })) {
     const js = reader.translate(source, id, 'javascript');
     assert.match(js, /console\.log\(|writeFileBytes\(/u);
     if (
+      arrayCopies.includes(pageid) ||
       [245, 796, 1917, 7434, 7456, 7796, 10163, 11404, 22236].includes(pageid)
     ) {
       const { runs } = JSON.parse(
@@ -106,7 +111,7 @@ for await (const line of createInterface({ input })) {
       assertBehavior(fixtureObserver(), js, 'javascript', runs);
     }
     if (
-      [117, 245, 1917, 7434, 10163].includes(pageid) &&
+      [117, ...arrayCopies, 245, 1917, 7434, 10163].includes(pageid) &&
       process.argv.includes('--native')
     ) {
       checkNative(id, source, pageid);
