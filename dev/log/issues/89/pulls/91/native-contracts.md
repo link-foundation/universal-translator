@@ -29,3 +29,14 @@ bun test js/tests/c-macros.test.js
 ```
 
 The JavaScript tests include compile-only C++ assertions for each option. Playwright checked the default and [constexpr output](c-macros.png). The scope is standalone definition lists. Expanding dependencies or rewriting arbitrary callers would require a preprocessing context and use-site analysis.
+
+### Proof statements in a branch
+
+Translating the [claims example](../../../../../../examples/rattle/claims/src/lib.rt)
+used to send the AnTT equality sign on line 6 to the executable parser.
+The reader now records the two propositions at their statement boundaries.
+The [reproduction](../../../../../../examples/rattle/README.md#translate-a-local-claim)
+passes the pinned compiler's interface and MIR stages for the input and the
+translated output. The JavaScript and Rust regression tests also cover
+consecutive claims, nested braces, malformed statements and a target that
+cannot preserve the claims. Proof discharge remains unverified.

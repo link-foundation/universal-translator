@@ -3320,11 +3320,17 @@ ontology:
     term word
   RattleRoutine:
     is node
-    carries name attributes signature conditions
+    carries name attributes signature conditions proofs
     name word
     attributes word
     signature word
     conditions nodes
+    proofs nodes
+  RattleProof:
+    is node
+    carries after term
+    after word
+    term word
   RattleClause:
     is node
     carries keyword binder term

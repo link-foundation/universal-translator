@@ -54,3 +54,23 @@ This reader covers free functions with simple attributes, scalar bodies and
 braced clauses. It does not yet translate arbitrary Rattle crates with
 traits, ghost fields, models and proof-dependent control flow. Translation
 of ordinary code to Rattle does not produce a proof of correctness.
+
+## Translate a local claim
+
+[The claims library](claims/src/lib.rt) states a fact after a local binding
+and another fact inside a conditional branch. To check the translated crate
+with the pinned compiler, run the following from the repository root.
+
+```sh
+work=$(mktemp -d)
+mkdir -p "$work/claims/src"
+node bin/universal-translator.js translate rattle rattle examples/rattle/claims/src/lib.rt --all-or-nothing > "$work/claims/src/lib.rt"
+bash scripts/with-rattle.sh node scripts/rattle-project.mjs check "$work/claims"
+```
+
+Each standalone `prove! { … };` becomes a `RattleProof` on its routine.
+Its `term` is the AnTT proposition. Its `after` field records the sequence
+of statement terminators and block boundaries since the preceding proof,
+starting at the function's opening brace. The writer checks those boundaries
+before inserting the claim. The compiler's interface and MIR stages accept
+this example. It still requires proof answers for verification.

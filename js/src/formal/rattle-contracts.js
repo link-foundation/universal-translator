@@ -12,7 +12,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /#\s*\[|\b(?:pub\s+fn|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -20,9 +20,14 @@ function invalid(reason) {
   throw new Error(`Rattle contract: ${reason}`);
 }
 
+const startsProof = (word, tokens) =>
+  word === '{' &&
+  tokens.at(-1)?.word === '!' &&
+  tokens.at(-2)?.word === 'prove';
+
 // Work in source offsets so the executable reader retains its line numbers.
 // Braces in strings and comments never delimit an AnTT term or routine.
-function topLevel(source) {
+function topLevel(source, body = false) {
   const pattern =
     /"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_]\w*|[^\s]/gu;
   const tokens = [];
@@ -31,8 +36,13 @@ function topLevel(source) {
     if (word.startsWith('//') || word.startsWith('/*')) {
       continue;
     }
+    // In a body, keep executable block boundaries but group each proof.
     if (!depth) {
+      const separate = body && !startsProof(word, tokens);
       tokens.push({ word, start, end: start + word.length });
+      if (separate) {
+        continue;
+      }
     }
     if (word === '{') {
       depth++;
@@ -113,6 +123,66 @@ function routine(source, tokens, pos, start) {
   };
 }
 
+// Attach each claim to the executable boundaries since the preceding claim.
+// This distinguishes a proof before a branch from one inside the branch.
+const boundary = (word) => ['{', '}', ';'].includes(word);
+
+function readProofs(source, body, declaration, erase) {
+  const code = source.slice(body.start, body.end);
+  if (!code.includes('prove')) {
+    return;
+  }
+  const tokens = topLevel(code, true);
+  const proofs = [];
+  let after = '';
+  for (let i = 0; i < tokens.length; i++) {
+    const { word, start } = tokens[i];
+    if (boundary(word)) {
+      after += word;
+    } else if (word === 'prove' && tokens[i + 1]?.word === '!') {
+      if (!boundary(tokens[i - 1]?.word) || tokens[i + 3]?.word !== ';') {
+        invalid('expected standalone prove! { ... };');
+      }
+      const term = proposition(code, tokens[i + 2]);
+      proofs.push({ kind: 'RattleProof', after, term });
+      after = '';
+      i += 3;
+      erase(body.start + start, body.start + tokens[i].end);
+    }
+  }
+  if (proofs.length) {
+    declaration.proofs = proofs;
+  }
+}
+
+function writeProofs(code, proofs) {
+  const marks = topLevel(code, true).filter(({ word }) => boundary(word));
+  const parts = [];
+  let pos = 0;
+  let cursor = 0;
+  let depth = 0;
+  for (const { after, term } of proofs) {
+    for (const expected of after) {
+      if (marks[pos++]?.word !== expected) {
+        invalid('proof position changed during emission');
+      }
+      depth += Number(expected === '{') - Number(expected === '}');
+    }
+    if (depth < 1) {
+      invalid('proof outside function body');
+    }
+    const end = marks[pos - 1].end;
+    parts.push(
+      code.slice(cursor, end),
+      '\n',
+      '    '.repeat(depth),
+      `prove! { ${term} };`
+    );
+    cursor = end;
+  }
+  return parts.join('') + code.slice(cursor);
+}
+
 function afterAttributes(tokens, pos) {
   while (
     tokens[pos]?.word === '#' &&
@@ -174,6 +244,7 @@ export function readContracts(source, language) {
       erase(start, tokens[pos].start);
       erase(headerEnd, tokens[index].start);
     }
+    readProofs(source, tokens[index], declaration, erase);
     routines.push(declaration);
     pos = index;
   }
@@ -229,6 +300,12 @@ export function writeContracts(text, contracts) {
     }
     parts.push(node.conditions.length ? '\n' : ' ');
     cursor = tokens[index].start;
+    if (node.proofs) {
+      parts.push(
+        writeProofs(text.slice(cursor, tokens[index].end), node.proofs)
+      );
+      cursor = tokens[index].end;
+    }
     pos = index;
   }
   if (remaining.size) {

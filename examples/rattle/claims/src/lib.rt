@@ -1,0 +1,12 @@
+#[total]
+pub fn checked(x: i64) -> i64
+    ensures { result ≡ x }
+{
+    let y: i64 = x;
+    prove! { y ≡ args.x };
+    if y > 0 {
+        prove! { 0 < y };
+        return y;
+    }
+    y
+}

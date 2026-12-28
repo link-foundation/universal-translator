@@ -77,3 +77,48 @@ it('keeps words in strings separate from annotations', () => {
   const text = 'fn main() { println!("ensures {{}}"); }';
   assert.equal(translator.toMeta(text, 'rattle').rattle, undefined);
 });
+
+it('keeps prove! goals inside the block where their facts hold', () => {
+  const code = readFileSync('examples/rattle/claims/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const { proofs } = tree.rattle.routines[0];
+  assert.deepEqual(
+    proofs.map(({ after, term }) => [after, term]),
+    [
+      ['{;', 'y ≡ args.x'],
+      ['{', '0 < y'],
+    ]
+  );
+  const output = translator.fromMeta(tree, 'rattle');
+  assert.match(
+    output,
+    /let y: i64 = x;\s*prove! \{ y ≡ args.x \};\s*if y > 0 \{\s*prove! \{ 0 < y \};\s*return y;/u
+  );
+  assert.deepEqual(translator.toMeta(output, 'rattle').rattle, tree.rattle);
+  assert.throws(
+    () => translator.translate(code, 'rattle', 'rust'),
+    /cannot preserve AnTT/u
+  );
+  proofs[1].after = ';';
+  assert.throws(
+    () => translator.fromMeta(tree, 'rattle'),
+    /proof position changed/u
+  );
+});
+
+it('parses consecutive proof statements separately from executable tokens', () => {
+  const input =
+    'fn value(x: i64) -> i64 { prove! { f { x } }; prove! { x ≡ x }; x }';
+  const result = translator.translate(input, 'rattle', 'rattle');
+  assert.match(
+    result,
+    /prove! \{ f \{ x \} \};\s*prove! \{ x ≡ x \};\s*return x;/u
+  );
+  for (const bad of ['prove! {};', 'prove! { x }', 'let y = prove! { x };']) {
+    assert.throws(
+      () =>
+        translator.toMeta(input.replace('prove! { f { x } };', bad), 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});

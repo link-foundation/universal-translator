@@ -18,7 +18,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"#\s*\[|\b(?:pub\s+fn|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b").unwrap()
+        Regex::new(r"#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b").unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -34,14 +34,14 @@ struct Token<'a> {
 }
 
 // Treat each balanced group as one token, preserving the original AnTT text.
-fn top_level(source: &str) -> Result<Vec<Token<'_>>, GrammarError> {
+fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
     static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
             r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|\S"#,
         )
         .unwrap()
     });
-    let mut tokens = Vec::new();
+    let mut tokens: Vec<Token<'_>> = Vec::new();
     let mut depth = 0;
     for m in TOKEN.find_iter(source) {
         let word = m.as_str();
@@ -49,11 +49,20 @@ fn top_level(source: &str) -> Result<Vec<Token<'_>>, GrammarError> {
             continue;
         }
         if depth == 0 {
+            // Keep block boundaries in the body, grouping only proof terms.
+            let claim = word == "{"
+                && matches!(
+                    tokens.as_slice(),
+                    [.., Token { word: "prove", .. }, Token { word: "!", .. }]
+                );
             tokens.push(Token {
                 word,
                 start: m.start(),
                 end: m.end(),
             });
+            if body && !claim {
+                continue;
+            }
         }
         if word == "{" {
             depth += 1;
@@ -141,11 +150,93 @@ fn routine(
     Ok((declaration, header_end, index))
 }
 
+fn boundary(word: &str) -> bool {
+    matches!(word, "{" | "}" | ";")
+}
+
+// Store the executable boundaries since the previous claim. Nested proofs
+// stay within the branch where their hypotheses are available.
+fn read_proofs(
+    source: &str,
+    body: &Token<'_>,
+    declaration: &mut Node,
+    mut erase: impl FnMut(usize, usize),
+) -> Result<(), GrammarError> {
+    let code = &source[body.start..body.end];
+    if !code.contains("prove") {
+        return Ok(());
+    }
+    let tokens = top_level(code, true)?;
+    let word = |i| tokens.get(i).map_or("", |t: &Token<'_>| t.word);
+    let mut proofs = Vec::new();
+    let mut after = String::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        if boundary(word(i)) {
+            after.push_str(word(i));
+        } else if word(i) == "prove" && word(i + 1) == "!" {
+            if i == 0 || !boundary(word(i - 1)) || word(i + 3) != ";" {
+                return Err(invalid("expected standalone prove! { ... };"));
+            }
+            let term = proposition(code, tokens.get(i + 2))?;
+            proofs.push(
+                Node::new("RattleProof")
+                    .with("after", std::mem::take(&mut after))
+                    .with("term", term),
+            );
+            erase(body.start + tokens[i].start, body.start + tokens[i + 3].end);
+            i += 3;
+        }
+        i += 1;
+    }
+    if !proofs.is_empty() {
+        declaration.set("proofs", proofs);
+    }
+    Ok(())
+}
+
+fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    let mut marks = top_level(code, true)?
+        .into_iter()
+        .filter(|t| boundary(t.word));
+    let mut cursor = 0;
+    let mut end = 0;
+    let mut depth = 0usize;
+    for proof in node.nodes("proofs") {
+        for expected in proof.str("after").unwrap_or_default().chars() {
+            let mark = marks
+                .next()
+                .filter(|m| m.word.starts_with(expected))
+                .ok_or_else(|| invalid("proof position changed during emission"))?;
+            match expected {
+                '{' => depth += 1,
+                '}' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            end = mark.end;
+        }
+        if depth == 0 {
+            return Err(invalid("proof outside function body"));
+        }
+        output.push_str(&code[cursor..end]);
+        write!(
+            output,
+            "\n{}prove! {{ {} }};",
+            "    ".repeat(depth),
+            proof.str("term").unwrap_or_default()
+        )
+        .unwrap();
+        cursor = end;
+    }
+    output.push_str(&code[cursor..]);
+    Ok(())
+}
+
 pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)>, GrammarError> {
     if !present(source, language) {
         return Ok(None);
     }
-    let tokens = top_level(source)?;
+    let tokens = top_level(source, false)?;
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
     let mut ghosts = Vec::new();
     let mut routines = Vec::new();
@@ -188,11 +279,12 @@ pub(crate) fn read(source: &str, language: &str) -> Result<Option<(String, Node)
             pos += 1;
             continue;
         }
-        let (declaration, header_end, index) = routine(source, &tokens, pos, start)?;
+        let (mut declaration, header_end, index) = routine(source, &tokens, pos, start)?;
         if first != pos || !declaration.nodes("conditions").is_empty() {
             erase(start, tokens[pos].start);
             erase(header_end, tokens[index].start);
         }
+        read_proofs(source, &tokens[index], &mut declaration, &mut erase)?;
         routines.push(declaration);
         pos = index + 1;
     }
@@ -238,7 +330,7 @@ pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
         )
         .unwrap();
     }
-    let tokens = top_level(&text)?;
+    let tokens = top_level(&text, false)?;
     let mut cursor = 0;
     for (pos, token) in tokens.iter().enumerate() {
         if token.word != "fn" {
@@ -274,6 +366,10 @@ pub(crate) fn write(text: String, meta: &Node) -> Result<String, GrammarError> {
             write!(output, " {{ {} }}", clause.str("term").unwrap_or_default()).unwrap();
         }
         output.push(if conditions.is_empty() { ' ' } else { '\n' });
+        if !node.nodes("proofs").is_empty() {
+            write_proofs(&text[cursor..tokens[index].end], node, &mut output)?;
+            cursor = tokens[index].end;
+        }
     }
     if !remaining.is_empty() {
         return Err(invalid("routine renamed or removed during emission"));

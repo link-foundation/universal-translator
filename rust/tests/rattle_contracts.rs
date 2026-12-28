@@ -74,3 +74,52 @@ fn refuses_lost_or_malformed_obligations() {
         );
     }
 }
+
+#[test]
+fn prove_goals_stay_in_their_executable_blocks() {
+    let code = include_str!("../../examples/rattle/claims/src/lib.rt");
+    let t = Translator::new();
+    let meta = t.to_meta(code, "rattle").unwrap();
+    let routine = meta.node("rattle").unwrap().nodes("routines")[0];
+    let proofs = routine.nodes("proofs");
+    assert_eq!(proofs[0].str("after"), Some("{;"));
+    assert_eq!(proofs[1].str("after"), Some("{"));
+    let output = t
+        .translate_with(code, "rattle", "rattle", Options::default())
+        .unwrap();
+    let words = output.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        words.contains(
+            "let y: i64 = x; prove! { y ≡ args.x }; if y > 0 { prove! { 0 < y }; return y;"
+        )
+    );
+    assert_eq!(
+        t.to_meta(&output, "rattle").unwrap().node("rattle"),
+        meta.node("rattle")
+    );
+    assert!(
+        t.translate_with(code, "rattle", "rust", Options::default())
+            .is_err()
+    );
+}
+
+#[test]
+fn handles_adjacent_goals_and_rejects_malformed_prove_statements() {
+    let t = Translator::new();
+    let source = "fn value(x: i64) -> i64 { prove! { f { x } }; prove! { x ≡ x }; x }";
+    let out = t
+        .translate_with(source, "rattle", "rattle", Options::default())
+        .unwrap();
+    assert!(
+        out.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("prove! { f { x } }; prove! { x ≡ x }; return x;")
+    );
+    for bad in ["prove! {};", "prove! { x }", "let y = prove! { x };"] {
+        assert!(
+            t.to_meta(&source.replace("prove! { f { x } };", bad), "rattle")
+                .is_err()
+        );
+    }
+}
