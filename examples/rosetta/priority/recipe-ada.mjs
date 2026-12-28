@@ -200,6 +200,7 @@ function expressions(ctx) {
   }
   function binary(key, a) {
     if (key === 'join') {
+      ctx.textOperators = true;
       const part = (t) => (type(t) === 'String' ? value(t) : text(image(t)));
       return `(${part(a.left)} & ${part(a.right)})`;
     }
@@ -574,9 +575,11 @@ function prelude(lines, { integerIO, textOperators }) {
       imports.push(used ? `with ${unit}; use ${unit};` : `with ${unit};`);
     }
   }
+  // Text_Array belongs to Common_Library. Literal control characters
+  // use String concatenation before the qualified conversion.
   library(
     'Ada.Strings.Unbounded',
-    textOperators || /\bUnbounded_String\b| & |\bText_Array\b/u.test(code)
+    textOperators || /\bUnbounded_String\b/u.test(code)
   );
   library(
     'Common_Library',

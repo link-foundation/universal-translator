@@ -22,6 +22,12 @@ assert.throws(
   () => adaSource([[0, 'unknown', {}]]),
   /Unsupported Ada statement/u
 );
+const printText = (value) => adaSource([[0, 'print-line', { value }]]);
+assert.match(printText(['text', 'a\nb']), /^with Ada\.Strings\.Unbounded;$/mu);
+assert.match(
+  printText(['join', { left: ['text', 'a'], right: ['text', 'b'] }]),
+  /use Ada\.Strings\.Unbounded;/u
+);
 const samples = new Map([
   [117, /ut_scalar_length \(/u],
   [245, /access function/u],
@@ -35,6 +41,7 @@ const samples = new Map([
   [7361, /Δ :=/u],
   [7373, /pos\d+ := ut_random_below \(2\);/u],
   [10163, /access procedure/u],
+  [10805, /^with Ada\.Strings\.Unbounded;$/mu],
   [11933, /pos\d+ := ut_random_below \(20\);/u],
 ]);
 const engine = javascriptEngine();
