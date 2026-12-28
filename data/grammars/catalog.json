@@ -1669,7 +1669,7 @@
       "language": "agda",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "16d6a638426bb56ac24f06fd6e22ed0b57980edcf23c15e41f01378abe900cf7",
+      "revision": "392a69e9910f1a03dade9630ff573c4029bd5c3c6505b9d794939440dedcad1b",
       "components": [
         { "id": "syntax", "format": "ebnf", "parts": ["agda.ebnf"] },
         {
@@ -1713,7 +1713,7 @@
         {
           "name": "NOTICE",
           "bundled": true,
-          "sha256": "9660d304d3d623f41c7715fd20b0ff6d6fb0216b50f8eedbf7cff60f9623ff34"
+          "sha256": "ae13fe0971b104dc95beaf1011f5531492cc66af5095f5e58f0bb435d8b991d4"
         },
         {
           "name": "LICENSE",
@@ -1727,7 +1727,7 @@
       "language": "blood",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "45a20a50e6c546a37cc44b757b070cfc34a5d67436d1ab72a6e21782f9a91a2e",
+      "revision": "c5f70ece2dc9316c5286bab1e7d27a12a10a3c32980700eb4ffbd59014d212a3",
       "components": [
         {
           "id": "syntax",
@@ -1785,7 +1785,7 @@
         {
           "name": "NOTICE",
           "bundled": true,
-          "sha256": "9660d304d3d623f41c7715fd20b0ff6d6fb0216b50f8eedbf7cff60f9623ff34"
+          "sha256": "ae13fe0971b104dc95beaf1011f5531492cc66af5095f5e58f0bb435d8b991d4"
         },
         {
           "name": "LICENSE",
@@ -1799,7 +1799,7 @@
       "language": "crystal",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "2f11d72433529cbef912be5b8b43e30f836d2945dc9907b1d15744fa556d42f9",
+      "revision": "a16129ec832c15900b89e92f06b859e3327a5f3a2949185295cf4024dc795b6d",
       "components": [
         {
           "id": "syntax",
@@ -1857,7 +1857,7 @@
         {
           "name": "NOTICE",
           "bundled": true,
-          "sha256": "9660d304d3d623f41c7715fd20b0ff6d6fb0216b50f8eedbf7cff60f9623ff34"
+          "sha256": "ae13fe0971b104dc95beaf1011f5531492cc66af5095f5e58f0bb435d8b991d4"
         },
         {
           "name": "LICENSE",
@@ -1871,7 +1871,7 @@
       "language": "elixir",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "b13fef127f407d4475b55339593ae99cf8723b8a17b6b81516402f5b9ddc9b99",
+      "revision": "addb95936d47318e7ccbe256c2477807ed298a6ac667c87550b85bdb0c355fb0",
       "components": [
         {
           "id": "syntax",
@@ -1924,7 +1924,7 @@
         {
           "name": "NOTICE",
           "bundled": true,
-          "sha256": "9660d304d3d623f41c7715fd20b0ff6d6fb0216b50f8eedbf7cff60f9623ff34"
+          "sha256": "ae13fe0971b104dc95beaf1011f5531492cc66af5095f5e58f0bb435d8b991d4"
         },
         {
           "name": "LICENSE",
@@ -1938,7 +1938,7 @@
       "language": "kova",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "822eb2d6b2d7cd1249ec3baad26e1dac77afe4fac0b6beffd71e29cb69d7c153",
+      "revision": "1b3c2a86ef9dfd79bebedb7cdd0ef70228dcfe643e562811f7b5b6f63671531b",
       "components": [
         {
           "id": "syntax",
@@ -1996,7 +1996,7 @@
         {
           "name": "NOTICE",
           "bundled": true,
-          "sha256": "9660d304d3d623f41c7715fd20b0ff6d6fb0216b50f8eedbf7cff60f9623ff34"
+          "sha256": "ae13fe0971b104dc95beaf1011f5531492cc66af5095f5e58f0bb435d8b991d4"
         },
         {
           "name": "LICENSE",
@@ -2010,35 +2010,50 @@
       "language": "rattle",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "47d6b20bfb2c06edcd5687e3d3968f0b83e64e3e6ddd141a7a89f63aec33ee69",
+      "revision": "577f0dd1861ee9340d9fc16437394744084cd5d33b8996c93e7ed90f3fd0abd9",
       "components": [
         {
           "id": "syntax",
           "format": "ebnf",
-          "parts": ["rattle.ebnf", "expressions.ebnf", "braces.ebnf"]
+          "parts": [
+            "rattle.ebnf",
+            "rattle-clauses.ebnf",
+            "expressions.ebnf",
+            "braces.ebnf"
+          ],
+          "parser": {
+            "name": "clauses",
+            "url": "https://raw.githubusercontent.com/ever-guild/rattle/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/compiler/syntax/src/parser/types.rt",
+            "sha256": "73843766a5d33332e440ae2f07d615fcd040c2f39fa3454d8c8578d9ecdb9415"
+          }
         },
         {
           "id": "lexicon",
           "format": "links",
-          "source": "lexicon.lino",
+          "parts": ["lexicon.lino", "rattle-antt.lino"],
           "reserved": "rattle.keywords",
           "license": "NOTICE",
           "repository": "https://github.com/ever-guild/rattle",
-          "revision": "70ffde11b37c0419d8bc7d354b384b1a0f097456",
+          "revision": "b49407d26f132d3c2dc5433d9f2c59a73d01c19c",
           "lexer": {
             "name": "lexer",
-            "url": "https://raw.githubusercontent.com/ever-guild/rattle/70ffde11b37c0419d8bc7d354b384b1a0f097456/rattle/compiler/syntax/src/keyword.rt",
+            "url": "https://raw.githubusercontent.com/ever-guild/rattle/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/compiler/syntax/src/keyword.rt",
             "sha256": "de6540711978a6a8f1a03a98f9b2eaa2c4da98549e8d4972731059dd4fa24d01"
           }
         }
       ],
-      "substitutions": "bindings.lino",
+      "substitutions": "rattle-bindings.lino",
       "license": "LICENSE",
       "artifacts": [
         {
           "name": "rattle.ebnf",
           "bundled": true,
-          "sha256": "acf3c81a2ee5f6db6aa0d18b7a2cf8c32b8562b168d148957f326e9e362bb050"
+          "sha256": "a33f521fe7249c873549087b315090b1d0c1030a912b2840c7dbfba2cf715603"
+        },
+        {
+          "name": "rattle-clauses.ebnf",
+          "bundled": true,
+          "sha256": "1649ac820fee6af197517c172b214dffa9e7a26161b4a11f6048f3404674b082"
         },
         {
           "name": "expressions.ebnf",
@@ -2056,9 +2071,14 @@
           "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
         },
         {
-          "name": "bindings.lino",
+          "name": "rattle-antt.lino",
           "bundled": true,
-          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+          "sha256": "ebf2c8e1a34913173b3a8c444e2154256085f2071e7b511c12b7daf4b5440515"
+        },
+        {
+          "name": "rattle-bindings.lino",
+          "bundled": true,
+          "sha256": "f382ea249e6c79549403c4caf3ad5546a6c873339b9bdd1295ebbde685378bbd"
         },
         {
           "name": "rattle.keywords",
@@ -2068,7 +2088,7 @@
         {
           "name": "NOTICE",
           "bundled": true,
-          "sha256": "9660d304d3d623f41c7715fd20b0ff6d6fb0216b50f8eedbf7cff60f9623ff34"
+          "sha256": "ae13fe0971b104dc95beaf1011f5531492cc66af5095f5e58f0bb435d8b991d4"
         },
         {
           "name": "LICENSE",

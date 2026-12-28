@@ -5,16 +5,8 @@ set -euo pipefail
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 
-fetch_compiler() {
-  local name=$1 url=$2 digest=$3
-  shift 3
-  local archive="$root/$name.tar.gz"
-  curl --fail --location --silent --show-error --retry 3 --retry-all-errors "$url" -o "$archive"
-  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
-  mkdir "$root/$name"
-  tar -xzf "$archive" -C "$root/$name" "$@"
-  export PATH="$root/$name:$PATH"
-}
+# shellcheck source=/dev/null
+source scripts/fetch-compiler.sh
 
 # The hosted readback runner uses Linux x86-64. Local runs can use the
 # same releases from PATH, including their native ARM64 packages.
@@ -30,25 +22,8 @@ if ! command -v blood >/dev/null; then
     0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84 \
     blood std-store
 fi
-# Rattle's release includes the compiler but ships its standard library
-# separately in the matching source tree.
-revision=b49407d26f132d3c2dc5433d9f2c59a73d01c19c
-if ! command -v rattle >/dev/null; then
-  fetch_compiler rattle \
-    https://github.com/ever-guild/rattle/releases/download/1.0.0-alpha.2/rattle-linux-x86_64.tar.gz \
-    e84624f1c7c96c7ae5a88005d7ac1bafe347cfb222509585bbe29c629bef814c \
-    rattle REVISION
-  test "$(cat "$root/rattle/REVISION")" = "$revision"
-fi
-if [[ -z ${RATTLE_LIBRARY:-} ]]; then
-  source_dir="$root/rattle-source"
-  git init -q "$source_dir"
-  git -C "$source_dir" sparse-checkout set rattle/library
-  git -C "$source_dir" remote add origin https://github.com/ever-guild/rattle.git
-  git -C "$source_dir" fetch -q --filter=blob:none --depth=1 origin "$revision"
-  git -C "$source_dir" checkout -q --detach "$revision"
-  export RATTLE_LIBRARY="$source_dir/rattle/library"
-fi
+# shellcheck source=/dev/null
+source scripts/with-rattle.sh
 
 # Use the compiler whose package database contains the installed Agda,
 # network and random libraries, even when another GHC is first on PATH.

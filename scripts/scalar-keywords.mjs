@@ -52,6 +52,41 @@ export function compilerKeywords(id, source) {
   return `${words.sort().join('\n')}\n`;
 }
 
+// Keep contextual clause heads out of the list of reserved identifiers.
+// The parser checks them only before a brace or a named proposition. The
+// separate "for 'lifetime" binder isn't an AnTT proposition.
+export function rattleClauses(parser, lexer) {
+  const words = captures(
+    block(parser, 'fn at_clause_word(', '\n}'),
+    /parser\.at_word\("([a-z_]+)"\)/gu
+  );
+  const tokens = new Map(
+    [...lexer.matchAll(/\("([a-z_]+)", TokenKind::(\w+)\)/gu)].map(
+      ([, word, token]) => [token, word]
+    )
+  );
+  const kinds = captures(
+    block(parser, 'fn at_clause(', '\n}'),
+    /parser\.at\((\w+)\)/gu
+  );
+  const heads = [
+    ...words,
+    ...kinds.filter((kind) => kind !== 'For').map((kind) => tokens.get(kind)),
+  ];
+  if (
+    !words.length ||
+    !kinds.length ||
+    heads.includes(undefined) ||
+    new Set(heads).size !== heads.length
+  ) {
+    throw new Error('Invalid Rattle contract clause table');
+  }
+  return `clause = ${heads
+    .sort()
+    .map((word) => JSON.stringify(word))
+    .join(' | ')} ;\n`;
+}
+
 // Test the complete matched lexeme, so "return0" never becomes "return" + "0".
 export function restrictIdentifiers(source, listing) {
   const words = listing.trimEnd().split('\n');

@@ -1405,6 +1405,20 @@ catalog-mappings:
     program
       means Program
   rattle
+    ghost_import
+      syntax directive
+    attribute
+      syntax directive
+    contract
+      syntax declaration
+    clause
+      syntax declaration
+    proposition
+      syntax literal
+    antt
+      syntax literal
+    formula
+      syntax literal
     append
       means ArrayAppend
     array

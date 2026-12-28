@@ -12,16 +12,24 @@ const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 async function profile(language) {
   const parts = [`${language}.ebnf`];
+  if (language === 'rattle') {
+    parts.push('rattle-clauses.ebnf');
+  }
   if (language !== 'agda') {
     parts.push('expressions.ebnf');
   }
   if (['blood', 'kova', 'rattle'].includes(language)) {
     parts.push('braces.ebnf');
   }
-  const substitutions = ['agda', 'blood', 'crystal'].includes(language)
+  const substitutions = ['agda', 'blood', 'crystal', 'rattle'].includes(
+    language
+  )
     ? `${language}-bindings.lino`
     : 'bindings.lino';
   const lexicon = ['lexicon.lino'];
+  if (language === 'rattle') {
+    lexicon.push('rattle-antt.lino');
+  }
   if (language === 'crystal') {
     lexicon.push('crystal-integer.lino');
   }
@@ -32,7 +40,12 @@ async function profile(language) {
     artifacts: [lexer],
   } = pins[language];
   const components = [
-    { id: 'syntax', format: 'ebnf', parts },
+    {
+      id: 'syntax',
+      format: 'ebnf',
+      parts,
+      ...(language === 'rattle' && { parser: pins.rattle.parser }),
+    },
     {
       id: 'lexicon',
       format: 'links',

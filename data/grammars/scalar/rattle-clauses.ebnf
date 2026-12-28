@@ -1,0 +1,1 @@
+clause = "always" | "canceled" | "ensures" | "ghost" | "panics_only_if" | "requires" | "spec" | "total_if" ;

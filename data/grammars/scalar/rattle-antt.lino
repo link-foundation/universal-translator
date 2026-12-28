@@ -1,0 +1,12 @@
+  rule formula token
+    token
+      repeat1
+        class negated
+          char %7B
+          char %7D
+          char %22
+          char %20
+          char %09
+          char %0A
+          char %0D
+    concept grammar.token

@@ -86,18 +86,28 @@
   },
   "rattle": {
     "repository": "https://github.com/ever-guild/rattle",
-    "revision": "70ffde11b37c0419d8bc7d354b384b1a0f097456",
+    "revision": "b49407d26f132d3c2dc5433d9f2c59a73d01c19c",
     "artifacts": [
       {
         "name": "lexer",
-        "url": "https://raw.githubusercontent.com/ever-guild/rattle/70ffde11b37c0419d8bc7d354b384b1a0f097456/rattle/compiler/syntax/src/keyword.rt",
+        "url": "https://raw.githubusercontent.com/ever-guild/rattle/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/compiler/syntax/src/keyword.rt",
         "sha256": "de6540711978a6a8f1a03a98f9b2eaa2c4da98549e8d4972731059dd4fa24d01"
       },
       {
         "name": "LICENSE",
-        "url": "https://raw.githubusercontent.com/ever-guild/rattle/70ffde11b37c0419d8bc7d354b384b1a0f097456/rattle/LICENSE",
+        "url": "https://raw.githubusercontent.com/ever-guild/rattle/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/LICENSE",
         "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
       }
-    ]
+    ],
+    "parser": {
+      "name": "clauses",
+      "url": "https://raw.githubusercontent.com/ever-guild/rattle/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/compiler/syntax/src/parser/types.rt",
+      "sha256": "73843766a5d33332e440ae2f07d615fcd040c2f39fa3454d8c8578d9ecdb9415"
+    },
+    "compiler": {
+      "release": "1.0.0-alpha.2",
+      "archive": "rattle-linux-x86_64.tar.gz",
+      "sha256": "e84624f1c7c96c7ae5a88005d7ac1bafe347cfb222509585bbe29c629bef814c"
+    }
   }
 }

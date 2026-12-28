@@ -8,6 +8,7 @@ import pins from '../../data/grammars/scalar/keyword-sources.json' with { type: 
 import { readNotices } from '../../experiments/issue-57-session/notice-bundle.mjs';
 import {
   compilerKeywords,
+  rattleClauses,
   restrictIdentifiers,
 } from '../../scripts/scalar-keywords.mjs';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
@@ -57,6 +58,10 @@ it('pins grammar inputs for every programming, query and machine profile', () =>
       assert.equal(lexical.repository, pin.repository);
       assert.equal(lexical.revision, pin.revision);
       assert.deepEqual(lexical.lexer, pin.artifacts[0]);
+      if (entry.language === 'rattle') {
+        assert.deepEqual(components[0].parser, pin.parser);
+        assert.ok(pin.parser.url.includes(`/${pin.revision}/`));
+      }
       for (const file of pin.artifacts) {
         assert.ok(file.url.includes(`/${pin.revision}/`));
         assert.match(file.sha256, /^[0-9a-f]{64}$/u);
@@ -125,6 +130,7 @@ it('rejects unrecognized compiler tables and malformed reserved word lists', () 
   for (const id of scalarLanguageIds) {
     assert.throws(() => compilerKeywords(id, 'unrecognized input'));
   }
+  assert.throws(() => rattleClauses('', ''));
   assert.throws(() => restrictIdentifiers('', 'fn\nfn\n'), /Invalid reserved/u);
   assert.throws(
     () => restrictIdentifiers('', 'fn (extra)\n'),
@@ -214,6 +220,21 @@ function verifyElixirState(workspace, examples, mapping) {
   );
 }
 
+function checkRattleContracts(workspace, id) {
+  const contract = `ghost { from std.Logic use inl };
+#[total]
+pub fn identity(x: i64) -> i64
+    requires positive { 0 < x }
+    ensures { result ≡ x }
+{ x }`;
+  const read = (text) => workspace.parse(text, { sourceId: id });
+  assert.ok(read(contract).ok, 'native Rattle contracts');
+  assert.ok(read(contract.replace('result ≡ x', 'P {𝓁} x')).ok);
+  assert.equal(read(contract.replace('ensures', 'ensure')).ok, false);
+  assert.equal(read(contract.replace('≡ x }', '≡ x')).ok, false);
+  assert.equal(read(contract.replace('result ≡ x', '')).ok, false);
+}
+
 function checkOutput(parsed, language, program) {
   assert.ok(parsed.ok, `${language}: ${program}`);
   assert.ok(
@@ -273,6 +294,9 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         'utf8'
       );
       checkRangeSyntax(workspace, id);
+      if (id === 'rattle') {
+        checkRattleContracts(workspace, id);
+      }
       if (id === 'crystal') {
         checkCrystalInteger(workspace, id);
       }

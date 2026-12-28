@@ -2,7 +2,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { artifact } from './grammar-cache.mjs';
-import { compilerKeywords } from './scalar-keywords.mjs';
+import { compilerKeywords, rattleClauses } from './scalar-keywords.mjs';
 import { renderNotices } from '../experiments/issue-57-session/notice-bundle.mjs';
 import { scalarLanguageIds } from '../js/src/formal/languages.js';
 import pins from '../data/grammars/scalar/keyword-sources.json' with { type: 'json' };
@@ -17,8 +17,8 @@ for (const id of scalarLanguageIds) {
     id
   );
   await mkdir(directory, { recursive: true });
-  const { artifacts } = pins[id];
-  for (const file of artifacts) {
+  const { artifacts, parser } = pins[id];
+  for (const file of parser ? [...artifacts, parser] : artifacts) {
     const source = await artifact(file, directory, fetch);
     if (file.name === 'lexer') {
       const words = compilerKeywords(id, source);
@@ -26,6 +26,9 @@ for (const id of scalarLanguageIds) {
       console.log(
         `${id} imported ${words.trimEnd().split('\n').length} compiler keywords`
       );
+    } else if (id === 'rattle' && file.name === 'clauses') {
+      const lexer = await readFile(join(directory, 'lexer'), 'utf8');
+      files.set('rattle-clauses.ebnf', rattleClauses(source, lexer));
     } else {
       notices.set(`${id}/${file.name}`, source);
     }
@@ -33,7 +36,7 @@ for (const id of scalarLanguageIds) {
 }
 notices.set(
   'rattle/attribution',
-  'Keyword list derived from keyword.rt. Copyright 2026 Anthropic PBC. Apache-2.0.\n'
+  'Keyword list and clause grammar derived from keyword.rt and parser/types.rt. Copyright 2026 Anthropic PBC. Apache-2.0.\n'
 );
 notices.set(
   'elixir/attribution',
