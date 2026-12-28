@@ -163,7 +163,8 @@ function expressions(helpers, rows) {
       case 'element':
         return `${value(a.array)}[${value(a.index)}]`;
       case 'length':
-        return `${value(a.array)}.size`;
+        // Array#size returns Int32, including when used to seed a later array write.
+        return `${value(a.array)}.size.to_i64`;
       case 'negate':
         return `(-(${value(a.operand)}))`;
       case 'not':

@@ -572,6 +572,11 @@ fn crystal_tokens(tokens: &[Token]) -> Vec<Token> {
     let mut i = 0;
     while i < tokens.len() {
         let t = &tokens[i];
+        // The size conversion widens the nonnegative Int32 result exactly.
+        if i >= 2 && at(tokens, i - 2, &[".", "size", ".", "to_i64"]) {
+            i += 2;
+            continue;
+        }
         // Retain the parentheses when reading a widened array value.
         if at(tokens, i, &["Int64", ".", "new", "("])
             && ((i >= 2 && (at(tokens, i - 2, &["]", "="]) || at(tokens, i - 2, &["push", "("])))

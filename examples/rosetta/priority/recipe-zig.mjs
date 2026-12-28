@@ -66,7 +66,27 @@ function bindings(rows) {
     appended = new Set(),
     written = new Set(),
     used = new Set();
+  // A read-only slice cannot be forwarded to a writer, even through
+  // a local alias. The scoped rows give every binding a unique name.
+  const parameters = new Map(
+    rows
+      .filter(([, kind]) => isFunction({ kind }))
+      .map(([, , fn]) => [id(fn.name), fn.parameters?.[1] ?? []])
+  );
+  const aliases = new Map();
+  function bind(target, source) {
+    if (source?.[0] !== 'name') return;
+    const key = id(target);
+    if (!aliases.has(key)) aliases.set(key, new Set());
+    aliases.get(key).add(id(source));
+  }
   function visit(term) {
+    if (Array.isArray(term) && term[0] === 'call') {
+      const call = term[1];
+      parameters
+        .get(call.callee[1])
+        ?.forEach((param, i) => bind(param, call.arguments[1][i]));
+    }
     if (Array.isArray(term) && term[0] === 'name') {
       used.add(term[1]);
     } else if (term && typeof term === 'object') {
@@ -74,6 +94,12 @@ function bindings(rows) {
     }
   }
   for (const [, key, a] of rows) {
+    if (key === 'assign' || key === 'declare') {
+      bind(a.name, a.value);
+    }
+    if (key === 'return-value' && a.value[0] === 'name') {
+      written.add(id(a.value));
+    }
     if (key === 'assign') {
       mutable.add(id(a.name));
     }
@@ -89,6 +115,11 @@ function bindings(rows) {
     } else if (!isFunction({ kind: key })) {
       visit(a);
     }
+  }
+  // Iterate to a fixed point, including cycles and chains of calls.
+  for (const target of mutable) written.add(target);
+  for (const target of written) {
+    for (const source of aliases.get(target) ?? []) written.add(source);
   }
   return { mutable, appended, written, used };
 }

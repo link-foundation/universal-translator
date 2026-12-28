@@ -352,3 +352,23 @@ it('keeps the final empty line of a Crystal string case result', () => {
   assert.ok(crystal.includes('print(var0(""), "\\n")'));
   checkInput('crystal', 401);
 });
+
+it('propagates writes through a slice alias and a forwarded Zig argument', () => {
+  const { zig } = priorityInputs(recipe(18610), 18610);
+  assert.match(zig, /fn var6\(var9: \[\]i64,/u);
+  checkInput('zig', 18610);
+});
+
+it('widens the Crystal size used as the Hopido puzzle sentinel', () => {
+  const { crystal } = priorityInputs(recipe(10176), 10176);
+  assert.ok(crystal.includes('var5 = var2.size.to_i64'));
+  checkInput('crystal', 10176);
+});
+
+it('anchors literal arithmetic in Blood and Kova interpolations', () => {
+  const { blood, kova } = priorityInputs(recipe(3157), 3157);
+  assert.ok(blood.includes('1i64 * 2'));
+  assert.ok(kova.includes('i64(1) * 2'));
+  checkInput('blood', 3157);
+  checkInput('kova', 3157);
+});

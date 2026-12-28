@@ -223,6 +223,17 @@ function expressions(language, name, type, effects, helpers) {
     const real = key === 'divide' || types.includes('double');
     const operand = (term, t) => {
       const v = value(term);
+      // A literal-only subexpression in an interpolation lacks a type
+      // from its destination. Give the arithmetic a concrete operand.
+      if (
+        !real &&
+        t === 'int' &&
+        term[0] === 'number' &&
+        term === a.left &&
+        a.right[0] === 'number'
+      ) {
+        return blood ? `${v}i64` : `i64(${v})`;
+      }
       if (!real || t !== 'int') {
         return v;
       }

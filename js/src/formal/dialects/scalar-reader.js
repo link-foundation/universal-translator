@@ -292,6 +292,11 @@ function crystalTokens(tokens) {
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
+    // The size conversion widens the nonnegative Int32 result exactly.
+    if (matches(tokens, i - 2, '.', 'size', '.', 'to_i64')) {
+      i += 1;
+      continue;
+    }
     // Keep the grouping around an integer stored in a Crystal array.
     if (
       matches(tokens, i, 'Int64', '.', 'new', '(') &&
