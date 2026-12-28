@@ -390,12 +390,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 15bf0cf38045ab60139b211c8c65242e3f4924a4a0543f469a1faf80246e13bd
+          sha256 e48585ec95548c3ad43714b3e7660ec510e7ba60d3302034e83a6a15b439b18b
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 a053d4082dbb8347a9da956ab69516ace3765d3f7d56c85a648bd1d96b8ed111
+          sha256 60abddc2e08b41e0175f770d9669e0ee4a2bfdccaaab40afc7a3895d07e4ad1f
           reexports
     api
       bashdelimiterend
@@ -479,14 +479,14 @@ modules:
     files
       javascript
         js/src/formal/lexer/interpolation.js
-          sha256 97c66ff8dfca086992f376c502e7fb28cc213d53a4f9811f6d9bbad411f90f79
+          sha256 c6e9e9ae0234ab2d359ead77a66a85b23274aba188337a462eeea2ee687d4be1
           reexports
         js/src/formal/parse-text-literal.js
           sha256 00f0c5ae303db8b99fae3305876b643e46677105b44a43e99e29e95e66ec635a
           reexports
       rust
         rust/src/formal/interpolation.rs
-          sha256 fd4c1d68053dce2cb16fac92f8a93c7a879d7541409a38bcd99fdf40d1432f2b
+          sha256 d492c2f370a4f0c3c95773e4a83fcac178e531e3ae8c211c9bcd0619cca53f0c
           reexports
         rust/src/formal/parser/text_literals.rs
           sha256 d558a819f5fd0f0d5cafc5966c68cdd52eefca226a0629fbb455cb2f31707f5a
@@ -495,7 +495,7 @@ modules:
       braceddelimiterend
         implementations
           javascript
-            js/src/formal/lexer/interpolation.js function bracedDelimiterEnd 123
+            js/src/formal/lexer/interpolation.js function bracedDelimiterEnd 127
           rust
             rust/src/formal/interpolation.rs function braced_delimiter_end 295
       builtintemplate
@@ -517,7 +517,7 @@ modules:
       hasnestedquotes
         implementations
           javascript
-            js/src/formal/lexer/interpolation.js function hasNestedQuotes 17
+            js/src/formal/lexer/interpolation.js function hasNestedQuotes 18
           rust
             rust/src/formal/interpolation.rs function has_nested_quotes 276
       literalstart

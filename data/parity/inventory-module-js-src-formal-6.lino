@@ -200,32 +200,32 @@ modules:
     files
       javascript
         js/src/formal/names.js
-          sha256 211571ec7c26b44229bcc1cafb6b08697aa5e770b8aa9fe1951d877515012eeb
+          sha256 7a2810384618905f198b296a2b59a72f396f40cb14a604e3b50debf9ff3e43a6
           reexports
             declaredNames
             nameWords
             neutralName
       rust
         rust/src/formal/names.rs
-          sha256 49917d7fbf27ac128518fe88810ec094e780ac33b05e1bd5bd7d18759ce4d24b
+          sha256 497e2a9ebda20ca0e5abe0aeea84616197ca9cbe7048ceb6438ee0fa3d2b688b
           reexports
     api
       asciiname
         implementations
           javascript
-            js/src/formal/names.js function asciiName 325
+            js/src/formal/names.js function asciiName 326
           rust
-            rust/src/formal/names.rs function ascii_name 395
+            rust/src/formal/names.rs function ascii_name 399
       asciinames
         implementations
           javascript
-            js/src/formal/names.js function asciiNames 288
+            js/src/formal/names.js function asciiNames 289
           rust
-            rust/src/formal/names.rs function ascii_names 342
+            rust/src/formal/names.rs function ascii_names 346
       avoidreserved
         implementations
           javascript
-            js/src/formal/names.js function avoidReserved 229
+            js/src/formal/names.js function avoidReserved 230
           rust
             rust/src/formal/names.rs function avoid_reserved 266
       conventions
@@ -237,13 +237,13 @@ modules:
           javascript
             js/src/formal/names.js function encodedSymbol 54
           rust
-            rust/src/formal/names.rs function encoded_symbol 420
+            rust/src/formal/names.rs function encoded_symbol 424
       foreachnamepart
         implementations
           javascript
-            js/src/formal/names.js function forEachNamePart 335
+            js/src/formal/names.js function forEachNamePart 336
           rust
-            rust/src/formal/names.rs function for_each_name_part 456
+            rust/src/formal/names.rs function for_each_name_part 460
       isreserved
         implementations
           rust
@@ -253,13 +253,13 @@ modules:
           javascript
             js/src/formal/names.js function machineSymbol 43
           rust
-            rust/src/formal/names.rs function machine_symbol 413
+            rust/src/formal/names.rs function machine_symbol 417
       readmachinesymbol
         implementations
           javascript
             js/src/formal/names.js function readMachineSymbol 58
           rust
-            rust/src/formal/names.rs function read_machine_symbol 429
+            rust/src/formal/names.rs function read_machine_symbol 433
       renamedeclared
         implementations
           javascript
@@ -277,7 +277,7 @@ modules:
       restorereserved
         implementations
           javascript
-            js/src/formal/names.js function restoreReserved 257
+            js/src/formal/names.js function restoreReserved 258
           rust
             rust/src/formal/names.rs function restore_reserved 294
       spellname

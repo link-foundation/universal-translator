@@ -514,11 +514,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 73eff8b38cd9e1e15e0c3effc59af28e484753c83a7f201fd091aa3a800e8d5c
+          sha256 1309636b17a1ee3dcc1256df7fdbe3894f8680c4c65326c0b92a1acd418a32d6
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 a01b7a64d3b752a1ae65ed170cd30ea28c9604f2b610c448391498fe38ff1cce
+          sha256 88fa0add2c1f3a02917e8a766e6f420637ed6204332721868bbb35462cb416fe
           reexports
     api
       binary
@@ -548,11 +548,11 @@ modules:
       loweroutput
         implementations
           rust
-            rust/src/meta/sql_values.rs function lower_output 264
+            rust/src/meta/sql_values.rs function lower_output 341
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 287
+            js/src/meta/sql-values.js function lowerSqlOutput 353
       printedboolean
         implementations
           rust
@@ -660,21 +660,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 7b8d9017e6853c80accece26e23597cd777fb0922961173867df54f83eed8a29
+          sha256 cefcf6c82998a03728c9afa363eadaea650e12f4273d1d283526e708d8305fb4
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 fe3a6de1c343a28259c2cae44eba2e46e6b3c967e87f7c37cda9ffb8bfedbaef
+          sha256 78fbfb2037104f7de2fc94d0024d0d8b3b007f3cbe9c0d346339593faddff18a
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 627
+            rust/src/meta/sqlite_array_inputs.rs function specialize 637
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 514
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 530
   'module:js/src/meta/sqlite-boolean-calls.js'
     kind module
     files
@@ -1190,21 +1190,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 d9d257efdc0b6b586bc70451719dccad805b5d02e1dcea253fca4bb569a778a9
+          sha256 f4c40b247651f53d9e208f046a4febe98dd57b4068f9fd9746ebeba9144941f2
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 54ab5f85a619e74a7e8d63c7aace25dd7e4e97a01a3375dfbdc54a374b45182b
+          sha256 2d3625ca276840bd48db167f9067250e9141fecb3434958d708f41e20e169508
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 779
+            rust/src/meta/sqlite_text_inputs.rs function specialize 784
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 622
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 623
   'module:js/src/meta/sqlite-vector.js'
     kind module
     files
