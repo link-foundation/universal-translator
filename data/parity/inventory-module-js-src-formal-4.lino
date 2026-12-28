@@ -1382,26 +1382,26 @@ modules:
     files
       javascript
         js/src/formal/machine-growth.js
-          sha256 94f6bfcf1d835e7a029ed3a52304f4c4ee7db7932f99c84cdf7a74fe1fbb8046
+          sha256 c502c0ce90b3b2a204c755dcc16f53fd14c27f13fcd0c1a7daa162b75b8db1dd
           reexports
       rust
         rust/src/formal/machine_growth.rs
-          sha256 9b32478e6512ed1886be51e409bd85ad3fac5f44610e4a39aace4d163191bb9b
+          sha256 0b4a366a901a4548df954e77920f89469b5a80d69b4ce145f70b3fee6b9d1a46
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/machine_growth.rs function lower 224
+            rust/src/formal/machine_growth.rs function lower 256
       lowermachinegrowth
         implementations
           javascript
-            js/src/formal/machine-growth.js function lowerMachineGrowth 120
+            js/src/formal/machine-growth.js function lowerMachineGrowth 147
       read
         implementations
           rust
-            rust/src/formal/machine_growth.rs function read 257
+            rust/src/formal/machine_growth.rs function read 288
       readmachinegrowth
         implementations
           javascript
-            js/src/formal/machine-growth.js function readMachineGrowth 205
+            js/src/formal/machine-growth.js function readMachineGrowth 232

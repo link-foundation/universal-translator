@@ -5,11 +5,18 @@ import { node, rewrite, sameMeaning, walk } from '../meta/tree.js';
 import { ownedResult } from './c-array-growth.js';
 import { namesOf } from './real-printing.js';
 
-const integerSource = (value) =>
-  ['Name', 'Number', 'Index', 'Length', 'Binary', 'Unary'].includes(
-    value.kind
-  ) &&
-  (!value.type || value.type === 'integer');
+const elementSource = (value) =>
+  [
+    'Name',
+    'Number',
+    'Index',
+    'Length',
+    'Binary',
+    'Unary',
+    'Text',
+    'ReadLine',
+  ].includes(value.kind) &&
+  (!value.type || ['integer', 'text'].includes(value.type));
 function ownedProducers(program) {
   const producers = new Set();
   walk(program, (item) => {
@@ -24,7 +31,7 @@ const initialArray = (item, producers) =>
   item.kind === 'Declaration' &&
   (['ArrayLiteral', 'NewArray'].includes(item.value?.kind) ||
     (item.value?.kind === 'Call' && producers.has(item.value.callee))) &&
-  (!item.type || item.type === 'array');
+  (!item.type || ['array', 'array<text>'].includes(item.type));
 
 // These operations observe the logical length without retaining an alias.
 function exposesLength(statement, array) {
@@ -73,7 +80,7 @@ function local(program, array, producers) {
     } else if (item.kind === 'ArrayAppend') {
       references--;
       appends++;
-      safe &&= integerSource(item.value);
+      safe &&= elementSource(item.value);
     }
   });
   // Any other occurrence can expose the spare capacity or retain the old
@@ -81,18 +88,38 @@ function local(program, array, producers) {
   return safe && !references && declarations === 1 && appends > 0;
 }
 
-function bindings(array, suffix) {
+function bindings(array, suffix, text = false) {
   return {
     array,
+    text,
     used: `utsize${suffix}`,
     next: `utnext${suffix}`,
     index: `utidx${suffix}`,
   };
 }
 
+// Text elements are host handles. Even unused slots need a valid handle.
+function operation(key, names) {
+  const tree = arrayOperation(key, names);
+  if (names.text) {
+    walk(tree, (item) => {
+      if (item.type === 'array') {
+        item.type = 'array<text>';
+      }
+      if (item.kind === 'Index') {
+        item.type = 'text';
+      }
+      if (item.kind === 'NewArray') {
+        item.fill = node('Text', { value: '', type: 'text' });
+      }
+    });
+  }
+  return tree;
+}
+
 function lower(program, names) {
   const { array } = names;
-  const op = (key) => arrayOperation(key, names);
+  const op = (key) => operation(key, names);
   return rewrite(program, (item) => {
     if (item.kind === 'Length' && item.array.name === array) {
       return op('used');
@@ -118,10 +145,10 @@ function lower(program, names) {
 }
 
 export function lowerMachineGrowth(program) {
-  const arrays = new Set();
+  const arrays = new Map();
   walk(program, (item) => {
     if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
-      arrays.add(item.array.name);
+      arrays.set(item.array.name, item.array.type === 'array<text>');
     }
   });
   if (!arrays.size) {
@@ -130,11 +157,11 @@ export function lowerMachineGrowth(program) {
   const producers = ownedProducers(program);
   const reserved = namesOf(program, (name) => name.toLowerCase());
   let suffix = 0;
-  for (const array of arrays) {
+  for (const [array, text] of arrays) {
     if (local(program, array, producers)) {
       let names;
       do {
-        names = bindings(array, ++suffix);
+        names = bindings(array, ++suffix, text);
       } while (
         [names.used, names.next, names.index].some((name) => reserved.has(name))
       );
@@ -147,7 +174,7 @@ export function lowerMachineGrowth(program) {
 function recover(program, names) {
   const { array, used } = names;
   let restored = false;
-  const trim = arrayOperation('trim', names);
+  const trim = operation('trim', names);
   const candidate = rewrite(program, (item) => {
     if (item.kind !== 'Block') {
       return item;
@@ -204,7 +231,15 @@ function recover(program, names) {
 
 export function readMachineGrowth(program) {
   const buffers = [];
+  const textBuffers = new Set();
   walk(program, (item) => {
+    if (
+      item.kind === 'Declaration' &&
+      item.value?.kind === 'NewArray' &&
+      item.value.fill?.kind === 'Text'
+    ) {
+      textBuffers.add(item.name);
+    }
     if (
       item.kind === 'Declaration' &&
       /^utsize[1-9][0-9]*$/u.test(item.name) &&
@@ -214,5 +249,8 @@ export function readMachineGrowth(program) {
       buffers.push(bindings(item.value.array.name, item.name.slice(6)));
     }
   });
+  for (const names of buffers) {
+    names.text = textBuffers.has(names.next);
+  }
   return buffers.reduce(recover, program);
 }

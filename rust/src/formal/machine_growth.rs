@@ -45,7 +45,9 @@ fn local(program: &Node, array: &str, producers: &HashSet<String>) -> bool {
                         || (v.is("Call")
                             && v.str("callee").is_some_and(|id| producers.contains(id)))
                 })
-                && item.str("type").is_none_or(|t| t == "array")
+                && item
+                    .str("type")
+                    .is_none_or(|t| matches!(t, "array" | "array<text>"))
             {
                 declarations += 1;
             } else if !item.is("IndexAssignment") {
@@ -75,8 +77,17 @@ fn local(program: &Node, array: &str, producers: &HashSet<String>) -> bool {
             safe &= item.node("value").is_some_and(|v| {
                 matches!(
                     v.kind.as_str(),
-                    "Name" | "Number" | "Index" | "Length" | "Binary" | "Unary"
-                ) && v.str("type").is_none_or(|t| t == "integer")
+                    "Name"
+                        | "Number"
+                        | "Index"
+                        | "Length"
+                        | "Binary"
+                        | "Unary"
+                        | "Text"
+                        | "ReadLine"
+                ) && v
+                    .str("type")
+                    .is_none_or(|t| matches!(t, "integer" | "text"))
             });
         }
     });
@@ -90,12 +101,14 @@ struct Buffer {
     used: String,
     next: String,
     index: String,
+    text: bool,
 }
 
 impl Buffer {
     fn new(array: &str, suffix: &str) -> Self {
         Self {
             array: array.into(),
+            text: false,
             used: format!("utsize{suffix}"),
             next: format!("utnext{suffix}"),
             index: format!("utidx{suffix}"),
@@ -103,7 +116,7 @@ impl Buffer {
     }
 
     fn op(&self, key: &str) -> Node {
-        array_operation(
+        let tree = array_operation(
             key,
             &[
                 ("array", &self.array),
@@ -111,7 +124,26 @@ impl Buffer {
                 ("next", &self.next),
                 ("index", &self.index),
             ],
-        )
+        );
+        if !self.text {
+            return tree;
+        }
+        // Text elements are host handles. Even unused slots need a valid handle.
+        rewrite(tree, |mut item| {
+            if item.str("type") == Some("array") {
+                item.set("type", "array<text>");
+            }
+            if item.is("Index") {
+                item.set("type", "text");
+            }
+            if item.is("NewArray") {
+                item.set(
+                    "fill",
+                    Node::new("Text").with("value", "").with("type", "text"),
+                );
+            }
+            item
+        })
     }
 
     fn available(&self, reserved: &HashSet<String>) -> bool {
@@ -225,12 +257,10 @@ pub(crate) fn lower(mut program: Node) -> Node {
     let mut arrays = Vec::new();
     walk(&program, |item| {
         if item.is("ArrayAppend")
-            && let Some(n) = item
-                .node("array")
-                .filter(|n| n.is("Name"))
-                .and_then(|n| n.str("name"))
+            && let Some(n) = item.node("array").filter(|n| n.is("Name"))
+            && let Some(name) = n.str("name")
         {
-            arrays.push(n.to_owned());
+            arrays.push((name.to_owned(), n.str("type") == Some("array<text>")));
         }
     });
     if arrays.is_empty() {
@@ -239,11 +269,12 @@ pub(crate) fn lower(mut program: Node) -> Node {
     let producers = owned_producers(&program);
     let reserved = names_of(&program, str::to_lowercase);
     let mut suffix = 0;
-    for array in arrays {
+    for (array, text) in arrays {
         if local(&program, &array, &producers) {
             loop {
                 suffix += 1;
-                let buffer = Buffer::new(&array, &suffix.to_string());
+                let mut buffer = Buffer::new(&array, &suffix.to_string());
+                buffer.text = text;
                 if buffer.available(&reserved) {
                     program = buffer.lower(program);
                     break;
@@ -256,7 +287,15 @@ pub(crate) fn lower(mut program: Node) -> Node {
 
 pub(crate) fn read(mut program: Node) -> Node {
     let mut buffers = Vec::new();
+    let mut text_buffers = HashSet::new();
     walk(&program, |item| {
+        if item.is("Declaration")
+            && let Some(name) = item.str("name")
+            && let Some(value) = item.node("value").filter(|n| n.is("NewArray"))
+            && value.node("fill").is_some_and(|v| v.is("Text"))
+        {
+            text_buffers.insert(name.to_owned());
+        }
         if item.is("Declaration")
             && let Some(suffix) = item.str("name").and_then(|s| s.strip_prefix("utsize"))
             && !suffix.is_empty()
@@ -271,7 +310,8 @@ pub(crate) fn read(mut program: Node) -> Node {
             buffers.push(Buffer::new(array, suffix));
         }
     });
-    for buffer in buffers {
+    for mut buffer in buffers {
+        buffer.text = text_buffers.contains(&buffer.next);
         program = buffer.recover(program);
     }
     program

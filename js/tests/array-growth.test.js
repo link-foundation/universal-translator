@@ -1256,3 +1256,24 @@ writeFileBytes("file", out);`;
     'array-growth'
   );
 });
+
+it('initializes spare text slots with valid handles on every machine allocation', () => {
+  const source = `import { readLine } from "./common-library.mjs";
+const words = [""];
+words.push("β");
+words.push(readLine());
+console.log(words[1]);
+console.log(words[2]);`;
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of ['wat', 'nasm', 'gas', 'arm64', 'cil', 'jvm', 'llvm']) {
+    const output = translator.fromMeta(meta, target);
+    if (target === 'wat') {
+      expect(
+        output.split('call $ut.text_value\n    call $new_array').length - 1
+      ).toBe(3);
+    }
+    expect(
+      meaningDifference(meta, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+});

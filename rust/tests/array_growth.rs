@@ -1428,3 +1428,34 @@ writeFileBytes("file", out);"#;
             .contains("array-growth")
     );
 }
+
+#[test]
+fn initializes_spare_text_slots_with_valid_machine_handles() {
+    use universal_translator::translator::meaning_difference;
+    let source = r#"import { readLine } from "./common-library.mjs";
+const words = [""];
+words.push("β");
+words.push(readLine());
+console.log(words[1]);
+console.log(words[2]);"#;
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "nasm", "gas", "arm64", "cil", "jvm", "llvm"] {
+        let output = t
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap();
+        if target == "wat" {
+            assert_eq!(
+                output
+                    .matches("call $ut.text_value\n    call $new_array")
+                    .count(),
+                3
+            );
+        }
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&output, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+}
