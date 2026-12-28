@@ -990,3 +990,12 @@ passed 139 profiles at line 450. These checks cover different inputs.
   that condition. Conformance needs the uploaded translator. The test now
   checks those relationships and both pipeline dependencies by job name.
   All 13 tests in `bun test js/tests/native-target-groups.test.js` passed.
+- The [Rust layout test](https://github.com/link-foundation/universal-translator/actions/runs/52207825035/job/161445419659)
+  reported `7` where the original source contained `-7` at lines
+  14778–14781. Restored and live layout agreed because folding a negative
+  number retained the position of the unsigned operand in both. A prior
+  Rust binary also selected only `3` in the exponent `2 ^ -3` in MATLAB
+  and Visual Basic. The parser now records the full signed range at the
+  enclosing production. Run `cargo test -j 1 --lib meta::source_layout`.
+  The JavaScript Meta form and power suites passed 20 tests, and the
+  inventory and sync checks passed 21 tests after regeneration.
