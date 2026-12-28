@@ -1,4 +1,88 @@
 modules:
+  'module:js/src/formal/machine-reader-jvm-arithmetic.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-jvm-arithmetic.js
+          sha256 97f7f629f270b6ab7bfa1589c5853d274dd78ba9e28ca90121a644a8c7c0b86b
+          reexports
+      rust
+        rust/src/formal/machine_reader_jvm_arithmetic.rs
+          sha256 9ce90219964b7bfc4b5ad68de164d899e7ab6d5385ca9c5b0f0308866b64f577
+          reexports
+    api
+      addhelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator addHelper 61
+      binaryoperations
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator binaryOperations 67
+      convertinteger
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arithmetic.rs function convert_integer 8
+      dividehelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator divideHelper 64
+      divisionprocedure
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arithmetic.rs function division_procedure 140
+      doubleoperators
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator doubleOperators 75
+      i32arithmetic
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arithmetic.rs function i32_arithmetic 53
+      i32division
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arithmetic.rs function i32_division 75
+      i32negation
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arithmetic.rs function i32_negation 118
+      jvmarithmeticprocedures
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js function jvmArithmeticProcedures 114
+      longaddition
+        implementations
+          rust
+            rust/src/formal/machine_reader_jvm_arithmetic.rs function long_addition 33
+      multiplyhelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator multiplyHelper 63
+      pushjvmlongbounds
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js function pushJvmLongBounds 31
+      readjvmintegerconversion
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmIntegerConversion 11
+      readjvmlongaddition
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmLongAddition 46
+      remainderhelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator remainderHelper 65
+      subtracthelper
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator subtractHelper 62
+      wrappingi32opcodes
+        implementations
+          javascript
+            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator wrappingI32Opcodes 74
   'module:js/src/formal/machine-reader-jvm-array-ops.js'
     kind module
     files
@@ -1379,91 +1463,3 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reals.js function x86RealJump 46
-  'module:js/src/formal/machine-shared.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-shared.js
-          sha256 4e4413c5a521829e7a350c9abbf45900ee03c24049aabd663f3dc700167236c1
-          reexports
-            mappedText
-        js/src/formal/machine-source.js
-          sha256 ad4f8f84278699cac99e6fa42de3178276b1e83d14bcd89f492369c7b2ec00f0
-          reexports
-      rust
-        rust/src/formal/machine_shared.rs
-          sha256 b82b22eb7211eb4df38fcab9bde02a2f773b6959faf6e298628efa46346deb82
-          reexports
-    api
-      allfunctions
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function allFunctions 50
-          rust
-            rust/src/formal/machine_shared.rs function all_functions 44
-      comments
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function comments 36
-          rust
-            rust/src/formal/machine_shared.rs function comments 22
-      createsarrays
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function createsArrays 30
-          rust
-            rust/src/formal/machine_shared.rs function creates_arrays 10
-      expandlines
-        implementations
-          javascript
-            js/src/formal/machine-source.js function expandLines 77
-      hex
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function hex 69
-      includeline
-        implementations
-          javascript
-            js/src/formal/machine-source.js function includeLine 91
-      labelnames
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function labelNames 57
-          rust
-            rust/src/formal/machine_shared.rs function label_names 58
-      linesorigin
-        implementations
-          javascript
-            js/src/formal/machine-source.js function linesOrigin 64
-      mapinstructions
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function mapInstructions 15
-      printable
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function printable 66
-          rust
-            rust/src/formal/machine_shared.rs function printable 69
-      rendermachine
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function renderMachine 25
-      returnsbyname
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function returnsByName 53
-          rust
-            rust/src/formal/machine_shared.rs function returns_by_name 49
-      sourcelines
-        implementations
-          javascript
-            js/src/formal/machine-source.js function sourceLines 54
-      textindex
-        implementations
-          rust
-            rust/src/formal/machine_shared.rs function text_index 75
-      utf8
-        implementations
-          javascript
-            js/src/formal/machine-shared.js function utf8 63

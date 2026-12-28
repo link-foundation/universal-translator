@@ -1,4 +1,71 @@
 modules:
+  'module:js/src/formal/dialects/scalar-writer.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/scalar-writer.js
+          sha256 e928826ec316ae53f32deb89014be92352f18bc5b0de4b0c60118e2e03a6ad91
+          reexports
+      rust
+        rust/src/formal/dialects/scalar.rs
+          sha256 7317832e484f610d2126f8214b4153f4249cdec0143467ad6d2adf758f215a87
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method binary 428
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 516
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method expression_in 422
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 69
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 632
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 475
+      postfix
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method postfix 60
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method primary 50
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method print 440
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method program 14
+            rust/src/formal/dialects/scalar.rs trait-method program 697
+      scalarrange
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-writer.js function scalarRange 14
+      scalarwriter
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 501
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method statement 39
+            rust/src/formal/dialects/scalar.rs trait-method statement 534
+      terminator
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method terminator 471
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -1426,57 +1493,3 @@ modules:
         implementations
           rust
             rust/src/formal/parser/mod.rs function words_until 365
-  'module:js/src/formal/function-results.js'
-    kind module
-    files
-      javascript
-        js/src/formal/function-results.js
-          sha256 6b9e444e87d1fcb719f997199a66e87ff40222f5499ecfca4caedc7fa82c5d40
-          reexports
-      rust
-        rust/src/formal/parser/function_results.rs
-          sha256 6fa961ba29da2abf65aaa6ab842f0135f8a2168e53b8f697deb2869a68ac6405
-          reexports
-    api
-      beginresults
-        implementations
-          javascript
-            js/src/formal/function-results.js function beginResults 7
-          rust
-            rust/src/formal/parser/function_results.rs function begin_results 36
-      finishresults
-        implementations
-          javascript
-            js/src/formal/function-results.js function finishResults 79
-          rust
-            rust/src/formal/parser/function_results.rs function finish_results 92
-      resulttype
-        implementations
-          javascript
-            js/src/formal/function-results.js function resultType 21
-          rust
-            rust/src/formal/parser/function_results.rs function result_type 40
-      resultvalue
-        implementations
-          javascript
-            js/src/formal/function-results.js function resultValue 43
-          rust
-            rust/src/formal/parser/function_results.rs function result_value 63
-      unpackcall
-        implementations
-          javascript
-            js/src/formal/function-results.js function unpackCall 121
-          rust
-            rust/src/formal/parser/function_results.rs function unpack_call 149
-      validatedirectcalls
-        implementations
-          javascript
-            js/src/formal/function-results.js function validateDirectCalls 161
-          rust
-            rust/src/formal/parser/function_results.rs function validate_direct_calls 192
-      validateresults
-        implementations
-          javascript
-            js/src/formal/function-results.js function validateResults 149
-          rust
-            rust/src/formal/parser/function_results.rs function validate_results 178

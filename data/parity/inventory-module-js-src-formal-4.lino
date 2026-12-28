@@ -1,4 +1,58 @@
 modules:
+  'module:js/src/formal/function-results.js'
+    kind module
+    files
+      javascript
+        js/src/formal/function-results.js
+          sha256 6b9e444e87d1fcb719f997199a66e87ff40222f5499ecfca4caedc7fa82c5d40
+          reexports
+      rust
+        rust/src/formal/parser/function_results.rs
+          sha256 6fa961ba29da2abf65aaa6ab842f0135f8a2168e53b8f697deb2869a68ac6405
+          reexports
+    api
+      beginresults
+        implementations
+          javascript
+            js/src/formal/function-results.js function beginResults 7
+          rust
+            rust/src/formal/parser/function_results.rs function begin_results 36
+      finishresults
+        implementations
+          javascript
+            js/src/formal/function-results.js function finishResults 79
+          rust
+            rust/src/formal/parser/function_results.rs function finish_results 92
+      resulttype
+        implementations
+          javascript
+            js/src/formal/function-results.js function resultType 21
+          rust
+            rust/src/formal/parser/function_results.rs function result_type 40
+      resultvalue
+        implementations
+          javascript
+            js/src/formal/function-results.js function resultValue 43
+          rust
+            rust/src/formal/parser/function_results.rs function result_value 63
+      unpackcall
+        implementations
+          javascript
+            js/src/formal/function-results.js function unpackCall 121
+          rust
+            rust/src/formal/parser/function_results.rs function unpack_call 149
+      validatedirectcalls
+        implementations
+          javascript
+            js/src/formal/function-results.js function validateDirectCalls 161
+          rust
+            rust/src/formal/parser/function_results.rs function validate_direct_calls 192
+      validateresults
+        implementations
+          javascript
+            js/src/formal/function-results.js function validateResults 149
+          rust
+            rust/src/formal/parser/function_results.rs function validate_results 178
   'module:js/src/formal/function-scope.js'
     kind module
     files
@@ -1368,87 +1422,3 @@ modules:
         implementations
           rust
             rust/src/formal/machine_reader_i32.rs function wrap 162
-  'module:js/src/formal/machine-reader-jvm-arithmetic.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader-jvm-arithmetic.js
-          sha256 97f7f629f270b6ab7bfa1589c5853d274dd78ba9e28ca90121a644a8c7c0b86b
-          reexports
-      rust
-        rust/src/formal/machine_reader_jvm_arithmetic.rs
-          sha256 9ce90219964b7bfc4b5ad68de164d899e7ab6d5385ca9c5b0f0308866b64f577
-          reexports
-    api
-      addhelper
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator addHelper 61
-      binaryoperations
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator binaryOperations 67
-      convertinteger
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arithmetic.rs function convert_integer 8
-      dividehelper
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator divideHelper 64
-      divisionprocedure
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arithmetic.rs function division_procedure 140
-      doubleoperators
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator doubleOperators 75
-      i32arithmetic
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arithmetic.rs function i32_arithmetic 53
-      i32division
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arithmetic.rs function i32_division 75
-      i32negation
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arithmetic.rs function i32_negation 118
-      jvmarithmeticprocedures
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js function jvmArithmeticProcedures 114
-      longaddition
-        implementations
-          rust
-            rust/src/formal/machine_reader_jvm_arithmetic.rs function long_addition 33
-      multiplyhelper
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator multiplyHelper 63
-      pushjvmlongbounds
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js function pushJvmLongBounds 31
-      readjvmintegerconversion
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmIntegerConversion 11
-      readjvmlongaddition
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js function readJvmLongAddition 46
-      remainderhelper
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator remainderHelper 65
-      subtracthelper
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator subtractHelper 62
-      wrappingi32opcodes
-        implementations
-          javascript
-            js/src/formal/machine-reader-jvm-arithmetic.js VariableDeclarator wrappingI32Opcodes 74

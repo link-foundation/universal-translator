@@ -1,4 +1,92 @@
 modules:
+  'module:js/src/formal/machine-shared.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-shared.js
+          sha256 4e4413c5a521829e7a350c9abbf45900ee03c24049aabd663f3dc700167236c1
+          reexports
+            mappedText
+        js/src/formal/machine-source.js
+          sha256 ad4f8f84278699cac99e6fa42de3178276b1e83d14bcd89f492369c7b2ec00f0
+          reexports
+      rust
+        rust/src/formal/machine_shared.rs
+          sha256 b82b22eb7211eb4df38fcab9bde02a2f773b6959faf6e298628efa46346deb82
+          reexports
+    api
+      allfunctions
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function allFunctions 50
+          rust
+            rust/src/formal/machine_shared.rs function all_functions 44
+      comments
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function comments 36
+          rust
+            rust/src/formal/machine_shared.rs function comments 22
+      createsarrays
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function createsArrays 30
+          rust
+            rust/src/formal/machine_shared.rs function creates_arrays 10
+      expandlines
+        implementations
+          javascript
+            js/src/formal/machine-source.js function expandLines 77
+      hex
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function hex 69
+      includeline
+        implementations
+          javascript
+            js/src/formal/machine-source.js function includeLine 91
+      labelnames
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function labelNames 57
+          rust
+            rust/src/formal/machine_shared.rs function label_names 58
+      linesorigin
+        implementations
+          javascript
+            js/src/formal/machine-source.js function linesOrigin 64
+      mapinstructions
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function mapInstructions 15
+      printable
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function printable 66
+          rust
+            rust/src/formal/machine_shared.rs function printable 69
+      rendermachine
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function renderMachine 25
+      returnsbyname
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function returnsByName 53
+          rust
+            rust/src/formal/machine_shared.rs function returns_by_name 49
+      sourcelines
+        implementations
+          javascript
+            js/src/formal/machine-source.js function sourceLines 54
+      textindex
+        implementations
+          rust
+            rust/src/formal/machine_shared.rs function text_index 75
+      utf8
+        implementations
+          javascript
+            js/src/formal/machine-shared.js function utf8 63
   'module:js/src/formal/machine-stepped-range.js'
     kind module
     files
@@ -1409,81 +1497,3 @@ modules:
         implementations
           javascript
             js/src/formal/record-scalars.js function lowerLocalRecords 209
-  'module:js/src/formal/rectangular-arrays.js'
-    kind module
-    files
-      javascript
-        js/src/formal/rectangular-arrays.js
-          sha256 8fb879f7dd666d54197734d0f1a34dc55cbda58988fd266dce0355f2c3e3ec19
-          reexports
-      rust
-        rust/src/formal/rectangular_arrays.rs
-          sha256 a938eeefc5d9dd1417c00ec0529018903dceca9399a4b593c8bb308ebd87da08
-          reexports
-    api
-      flatten
-        implementations
-          rust
-            rust/src/formal/rectangular_arrays.rs function flatten 144
-      flattenrectangles
-        implementations
-          javascript
-            js/src/formal/rectangular-arrays.js function flattenRectangles 130
-  'module:js/src/formal/regex-lowering.js'
-    kind module
-    files
-      javascript
-        js/src/formal/regex-lowering.js
-          sha256 0149d91d046dbb51016d0a2893ba334ff9d213446763fbaf776e92db95dc2356
-          reexports
-      rust
-        rust/src/formal/regex_lowering.rs
-          sha256 99bcc9ffe1e363333fc86f74a7aa19e7892eb8129d8f346dc27282fec36e2207
-          reexports
-    api
-      lower
-        implementations
-          rust
-            rust/src/formal/regex_lowering.rs function lower 392
-      lowerregex
-        implementations
-          javascript
-            js/src/formal/regex-lowering.js function lowerRegex 331
-  'module:js/src/formal/regex-operations.js'
-    kind module
-    files
-      javascript
-        js/src/formal/regex-operations.js
-          sha256 53c24e9e1dac6650e6962891505955b5da304200278c5a36129a5185e3f877bb
-          reexports
-      rust
-        rust/src/formal/regex_operations.rs
-          sha256 8a4d493bcc32c043132d7d7597aafa56f44591faf4e97df169d43754a4f031ad
-          reexports
-    api
-      checkregexcalls
-        implementations
-          javascript
-            js/src/formal/regex-operations.js function checkRegexCalls 264
-          rust
-            rust/src/formal/regex_operations.rs function check_regex_calls 172
-      emitregex
-        implementations
-          javascript
-            js/src/formal/regex-operations.js function emitRegex 109
-      regexliteral
-        implementations
-          javascript
-            js/src/formal/regex-operations.js function regexLiteral 9
-      resolve
-        implementations
-          rust
-            rust/src/formal/regex_operations.rs function resolve 18
-      resolveregextests
-        implementations
-          javascript
-            js/src/formal/regex-operations.js function resolveRegexTests 103
-      write
-        implementations
-          rust
-            rust/src/formal/regex_operations.rs function write 135
