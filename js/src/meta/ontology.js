@@ -1021,6 +1021,7 @@ function sqliteScriptCapabilities(meta, target, route, present) {
       'standard-input',
       'text-comparison',
       'text-indexing',
+      'text-substring',
       'text-utf16-length',
     ];
   }

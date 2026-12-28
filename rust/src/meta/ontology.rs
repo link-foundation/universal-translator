@@ -1257,6 +1257,7 @@ pub fn unsupported_concepts(
                             | "standard-input"
                             | "text-comparison"
                             | "text-indexing"
+                            | "text-substring"
                             | "text-utf16-length"
                     ))
                 || recursive

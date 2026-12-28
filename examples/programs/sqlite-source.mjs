@@ -11,7 +11,7 @@ const randomDrawName =
   /^(?:ut_random_below|"ut_random_below"|`ut_random_below`|\[ut_random_below\])$/iu;
 
 const ioName =
-  /^(?:["`[])?ut_(?:read_line|copy_stdin|token|integer|emit|compare|scalar_at|scalar_length|utf16_length)(?:["`\]])?$/iu;
+  /^(?:["`[])?ut_(?:read_line|copy_stdin|token|integer|emit|compare|scalar_at|scalar_slice|scalar_length|utf16_length)(?:["`\]])?$/iu;
 
 function usesOperation(source, operation) {
   if (!/\but_/iu.test(source)) {

@@ -64,9 +64,12 @@ fn write_query(query: &Query, helper: Option<&Query>) -> String {
     let mut fields = vec!["ut_pc", "ut_row"];
     fields.extend(columns.iter().map(String::as_str));
     let mut initial = vec!["0", "NULL"];
+    let seed = query.input.as_ref().map(|key| format!("ut_stream.t_{key}"));
     initial.extend(names.iter().enumerate().map(|(i, _)| {
         if nested && i == 0 {
-            if query.correlated {
+            if let Some(input) = &seed {
+                input.as_str()
+            } else if query.correlated {
                 "CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END"
             } else {
                 "ut_read_line()"
@@ -154,10 +157,11 @@ fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
         return Err(invalid());
     }
     let callee = query.signature.as_ref().ok_or_else(invalid)?.0.clone();
+    let argument = query.input.as_deref().map_or_else(read_line, name);
     *helper = Some(query);
     Ok(Node::new("Call")
         .with("callee", callee)
-        .with("arguments", vec![read_line()]))
+        .with("arguments", vec![argument]))
 }
 
 fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: usize) -> Parsed {
@@ -307,6 +311,15 @@ fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Pa
     for i in 0..query.flow.names.len() {
         p.expect(",")?;
         if is_helper && i == 0 {
+            if p.accept("ut_stream") {
+                p.expect(".")?;
+                let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase(), false)?;
+                if ty != "text" {
+                    return Err(invalid());
+                }
+                query.input = Some(key);
+                continue;
+            }
             query.correlated = p.accept("case");
             if query.correlated {
                 consume(p, "when ut_stream . ut_pc >=")?;

@@ -6,9 +6,11 @@ import { name, node, number } from './tree.js';
 
 export const streamOperators = new Map([
   ['and', 'AND'],
+  ['or', 'OR'],
   ['add', '+'],
   ['subtract', '-'],
   ['multiply', '*'],
+  ['remainder', '%'],
   ['equal', '='],
   ['notEqual', '<>'],
   ['less', '<'],
@@ -18,6 +20,7 @@ export const streamOperators = new Map([
 ]);
 export const streamOperations = new Map([
   ['TextItem', ['ut_scalar_at', 'text', 'text', 'integer']],
+  ['TextSlice', ['ut_scalar_slice', 'text', 'text', 'integer', 'integer']],
   ['TextLength', ['ut_scalar_length', 'integer', 'text']],
   ['TextUtf16Length', ['ut_utf16_length', 'integer', 'text']],
   ['TextCompare', ['ut_compare', 'integer', 'text', 'text']],
@@ -45,17 +48,22 @@ function scalar(expr, scope, depth = 0) {
       requireStream(Number.isSafeInteger(expr.value));
       return 'integer';
     case 'Binary':
-      if (expr.operator === 'and') {
+      if (expr.operator === 'and' || expr.operator === 'or') {
         requireStream(
           recurse(expr.left) === 'boolean' && recurse(expr.right) === 'boolean'
         );
         return 'boolean';
       }
       requireStream(streamOperators.has(expr.operator));
+      if (expr.operator === 'remainder') {
+        requireStream(expr.right.kind === 'Number' && expr.right.value !== 0);
+      }
       requireStream(
         recurse(expr.left) === 'integer' && recurse(expr.right) === 'integer'
       );
-      return ['add', 'subtract', 'multiply'].includes(expr.operator)
+      return ['add', 'subtract', 'multiply', 'remainder'].includes(
+        expr.operator
+      )
         ? 'integer'
         : 'boolean';
     default: {
@@ -69,18 +77,44 @@ function scalar(expr, scope, depth = 0) {
 
 const read = (expr) => expr?.kind === 'ReadLine' && !expr.arguments.length;
 
-// A guarded scan advances its own bounded integer cursor exactly once.
+// Each pass must consume another line or advance the bounded cursor.
+function lineScan(item) {
+  const guard = item.condition;
+  if (guard.operator === 'notEqual' && guard.left.kind === 'TextCompare') {
+    const [line, stop] = guard.left.arguments;
+    const last = item.body.statements.at(-1);
+    requireStream(
+      line.kind === 'Name' &&
+        stop.kind === 'Text' &&
+        stop.value === '' &&
+        guard.right.kind === 'Number' &&
+        guard.right.value === 0 &&
+        last?.kind === 'Assignment' &&
+        last.name === line.name &&
+        read(last.value)
+    );
+    return true;
+  }
+  return false;
+}
+
 function scan(item) {
+  if (!lineScan(item)) {
+    cursorScan(item);
+  }
+}
+
+function cursorScan(item) {
   const guard = item.condition;
   const bound = guard.operator === 'and' ? guard.left : guard;
   const [step] = item.body.statements;
+  requireStream(item.body.statements.length === 1);
   requireStream(
     bound.kind === 'Binary' &&
       bound.operator === 'less' &&
       bound.left.kind === 'Name' &&
       bound.right.kind === 'Number' &&
       bound.right.value <= 4096 &&
-      item.body.statements.length === 1 &&
       step.kind === 'Assignment' &&
       step.name === bound.left.name &&
       step.value.kind === 'Binary' &&
@@ -92,13 +126,44 @@ function scan(item) {
   );
 }
 
-function requireLineCall(value, helper) {
+function checkedGuard(item, scope, depth, result) {
+  const guard = item.condition;
+  if (
+    item.kind === 'If' &&
+    guard.kind === 'Binary' &&
+    guard.operator === 'equal' &&
+    guard.left.kind === 'Call'
+  ) {
+    requireStream(
+      guard.left.arguments[0]?.kind === 'Name' &&
+        result(guard.left, scope, depth) === 'integer' &&
+        scalar(guard.right, scope) === 'integer'
+    );
+  } else {
+    requireStream(
+      (!item.otherwise || item.kind === 'If') &&
+        scalar(guard, scope) === 'boolean'
+    );
+  }
+  return guard;
+}
+
+// A nested query needs a reference to the outer row. Otherwise SQLite
+// can cache the first answer and reuse it on every pass.
+function setInput(helper, value, scope, depth, calls) {
   requireStream(
-    helper &&
-      value.callee === helper.name &&
-      value.arguments.length === 1 &&
-      read(value.arguments[0])
+    helper && value.callee === helper.name && value.arguments.length === 1
   );
+  const [arg] = value.arguments;
+  const input = read(arg) ? undefined : arg.name;
+  requireStream(
+    read(arg) || (arg.kind === 'Name' && scope.get(input) === 'text')
+  );
+  requireStream(!calls || helper.input === input);
+  helper.input = input;
+  if (depth && !input) {
+    helper.correlated = true;
+  }
 }
 
 function query(body, helper, parameter) {
@@ -130,11 +195,7 @@ function query(body, helper, parameter) {
       add({ key, value: item.start });
       guard = binary('less', name(key), item.end);
     } else {
-      requireStream(
-        (!item.otherwise || item.kind === 'If') &&
-          scalar(item.condition, scope) === 'boolean'
-      );
-      guard = item.condition;
+      guard = checkedGuard(item, scope, depth, result);
     }
     const start = steps.length;
     add({ guard });
@@ -166,12 +227,7 @@ function query(body, helper, parameter) {
       return 'text';
     }
     if (!parameter && value.kind === 'Call') {
-      // Correlate every nested helper with the current stream row. SQLite
-      // otherwise reuses the first value on later iterations.
-      requireLineCall(value, helper);
-      if (depth) {
-        helper.correlated = true;
-      }
+      setInput(helper, value, scope, depth, calls);
       calls++;
       return helper.returnType;
     }
@@ -246,6 +302,7 @@ function query(body, helper, parameter) {
     }
   } else {
     requireStream(helper ? calls > 0 : reads > 0);
+    requireStream(!helper?.input || reads > 0);
   }
   return { types, steps };
 }

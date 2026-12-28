@@ -565,6 +565,51 @@ describe('SQLite line-consuming scalar queries', () => {
       assertBehavior(fixtureObserver(), report.translation, 'sql', runs);
     });
   }
+  for (const page of [13289, 13291, 13296, 13394, 13399, 13412]) {
+    it(`tests the current input line without consuming a second one for ${page}`, async () => {
+      const { source, runs } = (
+        await import(`../../examples/rosetta/${page}.json`, {
+          with: { type: 'json' },
+        })
+      ).default;
+      const report = check(source);
+      assert.ok(report.equivalent, JSON.stringify(report.differences));
+      const seed = 'ut_stream.t_entry';
+      assert.ok(report.translation.includes(seed));
+      assertBehavior(fixtureObserver(), report.translation, 'sql', runs);
+      for (const changed of [
+        'ut_stream.i_entry',
+        'ut_stream.t_unknown',
+        'ut_read_line()',
+      ]) {
+        assert.throws(() =>
+          translator.toMeta(report.translation.replace(seed, changed), 'sql')
+        );
+      }
+      assert.throws(() =>
+        translator.toMeta(
+          report.translation
+            .replace('ut_read_line()', "''")
+            .replace('ut_read_line()', "''"),
+          'sql'
+        )
+      );
+    });
+  }
+  it('stops on an empty input line and slices by Unicode scalar value', async () => {
+    const { source } = (
+      await import('../../examples/rosetta/13399.json', {
+        with: { type: 'json' },
+      })
+    ).default;
+    const sql = check(source).translation;
+    assertBehavior(fixtureObserver(), sql, 'sql', [
+      {
+        input: 'abcabc\nabcabz\n😊ab😊ab\n\nxyzxyz\n',
+        stdout: 'abcabc\n😊ab😊ab\n',
+      },
+    ]);
+  });
   it('correlates a nested query so SQLite reads a fresh line per iteration', () => {
     const source = `import { readLine } from "./common-library.mjs";
 function echo(line) { return line; }

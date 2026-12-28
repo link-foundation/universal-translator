@@ -204,6 +204,45 @@ fn sqlite_rejects_multi_scalar_writes_to_a_copy_of_a_scalar() {
 }
 
 #[test]
+fn sqlite_line_filters_reuse_the_current_row() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/13289.json"),
+        include_str!("../../examples/rosetta/13291.json"),
+        include_str!("../../examples/rosetta/13296.json"),
+        include_str!("../../examples/rosetta/13394.json"),
+        include_str!("../../examples/rosetta/13399.json"),
+        include_str!("../../examples/rosetta/13412.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent);
+        let seed = "ut_stream.t_entry";
+        let sql = result.translation;
+        assert!(sql.contains(seed));
+        for changed in ["ut_stream.i_entry", "ut_stream.t_unknown", "ut_read_line()"] {
+            assert!(
+                translator
+                    .to_meta(&sql.replace(seed, changed), "sql")
+                    .is_err()
+            );
+        }
+        assert!(
+            translator
+                .to_meta(&sql.replace("ut_read_line()", "''"), "sql")
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_stream_scans_digits_and_correlates_repeated_reads() {
     let translator = Translator::new();
     let seed = "CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END";

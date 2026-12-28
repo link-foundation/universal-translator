@@ -39,9 +39,11 @@ function writeQuery(query, helper) {
   const table = tag(query);
   const names = [...types.keys()];
   const columns = names.map((key) => column(types, key));
-  const seed = query.correlated
-    ? 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END'
-    : 'ut_read_line()';
+  const seed = query.input
+    ? `ut_stream.t_${query.input}`
+    : query.correlated
+      ? 'CASE WHEN ut_stream.ut_pc >= 0 THEN ut_read_line() END'
+      : 'ut_read_line()';
   const initial = names.map((_, i) => (query.name && i === 0 ? seed : 'NULL'));
   const write = (value) => render(value, types, helper);
   const lines = [
@@ -101,7 +103,10 @@ function nested(parser, context) {
     check(writeQuery(context.helper) === writeQuery(helper));
   }
   context.helper = helper;
-  return node('Call', { callee: helper.name, arguments: [readLine()] });
+  return node('Call', {
+    callee: helper.name,
+    arguments: [helper.input ? name(helper.input) : readLine()],
+  });
 }
 
 function operation(parser, context, depth) {
@@ -213,9 +218,17 @@ function readQuery(parser, context) {
   check(integer(parser) === 0);
   consume(parser, ', null');
   let correlated = false;
+  let input;
   for (let i = 0; i < types.size; i++) {
     consume(parser, ',');
     if (context.nested && i === 0) {
+      if (parser.accept('ut_stream')) {
+        parser.expect('.');
+        const col = parser.expectName().toLowerCase();
+        check(/^t_[a-z][a-z0-9_]*$/u.test(col));
+        input = col.slice(2);
+        continue;
+      }
       correlated = parser.accept('case');
       if (correlated) {
         consume(parser, 'when ut_stream . ut_pc >=');
@@ -247,6 +260,7 @@ function readQuery(parser, context) {
     ? {
         name: table.slice(5).replaceAll('__', '-'),
         correlated,
+        input,
         returnType: typeOf(table[3]),
       }
     : {};

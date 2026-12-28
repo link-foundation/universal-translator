@@ -8,9 +8,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const OPERATORS: &[(&str, &str)] = &[
     ("and", "AND"),
+    ("or", "OR"),
     ("add", "+"),
     ("subtract", "-"),
     ("multiply", "*"),
+    ("remainder", "%"),
     ("equal", "="),
     ("notEqual", "<>"),
     ("less", "<"),
@@ -20,6 +22,12 @@ pub(crate) const OPERATORS: &[(&str, &str)] = &[
 ];
 pub(crate) const OPERATIONS: &[(&str, &str, &str, &[&str])] = &[
     ("TextItem", "ut_scalar_at", "text", &["text", "integer"]),
+    (
+        "TextSlice",
+        "ut_scalar_slice",
+        "text",
+        &["text", "integer", "integer"],
+    ),
     ("TextLength", "ut_scalar_length", "integer", &["text"]),
     ("TextUtf16Length", "ut_utf16_length", "integer", &["text"]),
     ("TextCompare", "ut_compare", "integer", &["text", "text"]),
@@ -30,6 +38,7 @@ pub(crate) struct Query {
     pub(crate) flow: Flow,
     pub(crate) types: BTreeMap<String, String>,
     pub(crate) correlated: bool,
+    pub(crate) input: Option<String>,
     pub(crate) signature: Option<(String, String)>,
 }
 
@@ -63,18 +72,29 @@ fn scalar<'a>(expr: &Node, scope: &'a Scope, depth: usize) -> Option<&'a str> {
         }
         "Binary" => {
             let op = expr.str("operator")?;
-            let operand = if op == "and" { "boolean" } else { "integer" };
+            let operand = if matches!(op, "and" | "or") {
+                "boolean"
+            } else {
+                "integer"
+            };
+            if op == "remainder"
+                && (!expr.node("right")?.is("Number") || expr.node("right")?.is_number(0.0))
+            {
+                return None;
+            }
             if !OPERATORS.iter().any(|(key, _)| *key == op)
                 || recurse(expr.node("left")?)? != operand
                 || recurse(expr.node("right")?)? != operand
             {
                 return None;
             }
-            Some(if matches!(op, "add" | "subtract" | "multiply") {
-                "integer"
-            } else {
-                "boolean"
-            })
+            Some(
+                if matches!(op, "add" | "subtract" | "multiply" | "remainder") {
+                    "integer"
+                } else {
+                    "boolean"
+                },
+            )
         }
         kind => {
             let (_, _, ty, params) = OPERATIONS.iter().find(|(key, ..)| *key == kind)?;
@@ -93,15 +113,29 @@ fn read(value: &Node) -> bool {
     value.is("ReadLine") && value.nodes("arguments").is_empty()
 }
 
-// A guarded scan advances the bounded cursor exactly once per iteration.
+// Each pass must consume another line or advance the bounded cursor.
 fn scan(item: &Node, scope: &Scope) -> Option<()> {
     let guard = item.node("condition")?;
+    let body = item.node("body")?.nodes("statements");
+    if guard.str("operator")? == "notEqual" && guard.node("left")?.is("TextCompare") {
+        let args = guard.node("left")?.nodes("arguments");
+        let [line, stop] = args.as_slice() else {
+            return None;
+        };
+        let last = body.last()?;
+        return (line.is_name(last.str("name")?)
+            && stop.is("Text")
+            && stop.str("value")?.is_empty()
+            && guard.node("right")?.is_number(0.0)
+            && last.is("Assignment")
+            && read(last.node("value")?))
+        .then_some(());
+    }
     let bound = if guard.str("operator") == Some("and") {
         guard.node("left")?
     } else {
         guard
     };
-    let body = item.node("body")?.nodes("statements");
     let [step] = body.as_slice() else { return None };
     let key = step.str("name")?;
     let value = step.node("value")?;
@@ -182,7 +216,19 @@ impl Builder<'_> {
             binary("less", name(key), end.clone())
         } else {
             let guard = item.node("condition")?;
-            if scalar(guard, &scope, 0)? != "boolean" {
+            if item.is("If")
+                && guard.is("Binary")
+                && guard.str("operator")? == "equal"
+                && guard.node("left")?.is("Call")
+            {
+                let call = guard.node("left")?;
+                if !call.nodes("arguments").first()?.is("Name")
+                    || self.result(call, &scope, depth)? != "integer"
+                    || scalar(guard.node("right")?, &scope, 0)? != "integer"
+                {
+                    return None;
+                }
+            } else if scalar(guard, &scope, 0)? != "boolean" {
                 return None;
             }
             guard.clone()
@@ -245,12 +291,20 @@ impl Builder<'_> {
             // Prevent SQLite from reusing the first read across loop iterations.
             let helper = self.helper.as_deref_mut()?;
             let (key, ty) = helper.signature.as_ref()?;
-            if value.str("callee")? != key
-                || !matches!(value.nodes("arguments").as_slice(), [arg] if read(arg))
-            {
+            let args = value.nodes("arguments");
+            let [arg] = args.as_slice() else { return None };
+            let input = if read(arg) {
+                None
+            } else if arg.is("Name") && scope.get(arg.str("name")?)? == "text" {
+                Some(arg.str("name")?.to_owned())
+            } else {
+                return None;
+            };
+            if value.str("callee")? != key || (self.calls && helper.input != input) {
                 return None;
             }
-            helper.correlated |= depth != 0;
+            helper.correlated |= depth != 0 && input.is_none();
+            helper.input = input;
             self.calls = true;
             return Some(ty.clone());
         }
@@ -363,7 +417,7 @@ pub(crate) fn plan(program: &Node) -> Option<Program> {
     };
     builder.visit(body, Scope::new(), 0)?;
     if !(if builder.helper.is_some() {
-        builder.calls
+        builder.calls && (builder.reads || builder.helper.as_ref()?.input.is_none())
     } else {
         builder.reads
     }) {

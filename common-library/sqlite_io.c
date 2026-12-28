@@ -122,6 +122,18 @@ static void scalar(sqlite3_context *ctx, int argc, sqlite3_value **args) {
         return;
     }
     const int size = sqlite3_value_bytes(args[0]);
+    if (argc == 3) {
+        const sqlite3_int64 first = sqlite3_value_int64(args[1]);
+        const sqlite3_int64 end = sqlite3_value_int64(args[2]);
+        int start = 0, stop = 0;
+        for (sqlite3_int64 n = 0; n < end && stop < size; ++n) {
+            ++stop;
+            while (stop < size && (s[stop] & 0xc0) == 0x80) ++stop;
+            if (n < first) start = stop;
+        }
+        sqlite3_result_text(ctx, (const char *)s + start, stop - start, SQLITE_TRANSIENT);
+        return;
+    }
     const int utf16 = sqlite3_user_data(ctx) != NULL;
     const sqlite3_int64 at = argc == 2 ? sqlite3_value_int64(args[1]) : -1;
     sqlite3_int64 count = 0;
@@ -158,6 +170,7 @@ int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *ap
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_emit", 1, io, NULL, emit, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_compare", 2, pure, NULL, compare, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_at", 2, pure, NULL, scalar, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_slice", 3, pure, NULL, scalar, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_length", 1, pure, NULL, scalar, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_utf16_length", 1, pure, &utf16, scalar, NULL, NULL);
     return rc;
