@@ -1,3 +1,7 @@
+import {
+  mutableCharacters,
+  appendCharacterLookup,
+} from './recipe-sql-characters.mjs';
 import { branchTest, predicateCalls, splitLoop } from './recipe-sql-guards.mjs';
 import {
   appendSlice,
@@ -179,6 +183,13 @@ class Flow {
     return this.operation(kind, a, scope, sub);
   }
   operation(kind, a, scope, sub) {
+    if (
+      kind === 'add' &&
+      a.left[0] === 'add' &&
+      this.textChain([kind, a], scope)
+    ) {
+      return this.join(a, sub, true);
+    }
     if (joinsText(kind, a)) {
       return this.join(a, sub);
     }
@@ -309,6 +320,7 @@ class Flow {
     }
     scalars?.prepare();
     if (scalars) {
+      this.characters = mutableCharacters(this, items, params, body, quote);
       this.indexed = indexedText(this, items, filledArray);
     }
     const constants = this.batchTables(items, projection, inputs);
@@ -857,10 +869,18 @@ class Flow {
     }
   }
 
-  join(a, sub) {
+  textChain([kind, a], scope) {
+    if (kind === 'add') {
+      return this.textChain(a.left, scope) && this.textChain(a.right, scope);
+    }
+    return (
+      kind === 'text' || (kind === 'name' && this.strings.has(scope.get(a)))
+    );
+  }
+  join(a, sub, textChain = false) {
     const parts = [];
     const flatten = (term) => {
-      if (term[0] === 'join') {
+      if (term[0] === 'join' || (textChain && term[0] === 'add')) {
         flatten(term[1].left);
         flatten(term[1].right);
       } else {
@@ -946,6 +966,28 @@ class Flow {
       return true;
     }
   }
+  writeCharacter(item, scope, term) {
+    const chars = this.characters?.bindings.get(item);
+    if (!chars) {
+      return false;
+    }
+    const { name, value } = item;
+    const code =
+      value[0] === 'text' ? String(value[1].codePointAt(0)) : term(value);
+    if (item.kind === 'declare') {
+      const key = this.bind(code);
+      scope.set(name[1], key);
+      this.scalars.set(key, chars);
+      this.characters.keys.add(key);
+    } else {
+      const key = term(name);
+      if (!this.characters.keys.has(key)) {
+        unsupported('character assignment');
+      }
+      this.emit({ key, value: code });
+    }
+    return true;
+  }
   declare(item, scope, term) {
     const { name, value } = item;
     if (this.vectorBinding(item, scope, term)) {
@@ -1000,6 +1042,10 @@ class Flow {
       appendSlice(this, key, right, term);
       return true;
     }
+    if (right[0] === 'name' && this.characters?.keys.has(term(right))) {
+      appendCharacterLookup(this, key, term(right));
+      return true;
+    }
     const alphabet = this.alphabet(right, term);
     if (!alphabet) {
       return false;
@@ -1031,6 +1077,9 @@ class Flow {
     this.emit({ key: key.length, value: `(${key.length} + 1)` });
   }
   write(item, scope, term) {
+    if (this.writeCharacter(item, scope, term)) {
+      return;
+    }
     const { kind, name, value } = item;
     if (kind === 'declare') {
       this.declare(item, scope, term);
@@ -1059,9 +1108,9 @@ class Flow {
       trackAssignment(this, key, value, scope);
       if (this.flags.has(key)) {
         this.emit({
-          key: this.flags.get(key),
+          key: this.flags.get(key).key,
           value:
-            stringPresence(value, scope, this) ??
+            stringPresence(value, scope, this, key) ??
             unsupported('string assignment'),
         });
       }

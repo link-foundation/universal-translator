@@ -1,0 +1,182 @@
+// A mutable scalar may start as a literal or a copy and receive another
+// character inside a branch. Infer its alphabet from *all* writes, including
+// branches skipped at runtime. Unknown sources and cyclic copies stay opaque.
+function definitions(items, writes = new Map()) {
+  for (const item of items) {
+    if (['declare', 'assign'].includes(item.kind)) {
+      const key = item.name[1];
+      if (!writes.has(key)) {
+        writes.set(key, []);
+      }
+      writes.get(key).push(item);
+    }
+    if (item.body) {
+      definitions(item.body, writes);
+    }
+  }
+  return writes;
+}
+
+function characters(writes, inputs) {
+  const known = new Map();
+  function source([kind, value]) {
+    if (kind === 'name') {
+      return lookup(value);
+    }
+    if (kind === 'text' && Array.from(value).length === 1) {
+      return new Set(value);
+    }
+    if (kind === 'call' && value.callee[1] === 'scalar-at') {
+      const [type, key] = value.arguments[1][0];
+      if (type === 'text') {
+        return new Set(key);
+      }
+      if (type === 'name' && !writes.has(key)) {
+        return inputs.get(key);
+      }
+    }
+  }
+  function lookup(name) {
+    if (known.has(name)) {
+      return known.get(name);
+    }
+    known.set(name, undefined);
+    const items = writes.get(name);
+    if (!items || items.filter((s) => s.kind === 'declare').length !== 1) {
+      return;
+    }
+    if (items.length === 1 && items[0].value[1]?.callee?.[1] !== 'scalar-at') {
+      return;
+    }
+    const alphabet = new Set();
+    for (const item of items) {
+      const chars = source(item.value);
+      if (!chars) {
+        return;
+      }
+      for (const ch of chars) {
+        alphabet.add(ch);
+      }
+    }
+    known.set(name, alphabet);
+    return alphabet;
+  }
+  return lookup;
+}
+
+// Only change the representation of temporaries used for scalar tests,
+// copies and appends. A direct return, for example, must stay text.
+function compatible(items, bindings, names) {
+  function safe(node) {
+    if (!node || typeof node !== 'object') {
+      return true;
+    }
+    if (node[0] === 'name') {
+      return !names.has(node[1]);
+    }
+    if (['equal', 'not-equal'].includes(node[0])) {
+      const { left, right } = node[1];
+      if (
+        left[0] === 'name' &&
+        names.has(left[1]) &&
+        right[0] === 'text' &&
+        Array.from(right[1]).length === 1
+      ) {
+        return true;
+      }
+    }
+    return Object.values(node).every(safe);
+  }
+  function check(item) {
+    if (bindings.has(item)) {
+      return item.value[0] === 'name' || safe(item.value);
+    }
+    if (item.kind === 'assign' && item.value[0] === 'add') {
+      const { left, right } = item.value[1];
+      if (
+        left[0] === 'name' &&
+        left[1] === item.name[1] &&
+        right[0] === 'name' &&
+        names.has(right[1])
+      ) {
+        return !names.has(left[1]);
+      }
+    }
+    const { body, ...fields } = item;
+    return safe(fields) && (!body || body.every(check));
+  }
+  return items.every(check);
+}
+
+// Keep code points for comparisons. For output, each short interval maps
+// to one immutable SQLite text array, indexed only after a bounds check.
+function tables(flow, alphabet, quote) {
+  const points = Array.from(alphabet, (ch) => ch.codePointAt(0)).sort(
+    (a, b) => a - b
+  );
+  const ranges = [];
+  while (points.length) {
+    const low = points[0];
+    const words = [];
+    while (points.length && points[0] - low < 64) {
+      const code = points.shift();
+      while (words.length < code - low) {
+        words.push("''");
+      }
+      words.push(quote(String.fromCodePoint(code)));
+    }
+    ranges.push({
+      low,
+      high: low + words.length - 1,
+      array: flow.column(words),
+    });
+  }
+  return ranges;
+}
+
+export function mutableCharacters(flow, items, params, body, quote) {
+  const inputs = new Map();
+  params.forEach(([, name], i) => {
+    const terms = body.map((row) => row.value[1].arguments[1][i]);
+    if (terms.every(([kind]) => kind === 'text')) {
+      inputs.set(name, new Set(terms.flatMap(([, text]) => Array.from(text))));
+    }
+  });
+  const writes = definitions(items);
+  const lookup = characters(writes, inputs);
+  const bindings = new Map();
+  const names = new Set();
+  const all = new Set();
+  for (const [name, group] of writes) {
+    if (
+      group.length < 2 ||
+      !group.some(({ value: [kind] }) => kind === 'call' || kind === 'name')
+    ) {
+      continue;
+    }
+    const chars = lookup(name);
+    if (chars) {
+      names.add(name);
+      for (const item of group) {
+        bindings.set(item, chars);
+      }
+      for (const ch of chars) {
+        all.add(ch);
+      }
+    }
+  }
+  if (bindings.size && compatible(items, bindings, names)) {
+    return { bindings, ranges: tables(flow, all, quote), keys: new Set() };
+  }
+}
+
+export function appendCharacterLookup(flow, key, scalar) {
+  for (const { low, high, array } of flow.characters.ranges) {
+    flow.emit({
+      test: `((${scalar} >= ${low}) AND (${scalar} <= ${high}))`,
+      next: flow.steps.length + 2,
+    });
+    const letter = flow.element(array, `(${scalar} - ${low})`);
+    flow.emit({ key, value: `printf('%s%s', ${key}, ${letter})` });
+  }
+}

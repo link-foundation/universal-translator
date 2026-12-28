@@ -102,24 +102,27 @@ function scalarComparison(flow, scope, args, operator, sub) {
 }
 
 // Recursive guards accept integers. Only allocate a presence flag for
-// text that the recipe actually compares with the empty string.
-function emptyTest(kind, a) {
+// text the recipe compares with an empty string or its initial prefix.
+function literalTest(kind, a) {
   return (
     ['equal', 'not-equal'].includes(kind) &&
     a.left[0] === 'name' &&
-    a.right[0] === 'text' &&
-    a.right[1] === ''
+    a.right[0] === 'text'
   );
 }
 
 export function testedStrings(rows) {
-  const names = new Set();
+  const names = new Map();
   function visit(node) {
     if (!node || typeof node !== 'object') {
       return;
     }
-    if (emptyTest(node[0], node[1])) {
-      names.add(node[1].left[1]);
+    if (literalTest(node[0], node[1])) {
+      const { left, right } = node[1];
+      if (!names.has(left[1])) {
+        names.set(left[1], new Set());
+      }
+      names.get(left[1]).add(right[1]);
     }
     Object.values(node).forEach(visit);
   }
@@ -197,7 +200,25 @@ export function trackAssignment(flow, key, value, scope) {
   }
 }
 
-export function stringPresence(value, scope, flow) {
+export function stringPresence(value, scope, flow, key) {
+  const { prefix } = flow.flags.get(key);
+  if (prefix) {
+    // A nonempty suffix cannot restore a string to its initial prefix.
+    // Other replacements could be shorter and later grow back to it.
+    if (value[0] === 'text' && value[1] === prefix) {
+      return '0';
+    }
+    const [kind, a] = value;
+    if (
+      ['add', 'join'].includes(kind) &&
+      a.left[0] === 'name' &&
+      scope.get(a.left[1]) === key &&
+      nonemptyJoin(value, scope, flow)
+    ) {
+      return '1';
+    }
+    return;
+  }
   if (value[0] === 'text') {
     return value[1] ? '1' : '0';
   }
@@ -210,10 +231,10 @@ export function stringPresence(value, scope, flow) {
 }
 
 export function textComparison(flow, scope, kind, args, operator, sub) {
-  if (emptyTest(kind, args)) {
+  if (literalTest(kind, args)) {
     const flag = flow.flags.get(sub(args.left));
-    if (flag) {
-      return `(${flag} ${operator} 0)`;
+    if (flag?.prefix === args.right[1]) {
+      return `(${flag.key} ${operator} 0)`;
     }
   }
   if (
@@ -246,8 +267,13 @@ export function trackBinding(flow, name, scope, value) {
   }
   if (value[0] === 'text') {
     flow.strings.add(key);
-    if (flow.tested.has(name)) {
-      flow.flags.set(key, flow.bind(value[1] ? '1' : '0'));
+    const tests = flow.tested.get(name);
+    if (tests?.has('') || tests?.has(value[1])) {
+      const prefix = tests.has('') ? '' : value[1];
+      flow.flags.set(key, {
+        key: flow.bind(value[1] === prefix ? '0' : '1'),
+        prefix,
+      });
     }
   }
 }
