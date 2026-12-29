@@ -3820,10 +3820,11 @@ ontology:
     bounds nodes
   RattleProjectedType:
     is node
-    carries receiver traitType name
+    carries receiver traitType name arguments
     receiver node
     traitType node
     name word
+    arguments nodes
   RattleCaptureBound:
     is node
     carries captures
