@@ -1159,7 +1159,7 @@ function blockQualifier(parser) {
   }
   if (
     parser.is('{', 1) &&
-    ['unsafe', 'async', 'const'].some((word) => parser.is(word))
+    ['unsafe', 'async', 'const', 'loop'].some((word) => parser.is(word))
   ) {
     return { [parser.next().value]: true };
   }
@@ -1419,6 +1419,9 @@ function patternName(parser) {
 
 function tupleBindings(parser) {
   parser.skipLineEnds();
+  if (parser.accept(')')) {
+    return [];
+  }
   const first = patternName(parser);
   parser.skipLineEnds();
   parser.expect(',');

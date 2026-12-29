@@ -788,7 +788,7 @@ function borrowedOperand(parser) {
     parser.expect('const');
   }
   return node('RustBorrow', {
-    operand: parser.postfix(),
+    operand: parser.unary(),
     ...(mutable && { mutable: true }),
     ...(raw && { raw: true }),
   });

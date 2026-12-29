@@ -4,11 +4,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 bc94a61aec146df6b0bfb5eda53d66dcfb483ec40bf1945fab76647a29a7285f
+          sha256 e6ba8645b52cdee54025e41051d51ae7ad1b787e6d2eccaa6a1f7c56bfbfe41d
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 ad880905ac5f51bcf8957b161a9de72c65b6d8deee9525fb5ffcb459817c8743
+          sha256 56c7d045ea171577f3810d19e0852dbc0b295c8074b7a8af9ce132264fef4522
           reexports
         rust/src/formal/rust_texts.rs
           sha256 ddef702e2c5a61de4a17ce2440334373e4d88437afc6fc620c340b9537ef8f26

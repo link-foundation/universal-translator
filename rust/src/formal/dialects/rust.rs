@@ -239,7 +239,7 @@ fn borrowed_operand(p: &mut Parser) -> Parsed {
         p.expect("const")?;
     }
     Ok(Node::new("RustBorrow")
-        .with("operand", p.postfix()?)
+        .with("operand", p.unary()?)
         .with_opt("mutable", mutable.then_some(true))
         .with_opt("raw", raw.then_some(true)))
 }

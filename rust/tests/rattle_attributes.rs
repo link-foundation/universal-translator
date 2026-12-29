@@ -1379,3 +1379,33 @@ _ => 3, // end
     assert!(out.contains("_ => 3, // end"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn unit_iteration_and_loop_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn count(items: Items) -> u8 { for () in items {} let result = loop { match next() { Some(n) => break n, None => continue } }; result }"##,
+    );
+    assert!(out.contains("for () in items"), "{out}");
+    assert!(out.contains("loop {"), "{out}");
+    assert!(out.contains("break n"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn macro_index_and_borrow_not() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out =
+        translate(r##"fn pick(started: &bool) -> u8 { use_flag(&!*started); choose!(a, b)[1] }"##);
+    assert!(out.contains("choose!(a, b)[1]"), "{out}");
+    assert!(out.contains("!*started"), "{out}");
+    assert_eq!(translate(&out), out);
+}

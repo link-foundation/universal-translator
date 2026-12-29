@@ -1164,3 +1164,22 @@ it('retains line and trailing comments between match arms', () => {
   assert.ok(out.includes('_ => 3, // end'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads unit iteration and unlabelled loop values', () => {
+  const code =
+    'fn count(items: Items) -> u8 { for () in items {} let result = loop { match next() { Some(n) => break n, None => continue } }; result }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('for () in items'), out);
+  assert.ok(out.includes('loop {'), out);
+  assert.ok(out.includes('break n'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('retains indexing after Rattle macro calls and negation under a borrow', () => {
+  const code =
+    'fn pick(started: &bool) -> u8 { use_flag(&!*started); choose!(a, b)[1] }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('choose!(a, b)[1]'), out);
+  assert.ok(out.includes('!*started'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

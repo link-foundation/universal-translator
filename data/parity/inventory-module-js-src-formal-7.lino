@@ -519,7 +519,7 @@ modules:
             patternText
       rust
         rust/src/formal/rattle_contracts/types.rs
-          sha256 b4d53d9dc053895f6c4bd5cd07d69578c7e46517c4bcc533381bc3376f0ae6be
+          sha256 b92cd16a5fe9e8b20eb047794684a480251409ed11cb158fd55b063fe2877ad8
           reexports
     api
       afterattributes

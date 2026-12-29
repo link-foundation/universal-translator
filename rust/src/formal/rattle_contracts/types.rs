@@ -1140,7 +1140,7 @@ pub(crate) fn qualified_block(p: &mut Parser) -> Option<Node> {
         p.position += 2;
         value.set("async", true);
         value.set("move", true);
-    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "async" | "const") {
+    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "async" | "const" | "loop") {
         value.set(p.value(0), true);
         p.position += 1;
     } else if !p.is("{") {

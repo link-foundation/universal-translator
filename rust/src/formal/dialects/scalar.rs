@@ -1243,6 +1243,9 @@ fn pattern_name(p: &mut Parser) -> Parsed {
 fn tuple_bindings(p: &mut Parser) -> Parsed<Vec<Node>> {
     let mut bindings = Vec::new();
     p.skip_newlines();
+    if p.accept(")") {
+        return Ok(bindings);
+    }
     loop {
         bindings.push(pattern_name(p)?);
         p.skip_newlines();
