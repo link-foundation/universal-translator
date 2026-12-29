@@ -3484,6 +3484,12 @@ ontology:
     end expression
     inclusive truth
     surface rattle
+  RattleFunctionCast:
+    is expression
+    carries annotation operand
+    annotation node
+    operand expression
+    surface rattle
   RattleNumericCast:
     is expression
     carries castType operand type

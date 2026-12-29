@@ -1066,7 +1066,8 @@ function sourceReader({
       { from }
     );
     trace('understood', meta);
-    const formal = typeFormal(infer, meaning, meta, from, true);
+    const native = sourceTree.rattle ? { ...meta, nativeRattle: true } : meta;
+    const formal = typeFormal(infer, meaning, native, from, true);
     const decoded = objectSyntax(from).closures
       ? readMachineClosures(formal)
       : formal;

@@ -560,10 +560,13 @@ fn type_tokens<'a>(
     let mut width = 0;
     let mut depth = 0i32;
     while depth > 0
-        || if end == ">" {
-            tokens.is_empty()
-        } else {
-            !p.is_at(end, width)
+        || match end {
+            ">" => tokens.is_empty(),
+            "cast" => !matches!(
+                p.peek(width).value.as_str(),
+                ";" | "," | ")" | "]" | "}" | "{" | "as" | "==" | "!="
+            ),
+            _ => !p.is_at(end, width),
         }
     {
         let token = p.peek(width);
@@ -575,8 +578,8 @@ fn type_tokens<'a>(
         }
         let word = token.value.as_str();
         depth += match word {
-            "<" => 1,
-            ">" => -1,
+            "<" | "(" | "[" => 1,
+            ">" | ")" | "]" => -1,
             ">>" => -2,
             _ => 0,
         };

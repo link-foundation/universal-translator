@@ -771,8 +771,17 @@ function inferIndexedParameters(functions, signatures) {
   }
 }
 
-export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
-  const program = inferCallables(input, memberLanguage === 'ada');
+export function inferTypes({
+  nativeByteText,
+  memberLanguage,
+  nativeRattle,
+  ...input
+}) {
+  // Rattle's function items and pointers carry native, distinct types.
+  // Portable callable inference would wrap both as reference-counted closures.
+  const program = nativeRattle
+    ? input
+    : inferCallables(input, memberLanguage === 'ada');
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,

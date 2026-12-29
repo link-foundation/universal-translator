@@ -180,3 +180,21 @@ fn first() -> usize {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves function pointer coercions in Rattle', () => {
+  const code = `#![dialect(Rust)]
+fn one() -> u8 { 1 }
+fn call() -> u8 {
+    let pointer = one as fn() -> u8;
+    pointer()
+}
+fn size() -> usize { core::mem::size_of_val(&(one as fn() -> u8)) }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '(one as fn() -> u8)',
+    'size_of_val(&(one as fn() -> u8))',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

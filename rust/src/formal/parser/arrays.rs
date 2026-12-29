@@ -871,6 +871,13 @@ impl Parser {
     // conversions used by the array adapter transparent.
     pub(super) fn rattle_casts(&mut self, mut value: Node) -> Parsed {
         while self.accept("as") {
+            if self.is("fn") {
+                let annotation = crate::formal::rattle_contracts::type_annotation(self, "cast")?;
+                value = Node::new("RattleFunctionCast")
+                    .with("operand", value)
+                    .with("annotation", annotation);
+                continue;
+            }
             let target = self.expect_name()?;
             if (target == "usize" && self.is("]"))
                 || (target == "i64" && value.str("callee").is_some_and(|s| s.ends_with(".len")))

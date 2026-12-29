@@ -526,3 +526,25 @@ fn first() -> usize {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_function_pointer_cast() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn one() -> u8 { 1 }
+fn call() -> u8 {
+    let pointer = one as fn() -> u8;
+    pointer()
+}
+fn size() -> usize { core::mem::size_of_val(&(one as fn() -> u8)) }"#,
+    );
+    for part in ["(one as fn() -> u8)", "size_of_val(&(one as fn() -> u8))"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

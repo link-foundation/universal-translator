@@ -2,6 +2,7 @@
 // before treating a method with a common name as a primitive operation.
 import { SyntaxError } from './lexer.js';
 import { node } from '../meta/tree.js';
+import { typeAnnotation } from './rattle-types.js';
 import { rattleCastType } from './type-metadata.js';
 
 // Rattle casts bind after unary minus and before multiplication. Keep
@@ -12,6 +13,13 @@ export function castExpression(parser) {
     return value;
   }
   while (parser.accept('as')) {
+    if (parser.is('fn')) {
+      value = node('RattleFunctionCast', {
+        operand: value,
+        annotation: typeAnnotation(parser, 'cast'),
+      });
+      continue;
+    }
     const castType = parser.expectName();
     if (
       (castType === 'usize' && parser.is(']')) ||

@@ -158,7 +158,9 @@ impl Translator {
         source_tree.set("language", syntax.id);
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
-        let meta = meta.with("memberLanguage", from);
+        let meta = meta
+            .with("memberLanguage", from)
+            .with("nativeRattle", contracts.is_some());
         let inferred = self.infer_formal(meta, from);
         let inferred = if matches!(syntax.id, "c" | "objc" | "java") {
             crate::formal::wide_accumulators::check_casts(inferred, syntax.id)?

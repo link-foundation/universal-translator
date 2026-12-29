@@ -1467,6 +1467,8 @@ catalog-mappings:
       means Name
     numeric_cast
       means RattleNumericCast
+    function_cast
+      means RattleFunctionCast
     comment
       means Comment
     inline_module

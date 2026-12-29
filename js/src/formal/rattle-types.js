@@ -465,6 +465,18 @@ export function expectToken(tokens, cursor, word) {
   }
 }
 
+function typeEnd(parser, end, tokens) {
+  if (end === '>') {
+    return tokens.length > 0;
+  }
+  if (end === 'cast') {
+    return [';', ',', ')', ']', '}', '{', 'as', '==', '!='].includes(
+      parser.peek().value
+    );
+  }
+  return parser.is(end);
+}
+
 // The expression lexer combines shifts and paths. Split those operators
 // only inside explicit type lists and closure signatures.
 function typeTokens(parser, end) {
@@ -472,7 +484,7 @@ function typeTokens(parser, end) {
   let depth = 0;
   // A turbofish ends at its own closing bracket, even for a function
   // item with no following argument list.
-  while (depth > 0 || (end === '>' ? tokens.length === 0 : !parser.is(end))) {
+  while (depth > 0 || !typeEnd(parser, end, tokens)) {
     const { type, value } = parser.next();
     if (type === 'newline') {
       continue;
@@ -488,9 +500,9 @@ function typeTokens(parser, end) {
     for (const word of ['::', '>>', '&&'].includes(value)
       ? [...value]
       : [value]) {
-      if (word === '<') {
+      if (['<', '(', '['].includes(word)) {
         depth++;
-      } else if (word === '>') {
+      } else if (['>', ')', ']'].includes(word)) {
         depth--;
       }
       tokens.push({ word });

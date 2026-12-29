@@ -321,11 +321,11 @@ modules:
     files
       javascript
         js/src/meta/types.js
-          sha256 5420e29332648c6ff4e557f94f8f24b4de0a3743f72068a83c49d004e7f530cf
+          sha256 81d81920a4c18440a396b901685da6d8e3cf8ae10ccc12d4226b324f64efcce2
           reexports
       rust
         rust/src/meta/types.rs
-          sha256 261b6d8786ca118b5c90a0465b1e03f173affc3e97a811280663ec669c04ac80
+          sha256 5eb1050825d7cba21b89e4651c81fbe10937ac5a0afdb54d467f76b060045887
           reexports
     api
       collectionelement
