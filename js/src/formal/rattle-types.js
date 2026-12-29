@@ -175,41 +175,41 @@ function readArrayType(tokens, cursor, nested, depth) {
     return { kind: 'RattleSliceType', element };
   }
   expectToken(tokens, cursor, ';');
+  const extent = arrayExtent(tokens, cursor, depth);
+  expectToken(tokens, cursor, ']');
+  return { kind: 'RattleArrayType', element, ...extent };
+}
+
+const extentOperators = new Set('+-*/%|&^<>');
+const extentExpression = (next, literal) =>
+  (!literal && next === '(') || extentOperators.has(next);
+
+function arrayExtent(tokens, cursor, depth) {
   if (tokens[cursor.pos]?.word === '{') {
-    const sizeExpression = constBlock(tokens, cursor, depth);
-    expectToken(tokens, cursor, ']');
-    return { kind: 'RattleArrayType', element, sizeExpression };
+    return { sizeExpression: constBlock(tokens, cursor, depth) };
   }
   const float = readFloat(tokens, cursor);
-  if (float) {
-    expectToken(tokens, cursor, 'as');
-    expectToken(tokens, cursor, 'usize');
-    expectToken(tokens, cursor, ']');
-    return { kind: 'RattleArrayType', element, size: float, sizeCast: true };
-  }
   const start = cursor.pos;
   const literal = constLiteral(tokens[start]?.word)?.kind === 'RattleInteger';
-  const size = literal
-    ? tokens[cursor.pos++].word
-    : qualifiedName(tokens, cursor);
+  const size =
+    float ??
+    (literal ? tokens[cursor.pos++].word : qualifiedName(tokens, cursor));
   const next = tokens[cursor.pos]?.word;
-  if (
-    (!literal && next === '(') ||
-    ['+', '-', '*', '/', '%', '|', '&', '^', '<', '>'].includes(next)
-  ) {
+  if (!float && extentExpression(next, literal)) {
     cursor.pos = start;
-    const sizeExpression = methodValue(tokens, cursor, new Set(), depth);
-    expectToken(tokens, cursor, ']');
-    return { kind: 'RattleArrayType', element, sizeExpression };
+    return { sizeExpression: methodValue(tokens, cursor, new Set(), depth) };
   }
-  const type = { kind: 'RattleArrayType', element, size };
-  if (!literal && next === '.') {
+  const type = { size };
+  if (float || next === 'as') {
+    expectToken(tokens, cursor, 'as');
+    expectToken(tokens, cursor, 'usize');
+    type.sizeCast = true;
+  } else if (!literal && next === '.') {
     cursor.pos++;
     type.sizeMethod = identifier(tokens[cursor.pos++]);
     expectToken(tokens, cursor, '(');
     expectToken(tokens, cursor, ')');
   }
-  expectToken(tokens, cursor, ']');
   return type;
 }
 

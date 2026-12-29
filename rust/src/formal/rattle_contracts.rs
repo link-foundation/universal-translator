@@ -330,7 +330,8 @@ fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<Strin
     }
     header.push_str(&text[cursor..tokens.last().unwrap().end]);
     let signature = header.split_whitespace().collect::<String>();
-    if node.str("signature") != Some(signature.as_str()) {
+    let original = node.str("signature").unwrap_or_default();
+    if original != signature && signature_key(original) != signature_key(&signature) {
         if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
             eprintln!(
                 "Rattle signature {:?} emitted {header}",
@@ -340,6 +341,42 @@ fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<Strin
         return Err(invalid("signature changed during emission"));
     }
     Ok(header)
+}
+
+// Ignore separators in decimal extents and optional commas in tuples
+// with several elements. A one-element tuple must retain its comma.
+fn signature_key(signature: &str) -> String {
+    let mut key = String::new();
+    let mut commas = Vec::new();
+    for part in TOKEN.find_iter(signature) {
+        let word = part.as_str();
+        match word {
+            "(" | "[" | "<" => commas.push(0),
+            "," => {
+                if let Some(count) = commas.last_mut() {
+                    *count += 1;
+                }
+            }
+            ")" => {
+                if commas.pop().unwrap_or(0) > 1 && key.ends_with(',') {
+                    key.pop();
+                }
+            }
+            "]" | ">" if !key.ends_with('-') => {
+                commas.pop();
+            }
+            _ => (),
+        }
+        if key.ends_with(';')
+            && word.as_bytes()[0].is_ascii_digit()
+            && word.bytes().all(|b| b.is_ascii_digit() || b == b'_')
+        {
+            key.push_str(&word.replace('_', ""));
+        } else {
+            key.push_str(word);
+        }
+    }
+    key
 }
 
 // A call from outside its body can identify a library helper named main.

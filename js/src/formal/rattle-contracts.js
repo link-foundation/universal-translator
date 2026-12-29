@@ -61,6 +61,9 @@ import {
   writeExtern,
   routineGroups,
   libraryMain,
+  letElse,
+  closureStart,
+  signatureKey,
   orderedItems,
   nativeSequence,
   structuredPattern,
@@ -224,7 +227,11 @@ function checkedHeader(text, tokens, node) {
     }
   }
   header += text.slice(cursor, tokens.at(-1).end);
-  if (node.signature !== header.replaceAll(/\s/gu, '')) {
+  const key = header.replaceAll(/\s/gu, '');
+  if (
+    node.signature !== key &&
+    signatureKey(node.signature) !== signatureKey(key)
+  ) {
     if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
       console.error('Rattle signature', node.signature, 'emitted', header);
     }
@@ -1188,20 +1195,6 @@ function blockValueStart(tokens, i) {
   return (
     tokens[i].word === '{' &&
     ['unsafe', 'async', 'move', 'const', '=', '(', '[', ','].includes(
-      tokens[i - 1]?.word
-    )
-  );
-}
-
-// A let-else binding ends in a value. An if block ends with a brace.
-function letElse(tokens, i) {
-  return tokens[i].word === 'else' && tokens[i - 1]?.word !== '}';
-}
-
-function closureStart(tokens, i) {
-  return (
-    tokens[i].word === '|' &&
-    ['return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
       tokens[i - 1]?.word
     )
   );

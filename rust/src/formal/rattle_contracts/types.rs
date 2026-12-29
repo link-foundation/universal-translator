@@ -425,7 +425,11 @@ pub(super) fn read_type(
             } else {
                 array.set("size", name);
             }
-            if !literal && token(tokens, *pos) == "." {
+            if next == "as" {
+                *pos += 1;
+                super::expect(tokens, pos, "usize")?;
+                array.set("sizeCast", true);
+            } else if !literal && token(tokens, *pos) == "." {
                 array.set("sizeMethod", identifier(token(tokens, *pos + 1))?);
                 *pos += 2;
                 super::expect(tokens, pos, "(")?;

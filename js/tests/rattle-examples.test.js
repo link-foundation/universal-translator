@@ -1,5 +1,6 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { signatureKey } from '../src/formal/rattle-blocks.js';
 import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
@@ -1070,5 +1071,33 @@ it('emits generic calls on qualified trait methods', () => {
 it('emits const arguments after qualified array methods', () => {
   stable(`pub fn size() -> usize { <[u8; 3] as Measure>::width::<7>() }`, [
     '<[u8; 3] as Measure>::width::<7>()',
+  ]);
+});
+
+it('distinguishes singleton tuples and array sizes in contract signatures', () => {
+  assert.notEqual(signatureKey('fnf()->(T,)'), signatureKey('fnf()->(T)'));
+  assert.notEqual(
+    signatureKey('fnf()->(Pair<T,U>,)'),
+    signatureKey('fnf()->(Pair<T,U>)')
+  );
+  assert.notEqual(signatureKey('fnf(xs:[T;2])'), signatureKey('fnf(xs:[T;3])'));
+});
+
+it('keeps multi element tuple return types with a final comma', () => {
+  stable(`pub fn pair(x: T, y: U) -> (T, U,) ensures { true } { (x,y) }`, [
+    '-> (T, U)',
+  ]);
+});
+
+it('preserves array arguments with wide separated extents', () => {
+  stable(
+    `pub fn as_slice(array: &[(); 5_000_000_000]) -> &[()] ensures { true } { array }`,
+    ['5000000000']
+  );
+});
+
+it('converts a named array extent to usize', () => {
+  stable(`struct Links { data: [u8; MAX_LINKS as usize] }`, [
+    '[u8; MAX_LINKS as usize]',
   ]);
 });

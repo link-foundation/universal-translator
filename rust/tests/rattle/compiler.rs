@@ -16,3 +16,27 @@ fn emits_const_arguments_after_qualified_array_methods() {
         &["<[u8; 3] as Measure>::width::<7>()"],
     );
 }
+
+#[test]
+fn keeps_multi_element_tuple_return_types_with_a_final_comma() {
+    stable(
+        r##"pub fn pair(x: T, y: U) -> (T, U,) ensures { true } { (x,y) }"##,
+        &["-> (T, U)"],
+    );
+}
+
+#[test]
+fn preserves_array_arguments_with_wide_separated_extents() {
+    stable(
+        r##"pub fn as_slice(array: &[(); 5_000_000_000]) -> &[()] ensures { true } { array }"##,
+        &["5000000000"],
+    );
+}
+
+#[test]
+fn converts_a_named_array_extent_to_usize() {
+    stable(
+        r##"struct Links { data: [u8; MAX_LINKS as usize] }"##,
+        &["[u8; MAX_LINKS as usize]"],
+    );
+}

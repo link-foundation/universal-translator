@@ -1,6 +1,7 @@
 // Bridge native method blocks to the statement parser and emitter.
 import {
   clauses,
+  sourceTokens,
   nativeMacro,
   attachLeading,
   writeLeading,
@@ -614,6 +615,29 @@ export function libraryMain(name, tokens, close, body) {
   );
 }
 
+// Ignore decimal separators in array extents and the optional comma
+// of multi-element tuples. The comma in (T,) remains significant.
+export function signatureKey(signature) {
+  let key = '';
+  const commas = [];
+  for (const [word] of sourceTokens(signature ?? '')) {
+    if (['(', '[', '<'].includes(word)) {
+      commas.push(0);
+    } else if (word === ',' && commas.length) {
+      commas[commas.length - 1]++;
+    } else if (word === ')' && commas.pop() > 1 && key.endsWith(',')) {
+      key = key.slice(0, -1);
+    } else if (word === ']' || (word === '>' && !key.endsWith('-'))) {
+      commas.pop();
+    }
+    key +=
+      key.endsWith(';') && /^[0-9][0-9_]*$/u.test(word)
+        ? word.replaceAll('_', '')
+        : word;
+  }
+  return key;
+}
+
 export function routineGroups(routines) {
   // Mutually exclusive cfg branches may define the same routine.
   // Match each emitted definition to its own declaration in source order.
@@ -791,4 +815,18 @@ export function writeStorage(item, trait) {
   const prefix = item.attributes ? `${item.attributes} ` : '';
   const value = item.value ? ` = ${writeConstant(item.value, 0)}` : '';
   return `${prefix}${item.mode} ${item.name}: ${typeText(item.fieldType)}${value};\n`;
+}
+
+// A let-else binding ends in a value. An if block ends with a brace.
+export function letElse(tokens, i) {
+  return tokens[i].word === 'else' && tokens[i - 1]?.word !== '}';
+}
+
+export function closureStart(tokens, i) {
+  return (
+    tokens[i].word === '|' &&
+    ['return', '(', '[', '{', ',', ';', '=', '&', '>'].includes(
+      tokens[i - 1]?.word
+    )
+  );
 }
