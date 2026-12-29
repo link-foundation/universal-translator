@@ -1339,3 +1339,21 @@ fn qualified_rattle_main_return() {
     assert!(out.contains("std::process::ExitCode::from(3u8)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn tuple_assignment_places() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn write(pair: &mut (u8, u8), other: &mut u8, row: &mut [u8]) {
+    (*other, pair.0) = (3, 4);
+    (pair.1, row[0]) = (5, 6);
+}"##,
+    );
+    assert!(out.contains("(*other, pair.0) = (3, 4);"), "{out}");
+    assert!(out.contains("(pair.1, row[0]) = (5, 6);"), "{out}");
+    assert_eq!(translate(&out), out);
+}

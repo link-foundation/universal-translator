@@ -1319,6 +1319,17 @@ function simpleBinding(pattern) {
 
 // A tuple constructor followed by '=' is a pattern, not a call. Only
 // inspect delimiters so ordinary function arguments need not be patterns.
+// A tuple of places may write through pointers, projections or subscripts.
+// Those targets have expression syntax and cannot bind a match pattern.
+function tuplePlace(parser, value, index) {
+  return (
+    parser.is('(') &&
+    (value === '*' ||
+      value === '.' ||
+      (value === '[' && parser.peek(index - 1).type === 'name'))
+  );
+}
+
 function patternAssignment(parser) {
   if (parser.is('_') && parser.is('=', 1)) {
     return true;
@@ -1336,10 +1347,17 @@ function patternAssignment(parser) {
   if (!['(', index ? '{' : '['].some((token) => parser.is(token, index))) {
     return false;
   }
+  return endsInAssignment(parser, index);
+}
+
+function endsInAssignment(parser, index) {
   let depth = 1;
   while (depth && parser.peek(++index).type !== 'end') {
     const { type, value } = parser.peek(index);
     if (type === 'symbol') {
+      if (tuplePlace(parser, value, index)) {
+        return false;
+      }
       if (['(', '[', '{'].includes(value)) {
         depth++;
       } else if ([')', ']', '}'].includes(value)) {

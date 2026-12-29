@@ -303,3 +303,12 @@ it('keeps a qualified standard library exit status without an import', () => {
   assert.ok(out.includes('std::process::ExitCode::from(3u8)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle tuple targets that refer to dereferences, fields and indexed places', () => {
+  const code =
+    'fn write(pair: &mut (u8, u8), other: &mut u8, row: &mut [u8]) {\n    (*other, pair.0) = (3, 4);\n    (pair.1, row[0]) = (5, 6);\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('(*other, pair.0) = (3, 4);'), out);
+  assert.ok(out.includes('(pair.1, row[0]) = (5, 6);'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

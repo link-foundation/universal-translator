@@ -1196,6 +1196,9 @@ fn pattern_assignment(p: &Parser) -> bool {
         match p.kind(pos) {
             TokenType::End => return false,
             TokenType::Symbol => match p.value(pos) {
+                // A tuple of places uses expression syntax, not binding patterns.
+                "*" | "." if p.is("(") => return false,
+                "[" if p.is("(") && p.kind(pos - 1) == TokenType::Name => return false,
                 "(" | "[" | "{" => depth += 1,
                 ")" | "]" | "}" => depth -= 1,
                 _ => (),
