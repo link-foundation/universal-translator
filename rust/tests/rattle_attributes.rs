@@ -945,3 +945,19 @@ fn thread_local_static_declarations() {
     assert!(t.to_meta("const N: usize;", "rattle").is_err());
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn local_record_initializer() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl List { fn new() -> List { let ends = Links { previous: ptr::null_mut(), next: ptr::null_mut() }; List { ends, len: 0, nodes: Blocks::new() } } }"##,
+    );
+    assert!(out.contains("let ends = Links {"), "{out}");
+    assert!(out.contains("previous: ptr::null_mut()"), "{out}");
+    assert!(out.contains("nodes: Blocks::new()"), "{out}");
+    assert_eq!(translate(&out), out);
+}

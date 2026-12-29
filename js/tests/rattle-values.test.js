@@ -883,3 +883,13 @@ it('keeps thread-local static declarations without fabricating an initializer', 
   );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains local record initializers followed by a returned record', () => {
+  const code =
+    'impl List { fn new() -> List { let ends = Links { previous: ptr::null_mut(), next: ptr::null_mut() }; List { ends, len: 0, nodes: Blocks::new() } } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('let ends = Links {'), out);
+  assert.ok(out.includes('previous: ptr::null_mut()'), out);
+  assert.ok(out.includes('nodes: Blocks::new()'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -963,7 +963,7 @@ fn method_body(
             )
         })
         || tokens.windows(3).any(|p| {
-            p[0].word == "("
+            matches!(p[0].word, "(" | "=")
                 && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
                 && p[2].word == "{"
         })

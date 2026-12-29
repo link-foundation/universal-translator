@@ -68,7 +68,9 @@ function nativeMethodSyntax(tokens, i) {
   ) {
     return true;
   }
-  return tokens[i].word === '(' && /^[A-Z]/u.test(next) && after === '{';
+  return (
+    ['(', '='].includes(tokens[i].word) && /^[A-Z]/u.test(next) && after === '{'
+  );
 }
 
 // A single unsafe value has a compact contract representation. Writes,
