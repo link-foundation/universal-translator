@@ -1,6 +1,44 @@
 import { codePoints, numericElements } from './recipe-sql-terms.mjs';
 import { unsupported } from './recipe-sql-render.mjs';
 
+// Pack small nonnegative values into exact integers. The divisor table
+// selects digits by the absolute index even across 64-cell chunk boundaries.
+function packDigits(flow, values) {
+  if (values.length <= 128 || values.some((v) => Number(v) < 0)) {
+    return;
+  }
+  const base = Math.max(2, Math.max(...values) + 1);
+  const powers = [1];
+  while (
+    powers.length < 16 &&
+    Number.isSafeInteger(powers.at(-1) * base * base)
+  ) {
+    powers.push(powers.at(-1) * base);
+  }
+  if (powers.length < 2) {
+    return;
+  }
+  const digits = powers.length;
+  const divisors = flow.column(powers);
+  const cells = [];
+  for (let i = 0; i < values.length; i += digits) {
+    cells.push(
+      values
+        .slice(i, i + digits)
+        .reduce((cell, value, j) => cell + Number(value) * powers[j], 0)
+    );
+  }
+  return {
+    cells,
+    digits,
+    read(input, cursor, offset) {
+      const cell = flow.element(input, `((${cursor} / ${digits}) - ${offset})`);
+      const divisor = flow.element(divisors, `(${cursor} % ${digits})`);
+      return `((${cell} / ${divisor}) % ${base})`;
+    },
+  };
+}
+
 // The SQL reader accepts 64 integers per literal and 1024 per mutable
 // vector. Reuse two columns across chunks to stay within the flow budget.
 export function largeArray(flow, values, filledArray, compact) {
@@ -20,10 +58,12 @@ export function largeArray(flow, values, filledArray, compact) {
     const last = values.findLastIndex((v) => Number(v) !== 0);
     values = values.slice(0, last + 1);
   }
+  const packed = flow.dense && packDigits(flow, values);
+  const { cells = values, digits = 1 } = packed || {};
   const cursor = flow.bind('0');
   let input;
-  for (let offset = 0; offset < values.length; offset += 64) {
-    const chunk = values.slice(offset, offset + 64);
+  for (let offset = 0; offset < cells.length; offset += 64) {
+    const chunk = cells.slice(offset, offset + 64);
     const value = `json_array(${chunk.join(', ')})`;
     if (offset === 0) {
       input = flow.bind(value);
@@ -32,15 +72,23 @@ export function largeArray(flow, values, filledArray, compact) {
     }
     const start = flow.steps.length;
     const branch = flow.emit({
-      test: `(${cursor} < ${offset + chunk.length})`,
+      test: `(${cursor} < ${Math.min(values.length, (offset + chunk.length) * digits)})`,
     });
     const index = `(${cursor} - ${offset})`;
-    flow.arrayWrite(target, cursor, flow.element(input, index));
+    flow.arrayWrite(
+      target,
+      cursor,
+      packed ? packed.read(input, cursor, offset) : flow.element(input, index)
+    );
     flow.emit({ key: cursor, value: `(${cursor} + 1)` });
     // An explicit back edge represents a while loop. A counting loop
     // would declare a new counter for each chunk.
     flow.emit({ next: start });
     branch.next = flow.steps.length;
+  }
+  if (packed) {
+    // Release the scratch chunk before carrying state through the caller.
+    flow.emit({ key: input, value: 'json_array(0)' });
   }
   return target;
 }
@@ -53,6 +101,9 @@ export function packedNumbers(flow, numbers) {
     expression,
     read: (_, index) => flow.bind(expression(index)),
   });
+  if (flow.dense && numbers.every((n) => n === numbers[0])) {
+    return derived(() => String(numbers[0]));
+  }
   if (numbers.length > 64) {
     if (numbers.every((n, i) => n === numbers[0] + i)) {
       return derived((i) => `(${i} + ${numbers[0]})`);

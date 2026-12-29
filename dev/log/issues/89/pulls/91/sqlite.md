@@ -521,3 +521,21 @@ and `cargo test -j 1 --test sqlite_text_inputs` to check the scalar layout
 and strict readback. Native execution of the JavaScript planner's SQL from
 all four fixture languages matched both observations. All 243 independent
 SQLite sources passed JavaScript translation.
+
+### Packed routes and IBAN validation
+
+Run `UT_SQL_TRACE=1 bun --smol experiments/issue-89/sql-survey.mjs 6449 9399`.
+The route query needed 120 steps across 40 columns, exceeding 4,096 cells.
+The IBAN validator first rejected a slice of an accumulated string and then
+exceeded the transition budget. The new retry packs small digits into exact
+integers and releases the scratch chunk after decoding. Carrying it through
+127,510 recursive rows had exceeded the aggregate vector budget. The limits
+are unchanged. A comparison can now consume a mutable view immediately.
+A stored view still needs immutable backing.
+
+Run `bun test js/tests/rosetta-sql-slices.test.js js/tests/sqlite-text-inputs.test.js`
+and `cargo test -j 1 --test sqlite_text_inputs`. The independent inputs passed
+native SQLite and both readers. The JavaScript planner's SQL matched the
+observed results from JavaScript, Python, Go, Rust and translated Rust on both
+tasks. All 245 independent queries passed JavaScript readback. The hosted Rust
+job must also exercise the new planner for the Python input.

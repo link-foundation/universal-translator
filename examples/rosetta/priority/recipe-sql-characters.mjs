@@ -244,7 +244,8 @@ export function mutableCharacters(flow, items, params, body, lists) {
   if (valid) {
     return {
       bindings,
-      ranges: characterTables(flow, all, quote),
+      ranges: flow.dense ? undefined : characterTables(flow, all, quote),
+      alphabet: all,
       keys: new Set(),
     };
   }
@@ -254,7 +255,8 @@ export function appendCharacterLookup(
   flow,
   key,
   scalar,
-  ranges = flow.characters.ranges
+  ranges = flow.characters.ranges ??
+    characterTables(flow, flow.characters.alphabet, quote)
 ) {
   for (const { low, high, array } of ranges) {
     const match = flow.emit({

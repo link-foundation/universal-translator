@@ -101,6 +101,13 @@ function visitsLine(next, index, loop, start, end) {
 export function render(steps, columns, textTables) {
   // Match the shared integer-flow budget in both SQLite readers.
   if (steps.length * columns.length > 4096) {
+    if (process.env.UT_SQL_TRACE) {
+      console.error(
+        'SQL recipe exceeds flow budget',
+        steps.length,
+        columns.length
+      );
+    }
     unsupported('column count');
   }
   for (const row of steps) {

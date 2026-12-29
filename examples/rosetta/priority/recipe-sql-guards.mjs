@@ -81,6 +81,31 @@ export function branchTest(flow, item, term, local) {
   return test(flow, item.condition, term);
 }
 
+// A branch without an else or direct return can short-circuit as nested
+// tests, avoiding a temporary truth value for every indexed conjunction.
+export function nestedTest(item, dense, following) {
+  if (!dense || following?.kind === 'else') {
+    return item;
+  }
+  if (
+    item.kind !== 'if' ||
+    item.condition[0] !== 'and' ||
+    !guarded(item.condition) ||
+    item.body.some((row) => row.kind === 'return-value')
+  ) {
+    return item;
+  }
+  const { left, right } = item.condition[1];
+  return nestedTest(
+    {
+      ...item,
+      condition: left,
+      body: [{ ...item, condition: right }],
+    },
+    true
+  );
+}
+
 // Recompute a guarded right operand on each iteration. A failed test
 // exits the loop before the original body can observe a missing element.
 export function splitLoop(item, compact) {

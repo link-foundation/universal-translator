@@ -12,7 +12,54 @@ function indexedNames(node, names) {
   Object.values(node).forEach((child) => indexedNames(child, names));
 }
 
-export function indexedText(flow, items, filledArray) {
+function passLength(row, inputs) {
+  if (
+    row.kind !== 'for' ||
+    row.start[0] !== 'number' ||
+    row.start[1] !== '0' ||
+    row.last?.[0] !== 'subtract' ||
+    row.last[1].right[0] !== 'number' ||
+    row.last[1].right[1] !== '1'
+  ) {
+    return;
+  }
+  const length = row.last[1].left;
+  if (length?.[1]?.callee?.[1] !== 'scalar-length') {
+    return;
+  }
+  const [key] = length[1].arguments[1];
+  const lengths = key[0] === 'name' && inputs.get(key[1])?.lengths;
+  return lengths && Math.max(1, ...lengths);
+}
+
+// Bound a filtered copy by the longest source. Count every possible write
+// and require a single zero-based pass without nested loops.
+function filterCapacity(items, name, inputs) {
+  let limit;
+  function visit(block, bound) {
+    for (const row of block) {
+      if (row.kind === 'assign' && row.name[1] === name) {
+        if (!bound || limit) {
+          return false;
+        }
+        limit = bound;
+      }
+      if (!row.body) {
+        continue;
+      }
+      const size = ['if', 'else'].includes(row.kind)
+        ? bound
+        : block === items && passLength(row, inputs);
+      if (!visit(row.body, size)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return (visit(items) && limit) || 1024;
+}
+
+export function indexedText(flow, items, filledArray, inputs) {
   const names = new Set();
   indexedNames(items, names);
   const sources = new Map();
@@ -27,7 +74,12 @@ export function indexedText(flow, items, filledArray) {
     const chars = Array.from(item.value[1]);
     if (!chars.length) {
       sources.set(item, {
-        array: flow.bind(filledArray(1024, 0)),
+        array: flow.bind(
+          filledArray(
+            flow.dense ? filterCapacity(items, item.name[1], inputs) : 1024,
+            0
+          )
+        ),
         alphabet: new Set(),
         mutable: true,
       });
@@ -88,11 +140,11 @@ export function scalarOutput(flow, key, quote) {
 
 // Keep slices as views into the packed input. Clamp the bounds independently
 // so a reversed interval is empty and cannot read into the next argument.
-export function sliceView(flow, term, sub) {
+export function sliceView(flow, term, sub, immediate = false) {
   const sliced = term[1]?.callee?.[1] === 'scalar-slice';
   const [input, start, end] = sliced ? term[1].arguments[1] : [term];
   const source = sub(input);
-  if (!source?.alphabet || source.mutable) {
+  if (!source?.alphabet || (source.mutable && !immediate)) {
     throw new Error('Unsupported SQL recipe: slice source');
   }
   if (!sliced) {
@@ -117,9 +169,22 @@ export function sliceView(flow, term, sub) {
   };
 }
 
+// An equality test consumes both views immediately. A stored slice still
+// needs an immutable backing array so later appends cannot change its value.
+function comparisonView(flow, term, sub) {
+  if (term[0] !== 'text') {
+    return sliceView(flow, term, sub, true);
+  }
+  const points = Array.from(term[1], (ch) => ch.codePointAt(0));
+  return {
+    array: points.length ? flow.column(points) : flow.bind('json_array()'),
+    length: String(points.length),
+  };
+}
+
 export function sliceEquality(flow, left, right, operator, sub) {
-  const a = sliceView(flow, left, sub);
-  const b = sliceView(flow, right, sub);
+  const a = comparisonView(flow, left, sub);
+  const b = comparisonView(flow, right, sub);
   const equal = flow.bind('0');
   const size = flow.emit({ test: `(${a.length} = ${b.length})` });
   flow.emit({ key: equal, value: '1' });

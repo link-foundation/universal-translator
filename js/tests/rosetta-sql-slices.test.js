@@ -57,6 +57,17 @@ it('compares packed slices by scalar content and length', () => {
   check([[1, 'return-value', { value }]], '1\n1\n1\n1\n0\n0\n');
 });
 
+it('compares a clamped slice with a Unicode literal on either side', () => {
+  const literal = ['text', '😀a'];
+  for (const [left, right] of [
+    [slice, literal],
+    [literal, slice],
+  ]) {
+    const value = ['equal', { left, right }];
+    check([[1, 'return-value', { value }]], '1\n0\n0\n0\n0\n0\n');
+  }
+});
+
 it('clamps both slice bounds without reading adjacent packed inputs', () => {
   const output = name('output');
   check(

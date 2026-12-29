@@ -39,6 +39,7 @@ import {
 } from './recipe-sql-characters.mjs';
 import {
   branchTest,
+  nestedTest,
   modifiesTable,
   emptyTest,
   predicateCalls,
@@ -102,6 +103,9 @@ class Flow {
   lengths = new Map();
   integers = new Set();
   emit(fields) {
+    if (process.env.UT_SQL_TRACE === 'steps' && this.compact) {
+      console.error(this.steps.length, JSON.stringify(fields).slice(0, 146));
+    }
     if (this.steps.length >= 128) {
       unsupported('transition count');
     }
@@ -343,7 +347,7 @@ class Flow {
       scalars.prepare();
       items = streamTextArray(items, inputs) ?? items;
       this.characters = mutableCharacters(this, items, params, body, lists);
-      this.indexed = indexedText(this, items, filledArray);
+      this.indexed = indexedText(this, items, filledArray, inputs);
     }
     const constants = this.batchTables(items, projection, inputs);
     const statements = items.filter((item) => !constants.has(item.name?.[1]));
@@ -646,6 +650,8 @@ class Flow {
     const calls = predicateCalls(body);
     if (calls) {
       const batch = new Flow(this.functions, this.tested, this.columnLimit);
+      batch.dense = this.dense;
+      batch.compact = this.dense && this.compact;
       const tests = calls.map((call) => emptyTest(this.functions, call));
       if (tests.every(Boolean)) {
         const words = new Map();
@@ -1304,7 +1310,11 @@ class Flow {
   }
 
   control(items, i, scope, exits, term) {
-    const item = splitLoop(items[i], this.compact);
+    const item = nestedTest(
+      splitLoop(items[i], this.compact),
+      this.dense,
+      items[i + 1]
+    );
     const { kind } = item;
     const { local, loop, breaks, counter, test, update } = this.guard(
       item,

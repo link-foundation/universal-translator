@@ -5,6 +5,9 @@ import { batchFunction } from './recipe-sql-terms.mjs';
 
 // Preserve the original plan (including its inline and batch alternatives)
 // whenever it fits. Retry exhausted plans with fewer temporary bindings.
+const exhausted = (error) =>
+  /^Unsupported SQL recipe: (column|transition) count$/u.test(error.message);
+
 export function planQuery(Flow, functions, tested, body) {
   try {
     return new Flow(functions, tested).query(body);
@@ -19,50 +22,55 @@ export function planQuery(Flow, functions, tested, body) {
         return planQuery(Flow, packed.functions, tested, packed.body);
       }
     }
-    if (
-      !/^Unsupported SQL recipe: (column|transition) count$/u.test(
-        error.message
-      )
-    ) {
+    if (!exhausted(error)) {
       throw error;
     }
-    const batch = new Flow(functions, tested, 64);
-    const fn = batch.batchFunction(body, 1024);
-    // A numeric retry would drop scalar views for indexed words.
-    const indexed = fn && scalarTables(batch, fn.body).literals;
-    if (
-      !fn ||
-      body.some(({ value }) =>
-        value[1].arguments[1].some(
-          ([kind, arg]) =>
-            kind === 'text' ||
-            (indexed &&
-              kind === 'array' &&
-              arg.elements[1].some(([type]) => type === 'text'))
-        )
-      )
-    ) {
-      try {
-        return batch.query(body);
-      } catch (retry) {
-        if (
-          !/^Unsupported SQL recipe: (column|transition) count$/u.test(
-            retry.message
-          )
-        ) {
-          throw retry;
-        }
-        const compact = new Flow(functions, tested, 64);
-        compact.compact = true;
-        return compact.query(body);
+    try {
+      return retry(Flow, functions, tested, body, error, false);
+    } catch (failure) {
+      if (!exhausted(failure)) {
+        throw failure;
       }
+      return retry(Flow, functions, tested, body, error, true);
     }
-    batch.compact = true;
-    if (!batch.packedCalls(body, true)) {
-      throw error;
-    }
-    return render(batch.steps, batch.columns, batch.textTables);
   }
+}
+
+function retry(Flow, functions, tested, body, error, dense) {
+  const batch = new Flow(functions, tested, 64);
+  batch.dense = dense;
+  const fn = batch.batchFunction(body, 1024);
+  // A numeric retry would drop scalar views for indexed words.
+  const indexed = fn && scalarTables(batch, fn.body).literals;
+  if (
+    !fn ||
+    body.some(({ value }) =>
+      value[1].arguments[1].some(
+        ([kind, arg]) =>
+          kind === 'text' ||
+          (indexed &&
+            kind === 'array' &&
+            arg.elements[1].some(([type]) => type === 'text'))
+      )
+    )
+  ) {
+    try {
+      return batch.query(body);
+    } catch (retry) {
+      if (!exhausted(retry)) {
+        throw retry;
+      }
+      const compact = new Flow(functions, tested, 64);
+      compact.compact = true;
+      compact.dense = dense;
+      return compact.query(body);
+    }
+  }
+  batch.compact = true;
+  if (!batch.packedCalls(body, true)) {
+    throw error;
+  }
+  return render(batch.steps, batch.columns, batch.textTables);
 }
 
 // The batch cursor and its metadata columns stay fixed throughout the
