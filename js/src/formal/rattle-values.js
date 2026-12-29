@@ -64,7 +64,9 @@ function choice(tokens, cursor, scope, depth) {
       return valueBlock(tokens, cursor, scope, depth + 1);
     }
     expectToken(tokens, cursor, '{');
+    const first = tokens[cursor.pos];
     const result = nested();
+    attachLeading(result, first);
     expectToken(tokens, cursor, '}');
     return result;
   };
@@ -1043,7 +1045,7 @@ export function writeBody(body) {
     const branch = (arm) =>
       arm.kind === 'RattleBlock' && !arm.unsafe
         ? writeBody(arm)
-        : `{ ${writeBody(arm)} }`;
+        : `{ ${writeLeading(arm)}${writeBody(arm)} }`;
     return `if ${writeBody(body.test)} ${branch(body.then)} else ${branch(body.otherwise)}`;
   }
   if (annotatedCasts.has(body.kind)) {

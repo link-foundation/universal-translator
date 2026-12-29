@@ -171,11 +171,15 @@ function sliceExpression(emitter, { array, start, end, inclusive }) {
   return array ? `${emitter.expression(array, 10)}[${bounds}]` : bounds;
 }
 
-function arrayElement(emitter, item) {
-  const lines = (item.leadingComments ?? []).flatMap((comment) =>
+function commentedText(emitter, comments, value) {
+  const lines = (comments ?? []).flatMap((comment) =>
     commentLines(emitter.syntax, emitter.id, comment.text, comment)
   );
-  return [...lines, emitter.expression(item)].join('\n');
+  return [...lines, value].join('\n');
+}
+
+function arrayElement(emitter, item) {
+  return commentedText(emitter, item.leadingComments, emitter.expression(item));
 }
 
 // Borrowing preserves the storage and the type passed to the callee.
@@ -425,16 +429,27 @@ function recordText(emitter, expression) {
         .split('::')
         .map((word) => rattleIdentifier({ word }))
         .join('::');
-  const fields = expression.fields.map(({ name: word, value, shorthand }) => {
-    const field = rattleIdentifier({ word });
-    return shorthand && value.kind === 'Name' && value.name === field
-      ? field
-      : `${field}: ${emitter.expression(value)}`;
-  });
+  const fields = expression.fields.map(
+    ({ name: word, value, shorthand, leadingComments }) => {
+      const field = rattleIdentifier({ word });
+      const text =
+        shorthand && value.kind === 'Name' && value.name === field
+          ? field
+          : `${field}: ${emitter.expression(value)}`;
+      return commentedText(emitter, leadingComments, text);
+    }
+  );
   if (expression.base) {
-    fields.push(`..${emitter.expression(expression.base)}`);
+    fields.push(
+      commentedText(
+        emitter,
+        expression.baseComments,
+        `..${emitter.expression(expression.base)}`
+      )
+    );
   }
-  return `${path} { ${fields.join(', ')} }`;
+  const closing = commentedText(emitter, expression.closingComments, '}');
+  return `${path} { ${fields.join(', ')} ${closing}`;
 }
 
 function jumpText(emitter, jump) {

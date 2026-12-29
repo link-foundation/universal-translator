@@ -463,12 +463,17 @@ impl Parser {
         self.array_literal("]")
     }
 
-    fn rust_element(&mut self) -> Parsed {
+    pub(in crate::formal) fn rust_comments(&mut self) -> Parsed<Vec<Node>> {
         let mut leading = Vec::new();
         while self.syntax.preserve_borrows && self.kind(0) == TokenType::Comment {
             leading.push(self.item()?);
             self.skip_newlines();
         }
+        Ok(leading)
+    }
+
+    fn rust_element(&mut self) -> Parsed {
+        let leading = self.rust_comments()?;
         let mut value = self.expression()?;
         if !leading.is_empty() {
             value.set("leadingComments", leading);

@@ -1,4 +1,24 @@
 modules:
+  'module:js/src/formal/cpp-streams.js'
+    kind module
+    files
+      javascript
+        js/src/formal/cpp-streams.js
+          sha256 6004d30fe5bac7a24d6bd753a96d347719745e62b536f8daf88523fe894a13c9
+          reexports
+      rust
+        rust/src/formal/cpp_streams.rs
+          sha256 b903d02215718396b3cd86404440d9e8ec6fa89e8fd47f3d8800852a10e6ddf5
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/cpp_streams.rs function lower 71
+      lowercppstreams
+        implementations
+          javascript
+            js/src/formal/cpp-streams.js function lowerCppStreams 57
   'module:js/src/formal/cpp-string-views.js'
     kind module
     files
@@ -1460,27 +1480,3 @@ modules:
         implementations
           javascript
             js/src/formal/dialects/scalar-borrows.js function scalarBorrows 98
-  'module:js/src/formal/dialects/scalar-handles.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dialects/scalar-handles.js
-          sha256 78abd1e59c2b5100086031ab10471b05c45f013b5478c9767d45a6b64fd675f8
-          reexports
-      rust
-        rust/src/formal/dialects/scalar/handles.rs
-          sha256 ec315ee5c11388c618703bcdc47a152988b3b237cc669887c63c74883b04a43f
-          reexports
-    api
-      handletokens
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-handles.js function handleTokens 102
-      prepare
-        implementations
-          rust
-            rust/src/formal/dialects/scalar/handles.rs function prepare 62
-      scalarhandles
-        implementations
-          javascript
-            js/src/formal/dialects/scalar-handles.js function scalarHandles 40

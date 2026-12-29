@@ -313,7 +313,9 @@ fn choice(
             return value_block(tokens, i, scope, depth + 1);
         }
         expect(tokens, i, "{")?;
-        let value = method_value(tokens, i, scope, depth)?;
+        let first = *i;
+        let mut value = method_value(tokens, i, scope, depth)?;
+        attach_leading(&mut value, &tokens[first]);
         expect(tokens, i, "}")?;
         Ok(value)
     };
@@ -1459,6 +1461,7 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
                 let braces = !arm.is("RattleBlock") || arm.flag("unsafe") == Some(true);
                 if braces {
                     output.push_str("{ ");
+                    write_indented_comments(arm, output, "");
                 }
                 write_body(arm, output)?;
                 if braces {

@@ -775,12 +775,17 @@ function rustRepeat(parser, growable, first, length, options) {
   });
 }
 
-function rustElement(parser) {
+export function rustComments(parser) {
   const leadingComments = [];
   while (parser.syntax.preserveBorrows && parser.peek().type === 'comment') {
     leadingComments.push(parser.item());
     parser.skipLineEnds();
   }
+  return leadingComments;
+}
+
+function rustElement(parser) {
+  const leadingComments = rustComments(parser);
   const value = parser.expression();
   return leadingComments.length ? { ...value, leadingComments } : value;
 }

@@ -553,3 +553,44 @@ it('keep conjunctions grouped inside disjunctions on method readback', () => {
     ]
   );
 });
+
+it('preserve comments on fields and record updates', () => {
+  stable(
+    `fn make(x: u8, old: Point) -> Point {
+    Point {
+        // Horizontal
+        x,
+        /* vertical */ y: 2,
+        // Others
+        ..old
+    }
+}
+fn origin() -> Point {
+    Point { x: 0, // Axis
+        y: 0, // Complete
+    }
+}`,
+    [
+      '// Horizontal\nx,',
+      'vertical',
+      '// Others\n..old',
+      '// Axis\ny: 0',
+      '// Complete\n',
+    ]
+  );
+});
+
+it('keep comments on nested conditional values', () => {
+  stable(
+    `impl Select {
+    fn read(&self) -> u8 {
+        let x = if self.a { 1 } else if self.b {
+            // Next
+            self.next()
+        } else { 3 };
+        x
+    }
+}`,
+    ['// Next\n']
+  );
+});

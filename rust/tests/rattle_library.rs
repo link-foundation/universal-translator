@@ -879,3 +879,46 @@ fn keep_conjunctions_grouped_inside_disjunctions_on_method_readback() {
         &["!self.is_computing || (bytes.len() == 8 && read_provenance(bytes) != Provenance::None)"],
     );
 }
+
+#[test]
+fn preserve_comments_on_fields_and_record_updates() {
+    stable(
+        r##"fn make(x: u8, old: Point) -> Point {
+    Point {
+        // Horizontal
+        x,
+        /* vertical */ y: 2,
+        // Others
+        ..old
+    }
+}
+fn origin() -> Point {
+    Point { x: 0, // Axis
+        y: 0, // Complete
+    }
+}"##,
+        &[
+            "// Horizontal\nx,",
+            "vertical",
+            "// Others\n..old",
+            "// Axis\ny: 0",
+            "// Complete\n",
+        ],
+    );
+}
+
+#[test]
+fn keep_comments_on_nested_conditional_values() {
+    stable(
+        r##"impl Select {
+    fn read(&self) -> u8 {
+        let x = if self.a { 1 } else if self.b {
+            // Next
+            self.next()
+        } else { 3 };
+        x
+    }
+}"##,
+        &["// Next\n"],
+    );
+}

@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 6adb601508b0a06c00d9f266bfb23ba444f25de6a9071eca40031cdab1c82152
+          sha256 0b423c72a2b2d3f33c0893122fe5971c078e83f9eff86d07e8d367631e13f89a
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -86,11 +86,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 3ecc0cb1f7e1e8a8fc01dac1fb4c9b40d02dea71b25c704d4e84647ab572d379
+          sha256 f5159f49867baf8a02c9892d35efa376582bbde755575cd4d6f777c096acef2f
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 e2382017ff67a2041e3dbb094ee2f2da78b8c0769737d7f92021e224b215ca41
+          sha256 5b7777c6fcf5d51ea72d5d14d6e49998825034715619d96c373810d96b6607f3
           reexports
         rust/src/formal/rust_texts.rs
           sha256 91c086c804df086924e7ec67d59224a96a04fb0d27648d7244759d95feb57921
@@ -103,7 +103,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 921
+            rust/src/formal/dialects/rust.rs trait-method assignment 926
       borrowed
         implementations
           rust
@@ -125,15 +125,15 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 903
+            rust/src/formal/dialects/rust.rs trait-method declaration 908
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method expression_in 466
+            rust/src/formal/dialects/rust.rs trait-method expression_in 471
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method function_definition 376
+            rust/src/formal/dialects/rust.rs trait-method function_definition 381
       isbuilt
         implementations
           rust
@@ -145,7 +145,7 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 1070
+            js/src/formal/rust-texts.js function lowerVectorClones 1085
           rust
             rust/src/formal/rust_texts.rs function lower_vector_clones 381
       mainscope
@@ -159,11 +159,11 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method program 368
+            rust/src/formal/dialects/rust.rs trait-method program 373
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 991
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 1006
           rust
             rust/src/formal/rust_texts.rs function recognize_owned_texts 275
       returns
@@ -173,15 +173,15 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 953
+            rust/src/formal/dialects/rust.rs trait-method return_statement 958
       signature
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method signature 892
+            rust/src/formal/dialects/rust.rs trait-method signature 897
       statement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method statement 383
+            rust/src/formal/dialects/rust.rs trait-method statement 388
       textparameters
         implementations
           rust
@@ -189,11 +189,11 @@ modules:
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 855
+            js/src/formal/rust-texts.js function withBorrows 870
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 650
+            js/src/formal/rust-texts.js function withOwnedTexts 665
   'module:js/src/formal/sql-values.js'
     kind module
     files

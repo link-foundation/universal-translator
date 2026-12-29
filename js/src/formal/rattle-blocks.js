@@ -38,16 +38,31 @@ export function structuredPattern(tokens, i) {
   );
 }
 
+function recordSequence(tokens, i) {
+  return (
+    tokens[i + 1]?.word === '{' &&
+    /^[A-Z]/u.test(tokens[i].word) &&
+    [':', ',', '.', '}'].includes(tokens[i + 3]?.word)
+  );
+}
+
+function startsAttributeOrBlock(word, next) {
+  return (
+    (['#', ']'].includes(word) && next === '[') ||
+    (['{', ';', '}'].includes(word) && next === '{')
+  );
+}
+
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
   const next = tokens[i + 1]?.word;
   return (
     (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
+    recordSequence(tokens, i) ||
     (word === 'fn' &&
       tokens[i + 2]?.word === '(' &&
       ['[', '('].includes(tokens[i + 3]?.word)) ||
-    (['#', ']'].includes(word) && next === '[') ||
-    (['{', ';', '}'].includes(word) && next === '{') ||
+    startsAttributeOrBlock(word, next) ||
     nativeLiteral(source, word, end)
   );
 }

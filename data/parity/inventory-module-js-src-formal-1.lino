@@ -182,17 +182,17 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 2d30bf2b290cd36b1360bb31cb47aad89ce8a8c0f8f585c533af89bc04719a9a
+          sha256 58ea6bb85103f2ae3ec2268d37fd9ad362b846aa38653e57d95a1d0abd30c070
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 c53858fbd9c5fcae0448ddd44afeb030b5923adb57edc60a7c77d47863686307
+          sha256 d9b48d7c02b6ab0a78953d067dde9cbb12db8ab07e2f0749315b03c214f9cd50
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 1014
+            rust/src/formal/parser/arrays.rs function announcement_length 1019
       arrayliteral
         implementations
           rust
@@ -204,11 +204,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 949
+            rust/src/formal/parser/arrays.rs function declaration 954
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1167
+            rust/src/formal/parser/arrays.rs function element_assignment 1172
       elementlist
         implementations
           rust
@@ -220,11 +220,11 @@ modules:
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 1108
+            rust/src/formal/parser/arrays.rs function is_element_assignment 1113
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 1021
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 1026
       perlarrayreference
         implementations
           rust
@@ -232,29 +232,35 @@ modules:
       rattlecasts
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function rattle_casts 908
+            rust/src/formal/parser/arrays.rs function rattle_casts 913
       rattleindex
         implementations
           javascript
             js/src/formal/array-parser.js function rattleIndex 599
           rust
             rust/src/formal/parser/arrays.rs function rattle_index 288
+      rustcomments
+        implementations
+          javascript
+            js/src/formal/array-parser.js function rustComments 778
+          rust
+            rust/src/formal/parser/arrays.rs function rust_comments 466
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 1096
+            rust/src/formal/parser/arrays.rs function simple_statement 1101
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 1025
+            rust/src/formal/parser/arrays.rs function typed_declaration 1030
       unary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function unary 845
+            rust/src/formal/parser/arrays.rs function unary 850
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1161
+            js/src/formal/array-parser.js function withArrays 1166
   'module:js/src/formal/array-returns.js'
     kind module
     files
@@ -1475,23 +1481,3 @@ modules:
         implementations
           javascript
             js/src/formal/cpp-sizes.js function lowerCppSizes 100
-  'module:js/src/formal/cpp-streams.js'
-    kind module
-    files
-      javascript
-        js/src/formal/cpp-streams.js
-          sha256 6004d30fe5bac7a24d6bd753a96d347719745e62b536f8daf88523fe894a13c9
-          reexports
-      rust
-        rust/src/formal/cpp_streams.rs
-          sha256 b903d02215718396b3cd86404440d9e8ec6fa89e8fd47f3d8800852a10e6ddf5
-          reexports
-    api
-      lower
-        implementations
-          rust
-            rust/src/formal/cpp_streams.rs function lower 71
-      lowercppstreams
-        implementations
-          javascript
-            js/src/formal/cpp-streams.js function lowerCppStreams 57

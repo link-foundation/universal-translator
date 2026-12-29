@@ -307,9 +307,9 @@ impl ParserDialect for Rust {
     }
 }
 
-fn array_element(e: &mut Emitter, item: &Node) -> Result<String> {
+fn commented_text(e: &Emitter, comments: Vec<&Node>, value: String) -> String {
     let mut lines = Vec::new();
-    for comment in item.nodes("leadingComments") {
+    for comment in comments {
         lines.extend(crate::formal::emitter::comment_lines(
             &e.syntax,
             e.id(),
@@ -317,8 +317,13 @@ fn array_element(e: &mut Emitter, item: &Node) -> Result<String> {
             comment.flag("block") == Some(true),
         ));
     }
-    lines.push(e.expression(item)?);
-    Ok(lines.join("\n"))
+    lines.push(value);
+    lines.join("\n")
+}
+
+fn array_element(e: &mut Emitter, item: &Node) -> Result<String> {
+    let value = e.expression(item)?;
+    Ok(commented_text(e, item.nodes("leadingComments"), value))
 }
 
 // Borrowing preserves the storage and the type passed to the callee.
@@ -990,18 +995,19 @@ fn record_text(e: &mut Emitter, expression: &Node) -> Result<String> {
     for item in expression.nodes("fields") {
         let name = identifier(item.str("name").unwrap_or_default())?;
         let value = field(item, "value")?;
-        fields.push(
-            if item.flag("shorthand") == Some(true) && value.is_name(name) {
-                name.to_owned()
-            } else {
-                format!("{name}: {}", e.expression(value)?)
-            },
-        );
+        let text = if item.flag("shorthand") == Some(true) && value.is_name(name) {
+            name.to_owned()
+        } else {
+            format!("{name}: {}", e.expression(value)?)
+        };
+        fields.push(commented_text(e, item.nodes("leadingComments"), text));
     }
     if let Some(base) = expression.node("base") {
-        fields.push(format!("..{}", e.expression(base)?));
+        let text = format!("..{}", e.expression(base)?);
+        fields.push(commented_text(e, expression.nodes("baseComments"), text));
     }
-    Ok(format!("{path} {{ {} }}", fields.join(", ")))
+    let closing = commented_text(e, expression.nodes("closingComments"), "}".to_owned());
+    Ok(format!("{path} {{ {} {closing}", fields.join(", ")))
 }
 
 fn jump_text(e: &mut Emitter, jump: &Node) -> Result<String> {

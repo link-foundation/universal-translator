@@ -1324,7 +1324,7 @@ fn record_start(p: &Parser) -> bool {
     }
     let ty = p.value(pos - 1);
     pos += 1;
-    while p.kind(pos) == TokenType::Newline {
+    while matches!(p.kind(pos), TokenType::Newline | TokenType::Comment) {
         pos += 1;
     }
     if p.is_at("..", pos) {
@@ -1353,7 +1353,7 @@ impl Parser {
         value_branch(self)
     }
 
-    pub(in crate::formal) fn record_fields(&mut self, record: Node) -> Parsed {
+    pub(in crate::formal) fn record_fields(&mut self, mut record: Node) -> Parsed {
         let p = self;
         p.expect("{")?;
         let mut fields = Vec::new();
@@ -1361,7 +1361,15 @@ impl Parser {
         let mut base = None;
         p.skip_newlines();
         while !p.is("}") {
+            let leading = p.rust_comments()?;
+            if p.is("}") {
+                record.set("closingComments", leading);
+                break;
+            }
             if p.accept("..") {
+                if !leading.is_empty() {
+                    record.set("baseComments", leading);
+                }
                 base = Some(p.expression()?);
                 p.skip_newlines();
                 break;
@@ -1382,6 +1390,7 @@ impl Parser {
             };
             fields.push(
                 Node::new("RattleRecordField")
+                    .with_opt("leadingComments", (!leading.is_empty()).then_some(leading))
                     .with("name", field)
                     .with("value", value)
                     .with("shorthand", shorthand),
@@ -1391,6 +1400,10 @@ impl Parser {
                 break;
             }
             p.skip_newlines();
+        }
+        let closing = p.rust_comments()?;
+        if !closing.is_empty() {
+            record.set("closingComments", closing);
         }
         p.expect("}")?;
         Ok(record.with("fields", fields).with_opt("base", base))

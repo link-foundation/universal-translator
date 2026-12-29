@@ -242,7 +242,7 @@ export function recordStart(parser) {
   }
   const type = parser.peek(pos - 1).value;
   pos++;
-  while (parser.peek(pos).type === 'newline') {
+  while (['newline', 'comment'].includes(parser.peek(pos).type)) {
     pos++;
   }
   if (parser.is('..', pos)) {

@@ -1,4 +1,28 @@
 modules:
+  'module:js/src/formal/dialects/scalar-handles.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/scalar-handles.js
+          sha256 78abd1e59c2b5100086031ab10471b05c45f013b5478c9767d45a6b64fd675f8
+          reexports
+      rust
+        rust/src/formal/dialects/scalar/handles.rs
+          sha256 ec315ee5c11388c618703bcdc47a152988b3b237cc669887c63c74883b04a43f
+          reexports
+    api
+      handletokens
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-handles.js function handleTokens 102
+      prepare
+        implementations
+          rust
+            rust/src/formal/dialects/scalar/handles.rs function prepare 62
+      scalarhandles
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-handles.js function scalarHandles 40
   'module:js/src/formal/dialects/scalar-io.js'
     kind module
     files
@@ -55,7 +79,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 a3d0dcf6d0747cae1aec3b0c63cd0eaec376172a9342a0adc25d8e71d3c50596
+          sha256 c451d386f06ab5dd290ebcfcddaec2f06b5f9286dfd0909e3045981313363832
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -89,7 +113,7 @@ modules:
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 955
+            js/src/formal/dialects/scalar-reader.js function scalarReader 956
       symbol
         implementations
           rust
@@ -107,7 +131,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 61b207658dacaf112faac724a0b2604160504798a25f5e44e7fbf4c1931b995f
+          sha256 e60152c5be71ce8d9d61ab052118a947b483577c47e3466c34710226249e1be0
           reexports
     api
       binary

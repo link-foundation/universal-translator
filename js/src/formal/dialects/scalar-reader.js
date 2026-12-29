@@ -1,3 +1,4 @@
+import { rustComments } from '../array-parser.js';
 import { closureConditions, readLocalItem } from '../rattle-contracts.js';
 import {
   blockOperand,
@@ -1175,11 +1176,19 @@ function recordFields(parser, path) {
   parser.expect('{');
   const fields = [];
   const names = new Set();
-  let base;
+  const record = node('RattleRecord', { ...path, fields });
   parser.skipLineEnds();
   while (!parser.is('}')) {
+    const leadingComments = rustComments(parser);
+    if (parser.is('}')) {
+      record.closingComments = leadingComments;
+      break;
+    }
     if (parser.accept('..')) {
-      base = parser.expression();
+      if (leadingComments.length) {
+        record.baseComments = leadingComments;
+      }
+      record.base = parser.expression();
       parser.skipLineEnds();
       break;
     }
@@ -1191,15 +1200,26 @@ function recordFields(parser, path) {
     const shorthand = !parser.accept(':');
     parser.skipLineEnds();
     const value = shorthand ? name(field) : parser.expression();
-    fields.push(node('RattleRecordField', { name: field, value, shorthand }));
+    fields.push(
+      node('RattleRecordField', {
+        name: field,
+        value,
+        shorthand,
+        ...(leadingComments.length && { leadingComments }),
+      })
+    );
     parser.skipLineEnds();
     if (!parser.accept(',')) {
       break;
     }
     parser.skipLineEnds();
   }
+  const closing = rustComments(parser);
+  if (closing.length) {
+    record.closingComments = closing;
+  }
   parser.expect('}');
-  return node('RattleRecord', { ...path, fields, ...(base && { base }) });
+  return record;
 }
 
 function letCondition(parser) {
