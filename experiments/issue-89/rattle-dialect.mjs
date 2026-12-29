@@ -3,7 +3,7 @@
 // fixture runs here. In particular some of these programs deliberately panic.
 import { lstatSync, realpathSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { createTranslator } from '../../js/src/index.js';
 
 const directory = process.argv[2];
@@ -11,6 +11,7 @@ if (!directory) {
   throw new Error('Expected a directory of Rattle examples');
 }
 // The compiler accepts Rust-dialect .rs units alongside native .rt modules.
+const library = process.argv.includes('--library');
 const extensions = process.argv.includes('--include-rs')
   ? /\.(?:rt|rs)$/u
   : /\.rt$/u;
@@ -24,8 +25,17 @@ function isSource(file) {
   const path = join(directory, file);
   const stat = lstatSync(path);
   if (stat.isSymbolicLink()) {
-    const root = realpathSync(join(directory, '../../third_party'));
     const target = realpathSync(path);
+    if (library) {
+      const root = join(realpathSync(directory), 'third_party');
+      const [vendor] = relative(root, target).split(sep);
+      if (!vendor || vendor === '..' || target !== join(root, vendor, file)) {
+        throw new Error(`Unexpected Rattle library link ${file}`);
+      }
+      // Library vendors are inside the audited tree. Count their files once.
+      return false;
+    }
+    const root = realpathSync(join(directory, '../../third_party'));
     if (
       !['rust', 'downcast-rs'].some(
         (vendor) => target === join(root, vendor, 'tests/dialect', file)
