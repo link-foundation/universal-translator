@@ -1128,6 +1128,80 @@ fn prefix_inputs(program: &Node) -> Option<Vec<Node>> {
     Some(statements)
 }
 
+// Only fold direct returns to one shared target. Preserve the order of
+// all arguments and leave literal and array checks to its usual planner.
+fn forwarded_rows(program: &Node, main: &Node, functions: &Helpers<'_>) -> Option<Node> {
+    let mut used = BTreeSet::new();
+    let mut statements = Vec::new();
+    let mut target = None;
+    for item in main.nodes("statements") {
+        if matches!(item.kind.as_str(), "Blank" | "Comment") {
+            statements.push(item.clone());
+            continue;
+        }
+        let call = printed_call(item)?;
+        let wrapper = *functions.get(call.str("callee")?)?;
+        let params = wrapper.nodes("parameters");
+        let values = call.nodes("arguments");
+        let body = wrapper.node("body")?.nodes("statements");
+        let [exit] = body.as_slice() else { return None };
+        let inner = exit.node("value")?;
+        if !item.is("Print")
+            || !call.is("Call")
+            || params.len() != values.len()
+            || !exit.is("Return")
+            || !inner.is("Call")
+        {
+            return None;
+        }
+        let callee = inner.str("callee")?;
+        let common = *functions.get(callee)?;
+        let signature = common.nodes("parameters");
+        let args = inner.nodes("arguments");
+        if *target.get_or_insert(callee) != callee
+            || common.str("returnType")? != wrapper.str("returnType")?
+            || signature.len() != args.len()
+        {
+            return None;
+        }
+        let mut forwarded = Vec::new();
+        let mut next = 0;
+        for (arg, expected) in args.into_iter().zip(signature) {
+            if integer(arg) && expected.str("type")? == "integer" {
+                forwarded.push(arg.clone());
+                continue;
+            }
+            let param = params.get(next)?;
+            if !arg.is("Name")
+                || arg.str("name")? != param.str("name")?
+                || expected.str("type")? != param.str("type")?
+            {
+                return None;
+            }
+            forwarded.push(values[next].clone());
+            next += 1;
+        }
+        if next != values.len() {
+            return None;
+        }
+        used.insert(wrapper.str("name")?);
+        statements.push(
+            item.clone()
+                .with("value", inner.clone().with("arguments", forwarded)),
+        );
+    }
+    let id = target?;
+    if used.contains(id) || used.len() + 1 != functions.len() {
+        return None;
+    }
+    Some(
+        program
+            .clone()
+            .with("functions", vec![(*functions.get(id)?).clone()])
+            .with("main", main.clone().with("statements", statements)),
+    )
+}
+
 pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let main = program.node("main")?;
     let id = main
@@ -1140,6 +1214,11 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         if !supported(f) || helpers.insert(f.str("name")?, f).is_some() {
             return None;
         }
+    }
+    if helpers.len() > 1
+        && let Some(folded) = forwarded_rows(program, main, &helpers)
+    {
+        return specialize(&folded);
     }
     let function = helpers.remove(id)?;
     let params = function.nodes("parameters");

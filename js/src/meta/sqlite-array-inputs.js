@@ -1006,15 +1006,110 @@ function prefixInputs(program) {
   return planIntegerFlow(result) ? result : undefined;
 }
 
-export function specializeArrayInputs(program, fields) {
-  const id = program.main.statements.map(printedCall).find(Boolean)?.callee;
-  const helpers = new Map(program.functions.map((f) => [f.name, f]));
-  const fn = helpers.get(id);
+function forwardedCall(item, functions) {
+  const call = printedCall(item);
+  const wrapper = functions.get(call?.callee);
   if (
-    !fn ||
-    helpers.size !== program.functions.length ||
-    program.mainParameters?.length ||
-    !program.functions.every(
+    item.kind !== 'Print' ||
+    call?.kind !== 'Call' ||
+    !wrapper ||
+    wrapper.parameters.length !== call.arguments.length ||
+    wrapper.body.statements.length !== 1
+  ) {
+    return;
+  }
+  const [exit] = wrapper.body.statements;
+  const inner = exit.value;
+  if (exit.kind !== 'Return' || inner?.kind !== 'Call') {
+    return;
+  }
+  return { wrapper, call, inner };
+}
+
+function forwardedArguments(call, wrapper, inner, target) {
+  const args = [];
+  let next = 0;
+  for (const value of inner.arguments) {
+    const { type } = target.parameters[args.length];
+    if (integer(value) && type === 'integer') {
+      args.push(value);
+      continue;
+    }
+    const param = wrapper.parameters[next];
+    if (
+      value.kind !== 'Name' ||
+      !param ||
+      value.name !== param.name ||
+      type !== param.type
+    ) {
+      return;
+    }
+    args.push(call.arguments[next++]);
+  }
+  if (next !== call.arguments.length) {
+    return;
+  }
+  return args;
+}
+
+// Fold wrappers such as rank(scores, names) -> sort(scores, names, 2).
+// Every parameter must be forwarded once, in order. The ordinary single
+// function path then validates literal inputs and proves the array bounds.
+function forwardedRows(program, functions) {
+  if (functions.size < 2) {
+    return;
+  }
+  const used = new Set();
+  const statements = [];
+  let target;
+  for (const item of program.main.statements) {
+    if (['Blank', 'Comment'].includes(item.kind)) {
+      statements.push(item);
+      continue;
+    }
+    const row = forwardedCall(item, functions);
+    if (!row) {
+      return;
+    }
+    const { wrapper, call, inner } = row;
+    target ??= functions.get(inner.callee);
+    if (
+      !target ||
+      target.name !== inner.callee ||
+      target.returnType !== wrapper.returnType ||
+      target.parameters.length !== inner.arguments.length
+    ) {
+      return;
+    }
+    const args = forwardedArguments(call, wrapper, inner, target);
+    if (!args) {
+      return;
+    }
+    used.add(wrapper.name);
+    statements.push({ ...item, value: { ...inner, arguments: args } });
+  }
+  if (target && !used.has(target.name) && used.size + 1 === functions.size) {
+    return {
+      ...program,
+      functions: [target],
+      main: { ...program.main, statements },
+    };
+  }
+}
+
+function multipleCallees(main, id) {
+  return main.statements.some((s) => {
+    const call = printedCall(s);
+    return call?.kind === 'Call' && call.callee !== id;
+  });
+}
+
+function validHelpers(program, fields, helpers, fn) {
+  return (
+    fn &&
+    helpers.size === program.functions.length &&
+    !program.mainParameters?.length &&
+    program.functions.every(
       (f) =>
         f.kind === 'Function' &&
         !f.comments?.length &&
@@ -1022,15 +1117,21 @@ export function specializeArrayInputs(program, fields) {
         (['integer', 'text', 'boolean'].includes(f.returnType) ||
           (f !== fn && helpers.size === 2 && f.returnType === 'array'))
     )
-  ) {
+  );
+}
+
+export function specializeArrayInputs(program, fields) {
+  const id = program.main.statements.map(printedCall).find(Boolean)?.callee;
+  const helpers = new Map(program.functions.map((f) => [f.name, f]));
+  const fn = helpers.get(id);
+  if (!validHelpers(program, fields, helpers, fn)) {
     return;
   }
-  if (
-    program.main.statements.some((s) => {
-      const call = printedCall(s);
-      return call?.kind === 'Call' && call.callee !== id;
-    })
-  ) {
+  const folded = forwardedRows(program, helpers);
+  if (folded) {
+    return specializeArrayInputs(folded, fields);
+  }
+  if (multipleCallees(program.main, id)) {
     return dispatch(program);
   }
   helpers.delete(id);

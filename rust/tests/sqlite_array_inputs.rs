@@ -254,6 +254,7 @@ fn sqlite_binds_independent_literal_text_and_integer_vectors() {
         include_str!("../../examples/rosetta/10147.json"),
         include_str!("../../examples/rosetta/10551.json"),
         include_str!("../../examples/rosetta/18956.json"),
+        include_str!("../../examples/rosetta/10230.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();
@@ -265,6 +266,26 @@ fn sqlite_binds_independent_literal_text_and_integer_vectors() {
                 check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
             assert!(checked.equivalent);
         }
+    }
+}
+
+#[test]
+fn sqlite_only_folds_pure_ordered_forwarders() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10230.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let translator = Translator::new();
+    for change in [
+        "return leaderboard(scores, scores, 0);",
+        "return leaderboard(names, scores, 0);",
+        "console.log(1); return leaderboard(scores, names, 0);",
+    ] {
+        let changed = source.replace("return leaderboard(scores, names, 0);", change);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 

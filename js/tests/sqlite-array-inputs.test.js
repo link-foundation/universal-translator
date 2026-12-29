@@ -225,7 +225,7 @@ it('dispatches array calls in order with independent local variables', () => {
 });
 
 it('binds independent literal text and integer vectors for a closed call', () => {
-  for (const id of [9835, 8192, 2311, 10147, 10551, 18956]) {
+  for (const id of [9835, 8192, 2311, 10147, 10551, 18956, 10230]) {
     const task = JSON.parse(
       readFileSync(
         new URL(`../../examples/rosetta/${id}.json`, import.meta.url)
@@ -247,6 +247,24 @@ it('binds independent literal text and integer vectors for a closed call', () =>
         assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
       }
     }
+  }
+});
+
+it('keeps wrapper effects and argument order when packing word arrays', () => {
+  const { source } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/10230.json', import.meta.url))
+  );
+  const line = 'return leaderboard(scores, names, 0);';
+  for (const change of [
+    'return leaderboard(scores, scores, 0);',
+    'return leaderboard(names, scores, 0);',
+    `console.log(1); ${line}`,
+  ]) {
+    assert.throws(
+      () =>
+        translator.translate(source.replace(line, change), 'javascript', 'sql'),
+      /non-query-program/u
+    );
   }
 });
 
