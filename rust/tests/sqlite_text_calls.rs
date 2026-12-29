@@ -1,6 +1,43 @@
 use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]
+fn sqlite_keeps_closed_batches_ordered_and_helper_arguments_guarded() {
+    let source = "function count(n) {
+  let r = 0;
+  while (n > 0) { r += n; n--; }
+  return r;
+}
+function add(n) {
+  let r = 0;
+  if (n > 0) {
+    const k = count(Math.trunc(6 / n));
+    r = k + n;
+  }
+  return r;
+}
+console.log(count(2));
+console.log(count(3));
+console.log(add(0));
+console.log(add(2));";
+    let translator = Translator::new();
+    let compile = |code: &str| translator.translate(code, "javascript", "sql", Mode::default());
+    let sql = compile(source).unwrap();
+    assert!(sql.contains("v_utbatch0xutarg0"));
+    assert!(sql.contains("v_utbatch1xutarg0"));
+    translator
+        .translate(&sql, "sql", "javascript", Mode::default())
+        .unwrap();
+    for invalid in [
+        source.replace("if (n > 0)", "if (n >= 0)"),
+        source.replace("r += n", "r += k"),
+        source.replace("6 / n", "6 / utresult"),
+        source.replace("count(3)", "count(3, 2)"),
+    ] {
+        assert!(compile(&invalid).is_err());
+    }
+}
+
+#[test]
 fn sqlite_preserves_ordered_text_results() {
     let translator = Translator::new();
     for fixture in [

@@ -106,13 +106,13 @@ function specialize(items, inside = false) {
   return result;
 }
 
-function bindings(fn, main) {
+function bindings(fn, main, allowCall = false) {
   const declared = new Set(fn.parameters.map((p) => p.name));
   const locals = new Set(privateNames);
   const constants = new Set();
   let count = 0;
   walk(fn.body, (item) => {
-    if (item.kind === 'Call') {
+    if (!allowCall && item.kind === 'Call') {
       unsupported();
     }
     if (item.kind === 'Declaration') {
@@ -459,6 +459,62 @@ function directHelpers(program) {
   return { ...program, functions: [], main };
 }
 
+// Consecutive closed calls share one loop per callee. Inline a single
+// eager call to a leaf at its original position within a caller, so a
+// conditional invocation still evaluates only its selected arguments.
+function integerBatches(program, functions) {
+  const batches = [];
+  const seen = new Set();
+  for (const item of program.main.statements) {
+    if (['Blank', 'Comment'].includes(item.kind)) {
+      continue;
+    }
+    const key = item.value?.callee;
+    if (!key) {
+      unsupported();
+    }
+    if (batches.at(-1)?.fn.name !== key) {
+      if (!functions.has(key) || seen.has(key)) {
+        unsupported();
+      }
+      seen.add(key);
+      batches.push({ fn: functions.get(key), calls: [] });
+    }
+    batches.at(-1).calls.push(item);
+  }
+  if (seen.size !== functions.size) {
+    unsupported();
+  }
+  const statements = batches.flatMap(({ fn, calls }, i) => {
+    bindings(fn, block([]), true);
+    let helper;
+    walk(fn.body, (term) => {
+      if (term.kind === 'Call') {
+        if (helper || term.callee === fn.name || !functions.has(term.callee)) {
+          unsupported();
+        }
+        helper = functions.get(term.callee);
+      }
+    });
+    if (helper) {
+      const main = { ...fn.body, parameters: fn.parameters };
+      const expanded = expand({ ...program, main }, helper);
+      if (!expanded) {
+        unsupported();
+      }
+      fn = { ...fn, body: block(expanded.main.statements) };
+    }
+    const group = literalCalls({ ...program, main: block(calls) }, fn);
+    return rewrite(group.main, (item) => {
+      const field = item.kind === 'CountingLoop' ? 'variable' : 'name';
+      return item[field]
+        ? { ...item, [field]: `utbatch${i}x${item[field]}` }
+        : item;
+    }).statements;
+  });
+  return { ...program, functions: [], main: { ...program.main, statements } };
+}
+
 function compose(program) {
   const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
   const roots = new Set();
@@ -468,7 +524,17 @@ function compose(program) {
     }
   });
   if (roots.size > 1 && !planSqliteRecurrences(program)) {
-    return directHelpers(program);
+    try {
+      return directHelpers(program);
+    } catch (error) {
+      if (
+        !(error instanceof RangeError) ||
+        functions.size !== program.functions.length
+      ) {
+        throw error;
+      }
+      return integerBatches(program, functions);
+    }
   }
   const [key] = roots;
   const root = functions.get(key);

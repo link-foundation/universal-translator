@@ -10,6 +10,44 @@ import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+it('keeps closed integer batches ordered and helper arguments guarded', () => {
+  const source = `function count(n) {
+  let r = 0;
+  while (n > 0) { r += n; n--; }
+  return r;
+}
+function add(n) {
+  let r = 0;
+  if (n > 0) {
+    const k = count(Math.trunc(6 / n));
+    r = k + n;
+  }
+  return r;
+}
+console.log(count(2));
+console.log(count(3));
+console.log(add(0));
+console.log(add(2));`;
+  const compile = (input) => translator.translate(input, 'javascript', 'sql');
+  const sql = compile(source);
+  assert.match(sql, /v_utbatch0xutarg0/u);
+  assert.match(sql, /v_utbatch1xutarg0/u);
+  const js = translator.translate(sql, 'sql', 'javascript');
+  if (!translationOnly) {
+    assertBehavior(fixtureObserver(), js, 'javascript', [
+      { stdout: '3\n6\n0\n8\n' },
+    ]);
+  }
+  for (const invalid of [
+    source.replace('if (n > 0)', 'if (n >= 0)'),
+    source.replace('r += n', 'r += k'),
+    source.replace('6 / n', '6 / utresult'),
+    source.replace('count(3)', 'count(3, 2)'),
+  ]) {
+    assert.throws(() => compile(invalid), /non-query-program/u);
+  }
+});
+
 for (const id of [
   1018, 1090, 1141, 6441, 6636, 10666, 12040, 13299, 13556, 18063,
 ]) {

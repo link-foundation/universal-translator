@@ -96,7 +96,7 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
     Some(result)
 }
 
-fn bindings(function: &Node, main: &Node) -> Option<Node> {
+fn bindings(function: &Node, main: &Node, allow_call: bool) -> Option<Node> {
     let body = function.node("body")?;
     let mut declared = function
         .nodes("parameters")
@@ -107,7 +107,7 @@ fn bindings(function: &Node, main: &Node) -> Option<Node> {
     let mut constants = BTreeSet::new();
     let mut count = 0;
     walk(body, |item| {
-        if item.is("Call") {
+        if !allow_call && item.is("Call") {
             valid = false;
         }
         if item.is("Declaration") {
@@ -424,6 +424,83 @@ fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
         })
     });
     valid.then(|| body.node_list("statements"))
+}
+
+// A grouped helper may call one closed leaf at an eager statement.
+// Keep argument evaluation inside the original control-flow path.
+fn batch_function(function: &Node, functions: &BTreeMap<&str, &Node>) -> Option<Node> {
+    bindings(function, &block(vec![]), true)?;
+    let body = function.node("body")?;
+    let mut calls = Vec::new();
+    walk(body, |term| {
+        if term.is("Call") {
+            calls.push(term.str("callee").unwrap_or_default().to_owned());
+        }
+    });
+    if calls.is_empty() {
+        return Some(function.clone());
+    }
+    let [callee] = calls.as_slice() else {
+        return None;
+    };
+    if callee == function.str("name")? {
+        return None;
+    }
+    let leaf = bindings(functions.get(callee.as_str())?, function, false)?;
+    let mut used = false;
+    let expanded = visit(body, &leaf, &mut used, 0)?;
+    used.then(|| function.clone().with("body", expanded))
+}
+
+// Keep one loop per consecutive group. Even locals and counters with the
+// same source spelling belong to distinct slots in the recursive query.
+fn integer_batches(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
+    let by_name = functions
+        .iter()
+        .map(|&f| Some((f.str("name")?, f)))
+        .collect::<Option<BTreeMap<_, _>>>()?;
+    if by_name.len() != functions.len() {
+        return None;
+    }
+    let mut seen = BTreeSet::new();
+    let mut batches: Vec<(&str, Vec<Node>)> = Vec::new();
+    for item in main.nodes("statements") {
+        if matches!(item.kind.as_str(), "Blank" | "Comment") {
+            continue;
+        }
+        let key = item.node("value")?.str("callee")?;
+        if batches.last().is_none_or(|(id, _)| *id != key) {
+            if !by_name.contains_key(key) || !seen.insert(key) {
+                return None;
+            }
+            batches.push((key, Vec::new()));
+        }
+        batches.last_mut()?.1.push(item.clone());
+    }
+    if seen.len() != functions.len() {
+        return None;
+    }
+    let mut result = Vec::new();
+    for (i, (key, calls)) in batches.into_iter().enumerate() {
+        let function = batch_function(by_name[key], &by_name)?;
+        let group = literal_calls(&function, &block(calls), None)?;
+        result.extend(group.into_iter().map(|item| {
+            rewrite(item, |part| {
+                let field = if part.is("CountingLoop") {
+                    "variable"
+                } else {
+                    "name"
+                };
+                if let Some(id) = part.str(field) {
+                    let fresh = format!("utbatch{i}x{id}");
+                    part.with(field, fresh)
+                } else {
+                    part
+                }
+            })
+        }));
+    }
+    Some(result)
 }
 
 fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
@@ -811,7 +888,7 @@ fn literal_calls(function: &Node, main: &Node, predicate: Option<&Node>) -> Opti
     if let Some(predicate) = predicate {
         let rows = block(vectors);
         let helper = super::sqlite_range_helper::specialize(predicate, &rows)?;
-        let isolated = bindings(&helper, &rows)?;
+        let isolated = bindings(&helper, &rows, false)?;
         let mut used = false;
         let expanded = visit(&rows, &isolated, &mut used, 0)?;
         return used.then(|| expanded.node_list("statements"));
@@ -884,12 +961,12 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
         &composed
     } else {
         let Some(root) = compose(&functions, main) else {
-            return direct_helpers(&functions, main);
+            return direct_helpers(&functions, main).or_else(|| integer_batches(&functions, main));
         };
         composed = root;
         &composed
     };
-    let isolated = bindings(function, main)?;
+    let isolated = bindings(function, main, false)?;
     let mut used = false;
     let body = visit(main, &isolated, &mut used, 0)?;
     used.then(|| body.nodes("statements").into_iter().cloned().collect())
