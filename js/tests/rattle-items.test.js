@@ -1228,3 +1228,29 @@ fn size<const N: usize>(data: &[u8; N]) -> usize { N }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves imports and external modules in Rattle inline modules', () => {
+  const code = `mod package { pub mod sibling; pub use super::foo::{A, B as C}; use crate::d::*; }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'pub mod sibling;',
+    'pub use super::foo::{A, B as C};',
+    'use crate::d::*;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('retains path attributes for out of line Rattle modules', () => {
+  const code = `#[path = "other_name.rs"] mod renamed;
+mod nested { #[path = "parts/leaf.rs"] pub mod far; }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '#[path = "other_name.rs"] mod renamed;',
+    '#[path = "parts/leaf.rs"] pub mod far;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

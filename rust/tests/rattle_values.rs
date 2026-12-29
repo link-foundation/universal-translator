@@ -510,3 +510,43 @@ fn size<const N: usize>(data: &[u8; N]) -> usize { N }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn nested_module_imports() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"mod package { pub mod sibling; pub use super::foo::{A, B as C}; use crate::d::*; }"#,
+    );
+    for part in [
+        "pub mod sibling;",
+        "pub use super::foo::{A, B as C};",
+        "use crate::d::*;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn external_module_paths() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#[path = "other_name.rs"] mod renamed;
+mod nested { #[path = "parts/leaf.rs"] pub mod far; }"#,
+    );
+    for part in [
+        "#[path = \"other_name.rs\"] mod renamed;",
+        "#[path = \"parts/leaf.rs\"] pub mod far;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

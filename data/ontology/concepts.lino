@@ -3583,7 +3583,8 @@ ontology:
     surface rattle
   RattleModule:
     is node
-    carries name attributes crateAttributes members leadingComments
+    carries name attributes crateAttributes members leadingComments external
+    external truth
     name word
     attributes word
     crateAttributes nodes

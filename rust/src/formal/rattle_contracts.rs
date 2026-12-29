@@ -960,6 +960,15 @@ fn read_item(
             Ok(Some((item, cursor - 1)))
         }
         "trait" | "impl" => associated::read(source, tokens, pos, start).map(Some),
+        "mod"
+            if token(tokens, pos + 2) == ";" && (depth > 0 || source[start..].starts_with('#')) =>
+        {
+            let module = Node::new("RattleModule")
+                .with("external", true)
+                .with("name", identifier(token(tokens, pos + 1))?)
+                .with("attributes", source[start..tokens[pos].start].trim());
+            Ok(Some((module, pos + 2)))
+        }
         "mod" if token(tokens, pos + 2) == "{" => {
             let body = &tokens[pos + 2];
             let code = &source[body.start + 1..body.end - 1];
@@ -970,6 +979,21 @@ fn read_item(
         }
         _ => macros::read(source, tokens, pos, start),
     }
+}
+
+fn module_import(code: &str, tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError> {
+    let start = tokens[*pos].start;
+    while *pos < tokens.len() && token(tokens, *pos) != ";" {
+        *pos += 1;
+    }
+    expect(tokens, pos, ";")?;
+    let syntax = super::languages::language_syntax("rattle")?;
+    let tree = super::parser::parse_program(&code[start..tokens[*pos - 1].end], &syntax)?;
+    let mut items = tree.node_list("items");
+    if items.len() != 1 || !items[0].is("Import") {
+        return Err(invalid("expected a module import"));
+    }
+    Ok(items.remove(0))
 }
 
 fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
@@ -993,6 +1017,8 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
             if let Some((item, end)) = read_item(code, &tokens, i, first.start, depth + 1)? {
                 pos = end + 1;
                 item
+            } else if token(&tokens, i) == "use" {
+                module_import(code, &tokens, &mut pos)?
             } else {
                 associated::method(code, &tokens, &mut pos, false)?
             };
@@ -1208,9 +1234,23 @@ fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
         "RattleMacro" | "RattleMacroItem" => macros::write(node, output),
         "RattleStorage" => associated::write_storage(node, false, output),
         "RattleMethod" => associated::write_member(node, false, output),
+        "Import" => {
+            writeln!(
+                output,
+                "{};",
+                node.str("text")
+                    .ok_or_else(|| invalid("expected a module import"))?
+            )
+            .unwrap();
+            Ok(())
+        }
         "RattleModule" => {
             if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
                 write!(output, "{attrs} ").unwrap();
+            }
+            if node.flag("external") == Some(true) {
+                writeln!(output, "mod {};", node.str("name").unwrap_or_default()).unwrap();
+                return Ok(());
             }
             writeln!(output, "mod {} {{", node.str("name").unwrap_or_default()).unwrap();
             write_attrs(node, output);

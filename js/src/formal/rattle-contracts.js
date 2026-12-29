@@ -20,6 +20,8 @@ import {
   readBounds,
   writeBounds,
 } from './rattle-types.js';
+import { parseProgram } from './parser.js';
+import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   methodValue,
@@ -998,6 +1000,21 @@ function writeAssociated(node) {
   return `${prefix}${header}${writeWhere(node)}${beforeBody(node)}{\n${body}}\n`;
 }
 
+// Use the same import grammar for inline modules and freestanding files.
+function moduleImport(code, items, cursor) {
+  const start = items[cursor.pos].start;
+  while (items[cursor.pos] && items[cursor.pos].word !== ';') {
+    cursor.pos++;
+  }
+  expectToken(items, cursor, ';');
+  const text = code.slice(start, items[cursor.pos - 1].end);
+  const tree = parseProgram(text, languageSyntax('rattle'));
+  if (tree.items.length !== 1 || tree.items[0].kind !== 'Import') {
+    invalid('expected a module import');
+  }
+  return tree.items[0];
+}
+
 function readModule(source, tokens, pos, start, depth) {
   if (depth >= 32) {
     invalid('module nesting limit');
@@ -1005,6 +1022,11 @@ function readModule(source, tokens, pos, start, depth) {
   const name = identifier(tokens[pos + 1]);
   const attributes = source.slice(start, tokens[pos].start).trim();
   const body = tokens[pos + 2];
+  const node = { kind: 'RattleModule', name, attributes };
+  const index = pos + 2;
+  if (body.word === ';') {
+    return { node: { ...node, external: true }, index };
+  }
   const code = source.slice(body.start + 1, body.end - 1);
   const items = topLevel(code);
   const { crateAttributes, firstItem } = readCratePrefix(items, () => {});
@@ -1017,17 +1039,18 @@ function readModule(source, tokens, pos, start, depth) {
     if (item) {
       cursor.pos = item.index + 1;
     }
-    const member = item?.node ?? readMethod(code, items, cursor, false);
+    const member =
+      item?.node ??
+      (items[i]?.word === 'use'
+        ? moduleImport(code, items, cursor)
+        : readMethod(code, items, cursor, false));
     if (member.receiver) {
       invalid('receiver outside impl or trait');
     }
     attachLeading(member, first);
     members.push(member);
   }
-  return {
-    node: { kind: 'RattleModule', name, attributes, crateAttributes, members },
-    index: pos + 2,
-  };
+  return { node: { ...node, crateAttributes, members }, index };
 }
 
 function readStructure(source, tokens, pos, start, depth = 0) {
@@ -1047,7 +1070,11 @@ function readStructure(source, tokens, pos, start, depth = 0) {
   if (word === 'trait' || word === 'impl') {
     return readAssociated(source, tokens, pos, start);
   }
-  if (word === 'mod' && tokens[pos + 2]?.word === '{') {
+  if (
+    word === 'mod' &&
+    (tokens[pos + 2]?.word === '{' ||
+      (tokens[pos + 2]?.word === ';' && (depth || source[start] === '#')))
+  ) {
     return readModule(source, tokens, pos, start, depth);
   }
   return (
@@ -1057,6 +1084,9 @@ function readStructure(source, tokens, pos, start, depth = 0) {
 }
 
 function writeItem(node) {
+  if (node.kind === 'Import') {
+    return `${node.text};\n`;
+  }
   if (node.kind === 'RattleStorage') {
     return writeStorage(node, false);
   }
@@ -1068,6 +1098,9 @@ function writeItem(node) {
   }
   if (node.kind === 'RattleModule') {
     const prefix = node.attributes ? `${node.attributes} ` : '';
+    if (node.external) {
+      return `${prefix}mod ${node.name};\n`;
+    }
     const attrs = node.crateAttributes
       .map((attr) => writeLeading(attr) + writeCrateAttribute(attr))
       .join('');
