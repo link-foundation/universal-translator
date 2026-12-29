@@ -845,3 +845,36 @@ fn change(pair: &mut ((u8, u8), u8)) {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_record_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+struct Pair { left: u8, right: u8 }
+fn make(left: u8) -> Pair {
+    Pair { left, right: left + 1 }
+}
+fn change(base: Pair) -> Pair {
+    Pair { left: 2, ..base }
+}
+fn wrap(n: u8) -> Box<Pair> {
+    Box::new(Pair {
+        left: n,
+        right: 2,
+    })
+}"#,
+    );
+    for part in [
+        "Pair { left, right: left + 1 }",
+        "Pair { left: 2, ..base }",
+        "Box::new(Pair { left: n, right: 2 })",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

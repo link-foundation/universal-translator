@@ -416,3 +416,48 @@ fn change(pair: &mut ((u8, u8), u8)) {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle record fields, shorthand and update expressions', () => {
+  const code = `#![dialect(Rust)]
+struct Pair { left: u8, right: u8 }
+fn make(left: u8) -> Pair {
+    Pair { left, right: left + 1 }
+}
+fn change(base: Pair) -> Pair {
+    Pair { left: 2, ..base }
+}
+fn wrap(n: u8) -> Box<Pair> {
+    Box::new(Pair {
+        left: n,
+        right: 2,
+    })
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'Pair { left, right: left + 1 }',
+    'Pair { left: 2, ..base }',
+    'Box::new(Pair { left: n, right: 2 })',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('edits record values through Meta and preserves blocks after conditions', () => {
+  const src = `#![dialect(Rust)]
+struct Pair { left: u8, right: u8 }
+fn pair(left: u8, other: u8) -> Pair { Pair { left, right: 1 } }
+fn choose(flag: bool) -> u8 { if flag { return 1; } 2 }`;
+  const tree = translator.toMeta(src, 'rattle');
+  const record = tree.functions[0].body.statements[0].value;
+  assert.equal(record.kind, 'RattleRecord');
+  record.fields[0].value.name = 'other';
+  assert.match(
+    translator.fromMeta(tree, 'rattle', { from: 'rattle' }),
+    /Pair \{ left: other, right: 1 \}/u
+  );
+  assert.throws(
+    () => translator.toMeta(src.replace('right: 1', 'left: 2'), 'rattle'),
+    /Duplicate record field/u
+  );
+});

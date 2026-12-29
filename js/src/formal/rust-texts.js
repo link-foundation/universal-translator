@@ -299,6 +299,23 @@ function receiverNumber(expression, parent) {
   return parent >= 9 && value.startsWith('-') ? `(${value})` : value;
 }
 
+function recordText(emitter, expression) {
+  const path = expression.name
+    .split('::')
+    .map((word) => rattleIdentifier({ word }))
+    .join('::');
+  const fields = expression.fields.map(({ name: word, value, shorthand }) => {
+    const field = rattleIdentifier({ word });
+    return shorthand && value.kind === 'Name' && value.name === field
+      ? field
+      : `${field}: ${emitter.expression(value)}`;
+  });
+  if (expression.base) {
+    fields.push(`..${emitter.expression(expression.base)}`);
+  }
+  return `${path} { ${fields.join(', ')} }`;
+}
+
 function matchText(emitter, expression, parent) {
   const arms = expression.arms.map(({ pattern, guard, body }) => {
     const condition = guard ? ` if ${emitter.expression(guard)}` : '';
@@ -311,6 +328,9 @@ function matchText(emitter, expression, parent) {
 }
 
 function rattleExpression(emitter, expression, parent) {
+  if (expression.kind === 'RattleRecord') {
+    return recordText(emitter, expression);
+  }
   if (expression.kind === 'RattleLet') {
     return `let ${patternText(expression.pattern)} = ${emitter.expression(expression.value, 3)}`;
   }

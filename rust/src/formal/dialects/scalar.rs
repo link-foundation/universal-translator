@@ -168,6 +168,9 @@ impl ParserDialect for Scalar {
                     .with("pattern", pattern)
                     .with("value", p.binary(2)?));
             }
+            if p.syntax.preserve_borrows && record_start(p) {
+                return record_value(p);
+            }
             if p.syntax.preserve_borrows && p.accept("match") {
                 return match_value(p);
             }
@@ -1182,6 +1185,92 @@ fn value_branch(p: &mut Parser) -> Parsed {
         tail.kind = "RattleYield".to_owned();
     }
     Ok(body)
+}
+
+// Leave the braces of a condition or a match to the enclosing statement.
+fn record_start(p: &Parser) -> bool {
+    use crate::formal::lexer::TokenType;
+    if p.kind(0) != TokenType::Name {
+        return false;
+    }
+    let mut pos = 1;
+    while p.is_at("::", pos) && p.kind(pos + 1) == TokenType::Name {
+        pos += 2;
+    }
+    if !p.is_at("{", pos) {
+        return false;
+    }
+    let ty = p.value(pos - 1);
+    pos += 1;
+    while p.kind(pos) == TokenType::Newline {
+        pos += 1;
+    }
+    if p.is_at("..", pos) {
+        return true;
+    }
+    if p.kind(pos) == TokenType::Name {
+        pos += 1;
+        if matches!(p.value(pos), ":" | ",") {
+            return true;
+        }
+    }
+    p.is_at("}", pos)
+        && ty.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+        && (p.position == 0
+            || !matches!(
+                p.tokens[p.position - 1].value.as_str(),
+                "if" | "while" | "match" | "in"
+            ))
+}
+
+fn record_value(p: &mut Parser) -> Parsed {
+    let mut path = p.expect_name()?;
+    while p.accept("::") {
+        path.push_str("::");
+        path.push_str(&p.expect_name()?);
+    }
+    p.expect("{")?;
+    let mut fields = Vec::new();
+    let mut names = std::collections::HashSet::new();
+    let mut base = None;
+    p.skip_newlines();
+    while !p.is("}") {
+        if p.accept("..") {
+            base = Some(p.expression()?);
+            p.skip_newlines();
+            break;
+        }
+        let field = p.expect_name()?;
+        if !names.insert(field.clone()) {
+            return Err(GrammarError::syntax(
+                "Duplicate record field",
+                p.peek(0).line,
+            ));
+        }
+        let shorthand = !p.accept(":");
+        p.skip_newlines();
+        let value = if shorthand {
+            crate::meta::name(&field)
+        } else {
+            p.expression()?
+        };
+        fields.push(
+            Node::new("RattleRecordField")
+                .with("name", field)
+                .with("value", value)
+                .with("shorthand", shorthand),
+        );
+        p.skip_newlines();
+        if !p.accept(",") {
+            break;
+        }
+        p.skip_newlines();
+    }
+    p.expect("}")?;
+    Ok(Node::new("RattleRecord")
+        .with("name", path)
+        .with("fields", fields)
+        .with_opt("base", base))
 }
 
 fn match_value(p: &mut Parser) -> Parsed {

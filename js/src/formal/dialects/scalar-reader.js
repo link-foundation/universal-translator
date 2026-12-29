@@ -1008,6 +1008,9 @@ export const scalarReader = (Base) =>
         // Leave && to the condition so the binding scopes the next test.
         return node('RattleLet', { pattern, value: this.binary(2) });
       }
+      if (this.syntax.preserveBorrows && recordStart(this)) {
+        return recordValue(this);
+      }
       if (this.syntax.preserveBorrows && this.accept('match')) {
         return matchValue(this);
       }
@@ -1127,6 +1130,75 @@ function valueBranch(parser) {
     tail.kind = 'RattleYield';
   }
   return body;
+}
+
+// An expression followed by a block can also start a condition or match.
+// Only enter a record for a field list, an update, or an unambiguous value.
+function recordStart(parser) {
+  if (parser.peek().type !== 'name') {
+    return false;
+  }
+  let pos = 1;
+  while (parser.is('::', pos) && parser.peek(pos + 1).type === 'name') {
+    pos += 2;
+  }
+  if (!parser.is('{', pos)) {
+    return false;
+  }
+  const type = parser.peek(pos - 1).value;
+  pos++;
+  while (parser.peek(pos).type === 'newline') {
+    pos++;
+  }
+  if (parser.is('..', pos)) {
+    return true;
+  }
+  if (parser.peek(pos).type === 'name') {
+    pos++;
+    if (parser.is(':', pos) || parser.is(',', pos)) {
+      return true;
+    }
+  }
+  return (
+    parser.is('}', pos) &&
+    /^[A-Z]/u.test(type) &&
+    !['if', 'while', 'match', 'in'].includes(parser.peek(-1)?.value)
+  );
+}
+
+function recordValue(parser) {
+  let path = parser.expectName();
+  while (parser.accept('::')) {
+    path += `::${parser.expectName()}`;
+  }
+  parser.expect('{');
+  const fields = [];
+  const names = new Set();
+  let base;
+  parser.skipLineEnds();
+  while (!parser.is('}')) {
+    if (parser.accept('..')) {
+      base = parser.expression();
+      parser.skipLineEnds();
+      break;
+    }
+    const field = parser.expectName();
+    if (names.has(field)) {
+      throw new SyntaxError('Duplicate record field', parser.peek().line);
+    }
+    names.add(field);
+    const shorthand = !parser.accept(':');
+    parser.skipLineEnds();
+    const value = shorthand ? name(field) : parser.expression();
+    fields.push(node('RattleRecordField', { name: field, value, shorthand }));
+    parser.skipLineEnds();
+    if (!parser.accept(',')) {
+      break;
+    }
+    parser.skipLineEnds();
+  }
+  parser.expect('}');
+  return node('RattleRecord', { name: path, fields, ...(base && { base }) });
 }
 
 function matchValue(parser) {

@@ -317,6 +317,9 @@ impl EmitterDialect for Rust {
             let index = e.expression(field(expression, "index")?)?;
             return Ok(format!("{array}[{index}]"));
         }
+        if expression.is("RattleRecord") {
+            return record_text(e, expression);
+        }
         if expression.is("RattleLet") {
             let pattern =
                 crate::formal::rattle_contracts::pattern_text(field(expression, "pattern")?)?;
@@ -624,6 +627,30 @@ impl EmitterDialect for Rust {
         let value = owned(e, value, Taking::Given);
         e.base_return_statement(&statement.clone().with("value", value))
     }
+}
+
+fn record_text(e: &mut Emitter, expression: &Node) -> Result<String> {
+    use crate::formal::rattle_contracts::identifier;
+    let path = expression.str("name").unwrap_or_default();
+    for segment in path.split("::") {
+        identifier(segment)?;
+    }
+    let mut fields = Vec::new();
+    for item in expression.nodes("fields") {
+        let name = identifier(item.str("name").unwrap_or_default())?;
+        let value = field(item, "value")?;
+        fields.push(
+            if item.flag("shorthand") == Some(true) && value.is_name(name) {
+                name.to_owned()
+            } else {
+                format!("{name}: {}", e.expression(value)?)
+            },
+        );
+    }
+    if let Some(base) = expression.node("base") {
+        fields.push(format!("..{}", e.expression(base)?));
+    }
+    Ok(format!("{path} {{ {} }}", fields.join(", ")))
 }
 
 fn closure_value(e: &mut Emitter, body: &Node) -> Result<String> {

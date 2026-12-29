@@ -3652,6 +3652,19 @@ ontology:
     name word
     arguments nodes
     macro truth
+  RattleRecord:
+    is expression
+    carries name fields base
+    name word
+    fields nodes
+    base expression
+    surface rattle
+  RattleRecordField:
+    is node
+    carries name value shorthand
+    name word
+    value expression
+    shorthand truth
   RattleConstruction:
     is node
     carries name fields
