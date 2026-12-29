@@ -661,6 +661,11 @@ done`,
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);
+    expect(result.calls).toMatch(
+      /check .*\/late_temporaries .*--edition 2021/u
+    );
+    expect(result.calls).toMatch(/check .*\/conditions .*--feature loud/u);
+    expect(result.calls).toMatch(/check .*\/released .*--no-debug-assertions/u);
     expect(result.calls).toMatch(/interface .*\/below\/src\/lib\.rs/u);
     for (const call of result.calls.split('\n')) {
       if (call.includes('--codegen-')) {

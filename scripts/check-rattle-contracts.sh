@@ -150,5 +150,12 @@ for name in "${dialect_crates[@]}"; do
       "$(dialect_output "$project")/src/$library"
     dependencies+=(--interface "$work/$producer.rti" --codegen-interface "$work/$producer.rtc")
   fi
-  node scripts/rattle-project.mjs check "$output" "${dependencies[@]}"
+  # Match the pinned dialect targets' non-default crate settings.
+  settings=()
+  case "$name" in
+    late_temporaries) settings+=(--edition 2021) ;;
+    conditions) settings+=(--feature loud) ;;
+    conditions/assertions/released) settings+=(--no-debug-assertions) ;;
+  esac
+  node scripts/rattle-project.mjs check "$output" "${dependencies[@]}" "${settings[@]}"
 done

@@ -96,11 +96,30 @@ function runCompiler(step, args) {
   });
 }
 
+function crateFlags(name, { edition, features = [], debugAssertions }) {
+  if (edition !== undefined && !/^(?:2015|2018|2021|2024)$/u.test(edition)) {
+    throw new Error('Expected a Rust edition');
+  }
+  if (
+    features.some((feature) => !/^[a-zA-Z0-9_][a-zA-Z0-9_+.-]*$/u.test(feature))
+  ) {
+    throw new Error('Expected a Rattle feature name');
+  }
+  return [
+    ...(edition ? ['--edition', `${name}/${edition}`] : []),
+    ...flags(
+      '--feature',
+      features.map((feature) => `${name}/${feature}`)
+    ),
+    ...(debugAssertions === false ? ['--no-debug-assertions', name] : []),
+  ];
+}
+
 function checkCrate(
   project,
   name,
   dir,
-  { verify, run, root, interfaces, layouts }
+  { verify, run, root, interfaces, layouts, settings }
 ) {
   const { source, binary } = crateRoot(project);
   const compile = (step, args) => {
@@ -108,6 +127,7 @@ function checkCrate(
     run(step, [
       '--crate-name',
       name,
+      ...crateFlags(name, settings),
       '--threads',
       '1',
       '--output',
@@ -189,9 +209,11 @@ export function checkRattleProject(
   root = process.env.RATTLE_LIBRARY,
   dependencies = {}
 ) {
-  const { interfaces = [], layouts = [] } = Array.isArray(dependencies)
-    ? { interfaces: dependencies }
-    : dependencies;
+  const {
+    interfaces = [],
+    layouts = [],
+    settings = {},
+  } = Array.isArray(dependencies) ? { interfaces: dependencies } : dependencies;
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(name)) {
     throw new Error('Expected a Rattle crate name');
   }
@@ -208,6 +230,7 @@ export function checkRattleProject(
       root,
       interfaces,
       layouts,
+      settings,
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -222,12 +245,29 @@ if (
   const name = extra[0]?.startsWith('--') ? undefined : extra.shift();
   const interfaces = [];
   const layouts = [];
+  const settings = { features: [] };
   const inputs = new Map([
+    ['--feature', settings.features],
     ['--interface', interfaces],
     ['--codegen-interface', layouts],
   ]);
-  while (mode === 'check' && inputs.has(extra[0]) && extra[1]) {
-    inputs.get(extra[0]).push(extra[1]);
+  while (mode === 'check' && extra.length) {
+    const [option, value] = extra;
+    if (option === '--no-debug-assertions') {
+      settings.debugAssertions = false;
+      extra.shift();
+      continue;
+    }
+    if (!value || value.startsWith('--')) {
+      break;
+    }
+    if (option === '--edition' && settings.edition === undefined) {
+      settings.edition = value;
+    } else if (inputs.has(option)) {
+      inputs.get(option).push(value);
+    } else {
+      break;
+    }
     extra.splice(0, 2);
   }
   if (mode === 'translate' && path && name && !extra.length) {
@@ -243,7 +283,7 @@ if (
       mode === 'verify',
       runCompiler,
       process.env.RATTLE_LIBRARY,
-      { interfaces, layouts }
+      { interfaces, layouts, settings }
     );
     console.log(
       mode === 'verify'
@@ -252,7 +292,7 @@ if (
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... [--codegen-interface FILE]... or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
     );
   }
 }

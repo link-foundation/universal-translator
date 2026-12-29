@@ -155,6 +155,24 @@ describe('Rust-dialect crate roots', () => {
 });
 
 describe('native Rattle project checks', () => {
+  it('applies the same crate settings to interface and MIR', () => {
+    fixture(({ root, file, run, steps }) => {
+      file('src/main.rs');
+      checkRattleProject(root, 'app', false, run, undefined, {
+        settings: {
+          edition: '2021',
+          features: ['loud', 'quiet'],
+          debugAssertions: false,
+        },
+      });
+      for (const step of ['interface', 'mir']) {
+        expect(steps[step].join(' ')).toContain(
+          '--edition app/2021 --feature app/loud --feature app/quiet --no-debug-assertions app'
+        );
+      }
+    });
+  });
+
   it('reads dependencies in both compiler stages and requires contracts for verification', () => {
     fixture(({ root, file, run, steps }) => {
       const src = file('src/main.rt');
