@@ -127,3 +127,12 @@ const SIZE: usize = Tile { edge: 3 }.area();`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('recognizes a standalone restricted routine', () => {
+  const code = `pub(crate) fn unit() -> u8 { 1 }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['pub(crate) fn unit() -> u8']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

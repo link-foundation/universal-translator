@@ -988,3 +988,17 @@ const SIZE: usize = Tile { edge: 3 }.area();"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn standalone_restricted_routine() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r#"pub(crate) fn unit() -> u8 { 1 }"#);
+    for part in ["pub(crate) fn unit() -> u8"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
