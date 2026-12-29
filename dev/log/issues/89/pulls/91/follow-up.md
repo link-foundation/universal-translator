@@ -1257,3 +1257,10 @@ contract totals change from 826 populated and 384 partial to 828 populated
 and 382 partial. The 583 absent contracts still need independent evidence.
 A focused run of the six JavaScript suites passed 183 tests, including
 the 201 reviewed SQL inputs and the parity inventory.
+
+## Dictionary scans after 398985634
+
+[Pages 12469 and 13292](sqlite.md#scans-with-early-exits-and-inline-lengths)
+bring the reviewed SQLite total to 203. Both now have populated contracts.
+The inventory should move to 830 populated, 380 partial and 583 absent.
+The four focused JavaScript suites passed 134 tests.

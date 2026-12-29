@@ -138,7 +138,7 @@ SELECT ' empty';
 
 const sqlitePages = profiles.sql.reviewed;
 it('retains all reviewed SQLite inputs without duplicating a page', () => {
-  assert.ok(sqlitePages.length >= 201);
+  assert.ok(sqlitePages.length >= 203);
   assert.equal(new Set(sqlitePages).size, sqlitePages.length);
 });
 
@@ -152,7 +152,7 @@ it('decodes packed text arguments when interpolating SQLite results', () => {
 });
 
 it('checks immutable dictionary searches and scalar strides in SQLite', () => {
-  for (const page of [13269, 13402]) {
+  for (const page of [12469, 13269, 13292, 13402]) {
     assert.ok(sqlitePages.includes(page));
     checkInput('sql', page);
   }

@@ -122,3 +122,20 @@ languages. The regression tests in `sqlite-file-search.test.js` and
 `sqlite_text_inputs.rs` change bounds, midpoints, writes and guards.
 The independent recipe tests change a nested write, a step and an
 interval update. The SQL inventory now contains 201 reviewed scripts.
+
+### Scans with early exits and inline lengths
+
+Page 12469 walks rotations until either a mismatch or a complete cycle.
+Page 13292 reads alternate scalars with an inline length expression. Both
+independent queries passed the six SQLite and JavaScript runs before the
+translator could emit a query from the JavaScript source. The stream
+planners now check that the cursor starts next to the loop, its upper
+bound stays fixed, and every final branch advances the cursor or sets
+it to the bound. Counting the writes across all branches also rules out
+a reset inside a nested loop. An inline scalar length requires immutable
+text. Both regression suites exercise changed text, a reset, and a
+missing update.
+
+Repeat the three commands above with `12469 13292`. The JavaScript engine
+passed native SQLite comparisons from JavaScript and Rust, as well as
+generated and independent readbacks for each of the 131 profiles.
