@@ -1,5 +1,9 @@
 import { readLocalItem } from '../rattle-contracts.js';
-import { matchesValue } from '../rust-power-parser.js';
+import {
+  blockOperand,
+  matchesValue,
+  recordStart,
+} from '../rust-power-parser.js';
 import { outerAttributes, rattleMacroCalls } from '../rattle-macros.js';
 import {
   closureParameters,
@@ -930,6 +934,21 @@ function usePath(parser, depth = 0) {
   }
 }
 
+function readImport(parser) {
+  const prefix = parser.accept('pub') ? 'pub ' : '';
+  const module = parser.accept('mod');
+  if (!module) {
+    parser.expect('use');
+  }
+  parser.skipNewlines();
+  const text = module
+    ? `${prefix}mod ${parser.expectName()}`
+    : `${prefix}use ${usePath(parser)}`;
+  parser.skipNewlines();
+  parser.expect(';');
+  return node('Import', { text });
+}
+
 export const scalarReader = (Base) =>
   class ScalarParser extends Base {
     constructor(tokens, syntax) {
@@ -937,6 +956,11 @@ export const scalarReader = (Base) =>
         surfaceTokens(tokens, syntax.id, syntax.variableSigil === '$'),
         syntax
       );
+    }
+    condition() {
+      return this.syntax.preserveBorrows
+        ? blockOperand(this)
+        : super.condition();
     }
     recordFields(path) {
       return recordFields(this, path);
@@ -953,18 +977,7 @@ export const scalarReader = (Base) =>
       ) {
         return super.item();
       }
-      const prefix = this.accept('pub') ? 'pub ' : '';
-      const module = this.accept('mod');
-      if (!module) {
-        this.expect('use');
-      }
-      this.skipNewlines();
-      const text = module
-        ? `${prefix}mod ${this.expectName()}`
-        : `${prefix}use ${usePath(this)}`;
-      this.skipNewlines();
-      this.expect(';');
-      return node('Import', { text });
+      return readImport(this);
     }
     statement() {
       if (this.syntax.preserveBorrows) {
@@ -1171,40 +1184,6 @@ function valueBranch(parser) {
   return body;
 }
 
-// An expression followed by a block can also start a condition or match.
-// Only enter a record for a field list, an update, or an unambiguous value.
-function recordStart(parser) {
-  if (parser.peek().type !== 'name') {
-    return false;
-  }
-  let pos = 1;
-  while (parser.is('::', pos) && parser.peek(pos + 1).type === 'name') {
-    pos += 2;
-  }
-  if (!parser.is('{', pos)) {
-    return false;
-  }
-  const type = parser.peek(pos - 1).value;
-  pos++;
-  while (parser.peek(pos).type === 'newline') {
-    pos++;
-  }
-  if (parser.is('..', pos)) {
-    return true;
-  }
-  if (parser.peek(pos).type === 'name') {
-    pos++;
-    if (parser.is(':', pos) || parser.is(',', pos)) {
-      return true;
-    }
-  }
-  return (
-    parser.is('}', pos) &&
-    /^[A-Z]/u.test(type) &&
-    !['if', 'while', 'match', 'in'].includes(parser.peek(-1)?.value)
-  );
-}
-
 function recordValue(parser) {
   let path = parser.expectName();
   while (parser.accept('::')) {
@@ -1253,7 +1232,7 @@ function letCondition(parser) {
 }
 
 function matchValue(parser) {
-  const value = parser.expression();
+  const value = blockOperand(parser);
   parser.expect('{');
   const arms = [];
   parser.skipLineEnds();
@@ -1283,7 +1262,7 @@ function matchValue(parser) {
 }
 
 function ifValue(parser) {
-  const test = parser.expression();
+  const test = blockOperand(parser);
   const then = valueBranch(parser);
   parser.skipLineEnds();
   parser.expect('else');
@@ -1470,10 +1449,10 @@ function nativeFor(parser, label) {
   const tuple = Boolean(parser.accept('('));
   const bindings = tuple ? tupleBindings(parser) : [patternName(parser)];
   parser.expect('in');
-  const source = parser.binary(0);
+  const source = blockOperand(parser, true);
   const inclusive = Boolean(parser.accept('..='));
   const range = inclusive || parser.accept('..');
-  const limit = range ? parser.expression() : undefined;
+  const limit = range ? blockOperand(parser) : undefined;
   return node('RattleFor', {
     ...(label && { label }),
     bindings,

@@ -789,3 +789,13 @@ it('reads associated paths after explicit trait and generic arguments in methods
   assert.ok(out.includes('<T as Draw>::draw(&self.0)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('leaves the block after an uppercase condition operand with its branch', () => {
+  const code =
+    'fn state(seen: u8, item: u8) -> u8 {\n    let next = if seen == NEW { RUNNING } else { AWAITED };\n    if valid(Entry { item }) && next != NEW { return next; }\n    AWAITED\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('if seen == NEW {'), out);
+  assert.ok(out.includes('valid(Entry { item })'), out);
+  assert.ok(out.includes('next != NEW {'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

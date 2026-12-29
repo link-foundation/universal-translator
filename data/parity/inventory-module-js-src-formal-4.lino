@@ -19,19 +19,19 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 d4aa043f695d8277357a2ba8d220f5d853d74d122efb901f0756dafc2214bd77
+          sha256 c6f8cef7dfaa9ba86084c82d4fdc7ac3afe1666c2ddddb0289c0d554cc3655ae
           reexports
     api
       accept
         implementations
           rust
-            rust/src/formal/parser/mod.rs function accept 314
+            rust/src/formal/parser/mod.rs function accept 316
       afterparentheses
         implementations
           javascript
             js/src/formal/function-parser.js ClassMethod FunctionParser.afterParentheses 237
           rust
-            rust/src/formal/parser/mod.rs function after_parentheses 686
+            rust/src/formal/parser/mod.rs function after_parentheses 688
       announcementlength
         implementations
           javascript
@@ -47,55 +47,63 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/parser/mod.rs function assignment 1463
+            rust/src/formal/parser/mod.rs function assignment 1465
+      atblockboundary
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function at_block_boundary 1585
       baseexpression
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_expression 1691
+            rust/src/formal/parser/mod.rs function base_expression 1724
       basefunctiondefinition
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_function_definition 717
+            rust/src/formal/parser/mod.rs function base_function_definition 719
       baseitem
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_item 502
+            rust/src/formal/parser/mod.rs function base_item 504
       baseitems
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_items 443
+            rust/src/formal/parser/mod.rs function base_items 445
       basepostfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_postfix 1905
+            rust/src/formal/parser/mod.rs function base_postfix 1938
       baseprogram
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_program 431
+            rust/src/formal/parser/mod.rs function base_program 433
       basestatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_statement 1112
+            rust/src/formal/parser/mod.rs function base_statement 1114
       basetypeexpression
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_type_expression 952
+            rust/src/formal/parser/mod.rs function base_type_expression 954
       basewhilestatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_while_statement 1645
+            rust/src/formal/parser/mod.rs function base_while_statement 1678
       binary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function binary 1717
+            rust/src/formal/parser/mod.rs function binary 1750
       blanklinesbefore
         implementations
           rust
-            rust/src/formal/parser/mod.rs function blank_lines_before 470
+            rust/src/formal/parser/mod.rs function blank_lines_before 472
       block
         implementations
           rust
-            rust/src/formal/parser/mod.rs function block 1005
+            rust/src/formal/parser/mod.rs function block 1007
+      blockoperand
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function block_operand 1574
       calleename
         implementations
           javascript
@@ -103,7 +111,7 @@ modules:
       closekeywordblock
         implementations
           rust
-            rust/src/formal/parser/mod.rs function close_keyword_block 1098
+            rust/src/formal/parser/mod.rs function close_keyword_block 1100
       closingparenthesis
         implementations
           javascript
@@ -111,7 +119,7 @@ modules:
       commandcall
         implementations
           rust
-            rust/src/formal/parser/mod.rs function command_call 1491
+            rust/src/formal/parser/mod.rs function command_call 1493
       concreterule
         implementations
           rust
@@ -119,35 +127,35 @@ modules:
       condition
         implementations
           rust
-            rust/src/formal/parser/mod.rs function condition 1570
+            rust/src/formal/parser/mod.rs function condition 1600
       current
         implementations
           rust
-            rust/src/formal/parser/mod.rs function current 262
+            rust/src/formal/parser/mod.rs function current 264
       echostatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function echo_statement 1566
+            rust/src/formal/parser/mod.rs function echo_statement 1568
       endstatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function end_statement 356
+            rust/src/formal/parser/mod.rs function end_statement 358
       expect
         implementations
           rust
-            rust/src/formal/parser/mod.rs function expect 322
+            rust/src/formal/parser/mod.rs function expect 324
       expectname
         implementations
           rust
-            rust/src/formal/parser/mod.rs function expect_name 333
+            rust/src/formal/parser/mod.rs function expect_name 335
       expression
         implementations
           rust
-            rust/src/formal/parser/mod.rs function expression 1657
+            rust/src/formal/parser/mod.rs function expression 1690
       functiondefinition
         implementations
           rust
-            rust/src/formal/parser/mod.rs function function_definition 710
+            rust/src/formal/parser/mod.rs function function_definition 712
       functionparser
         implementations
           javascript
@@ -161,19 +169,19 @@ modules:
           javascript
             js/src/formal/function-parser.js ClassMethod FunctionParser.headingLength 198
           rust
-            rust/src/formal/parser/mod.rs function heading_length 658
+            rust/src/formal/parser/mod.rs function heading_length 660
       ifstatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function if_statement 1586
+            rust/src/formal/parser/mod.rs function if_statement 1619
       importstatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function import_statement 576
+            rust/src/formal/parser/mod.rs function import_statement 578
       is
         implementations
           rust
-            rust/src/formal/parser/mod.rs function is 310
+            rust/src/formal/parser/mod.rs function is 312
       isarrowfunctionstart
         implementations
           javascript
@@ -181,7 +189,7 @@ modules:
       isat
         implementations
           rust
-            rust/src/formal/parser/mod.rs function is_at 296
+            rust/src/formal/parser/mod.rs function is_at 298
       isblockafterparentheses
         implementations
           javascript
@@ -191,31 +199,31 @@ modules:
           javascript
             js/src/formal/function-parser.js ClassMethod FunctionParser.isFunctionStart 38
           rust
-            rust/src/formal/parser/mod.rs function is_function_start 605
+            rust/src/formal/parser/mod.rs function is_function_start 607
       isimportstart
         implementations
           rust
-            rust/src/formal/parser/mod.rs function is_import_start 227
+            rust/src/formal/parser/mod.rs function is_import_start 229
       iskeywordfunctionstart
         implementations
           javascript
             js/src/formal/function-parser.js ClassMethod FunctionParser.isKeywordFunctionStart 151
           rust
-            rust/src/formal/parser/mod.rs function is_keyword_function_start 618
+            rust/src/formal/parser/mod.rs function is_keyword_function_start 620
       ismodifier
         implementations
           rust
-            rust/src/formal/parser/mod.rs function is_modifier 391
+            rust/src/formal/parser/mod.rs function is_modifier 393
       isprefixfunctionstart
         implementations
           javascript
             js/src/formal/function-parser.js ClassMethod FunctionParser.isPrefixFunctionStart 163
           rust
-            rust/src/formal/parser/mod.rs function is_prefix_function_start 624
+            rust/src/formal/parser/mod.rs function is_prefix_function_start 626
       isstatementend
         implementations
           rust
-            rust/src/formal/parser/mod.rs function is_statement_end 1230
+            rust/src/formal/parser/mod.rs function is_statement_end 1232
       isstaticmethodstart
         implementations
           javascript
@@ -223,15 +231,15 @@ modules:
       item
         implementations
           rust
-            rust/src/formal/parser/mod.rs function item 487
+            rust/src/formal/parser/mod.rs function item 489
       items
         implementations
           rust
-            rust/src/formal/parser/mod.rs function items 438
+            rust/src/formal/parser/mod.rs function items 440
       kind
         implementations
           rust
-            rust/src/formal/parser/mod.rs function kind 266
+            rust/src/formal/parser/mod.rs function kind 268
       localannouncementlength
         implementations
           javascript
@@ -243,7 +251,7 @@ modules:
       modifiercount
         implementations
           rust
-            rust/src/formal/parser/mod.rs function modifier_count 395
+            rust/src/formal/parser/mod.rs function modifier_count 397
       modifiers
         implementations
           javascript
@@ -251,23 +259,23 @@ modules:
       new
         implementations
           rust
-            rust/src/formal/parser/mod.rs function new 122
+            rust/src/formal/parser/mod.rs function new 123
       next
         implementations
           rust
-            rust/src/formal/parser/mod.rs function next 275
+            rust/src/formal/parser/mod.rs function next 277
       nextvalue
         implementations
           rust
-            rust/src/formal/parser/mod.rs function next_value 287
+            rust/src/formal/parser/mod.rs function next_value 289
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 2160
+            rust/src/formal/parser/mod.rs function number_literal 2193
       parameterlist
         implementations
           rust
-            rust/src/formal/parser/mod.rs function parameter_list 853
+            rust/src/formal/parser/mod.rs function parameter_list 855
       parseprogram
         implementations
           javascript
@@ -286,11 +294,11 @@ modules:
       peek
         implementations
           rust
-            rust/src/formal/parser/mod.rs function peek 257
+            rust/src/formal/parser/mod.rs function peek 259
       postfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function postfix 1851
+            rust/src/formal/parser/mod.rs function postfix 1884
       postfixcall
         implementations
           javascript
@@ -300,19 +308,19 @@ modules:
           javascript
             js/src/formal/function-parser.js ClassMethod FunctionParser.prefixHeadLength 174
           rust
-            rust/src/formal/parser/mod.rs function prefix_head_length 678
+            rust/src/formal/parser/mod.rs function prefix_head_length 680
       prefixstep
         implementations
           rust
-            rust/src/formal/parser/mod.rs function prefix_step 1455
+            rust/src/formal/parser/mod.rs function prefix_step 1457
       primary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function primary 2071
+            rust/src/formal/parser/mod.rs function primary 2104
       program
         implementations
           rust
-            rust/src/formal/parser/mod.rs function program 407
+            rust/src/formal/parser/mod.rs function program 409
       readprogram
         implementations
           javascript
@@ -320,35 +328,35 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function return_statement 1196
+            rust/src/formal/parser/mod.rs function return_statement 1198
       shortdeclaration
         implementations
           rust
-            rust/src/formal/parser/mod.rs function short_declaration 1443
+            rust/src/formal/parser/mod.rs function short_declaration 1445
       skipblanklinesbeforeelse
         implementations
           rust
-            rust/src/formal/parser/mod.rs function skip_blank_lines_before_else 1627
+            rust/src/formal/parser/mod.rs function skip_blank_lines_before_else 1660
       skipmodifiers
         implementations
           rust
-            rust/src/formal/parser/mod.rs function skip_modifiers 399
+            rust/src/formal/parser/mod.rs function skip_modifiers 401
       skipnewlines
         implementations
           rust
-            rust/src/formal/parser/mod.rs function skip_newlines 350
+            rust/src/formal/parser/mod.rs function skip_newlines 352
       skipseparators
         implementations
           rust
-            rust/src/formal/parser/mod.rs function skip_separators 344
+            rust/src/formal/parser/mod.rs function skip_separators 346
       state
         implementations
           rust
-            rust/src/formal/parser/mod.rs function state 208
+            rust/src/formal/parser/mod.rs function state 210
       statement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function statement 1107
+            rust/src/formal/parser/mod.rs function statement 1109
       staticmethoddefinition
         implementations
           javascript
@@ -360,19 +368,19 @@ modules:
       typeexpression
         implementations
           rust
-            rust/src/formal/parser/mod.rs function type_expression 947
+            rust/src/formal/parser/mod.rs function type_expression 949
       unpackedparameters
         implementations
           rust
-            rust/src/formal/parser/mod.rs function unpacked_parameters 1374
+            rust/src/formal/parser/mod.rs function unpacked_parameters 1376
       value
         implementations
           rust
-            rust/src/formal/parser/mod.rs function value 270
+            rust/src/formal/parser/mod.rs function value 272
       whilestatement
         implementations
           rust
-            rust/src/formal/parser/mod.rs function while_statement 1640
+            rust/src/formal/parser/mod.rs function while_statement 1673
       withsource
         implementations
           rust
@@ -380,7 +388,7 @@ modules:
       wordsuntil
         implementations
           rust
-            rust/src/formal/parser/mod.rs function words_until 376
+            rust/src/formal/parser/mod.rs function words_until 378
   'module:js/src/formal/function-results.js'
     kind module
     files

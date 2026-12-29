@@ -192,3 +192,60 @@ export function matchesValue(parser) {
   parser.expect(end);
   return node('RattleMatches', { value, pattern, ...(guard && { guard }) });
 }
+
+// At the outer level of an if, while, match or for operand, the next
+// brace starts the body. Records nested inside delimiters remain valid.
+export function blockOperand(parser, rangeStart = false) {
+  const previous = parser.blockOperandStart;
+  parser.blockOperandStart = parser.position;
+  try {
+    return rangeStart ? parser.binary(0) : parser.expression();
+  } finally {
+    parser.blockOperandStart = previous;
+  }
+}
+
+function atBlockBoundary(parser) {
+  if (parser.blockOperandStart === undefined) {
+    return false;
+  }
+  let depth = 0;
+  for (let i = parser.blockOperandStart; i < parser.position; i++) {
+    const { type, value } = parser.tokens[i];
+    if (type === 'symbol') {
+      depth += Number(['(', '[', '{'].includes(value));
+      depth -= Number([')', ']', '}'].includes(value));
+    }
+  }
+  return depth === 0;
+}
+
+// An expression followed by a block can also start a condition or match.
+// Only enter a record for a field list, an update, or an unambiguous value.
+export function recordStart(parser) {
+  if (parser.peek().type !== 'name') {
+    return false;
+  }
+  let pos = 1;
+  while (parser.is('::', pos) && parser.peek(pos + 1).type === 'name') {
+    pos += 2;
+  }
+  if (!parser.is('{', pos) || atBlockBoundary(parser)) {
+    return false;
+  }
+  const type = parser.peek(pos - 1).value;
+  pos++;
+  while (parser.peek(pos).type === 'newline') {
+    pos++;
+  }
+  if (parser.is('..', pos)) {
+    return true;
+  }
+  if (parser.peek(pos).type === 'name') {
+    pos++;
+    if (parser.is(':', pos) || parser.is(',', pos)) {
+      return true;
+    }
+  }
+  return parser.is('}', pos) && /^[A-Z]/u.test(type);
+}

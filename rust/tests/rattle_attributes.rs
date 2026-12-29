@@ -774,3 +774,23 @@ fn rattle_generic_method_paths() {
     assert!(out.contains("<T as Draw>::draw(&self.0)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_condition_constants() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn state(seen: u8, item: u8) -> u8 {
+    let next = if seen == NEW { RUNNING } else { AWAITED };
+    if valid(Entry { item }) && next != NEW { return next; }
+    AWAITED
+}"##,
+    );
+    assert!(out.contains("if seen == NEW {"), "{out}");
+    assert!(out.contains("valid(Entry { item })"), "{out}");
+    assert!(out.contains("next != NEW {"), "{out}");
+    assert_eq!(translate(&out), out);
+}

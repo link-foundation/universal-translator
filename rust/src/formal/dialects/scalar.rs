@@ -1267,11 +1267,11 @@ fn native_for(p: &mut Parser) -> Parsed {
         .with("bindings", bindings)
         .with("byRef", reference)
         .with("tuple", tuple)
-        .with("source", p.binary(0)?);
+        .with("source", p.block_operand(true)?);
     let inclusive = p.accept("..=");
     if inclusive || p.accept("..") {
         result.set("inclusive", inclusive);
-        result.set("limit", p.expression()?);
+        result.set("limit", p.block_operand(false)?);
     }
     Ok(result.with("body", p.block()?))
 }
@@ -1310,7 +1310,7 @@ fn record_start(p: &Parser) -> bool {
     while p.is_at("::", pos) && p.kind(pos + 1) == TokenType::Name {
         pos += 2;
     }
-    if !p.is_at("{", pos) {
+    if !p.is_at("{", pos) || p.at_block_boundary() {
         return false;
     }
     let ty = p.value(pos - 1);
@@ -1327,13 +1327,7 @@ fn record_start(p: &Parser) -> bool {
             return true;
         }
     }
-    p.is_at("}", pos)
-        && ty.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
-        && (p.position == 0
-            || !matches!(
-                p.tokens[p.position - 1].value.as_str(),
-                "if" | "while" | "match" | "in"
-            ))
+    p.is_at("}", pos) && ty.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
 }
 
 fn record_value(p: &mut Parser) -> Parsed {
@@ -1431,7 +1425,7 @@ fn matches_value(p: &mut Parser) -> Parsed {
 }
 
 fn match_value(p: &mut Parser) -> Parsed {
-    let value = p.expression()?;
+    let value = p.block_operand(false)?;
     p.expect("{")?;
     let mut arms = Vec::new();
     p.skip_newlines();
@@ -1470,7 +1464,7 @@ fn match_value(p: &mut Parser) -> Parsed {
 }
 
 fn if_value(p: &mut Parser) -> Parsed {
-    let test = p.expression()?;
+    let test = p.block_operand(false)?;
     let then = value_branch(p)?;
     p.skip_newlines();
     p.expect("else")?;

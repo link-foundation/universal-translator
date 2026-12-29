@@ -107,6 +107,7 @@ pub(crate) struct Parser {
     state: DialectState,
     /// How many classes enclose the current item.
     class_depth: usize,
+    block_operand_start: Option<usize>,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
     binding_source_names: Option<HashSet<String>>,
     binding_first_uses: Option<HashMap<String, usize>>,
@@ -193,6 +194,7 @@ impl Parser {
             dialect,
             state: DialectState::default(),
             class_depth: 0,
+            block_operand_start: None,
             cpp_value_scopes: Vec::new(),
             binding_source_names: None,
             binding_first_uses: None,
@@ -1567,7 +1569,38 @@ impl Parser {
         self.command_call(Some("echo"))
     }
 
+    // The outer braces of a condition, match or for belong to its body.
+    // Record constructors inside calls and other delimiters stay available.
+    pub(crate) fn block_operand(&mut self, range_start: bool) -> Parsed {
+        let previous = self.block_operand_start.replace(self.position);
+        let result = if range_start {
+            self.binary(0)
+        } else {
+            self.expression()
+        };
+        self.block_operand_start = previous;
+        result
+    }
+
+    pub(crate) fn at_block_boundary(&self) -> bool {
+        let Some(start) = self.block_operand_start else {
+            return false;
+        };
+        self.tokens[start..self.position]
+            .iter()
+            .map(|t| match (t.kind, t.value.as_str()) {
+                (TokenType::Symbol, "(" | "[" | "{") => 1,
+                (TokenType::Symbol, ")" | "]" | "}") => -1,
+                _ => 0,
+            })
+            .sum::<i32>()
+            == 0
+    }
+
     pub(crate) fn condition(&mut self) -> Parsed {
+        if self.syntax.preserve_borrows {
+            return self.block_operand(false);
+        }
         // Dart's if/while parentheses can't start a block lambda.
         if self.syntax.id == "dart" {
             self.expect("(")?;
