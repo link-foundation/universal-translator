@@ -986,8 +986,12 @@ export function readInitializers(tokens, scope) {
 // Constructors have a grouped field list. All postfix operations still
 // apply to the resulting value, just as they do after a function call.
 export function resultValue(source, tokens, cursor, scope, constructorFields) {
+  const start = cursor.pos;
+  const borrowed = tokens[start]?.word === '&';
+  const mode = borrowed ? readBorrow(tokens, cursor) : undefined;
   const body = tokens[cursor.pos + 1];
   if (body?.word !== '{' || body.end <= body.start + 1) {
+    cursor.pos = start;
     return methodValue(tokens, cursor, scope);
   }
   const node = {
@@ -996,5 +1000,6 @@ export function resultValue(source, tokens, cursor, scope, constructorFields) {
     fields: constructorFields(source, body, scope),
   };
   cursor.pos += 2;
-  return postfix(tokens, cursor, scope, 0, node);
+  const target = postfix(tokens, cursor, scope, 0, node);
+  return borrowed ? { kind: 'RattleBorrow', mode, target } : target;
 }

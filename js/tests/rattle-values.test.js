@@ -836,3 +836,14 @@ it('preserves unsafe tail writes through raw pointers in Rattle methods', () => 
   assert.ok(out.includes('*borrow = *borrow - 1'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves borrowed record initializers in Rattle constants and method results', () => {
+  const code =
+    'const PARTS: &Parts = &Parts { reciprocals: [1.5, 1.25] };\nimpl Message {\n fn default() -> &\'static Message { &Message { kind: ErrorKind::WriteZero, text: "empty" } }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('&Parts {'), out);
+  assert.ok(out.includes('[1.5, 1.25]'), out);
+  assert.ok(out.includes('&Message {'), out);
+  assert.ok(out.includes('ErrorKind::WriteZero'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

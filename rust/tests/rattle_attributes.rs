@@ -867,3 +867,23 @@ impl Drop for Guard {
     assert!(out.contains("*borrow = *borrow - 1"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_borrowed_records() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"const PARTS: &Parts = &Parts { reciprocals: [1.5, 1.25] };
+impl Message {
+ fn default() -> &'static Message { &Message { kind: ErrorKind::WriteZero, text: "empty" } }
+}"##,
+    );
+    assert!(out.contains("&Parts {"), "{out}");
+    assert!(out.contains("[1.5, 1.25]"), "{out}");
+    assert!(out.contains("&Message {"), "{out}");
+    assert!(out.contains("ErrorKind::WriteZero"), "{out}");
+    assert_eq!(translate(&out), out);
+}

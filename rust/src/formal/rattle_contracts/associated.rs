@@ -767,6 +767,12 @@ fn result_value(
     pos: &mut usize,
     scope: &HashSet<&str>,
 ) -> Result<Node, GrammarError> {
+    let start = *pos;
+    let borrow = if token(tokens, start) == "&" {
+        Some(borrow_mode(tokens, pos)?)
+    } else {
+        None
+    };
     if let Some(fields) = tokens.get(*pos + 1)
         && fields.word == "{"
         && fields.end > fields.start + 1
@@ -777,8 +783,16 @@ fn result_value(
             initializers(&source[fields.start + 1..fields.end - 1], scope)?,
         );
         *pos += 2;
-        return postfix(tokens, pos, scope, 0, node);
+        let target = postfix(tokens, pos, scope, 0, node)?;
+        return Ok(if let Some(mode) = borrow {
+            Node::new("RattleBorrow")
+                .with("mode", mode)
+                .with("target", target)
+        } else {
+            target
+        });
     }
+    *pos = start;
     method_value(tokens, pos, scope, 0)
 }
 
