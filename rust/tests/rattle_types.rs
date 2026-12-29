@@ -1256,3 +1256,31 @@ impl List {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_arrays() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+struct Size(u8);
+impl Size {
+ fn items(&self) -> Vec<u8> { vec![self.0, 2] }
+ fn rows(&self) -> impl Iterator<Item = Vec<u8>> { (0..self.0).map(|i| vec![i]) }
+ fn fill(&self, n: usize) -> Vec<u8> { vec![self.0; n] }
+ fn pair(&self) -> [u8; 2] { [self.0; 2] }
+}"#,
+    );
+    for part in [
+        "vec![self.0, 2]",
+        "map(|i| vec![i])",
+        "vec![self.0; n]",
+        "[self.0; 2]",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

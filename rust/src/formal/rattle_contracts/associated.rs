@@ -272,6 +272,39 @@ fn generic_item(
     Ok(item)
 }
 
+fn method_array(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    let growable = token(tokens, *pos) == "vec";
+    *pos += if growable { 3 } else { 1 };
+    let flag = if growable { "growable" } else { "rattleFixed" };
+    let mut elements = Vec::new();
+    while token(tokens, *pos) != "]" {
+        let item = method_value(tokens, pos, scope, depth)?;
+        if elements.is_empty() && token(tokens, *pos) == ";" {
+            *pos += 1;
+            let length = method_value(tokens, pos, scope, depth)?;
+            expect(tokens, pos, "]")?;
+            return Ok(Node::new("NewArray")
+                .with("fill", item)
+                .with("length", length)
+                .with(flag, true));
+        }
+        elements.push(item);
+        if token(tokens, *pos) != "," {
+            break;
+        }
+        *pos += 1;
+    }
+    expect(tokens, pos, "]")?;
+    Ok(Node::new("ArrayLiteral")
+        .with("elements", elements)
+        .with(flag, true))
+}
+
 fn operand(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -311,14 +344,10 @@ fn operand(
         }
     } else if word == "if" {
         choice(tokens, pos, scope, depth + 1)?
-    } else if word == "[" {
-        *pos += 1;
-        Node::new("ArrayLiteral")
-            .with(
-                "elements",
-                method_values(tokens, pos, scope, depth + 1, "]")?,
-            )
-            .with("rattleFixed", true)
+    } else if word == "["
+        || (word == "vec" && token(tokens, *pos + 1) == "!" && token(tokens, *pos + 2) == "[")
+    {
+        method_array(tokens, pos, scope, depth + 1)?
     } else if matches!(token(tokens, *pos + 1), "(" | ":")
         || (token(tokens, *pos + 1) == "!" && token(tokens, *pos + 2) == "(")
     {
@@ -769,7 +798,20 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             write_child(child(body, "operand")?, output, 11)?;
         }
         "RattleUnitLiteral" => output.push_str("()"),
+        "NewArray" => {
+            if body.flag("growable") == Some(true) {
+                output.push_str("vec!");
+            }
+            output.push('[');
+            write_body(child(body, "fill")?, output)?;
+            output.push_str("; ");
+            write_body(child(body, "length")?, output)?;
+            output.push(']');
+        }
         "RattleTuple" | "ArrayLiteral" => {
+            if body.flag("growable") == Some(true) {
+                output.push_str("vec!");
+            }
             let tuple = body.is("RattleTuple");
             output.push(if tuple { '(' } else { '[' });
             let elements = body.nodes("elements");

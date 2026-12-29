@@ -741,3 +741,24 @@ impl List {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes fixed arrays and vectors in Rattle methods and closures', () => {
+  const code = `#![dialect(Rust)]
+struct Size(u8);
+impl Size {
+ fn items(&self) -> Vec<u8> { vec![self.0, 2] }
+ fn rows(&self) -> impl Iterator<Item = Vec<u8>> { (0..self.0).map(|i| vec![i]) }
+ fn fill(&self, n: usize) -> Vec<u8> { vec![self.0; n] }
+ fn pair(&self) -> [u8; 2] { [self.0; 2] }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'vec![self.0, 2]',
+    'map(|i| vec![i])',
+    'vec![self.0; n]',
+    '[self.0; 2]',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -218,6 +218,30 @@ function genericItem(tokens, cursor, target, typeArguments, read) {
   return item;
 }
 
+function methodArray(tokens, cursor, scope, depth) {
+  const growable = tokens[cursor.pos].word === 'vec';
+  cursor.pos += growable ? 3 : 1;
+  const options = growable ? { growable: true } : { rattleFixed: true };
+  const read = () => methodValue(tokens, cursor, scope, depth);
+  const elements = [];
+  while (tokens[cursor.pos]?.word !== ']') {
+    const item = read();
+    if (!elements.length && tokens[cursor.pos]?.word === ';') {
+      cursor.pos++;
+      const length = read();
+      expectToken(tokens, cursor, ']');
+      return { kind: 'NewArray', fill: item, length, ...options };
+    }
+    elements.push(item);
+    if (tokens[cursor.pos]?.word !== ',') {
+      break;
+    }
+    cursor.pos++;
+  }
+  expectToken(tokens, cursor, ']');
+  return { kind: 'ArrayLiteral', elements, ...options };
+}
+
 function methodAtom(tokens, cursor, scope, depth) {
   const word = tokens[cursor.pos]?.word;
   if (word === '(') {
@@ -235,15 +259,13 @@ function methodAtom(tokens, cursor, scope, depth) {
   if (word === 'if') {
     return choice(tokens, cursor, scope, depth + 1);
   }
-  if (word === '[') {
-    cursor.pos++;
-    const elements = invocationArgs(
-      tokens,
-      cursor,
-      () => methodValue(tokens, cursor, scope, depth + 1),
-      ']'
-    );
-    return { kind: 'ArrayLiteral', elements, rattleFixed: true };
+  if (
+    word === '[' ||
+    (word === 'vec' &&
+      tokens[cursor.pos + 1]?.word === '!' &&
+      tokens[cursor.pos + 2]?.word === '[')
+  ) {
+    return methodArray(tokens, cursor, scope, depth + 1);
   }
   if (pathOrCall(tokens, cursor.pos)) {
     return methodPath(tokens, cursor, scope, depth);
@@ -455,6 +477,14 @@ export function writeBody(body) {
   }
 }
 
+function writeArray(body) {
+  const items =
+    body.kind === 'NewArray'
+      ? `${writeBody(body.fill)}; ${writeBody(body.length)}`
+      : body.elements.map(writeBody).join(', ');
+  return `${body.growable ? 'vec!' : ''}[${items}]`;
+}
+
 function writeText(body) {
   if (body.rustCharacter) {
     if ([...body.value].length !== 1) {
@@ -476,12 +506,13 @@ function writeSlice(body) {
 
 function writeAtom(body) {
   switch (body.kind) {
+    case 'ArrayLiteral':
+    case 'NewArray':
+      return writeArray(body);
     case 'Name':
       return body.name;
     case 'RattleDeref':
       return `*${childText(body.operand, 11)}`;
-    case 'ArrayLiteral':
-      return `[${body.elements.map(writeBody).join(', ')}]`;
     case 'RattleBorrow':
       return borrowPrefix(body.mode) + childText(body.target, 11);
     case 'Boolean':
@@ -492,6 +523,13 @@ function writeAtom(body) {
       return body.value;
     case 'RattleSlice':
       return writeSlice(body);
+    default:
+      return writeMember(body);
+  }
+}
+
+function writeMember(body) {
+  switch (body.kind) {
     case 'Index':
       return `${childText(body.array, 12)}[${writeBody(body.index)}]`;
     case 'RattleProjection':
