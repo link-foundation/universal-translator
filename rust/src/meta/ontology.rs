@@ -743,7 +743,7 @@ fn beyond_equations(node: &Node) -> bool {
         _ => false,
     }
 }
-fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
+fn contains_node(program: &Node, test: impl Fn(&Node) -> bool) -> bool {
     let mut found = false;
     walk(program, |node| found = found || test(node));
     found
