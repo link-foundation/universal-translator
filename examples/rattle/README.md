@@ -22,6 +22,14 @@ stages.
 bash scripts/with-rattle.sh node scripts/rattle-project.mjs verify examples/rattle/identity
 ```
 
+To check the translator's output, run
+`bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh`.
+This translates seven freestanding libraries into a temporary directory,
+checks their interfaces and MIR, and verifies the translated identity
+function against its original proof. Select the manual `rattle` mode in
+the release workflow to request the same check on a hosted runner.
+This mode neither publishes packages nor executes example programs.
+
 The driver takes one freestanding crate with either `src/lib.rt` or
 `src/main.rt`. Supply an optional crate name after the directory if the
 two differ. It passes specifications, lemmas, implementation proofs and
@@ -103,9 +111,8 @@ to translate the example.
 
 The tree keeps the initializer separate from the postcondition. Changing
 the initializer alone leaves the original obligation in place. The reader
-supports trait signatures, methods with no parameters or `&self`, and
-bodies that return a field of `self` or a struct with integer initializers.
-It rejects other method expressions. The compiler accepts the example
+supports trait signatures, typed parameters, borrowed and by-value
+receivers, and field and indexed assignments. The compiler accepts the example
 through MIR. A separate proof is needed to establish the postcondition.
 
 ### Proof parameters and integer widths

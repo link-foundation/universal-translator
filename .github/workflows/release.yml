@@ -31,13 +31,14 @@ on:
   workflow_dispatch:
     inputs:
       release_mode:
-        description: 'Manual mode (native also compiles and runs examples)'
+        description: 'Manual mode (native compiles and runs examples, rattle checks translated crates and a proof)'
         required: true
         type: choice
         default: 'checks'
         options:
           - checks
           - native
+          - rattle
           - docs
           - instant
           - changeset-pr
@@ -539,6 +540,18 @@ jobs:
       native: ${{ github.event_name == 'workflow_dispatch' && inputs.release_mode == 'native' }}
       artifact-name: ${{ needs.translation.outputs.artifact-name }}
       source-tree: ${{ needs.translation.outputs.source-tree }}
+
+  rattle-proof:
+    name: Check translated Rattle libraries and verify the identity proof
+    if: github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *read-source
+      - *node-cached
+      - *restore-grammar
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh
 
   native-translation:
     outputs:
@@ -1306,6 +1319,7 @@ jobs:
       - translation
       - priority-inputs
       - cross-language
+      - rattle-proof
       - native-translation
       - rosetta-native
       - rosetta-conformance
@@ -1348,6 +1362,14 @@ jobs:
           needs.rosetta-conformance.result != 'success')
         run: |
           echo "::error::Language parity, paired priority inputs, Rosetta inventory and required conformance must succeed."
+          exit 1
+
+      - name: Require the requested Rattle proof
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle' &&
+          needs.rattle-proof.result != 'success'
+        run: |
+          echo "::error::The requested Rattle proof did not succeed."
           exit 1
 
       - name: Require requested native checks

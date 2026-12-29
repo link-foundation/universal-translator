@@ -277,6 +277,22 @@ describe('translation-only CI', () => {
     ).toBe(true);
   });
 
+  it('only requests the Rattle proof on a dedicated manual dispatch', () => {
+    const mode = releaseWorkflow.on.workflow_dispatch.inputs.release_mode;
+    expect(mode.options).toContain('rattle');
+    expect(jobs['rattle-proof'].if).toBe(
+      "github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'"
+    );
+    expect(jobs['pipeline-status'].needs).toContain('rattle-proof');
+    expect(
+      jobs['rattle-proof'].steps.some((step) =>
+        step.run?.includes(
+          'bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh'
+        )
+      )
+    ).toBe(true);
+  });
+
   for (const name of ['cross-language', 'priority-inputs']) {
     it(`makes target toolchains optional in ${name}`, () => {
       const reusable = parse(readFileSync(jobs[name].uses, 'utf8'));
