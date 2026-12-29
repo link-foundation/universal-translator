@@ -1144,3 +1144,13 @@ it('retains local variables in value branches and mutable closure arguments', ()
   assert.ok(out.includes('let a = self.value;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves uninitialized typed locals and unit variants in Rattle let else', () => {
+  const code =
+    '#![dialect(Rust)]\nfn check(items: &[u8]) { let slot: Option<&u8>; let None = items.get(0) else { abort() }; slot = None; }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('let slot: Option<&u8>;'), out);
+  assert.ok(out.includes('let None = items.get(0) else'), out);
+  assert.ok(out.includes('slot = None;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -1357,6 +1357,7 @@ function patternDeclaration(parser) {
   return (
     (parser.peek(name).type === 'name' &&
       [';', ':'].includes(parser.peek(name + 1).value)) ||
+    (parser.is('=', 2) && /^[A-Z]/u.test(parser.peek(1).value)) ||
     ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
     (parser.peek(1).type === 'name' &&
       (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))

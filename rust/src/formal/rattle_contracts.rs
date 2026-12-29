@@ -481,8 +481,8 @@ fn read_proofs(
                 .with_opt("mutable", mutable.then_some(true));
             if token(&tokens, pos - 1) == ":" && width == "other" {
                 binding.set("fieldType", read_type(&tokens, &mut pos, 0)?);
-                if token(&tokens, pos) != "=" {
-                    return Err(invalid("expected ="));
+                if !matches!(token(&tokens, pos), "=" | ";") {
+                    return Err(invalid("expected = or ;"));
                 }
             }
             Ok(binding)

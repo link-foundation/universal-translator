@@ -172,6 +172,7 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows
             && p.is("let")
             && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
+                || (p.is_at("=", 2) && p.value(1).starts_with(|c: char| c.is_ascii_uppercase()))
                 || (p.kind(1) == TokenType::Name
                     && matches!(p.value(2), "(" | "::" | "{" | ";" | ":"))
                 || (p.is_at("mut", 1)

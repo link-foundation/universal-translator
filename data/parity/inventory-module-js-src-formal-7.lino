@@ -179,14 +179,14 @@ modules:
           sha256 5c7bd2586f7b74eecb7cf686f85cd5e5b88823e7ea9f9fbdf955a0bdaf98f0e0
           reexports
         js/src/formal/rattle-contracts.js
-          sha256 951606f0797595d047c643099c3351ead3650d3b1ece2a5b4f08b7d638784be6
+          sha256 7917c1218ff130cec3b19c5d93d24049bab85ce6a65ec16a3fc8594df7eae68e
           reexports
         js/src/formal/rattle-values.js
           sha256 2c442de5e537e32ceba85135ebfe4bbb0efc769164ed8f7b66c47fa7bba2673c
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 ae08df23a7d216e33346c2f9905810732f916d1495d1e6737c4e78ac355df5a5
+          sha256 d6e9100a888e5718e7214c427ff71b0c16b4d882340eed72fb144179a6220031
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 ab3724e95357435c7dd6fca66f5a2d9732e6a866856a5d864d4bd337324891a6
@@ -294,7 +294,7 @@ modules:
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1294
+            js/src/formal/rattle-contracts.js function readContracts 1296
       readinitializers
         implementations
           javascript
@@ -302,7 +302,7 @@ modules:
       readlocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readLocalItem 995
+            js/src/formal/rattle-contracts.js function readLocalItem 997
       readstorage
         implementations
           javascript
@@ -316,7 +316,7 @@ modules:
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1395
+            js/src/formal/rattle-contracts.js function requireContracts 1397
       resultvalue
         implementations
           javascript
@@ -363,11 +363,11 @@ modules:
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1416
+            js/src/formal/rattle-contracts.js function writeContracts 1418
       writelocalitem
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeLocalItem 999
+            js/src/formal/rattle-contracts.js function writeLocalItem 1001
       writemember
         implementations
           rust

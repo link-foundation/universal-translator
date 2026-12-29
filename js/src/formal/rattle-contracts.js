@@ -341,7 +341,9 @@ function localAnnotation(tokens, pos) {
   }
   const cursor = { pos };
   const fieldType = readType(tokens, cursor);
-  expectToken(tokens, cursor, '=');
+  if (tokens[cursor.pos]?.word !== ';') {
+    expectToken(tokens, cursor, '=');
+  }
   return { fieldType };
 }
 

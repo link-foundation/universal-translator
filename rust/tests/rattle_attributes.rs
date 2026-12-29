@@ -1343,3 +1343,20 @@ fn let_in_value_branch() {
     assert!(out.contains("let a = self.value;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn unit_let_else() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#![dialect(Rust)]
+fn check(items: &[u8]) { let slot: Option<&u8>; let None = items.get(0) else { abort() }; slot = None; }"##,
+    );
+    assert!(out.contains("let slot: Option<&u8>;"), "{out}");
+    assert!(out.contains("let None = items.get(0) else"), "{out}");
+    assert!(out.contains("slot = None;"), "{out}");
+    assert_eq!(translate(&out), out);
+}
