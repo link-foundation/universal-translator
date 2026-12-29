@@ -594,3 +594,13 @@ nested conditional values in `typeck/src/checker/control.rt`. The
 352 focused JavaScript tests and the separate 197 program checks
 passed. The compiler sample still includes failures in patterns,
 casts and comments between expressions.
+
+At 0f59553e1 the same compiler sample reached 1,420 of 1,437.
+The reader now handles generic constructor patterns, comments on
+binary expressions, absolute paths, lifetime binders and foreign
+calling conventions on function pointer types. All 362 focused
+JavaScript tests passed. Separate checks passed for 1,049 library
+files, 212 dialect files, 169 examples, 197 programs and the 106
+syntax files included in the compiler sample. The 17 remaining
+failures include deliberately invalid inputs such as the integer
+to boolean cast in `typeck/tests/cases/rejected.rt`.
