@@ -112,3 +112,24 @@ it('updates presence only when a scalar or slice adds characters', () => {
     '😀!\né!\n\n\na!\na!\n'
   );
 });
+
+it('tracks presence when appending a named immutable slice', () => {
+  const part = name('part');
+  const output = name('output');
+  const empty = ['text', ''];
+  const append = (right) => ({
+    name: output,
+    value: ['add', { left: output, right }],
+  });
+  check(
+    [
+      [1, 'declare', { name: output, value: empty }],
+      [1, 'declare', { name: part, value: slice }],
+      [1, 'assign', append(part)],
+      [1, 'if', { condition: ['not-equal', { left: output, right: empty }] }],
+      [2, 'assign', append(['text', '!'])],
+      [1, 'return-value', { value: output }],
+    ],
+    '😀a!\né!\n\n\nab!\nabc!\n'
+  );
+});

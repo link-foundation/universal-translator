@@ -51,6 +51,7 @@ import {
   indexedText,
   lookupAlphabet,
   scalarOutput,
+  scalarSuffix,
 } from './recipe-sql-scalars.mjs';
 import { loopResult } from './recipe-sql-returns.mjs';
 import {
@@ -1205,16 +1206,6 @@ class Flow {
     this.arrayWrite(key, key.length, term(right));
     this.emit({ key: key.length, value: `(${key.length} + 1)` });
   }
-  scalarSuffix([kind, args], term) {
-    if (kind !== 'add') {
-      return false;
-    }
-    const { right } = args;
-    return (
-      ['scalar-at', 'scalar-slice'].includes(right[1]?.callee?.[1]) ||
-      (right[0] === 'name' && this.scalars?.has(term(right)))
-    );
-  }
   assignView(key, value, term) {
     if (key.alphabet) {
       this.appendScalar(key, value, term);
@@ -1249,7 +1240,7 @@ class Flow {
     trackAssignment(this, key, value, scope);
     const measured = this.lengths.has(key);
     if (measured || this.flags.has(key)) {
-      if (this.scalarSuffix(value, term) && this.append(key, value, term)) {
+      if (scalarSuffix(this, value, term) && this.append(key, value, term)) {
         return;
       }
       if (measured) {

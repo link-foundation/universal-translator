@@ -136,6 +136,20 @@ export function sliceEquality(flow, left, right, operator, sub) {
   return `(${equal} ${operator} 1)`;
 }
 
+// Iterate a named view just like an inline slice. Only the characters
+// actually copied can change the presence flag of the destination.
+export function scalarSuffix(flow, [kind, args], term) {
+  if (kind !== 'add') {
+    return false;
+  }
+  const { right } = args;
+  if (right[0] !== 'name') {
+    return ['scalar-at', 'scalar-slice'].includes(right[1]?.callee?.[1]);
+  }
+  const key = term(right);
+  return (key?.alphabet && !key.mutable) || flow.scalars?.has(key);
+}
+
 export function appendSlice(flow, key, term, sub) {
   appendView(flow, key, sliceView(flow, term, sub));
 }
