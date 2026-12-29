@@ -904,7 +904,7 @@ function typeFormal(infer, meaning, program, from, reading = false) {
     ? validateInferredArrays(initial, language, from)
     : initial;
   const typed =
-    reading && ['c', 'objc', 'java'].includes(language)
+    reading && ['c', 'objc', 'java', 'kotlin'].includes(language)
       ? checkCasts(inferred, language)
       : inferred;
   const result = applyRules(typed, meaning, { from });

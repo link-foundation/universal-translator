@@ -193,6 +193,7 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         }),
         "kotlin" => (call(expression, "arrayOf", None)
             || call(expression, "intArrayOf", None)
+            || call(expression, "longArrayOf", None)
             || call(expression, "doubleArrayOf", None))
         .then(|| array_literal(expression.node_list("arguments"))),
         "dart" if call(expression, "List.filled", None) => {

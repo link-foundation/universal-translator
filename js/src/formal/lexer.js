@@ -1155,10 +1155,10 @@ class Lexer {
     if (this.syntax.id === 'crystal') {
       return /^_i64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
-    if (this.syntax.id === 'kotlin') {
+    if (['kotlin', 'd'].includes(this.syntax.id)) {
       return /^L(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
-    if (['java', 'csharp'].includes(this.syntax.id)) {
+    if (['java', 'csharp', 'groovy'].includes(this.syntax.id)) {
       return /^[Ll](?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
     if (['c', 'cpp', 'objc'].includes(this.syntax.id)) {

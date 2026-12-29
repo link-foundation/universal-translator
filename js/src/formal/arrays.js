@@ -201,6 +201,7 @@ const constructors = {
   kotlin: (expression) =>
     call(expression, 'arrayOf') ||
     call(expression, 'intArrayOf') ||
+    call(expression, 'longArrayOf') ||
     call(expression, 'doubleArrayOf')
       ? node('ArrayLiteral', { elements: expression.arguments })
       : undefined,

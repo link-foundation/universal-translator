@@ -279,3 +279,23 @@ it('uses octal for leading-zero C family integers only', () => {
     expect(() => parse('02000000000000000000000')).toThrow();
   }
 });
+
+it('reads wide integer suffixes and Kotlin array indices without narrowing values', () => {
+  for (const [language, source] of [
+    ['groovy', 'println(4294967296L)'],
+    ['d', 'import std.stdio; void main() { writeln(4294967296L); }'],
+  ]) {
+    expect(translator.translate(source, language, 'python')).toBe(
+      'print(4294967296)\n'
+    );
+  }
+  const source = `fun main() {
+  val a = longArrayOf(4294967296L)
+  val b = LongArray(Math.toIntExact(1L)) { 0L }
+  b[Math.toIntExact(0L)] = a[Math.toIntExact(0L)]
+  println(b[Math.toIntExact(0L)])
+}`;
+  expect(translator.translate(source, 'kotlin', 'python')).toBe(
+    'a = [4294967296]\nb = [0] * 1\nb[0] = a[0]\nprint(b[0])\n'
+  );
+});

@@ -182,7 +182,7 @@ impl Translator {
             .with("memberLanguage", from)
             .with("nativeRattle", contracts.is_some());
         let inferred = self.infer_formal(meta, from);
-        let inferred = if matches!(syntax.id, "c" | "objc" | "java") {
+        let inferred = if matches!(syntax.id, "c" | "objc" | "java" | "kotlin") {
             crate::formal::wide_accumulators::check_casts(inferred, syntax.id)?
         } else if syntax.id == "python" {
             crate::formal::runtime_operations::check_python_slices(inferred, from)?

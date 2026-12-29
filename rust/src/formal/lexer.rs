@@ -1563,9 +1563,12 @@ impl<'a> Lexer<'a> {
             self.index += wide_suffix.len();
             return true;
         }
-        if matches!(self.syntax.id, "java" | "csharp" | "kotlin")
-            && value.bytes().all(|b| b.is_ascii_digit())
-            && (self.at(0) == Some('L') || (self.syntax.id != "kotlin" && self.at(0) == Some('l')))
+        if matches!(
+            self.syntax.id,
+            "java" | "csharp" | "kotlin" | "groovy" | "d"
+        ) && value.bytes().all(|b| b.is_ascii_digit())
+            && (self.at(0) == Some('L')
+                || (!matches!(self.syntax.id, "kotlin" | "d") && self.at(0) == Some('l')))
             && !self
                 .at(1)
                 .is_some_and(|next| next == '_' || next.is_alphanumeric())

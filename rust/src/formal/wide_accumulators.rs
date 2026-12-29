@@ -360,7 +360,7 @@ pub(crate) fn check_casts(program: Node, id: &str) -> Result<Node, GrammarError>
         {
             return (**value).clone();
         }
-        if id == "java" {
+        if matches!(id, "java" | "kotlin") {
             return index_conversion(item, false, None);
         }
         if item.remove("cWideCast").is_some() && item.str("type") != Some("integer") {

@@ -394,3 +394,34 @@ fn uses_octal_for_leading_zero_c_family_integers_only() {
         assert!(parse("02000000000000000000000").is_err());
     }
 }
+
+#[test]
+fn wide_integer_suffixes_and_kotlin_indices_preserve_values() {
+    let translator = Translator::new();
+    for (language, source) in [
+        ("groovy", "println(4294967296L)"),
+        (
+            "d",
+            "import std.stdio; void main() { writeln(4294967296L); }",
+        ),
+    ] {
+        assert_eq!(
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap(),
+            "print(4294967296)\n"
+        );
+    }
+    let source = r"fun main() {
+  val a = longArrayOf(4294967296L)
+  val b = LongArray(Math.toIntExact(1L)) { 0L }
+  b[Math.toIntExact(0L)] = a[Math.toIntExact(0L)]
+  println(b[Math.toIntExact(0L)])
+}";
+    assert_eq!(
+        translator
+            .translate(source, "kotlin", "python", Mode::default())
+            .unwrap(),
+        "a = [4294967296]\nb = [0] * 1\nb[0] = a[0]\nprint(b[0])\n"
+    );
+}

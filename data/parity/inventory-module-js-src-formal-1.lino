@@ -182,17 +182,17 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 a3fdcb6d198fd25b65200d1cffc618be7a451cc18bbe35c56934aadfd0ded07f
+          sha256 bd8f47581e5943911a7f22f4df0dfc0d08f3d23c97a21a592acc8ea29acb8521
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 c89a8a5cea9d25662f08800c99067919e93b5b9c3dd44d315e7b8bdab3cbe5b4
+          sha256 443d502c69b311a822b3bd126e3eaed5a38c8bc018971cdfaf26503f956761e2
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 1026
+            rust/src/formal/parser/arrays.rs function announcement_length 1030
       arrayliteral
         implementations
           rust
@@ -204,11 +204,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 961
+            rust/src/formal/parser/arrays.rs function declaration 965
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1179
+            rust/src/formal/parser/arrays.rs function element_assignment 1183
       elementlist
         implementations
           rust
@@ -220,15 +220,15 @@ modules:
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 1120
+            rust/src/formal/parser/arrays.rs function is_element_assignment 1124
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 1033
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 1037
       operatorcomments
         implementations
           javascript
-            js/src/formal/array-parser.js function operatorComments 778
+            js/src/formal/array-parser.js function operatorComments 781
       perlarrayreference
         implementations
           rust
@@ -236,35 +236,35 @@ modules:
       rattlecasts
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function rattle_casts 914
+            rust/src/formal/parser/arrays.rs function rattle_casts 918
       rattleindex
         implementations
           javascript
-            js/src/formal/array-parser.js function rattleIndex 599
+            js/src/formal/array-parser.js function rattleIndex 602
           rust
             rust/src/formal/parser/arrays.rs function rattle_index 288
       rustcomments
         implementations
           javascript
-            js/src/formal/array-parser.js function rustComments 787
+            js/src/formal/array-parser.js function rustComments 790
           rust
             rust/src/formal/parser/arrays.rs function rust_comments 466
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 1108
+            rust/src/formal/parser/arrays.rs function simple_statement 1112
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 1037
+            rust/src/formal/parser/arrays.rs function typed_declaration 1041
       unary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function unary 851
+            rust/src/formal/parser/arrays.rs function unary 855
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1178
+            js/src/formal/array-parser.js function withArrays 1181
   'module:js/src/formal/array-returns.js'
     kind module
     files
@@ -356,12 +356,12 @@ modules:
     files
       javascript
         js/src/formal/arrays.js
-          sha256 ab67d9e4e043021f4b32f7651a5186c2b399fa243674371add32bfe5fdc23816
+          sha256 48c4d66a0f863a6ab90a28ed2e9c5b2338d3310782287bee4b2894ea1f3ace9b
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 79ac3b0645d12bd6b870da94132041cbb1d71b23eaf4e621ca5fa14398aeb60f
+          sha256 4804a7974d2fcf8623b81e886a3d7622ffbe8681ec3368d859909ea276143caf
           reexports
     api
       arraybase
@@ -385,9 +385,9 @@ modules:
       computedarray
         implementations
           javascript
-            js/src/formal/arrays.js function computedArray 1028
+            js/src/formal/arrays.js function computedArray 1029
           rust
-            rust/src/formal/arrays.rs function computed_array 1097
+            rust/src/formal/arrays.rs function computed_array 1098
       crealelements
         implementations
           javascript
@@ -397,9 +397,9 @@ modules:
       expandarrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function expandArrayFills 947
+            js/src/formal/arrays.js function expandArrayFills 948
           rust
-            rust/src/formal/arrays.rs function expand_array_fills 958
+            rust/src/formal/arrays.rs function expand_array_fills 959
       gofillfunction
         implementations
           javascript
@@ -415,9 +415,9 @@ modules:
       kotlintextfill
         implementations
           javascript
-            js/src/formal/arrays.js function kotlinTextFill 729
+            js/src/formal/arrays.js function kotlinTextFill 730
           rust
-            rust/src/formal/arrays.rs function kotlin_text_fill 730
+            rust/src/formal/arrays.rs function kotlin_text_fill 731
       mentions
         implementations
           rust
@@ -429,15 +429,15 @@ modules:
       raisearrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function raiseArrayFills 883
+            js/src/formal/arrays.js function raiseArrayFills 884
           rust
-            rust/src/formal/arrays.rs function raise_array_fills 916
+            rust/src/formal/arrays.rs function raise_array_fills 917
       recognizearrays
         implementations
           javascript
-            js/src/formal/arrays.js function recognizeArrays 582
+            js/src/formal/arrays.js function recognizeArrays 583
           rust
-            rust/src/formal/arrays.rs function recognize_arrays 542
+            rust/src/formal/arrays.rs function recognize_arrays 543
   'module:js/src/formal/c-array-growth.js'
     kind module
     files

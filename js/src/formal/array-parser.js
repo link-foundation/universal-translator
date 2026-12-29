@@ -134,6 +134,7 @@ const constructorReaders = {
   new: 'newConstructor',
   'vec!': 'vecMacro',
   IntArray: 'kotlinArray',
+  LongArray: 'kotlinArray',
   DoubleArray: 'kotlinArray',
   Array: 'scalaArrayFill',
   sizeof: 'sizeOf',
@@ -407,7 +408,9 @@ const withArrayConstructors = (Base) =>
     }
 
     kotlinArray() {
-      return readKotlinArray(this, false);
+      return this.syntax.id === 'kotlin'
+        ? readKotlinArray(this, false)
+        : undefined;
     }
 
     // Array is shared with the Scala Array.fill(n)(v) constructor.

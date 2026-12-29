@@ -591,6 +591,10 @@ ontology:
       languages kotlin
     binding
       form bind-call
+      literal longArrayOf
+      languages kotlin
+    binding
+      form bind-call
       literal doubleArrayOf
       languages kotlin
     binding

@@ -634,7 +634,11 @@ impl Parser {
             && self.is_at("String", 2)
             && self.is_at(">", 3)
             && self.is_at("(", 4);
-        if strings || (matches!(word, "IntArray" | "DoubleArray") && self.is_at("(", 1)) {
+        if strings
+            || (self.syntax.id == "kotlin"
+                && matches!(word, "IntArray" | "LongArray" | "DoubleArray")
+                && self.is_at("(", 1))
+        {
             self.position += if strings { 5 } else { 2 };
             let length = self.expression()?;
             self.expect(")")?;

@@ -301,7 +301,7 @@ export function checkCasts(program, id) {
     ) {
       return item.arguments[0];
     }
-    if (id === 'java') {
+    if (id === 'java' || id === 'kotlin') {
       return indexConversion(item, false);
     }
     if (!item.cWideCast) {
