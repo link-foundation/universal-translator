@@ -158,7 +158,7 @@ impl Parser {
             });
         }
         let single = token.quote == Some('\'');
-        if single && self.syntax.id == "rust" {
+        if single && matches!(self.syntax.id, "rust" | "rattle") {
             return Ok(text(&token.value).with("rustCharacter", true));
         }
         if single && self.syntax.id == "cpp" {

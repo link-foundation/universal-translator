@@ -1381,3 +1381,23 @@ fn addr(x: &u8) -> usize { x as *const u8 as usize }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn routine_character_literals() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn letter<'a>(x: &'a char) -> char {
+    let v = 'é';
+    let other = '\n';
+    v
+}"#,
+    );
+    for part in ["'\\u{e9}'", "'\\u{a}'"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

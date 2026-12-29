@@ -1192,10 +1192,10 @@ impl<'a> Lexer<'a> {
         let Some(character) = self.at(0) else {
             return Ok(false);
         };
-        if self.syntax.id == "rust" && matches!(character, 'r' | '"') {
+        if matches!(self.syntax.id, "rust" | "rattle") && matches!(character, 'r' | '"') {
             return self.rust_text(character == 'r');
         }
-        if self.syntax.id == "rust" && character == '\'' {
+        if matches!(self.syntax.id, "rust" | "rattle") && character == '\'' {
             let (raw, end) = read_quoted(
                 &self.source,
                 self.index,

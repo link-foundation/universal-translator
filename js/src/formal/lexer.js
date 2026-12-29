@@ -755,7 +755,7 @@ class Lexer {
 
   rustLiteral() {
     const character = this.source[this.index];
-    if (this.syntax.id !== 'rust') {
+    if (!['rust', 'rattle'].includes(this.syntax.id)) {
       return false;
     }
     if (character === 'r' || character === '"') {

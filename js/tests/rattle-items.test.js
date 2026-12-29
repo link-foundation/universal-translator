@@ -831,3 +831,16 @@ fn addr(x: &u8) -> usize { x as *const u8 as usize }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('decodes Rattle character literals beside lifetimes in routine bodies', () => {
+  const code = String.raw`fn letter<'a>(x: &'a char) -> char {
+    let v = 'é';
+    let other = '\n';
+    v
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ["'\\u{e9}'", "'\\u{a}'"]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
