@@ -4,6 +4,8 @@ import {
   nativeMacro,
   attachLeading,
   writeLeading,
+  closingComments,
+  writeClosing,
 } from './rattle-macros.js';
 import { tokenize } from './lexer.js';
 import { parserFor } from './parser.js';
@@ -401,6 +403,7 @@ export function externItem(
   }
   const code = source.slice(block.start + 1, block.end - 1);
   const items = topLevel(code);
+  closingComments(code, items, node);
   const cursor = { pos: 0 };
   while (cursor.pos < items.length) {
     const first = items[cursor.pos];
@@ -464,7 +467,7 @@ export function writeExtern(node, writeMember) {
       text += writeMember(item, item.kind === 'RattleMethod');
     }
   }
-  return `${text}}\n`;
+  return `${text}${writeClosing(node)}}\n`;
 }
 
 function externCrate(source, tokens, pos, start) {

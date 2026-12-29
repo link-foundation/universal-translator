@@ -1,4 +1,50 @@
 modules:
+  'module:js/src/formal/rust-power-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rust-power-parser.js
+          sha256 6adb601508b0a06c00d9f266bfb23ba444f25de6a9071eca40031cdab1c82152
+          reexports
+      rust
+        rust/src/formal/parser/rust_power.rs
+          sha256 344e382becfd160b14fce9c8edf02ac24496342410d101722a94bd381865edcf
+          reexports
+    api
+      blockoperand
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function blockOperand 205
+      castexpression
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function castExpression 10
+      matchesvalue
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function matchesValue 175
+      matchoperand
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function matchOperand 260
+      rattlepostfix
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function rattlePostfix 51
+      recordstart
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function recordStart 232
+      rustpower
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function rustPower 145
+          rust
+            rust/src/formal/parser/rust_power.rs function rust_power 86
+      tupleprojection
+        implementations
+          rust
+            rust/src/formal/parser/rust_power.rs function tuple_projection 65
   'module:js/src/formal/rust-print.js'
     kind module
     files

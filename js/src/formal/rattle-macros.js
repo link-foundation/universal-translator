@@ -17,20 +17,20 @@ export function commentFile(source) {
   return true;
 }
 
-export function closingComments(source, tokens, definitions, prelude, erase) {
-  // Verified runtime definitions were removed from the token stream.
-  // Their source must remain available to the executable reader.
-  if (definitions.length) {
-    return;
-  }
+export function closingComments(source, tokens, node, erase) {
   const start = tokens.at(-1)?.end ?? 0;
   const comments = Array.from(sourceTokens(source.slice(start)), ([word]) => ({
     word,
   }));
   if (comments.length) {
-    prelude.closingComments = commentNodes(comments);
-    erase(start, source.length);
+    node.closingComments = commentNodes(comments);
+    erase?.(start, source.length);
   }
+  return node;
+}
+
+export function writeClosing(node, indent = '    ') {
+  return writeLeading({ leadingComments: node.closingComments }, indent);
 }
 
 // Take comments with declarations that are removed from executable input.

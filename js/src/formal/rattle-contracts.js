@@ -9,6 +9,7 @@ import {
   sourceTokens,
   commentFile,
   closingComments,
+  writeClosing,
   attachLeading,
   writeLeading,
   writeMacro,
@@ -799,8 +800,9 @@ function readGhost(code, tokens, cursor, trait) {
   return item;
 }
 
-function readMembers(code, trait, moduleTokens) {
+function readMembers(code, trait, moduleTokens, owner) {
   const tokens = topLevel(code);
+  closingComments(code, tokens, owner);
   const members = [];
   const names = new Set();
   const cursor = { pos: 0 };
@@ -887,7 +889,8 @@ function readAssociated(source, tokens, pos, start) {
   node.members = readMembers(
     source.slice(body.start + 1, body.end - 1),
     trait,
-    tokens
+    tokens,
+    node
   );
   if (node.negative && node.members.length) {
     invalid('negative implementation cannot declare members');
@@ -968,7 +971,7 @@ function writeAssociated(node) {
   const body = node.members
     .map((member) => writeLeading(member, '    ') + writeMember(member, trait))
     .join('');
-  return `${prefix}${header}${writeWhere(node)}${beforeBody(node)}{\n${body}}\n`;
+  return `${prefix}${header}${writeWhere(node)}${beforeBody(node)}{\n${body}${writeClosing(node)}}\n`;
 }
 
 // Use the same import grammar for inline modules and freestanding files.
@@ -1057,7 +1060,7 @@ function moduleBody(code, depth) {
     attachLeading(member, first);
     members.push(member);
   }
-  return { crateAttributes, members };
+  return closingComments(code, items, { crateAttributes, members });
 }
 
 function readStructure(
@@ -1128,7 +1131,7 @@ function writeItem(node) {
       .map((member) => writeLeading(member) + writeItem(member))
       .join('');
     return `${prefix}mod ${node.name} {
-${attrs}${members}}
+${attrs}${members}${writeClosing(node, '')}}
 `;
   }
   if (['RattleStruct', 'RattleEnum', 'RattleTypeAlias'].includes(node.kind)) {
@@ -1382,7 +1385,10 @@ export function readContracts(source, syntax) {
   ) {
     return undefined;
   }
-  closingComments(source, tokens, definitions, prelude, erase);
+  // Verified runtime definitions remain in the executable source.
+  if (!definitions.length) {
+    closingComments(source, tokens, prelude, erase);
+  }
   return {
     code: parts.join('') + source.slice(cursor),
     contracts: {
@@ -1483,8 +1489,7 @@ export function writeContracts(
   order.finish();
   const result = parts.join('') + text.slice(cursor);
   return (
-    (main ? result : removeEmptyMain(result)) +
-    writeLeading({ leadingComments: contracts.closingComments })
+    (main ? result : removeEmptyMain(result)) + writeClosing(contracts, '')
   );
 }
 

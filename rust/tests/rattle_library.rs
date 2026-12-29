@@ -840,3 +840,27 @@ fn preserve_generic_path_segments_inside_methods() {
         ],
     );
 }
+
+#[test]
+fn preserve_trailing_comments_in_associated_blocks() {
+    stable(
+        r##"impl Meter {
+    fn read(&self) -> u8 { 1 } //
+}
+trait Empty { /* held */ }
+fn next() {}"##,
+        &["    //\n}", "    /* held */\n}"],
+    );
+}
+
+#[test]
+fn preserve_closing_comments_of_modules_and_foreign_declarations() {
+    stable(
+        r##"mod first {
+    extern "C" { fn test(); // bound
+    }
+    /* end */
+}"##,
+        &["    // bound\n}", "/* end */\n}"],
+    );
+}

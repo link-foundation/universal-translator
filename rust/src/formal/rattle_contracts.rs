@@ -1082,6 +1082,20 @@ fn attach_comments(node: &mut Node, leading: &[(usize, &str)], fallback: usize) 
     start
 }
 
+// Comments after the final item have no following token to carry them.
+fn closing_comments(source: &str, tokens: &[Token<'_>], node: &mut Node) -> Option<usize> {
+    let start = tokens.last().map_or(0, |last| last.end);
+    let tail: Vec<_> = TOKEN
+        .find_iter(&source[start..])
+        .map(|m| (m.start(), m.as_str()))
+        .collect();
+    if tail.is_empty() {
+        return None;
+    }
+    node.set("closingComments", comment_nodes(&tail));
+    Some(start)
+}
+
 fn comment_nodes(leading: &[(usize, &str)]) -> Vec<Node> {
     leading
         .iter()
@@ -1339,9 +1353,11 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
         attach_leading(&mut member, first);
         members.push(member);
     }
-    Ok(Node::new("RattleModule")
+    let mut module = Node::new("RattleModule")
         .with("crateAttributes", attrs)
-        .with("members", members))
+        .with("members", members);
+    closing_comments(code, &tokens, &mut module);
+    Ok(module)
 }
 
 pub(crate) fn read(
@@ -1504,13 +1520,7 @@ pub(crate) fn read(
         || has_native_calls(source, &helpers.definitions)?
     {
         if helpers.definitions.is_empty() {
-            let start = tokens.last().map_or(0, |last| last.end);
-            let tail: Vec<_> = TOKEN
-                .find_iter(&source[start..])
-                .map(|m| (m.start(), m.as_str()))
-                .collect();
-            if !tail.is_empty() {
-                contracts.set("closingComments", comment_nodes(&tail));
+            if let Some(start) = closing_comments(source, &tokens, &mut contracts) {
                 code.push_str(&source[cursor..start]);
                 cursor = source.len();
             }
@@ -1618,6 +1628,7 @@ fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
             for member in node.nodes("members") {
                 write_item(member, output)?;
             }
+            write_comments(node.nodes("closingComments"), output, "");
             output.push_str("}\n");
             Ok(())
         }

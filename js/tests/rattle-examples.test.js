@@ -515,3 +515,25 @@ it('preserve generic path segments inside methods', () => {
     ['Held::<3>::more::<4, _>(self, 0u8);', 'Held::<3>::take(self);']
   );
 });
+
+it('preserve trailing comments in associated blocks', () => {
+  stable(
+    `impl Meter {
+    fn read(&self) -> u8 { 1 } //
+}
+trait Empty { /* held */ }
+fn next() {}`,
+    ['    //\n}', '    /* held */\n}']
+  );
+});
+
+it('preserve closing comments of modules and foreign declarations', () => {
+  stable(
+    `mod first {
+    extern "C" { fn test(); // bound
+    }
+    /* end */
+}`,
+    ['    // bound\n}', '/* end */\n}']
+  );
+});

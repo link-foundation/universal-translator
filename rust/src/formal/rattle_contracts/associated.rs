@@ -1157,11 +1157,13 @@ pub(super) fn method(
 }
 
 fn members(
+    owner: &mut Node,
     code: &str,
     is_trait: bool,
     module_tokens: &[Token<'_>],
 ) -> Result<Vec<Node>, GrammarError> {
     let tokens = top_level(code, false)?;
+    super::closing_comments(code, &tokens, owner);
     let mut items = Vec::new();
     let mut names = HashSet::new();
     let mut pos = 0;
@@ -1272,6 +1274,7 @@ pub(super) fn foreign(
         attach_leading(&mut member, first);
         declarations.push(member);
     }
+    super::closing_comments(code, &items, &mut node);
     node.set("members", declarations);
     Ok((node, index))
 }
@@ -1320,6 +1323,7 @@ fn write_foreign(node: &Node, output: &mut String) -> Result<(), GrammarError> {
             write_member(item, item.is("RattleMethod"), output)?;
         }
     }
+    super::write_comments(node.nodes("closingComments"), output, "    ");
     output.push_str("}\n");
     Ok(())
 }
@@ -1373,7 +1377,12 @@ pub(super) fn read(
         .get(index)
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected associated members"))?;
-    let members = members(&source[body.start + 1..body.end - 1], is_trait, tokens)?;
+    let members = members(
+        &mut node,
+        &source[body.start + 1..body.end - 1],
+        is_trait,
+        tokens,
+    )?;
     if node.flag("negative") == Some(true) && !members.is_empty() {
         return Err(invalid("negative implementation cannot declare members"));
     }
@@ -1890,6 +1899,7 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
         write_indented_comments(member, output, "    ");
         write_member(member, is_trait, output)?;
     }
+    super::write_comments(node.nodes("closingComments"), output, "    ");
     output.push_str("}\n");
     Ok(())
 }
