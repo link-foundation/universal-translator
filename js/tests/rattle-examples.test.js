@@ -938,3 +938,25 @@ it('accepts an awaited call as a statement', () => {
     ['pause().await;']
   );
 });
+
+it('keeps forward function pointers in constants', () => {
+  stable(`const STEP: Option<fn()> = Some(step); fn step() {}`, ['Some(step)']);
+});
+
+it('uses grouped and renamed function imports in methods', () => {
+  stable(
+    `use crate::ops::{convert, reset as clear}; impl Table { fn setup(&mut self) { self.set(convert, clear); } }`,
+    ['self.set(convert, clear);']
+  );
+});
+
+it('reads borrowed closures in static arrays', () => {
+  stable(
+    `fn double(n: u8) -> u8 { n * 2 } static F: [&(dyn Fn(u8) -> u8 + Sync); 2] = [&|n| n + 1, &double];`,
+    ['&double']
+  );
+});
+
+it('reads inline const repeat values in methods', () => {
+  stable(`impl T { fn new() -> [u8; 4] { [const { 1 }; 4] } }`, ['const {']);
+});

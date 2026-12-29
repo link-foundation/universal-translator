@@ -1331,3 +1331,35 @@ fn accepts_an_awaited_call_as_a_statement() {
         &["pause().await;"],
     );
 }
+
+#[test]
+fn keeps_forward_function_pointers_in_constants() {
+    stable(
+        r##"const STEP: Option<fn()> = Some(step); fn step() {}"##,
+        &["Some(step)"],
+    );
+}
+
+#[test]
+fn uses_grouped_and_renamed_function_imports_in_methods() {
+    stable(
+        r##"use crate::ops::{convert, reset as clear}; impl Table { fn setup(&mut self) { self.set(convert, clear); } }"##,
+        &["self.set(convert, clear);"],
+    );
+}
+
+#[test]
+fn reads_borrowed_closures_in_static_arrays() {
+    stable(
+        r##"fn double(n: u8) -> u8 { n * 2 } static F: [&(dyn Fn(u8) -> u8 + Sync); 2] = [&|n| n + 1, &double];"##,
+        &["&double"],
+    );
+}
+
+#[test]
+fn reads_inline_const_repeat_values_in_methods() {
+    stable(
+        r##"impl T { fn new() -> [u8; 4] { [const { 1 }; 4] } }"##,
+        &["const {"],
+    );
+}

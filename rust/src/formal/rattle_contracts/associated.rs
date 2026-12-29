@@ -856,6 +856,7 @@ fn native_initializer(
                 }
             }
             ";" if depth == 0 => return Ok(native.then_some(i)),
+            "&" if token(tokens, i + 1) == "|" => native = true,
             "{" if depth > 0
                 || (matches!(first, "&" | "unsafe" | "const") && i == start + 1)
                 || (i >= start + 3 && tokens[i - 2].word == ":" && tokens[i - 3].word == ":")
@@ -899,7 +900,7 @@ pub(super) fn constant_value(
         return Ok(native_expression(code, NATIVE_KINDS)?.with("rattleNative", true));
     }
     if allow_constructor {
-        result_value(source, tokens, pos, &HashSet::new())
+        result_value(source, tokens, pos, &module_names(tokens)?)
     } else {
         method_value(tokens, pos, &HashSet::new(), 0)
     }
@@ -986,6 +987,39 @@ fn binding_permissions<'a>(
     }
 }
 
+// Function pointers in storage and in methods can refer to later functions
+// and to the final names (including aliases) of grouped use paths.
+fn module_names<'a>(tokens: &[Token<'a>]) -> Result<HashSet<&'a str>, GrammarError> {
+    let mut names = HashSet::new();
+    let mut importing = false;
+    for (i, t) in tokens.iter().enumerate() {
+        match t.word {
+            "use" => importing = true,
+            ";" => importing = false,
+            "{" if importing => {
+                if let Some(group) = t.group {
+                    for pair in top_level(group, true)?.windows(2) {
+                        if matches!(pair[1].word, "," | "}")
+                            && pair[0]
+                                .word
+                                .starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
+                        {
+                            names.insert(pair[0].word);
+                        }
+                    }
+                }
+            }
+            _ if (i > 0 && tokens[i - 1].word == "fn")
+                || (importing && token(tokens, i + 1) == ";") =>
+            {
+                names.insert(t.word);
+            }
+            _ => {}
+        }
+    }
+    Ok(names)
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -1037,6 +1071,7 @@ fn method_body(
                 (p[0].word, p[1].word),
                 ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{")
                     | ("?", ";")
+                    | ("const", "{")
                     | ("<", "dyn")
                     | ("(", "if")
                     | ("&", "raw" | "|")
@@ -1074,12 +1109,7 @@ fn method_body(
     if !receiver.is_empty() {
         scope.insert("self");
     }
-    scope.extend(
-        module_tokens
-            .windows(2)
-            .filter(|pair| pair[0].word == "fn")
-            .map(|pair| pair[1].word),
-    );
+    scope.extend(module_names(module_tokens)?);
     let mut pos = 0;
     let mut updates: Vec<Node> = Vec::new();
     let mut writable = HashMap::new();

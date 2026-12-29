@@ -155,6 +155,7 @@ function nativeStatementStart(tokens, i, next, after) {
   const { word } = tokens[i];
   return (
     ['for', 'match', 'fn', 'continue', 'break'].includes(word) ||
+    (word === 'const' && next === '{') ||
     (word === 'static' && (next === 'mut' || after === ':')) ||
     (word === '_' && next === '=' && tokens[i - 1]?.word !== 'let')
   );
@@ -245,6 +246,35 @@ function unitValue(node) {
   ].includes(node.kind);
 }
 
+// Functions can be passed by name, including in initializers above
+// their declaration. Only the final name of each use path is in scope.
+function addModuleNames(scope, tokens) {
+  let importing = false;
+  for (const [i, token] of tokens.entries()) {
+    if (token.word === 'use') {
+      importing = true;
+    } else if (token.word === ';') {
+      importing = false;
+    } else if (importing && token.contents) {
+      const group = token.contents();
+      for (const [k, item] of group.entries()) {
+        if (
+          [',', '}'].includes(group[k + 1]?.word) &&
+          /^[a-z_]/u.test(item.word)
+        ) {
+          scope.add(item.word);
+        }
+      }
+    } else if (
+      tokens[i - 1]?.word === 'fn' ||
+      (importing && tokens[i + 1]?.word === ';')
+    ) {
+      scope.add(token.word);
+    }
+  }
+  return scope;
+}
+
 export function methodBody(
   source,
   body,
@@ -264,11 +294,7 @@ export function methodBody(
   }
   const state = methodState(method, tokens);
   const { scope } = state;
-  for (let i = 1; i < moduleTokens.length; i++) {
-    if (moduleTokens[i - 1].word === 'fn') {
-      scope.add(moduleTokens[i].word);
-    }
-  }
+  addModuleNames(scope, moduleTokens);
   const cursor = { pos: 0 };
   method.updates = [];
   while (cursor.pos < tokens.length) {
@@ -322,7 +348,10 @@ function parseNative(source, body, kinds = ['RattleBlock']) {
   return value;
 }
 
-function storageBlock(source, tokens, start, i, depth) {
+function needsNativeStorage(source, tokens, start, i, depth) {
+  if (tokens[i].word === '&') {
+    return tokens[i + 1]?.word === '|';
+  }
   return (
     tokens[i].word === '{' &&
     (depth > 0 ||
@@ -354,7 +383,7 @@ function nativeInitializer(source, tokens, start, storage) {
       }
     } else if (word === ';' && !depth) {
       return native ? i : undefined;
-    } else if (storageBlock(source, tokens, start, i, depth)) {
+    } else if (needsNativeStorage(source, tokens, start, i, depth)) {
       native = true;
     }
   }
@@ -393,7 +422,13 @@ export function constantValue(source, tokens, cursor, constructorFields) {
     };
   }
   return constructorFields
-    ? resultValue(source, tokens, cursor, new Set(), constructorFields)
+    ? resultValue(
+        source,
+        tokens,
+        cursor,
+        addModuleNames(new Set(), tokens),
+        constructorFields
+      )
     : methodValue(tokens, cursor, new Set());
 }
 
