@@ -324,3 +324,24 @@ fn bitwise_precedence_between_comparisons_and_shifts() {
         }
     }
 }
+
+#[test]
+fn multiline_binary_operators_keep_precedence_and_statement_boundaries() {
+    let t = Translator::new();
+    let code = r#"fn main() {
+    let sum = 1
+        + 2 *
+          3;
+    let good = sum == 7
+        && sum
+        > 0;
+    println!("{}", good);
+}"#;
+    let flat = code.lines().map(str::trim).collect::<Vec<_>>().join(" ");
+    for id in ["rust", "rattle"] {
+        let translate = |s: &str| t.translate_with(s, id, id, Default::default()).unwrap();
+        let out = translate(code);
+        assert_eq!(out, translate(&flat));
+        assert_eq!(translate(&out), out);
+    }
+}

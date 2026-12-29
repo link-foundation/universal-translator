@@ -1613,17 +1613,26 @@ impl Parser {
         self.value_expression(false)
     }
 
-    /// The meta operator spelled by the current token at a precedence level.
-    pub(crate) fn binary_operator(&self, level: usize) -> Option<&'static str> {
-        let token = self.current();
+    /// In Rust and Rattle a line break is whitespace around an operator.
+    /// Leave it for the statement reader if no operator follows.
+    fn binary_operator(&mut self, level: usize) -> Option<&'static str> {
+        let mut offset = 0;
+        if matches!(self.syntax.id, "rust" | "rattle") {
+            while self.kind(offset) == TokenType::Newline {
+                offset += 1;
+            }
+        }
+        let token = self.peek(offset);
         if self.quoted_zig_name(token) || !matches!(token.kind, TokenType::Symbol | TokenType::Name)
         {
             return None;
         }
-        self.levels[level]
+        let operator = self.levels[level]
             .iter()
             .find(|(_, surfaces)| surfaces.contains(&token.value.as_str()))
-            .map(|(operator, _)| *operator)
+            .map(|(operator, _)| *operator)?;
+        self.position += offset;
+        Some(operator)
     }
 
     pub(crate) fn binary(&mut self, level: usize) -> Parsed {
@@ -1682,6 +1691,9 @@ impl Parser {
             let operator = arithmetic_operator(&self.syntax, self.value(0), operator);
             let slash = operator == "floorDivide" && self.value(0) == "/";
             self.position += 1;
+            if matches!(self.syntax.id, "rust" | "rattle") {
+                self.skip_newlines();
+            }
             let right = self.binary(level + 1)?;
             left = binary(operator, left, right);
             if slash {

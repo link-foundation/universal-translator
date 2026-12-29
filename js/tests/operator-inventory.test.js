@@ -373,3 +373,21 @@ it('preserves Rust bitwise precedence between comparisons and shifts', () => {
     }
   }
 });
+
+it('reads binary operators across Rust and Rattle line breaks without joining statements', () => {
+  const t = createTranslator();
+  const code = `fn main() {
+    let sum = 1
+        + 2 *
+          3;
+    let good = sum == 7
+        && sum
+        > 0;
+    println!("{}", good);
+}`;
+  for (const id of ['rust', 'rattle']) {
+    const out = t.translate(code, id, id);
+    assert.equal(out, t.translate(code.replaceAll(/\s*\n\s*/gu, ' '), id, id));
+    assert.equal(t.translate(out, id, id), out);
+  }
+});

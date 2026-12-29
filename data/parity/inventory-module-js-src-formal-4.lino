@@ -9,7 +9,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 f5447ea10f19d1fd3f7340952ab6dd01bf64e36f2a198d86411516f858bbb9f8
+          sha256 e4f39d6906df08586065b835259a269c55f2aad4bcf6b511baecc040fd80941f
           reexports
         js/src/formal/source-parser.js
           sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 d3724850a580097c817a9bac67dd51adf9394c42a923b38dd4655c93d3e576b3
+          sha256 d2425b6759e2094d590c2349e7b301e433f879126b5aba0e9cde7868be5b4ebf
           reexports
     api
       accept
@@ -67,7 +67,7 @@ modules:
       basepostfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_postfix 1814
+            rust/src/formal/parser/mod.rs function base_postfix 1826
       baseprogram
         implementations
           rust
@@ -87,11 +87,7 @@ modules:
       binary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function binary 1629
-      binaryoperator
-        implementations
-          rust
-            rust/src/formal/parser/mod.rs function binary_operator 1617
+            rust/src/formal/parser/mod.rs function binary 1638
       blanklinesbefore
         implementations
           rust
@@ -267,7 +263,7 @@ modules:
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 2034
+            rust/src/formal/parser/mod.rs function number_literal 2046
       parameterlist
         implementations
           rust
@@ -290,7 +286,7 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function postfix 1760
+            rust/src/formal/parser/mod.rs function postfix 1772
       postfixcall
         implementations
           javascript
@@ -308,7 +304,7 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function primary 1949
+            rust/src/formal/parser/mod.rs function primary 1961
       program
         implementations
           rust

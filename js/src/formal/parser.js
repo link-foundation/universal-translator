@@ -1057,6 +1057,30 @@ class BaseParser extends FunctionParser {
     return this.binary(this.syntax.id === 'cpp' ? 5 : 4);
   }
 
+  skipOperatorNewlines() {
+    if (this.syntax.id === 'rust' || this.syntax.id === 'rattle') {
+      this.skipNewlines();
+    }
+  }
+
+  // A line break is whitespace on either side of a Rust or Rattle
+  // operator. Leave it for the statement reader if no operator follows.
+  binaryOperator(level) {
+    const position = this.position;
+    this.skipOperatorNewlines();
+    const token = this.peek();
+    const operator = Object.entries(this.levels[level]).find(
+      ([, surfaces]) =>
+        !quotedZigName(this.syntax, token) &&
+        surfaces.includes(token.value) &&
+        (token.type === 'symbol' || token.type === 'name')
+    );
+    if (!operator) {
+      this.position = position;
+    }
+    return operator;
+  }
+
   binary(level) {
     if (level === this.levels.length) {
       return castExpression(this);
@@ -1065,13 +1089,8 @@ class BaseParser extends FunctionParser {
     let left = this.binary(level + 1);
     while (true) {
       recordBinary(this, start, left);
+      const operator = this.binaryOperator(level);
       const token = this.peek();
-      const operator = Object.entries(this.levels[level]).find(
-        ([, surfaces]) =>
-          !quotedZigName(this.syntax, token) &&
-          surfaces.includes(token.value) &&
-          (token.type === 'symbol' || token.type === 'name')
-      );
       if (!operator) {
         // Text joins, such as PHP's "." and a custom standard's words.
         const concatenate = this.syntax.operators.concatenate;
@@ -1095,6 +1114,7 @@ class BaseParser extends FunctionParser {
         return left;
       }
       this.next();
+      this.skipOperatorNewlines();
       if (token.value === '..') {
         // Lua's ".." joins text, numbers included. It binds looser than +
         // and -, to the right: "a" .. 1 + 2 is "a3".
