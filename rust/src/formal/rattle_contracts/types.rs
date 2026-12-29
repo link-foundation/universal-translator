@@ -403,7 +403,7 @@ pub(super) fn read_type(
             );
         } else {
             let start = *pos;
-            let literal = !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit());
+            let literal = integer_literal(size);
             let name = if literal {
                 *pos += 1;
                 size.to_string()

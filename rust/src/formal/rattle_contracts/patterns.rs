@@ -19,6 +19,7 @@ fn pattern_list(
         {
             let name = p.expect_name()?;
             p.expect(":")?;
+            p.skip_newlines();
             patterns.push(
                 Node::new("RattlePattern")
                     .with("mode", "field")

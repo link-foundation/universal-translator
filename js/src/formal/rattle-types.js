@@ -187,8 +187,8 @@ function readArrayType(tokens, cursor, nested, depth) {
     expectToken(tokens, cursor, ']');
     return { kind: 'RattleArrayType', element, size: float, sizeCast: true };
   }
-  const literal = /^[0-9]+$/u.test(tokens[cursor.pos]?.word);
   const start = cursor.pos;
+  const literal = constLiteral(tokens[start]?.word)?.kind === 'RattleInteger';
   const size = literal
     ? tokens[cursor.pos++].word
     : qualifiedName(tokens, cursor);
@@ -203,7 +203,7 @@ function readArrayType(tokens, cursor, nested, depth) {
     return { kind: 'RattleArrayType', element, sizeExpression };
   }
   const type = { kind: 'RattleArrayType', element, size };
-  if (!literal && tokens[cursor.pos]?.word === '.') {
+  if (!literal && next === '.') {
     cursor.pos++;
     type.sizeMethod = identifier(tokens[cursor.pos++]);
     expectToken(tokens, cursor, '(');

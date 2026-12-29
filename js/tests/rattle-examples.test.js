@@ -960,3 +960,18 @@ it('reads borrowed closures in static arrays', () => {
 it('reads inline const repeat values in methods', () => {
   stable(`impl T { fn new() -> [u8; 4] { [const { 1 }; 4] } }`, ['const {']);
 });
+
+it('reads a record pattern on a new line after a colon', () => {
+  stable(
+    `fn look(value: Entry) -> u8 { if let Entry { head:
+ Item::Byte { n }, .. } = value { return n; } 0 }`,
+    ['head: Item::Byte']
+  );
+});
+
+it('keeps separators in array type lengths', () => {
+  stable(
+    `struct Page { data: [u8; 10_001] } static TABLE: [u8; 10_001] = [0; 10_001];`,
+    ['[u8; 10_001]']
+  );
+});

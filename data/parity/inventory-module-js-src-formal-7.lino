@@ -580,46 +580,46 @@ modules:
     files
       javascript
         js/src/formal/rattle-patterns.js
-          sha256 e14c13c5c0726b47f9647bc2143b4c4d73cd81b1a4747037a4a05886e3e43690
+          sha256 8b0c5edb6259b4707efd33645a0767c64192097381d00c307195af31d358d51f
           reexports
       rust
         rust/src/formal/rattle_contracts/patterns.rs
-          sha256 5a41a0c88e16b5279d995b37de3d37d311fba47cc7220a4fb1ce3833ae7a4c29
+          sha256 6ff0d0e62143b79f703a6841e59f2126b5dd474a779dfa32cb41cb6ab2644619
           reexports
     api
       parameterbinding
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function parameterBinding 197
+            js/src/formal/rattle-patterns.js function parameterBinding 198
       patterndeclaration
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function patternDeclaration 343
+            js/src/formal/rattle-patterns.js function patternDeclaration 344
       patterntext
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function patternText 246
+            js/src/formal/rattle-patterns.js function patternText 247
           rust
-            rust/src/formal/rattle_contracts/patterns.rs function pattern_text 257
+            rust/src/formal/rattle_contracts/patterns.rs function pattern_text 258
       readpattern
         implementations
           javascript
-            js/src/formal/rattle-patterns.js function readPattern 213
+            js/src/formal/rattle-patterns.js function readPattern 214
           rust
-            rust/src/formal/rattle_contracts/patterns.rs function read_pattern 215
+            rust/src/formal/rattle_contracts/patterns.rs function read_pattern 216
   'module:js/src/formal/rattle-types.js'
     kind module
     files
       javascript
         js/src/formal/rattle-types.js
-          sha256 d0c2ef2d37aa191c55563d80b6b327c311146a8b8cce2dae1118a6fb0f6cfc89
+          sha256 ef756c7e3f528d921e84323a3e845fa449d52ff027506027007d1e27f40e6350
           reexports
             readPattern
             patternText
             parameterBinding
       rust
         rust/src/formal/rattle_contracts/types.rs
-          sha256 0d55d7b727e3516e412555774e145449981d2a434cd1ce663ddf51aa868e024a
+          sha256 41c56835b4daba27b813b777736e7c6474142509b1fbc447a7807997db3c0a62
           reexports
     api
       afterattributes

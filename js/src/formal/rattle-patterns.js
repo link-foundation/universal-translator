@@ -16,6 +16,7 @@ function patternList(parser, depth, mode, close, name) {
     ) {
       const field = parser.next().value;
       parser.expect(':');
+      parser.skipLineEnds();
       patterns.push({
         kind: 'RattlePattern',
         mode: 'field',

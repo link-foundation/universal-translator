@@ -1363,3 +1363,20 @@ fn reads_inline_const_repeat_values_in_methods() {
         &["const {"],
     );
 }
+
+#[test]
+fn reads_a_record_pattern_on_a_new_line_after_a_colon() {
+    stable(
+        r##"fn look(value: Entry) -> u8 { if let Entry { head:
+ Item::Byte { n }, .. } = value { return n; } 0 }"##,
+        &["head: Item::Byte"],
+    );
+}
+
+#[test]
+fn keeps_separators_in_array_type_lengths() {
+    stable(
+        r##"struct Page { data: [u8; 10_001] } static TABLE: [u8; 10_001] = [0; 10_001];"##,
+        &["[u8; 10_001]"],
+    );
+}
