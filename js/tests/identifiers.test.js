@@ -228,7 +228,15 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
-  for (const to of ['vb', 'ada', 'pascal', 'fortran', 'python@2', 'zig']) {
+  for (const to of [
+    'vb',
+    'ada',
+    'pascal',
+    'fortran',
+    'python@2',
+    'zig',
+    'sql',
+  ]) {
     it(`separates case, symbols and literal escape names in ${to}`, () => {
       const input = {
         source:
@@ -238,14 +246,16 @@ describe('case-sensitive declarations', () => {
       };
       const report = checkEquivalence(translator, input);
       expect(report.equivalent).toBe(true);
-      expect(report.translation).toContain('utid_394 + utid_3b4');
+      const sum =
+        to === 'sql' ? 'utid_394) + v_utid_3b4' : 'utid_394 + utid_3b4';
+      expect(report.translation).toContain(sum);
       expect(report.translation).not.toMatch(/[Δδ]/u);
       expect(
         checkEquivalence(translator, {
           ...input,
           translation: report.translation.replace(
-            'utid_394 + utid_3b4',
-            'utid_394 + utid_394'
+            sum,
+            sum.replace('3b4', '394')
           ),
         }).equivalent
       ).toBe(false);
@@ -483,4 +493,17 @@ it('keeps a user function distinct from the GameMaker mean builtin', () => {
   expect(result.equivalent).toBe(true);
   expect(result.translation).toContain('function mean_(value)');
   expect(result.translation).toContain('show_debug_message(mean_(7));');
+});
+
+it('keeps case-sensitive names distinct in SQLite temporary tables', () => {
+  const source =
+    'const dog = "a"; const Dog = "b"; console.log(`${dog}${Dog}`);';
+  const report = checkEquivalence(createTranslator(), {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  expect(report.equivalent).toBe(true);
+  expect(report.translation).toContain('CREATE TEMP TABLE v_utid_64_6f_67');
+  expect(report.translation).toContain('CREATE TEMP TABLE v_utid_44_6f_67');
 });

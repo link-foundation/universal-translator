@@ -1427,7 +1427,10 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
 }
 
 fn folded_bindings(language: &str) -> bool {
-    matches!(language, "vb" | "ada" | "pascal" | "fortran" | "nim")
+    matches!(
+        language,
+        "vb" | "ada" | "pascal" | "fortran" | "nim" | "sql"
+    )
 }
 
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
@@ -1436,6 +1439,11 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
     let neutral = |name: &str| {
         if language == "rattle" && name.starts_with('_') {
             return name.to_owned();
+        }
+        // Recursive SQLite columns use hyphens internally. Temporary
+        // tables retain the underscores from the original encoding.
+        if language == "sql" && name.starts_with("utid-") {
+            return super::names::read_machine_symbol(&name.replace('-', "_"));
         }
         if folded_bindings(language)
             && name

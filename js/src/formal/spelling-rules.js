@@ -59,7 +59,14 @@ function escapedBinding(identifier, language, role) {
     : language === 'python' && ['range', 'str'].includes(stem);
 }
 
-const foldedBindings = new Set(['vb', 'ada', 'pascal', 'fortran', 'nim']);
+const foldedBindings = new Set([
+  'vb',
+  'ada',
+  'pascal',
+  'fortran',
+  'nim',
+  'sql',
+]);
 
 // Fold naming conventions only where a spelling identifies one binding.
 // Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
@@ -70,6 +77,11 @@ export function neutralNames(program, { from } = {}) {
     // referenced in a separately parsed contract.
     if (language === 'rattle' && identifier.startsWith('_')) {
       return identifier;
+    }
+    // Recursive SQLite columns use hyphens internally, while temporary
+    // tables preserve the underscores in the encoded identifier.
+    if (language === 'sql' && identifier.startsWith('utid-')) {
+      return readMachineSymbol(identifier.replaceAll('-', '_'));
     }
     if (foldedBindings.has(language) && /^utid_/iu.test(identifier)) {
       return readMachineSymbol(identifier.toLowerCase());
