@@ -26,7 +26,7 @@ To check the translator's output, run
 `bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh`.
 This translates the freestanding libraries and exit-status program into
 a temporary directory, checks their interfaces and MIR, and verifies the
-translated identity function against its original proof. It builds the
+translated identity and limit functions against their original proofs. It builds the
 pinned core interface once for the upstream checked-arithmetic examples.
 Select the manual `rattle` mode in
 the release workflow to request the same check on a hosted runner.
@@ -61,16 +61,30 @@ with a verdict. Any failed stage stops verification. Neither command runs
 the program. To use an existing installation, put `rattle` on PATH and set
 `RATTLE_LIBRARY` to the matching checkout's `rattle/library`.
 
-The offline grammar checks syntax only. The [hosted check](https://github.com/link-foundation/universal-translator/actions/runs/52421558201/job/162158582825)
-verified the translated identity library against its original proof.
-The other libraries in that run passed interface and MIR checks. The
-optional workflow also checks the [limit proof](limit/proofs/Lib.antt).
+The offline grammar checks syntax only. The [hosted check](https://github.com/link-foundation/universal-translator/actions/runs/52560371469/job/162625741361)
+verified the translated identity and limit libraries against their
+original proofs. See the [limit proof](limit/proofs/Lib.antt).
 The function returns its argument, so the caller's named precondition
 `input` establishes the same bound on the result. To check it separately,
 run `node scripts/rattle-project.mjs verify examples/rattle/limit`.
 The remaining examples still need independent proofs.
 
-For a program with dependencies, supply the compiler interface for each
+The [API crate](api/src/lib.rt) exports functions from both libraries.
+Pass source directories in build order to check the entire chain.
+
+```sh
+bash scripts/with-rattle.sh node scripts/rattle-project.mjs verify examples/rattle/api \
+  --dependency examples/rattle/identity --dependency examples/rattle/limit
+```
+
+Each directory name gives the library name. Each later crate can use
+every earlier one. Use default crate settings for the dependencies.
+`check` builds interfaces and layouts. `verify` additionally checks the
+providers' proofs, sends their contracts to consumers, and links the
+typed theorems in order for a binary verdict. Both commands remove
+temporary files even if a dependency fails.
+
+For a program with precompiled dependencies, supply the compiler interface for each
 direct dependency to `check`. For example, with a compiled core interface
 in `core.interface`, run
 
@@ -83,8 +97,9 @@ constant function, pass the matching layout file with `--codegen-interface`.
 Repeat the option for each dependency, as in the pinned compiler's
 `const_eval` rules. Both compiler stages receive these files.
 
-This checks the interface and MIR only. Verifying such a crate also
-requires its dependencies’ contracts.
+This checks the interface and MIR only. To verify proofs, supply
+the dependency sources with `--dependency` so the compiler can check
+the contracts and theorems in the same run.
 
 ## Translate a contract-bearing library
 

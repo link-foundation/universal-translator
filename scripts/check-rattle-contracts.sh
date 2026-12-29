@@ -11,12 +11,13 @@ trap 'rm -rf "$work"' EXIT
 for crate in block claims counter even limit metrics model pair relay score source status identity; do
   source_dir="examples/rattle/$crate"
   node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
-  mode=check
-  if [[ $crate == identity || $crate == limit ]]; then
-    mode=verify
+  if [[ $crate != identity && $crate != limit ]]; then
+    node scripts/rattle-project.mjs check "$work/$crate"
   fi
-  node scripts/rattle-project.mjs "$mode" "$work/$crate"
 done
+# Build and prove both providers before checking their public re-exports.
+node scripts/rattle-project.mjs translate examples/rattle/api "$work/api"
+node scripts/rattle-project.mjs verify "$work/api" --dependency "$work/identity" --dependency "$work/limit"
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
 # interface as //library/core once. These panic fixtures must never be run.

@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -115,40 +116,7 @@ function crateFlags(name, { edition, features = [], debugAssertions }) {
   ];
 }
 
-function checkCrate(
-  project,
-  name,
-  dir,
-  { verify, run, root, interfaces, layouts, settings }
-) {
-  const { source, binary } = crateRoot(project);
-  const compile = (step, args) => {
-    const output = join(dir, step);
-    run(step, [
-      '--crate-name',
-      name,
-      ...crateFlags(name, settings),
-      '--threads',
-      '1',
-      '--output',
-      output,
-      ...args,
-    ]);
-    if (!existsSync(output) || !statSync(output).size) {
-      throw new Error(`Rattle wrote no ${step} output`);
-    }
-    return output;
-  };
-  const sources = [
-    ...flags('--interface', interfaces),
-    ...flags('--codegen-interface', layouts),
-    source,
-  ];
-  compile('interface', sources);
-  compile('mir', sources);
-  if (!verify) {
-    return;
-  }
+function checkedLogic({ root, binary, dir }, compile) {
   if (!root) {
     throw new Error(
       'Set RATTLE_LIBRARY to the pinned rattle/library directory'
@@ -169,13 +137,61 @@ function checkCrate(
     ),
   ];
   const checked = compile('logic', options);
-  const context = ['--checked-logic', checked, ...options];
+  return ['--checked-logic', checked, ...options];
+}
+
+function checkCrate(project, name, dir, state, dependency = false) {
+  const { verify, run, interfaces, layouts, settings } = state;
+  const { source, binary } = crateRoot(project);
+  if (dependency && binary) {
+    throw new Error('A Rattle dependency must be a library');
+  }
+  const compile = (step, args) => {
+    const output = join(dir, `${name}.${step === 'interface' ? 'rti' : step}`);
+    run(step, [
+      '--crate-name',
+      name,
+      ...crateFlags(name, dependency ? {} : settings),
+      '--threads',
+      '1',
+      '--output',
+      output,
+      ...args,
+    ]);
+    if (!existsSync(output) || !statSync(output).size) {
+      throw new Error(`Rattle wrote no ${step} output`);
+    }
+    return output;
+  };
+  const imports = [
+    ...flags('--interface', interfaces),
+    ...flags('--codegen-interface', layouts),
+  ];
+  const layout = join(dir, `${name}.rtc`);
+  const api = compile('interface', [
+    ...(dependency ? ['--codegen-output', layout] : []),
+    ...imports,
+    source,
+  ]);
+  compile('mir', [...imports, source]);
+  if (dependency) {
+    if (!existsSync(layout) || !statSync(layout).size) {
+      throw new Error('Rattle wrote no dependency layout');
+    }
+    interfaces.push(api);
+    layouts.push(layout);
+  }
+  if (!verify) {
+    return;
+  }
+  const context = (state.context ??= checkedLogic(state, compile));
+  const below = flags('--contracts', state.contracts);
   const specs = [
     ...anttFiles(project, 'specs'),
     ...anttFiles(project, 'lemmas'),
   ];
   const proofs = anttFiles(project, 'proofs');
-  const shared = ['--untracked', ...context];
+  const shared = ['--untracked', ...context, ...imports, ...below];
   let contracts;
   if (!binary) {
     const impls = proofs.filter((file) => /^Impls(?:\.antt=|\/)/u.test(file));
@@ -195,10 +211,23 @@ function checkCrate(
     source,
   ]);
   if (binary) {
-    compile('verdict', [...context, '--mir', theorem]);
+    compile('verdict', [...context, '--mir', ...state.theorems, theorem]);
   } else {
-    compile('typing', [...context, theorem]);
+    const typed = compile('typing', [...context, ...below, theorem]);
+    state.theorems.push(typed);
+    state.contracts.push(contracts);
   }
+}
+
+function crateNames(crates, name) {
+  const names = [...crates.map((path) => basename(resolve(path))), name];
+  if (names.some((id) => !/^[A-Za-z_][A-Za-z0-9_]*$/u.test(id))) {
+    throw new Error('Expected a Rattle crate name');
+  }
+  if (new Set(names).size !== names.length) {
+    throw new Error('Expected distinct Rattle crate names');
+  }
+  return names;
 }
 
 export function checkRattleProject(
@@ -210,13 +239,12 @@ export function checkRattleProject(
   dependencies = {}
 ) {
   const {
+    crates = [],
     interfaces = [],
     layouts = [],
     settings = {},
   } = Array.isArray(dependencies) ? { interfaces: dependencies } : dependencies;
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(name)) {
-    throw new Error('Expected a Rattle crate name');
-  }
+  const names = crateNames(crates, name);
   if (verify && (interfaces.length || layouts.length)) {
     throw new Error(
       'Verification requires dependency contracts in addition to interfaces'
@@ -224,14 +252,31 @@ export function checkRattleProject(
   }
   const dir = mkdtempSync(join(tmpdir(), 'ut-rattle-'));
   try {
-    checkCrate(resolve(path), name, dir, {
+    // The ordered source list defines the dependencies of each later
+    // crate. Keep compiler sidecars alive until the final typing or verdict.
+    const state = {
       verify,
       run,
       root,
-      interfaces,
-      layouts,
+      dir,
       settings,
-    });
+      binary: crateRoot(resolve(path)).binary,
+      interfaces: [...interfaces],
+      layouts: [...layouts],
+      contracts: [],
+      theorems: [],
+    };
+    for (const [index, project] of [...crates, path].entries()) {
+      const output = join(dir, String(index));
+      mkdirSync(output);
+      checkCrate(
+        resolve(project),
+        names[index],
+        output,
+        state,
+        index < crates.length
+      );
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -243,15 +288,17 @@ if (
 ) {
   const [, , mode, path, ...extra] = process.argv;
   const name = extra[0]?.startsWith('--') ? undefined : extra.shift();
+  const crates = [];
   const interfaces = [];
   const layouts = [];
   const settings = { features: [] };
   const inputs = new Map([
+    ['--dependency', crates],
     ['--feature', settings.features],
     ['--interface', interfaces],
     ['--codegen-interface', layouts],
   ]);
-  while (mode === 'check' && extra.length) {
+  while (['check', 'verify'].includes(mode) && extra.length) {
     const [option, value] = extra;
     if (option === '--no-debug-assertions') {
       settings.debugAssertions = false;
@@ -290,7 +337,7 @@ if (
       mode === 'verify',
       runCompiler,
       process.env.RATTLE_LIBRARY,
-      { interfaces, layouts, settings }
+      { crates, interfaces, layouts, settings }
     );
     console.log(
       mode === 'verify'
@@ -299,7 +346,7 @@ if (
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... [--interface FILE]... [--codegen-interface FILE]... [--edition YEAR] [--feature NAME]... [--no-debug-assertions] or verify CRATE_DIRECTORY [NAME] [--dependency DIRECTORY]... or translate CRATE_DIRECTORY OUTPUT_DIRECTORY or translate-library LIBRARY_CRATE OUTPUT_DIRECTORY'
     );
   }
 }

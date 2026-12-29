@@ -278,6 +278,108 @@ describe('native Rattle project checks', () => {
       expect(existsSync(steps.typing.at(-1))).toBe(false);
     });
   });
+});
+
+describe('ordered Rattle source dependencies', () => {
+  for (const binary of [false, true]) {
+    it(`checks source dependencies before the ${binary ? 'verdict' : 'library proof'}`, () => {
+      fixture(({ root, file, run, steps }) => {
+        file(binary ? 'src/main.rt' : 'src/lib.rt');
+        file('base/src/lib.rt');
+        file('middle/lib.rs');
+        const crates = ['base', 'middle'].map((name) => join(root, name));
+        const outputs = new Map();
+        const checked = [];
+        const verify = (compiler) =>
+          checkRattleProject(
+            root,
+            'app',
+            true,
+            compiler,
+            join(root, 'library'),
+            { crates }
+          );
+        verify((step, args) => {
+          const name = args[args.indexOf('--crate-name') + 1];
+          checked.push(`${name}/${step}`);
+          if (args.includes('--codegen-output')) {
+            const layout = args[args.indexOf('--codegen-output') + 1];
+            expect(layout.endsWith(`/${name}.rtc`)).toBe(true);
+            expect(
+              args[args.indexOf('--output') + 1].endsWith(`/${name}.rti`)
+            ).toBe(true);
+            writeFileSync(layout, 'layout');
+            outputs.set(`${name}/layout`, layout);
+          }
+          run(step, args);
+          outputs.set(`${name}/${step}`, args[args.indexOf('--output') + 1]);
+          if (name === 'middle' && step === 'theorem') {
+            expect(args).toContain(outputs.get('base/contracts'));
+          }
+        });
+        expect(checked.filter((step) => step.endsWith('/logic')).length).toBe(
+          1
+        );
+        expect(checked.indexOf('base/typing')).toBeGreaterThan(0);
+        expect(checked.indexOf('middle/interface')).toBeGreaterThan(
+          checked.indexOf('base/typing')
+        );
+        expect(checked.indexOf('app/interface')).toBeGreaterThan(
+          checked.indexOf('middle/typing')
+        );
+        for (const name of ['base', 'middle']) {
+          for (const step of ['interface', 'mir', 'theorem']) {
+            expect(steps[step]).toContain(outputs.get(`${name}/interface`));
+            expect(steps[step]).toContain(outputs.get(`${name}/layout`));
+          }
+          expect(steps.theorem).toContain(outputs.get(`${name}/contracts`));
+          if (binary) {
+            expect(steps.verdict).toContain(outputs.get(`${name}/typing`));
+          } else {
+            expect(steps.contracts).toContain(outputs.get(`${name}/contracts`));
+            expect(steps.typing).toContain(outputs.get(`${name}/contracts`));
+          }
+        }
+        for (const path of outputs.values()) {
+          expect(existsSync(path)).toBe(false);
+        }
+        expect(() =>
+          verify((step, args) => {
+            if (step === 'typing') {
+              throw new Error('invalid dependency proof');
+            }
+            if (args.includes('--codegen-output')) {
+              writeFileSync(
+                args[args.indexOf('--codegen-output') + 1],
+                'layout'
+              );
+            }
+            run(step, args);
+          })
+        ).toThrow('invalid dependency proof');
+        expect(steps.interface).toContain('base');
+      });
+    });
+  }
+
+  it('rejects a missing dependency layout, a binary provider and duplicate crate names', () => {
+    fixture(({ root, file, run }) => {
+      file('src/lib.rt');
+      file('program/src/main.rs');
+      file('library/lib.rt');
+      const check = (...names) =>
+        checkRattleProject(root, 'app', false, run, undefined, {
+          crates: names.map((name) => join(root, name)),
+        });
+      expect(() => check('library')).toThrow('dependency layout');
+      expect(() => check('program')).toThrow('must be a library');
+      expect(() => check('library', 'library')).toThrow('distinct');
+      expect(() => check('app')).toThrow('distinct');
+    });
+  });
+});
+
+describe('Rattle verdict and logic dependencies', () => {
   it('propagates a rejected binary verdict and removes temporary outputs', () => {
     fixture(({ check, run, file, steps }) => {
       file('src/main.rt');

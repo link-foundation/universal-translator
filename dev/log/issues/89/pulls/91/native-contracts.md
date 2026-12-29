@@ -485,3 +485,25 @@ mixed module declarations together. The writers preserve the block
 comment between a macro name and its argument group as a block comment
 on the resulting statement. This check complements the compiler tests.
 It does not detect all changes to expressions or comment placement.
+
+### Proofs across crate boundaries
+
+The [pinned compiler run](https://github.com/link-foundation/universal-translator/actions/runs/52560371469/job/162625741361)
+verified the translated limit and identity libraries separately (lines
+292 and 308). An interface alone contains too little information to
+use those proofs in a consumer. Previously the verification command
+rejected dependencies and the programmatic checker ignored a list of
+source directories. The project regression saw neither provider reach
+the typing step.
+
+The [API example](../../../../../../examples/rattle/api/src/lib.rt)
+re-exports both functions. Follow the [source dependency
+instructions](../../../../../../examples/rattle/README.md) to reproduce.
+The verifier follows the pinned [proof build rules](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/bazel/proofs.bzl#L226-L291).
+It checks each library before using its interface, layouts and contracts.
+Typing takes the preceding contracts and a binary verdict consumes the
+typed dependencies first. The compiler rejected an extensionless layout
+path, then accepted all three translated interfaces and MIR outputs with
+the paired .rti and .rtc names. Tests in `js/tests/rattle-project.test.js`
+also cover invalid proofs, missing outputs and cleanup. The hosted
+workflow verifies the translated chain with its original AnTT inputs.
