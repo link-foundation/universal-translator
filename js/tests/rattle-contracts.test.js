@@ -584,6 +584,8 @@ it('retains Rattle modules, re-exports and explicit entry points', () => {
   }
   for (const code of [
     'pub mod sample;\n',
+    '//! Library\npub mod sample;\n',
+    '// License\n//! Entry point\nmod sample;\nfn main() {\n}\n',
     'mod sample;\npub use sample::Sample;\n',
     'mod sample;\nfn main() {\n}\n',
   ]) {

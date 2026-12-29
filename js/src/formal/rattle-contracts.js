@@ -1273,9 +1273,13 @@ function needsNativeWriter(tokens, routines, parts) {
 
 function importComments(tokens, erase) {
   const prelude = {};
+  const pos = tokens[0]?.word === 'pub' ? 1 : 0;
+  const word = tokens[pos]?.word;
+  // External modules are emitted with imports. Inline modules already own
+  // their documentation and erase the entire declaration in readStructure.
   if (
     tokens[0]?.leading.length &&
-    tokens[tokens[0].word === 'pub' ? 1 : 0]?.word === 'use'
+    (word === 'use' || (word === 'mod' && tokens[pos + 2]?.word === ';'))
   ) {
     erase(attachLeading(prelude, tokens[0]), tokens[0].start);
   }

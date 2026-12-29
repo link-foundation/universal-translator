@@ -1042,9 +1042,12 @@ pub(crate) fn read(
     };
     let mut pos = 0;
     let mut contracts = Node::new("RattleContracts");
+    // The import writer handles external modules. Inline modules retain
+    // their leading comments on the individual structure instead.
+    let head = usize::from(word(0) == "pub");
     if let Some(first) = tokens.first()
         && !first.leading.is_empty()
-        && word(usize::from(first.word == "pub")) == "use"
+        && (word(head) == "use" || (word(head) == "mod" && word(head + 2) == ";"))
     {
         erase(attach_leading(&mut contracts, first), first.start);
     }

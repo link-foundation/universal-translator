@@ -661,6 +661,8 @@ fn modules_reexports_and_explicit_main_survive_translation() {
         include_str!("../../examples/rattle/metrics/src/lib.rt"),
         include_str!("../../examples/rattle/metrics/src/sample.rt"),
         "pub mod sample;\n",
+        "//! Library\npub mod sample;\n",
+        "// License\n//! Entry point\nmod sample;\nfn main() {\n}\n",
         "mod sample;\npub use sample::Sample;\n",
         "mod sample;\nfn main() {\n}\n",
     ] {
