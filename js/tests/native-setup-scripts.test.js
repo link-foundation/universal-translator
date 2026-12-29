@@ -635,3 +635,30 @@ itUnless(sandboxed, notLinux)(
     }
   }
 );
+
+itUnless(sandboxed, noPosixShell)(
+  'passes Rattle codegen layouts as .rtc files to dependent libraries',
+  () => {
+    const result = runWithStubs(
+      'scripts/check-rattle-contracts.sh',
+      {
+        node: 'echo "$*" >>"$CALLS"',
+        rattle: `set -eu
+echo "$*" >>"$CALLS"
+while (( $# )); do
+  case "$1" in
+    --codegen-output) [[ "$2" == *.rtc ]] || exit 21; touch "$2" ;;
+    --codegen-interface) [[ "$2" == *.rtc && -f "$2" ]] || exit 22 ;;
+    --output) touch "$2" ;;
+    --interface) [[ -f "$2" ]] || exit 23 ;;
+  esac
+  shift
+done`,
+      },
+      { env: { RATTLE: 'rattle', RATTLE_QEMU: '', RATTLE_LIBRARY: '/library' } }
+    );
+    expect(result.status).toBe(0);
+    expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
+    expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
+  }
+);

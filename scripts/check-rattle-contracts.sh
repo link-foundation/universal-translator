@@ -31,10 +31,10 @@ library_interface() {
   local -a sources=()
   shift
   for dep in "$@"; do
-    sources+=(--interface "$work/$dep.interface" --codegen-interface "$work/$dep.layouts")
+    sources+=(--interface "$work/$dep.rti" --codegen-interface "$work/$dep.rtc")
   done
   "${compiler[@]}" interface --crate-name "$crate" --library-crates "$crate" --threads 1 \
-    --output "$work/$crate.interface" --codegen-output "$work/$crate.layouts" \
+    --output "$work/$crate.rti" --codegen-output "$work/$crate.rtc" \
     "${sources[@]}" "$RATTLE_LIBRARY/$crate/src/lib.rt"
 }
 library_interface core
@@ -42,7 +42,7 @@ for name in add divide divide_by_literal from_macro generic index index_by_path 
   mkdir -p "$work/$name/src"
   node bin/universal-translator.js translate rattle rattle \
     "$RATTLE_LIBRARY/../tests/dialect/panics/$name.rt" --all-or-nothing >"$work/$name/src/main.rt"
-  node scripts/rattle-project.mjs check "$work/$name" --interface "$work/core.interface"
+  node scripts/rattle-project.mjs check "$work/$name" --interface "$work/core.rti"
 done
 
 # Exercise exported macros across crate and dialect boundaries. The upstream
@@ -50,14 +50,14 @@ done
 fixture="$RATTLE_LIBRARY/../tests/dialect/macros"
 node scripts/rattle-project.mjs translate "$fixture/writers" "$work/writers"
 node scripts/rattle-project.mjs translate "$fixture" "$work/macros"
-node scripts/rattle-project.mjs check "$work/writers" --interface "$work/core.interface"
-"${compiler[@]}" interface --crate-name writers --threads 1 --interface "$work/core.interface" \
-  --output "$work/writers.interface" "$work/writers/src/lib.rt"
+node scripts/rattle-project.mjs check "$work/writers" --interface "$work/core.rti"
+"${compiler[@]}" interface --crate-name writers --threads 1 --interface "$work/core.rti" \
+  --output "$work/writers.rti" "$work/writers/src/lib.rt"
 library_interface global core
 library_interface os core
 library_interface access core os
 library_interface alloc core global
 library_interface heap core access os
 library_interface std core access alloc global heap os
-node scripts/rattle-project.mjs check "$work/macros" --interface "$work/core.interface" \
-  --interface "$work/std.interface" --interface "$work/writers.interface"
+node scripts/rattle-project.mjs check "$work/macros" --interface "$work/core.rti" \
+  --interface "$work/std.rti" --interface "$work/writers.rti"
