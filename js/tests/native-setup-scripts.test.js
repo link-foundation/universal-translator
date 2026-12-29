@@ -662,3 +662,25 @@ done`,
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
   }
 );
+
+itUnless(sandboxed, noPosixShell)(
+  'checks out the Rattle dialect projects before running compiler checks',
+  () => {
+    const setup = runWithStubs(
+      'scripts/with-rattle.sh',
+      {
+        rattle: 'exit 0',
+        jq: 'echo pinned',
+        git: `echo "$*" >>"$CALLS"
+if [[ $1 == init ]]; then
+  mkdir -p "$3"/{antt/lib,antt/port,rattle/logic}
+fi`,
+      },
+      { args: ['true'], env: { RATTLE_LIBRARY: '' } }
+    );
+    expect(setup.status).toBe(0);
+    expect(setup.calls).toMatch(
+      /sparse-checkout set .* rattle\/tests\/dialect(?:\s|$)/u
+    );
+  }
+);
