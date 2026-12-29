@@ -966,7 +966,8 @@ impl Parser {
             && (words
                 .iter()
                 .any(|word| matches!(word.as_str(), "(" | "mut" | "*"))
-                || (words.iter().any(|word| word == "'static") && words != ["&", "'static", "str"])
+                || words.iter().any(|word| word == "'static")
+                || words == ["String"]
                 || (words.first().is_some_and(|word| word == "&")
                     && words.iter().any(|word| word == "[")))
         {

@@ -630,7 +630,8 @@ class BaseParser extends FunctionParser {
   preserveType(words) {
     return (
       words.some((word) => ['(', 'mut', '*'].includes(word)) ||
-      (words.includes("'static") && words.join(' ') !== "& 'static str") ||
+      words.includes("'static") ||
+      (words.length === 1 && words[0] === 'String') ||
       (words[0] === '&' && words.includes('['))
     );
   }

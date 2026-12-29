@@ -625,3 +625,25 @@ fn main() { let f = |x: Both<'_>| x; let y = Mark::<'>'>; let z = Mark::<'\n'>; 
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn text_and_nested_slice_signatures() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn show(text: String) { println!("{}", text); }
+fn id<T>() -> &'static str { type_name::<T>() }
+fn get(numbers: &mut [u32]) -> Option<&[u32]> { Some(numbers) }"#,
+    );
+    for part in [
+        "show(text: String)",
+        "id<T>() -> &'static str",
+        "get(numbers: &mut [u32]) -> Option<&[u32]>",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -354,6 +354,7 @@ impl Emitter {
             if self.syntax.id == "rattle"
                 && (name.contains('(')
                     || name.contains('*')
+                    || (name.contains('<') && name.contains(['[', '-']))
                     || name.contains('\'')
                     || name.split_whitespace().any(|word| word == "mut")
                     || name.matches('&').nth(1).is_some())

@@ -1306,3 +1306,18 @@ fn main() { let f = |x: Both<'_>| x; let y = Mark::<'>'>; let z = Mark::<'\\n'>;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle ownership and nested slice types in function signatures', () => {
+  const code = `fn show(text: String) { println!("{}", text); }
+fn id<T>() -> &'static str { type_name::<T>() }
+fn get(numbers: &mut [u32]) -> Option<&[u32]> { Some(numbers) }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'show(text: String)',
+    "id<T>() -> &'static str",
+    'get(numbers: &mut [u32]) -> Option<&[u32]>',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

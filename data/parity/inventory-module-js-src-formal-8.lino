@@ -600,7 +600,7 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 0b28a98fb1c5bfb01c1314ed8b78a88b6240050f95cf32f9cde58c0aafbf8bd9
+          sha256 80ad003ce5bb8b61ed151afe307e1374292f83e85cdc4e619132bd1257c72dd5
           reexports
       rust
         rust/src/formal/parser/types.rs
@@ -617,7 +617,7 @@ modules:
       namedtype
         implementations
           javascript
-            js/src/formal/type-metadata.js function namedType 222
+            js/src/formal/type-metadata.js function namedType 226
           rust
             rust/src/formal/type_metadata.rs function named_type 5
       nativehandletype
@@ -651,7 +651,7 @@ modules:
       withtypemetadata
         implementations
           javascript
-            js/src/formal/type-metadata.js function withTypeMetadata 265
+            js/src/formal/type-metadata.js function withTypeMetadata 263
       writeannotations
         implementations
           rust

@@ -219,14 +219,12 @@ function valueType(spelling) {
   return `source:${words}`;
 }
 
+function needsRattleType(type) {
+  return /[('*]|&.*&|\bmut\b|<.*(?:\[|-)/u.test(type);
+}
+
 export function namedType(type, target, rattle = false) {
-  if (
-    rattle &&
-    (type.includes('(') ||
-      type.includes('*') ||
-      type.includes("'") ||
-      /&.*&|\bmut\b/u.test(type))
-  ) {
+  if (rattle && needsRattleType(type)) {
     const tokens = Array.from(
       sourceTokens(type.slice('source:'.length)),
       ([word]) => ({ word })

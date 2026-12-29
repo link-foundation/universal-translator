@@ -69,7 +69,7 @@ node bin/universal-translator.js translate rattle rattle \
 node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" --interface "$work/std.rti"
 
 # Check array storage, borrows, associated types and method bodies with the pinned compiler.
-for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts generic_threads threads local_structs projected_members function_names once closure_bounds sizes shared_statics bounded_defaults pointers resetting_patterns moves function_addresses boxes kept_temporaries locals patterns clones returned bounds trait_results rules function_pointers raw_reads raw_writes corners real_types/makers real_types/users field_order/held field_order numbers varint iterators dyn_bindings early_return rs_files module_paths conditions/modules exports/handlers renaming loose lent_results lent_text dyn_ids; do
+for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts generic_threads threads local_structs projected_members function_names once closure_bounds sizes shared_statics bounded_defaults pointers resetting_patterns moves function_addresses boxes kept_temporaries locals patterns clones returned bounds trait_results rules function_pointers raw_reads raw_writes corners real_types/makers real_types/users field_order/held field_order numbers varint iterators dyn_bindings early_return rs_files module_paths conditions/modules exports/handlers renaming loose lent_results lent_text dyn_ids locations/below locations nested_readers objects/calls type_names; do
   # Sibling outputs keep nested crates separate from their parent packages.
   output="$work/${name##*/}"
   node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$output"
@@ -82,7 +82,9 @@ for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed
     dependencies+=(--interface "$work/access.rti" --codegen-interface "$work/access.rtc")
   fi
   # A consumer needs its translated producer’s types and constant layouts.
+  library=lib.rt
   case "$name" in
+    locations) producer=below; library=lib.rs ;;
     real_types/users) producer=makers ;;
     field_order) producer=held ;;
     *) producer= ;;
@@ -90,7 +92,7 @@ for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed
   if [[ -n "$producer" ]]; then
     "${compiler[@]}" interface --crate-name "$producer" --threads 1 "${dependencies[@]}" \
       --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" \
-      "$work/$producer/src/lib.rt"
+      "$work/$producer/src/$library"
     dependencies+=(--interface "$work/$producer.rti" --codegen-interface "$work/$producer.rtc")
   fi
   node scripts/rattle-project.mjs check "$output" "${dependencies[@]}"

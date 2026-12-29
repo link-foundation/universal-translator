@@ -661,9 +661,11 @@ done`,
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);
+    expect(result.calls).toMatch(/interface .*\/below\/src\/lib\.rs/u);
     for (const [consumer, producer] of [
       ['users', 'makers'],
       ['field_order', 'held'],
+      ['locations', 'below'],
     ]) {
       const check = result.calls
         .split('\n')
