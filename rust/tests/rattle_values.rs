@@ -1392,3 +1392,23 @@ fn rejects_nul_inside_c_strings() {
         );
     }
 }
+
+#[test]
+fn rattle_fields_preserve_attributes() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub struct Row { #[cfg(any())] pub missing: Unknown, id: u8 }
+struct Pair(#[cfg(unix)] pub u8, u32);
+enum Entry { #[cfg(feature = "enabled")] A, B(#[cfg(any())] usize), C { #[allow(dead_code)] x: u8 } }"##,
+    );
+    assert!(out.contains("#[cfg(any())] pub missing: Unknown"), "{out}");
+    assert!(out.contains("#[cfg(unix)] pub u8"), "{out}");
+    assert!(out.contains("#[cfg(feature = \"enabled\")] A"), "{out}");
+    assert!(out.contains("B(#[cfg(any())] usize)"), "{out}");
+    assert!(out.contains("#[allow(dead_code)] x: u8"), "{out}");
+    assert_eq!(translate(&out), out);
+}

@@ -570,17 +570,18 @@ fn runtime_field(
     )
 }
 
-fn tuple_fields(tokens: &[Token<'_>], pos: &mut usize) -> Result<Vec<Node>, GrammarError> {
+fn tuple_fields(
+    code: &str,
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+) -> Result<Vec<Node>, GrammarError> {
     *pos += 1;
     let mut fields = Vec::new();
     while token(tokens, *pos) != ")" {
+        let attrs = member_attributes(code, tokens, pos)?;
         let access = visibility(tokens, pos)?;
-        fields.push(runtime_field(
-            tokens,
-            pos,
-            &fields.len().to_string(),
-            &access,
-        )?);
+        let field = runtime_field(tokens, pos, &fields.len().to_string(), &access)?;
+        fields.push(with_attributes(field, attrs));
         if token(tokens, *pos) != ")" {
             expect(tokens, pos, ",")?;
         }
@@ -636,7 +637,7 @@ fn structure(
             if !node.nodes("predicates").is_empty() {
                 return Err(invalid("expected tuple fields before where"));
             }
-            let fields = tuple_fields(tokens, &mut index)?;
+            let fields = tuple_fields(source, tokens, &mut index)?;
             read_where(tokens, &mut index, &mut node)?;
             if token(tokens, index) != ";" {
                 return Err(invalid("expected semicolon after tuple struct"));
@@ -654,15 +655,17 @@ fn variants(code: &str) -> Result<Vec<Node>, GrammarError> {
     let mut values = Vec::new();
     let mut pos = 0;
     while let Some(first) = tokens.get(pos) {
-        let name = identifier(first.word)?;
+        let attrs = member_attributes(code, &tokens, &mut pos)?;
+        let name = identifier(token(&tokens, pos))?;
         if !names.insert(name) {
             return Err(invalid("duplicate variant"));
         }
         let mut item = Node::new("RattleVariant").with("name", name);
+        item = with_attributes(item, attrs);
         attach_leading(&mut item, first);
         pos += 1;
         let (shape, fields) = match token(&tokens, pos) {
-            "(" => ("tuple", tuple_fields(&tokens, &mut pos)?),
+            "(" => ("tuple", tuple_fields(code, &tokens, &mut pos)?),
             "{" => {
                 let body = &tokens[pos];
                 pos += 1;
@@ -685,6 +688,7 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
     let mut fields = Vec::new();
     let mut i = 0;
     while i < members.len() {
+        let attrs = member_attributes(code, &members, &mut i)?;
         let keyword = word(i);
         let access = visibility(&members, &mut i)?;
         if keyword == "ghost" {
@@ -704,7 +708,7 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
         } else {
             runtime_field(&members, &mut i, field, &access)?
         };
-        fields.push(node);
+        fields.push(with_attributes(node, attrs));
         if i < members.len() && word(i) != "," {
             return Err(invalid("expected comma between fields"));
         }
@@ -714,6 +718,7 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
 }
 
 fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<(), GrammarError> {
+    write_attributes(field, output);
     if let Some(access) = field.str("visibility").filter(|s| !s.is_empty()) {
         write!(output, "{access} ").unwrap();
     }
@@ -733,7 +738,9 @@ fn write_variant(node: &Node, output: &mut String) -> Result<(), GrammarError> {
         return Err(invalid("expected enum variant"));
     }
     write_indented_comments(node, output, "    ");
-    write!(output, "    {}", node.str("name").unwrap_or_default()).unwrap();
+    output.push_str("    ");
+    write_attributes(node, output);
+    output.push_str(node.str("name").unwrap_or_default());
     let fields = node.nodes("fields");
     let (start, end) = match node.str("shape") {
         Some("unit") if fields.is_empty() => ("", ""),
@@ -826,12 +833,16 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     for field in fields {
         let name = field.str("name").unwrap_or_default();
         match field.kind.as_str() {
-            "RattleGhostField" => writeln!(
-                output,
-                "    ghost {name}: {{ {} }},",
-                field.str("term").unwrap_or_default()
-            )
-            .unwrap(),
+            "RattleGhostField" => {
+                output.push_str("    ");
+                write_attributes(field, output);
+                writeln!(
+                    output,
+                    "ghost {name}: {{ {} }},",
+                    field.str("term").unwrap_or_default()
+                )
+                .unwrap();
+            }
             "RattleField" => {
                 output.push_str("    ");
                 write_field(field, Some(name), output)?;
@@ -844,18 +855,49 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     Ok(())
 }
 
-fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, GrammarError> {
-    let word = |i| token(tokens, i);
-    while word(pos) == "#" && word(pos + 1) == "[" {
+fn with_attributes(mut node: Node, attrs: Option<&str>) -> Node {
+    if let Some(text) = attrs {
+        node.set("attributes", text);
+    }
+    node
+}
+
+fn write_attributes(node: &Node, output: &mut String) {
+    if let Some(text) = node.str("attributes").filter(|s| !s.is_empty()) {
+        write!(output, "{text} ").unwrap();
+    }
+}
+
+fn attributes_end(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, GrammarError> {
+    while token(tokens, pos) == "#" && token(tokens, pos + 1) == "[" {
         pos += 2;
-        while pos < tokens.len() && word(pos) != "]" {
+        let mut depth = 1;
+        while depth > 0 {
+            match token(tokens, pos) {
+                "" => return Err(invalid("unclosed attribute")),
+                "[" => depth += 1,
+                "]" => depth -= 1,
+                _ => {}
+            }
             pos += 1;
         }
-        if pos == tokens.len() {
-            return Err(invalid("unclosed attribute"));
-        }
-        pos += 1;
     }
+    Ok(pos)
+}
+
+fn member_attributes<'a>(
+    source: &'a str,
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+) -> Result<Option<&'a str>, GrammarError> {
+    let start = *pos;
+    *pos = attributes_end(tokens, start)?;
+    Ok((*pos > start).then(|| &source[tokens[start].start..tokens[*pos - 1].end]))
+}
+
+fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, GrammarError> {
+    let word = |i| token(tokens, i);
+    pos = attributes_end(tokens, pos)?;
     visibility(tokens, &mut pos)?;
     if word(pos) == "async" || word(pos) == "const" && matches!(word(pos + 1), "unsafe" | "fn") {
         pos += 1;

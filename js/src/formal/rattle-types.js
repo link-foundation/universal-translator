@@ -192,6 +192,42 @@ function callableType(name, tokens, cursor, nested) {
   return type;
 }
 
+export function memberAttributes(source, tokens, cursor) {
+  const start = cursor.pos;
+  while (
+    tokens[cursor.pos]?.word === '#' &&
+    tokens[cursor.pos + 1]?.word === '['
+  ) {
+    cursor.pos += 2;
+    let depth = 1;
+    while (depth > 0) {
+      const token = tokens[cursor.pos++];
+      if (!token) {
+        invalid('unclosed attribute');
+      }
+      if (token.word === '[') {
+        depth++;
+      }
+      if (token.word === ']') {
+        depth--;
+      }
+    }
+  }
+  if (source && cursor.pos !== start) {
+    return {
+      attributes: source.slice(tokens[start].start, tokens[cursor.pos - 1].end),
+    };
+  }
+  return {};
+}
+
+export function memberPrefix(node) {
+  return (
+    (node.attributes ? `${node.attributes} ` : '') +
+    (node.visibility ? `${node.visibility} ` : '')
+  );
+}
+
 export function readVisibility(tokens, cursor) {
   if (tokens[cursor.pos]?.word !== 'pub') {
     return '';
@@ -1214,4 +1250,50 @@ function bindingText(mode, name, items) {
     default:
       invalid('unknown pattern');
   }
+}
+
+export function tupleFields(code, tokens, cursor) {
+  cursor.pos++;
+  const fields = [];
+  while (tokens[cursor.pos]?.word !== ')') {
+    const attrs = memberAttributes(code, tokens, cursor);
+    const visibility = readVisibility(tokens, cursor);
+    const field = runtimeField(
+      tokens,
+      cursor,
+      String(fields.length),
+      visibility
+    );
+    fields.push(Object.assign(field, attrs));
+    if (tokens[cursor.pos]?.word !== ')') {
+      expectToken(tokens, cursor, ',');
+    }
+  }
+  cursor.pos++;
+  return fields;
+}
+
+export function runtimeField(members, cursor, name, visibility) {
+  const field = {
+    kind: 'RattleField',
+    name,
+    visibility,
+  };
+  const type = readType(members, cursor);
+  if (type.kind === 'RattleNamedType' && !type.arguments.length) {
+    field.spelling = type.name;
+  } else {
+    field.fieldType = type;
+  }
+  return field;
+}
+
+export function writeTupleField(field, index) {
+  if (field.kind !== 'RattleField' || field.name !== String(index)) {
+    invalid('unexpected positional field');
+  }
+  const prefix = memberPrefix(field);
+  return (
+    prefix + (field.fieldType ? typeText(field.fieldType) : field.spelling)
+  );
 }

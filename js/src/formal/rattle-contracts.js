@@ -12,6 +12,11 @@ import {
   expectToken,
   readType,
   readVisibility,
+  memberAttributes,
+  memberPrefix,
+  tupleFields,
+  runtimeField,
+  writeTupleField,
   typeText,
   typeParameters,
   writeTypeParameters,
@@ -445,16 +450,8 @@ function afterAttributes(tokens, pos) {
   if (tokens[pos]?.word === '#' && tokens[pos + 1]?.word === '!') {
     invalid('crate attributes must precede items');
   }
-  while (tokens[pos]?.word === '#' && tokens[pos + 1]?.word === '[') {
-    pos += 2;
-    while (tokens[pos] && tokens[pos].word !== ']') {
-      pos++;
-    }
-    if (!tokens[pos++]) {
-      invalid('unclosed attribute');
-    }
-  }
   const cursor = { pos };
+  memberAttributes(null, tokens, cursor);
   readVisibility(tokens, cursor);
   return afterQualifiers(tokens, cursor.pos);
 }
@@ -470,31 +467,17 @@ function afterQualifiers(tokens, pos) {
   return pos + Number(tokens[pos]?.word === 'unsafe');
 }
 
-function runtimeField(members, cursor, name, visibility) {
-  const field = {
-    kind: 'RattleField',
-    name,
-    visibility,
-  };
-  const type = readType(members, cursor);
-  if (type.kind === 'RattleNamedType' && !type.arguments.length) {
-    field.spelling = type.name;
-  } else {
-    field.fieldType = type;
-  }
-  return field;
-}
-
 // Invariants belong to the type. They never occupy a runtime field slot.
 function readFields(code, members) {
   const names = new Set();
   const fields = [];
   let i = 0;
   while (i < members.length) {
-    const ghost = members[i].word === 'ghost';
     const start = { pos: i };
+    const attrs = memberAttributes(code, members, start);
+    const ghost = members[start.pos]?.word === 'ghost';
     const visibility = ghost ? '' : readVisibility(members, start);
-    i = ghost ? i + 1 : start.pos;
+    i = start.pos + Number(ghost);
     const field = identifier(members[i++]);
     if (names.has(field) || members[i++]?.word !== ':') {
       invalid('duplicate or malformed struct field');
@@ -508,21 +491,12 @@ function readFields(code, members) {
       fields.push(runtimeField(members, cursor, field, visibility));
       i = cursor.pos;
     }
+    Object.assign(fields.at(-1), attrs);
     if (i < members.length && members[i++].word !== ',') {
       invalid('expected comma between fields');
     }
   }
   return fields;
-}
-
-function writeTupleField(field, index) {
-  if (field.kind !== 'RattleField' || field.name !== String(index)) {
-    invalid('unexpected positional field');
-  }
-  const prefix = field.visibility ? `${field.visibility} ` : '';
-  return (
-    prefix + (field.fieldType ? typeText(field.fieldType) : field.spelling)
-  );
 }
 
 function beforeBody(node, indent = '') {
@@ -560,9 +534,11 @@ function writeStructure(node) {
   const parts = [`${head}${writeWhere(node)}${beforeBody(node)}{\n`];
   for (const field of fields) {
     if (field.kind === 'RattleGhostField') {
-      parts.push(`    ghost ${field.name}: { ${field.term} },\n`);
+      parts.push(
+        `    ${memberPrefix(field)}ghost ${field.name}: { ${field.term} },\n`
+      );
     } else if (field.kind === 'RattleField') {
-      const prefix = field.visibility ? `${field.visibility} ` : '';
+      const prefix = memberPrefix(field);
       parts.push(
         `    ${prefix}${field.name}: ${field.fieldType ? typeText(field.fieldType) : field.spelling},\n`
       );
@@ -577,40 +553,31 @@ function isGhostImport(tokens, pos) {
   return tokens[pos].word === 'ghost' && tokens[pos + 1]?.word === '{';
 }
 
-function tupleFields(tokens, cursor) {
-  cursor.pos++;
-  const fields = [];
-  while (tokens[cursor.pos]?.word !== ')') {
-    const visibility = readVisibility(tokens, cursor);
-    fields.push(
-      runtimeField(tokens, cursor, String(fields.length), visibility)
-    );
-    if (tokens[cursor.pos]?.word !== ')') {
-      expectToken(tokens, cursor, ',');
-    }
-  }
-  cursor.pos++;
-  return fields;
-}
-
 function variants(code) {
   const tokens = topLevel(code);
   const cursor = { pos: 0 };
   const values = [];
   const names = new Set();
   while (cursor.pos < tokens.length) {
-    const first = tokens[cursor.pos++];
-    const name = identifier(first);
+    const first = tokens[cursor.pos];
+    const attrs = memberAttributes(code, tokens, cursor);
+    const name = identifier(tokens[cursor.pos++]);
     if (names.has(name)) {
       invalid('duplicate variant');
     }
     names.add(name);
-    const item = { kind: 'RattleVariant', name, shape: 'unit', fields: [] };
+    const item = {
+      kind: 'RattleVariant',
+      ...attrs,
+      name,
+      shape: 'unit',
+      fields: [],
+    };
     attachLeading(item, first);
     const body = tokens[cursor.pos];
     if (body?.word === '(') {
       item.shape = 'tuple';
-      item.fields = tupleFields(tokens, cursor);
+      item.fields = tupleFields(code, tokens, cursor);
     } else if (body?.word === '{') {
       const content = code.slice(body.start + 1, body.end - 1);
       item.shape = 'record';
@@ -630,7 +597,7 @@ function writeVariant(variant) {
     invalid('expected enum variant');
   }
   const { shape, fields, name } = variant;
-  const start = `${writeLeading(variant, '    ')}    ${name}`;
+  const start = `${writeLeading(variant, '    ')}    ${memberPrefix(variant)}${name}`;
   if (shape === 'tuple') {
     if (fields.some((field) => field.visibility)) {
       invalid('unexpected variant field');
@@ -642,7 +609,7 @@ function writeVariant(variant) {
       if (field.kind !== 'RattleField' || field.visibility) {
         invalid('unexpected variant field');
       }
-      return `${field.name}: ${
+      return `${memberPrefix(field)}${field.name}: ${
         field.fieldType ? typeText(field.fieldType) : field.spelling
       }`;
     });
@@ -695,7 +662,7 @@ function readStruct(source, tokens, pos, start) {
     if (node.predicates) {
       invalid('expected tuple fields before where');
     }
-    node.fields = tupleFields(tokens, cursor);
+    node.fields = tupleFields(source, tokens, cursor);
     Object.assign(node, readWhere(tokens, cursor, isClause));
     if (tokens[cursor.pos]?.word !== ';') {
       invalid('expected semicolon after tuple struct');

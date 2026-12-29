@@ -336,3 +336,15 @@ it('rejects embedded NUL bytes in Rattle C strings', () => {
     );
   }
 });
+
+it('keeps configuration on record fields, tuple slots and variants', () => {
+  const code =
+    'pub struct Row { #[cfg(any())] pub missing: Unknown, id: u8 }\nstruct Pair(#[cfg(unix)] pub u8, u32);\nenum Entry { #[cfg(feature = "enabled")] A, B(#[cfg(any())] usize), C { #[allow(dead_code)] x: u8 } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#[cfg(any())] pub missing: Unknown'), out);
+  assert.ok(out.includes('#[cfg(unix)] pub u8'), out);
+  assert.ok(out.includes('#[cfg(feature = "enabled")] A'), out);
+  assert.ok(out.includes('B(#[cfg(any())] usize)'), out);
+  assert.ok(out.includes('#[allow(dead_code)] x: u8'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
