@@ -3581,6 +3581,11 @@ ontology:
     annotation node
     operand expression
     surface rattle
+  RattleInferredCast:
+    is expression
+    carries operand
+    operand expression
+    surface rattle
   RattleNumericCast:
     is expression
     carries castType operand type

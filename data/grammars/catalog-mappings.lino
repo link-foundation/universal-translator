@@ -1525,6 +1525,8 @@ catalog-mappings:
       means RustBorrow
     qualified_value
       means Name
+    inferred_cast
+      means RattleInferredCast
     numeric_cast
       means RattleNumericCast
     function_cast

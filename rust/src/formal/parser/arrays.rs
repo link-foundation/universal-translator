@@ -894,6 +894,10 @@ impl Parser {
     // conversions used by the array adapter transparent.
     pub(super) fn rattle_casts(&mut self, mut value: Node) -> Parsed {
         while self.accept("as") {
+            if self.accept("_") {
+                value = Node::new("RattleInferredCast").with("operand", value);
+                continue;
+            }
             if let Some(kind) =
                 crate::formal::rattle_contracts::cast_kind(self.value(0), self.value(1))
             {

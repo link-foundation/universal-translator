@@ -1392,3 +1392,20 @@ fn rejects_nul_inside_c_strings() {
         );
     }
 }
+
+#[test]
+fn rattle_inferred_casts() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"enum Level { Low = 3, High = 9 }
+impl Level { fn narrow(self) -> u8 { self as _ } }
+pub fn level() -> u16 { Level::High as _ }"##,
+    );
+    assert!(out.contains("self as _"), "{out}");
+    assert!(out.contains("Level::High as _"), "{out}");
+    assert_eq!(translate(&out), out);
+}

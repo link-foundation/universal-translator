@@ -246,6 +246,11 @@ fn binary(
             return Err(invalid("method nesting limit"));
         }
         let target = token(tokens, *pos + 1);
+        if target == "_" {
+            *pos += 2;
+            left = Node::new("RattleInferredCast").with("operand", left);
+            continue;
+        }
         if let Some(kind) = super::cast_kind(target, token(tokens, *pos + 2)) {
             *pos += 1;
             left = Node::new(kind)
@@ -1014,7 +1019,9 @@ fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), Gramm
     let rank = match body.kind.as_str() {
         "Binary" => operation(body)?.0,
         "RattleRange" | "RattleClosure" => 0,
-        "RattleNumericCast" | "RattlePointerCast" | "RattleFunctionCast" => 10,
+        "RattleInferredCast" | "RattleNumericCast" | "RattlePointerCast" | "RattleFunctionCast" => {
+            10
+        }
         "RattleDeref" | "RattleBorrow" | "Unary" => 11,
         _ => 12,
     };
@@ -1039,7 +1046,8 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
                 last = child(last, "right")?;
             }
             let min = if symbol.starts_with('<')
-                && (last.is("RattleNumericCast")
+                && (last.is("RattleInferredCast")
+                    || last.is("RattleNumericCast")
                     || last.is("RattlePointerCast")
                     || last.is("RattleFunctionCast"))
             {
@@ -1084,6 +1092,10 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
         "RattlePointerCast" | "RattleFunctionCast" => {
             write_child(child(body, "operand")?, output, 10)?;
             write!(output, " as {}", type_text(child(body, "annotation")?)?).unwrap();
+        }
+        "RattleInferredCast" => {
+            write_child(child(body, "operand")?, output, 10)?;
+            output.push_str(" as _");
         }
         "RattleNumericCast" => {
             write_child(child(body, "operand")?, output, 10)?;

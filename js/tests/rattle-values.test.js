@@ -399,3 +399,12 @@ it('preserves enum discriminants as editable expressions', () => {
   assert.ok(out.includes('Other { x: i32 } = 10'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves inferred cast targets in functions and associated methods', () => {
+  const code =
+    'enum Level { Low = 3, High = 9 }\nimpl Level { fn narrow(self) -> u8 { self as _ } }\npub fn level() -> u16 { Level::High as _ }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('self as _'), out);
+  assert.ok(out.includes('Level::High as _'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

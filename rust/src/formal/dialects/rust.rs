@@ -676,6 +676,10 @@ impl EmitterDialect for Rust {
             let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
             return Ok(format!("({operand} as {ty})"));
         }
+        if expression.is("RattleInferredCast") {
+            let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
+            return Ok(format!("({operand} as _)"));
+        }
         if expression.is("RattleNumericCast") {
             let ty = expression.str("castType").unwrap_or_default();
             if crate::formal::rattle_contracts::cast_type(ty).is_none() {

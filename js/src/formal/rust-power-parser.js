@@ -13,6 +13,10 @@ export function castExpression(parser) {
     return value;
   }
   while (parser.accept('as')) {
+    if (parser.accept('_')) {
+      value = node('RattleInferredCast', { operand: value });
+      continue;
+    }
     const kind = rattleCastKind(parser.peek().value, parser.peek(1).value);
     if (kind) {
       value = node(kind, {

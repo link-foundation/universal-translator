@@ -130,6 +130,30 @@ export function methodValue(tokens, cursor, scope, depth = 0) {
   return range;
 }
 
+function methodCast(tokens, cursor, left) {
+  if (tokens[cursor.pos]?.word === '_') {
+    cursor.pos++;
+    return { kind: 'RattleInferredCast', operand: left };
+  }
+  const kind = rattleCastKind(
+    tokens[cursor.pos]?.word,
+    tokens[cursor.pos + 1]?.word
+  );
+  if (kind) {
+    return {
+      kind,
+      operand: left,
+      annotation: readType(tokens, cursor),
+    };
+  }
+  const castType = tokens[cursor.pos++]?.word;
+  const type = rattleCastType(castType);
+  if (!type) {
+    invalid('unknown cast type');
+  }
+  return { kind: 'RattleNumericCast', castType, operand: left, type };
+}
+
 function methodBinary(tokens, cursor, scope, depth, min) {
   let left = operand(tokens, cursor, scope, depth);
   let previous;
@@ -139,24 +163,7 @@ function methodBinary(tokens, cursor, scope, depth, min) {
       invalid('method nesting limit');
     }
     cursor.pos++;
-    const kind = rattleCastKind(
-      tokens[cursor.pos]?.word,
-      tokens[cursor.pos + 1]?.word
-    );
-    if (kind) {
-      left = {
-        kind,
-        operand: left,
-        annotation: readType(tokens, cursor),
-      };
-      continue;
-    }
-    const castType = tokens[cursor.pos++]?.word;
-    const type = rattleCastType(castType);
-    if (!type) {
-      invalid('unknown cast type');
-    }
-    left = { kind: 'RattleNumericCast', castType, operand: left, type };
+    left = methodCast(tokens, cursor, left);
   }
   for (;;) {
     const op = infix(tokens, cursor.pos);
@@ -179,9 +186,12 @@ function childText(node, min) {
     return `(${text})`;
   }
   if (
-    ['RattlePointerCast', 'RattleNumericCast', 'RattleFunctionCast'].includes(
-      node.kind
-    )
+    [
+      'RattlePointerCast',
+      'RattleInferredCast',
+      'RattleNumericCast',
+      'RattleFunctionCast',
+    ].includes(node.kind)
   ) {
     return min > 10 ? `(${text})` : text;
   }
@@ -475,9 +485,12 @@ function binaryText(node) {
   }
   const groupCast =
     op.symbol.startsWith('<') &&
-    ['RattlePointerCast', 'RattleNumericCast', 'RattleFunctionCast'].includes(
-      last.kind
-    );
+    [
+      'RattlePointerCast',
+      'RattleInferredCast',
+      'RattleNumericCast',
+      'RattleFunctionCast',
+    ].includes(last.kind);
   const left = childText(
     node.left,
     groupCast ? 11 : op.rank === 2 ? 3 : op.rank
@@ -789,6 +802,8 @@ export function writeBody(body) {
     case 'RattleFunctionCast':
     case 'RattlePointerCast':
       return `${childText(body.operand, 10)} as ${typeText(body.annotation)}`;
+    case 'RattleInferredCast':
+      return `${childText(body.operand, 10)} as _`;
     case 'RattleNumericCast':
       return `${childText(body.operand, 10)} as ${body.castType}`;
     case 'RattleClosure':

@@ -516,6 +516,9 @@ function rattleCallOrValue(emitter, expression, parent) {
   if (['RattleFunctionCast', 'RattlePointerCast'].includes(expression.kind)) {
     return pointerCast(emitter, expression);
   }
+  if (expression.kind === 'RattleInferredCast') {
+    return `(${emitter.expression(expression.operand, 9)} as _)`;
+  }
   if (expression.kind === 'RattleNumericCast') {
     return numericCast(emitter, expression);
   }
