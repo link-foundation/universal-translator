@@ -392,10 +392,10 @@ pub(super) fn track_text(body: Node) -> Option<Node> {
     track_words(body, None)
 }
 
-fn track_words(body: Node, words: Option<&Words>) -> Option<Node> {
+fn track_words(body: Node, words: Option<&BTreeSet<String>>) -> Option<Node> {
     let (body, mut tables) = super::sqlite_text_tables::text_tables(body);
     if let Some(words) = words {
-        words.mark_nonempty(&mut tables);
+        tables.extend(words.iter().cloned());
     }
     let mut keys = BTreeSet::new();
     walk(&body, |v| {
@@ -591,7 +591,7 @@ fn body_of(
     key: &str,
     helpers: &Helpers<'_>,
     args: &[Vec<Node>],
-    words: Option<&Words>,
+    words: Option<&BTreeSet<String>>,
 ) -> Option<Vec<Node>> {
     let body = function.node("body")?;
     let mut count = 0;
@@ -955,7 +955,27 @@ fn scalar_lookups(items: Vec<Node>, bindings: &mut Vec<Node>) -> Vec<Node> {
     .node_list("statements")
 }
 
+// Early text results need a loop to continue even for a single call.
+fn finish_word_calls(items: Vec<Node>, params: &[&Node]) -> Option<(Vec<Node>, bool)> {
+    let mut early = false;
+    let mut collision = params.iter().any(|p| p.str("name") == Some(RETURNED));
+    for item in &items {
+        walk(item, |v| {
+            early |= v.is("Return");
+            collision |= v.str("name").or_else(|| v.str("variable")) == Some(RETURNED);
+        });
+    }
+    if !early {
+        return Some((items, false));
+    }
+    if collision {
+        return None;
+    }
+    Some((lower_text_exits(items)?, true))
+}
+
 fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
+    let mut nonempty = BTreeSet::new();
     let calls = closed_calls(main, function, "text")?;
     let params = function.nodes("parameters");
     let mut columns = vec![Vec::new(); params.len()];
@@ -977,6 +997,14 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
             continue;
         }
         let arg = shared_vector(&calls, i, ty)?;
+        if ty == "array<text>"
+            && arg
+                .nodes("elements")
+                .iter()
+                .all(|v| v.str("value").is_some_and(|s| !s.is_empty()))
+        {
+            nonempty.insert(key.to_owned());
+        }
         lengths.insert(key, arg.nodes("elements").len());
         bindings.push(declare(key, ty, arg));
     }
@@ -999,8 +1027,9 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
         return None;
     }
     let bound = function.clone().with("body", body);
-    let items = body_of(&bound, "", &Helpers::new(), &columns, None)?;
-    let single = calls.len() == 1 && locals.is_empty();
+    let items = body_of(&bound, "", &Helpers::new(), &columns, Some(&nonempty))?;
+    let (items, early) = finish_word_calls(items, &params)?;
+    let single = !early && calls.len() == 1 && locals.is_empty();
     locals.extend(scalar_lookups(items, &mut bindings));
     if single {
         bindings.extend(locals);
@@ -1252,7 +1281,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         }
         closed_calls(main, function, "text")?;
         let (words, encoded, lowered) = Words::encode_batch(main, function)?;
-        let statements = columns(program, &encoded, &lowered, &helpers, Some(&words))?;
+        let mut nonempty = BTreeSet::new();
+        words.mark_nonempty(&mut nonempty);
+        let statements = columns(program, &encoded, &lowered, &helpers, Some(&nonempty))?;
         return Some(words.project(statements));
     }
     columns(program, main, function, &helpers, None)
@@ -1263,7 +1294,7 @@ fn columns(
     main: &Node,
     function: &Node,
     helpers: &Helpers<'_>,
-    words: Option<&Words>,
+    words: Option<&BTreeSet<String>>,
 ) -> Option<Vec<Node>> {
     let id = function.str("name")?;
     let params = function.nodes("parameters");
@@ -1303,23 +1334,12 @@ fn columns(
         starts,
         args,
     } = inputs(main, function, index)?;
-    let mut items = body_of(function, key, helpers, &args, words)?;
-    if words.is_some() {
-        let mut early = false;
-        let mut collision = params.iter().any(|p| p.str("name") == Some(RETURNED));
-        for item in &items {
-            walk(item, |v| {
-                early |= v.is("Return");
-                collision |= v.str("name").or_else(|| v.str("variable")) == Some(RETURNED);
-            });
-        }
-        if early {
-            if collision {
-                return None;
-            }
-            items = lower_text_exits(items)?;
-        }
-    }
+    let items = body_of(function, key, helpers, &args, words)?;
+    let items = if words.is_some() {
+        finish_word_calls(items, &params)?.0
+    } else {
+        items
+    };
     let count = starts.len() - 1;
     let mut inner = copy_input(key, values.len(), "");
     let mut statements = chunks(DATA, values);

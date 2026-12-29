@@ -24,7 +24,7 @@ import {
   modifiesTable,
   onlyWordReads,
   planQuery,
-  sharedWords,
+  sharedTable,
   wordInput,
 } from './recipe-sql-compact.mjs';
 import { sequenceCalls } from './recipe-sql-sequences.mjs';
@@ -275,7 +275,9 @@ class Flow {
     );
     const shared = params.map(
       ([, name], i) =>
-        scalars && sharedWords(fn.body, name, argumentsByParam[i])
+        (scalars && sharedTable(fn.body, name, argumentsByParam[i], 'text')) ||
+        (this.compact &&
+          sharedTable(fn.body, name, argumentsByParam[i], 'number'))
     );
     if (
       !literals ||
@@ -296,8 +298,17 @@ class Flow {
       params.map(([, name], i) => {
         const terms = argumentsByParam[i];
         if (shared[i]) {
-          const table = this.expression(terms[0], new Map());
-          return [name, { read: () => table }];
+          const values = numericElements(terms[0]);
+          const table = values
+            ? this.column(values)
+            : this.expression(terms[0], new Map());
+          return [
+            name,
+            {
+              read: () => table,
+              lengths: terms.map(([, v]) => v.elements[1].length),
+            },
+          ];
         }
         return [
           name,

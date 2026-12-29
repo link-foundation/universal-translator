@@ -814,10 +814,17 @@ function scalarLookups(items, bindings) {
   });
 }
 
+function nonemptyWords(type, first) {
+  return (
+    type === 'array<text>' && first.elements.every((v) => v.value.length > 0)
+  );
+}
+
 // Hoist identical, read-only arrays. Varying integer arguments are columns
 // of the call table, read afresh at the start of each loop iteration.
 function bindArrays(main, fn) {
   const calls = closedCalls(main, fn);
+  const nonempty = new Set();
   if (!calls) {
     return;
   }
@@ -850,6 +857,9 @@ function bindArrays(main, fn) {
     ) {
       return;
     }
+    if (nonemptyWords(p.type, first)) {
+      nonempty.add(p.name);
+    }
     lengths.set(p.name, first.elements.length);
     bindings.push(declare(p.name, p.type, first));
   }
@@ -866,12 +876,14 @@ function bindArrays(main, fn) {
     }
     return v;
   });
-  const items = !changed && bodyOf({ ...fn, body }, '', new Map(), columns);
+  const raw =
+    !changed && bodyOf({ ...fn, body }, '', new Map(), columns, nonempty);
+  const items = raw && finishWordCalls(raw, fn);
   if (!items) {
     return;
   }
   const statements = [...locals, ...scalarLookups(items, bindings)];
-  return calls.length === 1 && !columns.length
+  return items === raw && calls.length === 1 && !columns.length
     ? [...bindings, ...statements]
     : [...bindings, loop(row, number(calls.length), statements)];
 }
@@ -1207,20 +1219,25 @@ function specializeColumns(program, fn, helpers, knownWords) {
     return;
   }
   if (knownWords) {
-    let early = false,
-      collision = false;
-    walk(items, (v) => {
-      early ||= v.kind === 'Return';
-      collision ||= (v.name ?? v.variable) === 'utreturned';
-    });
-    if (early) {
-      if (collision || fn.parameters.some((p) => p.name === 'utreturned')) {
-        return;
-      }
-      items = textExits(items);
-    }
+    items = finishWordCalls(items, fn);
   }
-  return batch(program, fn, params, table, items);
+  return items && batch(program, fn, params, table, items);
+}
+
+function finishWordCalls(items, fn) {
+  let early = false,
+    collision = false;
+  walk(items, (v) => {
+    early ||= v.kind === 'Return';
+    collision ||= (v.name ?? v.variable) === 'utreturned';
+  });
+  if (early) {
+    if (collision || fn.parameters.some((p) => p.name === 'utreturned')) {
+      return;
+    }
+    return textExits(items);
+  }
+  return items;
 }
 
 function batch(program, fn, { key, arrays }, table, items) {

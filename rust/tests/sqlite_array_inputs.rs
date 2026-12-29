@@ -255,6 +255,7 @@ fn sqlite_binds_independent_literal_text_and_integer_vectors() {
         include_str!("../../examples/rosetta/10551.json"),
         include_str!("../../examples/rosetta/18956.json"),
         include_str!("../../examples/rosetta/10230.json"),
+        include_str!("../../examples/rosetta/5919.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();
