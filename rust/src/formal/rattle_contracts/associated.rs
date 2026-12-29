@@ -1215,11 +1215,22 @@ pub(super) fn read(
     if is_trait {
         read_bounds(tokens, &mut index, &mut node)?;
     } else {
+        let next = token(tokens, index + 1);
+        let negative = token(tokens, index) == "!"
+            && !matches!(next, "where" | "as" | "for")
+            && identifier(next).is_ok();
+        if negative {
+            index += 1;
+            node.set("negative", true);
+        }
         let mut owner = read_type(tokens, &mut index, 0)?;
         if token(tokens, index) == "for" {
             node.set("traitType", owner);
             index += 1;
             owner = read_type(tokens, &mut index, 0)?;
+        }
+        if negative && node.node("traitType").is_none() {
+            return Err(invalid("negative implementation requires a trait"));
         }
         node.set("owner", owner);
         if token(tokens, index) == "as" {
@@ -1233,10 +1244,11 @@ pub(super) fn read(
         .get(index)
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected associated members"))?;
-    node.set(
-        "members",
-        members(&source[body.start + 1..body.end - 1], is_trait)?,
-    );
+    let members = members(&source[body.start + 1..body.end - 1], is_trait)?;
+    if node.flag("negative") == Some(true) && !members.is_empty() {
+        return Err(invalid("negative implementation cannot declare members"));
+    }
+    node.set("members", members);
     Ok((node, index))
 }
 
@@ -1716,7 +1728,12 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
         output.push_str("impl");
         write_parameters(node, output)?;
         if let Some(target) = node.node("traitType") {
-            write!(output, " {} for", type_text(target)?).unwrap();
+            let sign = if node.flag("negative") == Some(true) {
+                "!"
+            } else {
+                ""
+            };
+            write!(output, " {sign}{} for", type_text(target)?).unwrap();
         }
         let owner = node.node("owner").ok_or_else(|| invalid("missing owner"))?;
         write!(output, " {}", type_text(owner)?).unwrap();

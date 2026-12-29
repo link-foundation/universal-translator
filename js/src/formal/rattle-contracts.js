@@ -32,6 +32,7 @@ import {
   routineParameters,
   tupleAnnotation,
   readBounds,
+  readImplOwner,
   writeBounds,
 } from './rattle-types.js';
 import { parseProgram } from './parser.js';
@@ -848,16 +849,7 @@ function readAssociated(source, tokens, pos, start) {
   if (trait) {
     readBounds(tokens, cursor, node);
   } else {
-    node.owner = readType(tokens, cursor);
-    if (tokens[cursor.pos]?.word === 'for') {
-      cursor.pos++;
-      node.traitType = node.owner;
-      node.owner = readType(tokens, cursor);
-    }
-    if (tokens[cursor.pos]?.word === 'as') {
-      cursor.pos++;
-      node.alias = identifier(tokens[cursor.pos++]);
-    }
+    readImplOwner(tokens, cursor, node);
   }
   Object.assign(node, readWhere(tokens, cursor, isClause));
   const body = tokens[cursor.pos];
@@ -865,6 +857,9 @@ function readAssociated(source, tokens, pos, start) {
     invalid('expected associated members');
   }
   node.members = readMembers(source.slice(body.start + 1, body.end - 1), trait);
+  if (node.negative && node.members.length) {
+    invalid('negative implementation cannot declare members');
+  }
   return { index: cursor.pos, node };
 }
 
@@ -929,7 +924,9 @@ function writeAssociated(node) {
   const trait = node.kind === 'RattleTrait';
   const prefix = node.attributes ? `${node.attributes} ` : '';
   const params = writeTypeParameters(node.parameters);
-  const target = node.traitType ? `${typeText(node.traitType)} for ` : '';
+  const target = node.traitType
+    ? `${node.negative ? '!' : ''}${typeText(node.traitType)} for `
+    : '';
   const alias = node.alias ? ` as ${identifier({ word: node.alias })}` : '';
   const header = trait
     ? `trait ${node.name}${params}${writeBounds(node)}`

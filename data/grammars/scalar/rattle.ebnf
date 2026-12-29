@@ -48,7 +48,7 @@ data_field = { attribute } [ visibility ] ( "ghost" name ":" proposition | name 
 trait_definition = { attribute } [ visibility ] [ "unsafe" ] "trait" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] "{" { associated_type | associated_constant | ghost_member | method_header ( ";" | method_body ) } "}" ;
 associated_type = "type" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] ";" ;
 ghost_member = "ghost" name ":" proposition [ "=" proposition ] ";" ;
-implementation = { attribute } [ "unsafe" ] "impl" [ type_parameters ] field_type [ "for" field_type ] [ "as" name ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header ( method_body | ";" ) } "}" ;
+implementation = { attribute } [ "unsafe" ] "impl" [ type_parameters ] ( "!" named_type "for" field_type [ where_clause ] "{" "}" | field_type [ "for" field_type ] [ "as" name ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header ( method_body | ";" ) } "}" ) ;
 type_definition = "type" name [ type_parameters ] "=" field_type [ where_clause ] ";" ;
 ghost_definition = "ghost" name "=" proposition ";" | ghost_member ;
 method_header = { attribute } [ visibility ] [ "final" ] [ "const" ] [ "async" ] [ "unsafe" ] [ "safe" | "asm" ] "fn" name [ type_parameters ] "(" [ ( ( "&" [ lifetime ] [ "mut" | "pin" ( "mut" | "const" ) ] "self" | "pin" "self" | [ "mut" ] "self" [ ":" field_type ] ) | method_parameter ) { "," method_parameter } [ "," ] ] ")" [ "->" field_type ] [ where_clause ] { contract } ;

@@ -1226,3 +1226,26 @@ fn method_record_base() {
     assert!(out.contains("RangeBounds::<T>::end_bound(range)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn negative_trait_implementation() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl<T> !Send for Lender<T> {} impl !Sync for PhantomPinned {} impl Copy for ! {} impl ! {}"##,
+    );
+    assert!(out.contains("impl<T> !Send for Lender<T>"), "{out}");
+    assert!(out.contains("impl !Sync for PhantomPinned"), "{out}");
+    assert!(out.contains("impl Copy for ! {"), "{out}");
+    assert!(out.contains("impl ! {"), "{out}");
+    for bad in ["impl !Send {}", "impl !Send for T { fn run() {} }"] {
+        assert!(
+            t.translate_with(bad, "rattle", "rattle", Options::default())
+                .is_err()
+        );
+    }
+    assert_eq!(translate(&out), out);
+}

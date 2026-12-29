@@ -1072,3 +1072,17 @@ it('reads record update bases and qualified generic calls inside Rattle methods'
   assert.ok(out.includes('RangeBounds::<T>::end_bound(range)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes negative trait implementations from never types', () => {
+  const code =
+    'impl<T> !Send for Lender<T> {} impl !Sync for PhantomPinned {} impl Copy for ! {} impl ! {}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('impl<T> !Send for Lender<T>'), out);
+  assert.ok(out.includes('impl !Sync for PhantomPinned'), out);
+  assert.ok(out.includes('impl Copy for ! {'), out);
+  assert.ok(out.includes('impl ! {'), out);
+  for (const invalid of ['impl !Send {}', 'impl !Send for T { fn run() {} }']) {
+    assert.throws(() => translator.translate(invalid, 'rattle', 'rattle'));
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

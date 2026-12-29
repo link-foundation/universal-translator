@@ -3669,7 +3669,8 @@ ontology:
     members nodes
   RattleImpl:
     is node
-    carries attributes parameters owner traitType alias members predicates leadingComments
+    carries attributes parameters owner traitType negative alias members predicates leadingComments
+    negative truth
     alias word
     predicates nodes
     leadingComments nodes

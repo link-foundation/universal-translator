@@ -13,6 +13,30 @@ export function wordPair(tokens, pos, word) {
   return tokens[pos]?.word === word && isName(tokens[pos + 1]);
 }
 
+export function readImplOwner(tokens, cursor, node) {
+  // A bare bang still denotes the never type.
+  if (
+    wordPair(tokens, cursor.pos, '!') &&
+    !['where', 'as', 'for'].includes(tokens[cursor.pos + 1].word)
+  ) {
+    cursor.pos++;
+    node.negative = true;
+  }
+  node.owner = readType(tokens, cursor);
+  if (tokens[cursor.pos]?.word === 'for') {
+    cursor.pos++;
+    node.traitType = node.owner;
+    node.owner = readType(tokens, cursor);
+  }
+  if (tokens[cursor.pos]?.word === 'as') {
+    cursor.pos++;
+    node.alias = identifier(tokens[cursor.pos++]);
+  }
+  if (node.negative && !node.traitType) {
+    invalid('negative implementation requires a trait');
+  }
+}
+
 export function identifier(token) {
   if (!isName(token)) {
     invalid('expected identifier');
