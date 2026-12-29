@@ -70,3 +70,26 @@ fn keeps_higher_ranked_lifetimes_on_function_casts() {
         &["for<'b> fn("],
     );
 }
+
+#[test]
+fn preserves_pinned_local_patterns_and_plain_variables_named_pin() {
+    stable(
+        r##"pub fn hold(value: u8) {
+    let pin = value;
+    let pin mut kept = pin;
+    consume(&pin mut kept);
+}
+pub struct Rack;
+impl Rack {
+    pub fn store(self, value: u8) {
+        let pin mut next = value;
+        consume(&pin mut next);
+    }
+}"##,
+        &[
+            "let pin = value;",
+            "let pin mut kept = pin;",
+            "let pin mut next = value;",
+        ],
+    );
+}

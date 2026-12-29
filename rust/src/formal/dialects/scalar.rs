@@ -170,6 +170,7 @@ impl ParserDialect for Scalar {
             && p.is("let")
             && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
                 || special_binding(p)
+                || (p.is_at("pin", 1) && p.kind(2) == TokenType::Name)
                 || (p.kind(1) == TokenType::Name
                     && matches!(p.value(2), "(" | "::" | "{" | ";" | ":" | "@"))
                 || (p.is_at("mut", 1)

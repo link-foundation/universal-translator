@@ -1091,6 +1091,7 @@ fn method_body(
                     && (token(&tokens, i + 1).starts_with(|c: char| c.is_ascii_uppercase())
                         && token(&tokens, i + 2) == "="
                         || matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
+                        || (token(&tokens, i + 1) == "pin" && token(&tokens, i + 2) == "mut")
                         || matches!(token(&tokens, i + 2), "(" | "{" | "@")
                         || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
         })

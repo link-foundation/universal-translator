@@ -36,6 +36,7 @@ export function structuredPattern(tokens, i) {
   const start = i + (tokens[i + 1]?.word === '&' ? 2 : 1);
   return (
     ['(', '['].includes(tokens[start]?.word) ||
+    (tokens[start]?.word === 'pin' && tokens[start + 1]?.word === 'mut') ||
     ['(', '{', '@'].includes(tokens[start + 1]?.word) ||
     (tokens[start + 1]?.word === ':' && tokens[start + 2]?.word === ':')
   );
@@ -206,10 +207,9 @@ function nativeMethodSyntax(tokens, i) {
 function bindingOrRecord(tokens, i, next, after) {
   if (tokens[i].word === 'let') {
     return (
-      ['(', '[', '&', 'ref'].includes(next) ||
+      ['&', 'ref'].includes(next) ||
       (/^[A-Z]/u.test(next) && after === '=') ||
-      ['(', '{', '@'].includes(after) ||
-      (after === ':' && tokens[i + 3]?.word === ':')
+      structuredPattern(tokens, i)
     );
   }
   const previous = tokens[i - 1]?.word;

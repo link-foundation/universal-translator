@@ -1307,6 +1307,7 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
             let start = if p[1].word == "&" { 2 } else { 1 };
             matches!(p[0].word, "for" | "let")
                 && (matches!(p[start].word, "(" | "[")
+                    || (p[start].word == "pin" && p[start + 1].word == "mut")
                     || matches!(p[start + 1].word, "(" | "{" | "@")
                     || (p[start + 1].word == ":" && p[start + 2].word == ":"))
         })

@@ -350,6 +350,7 @@ export function patternDeclaration(parser) {
     (parser.peek(name).type === 'name' &&
       [';', ':', '@'].includes(parser.peek(name + 1).value)) ||
     specialBinding(parser, name) ||
+    (parser.is('pin', 1) && parser.peek(2).type === 'name') ||
     ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
     (parser.peek(1).type === 'name' &&
       (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))

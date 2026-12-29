@@ -176,7 +176,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-blocks.js
-          sha256 d6122cc2dbb1dbbc17c10568d6657b3c586588c03f62e00165c4492824f72a1e
+          sha256 6d7dd99fb1ee5188052a7f22ccf588de4a6b17ea7114f45f649fa2549bfba54f
           reexports
         js/src/formal/rattle-contracts.js
           sha256 c059dc0acf53cb68e00771f6fe686f72a207557244f358abfb24c2043ce89d09
@@ -186,10 +186,10 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 a278d6b05d7aa3e3ef14f35480169bb016558cfb58fc24d86509efdc62c21930
+          sha256 df676d25c65d008ef051a0c81e22def9d294efac2d26fd64ab44a161ef8b03cc
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 6c65624ec005fe6817b246a163bb5a5cd7c36dbee1726a711228e68eee1ad0fb
+          sha256 ee8260fdba7af8ee304500c97f4847fcd81dd2a37d541469348d5e40ffb3d6ea
           reexports
         rust/src/formal/rattle_contracts/places.rs
           sha256 23f4078fb40335df734c9ee5fd4bd3084e1284569672e9e50999c942f32a6369
@@ -250,7 +250,7 @@ modules:
       foreign
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function foreign 1305
+            rust/src/formal/rattle_contracts/associated.rs function foreign 1306
       hascontracts
         implementations
           javascript
@@ -286,7 +286,7 @@ modules:
       method
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function method 1191
+            rust/src/formal/rattle_contracts/associated.rs function method 1192
       methodbody
         implementations
           javascript
@@ -316,7 +316,7 @@ modules:
       nativesequence
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function nativeSequence 70
+            js/src/formal/rattle-blocks.js function nativeSequence 71
       orderedimports
         implementations
           javascript
@@ -340,12 +340,12 @@ modules:
       qualifiedborrow
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function qualifiedBorrow 83
+            js/src/formal/rattle-blocks.js function qualifiedBorrow 84
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1479
-            rust/src/formal/rattle_contracts/associated.rs function read 1405
+            rust/src/formal/rattle_contracts.rs function read 1480
+            rust/src/formal/rattle_contracts/associated.rs function read 1406
       readcontracts
         implementations
           javascript
@@ -363,11 +363,11 @@ modules:
           javascript
             js/src/formal/rattle-blocks.js function readStorage 770
           rust
-            rust/src/formal/rattle_contracts/associated.rs function read_storage 1988
+            rust/src/formal/rattle_contracts/associated.rs function read_storage 1989
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1657
+            rust/src/formal/rattle_contracts.rs function require 1658
       requirecontracts
         implementations
           javascript
@@ -409,18 +409,18 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1755
-            rust/src/formal/rattle_contracts/associated.rs function write 1942
+            rust/src/formal/rattle_contracts.rs function write 1756
+            rust/src/formal/rattle_contracts/associated.rs function write 1943
       writebody
         implementations
           javascript
             js/src/formal/rattle-values.js function writeBody 1075
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_body 1497
+            rust/src/formal/rattle_contracts/associated.rs function write_body 1498
       writeconditions
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write_conditions 1666
+            rust/src/formal/rattle_contracts.rs function write_conditions 1667
       writeconstant
         implementations
           javascript
@@ -442,7 +442,7 @@ modules:
       writemember
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_member 1811
+            rust/src/formal/rattle_contracts/associated.rs function write_member 1812
       writemethodblock
         implementations
           javascript
@@ -456,7 +456,7 @@ modules:
           javascript
             js/src/formal/rattle-blocks.js function writeStorage 807
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_storage 2030
+            rust/src/formal/rattle_contracts/associated.rs function write_storage 2031
   'module:js/src/formal/rattle-macros.js'
     kind module
     files
@@ -596,7 +596,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-patterns.js
-          sha256 8b0c5edb6259b4707efd33645a0767c64192097381d00c307195af31d358d51f
+          sha256 c92fcebe9b9a4b6711eac08c0c2427d9db46ad890544dcdc7d071b3c28e8fa96
           reexports
       rust
         rust/src/formal/rattle_contracts/patterns.rs

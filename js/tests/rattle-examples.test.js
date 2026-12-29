@@ -1127,3 +1127,21 @@ it('keeps higher ranked lifetimes on function casts', () => {
     "for<'b> fn(",
   ]);
 });
+
+it('preserves pinned local patterns and plain variables named pin', () => {
+  stable(
+    `pub fn hold(value: u8) {
+    let pin = value;
+    let pin mut kept = pin;
+    consume(&pin mut kept);
+}
+pub struct Rack;
+impl Rack {
+    pub fn store(self, value: u8) {
+        let pin mut next = value;
+        consume(&pin mut next);
+    }
+}`,
+    ['let pin = value;', 'let pin mut kept = pin;', 'let pin mut next = value;']
+  );
+});
