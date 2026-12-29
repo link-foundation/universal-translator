@@ -410,3 +410,40 @@ field name as the entire receiver and emitted `0[0]`. The paired contract
 tests compare the emitted receiver to its input for projections, generic
 calls and borrowed method arguments. The manual compiler job checks the
 translated crate against the pinned interfaces.
+
+### Rattle library and dialect audit
+
+Run `bash scripts/check-rattle-dialect.sh` to check readback for all 212
+dialect and 1,049 library paths at the pinned revision. The JavaScript
+survey passed both sets after the layout and binding fixes. Setting
+`UT_RUST` to the CLI path also checks Rust. The survey compares each
+engine's first and second outputs independently. A stable output can
+still differ from its input.
+
+The [compiler log for 085539286](https://github.com/link-foundation/universal-translator/actions/runs/52535302809/job/162538955281)
+records the identity proof and successful checks for 153 positive
+projects and four setup projects. All ten expected rejections matched in
+order, including the case where moving main had reordered errors. Lines
+657–1257 report 100 layout errors in the translated core library. Trimming
+both ends of an AnTT proposition placed its first line beside the opening
+brace. The compiler requires a line break there for multiline terms.
+The paired rattle-values and rattle_library regressions preserve both
+the newline and relative indentation. The manual compiler workflow builds
+all nine translated interfaces in dependency order. It checks a separate
+identity proof and makes no claim about the other proofs.
+
+To check for changes that readback can miss, stage the nine crates with
+`scripts/rattle-project.mjs translate-library` as in
+`scripts/check-rattle-contracts.sh`, then run
+
+```sh
+bun experiments/issue-89/rattle-token-changes.mjs "$RATTLE_LIBRARY" "$work/translated" --comments-only
+```
+
+At ea6988713 the 812 translated native modules have identical comment
+text and counts per file. An earlier comparison found losses in 102
+files including method statements, fields, macro rules and array rows.
+Omit the last option to inspect other token counts, excluding parentheses
+and commas. This comparison flags potential changes such as an inserted
+numeric cast, an extra where before logic or a shadowed local gaining mut.
+It cannot detect reordered tokens, prove equivalence or validate types.
