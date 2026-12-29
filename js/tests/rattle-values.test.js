@@ -707,3 +707,12 @@ it('preserves compiler supplied method and intrinsic declarations', () => {
   assert.ok(out.includes('spec defaults { tt };'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps final method and safe function modifiers in their declared order', () => {
+  const code =
+    'trait Copy { #[inline] final fn copy(self) -> Self { self } } pub safe fn alloc(size: usize) -> usize;';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#[inline] final fn copy(self) -> Self'), out);
+  assert.ok(out.includes('pub safe fn alloc(size: usize) -> usize;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

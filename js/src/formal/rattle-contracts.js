@@ -13,6 +13,7 @@ import {
   readType,
   readVisibility,
   memberAttributes,
+  afterAttributes,
   readCrateAttribute,
   writeCrateAttribute,
   memberPrefix,
@@ -78,7 +79,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -478,27 +479,6 @@ function writeProofs(code, proofs) {
     cursor = end;
   }
   return parts.join('') + code.slice(cursor);
-}
-
-function afterAttributes(tokens, pos) {
-  if (tokens[pos]?.word === '#' && tokens[pos + 1]?.word === '!') {
-    invalid('crate attributes must precede items');
-  }
-  const cursor = { pos };
-  memberAttributes(null, tokens, cursor);
-  readVisibility(tokens, cursor);
-  return afterQualifiers(tokens, cursor.pos);
-}
-
-function afterQualifiers(tokens, pos) {
-  const word = tokens[pos]?.word;
-  if (
-    word === 'async' ||
-    (word === 'const' && ['unsafe', 'fn'].includes(tokens[pos + 1]?.word))
-  ) {
-    pos++;
-  }
-  return pos + Number(tokens[pos]?.word === 'unsafe');
 }
 
 // Invariants belong to the type. They never occupy a runtime field slot.

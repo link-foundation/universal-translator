@@ -1,4 +1,117 @@
 modules:
+  'module:js/src/formal/rust-texts.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rust-texts.js
+          sha256 9c3ab1d1d708855679198a80336dc2c60fbf912af3b24c115ca5cf2f6bddfa9d
+          reexports
+      rust
+        rust/src/formal/dialects/rust.rs
+          sha256 a901294bdc12185e8906b4067ae0b1d5fb15d331f69a943a83d87a2db8f45949
+          reexports
+        rust/src/formal/rust_texts.rs
+          sha256 b1fed34340384b5469e53b3708033425d84526537edc770d05a5a8e99f776314
+          reexports
+    api
+      arraytext
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs function array_text 71
+      assignment
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method assignment 829
+      borrowed
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs function borrowed 76
+      builttexts
+        implementations
+          javascript
+            js/src/formal/rust-texts.js function builtTexts 52
+          rust
+            rust/src/formal/rust_texts.rs function built_texts 78
+      byteliteral
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs function byte_literal 199
+      bytevalue
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs function byte_value 183
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method declaration 811
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method expression_in 446
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method function_definition 359
+      isbuilt
+        implementations
+          rust
+            rust/src/formal/rust_texts.rs function is_built 40
+      isvariable
+        implementations
+          rust
+            rust/src/formal/rust_texts.rs function is_variable 28
+      lowervectorclones
+        implementations
+          javascript
+            js/src/formal/rust-texts.js function lowerVectorClones 966
+          rust
+            rust/src/formal/rust_texts.rs function lower_vector_clones 377
+      mainscope
+        implementations
+          javascript
+            js/src/formal/rust-texts.js VariableDeclarator mainScope 32
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method primary 249
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method program 351
+      recognizeownedtexts
+        implementations
+          javascript
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 892
+          rust
+            rust/src/formal/rust_texts.rs function recognize_owned_texts 274
+      returns
+        implementations
+          rust
+            rust/src/formal/rust_texts.rs function returns 35
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method return_statement 848
+      signature
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method signature 800
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/rust.rs trait-method statement 366
+      textparameters
+        implementations
+          rust
+            rust/src/formal/rust_texts.rs function text_parameters 59
+      withborrows
+        implementations
+          javascript
+            js/src/formal/rust-texts.js function withBorrows 756
+      withownedtexts
+        implementations
+          javascript
+            js/src/formal/rust-texts.js function withOwnedTexts 562
   'module:js/src/formal/sql-values.js'
     kind module
     files

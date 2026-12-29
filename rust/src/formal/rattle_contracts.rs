@@ -38,7 +38,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -939,12 +939,16 @@ fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, Gramm
     let word = |i| token(tokens, i);
     pos = attributes_end(tokens, pos)?;
     visibility(tokens, &mut pos)?;
-    if word(pos) == "async" || word(pos) == "const" && matches!(word(pos + 1), "unsafe" | "fn") {
+    pos += usize::from(word(pos) == "final");
+    if word(pos) == "const" && matches!(word(pos + 1), "async" | "unsafe" | "extern" | "fn") {
         pos += 1;
     }
-    if word(pos) == "unsafe" {
-        pos += 1;
-    }
+    pos += usize::from(word(pos) == "async");
+    pos += usize::from(word(pos) == "unsafe");
+    pos += usize::from(matches!(
+        (word(pos), word(pos + 1)),
+        ("safe", "fn" | "static") | ("asm", "fn")
+    ));
     Ok(pos)
 }
 

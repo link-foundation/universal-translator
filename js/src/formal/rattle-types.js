@@ -261,6 +261,37 @@ function attributeAssignment(name, tokens, cursor) {
   return `${name} = ${value}`;
 }
 
+export function afterAttributes(tokens, pos) {
+  if (tokens[pos]?.word === '#' && tokens[pos + 1]?.word === '!') {
+    invalid('crate attributes must precede items');
+  }
+  const cursor = { pos };
+  memberAttributes(null, tokens, cursor);
+  readVisibility(tokens, cursor);
+  return afterQualifiers(tokens, cursor.pos);
+}
+
+function afterQualifiers(tokens, pos) {
+  pos += Number(tokens[pos]?.word === 'final');
+  if (
+    tokens[pos]?.word === 'const' &&
+    ['async', 'unsafe', 'extern', 'fn'].includes(tokens[pos + 1]?.word)
+  ) {
+    pos++;
+  }
+  pos += Number(tokens[pos]?.word === 'async');
+  pos += Number(tokens[pos]?.word === 'unsafe');
+  const modifier = tokens[pos]?.word;
+  const next = tokens[pos + 1]?.word;
+  return (
+    pos +
+    Number(
+      (modifier === 'safe' && ['fn', 'static'].includes(next)) ||
+        (modifier === 'asm' && next === 'fn')
+    )
+  );
+}
+
 export function memberAttributes(source, tokens, cursor) {
   const start = cursor.pos;
   while (

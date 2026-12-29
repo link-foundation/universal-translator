@@ -596,3 +596,24 @@ fn rattle_compiler_declarations() {
     assert!(out.contains("spec defaults { tt };"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_final_safe_modifiers() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"trait Copy { #[inline] final fn copy(self) -> Self { self } } pub safe fn alloc(size: usize) -> usize;"##,
+    );
+    assert!(
+        out.contains("#[inline] final fn copy(self) -> Self"),
+        "{out}"
+    );
+    assert!(
+        out.contains("pub safe fn alloc(size: usize) -> usize;"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}
