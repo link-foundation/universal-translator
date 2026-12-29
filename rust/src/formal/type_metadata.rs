@@ -3,6 +3,13 @@ use super::emitter::{Emitter, Result};
 use crate::meta::{GrammarError, Node};
 
 pub(crate) fn named_type(name: &str, target: &str) -> String {
+    if target == "rust"
+        && let Some(rest) = name.trim_start().strip_prefix('&')
+        && let Some(slice) = rest.trim_start().strip_prefix("mut")
+        && slice.trim_start().starts_with('[')
+    {
+        return format!("&mut {}", slice.split_whitespace().collect::<String>());
+    }
     let mut written = String::new();
     let mut pending_space = false;
     let mut brackets = Vec::new();

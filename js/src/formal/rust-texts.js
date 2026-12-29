@@ -186,6 +186,18 @@ export const withOwnedTexts = (Base) =>
         : value;
     }
 
+    // A borrowed array is a fixed array literal. Writing vec! here changes
+    // both its storage and the type passed to the callee.
+    borrowOperand(value) {
+      if (value.kind === 'ArrayLiteral') {
+        return `[${value.elements.map((item) => this.expression(item)).join(', ')}]`;
+      }
+      if (value.kind === 'NewArray') {
+        return `[${this.expression(value.fill)}; ${this.expression(value.length)}]`;
+      }
+      return super.expression(value, 9);
+    }
+
     expression(expression, parent = 0) {
       if (expression.kind === 'RattleNumericCast') {
         if (!rattleCastType(expression.castType)) {
@@ -197,7 +209,7 @@ export const withOwnedTexts = (Base) =>
         return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
       }
       return expression.kind === 'RustBorrow'
-        ? `&${expression.mutable ? 'mut ' : ''}${super.expression(expression.operand, 9)}`
+        ? `&${expression.mutable ? 'mut ' : ''}${this.borrowOperand(expression.operand)}`
         : super.expression(expression, parent);
     }
 
@@ -305,7 +317,13 @@ export const withBorrows = (Base) =>
 
     primary() {
       if (this.accept('&')) {
-        this.accept('mut');
+        const mutable = this.accept('mut');
+        if (this.syntax.preserveBorrows && this.is('[')) {
+          return node('RustBorrow', {
+            operand: this.primary(),
+            ...(mutable && { mutable: true }),
+          });
+        }
         return this.primary();
       }
       return super.primary();

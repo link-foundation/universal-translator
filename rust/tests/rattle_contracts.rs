@@ -929,3 +929,51 @@ fn integer_shifts_are_distinct_from_streams_and_preserve_precedence() {
         );
     }
 }
+
+#[test]
+fn slice_arguments_preserve_borrows_and_element_types() {
+    let t = Translator::new();
+    for (ty, literal, result) in [
+        ("&[u8]", "&[1, 2]", "u8"),
+        ("&mut [i64]", "&mut [0; 3]", "i64"),
+        ("&[i64]", "&[]", "i64"),
+        ("&[f64]", "&[1.5]", "f64"),
+    ] {
+        let src = format!(
+            "#![dialect(Rust)]\nfn get(data: {ty}, pos: usize) -> {result} {{ data[pos] }}\nfn main() -> u8 {{ get({literal}, 2) as u8 }}"
+        );
+        let meta = t.to_meta(&src, "rattle").unwrap();
+        let borrow = meta.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .node("operand")
+            .unwrap()
+            .nodes("arguments")[0];
+        assert!(borrow.is("RustBorrow"));
+        assert_eq!(
+            borrow.flag("mutable").unwrap_or(false),
+            ty.starts_with("&mut")
+        );
+        let translate = |source: &str| {
+            t.translate_with(source, "rattle", "rattle", Options::default())
+                .unwrap()
+        };
+        let output = translate(&src);
+        assert!(
+            output.contains(&format!("get(data: {ty}, pos: usize)")),
+            "{output}"
+        );
+        assert!(output.contains(&format!("get({literal}, 2)")), "{output}");
+        assert_eq!(translate(&output), output);
+    }
+}
+
+#[test]
+fn portable_slice_calls_can_still_target_go() {
+    let input = "fn first(items: &[i64]) -> i64 { items[0] } fn main() { first(&[1, 2]); }";
+    let go = Translator::new()
+        .translate_with(input, "rattle", "go", Options::default())
+        .unwrap();
+    assert!(go.contains("func first(items []int) int"), "{go}");
+    assert!(go.contains("first([]int{1, 2})"), "{go}");
+}

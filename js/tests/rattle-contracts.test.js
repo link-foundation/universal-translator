@@ -784,3 +784,32 @@ it('binds Rattle numeric casts between unary and product and retains each target
     /Unsupported Rattle conversion/u
   );
 });
+
+it('preserves borrowed array arguments and the slice types that receive them', () => {
+  for (const [type, literal] of [
+    ['&[u8]', '&[1, 2]'],
+    ['&mut [i64]', '&mut [0; 3]'],
+    ['&[i64]', '&[]'],
+    ['&[f64]', '&[1.5]'],
+  ]) {
+    const input = `#![dialect(Rust)]
+fn get(data: ${type}, pos: usize) -> ${type.slice(type.indexOf('[') + 1, -1)} { data[pos] }
+fn main() -> u8 { get(${literal}, 2) as u8 }`;
+    const tree = translator.toMeta(input, 'rattle');
+    const borrow = tree.main.statements[0].value.operand.arguments[0];
+    assert.equal(borrow.kind, 'RustBorrow');
+    assert.equal(Boolean(borrow.mutable), type.startsWith('&mut'));
+    const output = translator.fromMeta(tree, 'rattle');
+    assert.ok(output.includes(`get(data: ${type}, pos: usize)`), output);
+    assert.ok(output.includes(`get(${literal}, 2)`), output);
+    assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+  }
+});
+
+it('keeps portable Rattle numeric slice calls available across languages', () => {
+  const input =
+    'fn first(items: &[i64]) -> i64 { items[0] } fn main() { first(&[1, 2]); }';
+  const go = translator.translate(input, 'rattle', 'go');
+  assert.ok(go.includes('func first(items []int) int'));
+  assert.ok(go.includes('first([]int{1, 2})'));
+});

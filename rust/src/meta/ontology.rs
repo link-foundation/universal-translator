@@ -647,12 +647,19 @@ fn has_numeric_array_parameter_length(function: &Node) -> bool {
     found
 }
 
-fn integer_slice(ty: &str) -> bool {
+fn numeric_slice(ty: &str) -> bool {
     ty.strip_prefix("source:&")
-        .and_then(|s| s.trim_start().strip_prefix('['))
+        .map(str::trim_start)
+        .map(|s| s.strip_prefix("mut").unwrap_or(s).trim_start())
+        .and_then(|s| s.strip_prefix('['))
         .and_then(|s| s.strip_suffix(']'))
-        .and_then(|s| s.trim().strip_prefix(['u', 'i']))
-        .is_some_and(|size| matches!(size, "8" | "16" | "32" | "64" | "128" | "size"))
+        .map(str::trim)
+        .is_some_and(|ty| {
+            matches!(ty, "f32" | "f64")
+                || ty
+                    .strip_prefix(['u', 'i'])
+                    .is_some_and(|size| matches!(size, "8" | "16" | "32" | "64" | "128" | "size"))
+        })
 }
 
 fn beyond_scalar(node: &Node, arrays: bool, contracted: bool) -> bool {
@@ -676,7 +683,7 @@ fn beyond_scalar(node: &Node, arrays: bool, contracted: bool) -> bool {
                 if arrays && is_numeric_array_parameter(p) {
                     return false;
                 }
-                if arrays && (ty == "array<text>" || (contracted && integer_slice(ty))) {
+                if arrays && (ty == "array<text>" || (contracted && numeric_slice(ty))) {
                     return mutates_array_parameter(node, p);
                 }
                 if ty == "array" {

@@ -182,6 +182,8 @@ pub struct Syntax {
     pub blocks: Blocks,
     pub line_comment: &'static str,
     pub block_comment: Option<(&'static str, &'static str)>,
+    /// Retain borrows in signatures and calls checked against native contracts.
+    pub preserve_borrows: bool,
     pub nested_comments: bool,
     pub comment_strings: bool,
     pub quotes: &'static [char],
@@ -403,6 +405,7 @@ pub(super) const JAVASCRIPT: Syntax = Syntax {
     blocks: Blocks::Braces,
     line_comment: "//",
     block_comment: SLASH_COMMENTS,
+    preserve_borrows: false,
     nested_comments: false,
     comment_strings: false,
     quotes: SCRIPT_QUOTES,

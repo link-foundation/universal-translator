@@ -940,6 +940,12 @@ impl Parser {
             }
             words.push(self.next_value()?);
         }
+        if self.syntax.preserve_borrows
+            && words.first().is_some_and(|word| word == "&")
+            && words.iter().any(|word| word == "[")
+        {
+            return Ok(Some(format!("source:{}", words.join(" "))));
+        }
         Ok(source_type(&words.join(" ")))
     }
 

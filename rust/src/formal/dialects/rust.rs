@@ -103,10 +103,35 @@ impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.accept("&") {
-            p.accept("mut");
+            let mutable = p.accept("mut");
+            if p.syntax.preserve_borrows && p.is("[") {
+                return Ok(Node::new("RustBorrow")
+                    .with("operand", p.primary()?)
+                    .with_opt("mutable", mutable.then_some(true)));
+            }
             return p.primary();
         }
         p.base_primary()
+    }
+}
+
+// A borrowed fixed array must not be allocated as a vector.
+fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
+    match value.kind.as_str() {
+        "ArrayLiteral" => {
+            let items = value
+                .nodes("elements")
+                .into_iter()
+                .map(|item| e.expression(item))
+                .collect::<Result<Vec<_>>>()?;
+            Ok(format!("[{}]", items.join(", ")))
+        }
+        "NewArray" => Ok(format!(
+            "[{}; {}]",
+            e.expression(field(value, "fill")?)?,
+            e.expression(field(value, "length")?)?
+        )),
+        _ => e.expression_in(value, 9.0),
     }
 }
 
@@ -138,7 +163,7 @@ impl EmitterDialect for Rust {
             return Ok(format!("({operand} as {ty})"));
         }
         if expression.is("RustBorrow") {
-            let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
+            let operand = borrow_operand(e, field(expression, "operand")?)?;
             let qualifier = if expression.flag("mutable") == Some(true) {
                 "mut "
             } else {

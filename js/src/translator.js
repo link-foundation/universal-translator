@@ -1028,7 +1028,11 @@ function sourceReader({
       };
     }
     const native = readContracts(source, syntax);
-    const tree = selection ?? parse(native?.code ?? source, syntax);
+    const tree =
+      selection ??
+      (native
+        ? parse(native.code, { ...syntax, preserveBorrows: true })
+        : parse(source, syntax));
     trace('parsed', tree);
     const { syntax: concrete, ...parsed } = tree;
     return {

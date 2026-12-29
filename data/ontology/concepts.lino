@@ -3775,7 +3775,7 @@ ontology:
     type type
   RustBorrow:
     is expression
-    surface rust
+    surface rust rattle
     carries operand mutable
     operand expression
     mutable truth

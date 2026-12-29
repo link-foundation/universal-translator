@@ -518,7 +518,9 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
 function scalarInput(parameter, body, arrays, contracted) {
   const slice =
     contracted &&
-    /^source:&\s*\[\s*[ui](?:8|16|32|64|128|size)\s*\]$/u.test(parameter.type);
+    /^source:&\s*(?:mut\s*)?\[\s*(?:[ui](?:8|16|32|64|128|size)|f(?:32|64))\s*\]$/u.test(
+      parameter.type
+    );
   if (arrays && (parameter.type === 'array<text>' || slice)) {
     return !mutatesArrayParameter(parameter, body);
   }

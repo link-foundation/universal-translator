@@ -626,6 +626,13 @@ class BaseParser extends FunctionParser {
       }
       words.push(this.next().value);
     }
+    if (
+      this.syntax.preserveBorrows &&
+      words[0] === '&' &&
+      words.includes('[')
+    ) {
+      return `source:${words.join(' ')}`;
+    }
     return sourceType(words.join(' '));
   }
 

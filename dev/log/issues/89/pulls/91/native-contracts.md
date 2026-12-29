@@ -279,3 +279,21 @@ The compiler checked the interface and MIR of the translated
 Both versions of the upstream division example produced the same 271-byte
 interface. Compiling either body in isolation requires the core library
 for operations such as signed division.
+
+The [hosted compiler run](https://github.com/link-foundation/universal-translator/actions/runs/52433011281/job/162197021056)
+built the pinned core interface and checked all seven translated addition,
+subtraction, division and remainder programs. It also checked the local
+libraries and the exit-status program, including the original AnTT proof
+for identity. The other MIR checks do not establish proof validity.
+
+### Borrowed array arguments
+
+Translating the upstream [index program](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/index.rt)
+with the same strict command produced `index(vec![1, 2], 2)` despite the
+`&[u8]` parameter. The portable text reader dropped the borrow, and the
+array writer then allocated a vector. Native routines now retain the
+borrow, its mutability, the array elements or repetition and the parameter
+type. Both contract suites check shared, mutable, empty and floating-point
+inputs, repeated translation, and a portable slice call translated to Go.
+The optional compiler check includes the upstream out-of-bounds example
+without running it.
