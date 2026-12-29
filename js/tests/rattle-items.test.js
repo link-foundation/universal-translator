@@ -54,3 +54,23 @@ fn run() -> u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle statics and associated constants', () => {
+  const code = `pub static TOTAL: AtomicU8 = AtomicU8::new(28);
+static mut USED: bool = false;
+const NAME: &str = "sum";
+trait Kind { const LABEL: &'static str; const WIDTH: usize = 1; }
+impl Kind for Stats { const LABEL: &'static str = NAME; }
+fn main() {}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'pub static TOTAL: AtomicU8 = AtomicU8::new(28);',
+    'static mut USED: bool = false;',
+    "const LABEL: &'static str;",
+    'const WIDTH: usize = 1;',
+    "const LABEL: &'static str = NAME;",
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

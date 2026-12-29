@@ -8,6 +8,8 @@ import {
   identifier,
   expectToken,
   readBorrow,
+  readType,
+  typeText,
   borrowPrefix,
   qualifiedName,
 } from './rattle-types.js';
@@ -324,4 +326,37 @@ function writeAtom(body) {
     default:
       invalid('unexpected associated expression');
   }
+}
+
+export function readStorage(source, tokens, cursor, start, trait) {
+  const keyword = tokens[cursor.pos++];
+  const attributes = source.slice(start, keyword.start).trim();
+  let mode = keyword.word;
+  if (mode === 'static' && tokens[cursor.pos]?.word === 'mut') {
+    cursor.pos++;
+    mode = 'static mut';
+  }
+  const name = identifier(tokens[cursor.pos++]);
+  expectToken(tokens, cursor, ':');
+  const fieldType = readType(tokens, cursor);
+  const item = { kind: 'RattleStorage', attributes, mode, name, fieldType };
+  if (!trait || tokens[cursor.pos]?.word === '=') {
+    expectToken(tokens, cursor, '=');
+    item.value = methodValue(tokens, cursor, new Set());
+  }
+  expectToken(tokens, cursor, ';');
+  return item;
+}
+
+export function writeStorage(item, trait) {
+  if (
+    !['const', 'static', 'static mut'].includes(item.mode) ||
+    (trait && item.mode !== 'const') ||
+    (!trait && !item.value)
+  ) {
+    invalid('invalid storage declaration');
+  }
+  const prefix = item.attributes ? `${item.attributes} ` : '';
+  const value = item.value ? ` = ${writeBody(item.value)}` : '';
+  return `${prefix}${item.mode} ${item.name}: ${typeText(item.fieldType)}${value};\n`;
 }

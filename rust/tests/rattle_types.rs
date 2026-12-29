@@ -337,3 +337,30 @@ fn run() -> u8 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_typed_statics() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"pub static TOTAL: AtomicU8 = AtomicU8::new(28);
+static mut USED: bool = false;
+const NAME: &str = "sum";
+trait Kind { const LABEL: &'static str; const WIDTH: usize = 1; }
+impl Kind for Stats { const LABEL: &'static str = NAME; }
+fn main() {}"#,
+    );
+    for part in [
+        "pub static TOTAL: AtomicU8 = AtomicU8::new(28);",
+        "static mut USED: bool = false;",
+        "const LABEL: &'static str;",
+        "const WIDTH: usize = 1;",
+        "const LABEL: &'static str = NAME;",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

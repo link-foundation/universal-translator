@@ -34,7 +34,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -937,6 +937,11 @@ fn read_item(
 ) -> Result<Option<(Node, usize)>, GrammarError> {
     match token(tokens, pos) {
         "struct" | "enum" | "type" => structure(source, tokens, pos, start),
+        "const" | "static" => {
+            let mut cursor = pos;
+            let item = associated::read_storage(source, tokens, &mut cursor, start, false)?;
+            Ok(Some((item, cursor - 1)))
+        }
         "trait" | "impl" => associated::read(source, tokens, pos, start).map(Some),
         "mod" if token(tokens, pos + 2) == "{" => {
             let body = &tokens[pos + 2];
@@ -1184,6 +1189,7 @@ fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     match node.kind.as_str() {
         "RattleStruct" | "RattleEnum" | "RattleTypeAlias" => write_structure(node, output),
         "RattleMacro" | "RattleMacroItem" => macros::write(node, output),
+        "RattleStorage" => associated::write_storage(node, false, output),
         "RattleMethod" => associated::write_member(node, false, output),
         "RattleModule" => {
             if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {

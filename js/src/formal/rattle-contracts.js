@@ -22,7 +22,12 @@ import {
   writeBounds,
 } from './rattle-types.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
-import { methodValue, writeBody } from './rattle-values.js';
+import {
+  methodValue,
+  writeBody,
+  readStorage,
+  writeStorage,
+} from './rattle-values.js';
 import { runtimeOperationSource } from './runtime-operations.js';
 import {
   rattleCastType,
@@ -47,7 +52,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -882,7 +887,11 @@ function readMembers(code, trait) {
   while (cursor.pos < tokens.length) {
     let item;
     const first = tokens[cursor.pos];
-    if (first.word === 'type') {
+    const pos = afterAttributes(tokens, cursor.pos);
+    if (tokens[pos]?.word === 'const') {
+      cursor.pos = pos;
+      item = readStorage(code, tokens, cursor, first.start, trait);
+    } else if (first.word === 'type') {
       cursor.pos++;
       item = {
         kind: 'RattleAssociatedType',
@@ -953,6 +962,9 @@ function readAssociated(source, tokens, pos, start) {
 }
 
 function writeMember(item, trait) {
+  if (item.kind === 'RattleStorage') {
+    return `    ${writeStorage(item, trait)}`;
+  }
   if (item.kind === 'RattleAssociatedType') {
     if (trait ? item.value : !item.value || item.bounds?.length) {
       invalid('unexpected associated type definition');
@@ -1047,6 +1059,11 @@ function readModule(source, tokens, pos, start, depth) {
 
 function readStructure(source, tokens, pos, start, depth = 0) {
   const word = tokens[pos]?.word;
+  if (word === 'static' || word === 'const') {
+    const cursor = { pos };
+    const node = readStorage(source, tokens, cursor, start, false);
+    return { node, index: cursor.pos - 1 };
+  }
   if (word === 'trait' || word === 'impl') {
     return readAssociated(source, tokens, pos, start);
   }
@@ -1060,6 +1077,9 @@ function readStructure(source, tokens, pos, start, depth = 0) {
 }
 
 function writeItem(node) {
+  if (node.kind === 'RattleStorage') {
+    return writeStorage(node, false);
+  }
   if (node.kind === 'RattleMacro' || node.kind === 'RattleMacroItem') {
     return writeMacro(node);
   }

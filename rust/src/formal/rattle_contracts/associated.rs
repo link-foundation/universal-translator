@@ -490,7 +490,11 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
     let mut pos = 0;
     while pos < tokens.len() {
         let first = &tokens[pos];
-        let mut node = if first.word == "type" {
+        let keyword = after_attributes(&tokens, pos)?;
+        let mut node = if token(&tokens, keyword) == "const" {
+            pos = keyword;
+            read_storage(code, &tokens, &mut pos, first.start, is_trait)?
+        } else if first.word == "type" {
             let name = identifier(token(&tokens, pos + 1))?;
             pos += 2;
             let mut item = Node::new("RattleAssociatedType").with("name", name);
@@ -730,6 +734,10 @@ pub(super) fn write_member(
     output: &mut String,
 ) -> Result<(), GrammarError> {
     let name = node.str("name").unwrap_or_default();
+    if node.is("RattleStorage") {
+        output.push_str("    ");
+        return write_storage(node, is_trait, output);
+    }
     if node.is("RattleAssociatedType") {
         let suffix = match (is_trait, node.node("value")) {
             (true, None) => write_bounds(node)?,
@@ -851,5 +859,67 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
         write_member(member, is_trait, output)?;
     }
     output.push_str("}\n");
+    Ok(())
+}
+
+pub(super) fn read_storage(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    start: usize,
+    is_trait: bool,
+) -> Result<Node, GrammarError> {
+    let keyword = &tokens[*pos];
+    let attrs = source[start..keyword.start].trim();
+    *pos += 1;
+    let mode = if keyword.word == "static" && token(tokens, *pos) == "mut" {
+        *pos += 1;
+        "static mut"
+    } else {
+        keyword.word
+    };
+    let name = identifier(token(tokens, *pos))?;
+    *pos += 1;
+    expect(tokens, pos, ":")?;
+    let mut item = Node::new("RattleStorage")
+        .with("attributes", attrs)
+        .with("mode", mode)
+        .with("name", name)
+        .with("fieldType", read_type(tokens, pos, 0)?);
+    if !is_trait || token(tokens, *pos) == "=" {
+        expect(tokens, pos, "=")?;
+        item.set("value", method_value(tokens, pos, &HashSet::new(), 0)?);
+    }
+    expect(tokens, pos, ";")?;
+    Ok(item)
+}
+
+pub(super) fn write_storage(
+    node: &Node,
+    is_trait: bool,
+    output: &mut String,
+) -> Result<(), GrammarError> {
+    let mode = node.str("mode").unwrap_or_default();
+    if !matches!(mode, "const" | "static" | "static mut")
+        || (is_trait && mode != "const")
+        || (!is_trait && node.node("value").is_none())
+    {
+        return Err(invalid("invalid storage declaration"));
+    }
+    if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
+        write!(output, "{attrs} ").unwrap();
+    }
+    let name = node.str("name").unwrap_or_default();
+    write!(
+        output,
+        "{mode} {name}: {}",
+        type_text(child(node, "fieldType")?)?
+    )
+    .unwrap();
+    if let Some(value) = node.node("value") {
+        output.push_str(" = ");
+        write_body(value, output)?;
+    }
+    output.push_str(";\n");
     Ok(())
 }

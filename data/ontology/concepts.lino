@@ -3631,6 +3631,15 @@ ontology:
     shape word
     fields nodes
     leadingComments nodes
+  RattleStorage:
+    is node
+    carries name attributes mode fieldType value leadingComments
+    name word
+    attributes word
+    mode word
+    fieldType node
+    value node
+    leadingComments nodes
   RattleTypeAlias:
     is node
     carries name attributes parameters predicates value leadingComments

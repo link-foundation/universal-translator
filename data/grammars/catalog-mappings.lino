@@ -1493,6 +1493,12 @@ catalog-mappings:
       means RattleEnum
     variant
       means RattleVariant
+    storage
+      means RattleStorage
+    associated_constant
+      means RattleStorage
+    constant_definition
+      means RattleStorage
     type_alias
       means RattleTypeAlias
     structure
