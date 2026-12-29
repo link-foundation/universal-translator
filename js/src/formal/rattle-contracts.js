@@ -713,7 +713,7 @@ function constructorFields(code, body, scope) {
   return readInitializers(tokens, scope);
 }
 
-function readMethod(code, tokens, cursor, trait) {
+function readMethod(code, tokens, cursor, trait, moduleTokens = tokens) {
   const start = tokens[cursor.pos].start;
   cursor.pos = afterAttributes(tokens, cursor.pos);
   const attributes = code.slice(start, tokens[cursor.pos]?.start).trim();
@@ -757,7 +757,8 @@ function readMethod(code, tokens, cursor, trait) {
       tokens[cursor.pos++],
       node,
       topLevel,
-      constructorFields
+      constructorFields,
+      moduleTokens
     );
   }
   return node;
@@ -781,7 +782,7 @@ function readGhost(code, tokens, cursor, trait) {
   return item;
 }
 
-function readMembers(code, trait) {
+function readMembers(code, trait, moduleTokens) {
   const tokens = topLevel(code);
   const members = [];
   const names = new Set();
@@ -821,7 +822,7 @@ function readMembers(code, trait) {
     } else if (first.word === 'ghost') {
       item = readGhost(code, tokens, cursor, trait);
     } else {
-      item = readMethod(code, tokens, cursor, trait);
+      item = readMethod(code, tokens, cursor, trait, moduleTokens);
     }
     const key =
       item.kind === 'RattleAssociatedGhost' ? `ghost ${item.name}` : item.name;
@@ -858,7 +859,11 @@ function readAssociated(source, tokens, pos, start) {
   if (body?.word !== '{') {
     invalid('expected associated members');
   }
-  node.members = readMembers(source.slice(body.start + 1, body.end - 1), trait);
+  node.members = readMembers(
+    source.slice(body.start + 1, body.end - 1),
+    trait,
+    tokens
+  );
   if (node.negative && node.members.length) {
     invalid('negative implementation cannot declare members');
   }

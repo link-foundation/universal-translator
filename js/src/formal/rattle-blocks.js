@@ -141,7 +141,14 @@ function unitValue(node) {
   ].includes(node.kind);
 }
 
-export function methodBody(source, body, method, topLevel, constructorFields) {
+export function methodBody(
+  source,
+  body,
+  method,
+  topLevel,
+  constructorFields,
+  moduleTokens
+) {
   if (body?.word !== '{') {
     invalid('expected method body');
   }
@@ -153,6 +160,11 @@ export function methodBody(source, body, method, topLevel, constructorFields) {
   }
   const state = methodState(method, tokens);
   const { scope } = state;
+  for (let i = 1; i < moduleTokens.length; i++) {
+    if (moduleTokens[i - 1].word === 'fn') {
+      scope.add(moduleTokens[i].word);
+    }
+  }
   const cursor = { pos: 0 };
   method.updates = [];
   while (cursor.pos < tokens.length) {

@@ -1214,3 +1214,11 @@ it('keeps indexed writes through a consumed Rattle slice', () => {
   );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('binds functions declared later in a module as Rattle method arguments', () => {
+  const code =
+    'impl V { fn filter(&mut self) { retain(self, valid); } } fn valid(n: u8) -> bool { n > 0 }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('retain(self, valid);'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

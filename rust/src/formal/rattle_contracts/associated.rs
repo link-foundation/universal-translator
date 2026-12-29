@@ -1017,6 +1017,7 @@ fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
     method: &mut Node,
+    module_tokens: &[Token<'_>],
 ) -> Result<(), GrammarError> {
     let body = body
         .filter(|t| t.word == "{")
@@ -1086,6 +1087,12 @@ fn method_body(
     if !receiver.is_empty() {
         scope.insert("self");
     }
+    scope.extend(
+        module_tokens
+            .windows(2)
+            .filter(|pair| pair[0].word == "fn")
+            .map(|pair| pair[1].word),
+    );
     let mut pos = 0;
     let mut updates: Vec<Node> = Vec::new();
     let mut writable = HashMap::new();
@@ -1134,6 +1141,7 @@ pub(super) fn method(
     tokens: &[Token<'_>],
     pos: &mut usize,
     is_trait: bool,
+    module_tokens: &[Token<'_>],
 ) -> Result<Node, GrammarError> {
     let start = tokens[*pos].start;
     *pos = after_attributes(tokens, *pos)?;
@@ -1159,7 +1167,7 @@ pub(super) fn method(
     read_where(tokens, pos, &mut node)?;
     node.set("conditions", conditions(code, tokens, pos)?);
     if token(tokens, *pos) != ";" {
-        method_body(code, tokens.get(*pos), &mut node)?;
+        method_body(code, tokens.get(*pos), &mut node, module_tokens)?;
     } else if !is_trait {
         node.set("declared", true);
     }
@@ -1167,7 +1175,11 @@ pub(super) fn method(
     Ok(node)
 }
 
-fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
+fn members(
+    code: &str,
+    is_trait: bool,
+    module_tokens: &[Token<'_>],
+) -> Result<Vec<Node>, GrammarError> {
     let tokens = top_level(code, false)?;
     let mut items = Vec::new();
     let mut names = HashSet::new();
@@ -1215,7 +1227,7 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
             expect(&tokens, &mut pos, ";")?;
             ghost
         } else {
-            method(code, &tokens, &mut pos, is_trait)?
+            method(code, &tokens, &mut pos, is_trait, module_tokens)?
         };
         attach_leading(&mut node, first);
         if !names.insert((
@@ -1278,7 +1290,7 @@ pub(super) fn read(
         .get(index)
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected associated members"))?;
-    let members = members(&source[body.start + 1..body.end - 1], is_trait)?;
+    let members = members(&source[body.start + 1..body.end - 1], is_trait, tokens)?;
     if node.flag("negative") == Some(true) && !members.is_empty() {
         return Err(invalid("negative implementation cannot declare members"));
     }

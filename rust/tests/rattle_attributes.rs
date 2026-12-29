@@ -1457,3 +1457,17 @@ fn owned_slice_write() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn method_function_argument() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl V { fn filter(&mut self) { retain(self, valid); } } fn valid(n: u8) -> bool { n > 0 }"##,
+    );
+    assert!(out.contains("retain(self, valid);"), "{out}");
+    assert_eq!(translate(&out), out);
+}

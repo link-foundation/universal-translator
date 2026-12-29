@@ -335,7 +335,7 @@ fn routine(
     let conditions = conditions(source, tokens, &mut index)?;
     if word(index) == ";" {
         let mut reader = pos;
-        let mut item = associated::method(source, tokens, &mut reader, false)?;
+        let mut item = associated::method(source, tokens, &mut reader, false, tokens)?;
         if item.str("receiver").is_some_and(|s| !s.is_empty())
             || item.flag("declared") != Some(true)
         {
@@ -1220,7 +1220,7 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
         } else if token(&tokens, i) == "use" {
             module_import(code, &tokens, &mut pos)?
         } else {
-            associated::method(code, &tokens, &mut pos, false)?
+            associated::method(code, &tokens, &mut pos, false, &tokens)?
         };
         if member.str("receiver").is_some_and(|s| !s.is_empty()) {
             return Err(invalid("receiver outside impl or trait"));
