@@ -16,4 +16,14 @@ impl Counter {
         self.count = next;
         self.count
     }
+    pub fn reset(&mut self)
+        ensures { self.new.count ≡ 0 }
+    {
+        self.count = 0;
+    }
+    pub fn identity(self) -> Counter
+        ensures { result ≡ self }
+    {
+        self
+    }
 }

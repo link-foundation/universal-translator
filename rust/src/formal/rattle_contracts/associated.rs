@@ -68,7 +68,10 @@ fn method_inputs(
     pos: &mut usize,
 ) -> Result<(&'static str, Vec<Node>), GrammarError> {
     let mut receiver = "";
-    if token(tokens, *pos) == "&" {
+    if token(tokens, *pos) == "self" {
+        *pos += 1;
+        receiver = "self";
+    } else if token(tokens, *pos) == "&" {
         *pos += 1;
         receiver = "&self";
         if token(tokens, *pos) == "mut" {
@@ -157,6 +160,46 @@ fn method_value(
     Ok(node)
 }
 
+fn receiver_place(node: &Node) -> bool {
+    match node.kind.as_str() {
+        "Index" => node.node("array").is_some_and(receiver_place),
+        "RattleProjection" => node.node("object").is_none_or(receiver_place),
+        _ => false,
+    }
+}
+
+fn method_statement(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    receiver: &str,
+    target: Node,
+) -> Result<Node, GrammarError> {
+    if token(tokens, *pos) == ";" && target.is("RattleInvocation") {
+        *pos += 1;
+        return Ok(Node::new("Evaluate").with("expression", target));
+    }
+    if receiver != "&mut self" || !receiver_place(&target) {
+        return Err(invalid("field update requires a mutable receiver place"));
+    }
+    let op = token(tokens, *pos);
+    *pos += 1;
+    let operator = match op {
+        "+" | "-" | "*" | "/" | "%" => {
+            expect(tokens, pos, "=")?;
+            format!("{op}=")
+        }
+        "=" => op.to_owned(),
+        _ => return Err(invalid("expected assignment")),
+    };
+    let value = method_value(tokens, pos, scope, 0)?;
+    expect(tokens, pos, ";")?;
+    Ok(Node::new("RattleUpdate")
+        .with("target", target)
+        .with("operator", operator)
+        .with("value", value))
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -178,48 +221,34 @@ fn method_body(
     }
     let mut pos = 0;
     let mut updates = Vec::new();
-    while token(&tokens, pos) == "self"
-        && token(&tokens, pos + 1) == "."
-        && matches!(token(&tokens, pos + 3), "=" | "+" | "-" | "*" | "/" | "%")
-    {
-        if receiver != "&mut self" {
-            return Err(invalid("field update requires mutable receiver"));
-        }
-        let name = identifier(token(&tokens, pos + 2))?;
-        let op = token(&tokens, pos + 3);
-        pos += 4;
-        let operator = if op == "=" {
-            op.to_owned()
-        } else {
-            expect(&tokens, &mut pos, "=")?;
-            format!("{op}=")
-        };
-        updates.push(
-            Node::new("RattleUpdate")
-                .with("name", name)
-                .with("operator", operator)
-                .with("value", method_value(&tokens, &mut pos, &scope, 0)?),
-        );
-        expect(&tokens, &mut pos, ";")?;
-    }
-    let value = match &tokens[pos..] {
-        [name, fields] if fields.word == "{" => Node::new("RattleConstruction")
-            .with("name", identifier(name.word)?)
-            .with(
-                "fields",
-                initializers(&code[fields.start + 1..fields.end - 1], &scope)?,
-            ),
-        _ => {
-            let result = method_value(&tokens, &mut pos, &scope, 0)?;
-            if pos != tokens.len() {
-                return Err(invalid("unsupported associated expression"));
+    let value = loop {
+        if pos == tokens.len() {
+            if method.node("result").is_some() {
+                return Err(invalid("missing method result"));
             }
-            result
+            break Node::new("RattleUnit");
         }
+        if let [name, fields] = &tokens[pos..]
+            && fields.word == "{"
+            && method.node("result").is_some()
+        {
+            break Node::new("RattleConstruction")
+                .with("name", identifier(name.word)?)
+                .with(
+                    "fields",
+                    initializers(&code[fields.start + 1..fields.end - 1], &scope)?,
+                );
+        }
+        let expr = method_value(&tokens, &mut pos, &scope, 0)?;
+        if pos == tokens.len() {
+            if method.node("result").is_none() && !expr.is("RattleInvocation") {
+                return Err(invalid("expected unit method body"));
+            }
+            break expr;
+        }
+        updates.push(method_statement(&tokens, &mut pos, &scope, receiver, expr)?);
     };
-    if !updates.is_empty() {
-        method.set("updates", updates);
-    }
+    method.set("updates", updates);
     method.set("body", value);
     Ok(())
 }
@@ -238,17 +267,18 @@ fn method(
     *pos += 1;
     expect(tokens, pos, "(")?;
     let (receiver, parameters) = method_inputs(tokens, pos)?;
-    for word in [")", "-", ">"] {
-        expect(tokens, pos, word)?;
-    }
-    let result = read_type(tokens, pos, 0)?;
+    expect(tokens, pos, ")")?;
     let mut node = Node::new("RattleMethod")
         .with("attributes", attrs)
         .with("name", name)
         .with("receiver", receiver)
-        .with("parameters", parameters)
-        .with("result", result)
-        .with("conditions", conditions(code, tokens, pos)?);
+        .with("parameters", parameters);
+    if token(tokens, *pos) == "-" {
+        *pos += 1;
+        expect(tokens, pos, ">")?;
+        node.set("result", read_type(tokens, pos, 0)?);
+    }
+    node.set("conditions", conditions(code, tokens, pos)?);
     if !is_trait || token(tokens, *pos) != ";" {
         method_body(code, tokens.get(*pos), &mut node)?;
     }
@@ -395,10 +425,6 @@ fn write_member(node: &Node, is_trait: bool, output: &mut String) -> Result<(), 
     if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
         write!(output, "{attrs} ").unwrap();
     }
-    let result = type_text(
-        node.node("result")
-            .ok_or_else(|| invalid("missing method result"))?,
-    )?;
     let mut inputs = Vec::new();
     if let Some(receiver) = node.str("receiver").filter(|v| !v.is_empty()) {
         inputs.push(receiver.to_owned());
@@ -410,24 +436,30 @@ fn write_member(node: &Node, is_trait: bool, output: &mut String) -> Result<(), 
             type_text(child(p, "fieldType")?)?
         ));
     }
-    write!(output, "fn {name}({}) -> {result}", inputs.join(", ")).unwrap();
+    write!(output, "fn {name}({})", inputs.join(", ")).unwrap();
+    if let Some(result) = node.node("result") {
+        write!(output, " -> {}", type_text(result)?).unwrap();
+    }
     let clauses = node.nodes("conditions");
     write_conditions(&clauses, "        ", output);
     if let Some(body) = node.node("body") {
         output.push_str(if clauses.is_empty() { " " } else { "\n    " });
-        output.push_str("{\n        ");
+        output.push('{');
         for update in node.nodes("updates") {
-            write!(
-                output,
-                "self.{} {} ",
-                update.str("name").unwrap_or_default(),
-                update.str("operator").unwrap_or_default()
-            )
-            .unwrap();
-            write_body(child(update, "value")?, output)?;
-            output.push_str(";\n        ");
+            output.push_str("\n        ");
+            if update.is("Evaluate") {
+                write_body(child(update, "expression")?, output)?;
+            } else {
+                write_body(child(update, "target")?, output)?;
+                write!(output, " {} ", update.str("operator").unwrap_or_default()).unwrap();
+                write_body(child(update, "value")?, output)?;
+            }
+            output.push(';');
         }
-        write_body(body, output)?;
+        if !body.is("RattleUnit") {
+            output.push_str("\n        ");
+            write_body(body, output)?;
+        }
         output.push_str("\n    }\n");
     } else if is_trait {
         output.push_str(";\n");

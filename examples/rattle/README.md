@@ -134,7 +134,10 @@ library for slice types and the corresponding AnTT specification for
 
 [Counter.replace](counter/src/lib.rt) takes a typed argument, writes a field
 through `&mut self` and returns the field. The constructor uses shorthand
-initialization. Check the translated crate from the repository root.
+initialization. The unit method `reset` sets the count to zero without a
+tail expression. The method `identity` takes `self` by value and returns it,
+preserving ownership of the linear counter. Check the translated crate
+from the repository root.
 
 ```sh
 out=$(mktemp -d)

@@ -170,14 +170,14 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 db86f10fda5705ebdb8155d405fbfebc8a70bd0041dc18f348f73f6465234f38
+          sha256 0777c5a108fde5d83c3f81f5ef2ad77a95c9dd8123ded4696c14956e1eaab1a8
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
           sha256 db8e2c5a81a1c7170f5263c3e82d87a597a984fcc30e7202a29c8a399bdaa346
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 b3ea1bb75f4ca8cca811de3baef785d579b6affdff21571442cc7d3748d846f4
+          sha256 89b632d8b5f5373f325f383ae0d2fc65a7f8452d368bf5bc046596decfbd7330
           reexports
     api
       hascontracts
@@ -196,11 +196,11 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function read 613
-            rust/src/formal/rattle_contracts/associated.rs function read 286
+            rust/src/formal/rattle_contracts/associated.rs function read 316
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 869
+            js/src/formal/rattle-contracts.js function readContracts 897
       require
         implementations
           rust
@@ -208,16 +208,16 @@ modules:
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 940
+            js/src/formal/rattle-contracts.js function requireContracts 968
       write
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function write 733
-            rust/src/formal/rattle_contracts/associated.rs function write 440
+            rust/src/formal/rattle_contracts/associated.rs function write 472
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 951
+            js/src/formal/rattle-contracts.js function writeContracts 979
   'module:js/src/formal/real-printing.js'
     kind module
     files

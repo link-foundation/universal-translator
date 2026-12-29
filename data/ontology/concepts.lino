@@ -3369,10 +3369,12 @@ ontology:
     carries name fieldType
     name word
     fieldType node
+  RattleUnit:
+    is node
   RattleUpdate:
     is node
-    carries name operator value
-    name word
+    carries target operator value
+    target node
     operator word
     value node
   RattleInteger:

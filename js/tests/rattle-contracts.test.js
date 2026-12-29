@@ -445,3 +445,47 @@ it('preserves typed method parameters, constructor shorthand and multiple writes
     );
   }
 });
+
+it('preserves unit methods, consuming receivers and ordered indexed writes', () => {
+  const counter = readFileSync('examples/rattle/counter/src/lib.rt', 'utf8');
+  const stack = readFileSync(
+    'examples/rattle/stack/src/lib.rt',
+    'utf8'
+  ).replace(
+    'self.len -= 1;',
+    'self.slots[self.len].check();\n        self.slots[self.len] = self.slots[0];\n        self.len -= 1;'
+  );
+  const trait =
+    'pub trait Reset {\n    fn reset(&mut self)\n        ensures { self.new.count ≡ 0 };\n}\n';
+  for (const input of [counter, stack, trait]) {
+    const tree = translator.toMeta(input, 'rattle');
+    assert.equal(translator.fromMeta(tree, 'rattle'), input);
+  }
+  const [, , reset, identity] = translator.toMeta(counter, 'rattle').rattle
+    .structures[1].members;
+  assert.equal(reset.result, undefined);
+  assert.equal(reset.body.kind, 'RattleUnit');
+  assert.equal(identity.receiver, 'self');
+  assert.equal(identity.body.name, 'self');
+  const [call, write, decrement] = translator.toMeta(stack, 'rattle').rattle
+    .structures[2].members[0].updates;
+  assert.equal(call.kind, 'Evaluate');
+  assert.equal(call.expression.name, 'check');
+  assert.equal(write.target.kind, 'Index');
+  assert.equal(write.target.array.name, 'slots');
+  assert.equal(write.target.index.name, 'len');
+  assert.equal(write.value.index.value, '0');
+  assert.equal(decrement.target.name, 'len');
+  for (const invalid of [
+    stack.replace('&mut self', '&self'),
+    stack.replace('self.slots[self.len] =', 'self.get().item ='),
+    stack.replace('self.slots[self.len].take()', ''),
+    counter.replace('reset(&mut self)', 'reset(&mut self) -> u8'),
+    counter.replace('self.count = 0;', 'self.count'),
+  ]) {
+    assert.throws(
+      () => translator.toMeta(invalid, 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});

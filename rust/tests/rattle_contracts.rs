@@ -473,3 +473,60 @@ fn mutable_receiver_and_indexed_call() {
         assert!(t.to_meta(&bad, "rattle").is_err());
     }
 }
+
+#[test]
+fn unit_consuming_and_indexed_methods() {
+    let t = Translator::new();
+    let counter = include_str!("../../examples/rattle/counter/src/lib.rt");
+    let stack = include_str!("../../examples/rattle/stack/src/lib.rt").replace(
+        "self.len -= 1;",
+        "self.slots[self.len].check();\n        self.slots[self.len] = self.slots[0];\n        self.len -= 1;",
+    );
+    let signature =
+        "pub trait Reset {\n    fn reset(&mut self)\n        ensures { self.new.count ≡ 0 };\n}\n";
+    for input in [counter, &stack, signature] {
+        let tree = t.to_meta(input, "rattle").unwrap();
+        assert_eq!(
+            t.from_meta_with(&tree, "rattle", Some("rattle"), Options::default())
+                .unwrap(),
+            input
+        );
+    }
+    let tree = t.to_meta(counter, "rattle").unwrap();
+    let methods = tree.node("rattle").unwrap().nodes("structures")[1].nodes("members");
+    assert!(methods[2].node("result").is_none());
+    assert!(methods[2].node("body").unwrap().is("RattleUnit"));
+    assert_eq!(methods[3].str("receiver"), Some("self"));
+    assert_eq!(methods[3].node("body").unwrap().str("name"), Some("self"));
+    let tree = t.to_meta(&stack, "rattle").unwrap();
+    let updates =
+        tree.node("rattle").unwrap().nodes("structures")[2].nodes("members")[0].nodes("updates");
+    assert!(updates[0].is("Evaluate"));
+    assert_eq!(
+        updates[0].node("expression").unwrap().str("name"),
+        Some("check")
+    );
+    let target = updates[1].node("target").unwrap();
+    assert!(target.is("Index"));
+    assert_eq!(target.node("array").unwrap().str("name"), Some("slots"));
+    assert_eq!(target.node("index").unwrap().str("name"), Some("len"));
+    assert_eq!(
+        updates[1]
+            .node("value")
+            .unwrap()
+            .node("index")
+            .unwrap()
+            .str("value"),
+        Some("0")
+    );
+    assert_eq!(updates[2].node("target").unwrap().str("name"), Some("len"));
+    for bad in [
+        stack.replace("&mut self", "&self"),
+        stack.replace("self.slots[self.len] =", "self.get().item ="),
+        stack.replace("self.slots[self.len].take()", ""),
+        counter.replace("reset(&mut self)", "reset(&mut self) -> u8"),
+        counter.replace("self.count = 0;", "self.count"),
+    ] {
+        assert!(t.to_meta(&bad, "rattle").is_err());
+    }
+}

@@ -147,5 +147,8 @@ update through a shared receiver.
 The [counter and stack examples](../../../../../../examples/rattle/README.md#mutable-method-receivers)
 isolate compiler checks from grammar checks. With one thread under x86-64
 emulation and a 64 MiB stack, the pinned compiler returned identical
-858-byte interfaces and 352-byte MIR files for the original and translated
-counter crate. These checks stop before proof verification.
+1,179-byte interfaces and 570-byte MIR files for the original and translated
+counter crate including `reset(&mut self)` and `identity(self)`. Before the
+change the translator required a return arrow even for unit methods. The
+paired tests also cover statement calls and indexed writes in the stack
+syntax fixture. These checks stop before proof verification.

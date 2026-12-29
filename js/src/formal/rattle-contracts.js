@@ -549,7 +549,10 @@ function constructorFields(code, body, scope) {
 
 function methodInputs(tokens, cursor) {
   let receiver = '';
-  if (tokens[cursor.pos]?.word === '&') {
+  if (tokens[cursor.pos]?.word === 'self') {
+    receiver = 'self';
+    cursor.pos++;
+  } else if (tokens[cursor.pos]?.word === '&') {
     cursor.pos++;
     receiver = '&self';
     if (tokens[cursor.pos]?.word === 'mut') {
@@ -634,32 +637,34 @@ function methodValue(tokens, cursor, scope, depth = 0) {
   return node;
 }
 
-function fieldUpdates(tokens, cursor, scope, receiver) {
-  const updates = [];
-  while (
-    tokens[cursor.pos]?.word === 'self' &&
-    tokens[cursor.pos + 1]?.word === '.' &&
-    ['=', '+', '-', '*', '/', '%'].includes(tokens[cursor.pos + 3]?.word)
-  ) {
-    if (receiver !== '&mut self') {
-      invalid('field update requires mutable receiver');
-    }
-    cursor.pos += 2;
-    const name = identifier(tokens[cursor.pos++]);
-    let operator = tokens[cursor.pos++].word;
-    if (operator !== '=') {
-      expectToken(tokens, cursor, '=');
-      operator += '=';
-    }
-    updates.push({
-      kind: 'RattleUpdate',
-      name,
-      operator,
-      value: methodValue(tokens, cursor, scope),
-    });
-    expectToken(tokens, cursor, ';');
+function receiverPlace(node) {
+  if (node.kind === 'Index') {
+    return receiverPlace(node.array);
   }
-  return updates;
+  return (
+    node.kind === 'RattleProjection' &&
+    (!node.object || receiverPlace(node.object))
+  );
+}
+
+function methodStatement(tokens, cursor, scope, receiver, target) {
+  if (tokens[cursor.pos]?.word === ';' && target.kind === 'RattleInvocation') {
+    cursor.pos++;
+    return { kind: 'Evaluate', expression: target };
+  }
+  if (receiver !== '&mut self' || !receiverPlace(target)) {
+    invalid('field update requires a mutable receiver place');
+  }
+  let operator = tokens[cursor.pos++]?.word;
+  if (['+', '-', '*', '/', '%'].includes(operator)) {
+    expectToken(tokens, cursor, '=');
+    operator += '=';
+  } else if (operator !== '=') {
+    invalid('expected assignment');
+  }
+  const value = methodValue(tokens, cursor, scope);
+  expectToken(tokens, cursor, ';');
+  return { kind: 'RattleUpdate', target, operator, value };
 }
 
 function methodBody(source, body, method) {
@@ -673,22 +678,34 @@ function methodBody(source, body, method) {
     scope.add('self');
   }
   const cursor = { pos: 0 };
-  const updates = fieldUpdates(tokens, cursor, scope, method.receiver);
-  if (updates.length) {
-    method.updates = updates;
+  method.updates = [];
+  while (cursor.pos < tokens.length) {
+    if (
+      method.result &&
+      tokens.length === cursor.pos + 2 &&
+      tokens[cursor.pos + 1].word === '{'
+    ) {
+      return {
+        kind: 'RattleConstruction',
+        name: identifier(tokens[cursor.pos]),
+        fields: constructorFields(code, tokens[cursor.pos + 1], scope),
+      };
+    }
+    const expression = methodValue(tokens, cursor, scope);
+    if (cursor.pos === tokens.length) {
+      if (!method.result && expression.kind !== 'RattleInvocation') {
+        invalid('expected unit method body');
+      }
+      return expression;
+    }
+    method.updates.push(
+      methodStatement(tokens, cursor, scope, method.receiver, expression)
+    );
   }
-  if (tokens.length === cursor.pos + 2 && tokens[cursor.pos + 1].word === '{') {
-    return {
-      kind: 'RattleConstruction',
-      name: identifier(tokens[cursor.pos]),
-      fields: constructorFields(code, tokens[cursor.pos + 1], scope),
-    };
+  if (method.result) {
+    invalid('missing method result');
   }
-  const value = methodValue(tokens, cursor, scope);
-  if (cursor.pos !== tokens.length) {
-    invalid('unsupported associated expression');
-  }
-  return value;
+  return { kind: 'RattleUnit' };
 }
 
 function readMethod(code, tokens, cursor, trait) {
@@ -700,9 +717,12 @@ function readMethod(code, tokens, cursor, trait) {
   expectToken(tokens, cursor, '(');
   const inputs = methodInputs(tokens, cursor);
   expectToken(tokens, cursor, ')');
-  expectToken(tokens, cursor, '-');
-  expectToken(tokens, cursor, '>');
-  const result = readType(tokens, cursor);
+  let result;
+  if (tokens[cursor.pos]?.word === '-') {
+    cursor.pos++;
+    expectToken(tokens, cursor, '>');
+    result = readType(tokens, cursor);
+  }
   const conditions = [];
   while (isClause(tokens, cursor.pos)) {
     const item = readClause(code, tokens, cursor.pos);
@@ -714,7 +734,7 @@ function readMethod(code, tokens, cursor, trait) {
     attributes,
     name,
     ...inputs,
-    result,
+    ...(result && { result }),
     conditions,
   };
   if (trait && tokens[cursor.pos]?.word === ';') {
@@ -815,18 +835,26 @@ function writeMember(item, trait) {
   for (const p of item.parameters ?? []) {
     inputs.push(`${p.name}: ${typeText(p.fieldType)}`);
   }
-  let text = `    ${prefix}fn ${item.name}(${inputs.join(', ')}) -> ${typeText(item.result)}`;
+  let text = `    ${prefix}fn ${item.name}(${inputs.join(', ')})`;
+  if (item.result) {
+    text += ` -> ${typeText(item.result)}`;
+  }
   for (const clause of item.conditions) {
     text += `\n        ${clauseText(clause)}`;
   }
   if (!item.body && trait) {
     return `${text};\n`;
   }
-  const statements = (item.updates ?? []).map(
-    (u) => `self.${u.name} ${u.operator} ${writeBody(u.value)};`
+  const statements = (item.updates ?? []).map((u) =>
+    u.kind === 'Evaluate'
+      ? `${writeBody(u.expression)};`
+      : `${writeBody(u.target)} ${u.operator} ${writeBody(u.value)};`
   );
-  statements.push(writeBody(item.body));
-  return `${text}${item.conditions.length ? '\n    ' : ' '}{\n        ${statements.join('\n        ')}\n    }\n`;
+  if (item.body.kind !== 'RattleUnit') {
+    statements.push(writeBody(item.body));
+  }
+  const lines = statements.map((line) => `\n        ${line}`).join('');
+  return `${text}${item.conditions.length ? '\n    ' : ' '}{${lines}\n    }\n`;
 }
 
 function writeAssociated(node) {
