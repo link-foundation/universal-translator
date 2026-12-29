@@ -1,4 +1,10 @@
 modules:
+  'rule-set:data/ontology/definitions.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/definitions.lino
+          sha256 53b34981379b1badd63418698b29f6626d29042feb53c825991567b54bcdde28
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files

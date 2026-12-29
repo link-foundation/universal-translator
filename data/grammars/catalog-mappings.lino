@@ -1405,6 +1405,8 @@ catalog-mappings:
     program
       means Program
   rattle
+    comment
+      means Comment
     module_declaration
       means Import
     use_declaration

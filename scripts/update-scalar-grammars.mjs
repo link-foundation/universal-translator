@@ -57,10 +57,17 @@ async function profile(language) {
       lexer,
     },
   ];
+  const trivia = [];
+  if (language === 'rattle') {
+    const source = 'rattle-comments.lino';
+    components.push({ id: 'trivia', format: 'links', source });
+    trivia.push(source);
+  }
   const artifacts = [];
   for (const name of [
     ...parts,
     ...lexicon,
+    ...trivia,
     substitutions,
     reserved,
     'NOTICE',

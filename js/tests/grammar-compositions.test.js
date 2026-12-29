@@ -233,6 +233,16 @@ pub fn identity(x: i64) -> i64
 { x }`;
   const read = (text) => workspace.parse(text, { sourceId: id });
   assert.ok(read(contract).ok, 'native Rattle contracts');
+  const annotated = `// License
+#![dialect(Rust)]
+/* Public identifier */
+#[repr(transparent)]
+pub struct Id(u16);
+`;
+  const parsed = read(annotated);
+  assert.ok(parsed.ok);
+  assert.equal(reconstructConcrete(parsed.syntax), annotated);
+  assert.equal(read(annotated.replace('*/', '')).ok, false);
   assert.ok(read(`#![dialect(Rust)]\n#![total(derives)]\n${contract}`).ok);
   assert.equal(read(`#![total(,)]\n${contract}`).ok, false);
   assert.ok(
@@ -288,6 +298,12 @@ function checkOutput(parsed, language, program) {
   );
 }
 
+function partsFor(language) {
+  return language === 'rattle'
+    ? ['lexicon', 'syntax', 'trivia']
+    : ['lexicon', 'syntax'];
+}
+
 it('converts every scalar grammar offline and replays handwritten and generated programs', async () => {
   assert.deepEqual(
     profiles.map(({ language }) => language),
@@ -318,7 +334,7 @@ it('converts every scalar grammar offline and replays handwritten and generated 
       );
       assert.match(coverageText, /production output\s+means Print/u);
       assert.equal(result.semanticLowering, 'unverified');
-      assert.deepEqual(result.diagnostics.components, ['lexicon', 'syntax']);
+      assert.deepEqual(result.diagnostics.components, partsFor(language));
       assert.deepEqual(result.undefinedRules, []);
       const source = await readFile(
         join(directory, id, 'executable.lino'),

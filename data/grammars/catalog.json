@@ -2010,7 +2010,7 @@
       "language": "rattle",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "c345fa3533ffe8d0364750b79da673c68d67d617aa12f1cc9348979d979b1081",
+      "revision": "43e77047fd5c61c457cfba783cce3b0346348b9531b61c48305221762d47e7df",
       "components": [
         {
           "id": "syntax",
@@ -2035,7 +2035,8 @@
             "url": "https://raw.githubusercontent.com/ever-guild/rattle/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/compiler/syntax/src/keyword.rt",
             "sha256": "de6540711978a6a8f1a03a98f9b2eaa2c4da98549e8d4972731059dd4fa24d01"
           }
-        }
+        },
+        { "id": "trivia", "format": "links", "source": "rattle-comments.lino" }
       ],
       "substitutions": "rattle-bindings.lino",
       "license": "LICENSE",
@@ -2064,6 +2065,11 @@
           "name": "rattle-antt.lino",
           "bundled": true,
           "sha256": "ebf2c8e1a34913173b3a8c444e2154256085f2071e7b511c12b7daf4b5440515"
+        },
+        {
+          "name": "rattle-comments.lino",
+          "bundled": true,
+          "sha256": "cb9ae9894b62f68c07e84a779afe845504da5998064ce154daa49f4660d3c473"
         },
         {
           "name": "rattle-bindings.lino",
