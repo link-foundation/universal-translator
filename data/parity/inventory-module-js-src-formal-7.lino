@@ -1321,7 +1321,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 da808229a58475b6f095ee31ca394b182c545795dac3d47e9637f6ecb5e74e4c
+          sha256 e9cff2da43343aaa6909278a74e29c264c5665510d0c82ac5642664a0f96a779
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -1340,6 +1340,10 @@ modules:
         implementations
           javascript
             js/src/formal/rust-power-parser.js function matchesValue 168
+      matchoperand
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function matchOperand 253
       rattlepostfix
         implementations
           javascript

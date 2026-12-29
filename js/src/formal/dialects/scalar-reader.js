@@ -2,6 +2,7 @@ import { readLocalItem } from '../rattle-contracts.js';
 import {
   blockOperand,
   matchesValue,
+  matchOperand,
   recordStart,
 } from '../rust-power-parser.js';
 import { outerAttributes, rattleMacroCalls } from '../rattle-macros.js';
@@ -1243,7 +1244,7 @@ function matchValue(parser) {
     parser.expect('=>');
     parser.skipLineEnds();
     const block = parser.is('{');
-    const body = block ? valueBranch(parser) : parser.expression();
+    const body = block ? valueBranch(parser) : matchOperand(parser);
     arms.push(
       node('RattleArm', {
         pattern,

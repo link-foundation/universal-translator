@@ -249,3 +249,23 @@ export function recordStart(parser) {
   }
   return parser.is('}', pos) && /^[A-Z]/u.test(type);
 }
+
+export function matchOperand(parser) {
+  if (!['break', 'continue', 'return'].some((word) => parser.is(word))) {
+    return parser.expression();
+  }
+  const action = parser.next().value;
+  const jump = node('RattleJump', { action });
+  if (
+    action !== 'return' &&
+    parser.peek().type === 'name' &&
+    parser.peek().value.startsWith("'")
+  ) {
+    jump.label = parser.next().value.slice(1);
+  }
+  parser.skipLineEnds();
+  if (action !== 'continue' && !parser.is(',') && !parser.is('}')) {
+    jump.value = parser.expression();
+  }
+  return jump;
+}

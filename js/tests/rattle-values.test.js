@@ -799,3 +799,14 @@ it('leaves the block after an uppercase condition operand with its branch', () =
   assert.ok(out.includes('next != NEW {'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves early returns and jumps in native match arms', () => {
+  const code =
+    "fn start_sum(input: Option<i32>) -> Option<Option<i32>> {\n match input { Some(start) => return Some(Some(start)), None => return None, }\n}\nfn stop(input: bool) {\n 'outer: loop { match input { true => break 'outer, false => return, } }\n}";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('return Some(Some(start))'), out);
+  assert.ok(out.includes('return None'), out);
+  assert.ok(out.includes("break 'outer"), out);
+  assert.ok(out.includes('false => return'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -794,3 +794,25 @@ fn rattle_condition_constants() {
     assert!(out.contains("next != NEW {"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_return_match_arms() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn start_sum(input: Option<i32>) -> Option<Option<i32>> {
+ match input { Some(start) => return Some(Some(start)), None => return None, }
+}
+fn stop(input: bool) {
+ 'outer: loop { match input { true => break 'outer, false => return, } }
+}"##,
+    );
+    assert!(out.contains("return Some(Some(start))"), "{out}");
+    assert!(out.contains("return None"), "{out}");
+    assert!(out.contains("break 'outer"), "{out}");
+    assert!(out.contains("false => return"), "{out}");
+    assert_eq!(translate(&out), out);
+}

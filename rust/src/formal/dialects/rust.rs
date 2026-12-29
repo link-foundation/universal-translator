@@ -382,14 +382,8 @@ impl EmitterDialect for Rust {
             return e.statement(field(statement, "value")?);
         }
         if statement.is("RattleJump") {
-            let action = statement.str("action").unwrap_or_default();
-            let label = statement.str("label").unwrap_or_default();
-            let tail = if let Some(value) = statement.node("value") {
-                format!(" {}", e.expression(value)?)
-            } else {
-                String::new()
-            };
-            e.line(&format!("{action} '{label}{tail};"));
+            let text = jump_text(e, statement)?;
+            e.line(&format!("{text};"));
             return Ok(());
         }
         if statement.is("RattleFor") {
@@ -505,7 +499,12 @@ impl EmitterDialect for Rust {
                     Some(test) => format!(" if {}", e.expression(test)?),
                     None => String::new(),
                 };
-                let body = closure_value(e, field(arm, "body")?)?;
+                let operand = field(arm, "body")?;
+                let body = if operand.is("RattleJump") {
+                    jump_text(e, operand)?
+                } else {
+                    closure_value(e, operand)?
+                };
                 let prefix = arm
                     .str("attributes")
                     .map(|attrs| format!("{attrs} "))
@@ -897,6 +896,19 @@ fn record_text(e: &mut Emitter, expression: &Node) -> Result<String> {
         fields.push(format!("..{}", e.expression(base)?));
     }
     Ok(format!("{path} {{ {} }}", fields.join(", ")))
+}
+
+fn jump_text(e: &mut Emitter, jump: &Node) -> Result<String> {
+    let mut text = jump.str("action").unwrap_or_default().to_owned();
+    if let Some(label) = jump.str("label") {
+        text.push_str(" '");
+        text.push_str(label);
+    }
+    if let Some(value) = jump.node("value") {
+        text.push(' ');
+        text.push_str(&e.expression(value)?);
+    }
+    Ok(text)
 }
 
 fn closure_value(e: &mut Emitter, body: &Node) -> Result<String> {

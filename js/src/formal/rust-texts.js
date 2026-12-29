@@ -280,12 +280,8 @@ function nativeBinding(emitter, statement) {
         statement.text?.startsWith('use ')
         ? `${statement.text};`
         : undefined;
-    case 'RattleJump': {
-      const tail = statement.value
-        ? ` ${emitter.expression(statement.value)}`
-        : '';
-      return `${statement.action} '${statement.label}${tail};`;
-    }
+    case 'RattleJump':
+      return `${jumpText(emitter, statement)};`;
     case 'RattlePatternBinding':
     case 'RattleTupleBinding':
       return tupleBinding(emitter, statement);
@@ -393,10 +389,16 @@ function recordText(emitter, expression) {
   return `${path} { ${fields.join(', ')} }`;
 }
 
+function jumpText(emitter, jump) {
+  const label = jump.label ? ` '${jump.label}` : '';
+  const tail = jump.value ? ` ${emitter.expression(jump.value)}` : '';
+  return jump.action + label + tail;
+}
+
 function matchText(emitter, expression, parent) {
   const arms = expression.arms.map(({ pattern, guard, body, attributes }) => {
     const condition = guard ? ` if ${emitter.expression(guard)}` : '';
-    return `${(attributes ? `${attributes} ` : '') + patternText(pattern) + condition} => ${closureValue(emitter, body)}`;
+    return `${(attributes ? `${attributes} ` : '') + patternText(pattern) + condition} => ${body.kind === 'RattleJump' ? jumpText(emitter, body) : closureValue(emitter, body)}`;
   });
   const value = `match ${emitter.expression(expression.value)} { ${arms.join(
     ', '

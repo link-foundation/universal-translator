@@ -1424,6 +1424,22 @@ fn matches_value(p: &mut Parser) -> Parsed {
         .with_opt("guard", guard))
 }
 
+fn match_operand(p: &mut Parser) -> Parsed {
+    if !matches!(p.value(0), "break" | "continue" | "return") || p.kind(0) != TokenType::Name {
+        return p.expression();
+    }
+    let action = p.next_value()?;
+    let mut jump = Node::new("RattleJump");
+    if action != "return" && p.kind(0) == TokenType::Name && p.value(0).starts_with("'") {
+        jump.set("label", &p.next_value()?[1..]);
+    }
+    p.skip_newlines();
+    if action != "continue" && !p.is(",") && !p.is("}") {
+        jump.set("value", p.expression()?);
+    }
+    Ok(jump.with("action", action))
+}
+
 fn match_value(p: &mut Parser) -> Parsed {
     let value = p.block_operand(false)?;
     p.expect("{")?;
@@ -1443,7 +1459,7 @@ fn match_value(p: &mut Parser) -> Parsed {
         let body = if block {
             value_branch(p)?
         } else {
-            p.expression()?
+            match_operand(p)?
         };
         arms.push(
             Node::new("RattleArm")
