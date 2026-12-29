@@ -1629,7 +1629,29 @@ impl Parser {
     pub(crate) fn expression(&mut self) -> Parsed {
         self.concrete_rule("expression", |parser| {
             let dialect = parser.dialect;
-            dialect.expression(parser)
+            if !parser.syntax.preserve_borrows {
+                return dialect.expression(parser);
+            }
+            let mut range = Node::new("RattleRange");
+            if !parser.is("..") && !parser.is("..=") {
+                let start = dialect.expression(parser)?;
+                if !parser.is("..") && !parser.is("..=") {
+                    return Ok(start);
+                }
+                range.set("start", start);
+            }
+            let inclusive = parser.accept("..=");
+            if !inclusive {
+                parser.expect("..")?;
+            }
+            if inclusive
+                || ![")", "]", "}", ";", ","]
+                    .iter()
+                    .any(|token| parser.is(token))
+            {
+                range.set("end", parser.binary(0)?);
+            }
+            Ok(range.with("inclusive", inclusive))
         })
     }
 

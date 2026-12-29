@@ -1215,7 +1215,7 @@ fn native_for(p: &mut Parser) -> Parsed {
         .with("bindings", bindings)
         .with("byRef", reference)
         .with("tuple", tuple)
-        .with("source", p.expression()?);
+        .with("source", p.binary(0)?);
     let inclusive = p.accept("..=");
     if inclusive || p.accept("..") {
         result.set("inclusive", inclusive);

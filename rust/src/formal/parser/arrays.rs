@@ -277,7 +277,7 @@ impl Parser {
         let start = if self.is("..") || self.is("..=") {
             None
         } else {
-            let value = self.expression()?;
+            let value = self.binary(0)?;
             if self.accept("]") {
                 return Ok(Node::new("Index")
                     .with("array", array)

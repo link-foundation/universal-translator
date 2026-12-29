@@ -598,7 +598,7 @@ function perlIndexArrow(parser, expression) {
 
 export function rattleIndex(parser, array) {
   const range = () => parser.is('..') || parser.is('..=');
-  const start = range() ? undefined : parser.expression();
+  const start = range() ? undefined : parser.binary(0);
   if (!range()) {
     parser.expect(']');
     return node('Index', { array, index: start, rattleIndex: true });

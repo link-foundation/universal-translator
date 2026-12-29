@@ -246,11 +246,14 @@ fn slice_expression(e: &mut Emitter, slice: &Node) -> Result<String> {
             "Inclusive Rattle slice needs an upper bound",
         ));
     }
-    let array = e.expression_in(field(slice, "array")?, 10.0)?;
     let mut bound = |key: &str| slice.node(key).map(|item| e.expression(item)).transpose();
     let start = bound("start")?.unwrap_or_default();
     let end = bound("end")?.unwrap_or_default();
     let op = if inclusive { "..=" } else { ".." };
+    if slice.is("RattleRange") {
+        return Ok(format!("{start}{op}{end}"));
+    }
+    let array = e.expression_in(field(slice, "array")?, 10.0)?;
     Ok(format!("{array}[{start}{op}{end}]"))
 }
 
@@ -504,6 +507,14 @@ impl EmitterDialect for Rust {
             }
             let ty = identifier(expression.str("elementType").unwrap_or_default())?;
             return Ok(format!("<[{ty}]>::{method}({})", args.join(", ")));
+        }
+        if expression.is("RattleRange") {
+            let bounds = slice_expression(e, expression)?;
+            return Ok(if parent > 0.0 {
+                format!("({bounds})")
+            } else {
+                bounds
+            });
         }
         if expression.is("RattleSlice") {
             return slice_expression(e, expression);

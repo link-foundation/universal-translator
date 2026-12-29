@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 c6d2a640eee9da3cc70ea904be08d051f941e9be6ece6923aa326f8d5ad61490
+          sha256 9b64b589da8138f0d16e9d7d82bd33ea740d0030a92eb289fd530bd4e641beb0
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -107,7 +107,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 6aca98cc628895a68fce61915ea7bb58c9f9b492bab1f3f4fc15389ce4d11e71
+          sha256 8658d8bd2a84d895d11554d224e0477591ea91f8c44e7d8554d6acb937cff4c9
           reexports
     api
       binary

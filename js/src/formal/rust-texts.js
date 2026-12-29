@@ -153,7 +153,8 @@ function sliceExpression(emitter, { array, start, end, inclusive }) {
   }
   const lower = start ? emitter.expression(start) : '';
   const upper = end ? emitter.expression(end) : '';
-  return `${emitter.expression(array, 10)}[${lower}${inclusive ? '..=' : '..'}${upper}]`;
+  const bounds = `${lower}${inclusive ? '..=' : '..'}${upper}`;
+  return array ? `${emitter.expression(array, 10)}[${bounds}]` : bounds;
 }
 
 // A borrowed array is a fixed array literal. Writing vec! here changes
@@ -335,6 +336,10 @@ function matchText(emitter, expression, parent) {
 }
 
 function rattleAggregate(emitter, expression, parent) {
+  if (expression.kind === 'RattleRange') {
+    const range = sliceExpression(emitter, expression);
+    return parent ? `(${range})` : range;
+  }
   if (emitter.syntax.id === 'rattle' && expression.kind === 'Method') {
     if (!/^[A-Za-z_]\w*$/u.test(expression.name)) {
       throw new Error('Invalid Rattle field');

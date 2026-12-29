@@ -1078,7 +1078,21 @@ class BaseParser extends FunctionParser {
 
   // ---- expressions ----
   expression() {
-    return this.binary(0);
+    if (!this.syntax.preserveBorrows) {
+      return this.binary(0);
+    }
+    const start = this.is('..') || this.is('..=') ? undefined : this.binary(0);
+    const inclusive = Boolean(this.accept('..='));
+    if (!inclusive && !this.accept('..')) {
+      return start;
+    }
+    const open =
+      !inclusive && [')', ']', '}', ';', ','].some((token) => this.is(token));
+    return node('RattleRange', {
+      ...(start && { start }),
+      inclusive,
+      ...(!open && { end: this.binary(0) }),
+    });
   }
 
   additive() {

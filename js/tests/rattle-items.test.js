@@ -575,3 +575,21 @@ fn update() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle ranges as argument and method receiver values', () => {
+  const code = `#![dialect(Rust)]
+fn range(end: u8) {
+    let xs = (0..end).map(|n| n + 1);
+    take(1..=end, xs);
+    for n in 0..end { take(n..end, xs); }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '(0..end).map(',
+    'take(1..=end, xs);',
+    'for n in 0..end {',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -1034,3 +1034,24 @@ fn update() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_range_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn range(end: u8) {
+    let xs = (0..end).map(|n| n + 1);
+    take(1..=end, xs);
+    for n in 0..end { take(n..end, xs); }
+}"#,
+    );
+    for part in ["(0..end).map(", "take(1..=end, xs);", "for n in 0..end {"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -1358,7 +1358,7 @@ function nativeFor(parser) {
   const tuple = Boolean(parser.accept('('));
   const bindings = tuple ? tupleBindings(parser) : [patternName(parser)];
   parser.expect('in');
-  const source = parser.expression();
+  const source = parser.binary(0);
   const inclusive = Boolean(parser.accept('..='));
   const range = inclusive || parser.accept('..');
   const limit = range ? parser.expression() : undefined;

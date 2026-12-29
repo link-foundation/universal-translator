@@ -182,11 +182,11 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 cecce86b4137fdf6aebd91ba80cc738a98d5bf8751956c7e0fd09aa379c9c785
+          sha256 5261df80d4c0cb0f75f5497638287f4283be42afc62a593cfb21f3a28af2d49f
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 492bd9a6d472206e46b38c0044900368776a8cb883f643c4884aa7c4c30ee70e
+          sha256 7aedf2fe6792da3bfba63964980494398ec467f13f9245882c307defecd2a907
           reexports
     api
       announcementlength
