@@ -1401,3 +1401,33 @@ fn routine_character_literals() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn raw_addresses_and_nested_references() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Holder { field: u8 }
+impl Holder {
+    fn address(&self) -> *const u8 { &raw const self.field }
+}
+fn main() {
+    let mut v = [1u8; 2];
+    let a = &raw const v[0] as usize;
+    let b = &raw mut v[1];
+    take(&&1, &&mut v[0]);
+}"#,
+    );
+    for part in [
+        "&raw const self.field",
+        "&raw const v[0] as usize",
+        "&raw mut v[1]",
+        "take(&&1, &&mut v[0])",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

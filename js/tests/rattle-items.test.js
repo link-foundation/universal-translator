@@ -844,3 +844,26 @@ it('decodes Rattle character literals beside lifetimes in routine bodies', () =>
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes raw addresses from nested Rattle references', () => {
+  const code = `struct Holder { field: u8 }
+impl Holder {
+    fn address(&self) -> *const u8 { &raw const self.field }
+}
+fn main() {
+    let mut v = [1u8; 2];
+    let a = &raw const v[0] as usize;
+    let b = &raw mut v[1];
+    take(&&1, &&mut v[0]);
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '&raw const self.field',
+    '&raw const v[0] as usize',
+    '&raw mut v[1]',
+    'take(&&1, &&mut v[0])',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -37,6 +37,13 @@ function typeList(tokens, cursor, read) {
 // modes for receiver declarations, nested types and executable borrows.
 export function readBorrow(tokens, cursor) {
   expectToken(tokens, cursor, '&');
+  if (
+    tokens[cursor.pos]?.word === 'raw' &&
+    ['mut', 'const'].includes(tokens[cursor.pos + 1]?.word)
+  ) {
+    cursor.pos += 2;
+    return `&raw ${tokens[cursor.pos - 1].word}`;
+  }
   return readMode(tokens, cursor);
 }
 
@@ -57,7 +64,11 @@ function readMode(tokens, cursor) {
 }
 
 export function borrowPrefix(mode) {
-  if (!['&', '&mut', '&pin mut', '&pin const'].includes(mode)) {
+  if (
+    !['&', '&mut', '&pin mut', '&pin const', '&raw const', '&raw mut'].includes(
+      mode
+    )
+  ) {
     invalid('unknown borrow mode');
   }
   return mode === '&' ? mode : `${mode} `;

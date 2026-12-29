@@ -36,6 +36,19 @@ pub(super) fn borrow_mode(
     pos: &mut usize,
 ) -> Result<&'static str, GrammarError> {
     *pos += 1; // &
+    if token(tokens, *pos) == "raw" {
+        match token(tokens, *pos + 1) {
+            "mut" => {
+                *pos += 2;
+                return Ok("&raw mut");
+            }
+            "const" => {
+                *pos += 2;
+                return Ok("&raw const");
+            }
+            _ => {}
+        }
+    }
     read_mode(tokens, pos)
 }
 
@@ -63,6 +76,8 @@ pub(super) fn borrow_prefix(mode: &str) -> Result<&'static str, GrammarError> {
         "&mut" => Ok("&mut "),
         "&pin mut" => Ok("&pin mut "),
         "&pin const" => Ok("&pin const "),
+        "&raw const" => Ok("&raw const "),
+        "&raw mut" => Ok("&raw mut "),
         _ => Err(invalid("unknown borrow mode")),
     }
 }

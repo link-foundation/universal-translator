@@ -167,6 +167,21 @@ fn tuple_text(items: &[String]) -> String {
     format!("({}{suffix})", items.join(", "))
 }
 
+fn borrowed_operand(p: &mut Parser) -> Parsed {
+    let raw = p.is("raw") && matches!(p.value(1), "mut" | "const");
+    if raw {
+        p.position += 1;
+    }
+    let mutable = p.accept("mut");
+    if raw && !mutable {
+        p.expect("const")?;
+    }
+    Ok(Node::new("RustBorrow")
+        .with("operand", p.postfix()?)
+        .with_opt("mutable", mutable.then_some(true))
+        .with_opt("raw", raw.then_some(true)))
+}
+
 impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
@@ -205,14 +220,14 @@ impl ParserDialect for Rust {
                 .with("method", method)
                 .with("arguments", p.element_list(")")?));
         }
+        if p.syntax.preserve_borrows && p.accept("&&") {
+            return Ok(Node::new("RustBorrow").with("operand", borrowed_operand(p)?));
+        }
         if p.accept("&") {
-            let mutable = p.accept("mut");
             if p.syntax.preserve_borrows {
-                let operand = p.postfix()?;
-                return Ok(Node::new("RustBorrow")
-                    .with("operand", operand)
-                    .with_opt("mutable", mutable.then_some(true)));
+                return borrowed_operand(p);
             }
+            p.accept("mut");
             return p.primary();
         }
         p.base_primary()
@@ -569,10 +584,14 @@ impl EmitterDialect for Rust {
         }
         if expression.is("RustBorrow") {
             let operand = borrow_operand(e, field(expression, "operand")?)?;
-            let qualifier = if expression.flag("mutable") == Some(true) {
-                "mut "
-            } else {
-                ""
+            let qualifier = match (
+                expression.flag("raw") == Some(true),
+                expression.flag("mutable") == Some(true),
+            ) {
+                (true, true) => "raw mut ",
+                (true, false) => "raw const ",
+                (false, true) => "mut ",
+                (false, false) => "",
             };
             return Ok(if parent >= 10.0 {
                 format!("(&{qualifier}{operand})")

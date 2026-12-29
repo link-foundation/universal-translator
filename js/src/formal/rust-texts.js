@@ -539,7 +539,7 @@ export const withOwnedTexts = (Base) =>
         return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
       }
       if (expression.kind === 'RustBorrow') {
-        const value = `&${expression.mutable ? 'mut ' : ''}${borrowOperand(this, expression.operand)}`;
+        const value = `&${borrowQualifier(expression)}${borrowOperand(this, expression.operand)}`;
         return parent >= 10 ? `(${value})` : value;
       }
       return super.expression(expression, parent);
@@ -638,6 +638,31 @@ export const withOwnedTexts = (Base) =>
     }
   };
 
+// The expression lexer combines &&. In prefix position that is two borrows.
+function borrowedOperand(parser) {
+  const raw =
+    parser.is('raw') && (parser.is('mut', 1) || parser.is('const', 1));
+  if (raw) {
+    parser.next();
+  }
+  const mutable = parser.accept('mut');
+  if (raw && !mutable) {
+    parser.expect('const');
+  }
+  return node('RustBorrow', {
+    operand: parser.postfix(),
+    ...(mutable && { mutable: true }),
+    ...(raw && { raw: true }),
+  });
+}
+
+function borrowQualifier({ raw, mutable }) {
+  if (raw) {
+    return mutable ? 'raw mut ' : 'raw const ';
+  }
+  return mutable ? 'mut ' : '';
+}
+
 // `&text` and `&mut text` denote the value they borrow.
 export const withBorrows = (Base) =>
   class BorrowParser extends Base {
@@ -684,18 +709,15 @@ export const withBorrows = (Base) =>
           arguments: this.elementList(')'),
         });
       }
+      if (this.syntax.preserveBorrows && this.accept('&&')) {
+        return node('RustBorrow', { operand: borrowedOperand(this) });
+      }
       if (this.accept('&')) {
-        const mutable = this.accept('mut');
-        const operand = this.syntax.preserveBorrows
-          ? this.postfix()
-          : this.primary();
         if (this.syntax.preserveBorrows) {
-          return node('RustBorrow', {
-            operand,
-            ...(mutable && { mutable: true }),
-          });
+          return borrowedOperand(this);
         }
-        return operand;
+        this.accept('mut');
+        return this.primary();
       }
       return super.primary();
     }

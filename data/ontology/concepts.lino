@@ -4163,9 +4163,10 @@ ontology:
   RustBorrow:
     is expression
     surface rust rattle
-    carries operand mutable
+    carries operand mutable raw
     operand expression
     mutable truth
+    raw truth
   SqlCast:
     is expression
     surface sql
