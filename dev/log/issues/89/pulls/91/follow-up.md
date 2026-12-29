@@ -1218,3 +1218,33 @@ validation remains open.
 
 Run `bun test js/tests/{array-growth,scalar-extensions,ontology}.test.js`
 (295 passed) and `cd rust && cargo test -j 1 --test scalar_extensions`.
+
+## Grayscale and UTF-8 file translations
+
+For page 1557, two procedures used the same spelling for unrelated local
+arrays. The LLVM reader could leave a push unresolved when it combined
+both procedures' allocation histories. Tracking mutations per procedure
+fixed the readback. Native execution then exposed a second problem in the
+Rust example. A pixel intensity inside a loop and the output bytes after
+the loop both used `gray`. Fortran assigned a rank-one value to a scalar
+at line 26. LLVM stored an integer as a pointer at line 780. The typed
+binding rule now allocates distinct names, preserving the initializer's
+scope and avoiding names already used by the program. This rule excludes
+names shared with a loop, query, catch or closure binding.
+
+On page 11603 the Rust example iterates over a literal array. The indexed
+loop used to allocate it for both the length and the element read. The new
+loop translation evaluates the literal once. The regression changes a
+variable used by the literal during iteration. Fortran also needs the
+same integer kind for literal and variable elements of a constructor.
+In [run 52415220561](https://github.com/link-foundation/universal-translator/actions/runs/52415220561),
+the shared example check at lines 843–849 caught seven out-of-date
+Fortran constructors. Regenerating them fixed the focused golden test.
+
+Run `UT_TRANSLATION_ONLY=1 bun test js/tests/{array-growth,for-each,lexical-counters}.test.js`
+(183 passed). Run the native lexical regression with
+`WAT2WASM="$PWD/node_modules/.bin/wat2wasm" bun test js/tests/lexical-counters.test.js -t 'disjoint Rust'`.
+With the JavaScript translator, translating both JavaScript and Rust to
+Fortran and LLVM, reading them back and observing each file contract
+passed all 48 grayscale and 116 UTF-8 cases. The Rust translator has
+paired tests in `lexical_counters.rs` and `for_each.rs`.
