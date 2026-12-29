@@ -3,7 +3,7 @@ import { tokenize } from './lexer.js';
 import { parserFor } from './parser.js';
 import { languageSyntax } from './languages.js';
 import { emitterFor } from './emitter.js';
-import { invalid } from './rattle-types.js';
+import { invalid, identifier, expectToken } from './rattle-types.js';
 
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
@@ -64,4 +64,73 @@ export function writeMethodBlock(body) {
   const writer = new Writer(languageSyntax('rattle'));
   writer.depth = 1;
   return writer.expression({ kind: 'RattleBlock', body });
+}
+
+export function externCrate(source, tokens, pos, start) {
+  const cursor = { pos: pos + 1 };
+  expectToken(tokens, cursor, 'crate');
+  identifier(tokens[cursor.pos++]);
+  if (tokens[cursor.pos]?.word === 'as') {
+    cursor.pos++;
+    identifier(tokens[cursor.pos++]);
+  }
+  const index = cursor.pos;
+  expectToken(tokens, cursor, ';');
+  const text = source.slice(start, tokens[index].start).trimEnd();
+  return { node: { kind: 'Import', text }, index };
+}
+
+export function routineGroups(routines) {
+  // Mutually exclusive cfg branches may define the same routine.
+  // Match each emitted definition to its own declaration in source order.
+  const remaining = new Map();
+  for (const routine of [...routines].reverse()) {
+    if (!remaining.has(routine.name)) {
+      remaining.set(routine.name, []);
+    }
+    remaining.get(routine.name).push(routine);
+  }
+  return remaining;
+}
+
+// Macro definitions take effect from their declaration onward. Restore
+// declaration order when the scalar writer places main last.
+export function orderedItems(contracts, parts, emit) {
+  const structures = contracts.structures ?? [];
+  const ordered = structures.some((n) => n.afterRoutines);
+  if (!ordered) {
+    for (const item of structures) {
+      parts.push(emit(item));
+    }
+  }
+  const rendered = new Map();
+  return {
+    capture(node, initial) {
+      if (ordered) {
+        rendered.set(node, `${parts.splice(initial).join('').trim()}\n`);
+      }
+    },
+    finish() {
+      if (ordered) {
+        parts.push(interleave(contracts, rendered, emit));
+      }
+    },
+  };
+}
+
+function interleave(contracts, rendered, emit) {
+  let index = 0;
+  const items = [];
+  for (const item of contracts.structures ?? []) {
+    while (index < (item.afterRoutines ?? 0)) {
+      if (index >= contracts.routines.length) {
+        invalid('invalid macro scope');
+      }
+      items.push(rendered.get(contracts.routines[index++]));
+    }
+    items.push(emit(item));
+  }
+  return items
+    .concat(contracts.routines.slice(index).map((r) => rendered.get(r)))
+    .join('');
 }

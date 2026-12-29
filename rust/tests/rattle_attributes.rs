@@ -351,3 +351,19 @@ fn rattle_external_crates() {
     assert!(out.contains("pub extern crate self as local_lib;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_macro_visibility_order() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#[macro_use(count)] extern crate shelf; mod parts; fn main() { assert!(matches!(1, 1)); } macro_rules! matches { () => { 40 }; } fn check() -> u8 { matches!() }"##,
+    );
+    assert!(out.contains("extern crate shelf;\nmod parts;"), "{out}");
+    assert!(out.contains("}\nmacro_rules! matches"), "{out}");
+    assert!(out.contains("}\nfn check()"), "{out}");
+    assert_eq!(translate(&out), out);
+}

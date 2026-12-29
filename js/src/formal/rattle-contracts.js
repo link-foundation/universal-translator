@@ -35,6 +35,9 @@ import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   nativeMethodBlock,
+  externCrate,
+  routineGroups,
+  orderedItems,
   nativeSequence,
   writeMethodBlock,
 } from './rattle-blocks.js';
@@ -1033,8 +1036,15 @@ function moduleBody(code, depth) {
   return { crateAttributes, members };
 }
 
-function documentedItem(first, tokens) {
-  return first !== tokens[0] && first.leading.length > 0;
+function scopedItem(node, scoped, routines) {
+  if (scoped && routines.length) {
+    node.afterRoutines = routines.length;
+  }
+  return node;
+}
+
+function documentedItem(first, tokens, scoped) {
+  return scoped || (first !== tokens[0] && first.leading.length > 0);
 }
 
 function readStructure(
@@ -1047,17 +1057,7 @@ function readStructure(
 ) {
   const word = tokens[pos]?.word;
   if (word === 'extern') {
-    const cursor = { pos: pos + 1 };
-    expectToken(tokens, cursor, 'crate');
-    identifier(tokens[cursor.pos++]);
-    if (tokens[cursor.pos]?.word === 'as') {
-      cursor.pos++;
-      identifier(tokens[cursor.pos++]);
-    }
-    const index = cursor.pos;
-    expectToken(tokens, cursor, ';');
-    const text = source.slice(start, tokens[index].start).trimEnd();
-    return { node: { kind: 'Import', text }, index };
+    return externCrate(source, tokens, pos, start);
   }
   if (word === 'static' || word === 'const') {
     const cursor = { pos };
@@ -1305,6 +1305,9 @@ export function readContracts(source, syntax) {
   const routines = [];
   const ghosts = [];
   const structures = [];
+  const scoped = tokens.some((t) =>
+    ['macro_rules', 'macro_use', 'extern'].includes(t.word)
+  );
   const parts = [];
   let cursor = 0;
   const erase = (start, end) => {
@@ -1340,10 +1343,10 @@ export function readContracts(source, syntax) {
       pos,
       start,
       0,
-      documentedItem(first, tokens)
+      documentedItem(first, tokens, scoped)
     );
     if (structure) {
-      structures.push(structure.node);
+      structures.push(scopedItem(structure.node, scoped, routines));
       pos = structure.index;
       const docs = itemDocs(structure.node, crateDocs, first);
       erase(docs, tokens[pos].end);
@@ -1410,19 +1413,6 @@ function nativeImports(native, imports = []) {
     : [];
 }
 
-function routineGroups(routines) {
-  // Mutually exclusive cfg branches may define the same routine.
-  // Match each emitted definition to its own declaration in source order.
-  const remaining = new Map();
-  for (const routine of [...routines].reverse()) {
-    if (!remaining.has(routine.name)) {
-      remaining.set(routine.name, []);
-    }
-    remaining.get(routine.name).push(routine);
-  }
-  return remaining;
-}
-
 export function writeContracts(
   text,
   { rattle: contracts, imports, rattleLibrary },
@@ -1444,10 +1434,12 @@ export function writeContracts(
         (ghost) => `${writeLeading(ghost)}ghost { ${ghost.term} };\n`
       )
     );
-  for (const node of contracts.structures ?? []) {
-    parts.push(writeLeading(node), writeItem(node));
-  }
   parts.unshift(writeLeading(contracts));
+  const order = orderedItems(
+    contracts,
+    parts,
+    (n) => writeLeading(n) + writeItem(n)
+  );
   let cursor = 0;
   for (let pos = 0; pos < tokens.length; pos++) {
     const { word, start } = tokens[pos];
@@ -1465,6 +1457,7 @@ export function writeContracts(
     }
     const { index } = routine(text, tokens, pos, start);
     const header = checkedHeader(text, tokens.slice(pos, index), node);
+    const initial = parts.length;
     parts.push(
       text.slice(cursor, start),
       writeLeading(node),
@@ -1478,12 +1471,14 @@ export function writeContracts(
     parts.push(beforeBody(node));
     const body = tokens[index];
     parts.push(writeRoutineBody(text.slice(body.start, body.end), node));
+    order.capture(node, initial);
     cursor = body.end;
     pos = index;
   }
   if (remaining.size) {
     invalid('routine renamed or removed during emission');
   }
+  order.finish();
   const result = parts.join('') + text.slice(cursor);
   return main ? result : removeEmptyMain(result);
 }

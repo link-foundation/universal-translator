@@ -348,3 +348,48 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     output.push_str("}\n");
     Ok(())
 }
+
+pub(super) fn extern_crate(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: usize,
+    start: usize,
+) -> Result<(Node, usize), GrammarError> {
+    let mut i = pos + 1;
+    super::expect(tokens, &mut i, "crate")?;
+    identifier(token(tokens, i))?;
+    i += 1;
+    if token(tokens, i) == "as" {
+        identifier(token(tokens, i + 1))?;
+        i += 2;
+    }
+    let end = i;
+    super::expect(tokens, &mut i, ";")?;
+    let text = source[start..tokens[end].start].trim_end();
+    Ok((Node::new("Import").with("text", text), end))
+}
+
+// Restore textual macro scope, when the scalar writer places main last.
+pub(super) fn interleave(
+    contracts: &Node,
+    rendered: &[String],
+    output: &mut String,
+) -> Result<(), GrammarError> {
+    let mut index = 0;
+    for item in contracts.nodes("structures") {
+        let before = item.number("afterRoutines").unwrap_or_default();
+        while (index as f64) < before {
+            output.push_str(
+                rendered
+                    .get(index)
+                    .ok_or_else(|| invalid("invalid macro scope"))?,
+            );
+            index += 1;
+        }
+        super::write_item(item, output)?;
+    }
+    for code in &rendered[index..] {
+        output.push_str(code);
+    }
+    Ok(())
+}

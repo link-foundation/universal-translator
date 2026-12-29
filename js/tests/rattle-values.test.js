@@ -559,3 +559,13 @@ it('retains attributed and renamed external crate imports', () => {
   assert.ok(out.includes('pub extern crate self as local_lib;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves textual macro scope across functions and external modules', () => {
+  const code =
+    '#[macro_use(count)] extern crate shelf; mod parts; fn main() { assert!(matches!(1, 1)); } macro_rules! matches { () => { 40 }; } fn check() -> u8 { matches!() }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('extern crate shelf;\nmod parts;'), out);
+  assert.ok(out.includes('}\nmacro_rules! matches'), out);
+  assert.ok(out.includes('}\nfn check()'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

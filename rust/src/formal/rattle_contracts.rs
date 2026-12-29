@@ -1065,20 +1065,7 @@ fn read_item(
         && token(tokens, pos - 1) == ")"
         && tokens.get(pos).is_some_and(|t| t.start > start);
     match token(tokens, pos) {
-        "extern" => {
-            let mut i = pos + 1;
-            expect(tokens, &mut i, "crate")?;
-            identifier(token(tokens, i))?;
-            i += 1;
-            if token(tokens, i) == "as" {
-                identifier(token(tokens, i + 1))?;
-                i += 2;
-            }
-            let end = i;
-            expect(tokens, &mut i, ";")?;
-            let text = source[start..tokens[end].start].trim_end();
-            Ok(Some((Node::new("Import").with("text", text), end)))
-        }
+        "extern" => macros::extern_crate(source, tokens, pos, start).map(Some),
         "use" if restricted => {
             let mut cursor = pos;
             let mut item = module_import(source, tokens, &mut cursor)?;
@@ -1191,6 +1178,9 @@ pub(crate) fn read(
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
     let mut ghosts = Vec::new();
     let mut structures = Vec::new();
+    let scoped = tokens
+        .iter()
+        .any(|t| matches!(t.word, "macro_rules" | "macro_use" | "extern"));
     let mut routines = Vec::new();
     let mut code = String::new();
     let mut cursor = 0;
@@ -1248,11 +1238,14 @@ pub(crate) fn read(
             pos,
             start,
             0,
-            first != 0 && !tokens[first].leading.is_empty(),
+            scoped || first != 0 && !tokens[first].leading.is_empty(),
         )?;
         if let Some((mut node, index)) = item {
             let docs = item_docs(&mut contracts, &mut node, &tokens[first], first == 0);
             erase(docs, tokens[index].end);
+            if scoped && !routines.is_empty() {
+                node.set("afterRoutines", routines.len() as f64);
+            }
             structures.push(node);
             pos = index + 1;
             continue;
@@ -1429,9 +1422,14 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
     };
     // Pair mutually exclusive cfg definitions with their own contracts.
     let mut remaining = HashMap::new();
-    for routine in contracts.nodes("routines").into_iter().rev() {
+    let routines = contracts.nodes("routines");
+    let count = routines.len();
+    for (index, routine) in routines.into_iter().enumerate().rev() {
         if let Some(name) = routine.str("name") {
-            remaining.entry(name).or_insert_with(Vec::new).push(routine);
+            remaining
+                .entry(name)
+                .or_insert_with(Vec::new)
+                .push((index, routine));
         }
     }
     let main = remaining.contains_key("main");
@@ -1444,8 +1442,17 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         )
         .unwrap();
     }
-    for node in contracts.nodes("structures") {
-        write_item(node, &mut output)?;
+    let structures = contracts.nodes("structures");
+    let ordered = structures.iter().any(|n| n.get("afterRoutines").is_some());
+    let mut rendered = if ordered {
+        vec![String::new(); count]
+    } else {
+        vec![]
+    };
+    if !ordered {
+        for node in structures {
+            write_item(node, &mut output)?;
+        }
     }
     let tokens = top_level(&text, false)?;
     let mut cursor = 0;
@@ -1456,7 +1463,8 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         let Some(name) = tokens.get(pos + 1).map(|t| t.word) else {
             continue;
         };
-        let Some(node) = remaining.get_mut(name).and_then(Vec::pop) else {
+        let initial = output.len();
+        let Some((slot, node)) = remaining.get_mut(name).and_then(Vec::pop) else {
             continue;
         };
         let (_, _, _, index) = routine(&text, &tokens, pos, token.start)?;
@@ -1486,6 +1494,14 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
             write_proofs(&text[cursor..tokens[index].end], node, &mut output)?;
             cursor = tokens[index].end;
         }
+        if ordered {
+            output.push_str(&text[cursor..tokens[index].end]);
+            cursor = tokens[index].end;
+            rendered[slot] = format!("{}\n", output.split_off(initial).trim());
+        }
+    }
+    if ordered {
+        macros::interleave(contracts, &rendered, &mut output)?;
     }
     if remaining.values().any(|entries| !entries.is_empty()) {
         return Err(invalid("routine renamed or removed during emission"));

@@ -176,17 +176,17 @@ modules:
     files
       javascript
         js/src/formal/rattle-blocks.js
-          sha256 2bec745ab55ff5ce1b493b94f5b0b64be161b862b81ed6dbae34bffa16dd0316
+          sha256 da3dafd03234d5e6754c0e59bcc416694628aa23a3dfd84b945df482bc3910d5
           reexports
         js/src/formal/rattle-contracts.js
-          sha256 ba81b8892d3d235ae55da31a296b3b53cc1652cb7fa7b0c917b92bcd40ee58c8
+          sha256 303fafee44c33403cde8965509400efb1064da341fdedc2ae3e02e9554bea30f
           reexports
         js/src/formal/rattle-values.js
           sha256 5a37bfa0237e4395ee9df30852cf19085851b72989025264ea79f4f967e1ae12
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 45ee967b7ffd3f6e27e1eb19691b3b4fd34b310798735638ff80db70abcf48e2
+          sha256 5f4dcb04f33cf4e560874aeabeac0a2f2d5cb8c7d37d761d0c898682bc0aed39
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 272d84715aa31cde5ac49a0622436e6e25a27ebc2d8c5c384527a3375a591f37
@@ -212,10 +212,14 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function cast_type 213
+      externcrate
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function externCrate 69
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 73
+            js/src/formal/rattle-contracts.js function hasContracts 76
       identifier
         implementations
           rust
@@ -254,6 +258,10 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-blocks.js function nativeSequence 8
+      ordereditems
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function orderedItems 98
       present
         implementations
           rust
@@ -261,7 +269,7 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1174
+            rust/src/formal/rattle_contracts.rs function read 1161
             rust/src/formal/rattle_contracts/associated.rs function read 972
       readcontracts
         implementations
@@ -280,15 +288,19 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1319
+            rust/src/formal/rattle_contracts.rs function require 1312
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1392
+            js/src/formal/rattle-contracts.js function requireContracts 1395
       resultvalue
         implementations
           javascript
             js/src/formal/rattle-values.js function resultValue 977
+      routinegroups
+        implementations
+          javascript
+            js/src/formal/rattle-blocks.js function routineGroups 83
       tupleindex
         implementations
           rust
@@ -296,7 +308,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1409
+            rust/src/formal/rattle_contracts.rs function write 1402
             rust/src/formal/rattle_contracts/associated.rs function write 1450
       writebody
         implementations
@@ -307,7 +319,7 @@ modules:
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1426
+            js/src/formal/rattle-contracts.js function writeContracts 1416
       writemember
         implementations
           rust
@@ -335,9 +347,17 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts/macros.rs
-          sha256 64fbe2378a8273800a7fd253f3b68ecdf10d5da83d11c26d4431d5eae781f51d
+          sha256 29c3179cbae47c084e2f95e9fef17e408e362aa35fcdd2c6eb80ca873767365a
           reexports
     api
+      externcrate
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function extern_crate 352
+      interleave
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function interleave 373
       macroinvocation
         implementations
           javascript
