@@ -1187,6 +1187,21 @@ console.log(cells[1]);";
 }
 
 #[test]
+fn sqlite_checks_tiny_vectors_through_the_final_transition_of_long_loops() {
+    let source = "const cells = [1, 2];
+let i = 0;
+while (i < 40001) {
+  cells[i % 2] = i;
+  i++;
+}
+console.log(cells[0]);";
+    let translator = Translator::new();
+    let compile = |code: &str| translator.translate(code, "javascript", "sql", Mode::default());
+    assert!(compile(source).unwrap().contains("WITH RECURSIVE ut_run"));
+    assert!(compile(&source.replace("i % 2", "Math.trunc(i / 20000)")).is_err());
+}
+
+#[test]
 fn sqlite_checks_late_arithmetic_in_bounded_loops() {
     let translator = Translator::new();
     let source =

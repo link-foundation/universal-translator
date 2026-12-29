@@ -129,6 +129,21 @@ console.log(cells[1]);`;
       /non-query-program/u
     );
   });
+  it('checks tiny vectors through the final transition of long loops', () => {
+    const source = `const cells = [1, 2];
+let i = 0;
+while (i < 40001) {
+  cells[i % 2] = i;
+  i++;
+}
+console.log(cells[0]);`;
+    const compile = (code) => translator.translate(code, 'javascript', 'sql');
+    assert.match(compile(source), /WITH RECURSIVE ut_run/u);
+    assert.throws(
+      () => compile(source.replace('i % 2', 'Math.trunc(i / 20000)')),
+      /non-query-program/u
+    );
+  });
   it('checks long straight-line arithmetic inside bounded loops', () => {
     const source = `let n = 0;
 let sum = 0;

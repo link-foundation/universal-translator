@@ -198,15 +198,7 @@ fn bounded(steps: &[Step], width: usize) -> Option<()> {
     let mut transitions = 600_000_usize;
     // Beyond 20,000 rows, keep the same payload budget as 20,000
     // full vectors of maximum-width safe integers.
-    let row_limit = if steps
-        .iter()
-        .any(|s| s.value.as_ref().is_some_and(vector::creates))
-    {
-        120_000_usize
-    } else {
-        2_400_000_usize
-    };
-    let row_limit = row_allowance(row_limit, width);
+    let row_limit = row_allowance(2_400_000, width);
     let mut bytes = 0_usize;
     let mut rows = row_limit;
     // Retain projection limits when a range can also use this planner.

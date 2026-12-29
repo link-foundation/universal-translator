@@ -242,9 +242,9 @@ function textMemory(steps, evaluate, memory) {
 }
 
 function rowBudget(memory, width) {
-  // Keep the existing 20,000 rows for wide vectors. Extra rows for
-  // smaller tables must fit the same budget of 20,000 full vectors.
-  const rowLimit = rowAllowance(memory ? 120_000 : 2_400_000, width);
+  // All plans share the row and transition limits. Charge the live
+  // vector payload separately, even for a plan with just one small table.
+  const rowLimit = rowAllowance(2_400_000, width);
   let bytes = 20_000 * 1024 * maxIntegerBytes;
   let rows = rowLimit;
   return (pc) => {
