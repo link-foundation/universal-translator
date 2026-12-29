@@ -243,6 +243,11 @@ function nativeFor(emitter, loop) {
 
 function nativeBinding(emitter, statement) {
   switch (statement.kind) {
+    case 'Import':
+      return emitter.syntax.id === 'rattle' &&
+        statement.text?.startsWith('use ')
+        ? `${statement.text};`
+        : undefined;
     case 'RattlePatternBinding':
     case 'RattleTupleBinding':
       return tupleBinding(emitter, statement);

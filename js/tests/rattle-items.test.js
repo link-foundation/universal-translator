@@ -867,3 +867,23 @@ fn main() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps unsafe on the declared Rattle item and uses inside the declaring block', () => {
+  const code = `unsafe trait Tag {}
+unsafe impl Tag for &u8 {}
+pub unsafe fn value(x: u8) -> u8 { x }
+fn main() {
+    use core::ops::Deref;
+    take(1);
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'unsafe trait Tag',
+    'unsafe impl Tag for &u8',
+    'pub unsafe fn value',
+    'fn main() {\n    use core::ops::Deref;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -1431,3 +1431,30 @@ fn main() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn unsafe_items_and_local_imports() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"unsafe trait Tag {}
+unsafe impl Tag for &u8 {}
+pub unsafe fn value(x: u8) -> u8 { x }
+fn main() {
+    use core::ops::Deref;
+    take(1);
+}"#,
+    );
+    for part in [
+        "unsafe trait Tag",
+        "unsafe impl Tag for &u8",
+        "pub unsafe fn value",
+        "fn main() {\n    use core::ops::Deref;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

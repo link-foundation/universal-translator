@@ -294,6 +294,13 @@ impl EmitterDialect for Rust {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if e.syntax.id == "rattle"
+            && statement.is("Import")
+            && let Some(item) = statement.str("text").filter(|s| s.starts_with("use "))
+        {
+            e.line(&format!("{item};"));
+            return Ok(());
+        }
         if statement.is("RattleFor") {
             return native_for(e, statement);
         }
