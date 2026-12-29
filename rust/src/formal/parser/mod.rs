@@ -1959,10 +1959,26 @@ impl Parser {
             }
             if self.syntax.preserve_borrows && self.is("::") && self.is_at("<", 1) {
                 let types = super::rattle_contracts::call_types(self)?;
+                let mut members = Vec::new();
+                while self.is("::") && self.kind(1) == TokenType::Name {
+                    self.position += 1;
+                    members.push(self.expect_name()?);
+                }
+                let record = self.is("{")
+                    && expression.is("Name")
+                    && (start == 0
+                        || !matches!(
+                            self.tokens[start - 1].value.as_str(),
+                            "if" | "while" | "match" | "in"
+                        ));
                 expression = Node::new("RattleGenericCall")
                     .with("target", expression)
-                    .with("typeArguments", types);
-                if self.is("(") {
+                    .with("typeArguments", types)
+                    .with_opt("members", (!members.is_empty()).then_some(members));
+                if record {
+                    expression = self
+                        .record_fields(Node::new("RattleRecord").with("genericPath", expression))?;
+                } else if self.is("(") {
                     expression.set("arguments", self.call_arguments()?);
                 }
                 continue;

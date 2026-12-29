@@ -1329,48 +1329,52 @@ fn record_value(p: &mut Parser) -> Parsed {
         path.push_str("::");
         path.push_str(&p.expect_name()?);
     }
-    p.expect("{")?;
-    let mut fields = Vec::new();
-    let mut names = std::collections::HashSet::new();
-    let mut base = None;
-    p.skip_newlines();
-    while !p.is("}") {
-        if p.accept("..") {
-            base = Some(p.expression()?);
+    p.record_fields(Node::new("RattleRecord").with("name", path))
+}
+
+impl Parser {
+    pub(in crate::formal) fn record_fields(&mut self, record: Node) -> Parsed {
+        let p = self;
+        p.expect("{")?;
+        let mut fields = Vec::new();
+        let mut names = std::collections::HashSet::new();
+        let mut base = None;
+        p.skip_newlines();
+        while !p.is("}") {
+            if p.accept("..") {
+                base = Some(p.expression()?);
+                p.skip_newlines();
+                break;
+            }
+            let field = p.expect_name()?;
+            if !names.insert(field.clone()) {
+                return Err(GrammarError::syntax(
+                    "Duplicate record field",
+                    p.peek(0).line,
+                ));
+            }
+            let shorthand = !p.accept(":");
             p.skip_newlines();
-            break;
+            let value = if shorthand {
+                crate::meta::name(&field)
+            } else {
+                p.expression()?
+            };
+            fields.push(
+                Node::new("RattleRecordField")
+                    .with("name", field)
+                    .with("value", value)
+                    .with("shorthand", shorthand),
+            );
+            p.skip_newlines();
+            if !p.accept(",") {
+                break;
+            }
+            p.skip_newlines();
         }
-        let field = p.expect_name()?;
-        if !names.insert(field.clone()) {
-            return Err(GrammarError::syntax(
-                "Duplicate record field",
-                p.peek(0).line,
-            ));
-        }
-        let shorthand = !p.accept(":");
-        p.skip_newlines();
-        let value = if shorthand {
-            crate::meta::name(&field)
-        } else {
-            p.expression()?
-        };
-        fields.push(
-            Node::new("RattleRecordField")
-                .with("name", field)
-                .with("value", value)
-                .with("shorthand", shorthand),
-        );
-        p.skip_newlines();
-        if !p.accept(",") {
-            break;
-        }
-        p.skip_newlines();
+        p.expect("}")?;
+        Ok(record.with("fields", fields).with_opt("base", base))
     }
-    p.expect("}")?;
-    Ok(Node::new("RattleRecord")
-        .with("name", path)
-        .with("fields", fields)
-        .with_opt("base", base))
 }
 
 fn matches_value(p: &mut Parser) -> Parsed {

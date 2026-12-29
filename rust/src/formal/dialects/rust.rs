@@ -537,7 +537,11 @@ impl EmitterDialect for Rust {
                     "Invalid Rattle generic call",
                 ));
             }
-            let path = format!("{receiver}{name}::<{}>", types.join(", "));
+            let mut path = format!("{receiver}{name}::<{}>", types.join(", "));
+            for member in expression.texts("members") {
+                path.push_str("::");
+                path.push_str(crate::formal::rattle_contracts::identifier(&member)?);
+            }
             if expression.get("arguments").is_none() {
                 return Ok(path);
             }
@@ -744,10 +748,20 @@ impl EmitterDialect for Rust {
 
 fn record_text(e: &mut Emitter, expression: &Node) -> Result<String> {
     use crate::formal::rattle_contracts::identifier;
-    let path = expression.str("name").unwrap_or_default();
-    for segment in path.split("::") {
-        identifier(segment)?;
-    }
+    let path = if let Some(generic) = expression.node("genericPath") {
+        if !generic.is("RattleGenericCall") || generic.get("arguments").is_some() {
+            return Err(crate::meta::GrammarError::new(
+                "Invalid Rattle record constructor",
+            ));
+        }
+        e.expression(generic)?
+    } else {
+        let name = expression.str("name").unwrap_or_default();
+        for segment in name.split("::") {
+            identifier(segment)?;
+        }
+        name.to_owned()
+    };
     let mut fields = Vec::new();
     for item in expression.nodes("fields") {
         let name = identifier(item.str("name").unwrap_or_default())?;

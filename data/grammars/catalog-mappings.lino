@@ -1497,6 +1497,8 @@ catalog-mappings:
       means RattleInteger
     typed_integer
       means Number
+    generic_suffix
+      means RattleGenericCall
     generic_call
       means RattleGenericCall
     projected_value

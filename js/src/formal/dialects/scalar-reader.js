@@ -937,6 +937,9 @@ export const scalarReader = (Base) =>
         syntax
       );
     }
+    recordFields(path) {
+      return recordFields(this, path);
+    }
     items(done) {
       const items = super.items(done);
       return this.syntax.id === 'kova' ? nameCounters(this, items) : items;
@@ -1182,6 +1185,10 @@ function recordValue(parser) {
   while (parser.accept('::')) {
     path += `::${parser.expectName()}`;
   }
+  return parser.recordFields({ name: path });
+}
+
+function recordFields(parser, path) {
   parser.expect('{');
   const fields = [];
   const names = new Set();
@@ -1209,7 +1216,7 @@ function recordValue(parser) {
     parser.skipLineEnds();
   }
   parser.expect('}');
-  return node('RattleRecord', { name: path, fields, ...(base && { base }) });
+  return node('RattleRecord', { ...path, fields, ...(base && { base }) });
 }
 
 function letCondition(parser) {

@@ -183,3 +183,13 @@ it('indexes fields after a Rattle subscript in both reads and stores', () => {
   assert.ok(out.includes('pages[p].slice[next()] = pages[0].slice[p]'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps turbofish type arguments on Rattle struct and enum constructors', () => {
+  const code =
+    'struct Baton<T> { lap: T }\nenum Trail<U> { End(U), Step { distance: U } }\nfn main() {\n    let first = Baton::<u8> { lap: 1 };\n    let last = Trail::<u8>::End(7);\n    let next = Trail::<u8>::Step { distance: 4 };\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('Baton::<u8> { lap: 1 }'), out);
+  assert.ok(out.includes('Trail::<u8>::End(7)'), out);
+  assert.ok(out.includes('Trail::<u8>::Step { distance: 4 }'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

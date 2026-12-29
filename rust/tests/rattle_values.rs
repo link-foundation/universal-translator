@@ -1073,3 +1073,25 @@ fn fill(pages: &mut [Page], p: usize) {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn generic_struct_and_enum_literals() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Baton<T> { lap: T }
+enum Trail<U> { End(U), Step { distance: U } }
+fn main() {
+    let first = Baton::<u8> { lap: 1 };
+    let last = Trail::<u8>::End(7);
+    let next = Trail::<u8>::Step { distance: 4 };
+}"##,
+    );
+    assert!(out.contains("Baton::<u8> { lap: 1 }"), "{out}");
+    assert!(out.contains("Trail::<u8>::End(7)"), "{out}");
+    assert!(out.contains("Trail::<u8>::Step { distance: 4 }"), "{out}");
+    assert_eq!(translate(&out), out);
+}

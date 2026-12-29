@@ -175,7 +175,10 @@ function borrowOperand(emitter, value) {
   return emitter.expression(value, 9);
 }
 
-function genericCall(emitter, { target, typeArguments, arguments: values }) {
+function genericCall(
+  emitter,
+  { target, typeArguments, members = [], arguments: values }
+) {
   const method = target.kind === 'Method';
   if (
     (!method && !['Name', 'FunctionReference'].includes(target.kind)) ||
@@ -185,7 +188,10 @@ function genericCall(emitter, { target, typeArguments, arguments: values }) {
   }
   const receiver = method ? `${emitter.expression(target.receiver, 10)}.` : '';
   const types = typeArguments.map(typeText).join(', ');
-  const path = `${receiver}${target.name}::<${types}>`;
+  let path = `${receiver}${target.name}::<${types}>`;
+  for (const word of members) {
+    path += `::${rattleIdentifier({ word })}`;
+  }
   if (!values) {
     return path;
   }
@@ -333,10 +339,16 @@ function receiverNumber(expression, parent) {
 }
 
 function recordText(emitter, expression) {
-  const path = expression.name
-    .split('::')
-    .map((word) => rattleIdentifier({ word }))
-    .join('::');
+  const generic = expression.genericPath;
+  if (generic && (generic.kind !== 'RattleGenericCall' || generic.arguments)) {
+    throw new Error('Invalid Rattle record constructor');
+  }
+  const path = expression.genericPath
+    ? genericCall(emitter, expression.genericPath)
+    : expression.name
+        .split('::')
+        .map((word) => rattleIdentifier({ word }))
+        .join('::');
   const fields = expression.fields.map(({ name: word, value, shorthand }) => {
     const field = rattleIdentifier({ word });
     return shorthand && value.kind === 'Name' && value.name === field

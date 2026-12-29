@@ -1251,10 +1251,25 @@ class BaseParser extends FunctionParser {
     return right;
   }
 
-  genericItem(target) {
+  genericItem(target, start) {
     const typeArguments = callTypes(this);
-    const args = this.is('(') ? { arguments: this.callArguments() } : {};
-    return node('RattleGenericCall', { target, typeArguments, ...args });
+    const item = node('RattleGenericCall', { target, typeArguments });
+    while (this.is('::') && this.peek(1).type === 'name') {
+      this.next();
+      (item.members ??= []).push(this.expectName());
+    }
+    const before = this.tokens[start - 1]?.value;
+    if (
+      this.is('{') &&
+      target.kind === 'Name' &&
+      !['if', 'while', 'match', 'in'].includes(before)
+    ) {
+      return this.recordFields({ genericPath: item });
+    }
+    if (this.is('(')) {
+      item.arguments = this.callArguments();
+    }
+    return item;
   }
 
   genericCallFollows() {
@@ -1319,7 +1334,7 @@ class BaseParser extends FunctionParser {
         this.accept('->');
       }
       if (this.genericCallFollows()) {
-        expression = this.genericItem(expression);
+        expression = this.genericItem(expression, start);
         continue;
       }
       const typeArguments = cppTemplateArguments(this, expression);

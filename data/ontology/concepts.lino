@@ -3505,9 +3505,10 @@ ontology:
     surface rattle
   RattleGenericCall:
     is expression
-    carries target typeArguments arguments
+    carries target typeArguments members arguments
     target node
     typeArguments nodes
+    members words
     arguments expressions
     surface rattle
   RattleQualifiedValue:
@@ -3729,8 +3730,9 @@ ontology:
     surface rattle
   RattleRecord:
     is expression
-    carries name fields base
+    carries name genericPath fields base
     name word
+    genericPath node
     fields nodes
     base expression
     surface rattle
