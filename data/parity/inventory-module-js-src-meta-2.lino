@@ -886,39 +886,39 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 9b8d5b8898286462f0f499122fb1110068f0646c7f5bd4d2e7b4c68ab1d72688
+          sha256 c5dd4a106a3ca1602e14cc0d4711c7523c50620aec91ea9dbb0e6fca51483531
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 f40ef7a2094ab51cfefc26c1129e54ed084fa47ef5ac711ad48d8921cdc9d715
+          sha256 eb771e99d3a745131121e862192f8dc3fcc3eccd82bda6886d31c50c7d438f33
           reexports
     api
       evaluateguard
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function evaluateGuard 61
+            js/src/meta/sqlite-flow.js function evaluateGuard 62
           rust
             rust/src/meta/sqlite_flow.rs function evaluate_guard 66
       flowbindinglimit
         implementations
           javascript
-            js/src/meta/sqlite-flow.js VariableDeclarator flowBindingLimit 28
+            js/src/meta/sqlite-flow.js VariableDeclarator flowBindingLimit 29
       flowguard
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowGuard 47
+            js/src/meta/sqlite-flow.js function flowGuard 48
       flowlimit
         implementations
           javascript
-            js/src/meta/sqlite-flow.js VariableDeclarator flowLimit 24
+            js/src/meta/sqlite-flow.js VariableDeclarator flowLimit 25
       flowoutput
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowOutput 95
+            js/src/meta/sqlite-flow.js function flowOutput 96
       flowsteplimit
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowStepLimit 31
+            js/src/meta/sqlite-flow.js function flowStepLimit 32
           rust
             rust/src/meta/sqlite_flow.rs function flow_step_limit 21
       guard
@@ -932,7 +932,7 @@ modules:
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 684
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 685
       output
         implementations
           rust
@@ -944,7 +944,7 @@ modules:
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 564
+            js/src/meta/sqlite-flow.js function planIntegerFlow 565
       readblock
         implementations
           rust
@@ -952,7 +952,7 @@ modules:
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 622
+            js/src/meta/sqlite-flow.js function readFlowBlock 623
   'module:js/src/meta/sqlite-guarded-results.js'
     kind module
     files
@@ -1350,11 +1350,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-vector.js
-          sha256 8cc4e0ad1352fe0e82f009ef253ad476f7bcb37c8b5b538964e32c85715c35ce
+          sha256 c40d89da44377146f56e5580aaa3cd0e57112a243c45570b4bd6dbd0663c714c
           reexports
       rust
         rust/src/meta/sqlite_vector.rs
-          sha256 86a10acdf03d6ba5ec7d436baa2cbc98dffed9c0f3b47d1b66071e01c03ddad7
+          sha256 4d0144b1bd799fe59532e046b6124e614771876f075c97a9e253655b34d7fb81
           reexports
     api
       arrayliteral
@@ -1376,27 +1376,31 @@ modules:
       lifteach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function liftEach 373
+            js/src/meta/sqlite-vector.js function liftEach 387
           rust
-            rust/src/meta/sqlite_vector.rs function lift_each 531
+            rust/src/meta/sqlite_vector.rs function lift_each 548
       lifttypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lift_typed_each 534
+            rust/src/meta/sqlite_vector.rs function lift_typed_each 551
       lowereach
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function lowerEach 349
+            js/src/meta/sqlite-vector.js function lowerEach 363
           rust
-            rust/src/meta/sqlite_vector.rs function lower_each 456
+            rust/src/meta/sqlite_vector.rs function lower_each 473
       lowertypedeach
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function lower_typed_each 469
+            rust/src/meta/sqlite_vector.rs function lower_typed_each 486
+      maxintegerbytes
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js VariableDeclarator maxIntegerBytes 228
       new
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function new 325
+            rust/src/meta/sqlite_vector.rs function new 333
       newvector
         implementations
           javascript
@@ -1404,7 +1408,7 @@ modules:
       resolve
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function resolve 374
+            rust/src/meta/sqlite_vector.rs function resolve 380
       term
         implementations
           rust
@@ -1416,7 +1420,7 @@ modules:
       vectormemory
         implementations
           javascript
-            js/src/meta/sqlite-vector.js function vectorMemory 226
+            js/src/meta/sqlite-vector.js function vectorMemory 231
       vectorterm
         implementations
           javascript
@@ -1425,10 +1429,6 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-vector.js function vectorUpdate 165
-      width
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function width 367
       words
         implementations
           javascript
@@ -1438,7 +1438,7 @@ modules:
       write
         implementations
           rust
-            rust/src/meta/sqlite_vector.rs function write 402
+            rust/src/meta/sqlite_vector.rs function write 408
   'module:js/src/meta/sqlite-word-inputs.js'
     kind module
     files

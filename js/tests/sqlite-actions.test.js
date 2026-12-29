@@ -653,8 +653,12 @@ console.log(total);`;
   });
   assert.ok(equivalent);
   assertOutput(translation, '42000\n');
+  const wide = source.replace('size = 1', 'size = 1024');
+  assertOutput(translator.translate(wide, 'javascript', 'sql'), '42000\n');
   for (const changed of [
-    source.replace('size = 1', 'size = 1024'),
+    wide
+      .replace('fill(7)', 'fill(9007199254740991)')
+      .replace('total +=', 'total ='),
     source.replace('table[0]', 'table[Math.trunc(n / 5999)]'),
     source.replace('6000', '40000'),
   ]) {

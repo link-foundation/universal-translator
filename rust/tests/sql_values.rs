@@ -1172,6 +1172,21 @@ fn sqlite_bounds_wide_plans_by_total_state_cells() {
 }
 
 #[test]
+fn sqlite_charges_decimal_storage_after_vector_writes() {
+    let source = "const cells = new Array(1024).fill(0);
+let i = 0;
+while (i < 9000) {
+  cells[i % 1024] = i % 2;
+  i++;
+}
+console.log(cells[1]);";
+    let translator = Translator::new();
+    let compile = |code: &str| translator.translate(code, "javascript", "sql", Mode::default());
+    assert!(compile(source).unwrap().contains("WITH RECURSIVE ut_run"));
+    assert!(compile(&source.replace("i % 2;", "9007199254740991;")).is_err());
+}
+
+#[test]
 fn sqlite_checks_late_arithmetic_in_bounded_loops() {
     let translator = Translator::new();
     let source =

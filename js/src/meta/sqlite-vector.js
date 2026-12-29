@@ -223,6 +223,11 @@ function textVectors(steps, fail) {
   return keys;
 }
 
+// A signed safe integer occupies at most 17 characters plus its comma.
+// SQLite stores these vectors as JSON, so charge the decimal spelling.
+export const maxIntegerBytes = 18;
+const integerBytes = (value) => String(value).length + 1;
+
 export function vectorMemory(steps, values, fail) {
   const arrays = new Set(
     steps
@@ -242,11 +247,11 @@ export function vectorMemory(steps, values, fail) {
   const data = new Map();
   const strings = textVectors(steps, fail);
   let carried = 0;
-  // Each recursive row carries the current arrays, including dynamic
-  // allocations. Track their combined width as columns are replaced.
-  let width = 0;
-  function store(key, vector) {
-    width += vector.length - (data.get(key)?.length ?? 0);
+  const sizes = new Map();
+  let bytes = 0;
+  function store(key, vector, size) {
+    bytes += size - (sizes.get(key) ?? 0);
+    sizes.set(key, size);
     data.set(key, vector);
   }
   for (const row of steps) {
@@ -305,32 +310,41 @@ export function vectorMemory(steps, values, fail) {
       ) {
         fail('invalid vector length');
       }
-      store(key, Array(length).fill(value.fill.value));
+      store(
+        key,
+        Array(length).fill(value.fill.value),
+        length * integerBytes(value.fill.value)
+      );
     } else if (words(value)) {
       // Only lengths are needed to check the total recursive row budget.
       const sizes = value.elements.map((v) => v.value.length);
       const sum = (a) => a.reduce((n, size) => n + size, 0);
       carried += sum(sizes) - sum(data.get(key) ?? []);
-      store(key, sizes);
+      store(key, sizes, sizes.length * maxIntegerBytes);
     } else if (value.kind === 'ArrayLiteral') {
+      const vector = value.elements.map((v) =>
+        evaluateInteger(resolve(v), values, fail)
+      );
       store(
         key,
-        value.elements.map((v) => evaluateInteger(resolve(v), values, fail))
+        vector,
+        vector.reduce((n, v) => n + integerBytes(v), 0)
       );
     } else {
       const position = offset(key, resolve(value.index));
-      data.get(key)[position] = evaluateInteger(
-        resolve(value.value),
-        values,
-        fail
-      );
+      const vector = data.get(key);
+      const result = evaluateInteger(resolve(value.value), values, fail);
+      const delta = integerBytes(result) - integerBytes(vector[position]);
+      sizes.set(key, sizes.get(key) + delta);
+      bytes += delta;
+      vector[position] = result;
     }
   }
   return {
     resolve,
     write,
     arrays,
-    width: () => width,
+    bytes: () => bytes,
     strings,
     carried: () => carried,
     textWidth({ array, index }) {

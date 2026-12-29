@@ -13,6 +13,7 @@ import {
   vectorTerm,
   vectorUpdate,
   vectorMemory,
+  maxIntegerBytes,
   words,
   lowerEach,
   liftEach,
@@ -244,12 +245,12 @@ function rowBudget(memory, width) {
   // Keep the existing 20,000 rows for wide vectors. Extra rows for
   // smaller tables must fit the same budget of 20,000 full vectors.
   const rowLimit = rowAllowance(memory ? 120_000 : 2_400_000, width);
-  let cells = 20_000 * 1024;
+  let bytes = 20_000 * 1024 * maxIntegerBytes;
   let rows = rowLimit;
   return (pc) => {
     if (memory) {
-      cells -= memory.width();
-      if (cells < 0 && rowLimit - rows >= 20_000) {
+      bytes -= memory.bytes();
+      if (bytes < 0 && rowLimit - rows >= 20_000) {
         throw new RangeError(
           `SQLite vector budget exceeded at statement ${pc}`
         );

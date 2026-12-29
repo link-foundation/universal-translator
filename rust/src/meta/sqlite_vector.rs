@@ -315,9 +315,17 @@ fn text_vectors(steps: &[Step]) -> Option<BTreeSet<&str>> {
 }
 
 type Values<'a> = BTreeMap<&'a str, f64>;
+// JSON stores a safe integer as up to 16 digits, a sign and a separator.
+pub(crate) const MAX_INTEGER_BYTES: usize = 18;
+fn integer_bytes(value: f64) -> usize {
+    let n = value as i64;
+    n.unsigned_abs().checked_ilog10().unwrap_or(0) as usize + 2 + usize::from(n < 0)
+}
+
 pub(crate) struct Memory<'a> {
     data: BTreeMap<&'a str, Vec<f64>>,
-    width: usize,
+    sizes: BTreeMap<&'a str, usize>,
+    pub(crate) bytes: usize,
     pub(crate) strings: BTreeSet<&'a str>,
     pub(crate) carried: usize,
 }
@@ -359,13 +367,11 @@ impl<'a> Memory<'a> {
         }
         Some(Self {
             data: BTreeMap::new(),
-            width: 0,
+            sizes: BTreeMap::new(),
+            bytes: 0,
             strings: text_vectors(steps)?,
             carried: 0,
         })
-    }
-    pub(crate) fn width(&self) -> usize {
-        self.width
     }
     fn index(expr: &Node, values: &Values) -> Option<usize> {
         let n = evaluate_integer(expr, values)?;
@@ -439,17 +445,28 @@ impl<'a> Memory<'a> {
                     evaluate_integer(self.resolve(value.node("value")?, values)?.as_ref(), values)?;
                 let index = self.resolve(value.node("index")?, values)?;
                 let position = Self::index(index.as_ref(), values)?;
-                *self.data.get_mut(key)?.get_mut(position)? = result;
+                let cell = self.data.get_mut(key)?.get_mut(position)?;
+                let size = self.sizes.get_mut(key)?;
+                let (old, new) = (integer_bytes(*cell), integer_bytes(result));
+                *size = *size - old + new;
+                self.bytes = self.bytes - old + new;
+                *cell = result;
                 return Some(());
             }
             _ => return None,
         };
-        // Count live elements when replacing an array, even if the size
-        // depends on a value computed in this iteration.
-        self.width += data.len();
-        if let Some(previous) = self.data.insert(key, data) {
-            self.width -= previous.len();
-        }
+        // Charge the live JSON payload, including when a later iteration
+        // replaces the vector. Text also has a separate UTF-16 budget.
+        let size = if self.strings.contains(key) {
+            data.len() * MAX_INTEGER_BYTES
+        } else if value.is("NewArray") {
+            data.len() * integer_bytes(value.node("fill")?.number("value")?)
+        } else {
+            data.iter().map(|&n| integer_bytes(n)).sum()
+        };
+        self.bytes += size;
+        self.bytes -= self.sizes.insert(key, size).unwrap_or_default();
+        self.data.insert(key, data);
         Some(())
     }
 }

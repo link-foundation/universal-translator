@@ -365,8 +365,15 @@ console.log(total);";
     )
     .unwrap();
     assert!(checked.equivalent, "{:?}", checked.differences);
+    let wide = source.replace("size = 1", "size = 1024");
+    assert!(
+        translator
+            .translate(&wide, "javascript", "sql", Mode::Literal)
+            .is_ok()
+    );
     for changed in [
-        source.replace("size = 1", "size = 1024"),
+        wide.replace("fill(7)", "fill(9007199254740991)")
+            .replace("total +=", "total ="),
         source.replace("table[0]", "table[Math.trunc(n / 5999)]"),
         source.replace("6000", "40000"),
     ] {

@@ -114,6 +114,21 @@ describe('SQLite integer control flow bounds', () => {
     assert.equal(reasons.length, 1);
     assert.match(reasons[0], /exceeds 600000 transitions at statement \d+/u);
   });
+  it('accounts for decimal storage when cells change size', () => {
+    const source = `const cells = new Array(1024).fill(0);
+let i = 0;
+while (i < 9000) {
+  cells[i % 1024] = i % 2;
+  i++;
+}
+console.log(cells[1]);`;
+    const compile = (input) => translator.translate(input, 'javascript', 'sql');
+    assert.match(compile(source), /WITH RECURSIVE ut_run/u);
+    assert.throws(
+      () => compile(source.replace('i % 2;', '9007199254740991;')),
+      /non-query-program/u
+    );
+  });
   it('checks long straight-line arithmetic inside bounded loops', () => {
     const source = `let n = 0;
 let sum = 0;
