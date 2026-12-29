@@ -1191,3 +1191,30 @@ The [SQLite checks](sqlite.md#unicode-lookup-tables-and-numeric-columns)
 cover six additional pages. This changes the expected contract counts from
 820 populated and 390 partial to 826 populated and 384 partial. The 583
 missing contracts still need independent behavioral specifications.
+
+## Random draws and text lists
+
+In [run 52402724619](https://github.com/link-foundation/universal-translator/actions/runs/52402724619),
+pages 6102, 6114, 7373, 8935 and 9651 exposed problems recovering draws in
+expressions, array stores and loop scopes. A draw in an immediately consumed
+temporary now survives LLVM and Fortran readback. The checks reject duplication,
+delayed uses and unsafe arithmetic. Fortran retains a declaration following
+an ordinary DO loop. Kova keeps the identifier `move` in Rock-paper-scissors.
+
+Run `bun test js/tests/{random-control,machine-dialects,lexical-counters,blood-kova-runtime}.test.js`.
+The JavaScript translator passed 100 native LLVM and Fortran observations
+across the five pages with both input languages. The Rust regressions are in
+`machine_dialects/random.rs` and `scalar_languages.rs`.
+
+Inverted index (4709) and Mad Libs (8047) require lists of words. To reproduce,
+append a named word, append the first element, then print the original word.
+Blood and Kova require owned strings on insertion. Copying the word and the
+indexed element keeps the source available. Both translators also support
+these appends in Rattle and Elixir. Mixed integer and text appends remain
+invalid. The JavaScript translator passed all 16 translation and readback
+pairs for the two tasks and 36 Kova and Elixir native observations.
+Blood's bounded compiler check exhausted its arena, so native Blood
+validation remains open.
+
+Run `bun test js/tests/{array-growth,scalar-extensions,ontology}.test.js`
+(295 passed) and `cd rust && cargo test -j 1 --test scalar_extensions`.
