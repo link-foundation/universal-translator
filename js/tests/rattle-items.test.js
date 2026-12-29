@@ -775,3 +775,23 @@ impl Counter {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains widths and cast precedence in Rattle method and constant values', () => {
+  const code = `const BYTE: u8 = 300u32 as u8;
+struct Width(u8);
+impl Width {
+    fn offset(&self, x: &u8) -> usize { *x as usize * (self.0 as usize + 1) }
+    fn count(&self) -> u32 { (self.0 as u16 as u32).count_ones() }
+    fn test(&self) -> bool { (self.0 as u32) < 255 }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '300u32 as u8',
+    '*x as usize * (self.0 as usize + 1)',
+    '(self.0 as u16 as u32).count_ones()',
+    '(self.0 as u32) < 255',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

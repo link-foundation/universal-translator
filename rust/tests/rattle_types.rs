@@ -1304,3 +1304,30 @@ impl Counter {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn casts_in_associated_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"const BYTE: u8 = 300u32 as u8;
+struct Width(u8);
+impl Width {
+    fn offset(&self, x: &u8) -> usize { *x as usize * (self.0 as usize + 1) }
+    fn count(&self) -> u32 { (self.0 as u16 as u32).count_ones() }
+    fn test(&self) -> bool { (self.0 as u32) < 255 }
+}"#,
+    );
+    for part in [
+        "300u32 as u8",
+        "*x as usize * (self.0 as usize + 1)",
+        "(self.0 as u16 as u32).count_ones()",
+        "(self.0 as u32) < 255",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

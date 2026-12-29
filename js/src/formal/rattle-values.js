@@ -1,5 +1,6 @@
 // Values in associated methods share the executable operator vocabulary.
 // Native calls, references and typed receiver projections keep their own nodes.
+import { rattleCastType } from './type-metadata.js';
 import { binaryLevels } from './numbers.js';
 import { rustCharacter, rustString } from './lexer.js';
 import { escapeQuoted } from './runtime-operations.js';
@@ -117,6 +118,18 @@ function methodBinary(tokens, cursor, scope, depth, min) {
   let left = operand(tokens, cursor, scope, depth);
   let previous;
   let level = depth;
+  while (tokens[cursor.pos]?.word === 'as') {
+    if (++level > 64) {
+      invalid('method nesting limit');
+    }
+    cursor.pos++;
+    const castType = tokens[cursor.pos++]?.word;
+    const type = rattleCastType(castType);
+    if (!type) {
+      invalid('unknown cast type');
+    }
+    left = { kind: 'RattleNumericCast', castType, operand: left, type };
+  }
   for (;;) {
     const op = infix(tokens, cursor.pos);
     if (!op || op.rank < min) {
@@ -136,6 +149,9 @@ function childText(node, min) {
   const text = writeBody(node);
   if (node.kind === 'RattleRange' || node.kind === 'RattleClosure') {
     return `(${text})`;
+  }
+  if (node.kind === 'RattleNumericCast') {
+    return min > 10 ? `(${text})` : text;
   }
   const rank =
     node.kind === 'Binary'
@@ -185,7 +201,17 @@ function binaryText(node) {
   if (!op) {
     invalid('unknown binary operator');
   }
-  const left = childText(node.left, op.rank === 2 ? 3 : op.rank);
+  // Before < or << a trailing cast can start a generic argument list.
+  let last = node.left;
+  while (last.kind === 'Binary') {
+    last = last.right;
+  }
+  const groupCast =
+    op.symbol.startsWith('<') && last.kind === 'RattleNumericCast';
+  const left = childText(
+    node.left,
+    groupCast ? 11 : op.rank === 2 ? 3 : op.rank
+  );
   const right = childText(node.right, op.rank + 1);
   return `${left} ${op.symbol} ${right}`;
 }
@@ -305,7 +331,7 @@ function methodPath(tokens, cursor, scope, depth) {
 }
 
 function methodLiteral(word, scope) {
-  if (/^[0-9]+$/u.test(word)) {
+  if (/^[0-9][0-9_]*(?:[iu](?:8|16|32|64|128|size))?$/u.test(word)) {
     return { kind: 'RattleInteger', value: word };
   }
   if (['true', 'false'].includes(word)) {
@@ -453,6 +479,8 @@ export function writeBody(body) {
     return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
   }
   switch (body.kind) {
+    case 'RattleNumericCast':
+      return `${childText(body.operand, 10)} as ${body.castType}`;
     case 'RattleClosure':
       return `${closureSignature(body)} ${writeBody(body.body)}`;
     case 'RattleGenericCall':
