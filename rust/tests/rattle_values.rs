@@ -315,3 +315,24 @@ fn record_index_argument() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn float_casts_in_storage() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"const N: [i8; 2.9 as usize] = [-128.9f32 as i8, 1e-46f64 as i8]; static A: f64 = 1.1e+20;"#,
+    );
+    for part in [
+        "2.9 as usize",
+        "-128.9f32 as i8",
+        "1e-46f64 as i8",
+        "1.1e+20",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

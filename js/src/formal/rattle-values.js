@@ -8,6 +8,7 @@ import {
   invalid,
   identifier,
   expectToken,
+  readFloat,
   readBorrow,
   readType,
   typeText,
@@ -335,6 +336,15 @@ function methodAtom(tokens, cursor, scope, depth) {
   ) {
     return methodArray(tokens, cursor, scope, depth + 1);
   }
+  return methodPrimary(tokens, cursor, scope, depth);
+}
+
+function methodPrimary(tokens, cursor, scope, depth) {
+  const word = tokens[cursor.pos]?.word;
+  const value = readFloat(tokens, cursor);
+  if (value) {
+    return { kind: 'RattleFloat', value };
+  }
   if (pathOrCall(tokens, cursor.pos)) {
     return methodPath(tokens, cursor, scope, depth);
   }
@@ -591,6 +601,7 @@ function writeAtom(body) {
       return body.value ? 'true' : 'false';
     case 'Text':
       return writeText(body);
+    case 'RattleFloat':
     case 'RattleInteger':
       return body.value;
     case 'RattleRange':

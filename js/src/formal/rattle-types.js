@@ -74,6 +74,31 @@ export function borrowPrefix(mode) {
   return mode === '&' ? mode : `${mode} `;
 }
 
+// Dots also separate tuple fields. Join only adjacent numeric tokens in
+// operand position, preserving the significand and any exponent verbatim.
+const floatPattern =
+  /^[0-9][0-9_]*(?:\.[0-9][0-9_]*(?:[eE][+-]?[0-9][0-9_]*)?(?:f32|f64)?|[eE][+-]?[0-9][0-9_]*(?:f32|f64)?|f32|f64)$/u;
+export function readFloat(tokens, cursor) {
+  const start = cursor.pos;
+  if (!/^[0-9]/u.test(tokens[start]?.word)) {
+    return undefined;
+  }
+  let text = '';
+  let value;
+  // At most five tokens, for example 1 . 2e - 3f32.
+  for (let i = start; i < tokens.length && i < start + 5; i++) {
+    if (i > start && tokens[i - 1].end !== tokens[i].start) {
+      break;
+    }
+    text += tokens[i].word;
+    if (floatPattern.test(text)) {
+      cursor.pos = i + 1;
+      value = text;
+    }
+  }
+  return value;
+}
+
 function readArrayType(tokens, cursor, nested) {
   cursor.pos++;
   const element = nested();
@@ -82,6 +107,13 @@ function readArrayType(tokens, cursor, nested) {
     return { kind: 'RattleSliceType', element };
   }
   expectToken(tokens, cursor, ';');
+  const float = readFloat(tokens, cursor);
+  if (float) {
+    expectToken(tokens, cursor, 'as');
+    expectToken(tokens, cursor, 'usize');
+    expectToken(tokens, cursor, ']');
+    return { kind: 'RattleArrayType', element, size: float, sizeCast: true };
+  }
   const literal = /^[0-9]+$/u.test(tokens[cursor.pos]?.word);
   const size = literal
     ? tokens[cursor.pos++].word
@@ -383,7 +415,7 @@ function arrayTypeText(type) {
   const call = type.sizeMethod
     ? `.${identifier({ word: type.sizeMethod })}()`
     : '';
-  return `[${typeText(type.element)}; ${type.size}${call}]`;
+  return `[${typeText(type.element)}; ${type.size}${type.sizeCast ? ' as usize' : call}]`;
 }
 
 export function typeText(type) {

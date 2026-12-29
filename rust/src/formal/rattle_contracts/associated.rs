@@ -409,6 +409,8 @@ fn operand(
         || (word == "vec" && token(tokens, *pos + 1) == "!" && token(tokens, *pos + 2) == "[")
     {
         method_array(tokens, pos, scope, depth + 1)?
+    } else if let Some(value) = super::types::read_float(tokens, pos) {
+        Node::new("RattleFloat").with("value", value)
     } else if matches!(token(tokens, *pos + 1), "(" | ":")
         || (token(tokens, *pos + 1) == "!" && token(tokens, *pos + 2) == "(")
     {
@@ -951,7 +953,7 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             ));
             output.push('"');
         }
-        "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
+        "RattleFloat" | "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
         "Index" | "RattleSlice" | "RattleRange" => {
             if !body.is("RattleRange") {
                 write_child(child(body, "array")?, output, 12)?;

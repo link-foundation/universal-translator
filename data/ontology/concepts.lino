@@ -3693,6 +3693,10 @@ ontology:
     then node
     otherwise node
     surface rattle
+  RattleFloat:
+    is node
+    carries value
+    value word
   RattleInteger:
     is node
     carries value
@@ -3863,7 +3867,8 @@ ontology:
     arguments nodes
   RattleArrayType:
     is node
-    carries element size sizeMethod
+    carries element size sizeMethod sizeCast
+    sizeCast truth
     sizeMethod word
     element node
     size word

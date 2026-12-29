@@ -1094,3 +1094,17 @@ it('keeps indexing on fields used as variant arguments', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle float cast precision and exponent signs in constants', () => {
+  const code = `const N: [i8; 2.9 as usize] = [-128.9f32 as i8, 1e-46f64 as i8]; static A: f64 = 1.1e+20;`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '2.9 as usize',
+    '-128.9f32 as i8',
+    '1e-46f64 as i8',
+    '1.1e+20',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

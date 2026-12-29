@@ -1487,6 +1487,8 @@ catalog-mappings:
       means RattleStore
     dereference
       means RattleDeref
+    float_literal
+      means RattleFloat
     typed_integer
       means Number
     generic_call

@@ -4,6 +4,31 @@ use crate::formal::parser::Parser;
 use std::collections::HashSet;
 use std::fmt::Write;
 
+// Preserve decimal spellings, including signed exponents, without
+// treating tuple field projections elsewhere in the file as decimals.
+pub(super) fn read_float(tokens: &[Token<'_>], pos: &mut usize) -> Option<String> {
+    static FLOAT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^[0-9][0-9_]*(?:\.[0-9][0-9_]*(?:[eE][+-]?[0-9][0-9_]*)?(?:f32|f64)?|[eE][+-]?[0-9][0-9_]*(?:f32|f64)?|f32|f64)$").unwrap()
+    });
+    if !token(tokens, *pos).starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    let start = *pos;
+    let mut text = String::new();
+    let mut value = None;
+    for (i, part) in tokens.iter().enumerate().skip(start).take(5) {
+        if i > start && tokens[i - 1].end != part.start {
+            break;
+        }
+        text.push_str(part.word);
+        if FLOAT.is_match(&text) {
+            *pos = i + 1;
+            value = Some(text.clone());
+        }
+    }
+    value
+}
+
 fn type_list(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -213,7 +238,12 @@ pub(super) fn read_type(
         super::expect(tokens, pos, ";")?;
         let size = token(tokens, *pos);
         let mut array = Node::new("RattleArrayType").with("element", element);
-        if !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit()) {
+        if let Some(value) = read_float(tokens, pos) {
+            super::expect(tokens, pos, "as")?;
+            super::expect(tokens, pos, "usize")?;
+            array.set("size", value);
+            array.set("sizeCast", true);
+        } else if !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit()) {
             *pos += 1;
             array.set("size", size);
         } else {
@@ -372,7 +402,9 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 "RattleSliceType" => format!("[{element}]"),
                 _ => {
                     let size = node.str("size").unwrap_or_default();
-                    if let Some(method) = node.str("sizeMethod") {
+                    if node.flag("sizeCast") == Some(true) {
+                        format!("[{element}; {size} as usize]")
+                    } else if let Some(method) = node.str("sizeMethod") {
                         format!("[{element}; {size}.{}()]", identifier(method)?)
                     } else {
                         format!("[{element}; {size}]")
