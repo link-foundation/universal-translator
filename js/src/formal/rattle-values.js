@@ -85,7 +85,7 @@ function childText(node, min) {
   const rank =
     node.kind === 'Binary'
       ? operators.get(node.operator).rank
-      : ['RattleDeref', 'RattleBorrow'].includes(node.kind)
+      : ['RattleDeref', 'RattleBorrow', 'Unary'].includes(node.kind)
         ? 11
         : 12;
   return rank < min ? `(${text})` : text;
@@ -124,9 +124,15 @@ function methodAtom(tokens, cursor, scope, depth) {
   const word = tokens[cursor.pos]?.word;
   if (word === '(') {
     cursor.pos++;
-    const value = methodValue(tokens, cursor, scope, depth + 1);
-    expectToken(tokens, cursor, ')');
-    return value;
+    const elements = invocationArgs(tokens, cursor, () =>
+      methodValue(tokens, cursor, scope, depth + 1)
+    );
+    if (!elements.length) {
+      return { kind: 'RattleUnitLiteral' };
+    }
+    return elements.length === 1 && tokens[cursor.pos - 2].word !== ','
+      ? elements[0]
+      : { kind: 'RattleTuple', elements };
   }
   if (word === 'if') {
     return choice(tokens, cursor, scope, depth + 1);
@@ -190,6 +196,14 @@ function operand(tokens, cursor, scope, depth) {
   if (depth > 64) {
     invalid('method nesting limit');
   }
+  if (['-', '!'].includes(tokens[cursor.pos]?.word)) {
+    const operator = tokens[cursor.pos++].word === '-' ? 'negate' : 'not';
+    return {
+      kind: 'Unary',
+      operator,
+      operand: operand(tokens, cursor, scope, depth + 1),
+    };
+  }
   if (tokens[cursor.pos]?.word === '*') {
     cursor.pos++;
     return {
@@ -208,12 +222,21 @@ function operand(tokens, cursor, scope, depth) {
 function methodPostfix(tokens, cursor, scope, depth) {
   let node = methodAtom(tokens, cursor, scope, depth);
   let level = depth;
-  while (['.', '['].includes(tokens[cursor.pos]?.word)) {
+  while (['.', '[', '('].includes(tokens[cursor.pos]?.word)) {
     if (++level > 64) {
       invalid('method nesting limit');
     }
     const nested = () => methodValue(tokens, cursor, scope, level);
-    if (tokens[cursor.pos++].word === '[') {
+    const op = tokens[cursor.pos++].word;
+    if (op === '(') {
+      node = {
+        kind: 'Invoke',
+        target: node,
+        arguments: invocationArgs(tokens, cursor, nested),
+      };
+      continue;
+    }
+    if (op === '[') {
       node = { kind: 'Index', array: node, index: nested() };
       expectToken(tokens, cursor, ']');
       continue;
@@ -251,7 +274,23 @@ export function writeBody(body) {
   if (body.kind === 'RattleChoice') {
     return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
   }
-  return writeAtom(body);
+  switch (body.kind) {
+    case 'Invoke':
+      return `(${writeBody(body.target)})(${body.arguments.map(writeBody).join(', ')})`;
+    case 'Unary':
+      if (!['negate', 'not'].includes(body.operator)) {
+        invalid('unknown unary operator');
+      }
+      return (
+        (body.operator === 'negate' ? '-' : '!') + childText(body.operand, 11)
+      );
+    case 'RattleUnitLiteral':
+      return '()';
+    case 'RattleTuple':
+      return `(${body.elements.map(writeBody).join(', ')}${body.elements.length === 1 ? ',' : ''})`;
+    default:
+      return writeAtom(body);
+  }
 }
 
 function writeAtom(body) {

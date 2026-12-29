@@ -68,8 +68,8 @@ node bin/universal-translator.js translate rattle rattle \
   "$RATTLE_LIBRARY/../tests/dialect/unwrapping/src/sure.rt" --all-or-nothing >"$work/sure/src/lib.rt"
 node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" --interface "$work/std.rti"
 
-# Keep fixed arrays on the stack across call results, indexing and borrowing.
-for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds; do
+# Check array storage, borrows, associated types and method bodies with the pinned compiler.
+for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts; do
   node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$work/$name"
   node scripts/rattle-project.mjs check "$work/$name" --interface "$work/core.rti" --interface "$work/std.rti"
 done

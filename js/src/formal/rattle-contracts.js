@@ -176,6 +176,9 @@ function checkedHeader(text, tokens, node) {
   }
   header += text.slice(cursor, tokens.at(-1).end);
   if (node.signature !== header.replaceAll(/\s/gu, '')) {
+    if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+      console.error('Rattle signature', node.signature, 'emitted', header);
+    }
     invalid('signature changed during emission');
   }
   return header;
@@ -655,7 +658,10 @@ function receiverPlace(node) {
 }
 
 function methodStatement(tokens, cursor, scope, receiver, target) {
-  if (tokens[cursor.pos]?.word === ';' && target.kind === 'RattleInvocation') {
+  if (
+    tokens[cursor.pos]?.word === ';' &&
+    ['RattleInvocation', 'Invoke'].includes(target.kind)
+  ) {
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
   }
@@ -677,6 +683,19 @@ function methodStatement(tokens, cursor, scope, receiver, target) {
   return { kind: 'RattleUpdate', target, operator, value };
 }
 
+function traceMethod(method, tokens) {
+  if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+    console.error(
+      'Rattle method',
+      method.name,
+      tokens
+        .slice(0, 24)
+        .map((t) => t.word)
+        .join(' ')
+    );
+  }
+}
+
 function methodBody(source, body, method) {
   if (body?.word !== '{') {
     invalid('expected method body');
@@ -687,6 +706,7 @@ function methodBody(source, body, method) {
   if (tokens.some(({ word }) => word === 'if')) {
     tokens = topLevel(code, true);
   }
+  traceMethod(method, tokens);
   const scope = new Set(method.parameters.map((p) => p.name));
   if (method.receiver) {
     scope.add('self');
@@ -707,7 +727,12 @@ function methodBody(source, body, method) {
     }
     const expression = methodValue(tokens, cursor, scope);
     if (cursor.pos === tokens.length) {
-      if (!method.result && expression.kind !== 'RattleInvocation') {
+      if (
+        !method.result &&
+        !['RattleInvocation', 'Invoke', 'RattleUnitLiteral'].includes(
+          expression.kind
+        )
+      ) {
         invalid('expected unit method body');
       }
       return expression;

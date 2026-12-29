@@ -1400,3 +1400,22 @@ it('retains floating widths and parenthesizes negative Rattle method receivers',
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes tuples, unary operands and callable fields in Rattle methods', () => {
+  const code = `impl Runner {
+    fn pair(&self) -> (i32, (bool,)) {
+        (-self.0, (!(self.1 && self.2),))
+    }
+    fn run(&self) { (self.3)(()); (self.4)() }
+    fn one(&self) -> () { () }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '(-self.0, (!(self.1 && self.2),))',
+    '(self.3)(());',
+    '(self.4)()',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

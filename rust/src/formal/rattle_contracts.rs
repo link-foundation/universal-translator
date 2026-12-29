@@ -240,6 +240,12 @@ fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<Strin
     header.push_str(&text[cursor..tokens.last().unwrap().end]);
     let signature = header.split_whitespace().collect::<String>();
     if node.str("signature") != Some(signature.as_str()) {
+        if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
+            eprintln!(
+                "Rattle signature {:?} emitted {header}",
+                node.str("signature")
+            );
+        }
         return Err(invalid("signature changed during emission"));
     }
     Ok(header)

@@ -180,3 +180,29 @@ fn negative_rattle_receivers_and_float_widths() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_tuples_unary_and_callable_fields() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        "impl Runner {
+    fn pair(&self) -> (i32, (bool,)) {
+        (-self.0, (!(self.1 && self.2),))
+    }
+    fn run(&self) { (self.3)(()); (self.4)() }
+    fn one(&self) -> () { () }
+}",
+    );
+    for part in [
+        "(-self.0, (!(self.1 && self.2),))",
+        "(self.3)(());",
+        "(self.4)()",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

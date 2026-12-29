@@ -223,6 +223,12 @@ fn operand(
     if depth > 64 {
         return Err(invalid("method nesting limit"));
     }
+    if matches!(word, "-" | "!") {
+        *pos += 1;
+        return Ok(Node::new("Unary")
+            .with("operator", if word == "-" { "negate" } else { "not" })
+            .with("operand", operand(tokens, pos, scope, depth + 1)?));
+    }
     if word == "*" {
         *pos += 1;
         return Ok(
@@ -238,9 +244,12 @@ fn operand(
     }
     let mut node = if word == "(" {
         *pos += 1;
-        let item = method_value(tokens, pos, scope, depth + 1)?;
-        expect(tokens, pos, ")")?;
-        item
+        let mut elements = method_values(tokens, pos, scope, depth + 1, ")")?;
+        match elements.len() {
+            0 => Node::new("RattleUnitLiteral"),
+            1 if token(tokens, *pos - 2) != "," => elements.remove(0),
+            _ => Node::new("RattleTuple").with("elements", elements),
+        }
     } else if word == "if" {
         choice(tokens, pos, scope, depth + 1)?
     } else if word == "[" {
@@ -285,10 +294,16 @@ fn operand(
             return Err(invalid("unknown method value"));
         }
     };
-    while matches!(token(tokens, *pos), "." | "[") {
+    while matches!(token(tokens, *pos), "." | "[" | "(") {
         depth += 1;
         if depth > 64 {
             return Err(invalid("method nesting limit"));
+        }
+        if token(tokens, *pos) == "(" {
+            node = Node::new("Invoke")
+                .with("target", node)
+                .with("arguments", call_arguments(tokens, pos, scope, depth)?);
+            continue;
         }
         *pos += 1;
         if token(tokens, *pos - 1) == "[" {
@@ -337,7 +352,7 @@ fn method_statement(
     receiver: &str,
     target: Node,
 ) -> Result<Node, GrammarError> {
-    if token(tokens, *pos) == ";" && target.is("RattleInvocation") {
+    if token(tokens, *pos) == ";" && matches!(target.kind.as_str(), "RattleInvocation" | "Invoke") {
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
     }
@@ -375,6 +390,13 @@ fn method_body(
     if tokens.iter().any(|t| t.word == "if") {
         tokens = top_level(code, true)?;
     }
+    if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
+        eprintln!(
+            "Rattle method {:?} {:?}",
+            method.str("name"),
+            tokens.iter().take(24).map(|t| t.word).collect::<Vec<_>>()
+        );
+    }
     let mut scope: HashSet<_> = method
         .nodes("parameters")
         .into_iter()
@@ -406,7 +428,12 @@ fn method_body(
         }
         let expr = method_value(&tokens, &mut pos, &scope, 0)?;
         if pos == tokens.len() {
-            if method.node("result").is_none() && !expr.is("RattleInvocation") {
+            if method.node("result").is_none()
+                && !matches!(
+                    expr.kind.as_str(),
+                    "RattleInvocation" | "Invoke" | "RattleUnitLiteral"
+                )
+            {
                 return Err(invalid("expected unit method body"));
             }
             break expr;
@@ -556,7 +583,7 @@ fn operation(body: &Node) -> Result<Operation, GrammarError> {
 fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), GrammarError> {
     let rank = match body.kind.as_str() {
         "Binary" => operation(body)?.0,
-        "RattleDeref" | "RattleBorrow" => 11,
+        "RattleDeref" | "RattleBorrow" | "Unary" => 11,
         _ => 12,
     };
     if rank < min {
@@ -596,15 +623,30 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             output.push('*');
             write_child(child(body, "operand")?, output, 11)?;
         }
-        "ArrayLiteral" => {
-            output.push('[');
-            for (i, item) in body.nodes("elements").into_iter().enumerate() {
+        "Unary" => {
+            output.push(match body.str("operator") {
+                Some("negate") => '-',
+                Some("not") => '!',
+                _ => return Err(invalid("unknown unary operator")),
+            });
+            write_child(child(body, "operand")?, output, 11)?;
+        }
+        "RattleUnitLiteral" => output.push_str("()"),
+        "RattleTuple" | "ArrayLiteral" => {
+            let tuple = body.is("RattleTuple");
+            output.push(if tuple { '(' } else { '[' });
+            let elements = body.nodes("elements");
+            let singleton = tuple && elements.len() == 1;
+            for (i, item) in elements.into_iter().enumerate() {
                 if i > 0 {
                     output.push_str(", ");
                 }
                 write_body(item, output)?;
             }
-            output.push(']');
+            if singleton {
+                output.push(',');
+            }
+            output.push(if tuple { ')' } else { ']' });
         }
         "RattleBorrow" => {
             output.push_str(borrow_prefix(body.str("mode").unwrap_or_default())?);
@@ -638,8 +680,12 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             }
             write!(output, ".{name}").unwrap();
         }
-        "RattleInvocation" => {
-            if let Some(object) = body.node("object") {
+        "RattleInvocation" | "Invoke" => {
+            if body.is("Invoke") {
+                output.push('(');
+                write_body(child(body, "target")?, output)?;
+                output.push(')');
+            } else if let Some(object) = body.node("object") {
                 write_child(object, output, 12)?;
                 output.push('.');
             }
