@@ -81,7 +81,8 @@ dialect_crates=(
   module_paths conditions/modules exports/handlers renaming loose lent_results
   lent_text dyn_ids locations/below locations nested_readers objects/calls
   type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
-  accepted/unused_contents same_room
+  accepted/unused_contents same_room awaited pinned_captures constants
+  written_futures/timers written_futures
 )
 # Upstream has both handlers and exports/handlers. Keep the crate's
 # original basename and put every project in a separate parent directory.
@@ -103,6 +104,7 @@ for name in "${dialect_crates[@]}"; do
   # A consumer needs its translated producer’s types and constant layouts.
   library=lib.rt
   case "$name" in
+    written_futures) project=written_futures/timers; library=lib.rs ;;
     locations) project=locations/below; library=lib.rs ;;
     real_types/users) project=real_types/makers ;;
     field_order) project=field_order/held ;;

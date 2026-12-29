@@ -408,10 +408,11 @@ function rattleExpression(emitter, expression, parent) {
     return `${emitter.expression(expression.array, 10)}[${emitter.expression(expression.index)}]`;
   }
   if (expression.kind === 'RattleBlock') {
-    return (
-      (expression.unsafe ? 'unsafe ' : '') +
-      closureBlock(emitter, expression.body)
-    );
+    const qualifier = ['unsafe', 'const', 'async', 'move']
+      .filter((word) => expression[word])
+      .map((word) => `${word} `)
+      .join('');
+    return qualifier + closureBlock(emitter, expression.body);
   }
   if (expression.kind === 'RattleIfValue') {
     const test = emitter.expression(expression.test);

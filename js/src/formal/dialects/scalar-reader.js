@@ -992,8 +992,8 @@ export const scalarReader = (Base) =>
         return node('RattleLet', { pattern, value: this.binary(2) });
       }
       if (this.syntax.preserveBorrows) {
-        if (this.is('{') || (this.is('unsafe') && this.is('{', 1))) {
-          const qualifier = this.accept('unsafe') ? { unsafe: true } : {};
+        const qualifier = blockQualifier(this);
+        if (qualifier) {
           return node('RattleBlock', { ...qualifier, body: valueBranch(this) });
         }
         if (recordStart(this)) {
@@ -1101,6 +1101,25 @@ function implicitResult(body) {
       tail
     );
   }
+}
+
+// Look ahead through the optional capture mode so async closures and
+// declarations keep their own readers.
+function blockQualifier(parser) {
+  if (parser.is('{')) {
+    return {};
+  }
+  if (parser.is('async') && parser.is('move', 1) && parser.is('{', 2)) {
+    parser.position += 2;
+    return { async: true, move: true };
+  }
+  if (
+    parser.is('{', 1) &&
+    ['unsafe', 'async', 'const'].some((word) => parser.is(word))
+  ) {
+    return { [parser.next().value]: true };
+  }
+  return undefined;
 }
 
 // A branch yields its last unterminated expression to the caller.

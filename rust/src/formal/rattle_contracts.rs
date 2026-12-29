@@ -942,9 +942,13 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
     Ok(tokens
         .iter()
         .any(|t| t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_NUMBER.is_match(t.word))
-        || tokens
-            .windows(2)
-            .any(|p| p[1].word == "{" && matches!(p[0].word, "unsafe" | "=" | "(" | "[" | ","))
+        || tokens.windows(2).any(|p| {
+            p[1].word == "{"
+                && matches!(
+                    p[0].word,
+                    "unsafe" | "const" | "async" | "move" | "=" | "(" | "[" | ","
+                )
+        })
         || tokens
             .windows(2)
             .any(|p| p[1].word == "else" && p[0].word != "}")

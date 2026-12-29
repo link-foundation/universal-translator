@@ -421,11 +421,13 @@ impl EmitterDialect for Rust {
             });
         }
         if expression.is("RattleBlock") {
-            let qualifier = if expression.flag("unsafe") == Some(true) {
-                "unsafe "
-            } else {
-                ""
-            };
+            let mut qualifier = String::new();
+            for word in ["unsafe", "const", "async", "move"] {
+                if expression.flag(word) == Some(true) {
+                    qualifier.push_str(word);
+                    qualifier.push(' ');
+                }
+            }
             let body = closure_value(e, field(expression, "body")?)?;
             return Ok(format!("{qualifier}{body}"));
         }

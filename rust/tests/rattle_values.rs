@@ -820,3 +820,23 @@ fn init() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn async_and_inline_const_blocks() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn make(value: u8) {
+    let base = const { 2 + 3 };
+    let future = async move { value + base };
+    let result = run(async { future.await });
+}"#,
+    );
+    for part in ["const {", "async move {", "run(async {", "future.await"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

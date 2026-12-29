@@ -104,7 +104,7 @@ match_test = expression "," match_pattern [ "if" expression ] [ "," ] ;
 match_value = "match" expression "{" { match_arm } "}" ;
 match_arm = match_pattern [ "if" ( let_condition | expression ) ] "=>" ( value_branch | expression ) [ "," ] ;
 match_pattern = { "&" | "ref" | "mut" } ( ".." | capacity [ ".." ] | "[" [ match_pattern { "," match_pattern } [ "," ] ] "]" | [ name { "::" name } ] "(" [ match_pattern { "," match_pattern } [ "," ] ] ")" | name { "::" name } "{" { [ name ":" ] match_pattern [ "," ] } "}" | name { "::" name } [ "@" match_pattern ] ) { "|" match_pattern } ;
-block_value = [ "unsafe" ] value_branch ;
+block_value = [ "unsafe" | "const" | "async" [ "move" ] ] value_branch ;
 if_value = "if" ( let_condition | expression ) value_branch "else" ( value_branch | if_value ) ;
 value_branch = "{" { statement } [ branch_result ] "}" ;
 branch_result = expression ;

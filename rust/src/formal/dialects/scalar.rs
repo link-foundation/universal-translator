@@ -213,11 +213,9 @@ impl ParserDialect for Scalar {
                     .with("pattern", pattern)
                     .with("value", p.binary(2)?));
             }
-            if p.syntax.preserve_borrows && (p.is("{") || p.is("unsafe") && p.is_at("{", 1)) {
-                let mut value = Node::new("RattleBlock");
-                if p.accept("unsafe") {
-                    value.set("unsafe", true);
-                }
+            if p.syntax.preserve_borrows
+                && let Some(value) = qualified_block(p)
+            {
                 return Ok(value.with("body", value_branch(p)?));
             }
             if p.syntax.preserve_borrows && record_start(p) {
@@ -1252,6 +1250,21 @@ fn native_for(p: &mut Parser) -> Parsed {
         result.set("limit", p.expression()?);
     }
     Ok(result.with("body", p.block()?))
+}
+
+fn qualified_block(p: &mut Parser) -> Option<Node> {
+    let mut value = Node::new("RattleBlock");
+    if p.is("async") && p.is_at("move", 1) && p.is_at("{", 2) {
+        p.position += 2;
+        value.set("async", true);
+        value.set("move", true);
+    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "async" | "const") {
+        value.set(p.value(0), true);
+        p.position += 1;
+    } else if !p.is("{") {
+        return None;
+    }
+    Some(value)
 }
 
 // A branch yields its last unterminated expression to the caller.

@@ -1200,7 +1200,9 @@ function tupleProjection(tokens, i) {
 function blockValueStart(tokens, i) {
   return (
     tokens[i].word === '{' &&
-    ['unsafe', '=', '(', '[', ','].includes(tokens[i - 1]?.word)
+    ['unsafe', 'async', 'move', 'const', '=', '(', '[', ','].includes(
+      tokens[i - 1]?.word
+    )
   );
 }
 
