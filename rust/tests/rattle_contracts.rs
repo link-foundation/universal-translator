@@ -287,7 +287,7 @@ fn associated_ghost_and_constructor_contracts() {
         code.replace("ℕ };", "ℕ }"),
         code.replace("ℕ };", "ℕ }; ghost value: { ℕ };"),
         code.replace("count: 1", "count: 1, count: 2"),
-        code.replace("count: 1", "count: 1 + 2"),
+        code.replace("count: 1", "count: 1 +"),
         code.replace("Counter { count: 1 }", "self.count"),
     ] {
         assert!(t.to_meta(&invalid, "rattle").is_err(), "{invalid}");

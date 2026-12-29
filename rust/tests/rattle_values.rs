@@ -722,3 +722,25 @@ fn trailing_method_separator() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn constructor_method_expressions() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Page { slice: Box<[u8]>, mark: Option<u8>, count: usize }
+impl Page { fn start(byte: u8) -> Self { Self { slice: vec![byte, byte + 1].into_boxed_slice(), mark: None, count: 1 + 0 } } }
+const EMPTY: Label = Label { text: None, width: 3 };"#,
+    );
+    for part in [
+        "slice: vec![byte, byte + 1].into_boxed_slice()",
+        "mark: None, count: 1 + 0",
+        "text: None, width: 3",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

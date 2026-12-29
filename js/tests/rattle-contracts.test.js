@@ -255,7 +255,7 @@ it('retains associated ghost types, their definitions and constructor values', (
     code.replace('ℕ };', 'ℕ }'),
     code.replace('ℕ };', 'ℕ }; ghost value: { ℕ };'),
     code.replace('count: 1', 'count: 1, count: 2'),
-    code.replace('count: 1', 'count: 1 + 2'),
+    code.replace('count: 1', 'count: 1 +'),
     code.replace('Counter { count: 1 }', 'self.count'),
   ]) {
     assert.throws(

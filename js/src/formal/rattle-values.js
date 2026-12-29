@@ -788,14 +788,56 @@ function writeMember(body) {
     case 'RattleInvocation':
       return writeInvocation(body);
     case 'RattleConstruction': {
-      const fields = body.fields.map(({ name, value, shorthand }) =>
-        shorthand && name === value ? name : `${name}: ${value}`
+      const fields = body.fields.map(
+        ({ name, value, shorthand, expression }) =>
+          shorthand && name === value
+            ? name
+            : `${name}: ${expression ? writeBody(expression) : value}`
       );
       return `${body.name} { ${fields.join(', ')} }`;
     }
     default:
       invalid('unexpected associated expression');
   }
+}
+
+export function readInitializers(tokens, scope) {
+  const fields = [];
+  const names = new Set();
+  const cursor = { pos: 0 };
+  while (cursor.pos < tokens.length) {
+    const name = identifier(tokens[cursor.pos++]);
+    if (names.has(name)) {
+      invalid('duplicate initializer');
+    }
+    names.add(name);
+    const field = { kind: 'RattleInitializer', name };
+    if (tokens[cursor.pos]?.word !== ':') {
+      if (!scope.has(name)) {
+        invalid('unknown shorthand initializer');
+      }
+      field.shorthand = true;
+      field.value = name;
+    } else {
+      cursor.pos++;
+      const start = cursor.pos;
+      const expression = methodValue(tokens, cursor, scope);
+      const value = tokens[start].word;
+      if (
+        cursor.pos === start + 1 &&
+        (scope.has(value) || /^[0-9]+$/u.test(value))
+      ) {
+        field.value = value;
+      } else {
+        field.expression = expression;
+      }
+    }
+    fields.push(field);
+    if (cursor.pos < tokens.length) {
+      expectToken(tokens, cursor, ',');
+    }
+  }
+  return fields;
 }
 
 export function readStorage(

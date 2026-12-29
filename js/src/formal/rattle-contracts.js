@@ -32,6 +32,7 @@ import {
   methodStatement,
   writeMethodStatement,
   writeBody,
+  readInitializers,
   readStorage,
   writeStorage,
 } from './rattle-values.js';
@@ -688,34 +689,7 @@ function readStruct(source, tokens, pos, start) {
 // implementation gives values. A constructor's body remains executable.
 function constructorFields(code, body, scope) {
   const tokens = topLevel(code.slice(body.start + 1, body.end - 1));
-  const fields = [];
-  const names = new Set();
-  const cursor = { pos: 0 };
-  while (cursor.pos < tokens.length) {
-    const name = identifier(tokens[cursor.pos++]);
-    if (names.has(name)) {
-      invalid('duplicate initializer');
-    }
-    names.add(name);
-    const shorthand = tokens[cursor.pos]?.word !== ':';
-    if (!shorthand) {
-      cursor.pos++;
-    }
-    const value = shorthand ? name : tokens[cursor.pos++]?.word;
-    if (!scope.has(value) && !/^[0-9]+$/u.test(value)) {
-      invalid('expected integer or argument initializer');
-    }
-    fields.push({
-      kind: 'RattleInitializer',
-      name,
-      value,
-      ...(shorthand && { shorthand: true }),
-    });
-    if (cursor.pos < tokens.length) {
-      expectToken(tokens, cursor, ',');
-    }
-  }
-  return fields;
+  return readInitializers(tokens, scope);
 }
 
 function traceMethod(method, tokens) {

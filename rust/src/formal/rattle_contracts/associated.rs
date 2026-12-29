@@ -20,21 +20,23 @@ fn initializers(code: &str, scope: &HashSet<&str>) -> Result<Vec<Node>, GrammarE
             return Err(invalid("duplicate initializer"));
         }
         pos += 1;
-        let shorthand = token(&tokens, pos) != ":";
-        let value = if shorthand {
-            name
-        } else {
-            pos += 2;
-            token(&tokens, pos - 1)
-        };
-        if !scope.contains(value) && !integer(value) {
-            return Err(invalid("expected integer or argument initializer"));
-        }
-        let mut field = Node::new("RattleInitializer")
-            .with("name", name)
-            .with("value", value);
-        if shorthand {
+        let mut field = Node::new("RattleInitializer").with("name", name);
+        if token(&tokens, pos) != ":" {
+            if !scope.contains(name) {
+                return Err(invalid("unknown shorthand initializer"));
+            }
             field.set("shorthand", true);
+            field.set("value", name);
+        } else {
+            pos += 1;
+            let start = pos;
+            let expression = method_value(&tokens, &mut pos, scope, 0)?;
+            let value = token(&tokens, start);
+            if pos == start + 1 && (scope.contains(value) || integer(value)) {
+                field.set("value", value);
+            } else {
+                field.set("expression", expression);
+            }
         }
         fields.push(field);
         if pos < tokens.len() {
@@ -1168,20 +1170,24 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             output.push(')');
         }
         "RattleConstruction" => {
-            let fields = body
-                .nodes("fields")
-                .into_iter()
-                .map(|field| {
-                    let key = field.str("name").unwrap_or_default();
+            write!(output, "{name} {{ ").unwrap();
+            for (i, field) in body.nodes("fields").into_iter().enumerate() {
+                if i > 0 {
+                    output.push_str(", ");
+                }
+                let key = field.str("name").unwrap_or_default();
+                output.push_str(key);
+                if let Some(expression) = field.node("expression") {
+                    output.push_str(": ");
+                    write_body(expression, output)?;
+                } else {
                     let value = field.str("value").unwrap_or_default();
-                    if field.flag("shorthand") == Some(true) && key == value {
-                        key.to_owned()
-                    } else {
-                        format!("{key}: {value}")
+                    if field.flag("shorthand") != Some(true) || key != value {
+                        write!(output, ": {value}").unwrap();
                     }
-                })
-                .collect::<Vec<_>>();
-            write!(output, "{name} {{ {} }}", fields.join(", ")).unwrap();
+                }
+            }
+            output.push_str(" }");
         }
         _ => return Err(invalid("unexpected associated expression")),
     }

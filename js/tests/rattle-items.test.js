@@ -1373,3 +1373,18 @@ it('accepts trailing parameter separators without altering tuple arity', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('round trips constructor expressions and constants in field order', () => {
+  const code = `struct Page { slice: Box<[u8]>, mark: Option<u8>, count: usize }
+impl Page { fn start(byte: u8) -> Self { Self { slice: vec![byte, byte + 1].into_boxed_slice(), mark: None, count: 1 + 0 } } }
+const EMPTY: Label = Label { text: None, width: 3 };`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'slice: vec![byte, byte + 1].into_boxed_slice()',
+    'mark: None, count: 1 + 0',
+    'text: None, width: 3',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

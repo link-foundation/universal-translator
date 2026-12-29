@@ -61,7 +61,7 @@ method_operator = "||" | "&&" | "==" | "!=" | "<" | ">" | "<=" | ">=" | "|" | "^
 method_operand = "unsafe" "{" { method_value ";" } [ method_value ] "}" | ( "*" | "-" | "!" ) method_operand | "&" [ "mut" | ( "pin" | "raw" ) ( "mut" | "const" ) ] method_operand | ( call_arguments | method_choice | [ "vec" "!" ] "[" [ method_value ( ";" method_value | { "," method_value } [ "," ] ) ] "]" | "true" | "false" | "self" | ( "Self" | name ) { "::" name } [ method_generic | [ "!" ] call_arguments ] | float_literal | radix_integer | typed_integer | capacity | character | string ) { try_suffix | call_arguments | "[" method_value "]" | "." ( capacity | name [ method_generic | call_arguments ] ) } ;
 method_generic = "::" "<" generic_argument { "," generic_argument } [ "," ] ">" [ call_arguments ] ;
 call_arguments = "(" [ method_value { "," method_value } [ "," ] ] ")" ;
-initializer = name [ ":" ( capacity | name ) ] ;
+initializer = name [ ":" method_value ] ;
 ghost_import = "ghost" proposition ";" ;
 crate_attribute = "#" "!" "[" name [ "(" attribute_value { "," attribute_value } ")" ] "]" ;
 attribute_value = name | string ;
