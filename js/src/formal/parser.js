@@ -1329,7 +1329,7 @@ class BaseParser extends FunctionParser {
     const token = this.next();
     switch (token.type) {
       case 'number':
-        return numberLiteral(token.value, this.syntax.id);
+        return numberLiteral(token.value, this.syntax.id, token.rustSuffix);
       case 'regex':
         return regexLiteral(token);
       case 'text':

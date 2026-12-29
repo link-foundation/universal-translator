@@ -11,7 +11,7 @@ import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
 import { typeText } from './rattle-types.js';
-import { rattleCastType } from './type-metadata.js';
+import { rattleCastType, rustIntegerType } from './type-metadata.js';
 
 // The scope of the statements outside every function.
 export const mainScope = '';
@@ -162,7 +162,20 @@ function genericCall(emitter, { target, typeArguments, arguments: values }) {
   return `${receiver}${target.name}::<${types}>(${args})`;
 }
 
+function typedInteger(expression) {
+  if (
+    !rustIntegerType.test(expression.rattleSuffix) ||
+    !/^-?\d+$/u.test(expression.value)
+  ) {
+    throw new Error('Invalid Rattle integer literal');
+  }
+  return String(expression.value) + expression.rattleSuffix;
+}
+
 function rattleExpression(emitter, expression) {
+  if (expression.kind === 'Number' && expression.rattleSuffix) {
+    return typedInteger(expression);
+  }
   if (
     expression.rattleFixed &&
     ['ArrayLiteral', 'NewArray'].includes(expression.kind)

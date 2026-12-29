@@ -36,11 +36,13 @@ const clauses = new Set([
   'spec',
   'ghost',
 ]);
+const typedInteger = /\b[0-9][0-9xobA-Fa-f_]*[iu](?:8|16|32|64|128|size)\b/u;
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
-    source
-  );
+  (typedInteger.test(source) ||
+    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+      source
+    ));
 
 const startsProof = (word, tokens) =>
   word === '{' &&
@@ -1097,12 +1099,17 @@ function qualifiedSlice(tokens, i) {
 // Qualified slice calls and macro calls can occur without attributes or imports.
 // Ignore examples in comments and strings when choosing the native writer.
 function hasNativeCalls(source) {
-  if (!source.includes('!') && !source.includes('<')) {
+  if (
+    !source.includes('!') &&
+    !source.includes('<') &&
+    !typedInteger.test(source)
+  ) {
     return false;
   }
   const tokens = topLevel(source, true);
   return tokens.some(
     ({ word }, i) =>
+      (/^\d/u.test(word) && typedInteger.test(word)) ||
       nativeMacro(tokens, i) ||
       (word === ':' &&
         tokens[i + 1]?.word === ':' &&

@@ -1333,3 +1333,23 @@ fn boolean_trait_default_and_override() {
         output
     );
 }
+
+#[test]
+fn rattle_integer_widths_without_attributes() {
+    let t = Translator::new();
+    let input = "fn main() -> u8 { let a = &1u32; let b = 0xffff_ffff_ffff_ffffu64; let c = 12_157_665_459_056_928_801u64; 0xffu8 }";
+    let translate = |code: &str| {
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let output = translate(input);
+    for part in [
+        "&1u32",
+        "12157665459056928801u64",
+        "18446744073709551615u64",
+        "return 255u8;",
+    ] {
+        assert!(output.contains(part), "{output}");
+    }
+    assert_eq!(translate(&output), output);
+}

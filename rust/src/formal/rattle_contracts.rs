@@ -24,11 +24,14 @@ const CLAUSES: &[&str] = &[
     "ghost",
 ];
 
+static TYPED_INTEGER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\b[0-9][0-9xobA-Fa-f_]*[iu](?:8|16|32|64|128|size)\b").unwrap());
+
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
-    language == "rattle" && CONTRACT.is_match(source)
+    language == "rattle" && (CONTRACT.is_match(source) || TYPED_INTEGER.is_match(source))
 }
 
 fn invalid(reason: &str) -> GrammarError {
@@ -44,7 +47,7 @@ struct Token<'a> {
 
 static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|[0-9]+|\S"#,
+        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|\S"#,
     )
     .unwrap()
 });
@@ -708,7 +711,7 @@ fn write_indented_comments(node: &Node, output: &mut String, indent: &str) {
 }
 
 fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool, GrammarError> {
-    if !source.contains('!') && !source.contains('<') {
+    if !source.contains('!') && !source.contains('<') && !TYPED_INTEGER.is_match(source) {
         return Ok(false);
     }
     let mut tokens = top_level(source, true)?;
@@ -717,7 +720,9 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
             .iter()
             .any(|&(start, end)| t.start >= start && t.start < end)
     });
-    Ok((0..tokens.len()).any(|i| macros::native(&tokens, i))
+    Ok(tokens.iter().any(|t| {
+        t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_INTEGER.is_match(t.word)
+    }) || (0..tokens.len()).any(|i| macros::native(&tokens, i))
         || tokens
             .windows(3)
             .any(|part| part[0].word == ":" && part[1].word == ":" && part[2].word == "<")

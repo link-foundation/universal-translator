@@ -9,7 +9,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 0daaf89b8bb9661ec191527f77850fbd0d772319744de53ec236ec241b63c0e5
+          sha256 ab339e235c74185f87c54dce74dd7e136ef64173fdb12d5b4d3cdb9afb4a2d17
           reexports
         js/src/formal/source-parser.js
           sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 7ddac3bd0fef58c5011034dcb511995fd9cc8013cd31c425e2873f0707888ee3
+          sha256 e012015953fb8986fb48c84cc3ae283c3d5f4480e2fb028f369e66f3cc69c031
           reexports
     api
       accept
@@ -267,7 +267,7 @@ modules:
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 2023
+            rust/src/formal/parser/mod.rs function number_literal 2025
       parameterlist
         implementations
           rust
@@ -832,12 +832,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 f3167b1c7809d7e0714d9d66eec6ed75636dd7dd7b461a426ee19e620d737fc5
+          sha256 e9bd81b44d761d723830667f9ce8035ac8905b1be189d7a8b6c9833185cf54f6
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 52b65ce9f7611dbea979cc01a450deb6dea6e4ce113c789525983925b113e1fa
+          sha256 41237677f7b4bc3c2f12344f889455775a9087afc8c07dc43c7e76bdfb9321b1
           reexports
     api
       bashdelimiterend

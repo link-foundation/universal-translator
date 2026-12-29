@@ -1118,3 +1118,18 @@ it('keeps boolean defaults and overrides on Rattle trait methods', () => {
   assert.match(output, /bool \{\s+false\s+\}[\s\S]+bool \{\s+true\s+\}/u);
   assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
 });
+
+it('keeps Rattle integer widths and exact values without a dialect attribute', () => {
+  const input =
+    'fn main() -> u8 { let a = &1u32; let b = 0xffff_ffff_ffff_ffffu64; let c = 12_157_665_459_056_928_801u64; 0xffu8 }';
+  const output = translator.translate(input, 'rattle', 'rattle');
+  for (const part of [
+    '&1u32',
+    '12157665459056928801u64',
+    '18446744073709551615u64',
+    'return 255u8;',
+  ]) {
+    assert.ok(output.includes(part), output);
+  }
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+});

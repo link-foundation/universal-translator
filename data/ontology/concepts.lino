@@ -1981,7 +1981,8 @@ ontology:
     prefix truth
   Number:
     is expression
-    carries value type
+    carries value type rattleSuffix
+    rattleSuffix word
     value count
     type number
   RegexLiteral:

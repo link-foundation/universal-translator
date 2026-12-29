@@ -209,6 +209,25 @@ impl EmitterDialect for Rust {
         {
             return borrow_operand(e, expression);
         }
+        if expression.is("Number")
+            && let Some(width) = expression.str("rattleSuffix")
+        {
+            let value = expression
+                .str("value")
+                .map(str::to_owned)
+                .or_else(|| expression.number("value").map(|n| n.to_string()))
+                .unwrap_or_default();
+            let digits = value.strip_prefix('-').unwrap_or(&value);
+            if crate::formal::rattle_contracts::cast_type(width) != Some("integer")
+                || digits.is_empty()
+                || !digits.bytes().all(|c| c.is_ascii_digit())
+            {
+                return Err(crate::meta::GrammarError::new(
+                    "Invalid Rattle integer literal",
+                ));
+            }
+            return Ok(format!("{value}{width}"));
+        }
         if expression.is("RattleUnitLiteral") {
             return Ok("()".to_owned());
         }

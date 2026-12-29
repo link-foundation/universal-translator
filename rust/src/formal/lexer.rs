@@ -1283,9 +1283,26 @@ impl<'a> Lexer<'a> {
     }
 
     // Consume the source spelling, but pass an exact decimal to the parser.
-    fn based_integer(&self) -> Option<(usize, u64)> {
+    fn integer_widths(&self) -> &'static [&'static str] {
+        if self.syntax.preserve_borrows {
+            &[
+                "i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "i128", "u128", "isize",
+                "usize",
+            ]
+        } else if self.syntax.id == "rust" {
+            &["i64", "usize"]
+        } else {
+            &[]
+        }
+    }
+
+    fn based_integer(&self) -> Option<(usize, u128)> {
         let rest = &self.source[self.index..];
-        let id = self.syntax.id;
+        let id = if self.syntax.preserve_borrows {
+            "rust"
+        } else {
+            self.syntax.id
+        };
         let prefix = rest[1];
         if id == "rust" && prefix.is_ascii_uppercase() {
             return None;
@@ -1302,26 +1319,28 @@ impl<'a> Lexer<'a> {
             .count();
         let digits = self.slice(self.index + 2, self.index + length);
         // Leave the suffix for the same type check as a decimal integer.
-        let digits = if id == "rust" {
-            digits
-                .strip_suffix("i64")
-                .or_else(|| digits.strip_suffix("usize"))
-                .unwrap_or(&digits)
-        } else {
-            &digits
-        };
+        let digits = self
+            .integer_widths()
+            .iter()
+            .find_map(|width| digits.strip_suffix(*width))
+            .unwrap_or(&digits);
         if (matches!(id, "javascript" | "typescript") && digits.starts_with('_'))
             || (id != "rust" && (digits.ends_with('_') || digits.contains("__")))
         {
             return None;
         }
-        let value = u64::from_str_radix(&digits.replace('_', ""), base).ok()?;
-        (value <= crate::meta::MAX_SAFE_INTEGER as u64).then_some((2 + digits.len(), value))
+        let value = u128::from_str_radix(&digits.replace('_', ""), base).ok()?;
+        (self.syntax.preserve_borrows || value <= crate::meta::MAX_SAFE_INTEGER as u128)
+            .then_some((2 + digits.len(), value))
     }
 
     fn number(&mut self) -> bool {
         let rest = &self.source[self.index..];
-        let id = self.syntax.id;
+        let id = if self.syntax.preserve_borrows {
+            "rust"
+        } else {
+            self.syntax.id
+        };
         let separated = matches!(id, "javascript" | "typescript" | "go" | "python" | "rust");
         let mut length = decimal_digits(rest, separated || id == "crystal");
         if length == 0
@@ -1385,7 +1404,8 @@ impl<'a> Lexer<'a> {
             if (!matches!(id, "rust" | "go")
                 && value.starts_with('0')
                 && value.as_bytes().get(1).is_some_and(u8::is_ascii_digit))
-                || (id != "python"
+                || (!self.syntax.preserve_borrows
+                    && id != "python"
                     && !(id == "go" && value.starts_with('0'))
                     && value.bytes().all(|c| c.is_ascii_digit())
                     && !value
@@ -1469,10 +1489,10 @@ impl<'a> Lexer<'a> {
     }
 
     fn rust_integer_suffix(&self, value: &str) -> Option<&'static str> {
-        if self.syntax.id != "rust" || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        if !value.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
-        ["i64", "usize"].into_iter().find(|suffix| {
+        self.integer_widths().iter().copied().find(|suffix| {
             self.starts_with(suffix, self.index)
                 && !self
                     .at(suffix.len())

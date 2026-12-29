@@ -1954,10 +1954,12 @@ impl Parser {
         let token = self.next()?;
         match token.kind {
             TokenType::Number
-                if matches!(self.syntax.id, "python" | "c" | "cpp" | "objc")
+                if matches!(self.syntax.id, "python" | "c" | "cpp" | "objc" | "rattle")
                     && !token.value.contains(['.', 'e', 'E']) =>
             {
-                return Ok(Node::new("Number").with("value", decimal_integer_value(&token.value)));
+                return Ok(Node::new("Number")
+                    .with("value", decimal_integer_value(&token.value))
+                    .with_opt("rattleSuffix", token.rust_integer_suffix));
             }
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),

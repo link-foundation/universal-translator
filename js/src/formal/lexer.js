@@ -938,9 +938,39 @@ class Lexer {
     });
   }
 
+  numericSyntax() {
+    return this.syntax.preserveBorrows ? 'rust' : this.syntax.id;
+  }
+
+  basedWidth(body) {
+    // In Rust, underscores may also precede a suffix or another underscore.
+    return this.syntax.preserveBorrows
+      ? /[iu](?:8|16|32|64|128|size)$/u.exec(body)?.[0]
+      : this.syntax.id === 'rust'
+        ? /(?:i64|usize)$/u.exec(body)?.[0]
+        : undefined;
+  }
+
+  basedValue(prefix, digits) {
+    const normalized = `0${prefix}${digits.replaceAll('_', '')}`;
+    if (this.syntax.preserveBorrows) {
+      try {
+        const exact = BigInt(normalized);
+        if (exact < 1n << 128n) {
+          return String(exact);
+        }
+      } catch {
+        // Report malformed digits with their source line below.
+      }
+    } else if (Number.isSafeInteger(Number(normalized))) {
+      return String(Number(normalized));
+    }
+    throw new SyntaxError('Unsupported integer literal', this.line);
+  }
+
   // Keep the original token span even when the decimal form is shorter.
   basedInteger() {
-    const id = this.syntax.id;
+    const id = this.numericSyntax();
     if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
       return false;
     }
@@ -949,21 +979,17 @@ class Lexer {
       return false;
     }
     const [spelling, prefix, body] = match;
-    // In Rust, underscores may also precede a suffix or another underscore.
-    const rustSuffix =
-      id === 'rust' ? /(?:i64|usize)$/u.exec(body)?.[0] : undefined;
+    const rustSuffix = this.basedWidth(body);
     const digits = rustSuffix ? body.slice(0, -rustSuffix.length) : body;
-    const value = Number(`0${prefix}${digits.replaceAll('_', '')}`);
     if (
       (id === 'rust' && /[BOX]/u.test(prefix)) ||
       (['javascript', 'typescript'].includes(id) && digits.startsWith('_')) ||
-      (id !== 'rust' && (digits.endsWith('_') || digits.includes('__'))) ||
-      !Number.isSafeInteger(value)
+      (id !== 'rust' && (digits.endsWith('_') || digits.includes('__')))
     ) {
       throw new SyntaxError('Unsupported integer literal', this.line);
     }
     this.index += spelling.length;
-    this.push('number', String(value), { rustSuffix });
+    this.push('number', this.basedValue(prefix, digits), { rustSuffix });
     return true;
   }
 
@@ -971,7 +997,7 @@ class Lexer {
   // A dot before a member or another dot belongs to the next token.
   decimal() {
     const source = this.rest();
-    const id = this.syntax.id;
+    const id = this.numericSyntax();
     if (id === 'crystal') {
       const match = /^\d(?:_?\d)*(?:\.\d+)?(?:[eE][+-]?\d+)?/u.exec(
         source
@@ -1007,6 +1033,9 @@ class Lexer {
   }
 
   checkSeparatedDigits(normalized) {
+    if (this.syntax.preserveBorrows) {
+      return;
+    }
     const id = this.syntax.id;
     if (
       (!['rust', 'go'].includes(id) && /^0\d/u.test(normalized)) ||
@@ -1070,6 +1099,20 @@ class Lexer {
     return true;
   }
 
+  integerWidth(number) {
+    if (!/^\d+$/u.test(number)) {
+      return undefined;
+    }
+    if (this.syntax.preserveBorrows) {
+      return /^[iu](?:8|16|32|64|128|size)(?![\p{Alphabetic}\p{N}_])/u.exec(
+        this.rest()
+      )?.[0];
+    }
+    return this.syntax.id === 'rust'
+      ? /^(?:i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
+      : undefined;
+  }
+
   number() {
     if (this.basedNumber()) {
       return true;
@@ -1092,10 +1135,7 @@ class Lexer {
     if (this.suffixedReal(number)) {
       return true;
     }
-    const rustSuffix =
-      this.syntax.id === 'rust' && /^\d+$/.test(number)
-        ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
-        : undefined;
+    const rustSuffix = this.integerWidth(number);
     this.push('number', number, { rustSuffix });
     // R writes integers as 1L and Scala long ones.
     const suffix =
