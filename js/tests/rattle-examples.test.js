@@ -975,3 +975,27 @@ it('keeps separators in array type lengths', () => {
     ['[u8; 10_001]']
   );
 });
+
+it('preserves closing comments after a trailing array comma', () => {
+  stable(
+    `pub fn bytes() -> Vec<u8> { vec![1, // first
+2, // last
+] }`,
+    ['// first', '// last']
+  );
+});
+
+it('keeps comments in otherwise empty arrays', () => {
+  stable(
+    `pub fn empty() -> Vec<u8> { vec![ // empty
+] }`,
+    ['// empty']
+  );
+});
+
+it('retains borrowed vectors in contracts', () => {
+  stable(
+    `pub fn size(values: &Vec<i64>) -> usize ensures { result ≡ values.len } { values.len() }`,
+    ['& Vec<i64>']
+  );
+});

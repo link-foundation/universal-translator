@@ -472,22 +472,22 @@ impl Parser {
         Ok(leading)
     }
 
-    fn rust_element(&mut self) -> Parsed {
-        let leading = self.rust_comments()?;
-        let mut value = self.expression()?;
-        if !leading.is_empty() {
-            value.set("leadingComments", leading);
-        }
-        Ok(value)
-    }
-
     fn rust_array(&mut self, growable: bool) -> Parsed {
         self.skip_newlines();
         let mut elements = Vec::new();
-        if !self.accept("]") {
-            let first = self.rust_element()?;
+        let mut closing = None;
+        loop {
+            let comments = self.rust_comments()?;
+            if self.accept("]") {
+                closing = (!comments.is_empty()).then_some(comments);
+                break;
+            }
+            let mut first = self.expression()?;
+            if !comments.is_empty() {
+                first.set("leadingComments", comments);
+            }
             self.skip_newlines();
-            if self.accept(";") {
+            if elements.is_empty() && self.accept(";") {
                 self.skip_newlines();
                 let length = self.expression()?;
                 self.skip_newlines();
@@ -518,13 +518,14 @@ impl Parser {
                     ));
             }
             elements.push(first);
-            if self.accept(",") {
-                elements.extend(self.element_list_with("]", Self::rust_element)?);
-            } else {
+            if !self.accept(",") {
                 self.expect("]")?;
+                break;
             }
+            self.skip_newlines();
         }
         Ok(Node::new("ArrayLiteral")
+            .with_opt("closingComments", closing)
             .with("elements", elements)
             .with_opt("growable", growable.then_some(true))
             .with_opt(

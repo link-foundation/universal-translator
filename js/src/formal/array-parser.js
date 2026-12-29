@@ -793,12 +793,6 @@ export function rustComments(parser) {
   return leadingComments;
 }
 
-function rustElement(parser) {
-  const leadingComments = rustComments(parser);
-  const value = parser.expression();
-  return leadingComments.length ? { ...value, leadingComments } : value;
-}
-
 function rustArrayOptions(syntax, growable) {
   if (growable) {
     return { growable: true };
@@ -838,26 +832,35 @@ const withArrayExpressions = (Base) =>
     rustArray(growable) {
       const options = rustArrayOptions(this.syntax, growable);
       this.skipLineEnds();
-      if (this.accept(']')) {
-        return node('ArrayLiteral', { elements: [], ...options });
-      }
-      const first = rustElement(this);
-      this.skipLineEnds();
-      if (this.accept(';')) {
+      const elements = [];
+      for (;;) {
+        const comments = rustComments(this);
+        if (this.accept(']')) {
+          if (comments.length) {
+            options.closingComments = comments;
+          }
+          break;
+        }
+        const value = this.expression();
+        if (comments.length) {
+          value.leadingComments = comments;
+        }
         this.skipLineEnds();
-        const length = this.expression();
+        if (!elements.length && this.accept(';')) {
+          this.skipLineEnds();
+          const length = this.expression();
+          this.skipLineEnds();
+          this.expect(']');
+          return rustRepeat(this, growable, value, length, options);
+        }
+        elements.push(value);
+        if (!this.accept(',')) {
+          this.expect(']');
+          break;
+        }
         this.skipLineEnds();
-        this.expect(']');
-        return rustRepeat(this, growable, first, length, options);
       }
-      if (this.accept(',')) {
-        return node('ArrayLiteral', {
-          elements: [first, ...this.elementList(']', () => rustElement(this))],
-          ...options,
-        });
-      }
-      this.expect(']');
-      return node('ArrayLiteral', { elements: [first], ...options });
+      return node('ArrayLiteral', { elements, ...options });
     }
 
     primary() {

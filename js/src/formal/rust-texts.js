@@ -198,7 +198,10 @@ function borrowOperand(emitter, value) {
     value.kind !== 'RattleRepeat';
   const prefix = vector ? 'vec!' : '';
   if (value.kind === 'ArrayLiteral') {
-    return `${prefix}[${value.elements.map((item) => arrayElement(emitter, item)).join(', ')}]`;
+    const items = value.elements.map((item) => arrayElement(emitter, item));
+    const comma = items.length && value.closingComments?.length ? ', ' : '';
+    const end = commentedText(emitter, value.closingComments, ']');
+    return `${prefix}[${items.join(', ')}${comma}${end}`;
   }
   if (value.kind === 'NewArray' || value.kind === 'RattleRepeat') {
     return `${prefix}[${arrayElement(emitter, value.fill)}; ${emitter.expression(value.length)}]`;
@@ -615,6 +618,7 @@ function nativeArray(expression) {
   return (
     ['ArrayLiteral', 'NewArray'].includes(expression.kind) &&
     (expression.rattleFixed ||
+      expression.closingComments ||
       expression.fill?.leadingComments ||
       expression.elements?.some((item) => item.leadingComments))
   );

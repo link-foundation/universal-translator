@@ -1380,3 +1380,30 @@ fn keeps_separators_in_array_type_lengths() {
         &["[u8; 10_001]"],
     );
 }
+
+#[test]
+fn preserves_closing_comments_after_a_trailing_array_comma() {
+    stable(
+        r##"pub fn bytes() -> Vec<u8> { vec![1, // first
+2, // last
+] }"##,
+        &["// first", "// last"],
+    );
+}
+
+#[test]
+fn keeps_comments_in_otherwise_empty_arrays() {
+    stable(
+        r##"pub fn empty() -> Vec<u8> { vec![ // empty
+] }"##,
+        &["// empty"],
+    );
+}
+
+#[test]
+fn retains_borrowed_vectors_in_contracts() {
+    stable(
+        r##"pub fn size(values: &Vec<i64>) -> usize ensures { result ≡ values.len } { values.len() }"##,
+        &["& Vec<i64>"],
+    );
+}

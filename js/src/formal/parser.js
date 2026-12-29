@@ -630,7 +630,7 @@ class BaseParser extends FunctionParser {
       words.some((word) => ['(', 'mut', '*'].includes(word)) ||
       words.includes("'static") ||
       (words.length === 1 && words[0] === 'String') ||
-      (words[0] === '&' && words.includes('['))
+      (words[0] === '&' && words.some((w) => w === '[' || w === 'Vec'))
     );
   }
 

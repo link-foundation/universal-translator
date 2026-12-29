@@ -1001,7 +1001,7 @@ impl Parser {
                 || words.iter().any(|word| word == "'static")
                 || words == ["String"]
                 || (words.first().is_some_and(|word| word == "&")
-                    && words.iter().any(|word| word == "[")))
+                    && words.iter().any(|word| word == "[" || word == "Vec")))
         {
             return Ok(Some(format!("source:{}", words.join(" "))));
         }

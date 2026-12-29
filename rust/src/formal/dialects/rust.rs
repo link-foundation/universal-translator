@@ -344,7 +344,14 @@ fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
                 .into_iter()
                 .map(|item| array_element(e, item))
                 .collect::<Result<Vec<_>>>()?;
-            Ok(format!("{prefix}[{}]", items.join(", ")))
+            let closing = value.nodes("closingComments");
+            let comma = if !items.is_empty() && !closing.is_empty() {
+                ", "
+            } else {
+                ""
+            };
+            let end = commented_text(e, closing, "]".to_owned());
+            Ok(format!("{prefix}[{}{comma}{end}", items.join(", ")))
         }
         "NewArray" | "RattleRepeat" => Ok(format!(
             "{prefix}[{}; {}]",
@@ -638,6 +645,7 @@ impl EmitterDialect for Rust {
         if e.syntax.id == "rattle"
             && (expression.is("ArrayLiteral") || expression.is("NewArray"))
             && (expression.flag("rattleFixed") == Some(true)
+                || !expression.nodes("closingComments").is_empty()
                 || expression
                     .nodes("elements")
                     .iter()
