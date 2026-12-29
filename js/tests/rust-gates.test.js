@@ -143,6 +143,7 @@ it('checks the tested build in independent native and readback groups', () => {
     'chmod +x target/debug/universal-translator',
     'UT_PRIORITY_GROUP: ${{ matrix.group }}',
     'bash scripts/check-regex-toolchains.sh',
+    'bash scripts/check-rattle-dialect.sh',
   ]) {
     expect(job).toContain(marker);
   }

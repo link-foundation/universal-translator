@@ -2,6 +2,7 @@
 // Keep upstream source, engine diagnostics and generated code separate. No
 // fixture runs here. In particular some of these programs deliberately panic.
 import { lstatSync, realpathSync, readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { createTranslator } from '../../js/src/index.js';
 
@@ -41,6 +42,19 @@ const files = readdirSync(directory, { recursive: true })
   .filter(isSource)
   .sort();
 const t = createTranslator();
+const rust = process.env.UT_RUST;
+function translateRust(input) {
+  return execFileSync(
+    rust,
+    ['translate', 'rattle', 'rattle', '-', '--all-or-nothing'],
+    {
+      encoding: 'utf8',
+      input,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    }
+  );
+}
+
 let passed = 0;
 for (const path of files) {
   const source = readFileSync(join(directory, path), 'utf8');
@@ -50,13 +64,25 @@ for (const path of files) {
     if (output !== second) {
       throw new Error('Unstable output on second translation');
     }
+    if (rust) {
+      const native = translateRust(source);
+      if (!native.trim() || native !== translateRust(native)) {
+        throw new Error('Unstable Rust output on second translation');
+      }
+    }
     passed++;
     console.log(path, 'ok');
   } catch (error) {
-    console.log(path, error.message.split('\n')[0]);
+    console.log(path, (error.stderr || error.message).split('\n')[0]);
   }
 }
-console.log('Stable translations', passed, 'of', files.length);
+console.log(
+  'Stable translations',
+  passed,
+  'of',
+  files.length,
+  rust ? '(JavaScript and Rust)' : '(JavaScript)'
+);
 if (!files.length || passed !== files.length) {
   process.exitCode = 1;
 }
