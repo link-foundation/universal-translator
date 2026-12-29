@@ -47,9 +47,10 @@ impl BuiltTexts {
             "Name" => value
                 .str("name")
                 .is_some_and(|identifier| self.is_variable(scope, identifier)),
-            "Call" => value
-                .str("callee")
-                .is_some_and(|callee| self.returns(callee)),
+            "Call" => value.str("callee").is_some_and(|callee| {
+                matches!(callee, "format!" | "std::format!" | "alloc::format!")
+                    || self.returns(callee)
+            }),
             _ => false,
         }
     }

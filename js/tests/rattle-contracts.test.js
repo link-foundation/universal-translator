@@ -1419,3 +1419,12 @@ it('distinguishes tuples, unary operands and callable fields in Rattle methods',
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('returns an owned string for format! even with a single borrowed argument', () => {
+  const code =
+    'fn describe<T: ?Sized>(value: &T) -> String { format!("{:?}", value) }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('-> String'), out);
+  assert.ok(out.includes('return format!("{:?}", value);'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

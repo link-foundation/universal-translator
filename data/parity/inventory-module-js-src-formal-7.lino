@@ -1056,14 +1056,14 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 9da7a4c07e4ab41d80e0d4e1f896350da3e26d43b053cebf5ad086e32e5fa189
+          sha256 fe8ac2e0a59828459e426ae96fccc5895f075006eb565f46be114070a66d85b1
           reexports
       rust
         rust/src/formal/dialects/rust.rs
           sha256 1ae63b119d85f930d3548ae84836bcd432ff173478ccfbe9a55f5ce95d4455da
           reexports
         rust/src/formal/rust_texts.rs
-          sha256 aca821c3026e033fd0ee33e7371eb948f32694a3bc0097f3e19362eecc5015c6
+          sha256 7801337f01e5a58b0acb077aae0707656bd1db73eb4f32a74cd68b9ef8d3fae5
           reexports
     api
       arraytext
@@ -1083,7 +1083,7 @@ modules:
           javascript
             js/src/formal/rust-texts.js function builtTexts 38
           rust
-            rust/src/formal/rust_texts.rs function built_texts 77
+            rust/src/formal/rust_texts.rs function built_texts 78
       declaration
         implementations
           rust
@@ -1107,9 +1107,9 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 644
+            js/src/formal/rust-texts.js function lowerVectorClones 647
           rust
-            rust/src/formal/rust_texts.rs function lower_vector_clones 373
+            rust/src/formal/rust_texts.rs function lower_vector_clones 374
       mainscope
         implementations
           javascript
@@ -1125,9 +1125,9 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 570
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 573
           rust
-            rust/src/formal/rust_texts.rs function recognize_owned_texts 270
+            rust/src/formal/rust_texts.rs function recognize_owned_texts 271
       returns
         implementations
           rust
@@ -1147,15 +1147,15 @@ modules:
       textparameters
         implementations
           rust
-            rust/src/formal/rust_texts.rs function text_parameters 58
+            rust/src/formal/rust_texts.rs function text_parameters 59
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 456
+            js/src/formal/rust-texts.js function withBorrows 459
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 281
+            js/src/formal/rust-texts.js function withOwnedTexts 284
   'module:js/src/formal/sql-values.js'
     kind module
     files

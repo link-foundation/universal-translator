@@ -113,9 +113,12 @@ function isBuiltText(value, variables, returning) {
     case 'Index':
       return value.array.type === 'array<text>';
     case 'Name':
-      return variables?.has(value.name) ?? false;
+      return Boolean(variables?.has(value.name));
     case 'Call':
-      return returning.has(value.callee);
+      return (
+        ['format!', 'std::format!', 'alloc::format!'].includes(value.callee) ||
+        returning.has(value.callee)
+      );
     default:
       return false;
   }

@@ -206,3 +206,17 @@ fn rattle_method_tuples_unary_and_callable_fields() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_format_macro_returns_an_owned_string() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out =
+        translate(r#"fn describe<T: ?Sized>(value: &T) -> String { format!("{:?}", value) }"#);
+    assert!(out.contains("-> String"), "{out}");
+    assert!(out.contains(r#"return format!("{:?}", value);"#), "{out}");
+    assert_eq!(translate(&out), out);
+}
