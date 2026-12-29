@@ -45,8 +45,8 @@ const rust = process.env.WASM_RUST_TRANSLATOR
   ? rustEngine(process.env.WASM_RUST_TRANSLATOR)
   : undefined;
 it('has a unique pair of WebAssembly inputs for each selected page', () => {
-  assert.equal(cases.size, 439);
-  assert.equal(stack.size, 290);
+  assert.equal(cases.size, 440);
+  assert.equal(stack.size, 291);
   assert.equal(cases.size, ids.length);
 });
 const selected = selectShard([...cases], 'wasm', process.env.UT_BINARY_SHARD);

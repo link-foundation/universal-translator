@@ -12,6 +12,7 @@ const scalar = {
   String: 'const char *',
   boolean: 'bool',
   int: 'int',
+  long: 'long long',
   double: 'double',
 };
 const element = (type) => scalar[type.slice(0, -2)];
@@ -214,7 +215,7 @@ function formats(helpers, types, v) {
       helpers.set('text', strings.c.replaceAll('$TEXT$', 'ut_text'));
       return ['%s', `ut_text_bool(${source})`];
     }
-    return [type === 'String' ? '%s' : '%d', source];
+    return [{ String: '%s', long: '%lld' }[type] ?? '%d', source];
   }
   function format(terms, print = false, newline = false) {
     const parts = terms.map(formatted);

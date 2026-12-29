@@ -116,6 +116,7 @@ function typeName(type, language) {
   }
   if (language === 'cpp') {
     const base = type
+      .replace('long', 'long long')
       .replace('boolean', 'bool')
       .replace('String', 'std::string');
     return base.endsWith('[]') ? `std::vector<${base.slice(0, -2)}>` : base;

@@ -50,6 +50,18 @@ it('checks only the requested shard of the selected typed pages', () => {
   assert.match(output, /Verified 2 inputs with JavaScript/u);
 });
 
+it('preserves the full safe integer range when returning parsed digits', () => {
+  const { rows } = JSON.parse(line(controlledFile, 2221));
+  const c = typedSource(rows, 'c');
+  assert.match(c, /long long var0\(/u);
+  assert.ok(c.includes('printf("%lld\\n", var0('));
+  assert.match(typedSource(rows, 'cpp'), /long long var0\(/u);
+  for (const language of ['java', 'java@1.4', 'csharp']) {
+    assert.match(typedSource(rows, language), /static long var0\(/u);
+  }
+  assert.match(typedSource(rows, 'kotlin'), /fun var0\(.+\): Long/u);
+});
+
 function contract(id = page) {
   const {
     revision,

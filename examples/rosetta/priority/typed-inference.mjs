@@ -99,13 +99,18 @@ function numericType(key, left, right) {
     return 'String';
   }
   if (left && right) {
-    return key === 'divide' || left === 'double' || right === 'double'
-      ? 'double'
-      : 'int';
+    if (key === 'divide' || [left, right].includes('double')) {
+      return 'double';
+    }
+    return [left, right].includes('long') ? 'long' : 'int';
   }
 }
 export function infer(rows, language = '') {
   const names = new Map(Object.entries(primitives));
+  // A short input in a high base can still occupy all 53 integer bits.
+  if (['c', 'cpp', 'java', 'java@1.4', 'csharp', 'kotlin'].includes(language)) {
+    names.set('parse-integer-radix', 'long');
+  }
   const parameters = new Map();
   for (const [, k, a] of rows) {
     if (functions.has(k)) {
