@@ -1,7 +1,7 @@
 // Pass tests/dialect from the revision in data/grammars/scalar/keyword-sources.json.
 // Keep upstream source, engine diagnostics and generated code separate. No
 // fixture runs here. In particular some of these programs deliberately panic.
-import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { lstatSync, realpathSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createTranslator } from '../../js/src/index.js';
 
@@ -13,10 +13,32 @@ if (!directory) {
 const extensions = process.argv.includes('--include-rs')
   ? /\.(?:rt|rs)$/u
   : /\.rt$/u;
+// The upstream tree also links to licensed samples outside tests/dialect.
+// Only follow a link when its resolved target is the same path in a known
+// vendor tree. A missing sparse checkout must fail the audit.
+function isSource(file) {
+  if (!extensions.test(file)) {
+    return false;
+  }
+  const path = join(directory, file);
+  const stat = lstatSync(path);
+  if (stat.isSymbolicLink()) {
+    const root = realpathSync(join(directory, '../../third_party'));
+    const target = realpathSync(path);
+    if (
+      !['rust', 'downcast-rs'].some(
+        (vendor) => target === join(root, vendor, 'tests/dialect', file)
+      )
+    ) {
+      throw new Error(`Unexpected Rattle dialect link ${file}`);
+    }
+    return true;
+  }
+  return stat.isFile();
+}
+
 const files = readdirSync(directory, { recursive: true })
-  .filter(
-    (file) => extensions.test(file) && lstatSync(join(directory, file)).isFile()
-  )
+  .filter(isSource)
   .sort();
 const t = createTranslator();
 let passed = 0;

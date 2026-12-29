@@ -83,7 +83,8 @@ dialect_crates=(
   type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
   accepted/slice_callbacks accepted/invariant_recursion accepted/unused_contents accepted/static_supertraits accepted/associated_lengths
   views joins messages same_room awaited pinned_captures constants conditions/gauges conditions/assertions/released
-  scopes/shelf inferred_operands erased_attributes conditions skipped constants/text upcasts/in_numbers upcasts/lengths shadowed_impls gen_name statement_calls macro_signs implicit_bounds unsized_paths late_casts compound_assignments kept_across_loops labeled_tails printing_closures unwrapping queries
+  elements late_temporaries tree_model dyn_impls/shapes dyn_impls scopes/shelf scopes
+  inferred_operands erased_attributes conditions skipped constants/text upcasts/in_numbers upcasts/lengths shadowed_impls gen_name statement_calls macro_signs implicit_bounds unsized_paths late_casts compound_assignments kept_across_loops labeled_tails printing_closures unwrapping queries
   written_futures/timers written_futures async_blocks polls visible_in executor patterns/taken_apart
 )
 # Upstream has both handlers and exports/handlers. Keep the crate's
@@ -91,15 +92,42 @@ dialect_crates=(
 dialect_output() {
   printf '%s/dialect-%s/%s' "$work" "${1//\//-}" "${1##*/}"
 }
+# Four modules in the pinned corpus refer to third-party examples. Resolve
+# only these exact links into a temporary copy. General project translation
+# rejects symlinks, and the source checkout stays unchanged.
+prepare_dialect_source() {
+  local root="$RATTLE_LIBRARY/../tests/dialect" target file vendor=rust stage
+  source_dir="$root/$1"
+  case "$1" in
+    scopes) file=src/bodies.rs ;;
+    elements) file=src/main.rt ;;
+    late_temporaries) file=src/main.rs ;;
+    dyn_impls) file=src/main.rs; vendor=downcast-rs ;;
+    *) return ;;
+  esac
+  if [[ ! -L "$root/$1/$file" ]]; then
+    return
+  fi
+  target=$(realpath -e "$root/$1/$file")
+  test "$target" = "$(realpath -e "$RATTLE_LIBRARY/../third_party")/$vendor/tests/dialect/$1/$file"
+  stage="$work/input-$1"
+  mkdir "$stage"
+  cp -R -P "$root/$1/src" "$root/$1/BUILD.bazel" "$stage/"
+  cp --remove-destination "$target" "$stage/$file"
+  source_dir="$stage"
+}
 for name in "${dialect_crates[@]}"; do
   output=$(dialect_output "$name")
   mkdir -p "${output%/*}"
-  node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$output"
+  prepare_dialect_source "$name"
+  node scripts/rattle-project.mjs translate "$source_dir" "$output"
   dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
   # A consumer needs its translated producer’s types and constant layouts.
   library=lib.rt
   case "$name" in
     written_futures) project=written_futures/timers; library=lib.rs ;;
+    scopes) project=scopes/shelf; library=lib.rs ;;
+    dyn_impls) project=dyn_impls/shapes; library=lib.rs ;;
     conditions) project=conditions/gauges; library=lib.rs ;;
     locations) project=locations/below; library=lib.rs ;;
     real_types/users) project=real_types/makers ;;

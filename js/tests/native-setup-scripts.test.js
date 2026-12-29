@@ -681,6 +681,8 @@ done`,
       ['users', 'makers'],
       ['field_order', 'held'],
       ['locations', 'below'],
+      ['scopes', 'shelf'],
+      ['dyn_impls', 'shapes'],
       ['written_futures', 'timers'],
     ]) {
       const check = result.calls
@@ -710,6 +712,10 @@ fi`,
       { args: ['true'], env: { RATTLE_LIBRARY: '' } }
     );
     expect(setup.status).toBe(0);
+    expect(setup.calls).toContain('rattle/third_party/rust/tests/dialect');
+    expect(setup.calls).toContain(
+      'rattle/third_party/downcast-rs/tests/dialect'
+    );
     expect(setup.calls).toMatch(
       /sparse-checkout set .* rattle\/tests\/dialect(?:\s|$)/u
     );
