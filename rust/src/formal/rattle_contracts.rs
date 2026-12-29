@@ -202,6 +202,7 @@ fn conditions(
     let mut index = *pos;
     let mut conditions = Vec::new();
     while is_clause(tokens, index) {
+        let start = index;
         let keyword = word(index);
         index += 1;
         let starred = word(index) == "*";
@@ -227,13 +228,13 @@ fn conditions(
             }
             index += 1;
         }
-        conditions.push(
-            Node::new("RattleClause")
-                .with("keyword", keyword)
-                .with("starred", starred)
-                .with("binder", binder)
-                .with("term", proposition(source, tokens.get(index))?),
-        );
+        let mut clause = Node::new("RattleClause")
+            .with("keyword", keyword)
+            .with("starred", starred)
+            .with("binder", binder)
+            .with("term", proposition(source, tokens.get(index))?);
+        attach_leading(&mut clause, &tokens[start]);
+        conditions.push(clause);
         index += 1;
     }
     *pos = index;
@@ -340,10 +341,14 @@ fn routine(
         }
         index += 1;
     }
-    let header_end = tokens
+    let boundary = tokens
         .get(index)
-        .ok_or_else(|| invalid("missing function body"))?
-        .start;
+        .ok_or_else(|| invalid("missing function body"))?;
+    let header_end = if is_clause(tokens, index) {
+        boundary.leading.first().map_or(boundary.start, |x| x.0)
+    } else {
+        boundary.start
+    };
     let (widths, reals): (Vec<_>, Vec<_>) = numeric_slots(&tokens[params_start..index])
         .map(|t| t.word.to_owned())
         .partition(|word| integer_type(word));
@@ -1534,12 +1539,14 @@ pub(crate) fn require(meta: &Node, target: &str) -> Result<(), GrammarError> {
 
 pub(super) fn write_conditions(conditions: &[&Node], separator: &str, output: &mut String) {
     for clause in conditions {
-        write!(
-            output,
-            "{separator}{}",
-            clause.str("keyword").unwrap_or_default()
-        )
-        .unwrap();
+        if let Some(indent) = separator.strip_prefix('\n') {
+            output.push('\n');
+            write_indented_comments(clause, output, indent);
+            output.push_str(indent);
+        } else {
+            output.push_str(separator);
+        }
+        output.push_str(clause.str("keyword").unwrap_or_default());
         if clause.flag("starred") == Some(true) {
             output.push('*');
         }

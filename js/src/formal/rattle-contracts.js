@@ -3,7 +3,7 @@
 import {
   nativeMacro,
   clauses,
-  clauseText,
+  writeClauses,
   bracedTerm,
   readMacro,
   sourceTokens,
@@ -177,10 +177,9 @@ function readClause(source, tokens, pos) {
     }
   }
   const term = proposition(source, tokens[index]);
-  return {
-    clause: { kind: 'RattleClause', keyword, starred, binder, term },
-    index,
-  };
+  const clause = { kind: 'RattleClause', keyword, starred, binder, term };
+  attachLeading(clause, tokens[pos]);
+  return { clause, index };
 }
 
 export function closureConditions(parser) {
@@ -262,7 +261,9 @@ function routine(source, tokens, pos, start) {
   const paramsEnd = tokens[cursor.pos - 1].end;
   const { close, inputs } = routineParameters(source, tokens, cursor.pos);
   let index = signatureEnd(tokens, close + 1);
-  const headerEnd = tokens[index]?.start;
+  const headerEnd =
+    (isClause(tokens, index) && tokens[index].leading[0]?.start) ||
+    tokens[index]?.start;
   const types = numericSlots(tokens.slice(cursor.pos, index)).map(
     ({ word }) => word
   );
@@ -935,9 +936,7 @@ function writeMethod(item, canDeclare) {
     text += ` -> ${typeText(item.result)}`;
   }
   text += writeWhere(item, '    ', !item.body && !item.conditions.length);
-  for (const clause of item.conditions) {
-    text += `\n        ${clauseText(clause)}`;
-  }
+  text += writeClauses(item.conditions, '        ');
   if (!item.body && canDeclare) {
     return `${text};\n`;
   }
@@ -1470,9 +1469,7 @@ export function writeContracts(
       header,
       writeWhere(node)
     );
-    for (const clause of node.conditions) {
-      parts.push(`\n    ${clauseText(clause)}`);
-    }
+    parts.push(writeClauses(node.conditions, '    '));
     parts.push(beforeBody(node));
     const body = tokens[index];
     parts.push(writeRoutineBody(text.slice(body.start, body.end), node));

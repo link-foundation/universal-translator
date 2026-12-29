@@ -462,3 +462,28 @@ it('allow stores through a freshly locked guard', () => {
     ['*self.latest.kept.lock() = value;']
   );
 });
+
+it('preserve comments before and between proof clauses', () => {
+  stable(
+    `impl Queue {
+    fn next(&mut self) -> usize
+        // Pending
+        requires { true }
+        // Index
+        ensures ok { result < 4 }
+    { 1 }
+}
+fn first() -> usize
+    /* total */
+    requires { true }
+    // Returned value
+    ensures { result < 2 }
+{ 1 }`,
+    [
+      '// Pending\n        requires',
+      '// Index\n        ensures',
+      '/* total */\n    requires',
+      '// Returned value\n    ensures',
+    ]
+  );
+});

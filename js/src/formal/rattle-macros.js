@@ -559,6 +559,15 @@ export function bracedTerm(term) {
   return term.includes('\n') ? `{${term}}` : `{ ${term} }`;
 }
 
+export function writeClauses(conditions, indent) {
+  return conditions
+    .map(
+      (clause) =>
+        `\n${writeLeading(clause, indent)}${indent}${clauseText(clause)}`
+    )
+    .join('');
+}
+
 export function clauseText({ keyword, starred, binder, term }) {
   const label = binder ? ` ${binder}` : '';
   const colon = keyword === 'ghost' ? ':' : '';

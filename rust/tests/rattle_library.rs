@@ -776,3 +776,29 @@ fn allow_stores_through_a_freshly_locked_guard() {
         &["*self.latest.kept.lock() = value;"],
     );
 }
+
+#[test]
+fn preserve_comments_before_and_between_proof_clauses() {
+    stable(
+        r##"impl Queue {
+    fn next(&mut self) -> usize
+        // Pending
+        requires { true }
+        // Index
+        ensures ok { result < 4 }
+    { 1 }
+}
+fn first() -> usize
+    /* total */
+    requires { true }
+    // Returned value
+    ensures { result < 2 }
+{ 1 }"##,
+        &[
+            "// Pending\n        requires",
+            "// Index\n        ensures",
+            "/* total */\n    requires",
+            "// Returned value\n    ensures",
+        ],
+    );
+}
