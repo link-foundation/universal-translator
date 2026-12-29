@@ -267,6 +267,23 @@ pub(super) fn cast_kind(target: &str, next: &str, native_method: bool) -> Option
     }
 }
 
+// The syntax descriptions are constants shared by every translation.
+// Keep alias names in the current unit, including when a parse decorator
+// supplies the tree. Native method bodies have their own type scope.
+pub(crate) fn check_casts(program: &Node, aliases: &HashSet<&str>) -> Result<(), GrammarError> {
+    let mut result = Ok(());
+    crate::meta::walk(program, |node| {
+        if node.is("RattleNamedCast")
+            && let Some(name) = node.node("annotation").and_then(|ty| ty.str("name"))
+            && name != "char"
+            && !aliases.contains(name)
+        {
+            result = Err(invalid("Unsupported Rattle conversion"));
+        }
+    });
+    result
+}
+
 pub(super) fn cast_type(name: &str) -> Option<&'static str> {
     match name {
         "f32" | "f64" => Some("real"),

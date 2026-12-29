@@ -107,13 +107,18 @@ impl Translator {
         let native = crate::formal::rattle_contracts::read(source, &syntax)?;
         let mut parsed = if let Some((code, contracts)) = native {
             syntax.preserve_borrows = true;
-            syntax.rattle_aliases = contracts
+            let aliases: std::collections::HashSet<_> = contracts
                 .nodes("structures")
                 .into_iter()
                 .filter(|item| item.is("RattleTypeAlias"))
-                .filter_map(|item| item.str("name").map(str::to_owned))
+                .filter_map(|item| item.str("name"))
                 .collect();
-            (self.stages.parse)(&code, &syntax)?.with("rattle", contracts)
+            syntax.rattle_aliases = !aliases.is_empty();
+            let program = (self.stages.parse)(&code, &syntax)?;
+            if syntax.rattle_aliases {
+                crate::formal::rattle_contracts::check_casts(&program, &aliases)?;
+            }
+            program.with("rattle", contracts)
         } else if !syntax.machine {
             (self.stages.parse)(source, &syntax)?
         } else if let Some(selection) = crate::meta::scalar_selections::read(source, from, None) {

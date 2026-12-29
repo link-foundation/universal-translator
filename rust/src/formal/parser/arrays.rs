@@ -922,11 +922,10 @@ impl Parser {
                 self.rattle_native,
             )
             .or_else(|| {
-                self.syntax
-                    .rattle_aliases
-                    .iter()
-                    .any(|alias| alias == self.value(0))
-                    .then_some("RattleNamedCast")
+                (self.syntax.rattle_aliases
+                    && self.kind(0) == TokenType::Name
+                    && crate::formal::rattle_contracts::cast_type(self.value(0)).is_none())
+                .then_some("RattleNamedCast")
             }) {
                 let end = if matches!(kind, "RattleNamedCast" | "RattleArrayCast") {
                     "singleCastType"

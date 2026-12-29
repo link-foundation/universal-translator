@@ -902,3 +902,11 @@ it('checks nested proof boundaries in method bodies', () => {
     );
   }
 });
+
+it('resolves only aliases declared in the current unit', () => {
+  const code = 'type Listed = u8;\nfn project(x: u16) -> u8 { x as Listed }';
+  translator.toMeta(code, 'rattle');
+  assert.throws(() =>
+    translator.toMeta(code.replace('type Listed', 'type Other'), 'rattle')
+  );
+});

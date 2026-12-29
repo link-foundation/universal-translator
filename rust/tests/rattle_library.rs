@@ -1290,3 +1290,12 @@ fn checks_nested_proof_boundaries_in_method_bodies() {
         );
     }
 }
+
+#[test]
+fn resolve_only_aliases_declared_in_the_current_unit() {
+    let t = Translator::new();
+    for alias in ["Listed", "Other"] {
+        let code = format!("type {alias} = u8;\nfn project(x: u16) -> u8 {{ x as Listed }}");
+        assert_eq!(t.to_meta(&code, "rattle").is_ok(), alias == "Listed");
+    }
+}
