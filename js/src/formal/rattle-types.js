@@ -982,7 +982,9 @@ export function writeWhere({ predicates }, indent = '', terminated = false) {
     }
     return `\n${indent}    ${writeBinder(predicate)}${typeText(predicate.subject)}${writeBounds(predicate)}`;
   });
-  return `\n${indent}where${lines.join(',')}${terminated ? '' : ','}`;
+  const where = predicates[0].kind === 'RattleLogic' ? '' : `\n${indent}where`;
+  const comma = !terminated && predicates.at(-1).kind !== 'RattleLogic';
+  return `${where}${lines.join(',')}${comma ? ',' : ''}`;
 }
 
 export function writeTypeParameters(params) {

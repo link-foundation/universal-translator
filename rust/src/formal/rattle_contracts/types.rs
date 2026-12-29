@@ -915,7 +915,9 @@ pub(super) fn write_where(
 ) -> Result<(), GrammarError> {
     let predicates = node.nodes("predicates");
     if !predicates.is_empty() {
-        write!(output, "\n{indent}where").unwrap();
+        if !predicates[0].is("RattleLogic") {
+            write!(output, "\n{indent}where").unwrap();
+        }
         for (index, predicate) in predicates.iter().enumerate() {
             write!(output, "\n{indent}    ").unwrap();
             if predicate.is("RattleLogic") {
@@ -947,7 +949,7 @@ pub(super) fn write_where(
                 )
                 .unwrap();
             }
-            if !terminated || index + 1 < predicates.len() {
+            if index + 1 < predicates.len() || (!terminated && !predicate.is("RattleLogic")) {
                 output.push(',');
             }
         }

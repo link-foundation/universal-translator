@@ -1340,3 +1340,11 @@ it('preserves layout-sensitive AnTT lines in native Rattle clauses and proof ste
   );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains separate logic binders outside Rattle where predicates', () => {
+  const code =
+    'pub fn test<level l>(x: usize) -> usize\n    logic l\n    ensures { result ≡ x }\n{ x }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('-> usize\n    logic l\n    ensures'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

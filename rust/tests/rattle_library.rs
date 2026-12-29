@@ -160,3 +160,20 @@ fn multiline_antt_layout() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn native_logic_clause() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub fn test<level l>(x: usize) -> usize
+    logic l
+    ensures { result ≡ x }
+{ x }"##,
+    );
+    assert!(out.contains("-> usize\n    logic l\n    ensures"), "{out}");
+    assert_eq!(translate(&out), out);
+}
