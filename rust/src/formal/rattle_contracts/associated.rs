@@ -22,6 +22,7 @@ fn initializers(code: &str, scope: &HashSet<&str>) -> Result<Vec<Node>, GrammarE
         }
         pos += 1;
         let mut field = Node::new("RattleInitializer").with("name", name);
+        attach_leading(&mut field, &tokens[pos - 1]);
         if token(&tokens, pos) != ":" {
             if !scope.contains(name) {
                 return Err(invalid("unknown shorthand initializer"));
@@ -288,6 +289,7 @@ fn binary(
         if rank == 2 && previous == Some(2) {
             return Err(invalid("chained comparison"));
         }
+        let notes = &tokens[*pos].leading;
         *pos += symbol.len();
         depth += 1;
         let right = binary(tokens, pos, scope, depth, rank + 1)?;
@@ -295,6 +297,9 @@ fn binary(
             .with("operator", operator)
             .with("left", left)
             .with("right", right);
+        if !notes.is_empty() {
+            left.set("operatorComments", super::comment_nodes(notes));
+        }
         previous = Some(rank);
     }
     Ok(left)
@@ -1517,7 +1522,9 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
                 inner
             };
             write_child(left, output, min)?;
-            write!(output, " {symbol} ").unwrap();
+            output.push(' ');
+            super::write_comments(body.nodes("operatorComments"), output, "");
+            write!(output, "{symbol} ").unwrap();
             write_child(child(body, "right")?, output, inner.max(rank + 1))?;
         }
         "RattleChoice" => {
@@ -1708,6 +1715,7 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
                 if i > 0 {
                     output.push_str(", ");
                 }
+                super::write_leading(field, output);
                 let key = field.str("name").unwrap_or_default();
                 output.push_str(key);
                 if let Some(expression) = field.node("expression") {

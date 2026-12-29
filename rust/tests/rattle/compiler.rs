@@ -40,3 +40,25 @@ fn converts_a_named_array_extent_to_usize() {
         &["[u8; MAX_LINKS as usize]"],
     );
 }
+
+#[test]
+fn retains_comments_before_constructor_fields() {
+    stable(
+        r##"impl Config { fn new(flag: bool) -> Config { Config {
+ // stored flag
+ flag,
+ /* default size */ size: 0
+} } }"##,
+        &["// stored flag", "/* default size */"],
+    );
+}
+
+#[test]
+fn preserves_comments_before_intermediate_boolean_operators() {
+    stable(
+        r##"impl Choice { fn ok(&self) -> bool { self.ready
+ // another condition
+ && self.live && self.allowed } }"##,
+        &["// another condition"],
+    );
+}

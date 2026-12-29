@@ -183,9 +183,13 @@ function methodBinary(tokens, cursor, scope, depth, min) {
     if (op.rank === 2 && previous === 2) {
       invalid('chained comparison');
     }
+    const notes = tokens[cursor.pos].leading;
     cursor.pos += op.symbol.length;
     const right = methodBinary(tokens, cursor, scope, ++level, op.rank + 1);
     left = { kind: 'Binary', operator: op.operator, left, right };
+    if (notes?.length) {
+      left.operatorComments = commentNodes(notes);
+    }
     previous = op.rank;
   }
 }
@@ -678,7 +682,8 @@ function binaryText(node) {
   const inner = op.symbol === '||' ? 2 : op.rank;
   const left = childText(node.left, groupCast ? 11 : op.rank === 2 ? 3 : inner);
   const right = childText(node.right, Math.max(inner, op.rank + 1));
-  return `${left} ${op.symbol} ${right}`;
+  const notes = writeLeading({ leadingComments: node.operatorComments });
+  return `${left} ${notes}${op.symbol} ${right}`;
 }
 
 function invocationArgs(tokens, cursor, read, end = ')') {
@@ -1195,12 +1200,15 @@ function writeMember(body) {
     case 'RattleInvocation':
       return writeInvocation(body);
     case 'RattleConstruction': {
-      const fields = body.fields.map(
-        ({ name, value, shorthand, expression }) =>
-          shorthand && name === value
+      const fields = body.fields.map((field) => {
+        const { name, value, shorthand, expression } = field;
+        return (
+          writeLeading(field) +
+          (shorthand && name === value
             ? name
-            : `${name}: ${expression ? writeBody(expression) : value}`
-      );
+            : `${name}: ${expression ? writeBody(expression) : value}`)
+        );
+      });
       return `${body.name} { ${fields.join(', ')} }`;
     }
     default:
@@ -1219,6 +1227,7 @@ export function readInitializers(tokens, scope) {
     }
     names.add(name);
     const field = { kind: 'RattleInitializer', name };
+    attachLeading(field, tokens[cursor.pos - 1]);
     if (tokens[cursor.pos]?.word !== ':') {
       if (!scope.has(name)) {
         invalid('unknown shorthand initializer');

@@ -1101,3 +1101,23 @@ it('converts a named array extent to usize', () => {
     '[u8; MAX_LINKS as usize]',
   ]);
 });
+
+it('retains comments before constructor fields', () => {
+  stable(
+    `impl Config { fn new(flag: bool) -> Config { Config {
+ // stored flag
+ flag,
+ /* default size */ size: 0
+} } }`,
+    ['// stored flag', '/* default size */']
+  );
+});
+
+it('preserves comments before intermediate boolean operators', () => {
+  stable(
+    `impl Choice { fn ok(&self) -> bool { self.ready
+ // another condition
+ && self.live && self.allowed } }`,
+    ['// another condition']
+  );
+});
