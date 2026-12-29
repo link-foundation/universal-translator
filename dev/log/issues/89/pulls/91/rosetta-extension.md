@@ -104,3 +104,27 @@ Rust reader when `WASM_RUST_TRANSLATOR` points to the CLI.
 Run `bun --smol experiments/issue-89/typed-candidates.mjs 8804 9408 9653 9856 10467 11743 12738 13455` without the wide option to reproduce the range and overflow failures. In C the generator in 8804 overflowed before taking the remainder, so a negative value could reach the array index. Four Java fixtures exceeded the literal range. With `--wide`, the source digest binds the new types, array elements and literal suffixes together. Java and Kotlin narrow only at array positions. The recipe validator still rejects integers outside the exact arithmetic range. The default stays narrow.
 
 The eight additions passed native C, C++, Java and Swift execution, JavaScript readback of the typed sources, and both binary readers for JVM and WebAssembly. The two missing Bash inputs (12738 and 13455) passed Bash execution and both readers. All eight pages passed the JavaScript check of generated and independent sources in 131 textual profiles. The local Rust checks used the earlier 40fba91ba CLI. The updated Kotlin, Groovy and D readers require the rebuilt Rust job. Run `bun test js/tests/rosetta-typed.test.js` for the type, range and manifest regressions.
+
+## Bash string comparisons and array values
+
+Run `bun --smol experiments/issue-89/bash-probe.mjs 7713`. The state-name
+puzzle previously reached the 120-second limit after printing only the
+first result. Its nested loops started a subshell for each comparison.
+The Bash helper now leaves its integer result in `REPLY`. Under the C
+locale UTF-8 byte order gives scalar order, except when file input uses
+the reserved byte for NUL. That case still compares one byte at a time.
+
+Both the native script and its JavaScript readback passed the pinned runs
+without a timeout change. JavaScript also read all 225 changed independent
+Bash inputs. The state-name contract still lacks a SQL input. Five other
+pages (2023, 3859, 7029, 7671 and 8170) passed their native Bash runs,
+JavaScript execution after translation and both readers. Each still needs
+other profiles.
+
+Run `bun --smol experiments/issue-89/bash-recipes.mjs` for the separate
+array regression. A vector constructed from two computed values used to
+translate to JavaScript containing undefined `REPLY_4` and `REPLY_6`.
+Both readers now restore the calls in each element. The JavaScript tests
+in `bash-real.test.js` and the Rust tests in `scalar_selections` check
+the array and loop forms. The reader also checks the complete body of
+the older comparison helper before interpreting it as a scalar operation.
