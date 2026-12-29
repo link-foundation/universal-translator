@@ -316,7 +316,7 @@ export function methodInputs(tokens, cursor) {
   return inputs;
 }
 
-function projectedType(tokens, cursor, nested) {
+function projectedType(tokens, cursor, nested, depth) {
   cursor.pos++;
   const receiver = nested();
   let traitType;
@@ -331,8 +331,12 @@ function projectedType(tokens, cursor, nested) {
     expectToken(tokens, cursor, word);
   }
   const name = identifier(tokens[cursor.pos++]);
+  const args = typeList(tokens, cursor, () =>
+    genericArgument(tokens, cursor, depth)
+  );
   return {
     kind: 'RattleProjectedType',
+    ...(args.length && { arguments: args }),
     receiver,
     ...(traitType && { traitType }),
     name,
@@ -428,7 +432,7 @@ export function readType(tokens, cursor, depth = 0) {
   const nested = () => readType(tokens, cursor, depth + 1);
   const word = tokens[cursor.pos]?.word;
   if (word === '<') {
-    return projectedType(tokens, cursor, nested);
+    return projectedType(tokens, cursor, nested, depth + 1);
   }
   if (word === '*') {
     cursor.pos++;
@@ -513,7 +517,7 @@ function associatedTypeText(type) {
   }
   if (type.kind === 'RattleProjectedType') {
     const qualifier = type.traitType ? ` as ${typeText(type.traitType)}` : '';
-    return `<${typeText(type.receiver)}${qualifier}>::${name}`;
+    return `<${typeText(type.receiver)}${qualifier}>::${name}${angles(type.arguments?.map(typeText))}`;
   }
   return `${name} = ${typeText(type.value)}`;
 }

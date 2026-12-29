@@ -185,10 +185,15 @@ fn projected_type(
     }
     let name = identifier(token(tokens, *pos))?;
     *pos += 1;
-    Ok(Node::new("RattleProjectedType")
+    let arguments = type_list(tokens, pos, |i| generic_argument(tokens, i, depth))?;
+    let mut projection = Node::new("RattleProjectedType")
         .with("receiver", receiver)
         .with_opt("traitType", trait_type)
-        .with("name", name))
+        .with("name", name);
+    if !arguments.is_empty() {
+        projection.set("arguments", arguments);
+    }
+    Ok(projection)
 }
 
 pub(super) fn integer_literal(word: &str) -> bool {
@@ -399,6 +404,19 @@ fn lifetime_text(node: &Node) -> Result<String, GrammarError> {
     ))
 }
 
+fn applied_name(node: &Node, name: &str) -> Result<String, GrammarError> {
+    let args = node
+        .nodes("arguments")
+        .into_iter()
+        .map(type_text)
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(if args.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{name}<{}>", args.join(", "))
+    })
+}
+
 pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
     match node.kind.as_str() {
         "Boolean" => node
@@ -508,6 +526,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 Some(ty) => format!(" as {}", type_text(ty)?),
                 None => String::new(),
             };
+            let name = applied_name(node, name)?;
             Ok(format!("<{receiver}{qualifier}>::{name}"))
         }
         "RattleTypeBinding" => {
@@ -520,19 +539,7 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
             )?;
             Ok(format!("{name} = {value}"))
         }
-        "RattleNamedType" => {
-            let args = node
-                .nodes("arguments")
-                .into_iter()
-                .map(type_text)
-                .collect::<Result<Vec<_>, _>>()?;
-            let name = node.str("name").unwrap_or_default();
-            Ok(if args.is_empty() {
-                name.to_owned()
-            } else {
-                format!("{name}<{}>", args.join(", "))
-            })
-        }
+        "RattleNamedType" => applied_name(node, node.str("name").unwrap_or_default()),
         _ => Err(invalid("unexpected field type")),
     }
 }

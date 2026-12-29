@@ -942,3 +942,28 @@ fn restricted_item_visibility() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn generic_projection_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"trait Exhibit { type Piece<C>; }
+struct Museum;
+impl Exhibit for Museum { type Piece<C> = C; }
+fn main() {
+    let item: <Museum as Exhibit>::Piece<Option<u8>> = Some(7);
+    assert!(item == Some(7));
+}"#,
+    );
+    for part in [
+        "let item: <Museum as Exhibit>::Piece<Option<u8>>",
+        "type Piece<C> = C;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

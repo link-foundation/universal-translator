@@ -95,3 +95,21 @@ it('preserves Rattle visibility paths in fields and signatures', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves arguments on associated type projections', () => {
+  const code = `trait Exhibit { type Piece<C>; }
+struct Museum;
+impl Exhibit for Museum { type Piece<C> = C; }
+fn main() {
+    let item: <Museum as Exhibit>::Piece<Option<u8>> = Some(7);
+    assert!(item == Some(7));
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let item: <Museum as Exhibit>::Piece<Option<u8>>',
+    'type Piece<C> = C;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
