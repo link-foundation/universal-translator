@@ -24,6 +24,7 @@ const CLAUSES: &[&str] = &[
     "ghost",
 ];
 
+static TUPLE_FIELD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.\s*[0-9]").unwrap());
 static TYPED_INTEGER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\b[0-9][0-9xobA-Fa-f_]*[iu](?:8|16|32|64|128|size)\b").unwrap());
 
@@ -31,7 +32,10 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
-    language == "rattle" && (CONTRACT.is_match(source) || TYPED_INTEGER.is_match(source))
+    language == "rattle"
+        && (CONTRACT.is_match(source)
+            || TUPLE_FIELD.is_match(source)
+            || TYPED_INTEGER.is_match(source))
 }
 
 pub(super) fn annotation(name: &str) -> Option<String> {
@@ -42,6 +46,12 @@ pub(super) fn annotation(name: &str) -> Option<String> {
         return None;
     }
     type_text(&ty).ok()
+}
+
+pub(super) fn tuple_index(field: &str) -> bool {
+    !field.is_empty()
+        && (field == "0" || !field.starts_with('0'))
+        && field.bytes().all(|c| c.is_ascii_digit())
 }
 
 fn invalid(reason: &str) -> GrammarError {
@@ -735,7 +745,11 @@ fn write_indented_comments(node: &Node, output: &mut String, indent: &str) {
 }
 
 fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool, GrammarError> {
-    if !source.contains('!') && !source.contains('<') && !TYPED_INTEGER.is_match(source) {
+    if !source.contains('!')
+        && !source.contains('<')
+        && !TUPLE_FIELD.is_match(source)
+        && !TYPED_INTEGER.is_match(source)
+    {
         return Ok(false);
     }
     let mut tokens = top_level(source, true)?;
@@ -746,6 +760,12 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
     });
     Ok(tokens.iter().any(|t| {
         t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_INTEGER.is_match(t.word)
+    }) || tokens.windows(3).any(|part| {
+        part[1].word == "."
+            && part[2].word.starts_with(|c: char| c.is_ascii_digit())
+            && part[0]
+                .word
+                .starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '_' | ')' | ']'))
     }) || (0..tokens.len()).any(|i| macros::native(&tokens, i))
         || tokens
             .windows(3)

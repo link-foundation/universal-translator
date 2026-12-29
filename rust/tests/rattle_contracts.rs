@@ -1430,3 +1430,26 @@ fn method_paths_and_format_text() {
             .is_err()
     );
 }
+
+#[test]
+fn tuple_fields_bind_before_dereference_and_casts_in_standalone_routines() {
+    let input = "fn get(shelf: &Shelf) -> u8 { *shelf.0.1 as u8 }\nfn other(shelf: &Shelf) -> u8 { (*shelf).0 }";
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let output = translate(input);
+    assert!(output.contains("(*shelf.0.1 as u8)"), "{output}");
+    assert!(output.contains("(*shelf).0"), "{output}");
+    assert_eq!(translate(&output), output);
+    for field in ["00", "0_1", "0u8", "0x10"] {
+        assert!(
+            t.to_meta(
+                &input.replace("shelf.0.1", &format!("shelf.{field}")),
+                "rattle"
+            )
+            .is_err()
+        );
+    }
+}

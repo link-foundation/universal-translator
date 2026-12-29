@@ -34,7 +34,11 @@ import {
   negateLiteral,
   numberLiteral,
 } from './numbers.js';
-import { castExpression, rustPower } from './rust-power-parser.js';
+import {
+  castExpression,
+  rustPower,
+  tupleProjection,
+} from './rust-power-parser.js';
 import { leftPower, powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
@@ -1189,6 +1193,7 @@ class BaseParser extends FunctionParser {
         'Index',
         'RattleGenericCall',
         'RattleMethodCall',
+        'RattleProjection',
       ].includes(kind);
     }
     return this.syntax.id === 'cpp' && ['Call', 'Index'].includes(kind);
@@ -1212,6 +1217,11 @@ class BaseParser extends FunctionParser {
           index: this.expression(),
         });
         this.expect(']');
+        continue;
+      }
+      const projection = tupleProjection(this, expression);
+      if (projection) {
+        expression = projection;
         continue;
       }
       if (this.memberFollows()) {

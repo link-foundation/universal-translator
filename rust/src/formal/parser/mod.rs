@@ -1820,7 +1820,9 @@ impl Parser {
             }
             let indexable = match expression.kind.as_str() {
                 "Call" | "Index" => self.syntax.id == "cpp" || self.syntax.preserve_borrows,
-                "RattleGenericCall" | "RattleMethodCall" => self.syntax.preserve_borrows,
+                "RattleGenericCall" | "RattleMethodCall" | "RattleProjection" => {
+                    self.syntax.preserve_borrows
+                }
                 _ => false,
             };
             if indexable && self.accept("[") {
@@ -1828,6 +1830,10 @@ impl Parser {
                     .with("array", expression)
                     .with("index", self.expression()?);
                 self.expect("]")?;
+                continue;
+            }
+            if self.syntax.preserve_borrows && self.is(".") && self.kind(1) == TokenType::Number {
+                expression = self.tuple_projection(expression)?;
                 continue;
             }
             let member = (self.is(".") && self.syntax.operators.concatenate != Some("."))

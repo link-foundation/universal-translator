@@ -64,7 +64,7 @@ conditional = "if" expression block [ "else" (conditional | block) ] ;
 comparison = shifted [ ( "==" | "!=" | "<=" | ">=" | "<" | ">" ) shifted ] ;
 shifted = sum { ( "<<" | ">>" ) sum } ;
 cast_product = cast_value { ( "*" | "/" | "%" ) cast_value } ;
-cast_value = { "-" | "!" } ( macro_value | generic_call | qualified_value | slice_literal | slice_range | dereference | slice_call | unit_literal | borrow_name | typed_integer | atom ) { method_call | "[" expression "]" } { numeric_cast } ;
+cast_value = { "-" | "!" } ( macro_value | generic_call | qualified_value | slice_literal | slice_range | dereference | slice_call | unit_literal | borrow_name | typed_integer | atom ) { method_call | "." capacity | "[" expression "]" } { numeric_cast } ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 discarded_value = "let" "_" "=" expression ";" ;
 unit_literal = "(" ")" ;

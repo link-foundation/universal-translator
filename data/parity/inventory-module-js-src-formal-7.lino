@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 2b4a1d434adf37cd46bd8996c414d6a519cbdbc2ab81f98c4499dffac8c0445a
+          sha256 73f122152c0136a3ea040c17cf41520ecd617a74a4df13c8bd7c671d0a40aa02
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 ee298b424f89cd3abd7c9690927186587fec4ecb1c44c21de7130e229b6335f8
+          sha256 ec87c246f1b06927194a50b643643557f7edfddfdbcd5da4da30808b9af207fc
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 c578e477a74aea0c1dff4160319c9830b7e1825fc4a2982c856adf4f19f36582
@@ -183,19 +183,19 @@ modules:
       annotation
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function annotation 37
+            rust/src/formal/rattle_contracts.rs function annotation 41
       casttype
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function cast_type 182
+            rust/src/formal/rattle_contracts.rs function cast_type 192
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 41
+            js/src/formal/rattle-contracts.js function hasContracts 42
       identifier
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function identifier 450
+            rust/src/formal/rattle_contracts.rs function identifier 460
       method
         implementations
           rust
@@ -203,33 +203,37 @@ modules:
       present
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function present 30
+            rust/src/formal/rattle_contracts.rs function present 31
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 820
+            rust/src/formal/rattle_contracts.rs function read 840
             rust/src/formal/rattle_contracts/associated.rs function read 364
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1235
+            js/src/formal/rattle-contracts.js function readContracts 1241
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 959
+            rust/src/formal/rattle_contracts.rs function require 979
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1327
+            js/src/formal/rattle-contracts.js function requireContracts 1333
+      tupleindex
+        implementations
+          rust
+            rust/src/formal/rattle_contracts.rs function tuple_index 51
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1034
+            rust/src/formal/rattle_contracts.rs function write 1054
             rust/src/formal/rattle_contracts/associated.rs function write 564
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1348
+            js/src/formal/rattle-contracts.js function writeContracts 1354
       writemember
         implementations
           rust
@@ -965,11 +969,11 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 28146199e1d0ec4d159ab69927254fda5a6079bf9f5eb6fc5f12bd40d2b824f9
+          sha256 4ca0bc2068601f0d6517dd05ead2d7fa42bc521dca6dd671b11acaf76b1e9f7d
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
-          sha256 6e5fa20a4bdc1844705fc1cf3cd52a919a615fb5a45e1d8b55e219b00ab9ace4
+          sha256 344e382becfd160b14fce9c8edf02ac24496342410d101722a94bd381865edcf
           reexports
     api
       castexpression
@@ -979,9 +983,15 @@ modules:
       rustpower
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rustPower 101
+            js/src/formal/rust-power-parser.js function rustPower 126
           rust
-            rust/src/formal/parser/rust_power.rs function rust_power 64
+            rust/src/formal/parser/rust_power.rs function rust_power 86
+      tupleprojection
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function tupleProjection 36
+          rust
+            rust/src/formal/parser/rust_power.rs function tuple_projection 65
   'module:js/src/formal/rust-print.js'
     kind module
     files
@@ -1023,11 +1033,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 e0915abeb56cc081b7cbb968d9e1873b3c267bad395f3802d3f9e5f9319cea1b
+          sha256 6cfab4d6b82d265f7f4d8a179ea397ef53806686f5fd95a4e9d103c0ade4c7f8
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 0a26ba8c06123598dd5104296afc55fbb0d4d3670620852b4b6861047af2585a
+          sha256 418de7b5166b5ddf3f674bf9bfc72d2bed11273c0f649dde4853f23116537324
           reexports
         rust/src/formal/rust_texts.rs
           sha256 aca821c3026e033fd0ee33e7371eb948f32694a3bc0097f3e19362eecc5015c6
@@ -1040,7 +1050,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 380
+            rust/src/formal/dialects/rust.rs trait-method assignment 393
       borrowed
         implementations
           rust
@@ -1054,7 +1064,7 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 362
+            rust/src/formal/dialects/rust.rs trait-method declaration 375
       expressionin
         implementations
           rust
@@ -1074,7 +1084,7 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 577
+            js/src/formal/rust-texts.js function lowerVectorClones 594
           rust
             rust/src/formal/rust_texts.rs function lower_vector_clones 373
       mainscope
@@ -1092,7 +1102,7 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 503
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 520
           rust
             rust/src/formal/rust_texts.rs function recognize_owned_texts 270
       returns
@@ -1102,11 +1112,11 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 399
+            rust/src/formal/dialects/rust.rs trait-method return_statement 412
       signature
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method signature 351
+            rust/src/formal/dialects/rust.rs trait-method signature 364
       statement
         implementations
           rust
@@ -1118,11 +1128,11 @@ modules:
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 400
+            js/src/formal/rust-texts.js function withBorrows 417
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 228
+            js/src/formal/rust-texts.js function withOwnedTexts 245
   'module:js/src/formal/sql-values.js'
     kind module
     files
@@ -1447,51 +1457,3 @@ modules:
         implementations
           javascript
             js/src/formal/sqlite-stream.js function writeStream 112
-  'module:js/src/formal/standard-error.js'
-    kind module
-    files
-      javascript
-        js/src/formal/standard-error.js
-          sha256 c551f8d91de8f4b40467538139b62b3a0cc6bfa8ff1c020794ae5949bacc966d
-          reexports
-      rust
-        rust/src/formal/standard_error.rs
-          sha256 9c588f42bca56da240f9547962be2f67efcea6426de6041cb4153e34439d0095
-          reexports
-    api
-      readperlstandarderror
-        implementations
-          rust
-            rust/src/formal/standard_error.rs function read_perl_standard_error 82
-      recognize
-        implementations
-          rust
-            rust/src/formal/standard_error.rs function recognize 330
-      recognizestandarderror
-        implementations
-          javascript
-            js/src/formal/standard-error.js function recognizeStandardError 323
-      redirectsnativeprint
-        implementations
-          javascript
-            js/src/formal/standard-error.js function redirectsNativePrint 28
-          rust
-            rust/src/formal/standard_error.rs function redirects_native_print 59
-      standarderroroutput
-        implementations
-          javascript
-            js/src/formal/standard-error.js function standardErrorOutput 47
-          rust
-            rust/src/formal/standard_error.rs function standard_error_output 78
-      withperlstandarderror
-        implementations
-          javascript
-            js/src/formal/standard-error.js function withPerlStandardError 100
-      write
-        implementations
-          rust
-            rust/src/formal/standard_error.rs function write 408
-      writestandarderror
-        implementations
-          javascript
-            js/src/formal/standard-error.js function writeStandardError 386

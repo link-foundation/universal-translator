@@ -3526,7 +3526,7 @@ ontology:
     name word
     fields nodes
   RattleProjection:
-    is node
+    is expression
     carries name object
     name word
     object node

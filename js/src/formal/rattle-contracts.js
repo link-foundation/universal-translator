@@ -37,10 +37,12 @@ const clauses = new Set([
   'spec',
   'ghost',
 ]);
+const tupleField = /\.\s*\d/u;
 const typedInteger = /\b[0-9][0-9xobA-Fa-f_]*[iu](?:8|16|32|64|128|size)\b/u;
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  (typedInteger.test(source) ||
+  (tupleField.test(source) ||
+    typedInteger.test(source) ||
     /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     ));
@@ -1139,6 +1141,7 @@ function hasNativeCalls(source) {
   if (
     !source.includes('!') &&
     !source.includes('<') &&
+    !tupleField.test(source) &&
     !typedInteger.test(source)
   ) {
     return false;
@@ -1147,6 +1150,9 @@ function hasNativeCalls(source) {
   return tokens.some(
     ({ word }, i) =>
       (/^\d/u.test(word) && typedInteger.test(word)) ||
+      (word === '.' &&
+        /^[0-9]/u.test(tokens[i + 1]?.word) &&
+        /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')) ||
       nativeMacro(tokens, i) ||
       (word === ':' &&
         tokens[i + 1]?.word === ':' &&

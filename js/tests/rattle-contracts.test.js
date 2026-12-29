@@ -1187,3 +1187,17 @@ it('keeps unit variants, associated constants and text in methods', () => {
     /expected identifier/u
   );
 });
+
+it('Rattle tuple fields bind before dereference and casts in standalone routines', () => {
+  const input =
+    'fn get(shelf: &Shelf) -> u8 { *shelf.0.1 as u8 }\nfn other(shelf: &Shelf) -> u8 { (*shelf).0 }';
+  const output = translator.translate(input, 'rattle', 'rattle');
+  assert.ok(output.includes('(*shelf.0.1 as u8)'), output);
+  assert.ok(output.includes('(*shelf).0'), output);
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+  for (const field of ['00', '0_1', '0u8', '0x10']) {
+    assert.throws(() =>
+      translator.toMeta(input.replace('shelf.0.1', `shelf.${field}`), 'rattle')
+    );
+  }
+});

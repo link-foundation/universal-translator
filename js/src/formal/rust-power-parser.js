@@ -31,6 +31,31 @@ export function castExpression(parser) {
   return value;
 }
 
+// In a field chain like pair.0.1 the last two indices can form one
+// decimal token. Only split it after an explicit field separator.
+export function tupleProjection(parser, object) {
+  if (
+    !parser.syntax.preserveBorrows ||
+    !parser.is('.') ||
+    parser.peek(1).type !== 'number'
+  ) {
+    return undefined;
+  }
+  parser.next();
+  const token = parser.next();
+  const fields = token.value.split('.');
+  if (
+    token.rawSpan[1] - token.rawSpan[0] !== token.value.length ||
+    !fields.every((field) => /^(?:0|[1-9]\d*)$/u.test(field))
+  ) {
+    throw new SyntaxError('Invalid Rattle tuple field', token.line);
+  }
+  return fields.reduce(
+    (value, name) => node('RattleProjection', { object: value, name }),
+    object
+  );
+}
+
 function grouped(tokens, start, end) {
   if (tokens[start].value !== '(') {
     return false;

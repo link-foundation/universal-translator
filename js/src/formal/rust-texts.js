@@ -175,6 +175,25 @@ function typedInteger(expression) {
   return String(expression.value) + expression.rattleSuffix;
 }
 
+function tupleField(emitter, { object, name: field }) {
+  if (!/^(?:0|[1-9]\d*)$/u.test(field)) {
+    throw new Error('Invalid Rattle tuple field');
+  }
+  const value = emitter.expression(object, 10);
+  return ['RattleDeref', 'RustBorrow'].includes(object.kind)
+    ? `(${value}).${field}`
+    : `${value}.${field}`;
+}
+
+function rattleMethodCall(emitter, expression) {
+  if (!/^[A-Za-z_]\w*$/u.test(expression.method)) {
+    throw new Error('Invalid Rattle method');
+  }
+  const receiver = emitter.expression(expression.receiver, 10);
+  const args = expression.arguments.map((value) => emitter.expression(value));
+  return `${receiver}.${expression.method}(${args.join(', ')})`;
+}
+
 function rattleExpression(emitter, expression) {
   if (expression.kind === 'Number' && expression.rattleSuffix) {
     return typedInteger(expression);
@@ -202,12 +221,10 @@ function rattleExpression(emitter, expression) {
     return '()';
   }
   if (expression.kind === 'RattleMethodCall') {
-    if (!/^[A-Za-z_]\w*$/u.test(expression.method)) {
-      throw new Error('Invalid Rattle method');
-    }
-    const receiver = emitter.expression(expression.receiver, 10);
-    const args = expression.arguments.map((value) => emitter.expression(value));
-    return `${receiver}.${expression.method}(${args.join(', ')})`;
+    return rattleMethodCall(emitter, expression);
+  }
+  if (expression.kind === 'RattleProjection') {
+    return tupleField(emitter, expression);
   }
   if (expression.kind === 'RattleDeref') {
     return `*${emitter.expression(expression.operand, 9)}`;

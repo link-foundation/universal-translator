@@ -1,4 +1,52 @@
 modules:
+  'module:js/src/formal/standard-error.js'
+    kind module
+    files
+      javascript
+        js/src/formal/standard-error.js
+          sha256 c551f8d91de8f4b40467538139b62b3a0cc6bfa8ff1c020794ae5949bacc966d
+          reexports
+      rust
+        rust/src/formal/standard_error.rs
+          sha256 9c588f42bca56da240f9547962be2f67efcea6426de6041cb4153e34439d0095
+          reexports
+    api
+      readperlstandarderror
+        implementations
+          rust
+            rust/src/formal/standard_error.rs function read_perl_standard_error 82
+      recognize
+        implementations
+          rust
+            rust/src/formal/standard_error.rs function recognize 330
+      recognizestandarderror
+        implementations
+          javascript
+            js/src/formal/standard-error.js function recognizeStandardError 323
+      redirectsnativeprint
+        implementations
+          javascript
+            js/src/formal/standard-error.js function redirectsNativePrint 28
+          rust
+            rust/src/formal/standard_error.rs function redirects_native_print 59
+      standarderroroutput
+        implementations
+          javascript
+            js/src/formal/standard-error.js function standardErrorOutput 47
+          rust
+            rust/src/formal/standard_error.rs function standard_error_output 78
+      withperlstandarderror
+        implementations
+          javascript
+            js/src/formal/standard-error.js function withPerlStandardError 100
+      write
+        implementations
+          rust
+            rust/src/formal/standard_error.rs function write 408
+      writestandarderror
+        implementations
+          javascript
+            js/src/formal/standard-error.js function writeStandardError 386
   'module:js/src/formal/stateful-closures.js'
     kind module
     files

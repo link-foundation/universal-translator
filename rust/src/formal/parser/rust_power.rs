@@ -61,6 +61,28 @@ fn unsigned_exponent(value: &Node) -> bool {
 }
 
 impl Parser {
+    // pair.0.1 can end in a single decimal token after the dot.
+    pub(super) fn tuple_projection(&mut self, mut object: Node) -> Parsed {
+        self.position += 1;
+        let token = self.next()?;
+        for name in token.value.split('.') {
+            if token
+                .raw_span
+                .is_none_or(|(start, end)| end - start != token.value.len())
+                || !crate::formal::rattle_contracts::tuple_index(name)
+            {
+                return Err(GrammarError::syntax(
+                    "Invalid Rattle tuple field",
+                    token.line,
+                ));
+            }
+            object = Node::new("RattleProjection")
+                .with("object", object)
+                .with("name", name);
+        }
+        Ok(object)
+    }
+
     pub(super) fn rust_power(
         &mut self,
         start: usize,

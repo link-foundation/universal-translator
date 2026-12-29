@@ -395,7 +395,10 @@ Both readers now reuse the recursive declaration grammar for nested
 references. The local binding carries the slice type in Meta. The paired
 contract tests check the signature, explicit type argument and coercion on
 two translations. The manual compiler check includes this example,
-`long_arrays`, `boxed_lookup` and `borrowed_cow`. The dialect survey
-found 31 stable JavaScript translations among 75 regular upstream source
+`long_arrays`, `boxed_lookup`, `borrowed_cow`, `open_number` and `mixed`.
+The mixed crate uses a Rust dialect module. Its tuple fields bind before
+dereference and casts. The two readers also recognize these fields in
+standalone routines without a dialect attribute. The dialect survey
+found 33 stable JavaScript translations among 75 regular upstream source
 files. This measures readback stability only. The remaining failures include
 method bodies, patterns, function pointers and closures.
