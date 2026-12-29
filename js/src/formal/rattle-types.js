@@ -1,4 +1,5 @@
 // Shared types for fields, generic routines, traits and implementations.
+import { methodValue, writeBody } from './rattle-values.js';
 import { rustCharacter } from './lexer.js';
 import { escapeQuoted } from './runtime-operations.js';
 
@@ -102,7 +103,7 @@ export function readFloat(tokens, cursor) {
   return value;
 }
 
-function readArrayType(tokens, cursor, nested) {
+function readArrayType(tokens, cursor, nested, depth) {
   cursor.pos++;
   const element = nested();
   if (tokens[cursor.pos]?.word === ']') {
@@ -118,9 +119,16 @@ function readArrayType(tokens, cursor, nested) {
     return { kind: 'RattleArrayType', element, size: float, sizeCast: true };
   }
   const literal = /^[0-9]+$/u.test(tokens[cursor.pos]?.word);
+  const start = cursor.pos;
   const size = literal
     ? tokens[cursor.pos++].word
     : qualifiedName(tokens, cursor);
+  if (!literal && tokens[cursor.pos]?.word === '(') {
+    cursor.pos = start;
+    const sizeExpression = methodValue(tokens, cursor, new Set(), depth);
+    expectToken(tokens, cursor, ']');
+    return { kind: 'RattleArrayType', element, sizeExpression };
+  }
   const type = { kind: 'RattleArrayType', element, size };
   if (!literal && tokens[cursor.pos]?.word === '.') {
     cursor.pos++;
@@ -523,7 +531,7 @@ export function readType(tokens, cursor, depth = 0) {
     return tupleType(tokens, cursor, nested);
   }
   if (word === '[') {
-    return readArrayType(tokens, cursor, nested);
+    return readArrayType(tokens, cursor, nested, depth + 1);
   }
   if (['dyn', 'impl'].includes(word)) {
     const mode = tokens[cursor.pos++].word;
@@ -608,6 +616,9 @@ function pointeeText(type) {
 }
 
 function arrayTypeText(type) {
+  if (type.sizeExpression) {
+    return `[${typeText(type.element)}; ${writeBody(type.sizeExpression)}]`;
+  }
   const call = type.sizeMethod
     ? `.${identifier({ word: type.sizeMethod })}()`
     : '';

@@ -467,3 +467,12 @@ it('keeps projections inside generic result types and explicit call arguments', 
   assert.ok(out.includes('collect::<Option<<P as Crop>::Seed>>()'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains constant calls with array and text arguments in Rattle array lengths', () => {
+  const code =
+    'struct Sides([u8; count(&[SQUARE, SQUARE])]); struct Bytes([u8; len("xy")]);';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('[u8; count(&[SQUARE, SQUARE])]'), out);
+  assert.ok(out.includes('[u8; len("xy")]'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

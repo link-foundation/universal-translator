@@ -34,10 +34,12 @@ import { parseProgram } from './parser.js';
 import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
-  resultValue,
   nativeMethodBlock,
   nativeSequence,
   writeMethodBlock,
+} from './rattle-blocks.js';
+import {
+  resultValue,
   methodTokens,
   methodState,
   methodStep,

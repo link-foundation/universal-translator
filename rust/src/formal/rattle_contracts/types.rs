@@ -322,7 +322,17 @@ pub(super) fn read_type(
             *pos += 1;
             array.set("size", size);
         } else {
-            array.set("size", qualified_name(tokens, pos)?);
+            let start = *pos;
+            let name = qualified_name(tokens, pos)?;
+            if token(tokens, *pos) == "(" {
+                *pos = start;
+                array.set(
+                    "sizeExpression",
+                    super::associated::method_value(tokens, pos, &HashSet::new(), depth + 1)?,
+                );
+            } else {
+                array.set("size", name);
+            }
             if token(tokens, *pos) == "." {
                 array.set("sizeMethod", identifier(token(tokens, *pos + 1))?);
                 *pos += 2;
@@ -502,7 +512,11 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 "RattleSliceType" => format!("[{element}]"),
                 _ => {
                     let size = node.str("size").unwrap_or_default();
-                    if node.flag("sizeCast") == Some(true) {
+                    if let Some(value) = node.node("sizeExpression") {
+                        let mut text = String::new();
+                        super::associated::write_body(value, &mut text)?;
+                        format!("[{element}; {text}]")
+                    } else if node.flag("sizeCast") == Some(true) {
                         format!("[{element}; {size} as usize]")
                     } else if let Some(method) = node.str("sizeMethod") {
                         format!("[{element}; {size}.{}()]", identifier(method)?)

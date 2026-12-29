@@ -3905,7 +3905,8 @@ ontology:
     arguments nodes
   RattleArrayType:
     is node
-    carries element size sizeMethod sizeCast
+    carries element size sizeMethod sizeCast sizeExpression
+    sizeExpression node
     sizeCast truth
     sizeMethod word
     element node

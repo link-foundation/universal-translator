@@ -189,3 +189,18 @@ fn rattle_nested_projections() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_constant_array_lengths() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Sides([u8; count(&[SQUARE, SQUARE])]); struct Bytes([u8; len("xy")]);"##,
+    );
+    assert!(out.contains("[u8; count(&[SQUARE, SQUARE])]"), "{out}");
+    assert!(out.contains("[u8; len(\"xy\")]"), "{out}");
+    assert_eq!(translate(&out), out);
+}
