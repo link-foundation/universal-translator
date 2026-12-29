@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 8c86f65e635df821ff460dba46df0c9ac24855a4fe243e2a8e529d37579bb403
+          sha256 d3724850a580097c817a9bac67dd51adf9394c42a923b38dd4655c93d3e576b3
           reexports
     api
       accept

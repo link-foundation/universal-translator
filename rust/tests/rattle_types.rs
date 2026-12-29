@@ -24,3 +24,29 @@ pub fn apply<T, F: FnOnce(T) -> T + Send>(call: F, value: T) -> T {
         );
     }
 }
+
+#[test]
+fn method_values_respect_binary_precedence_and_branch_structure() {
+    let t = Translator::new();
+    let code = "trait Shape {
+    fn count(&self, copies: u8) -> u8 {
+        if self.round() || copies == 0 { 0 } else { self.sides() + count(self, copies - 1) }
+    }
+    fn mask(&self, n: u8) -> u8 {
+        (n + 1) * (n - (n - 2)) & *self.bits >> 1
+    }
+}
+";
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    for bad in ["copies = = 0", "copies == 0 == 1", "copies +"] {
+        assert!(
+            t.to_meta(&code.replace("copies == 0", bad), "rattle")
+                .is_err(),
+            "{bad}"
+        );
+    }
+}

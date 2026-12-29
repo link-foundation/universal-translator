@@ -30,6 +30,15 @@ pub(crate) const BINARY_LEVELS: [&[(&str, &[&str])]; 6] = [
     ],
 ];
 
+// Rust and Rattle insert these between comparisons and addition, including
+// in associated Rattle methods whose bodies use a separate token reader.
+pub(crate) const RUST_BIT_LEVELS: [&[(&str, &[&str])]; 4] = [
+    &[("bitOr", &["|"])],
+    &[("bitXor", &["^"])],
+    &[("bitAnd", &["&"])],
+    &[("bitShiftLeft", &["<<"]), ("bitShiftRight", &[">>"])],
+];
+
 // OpenGML assigns each of these arithmetic operators its own precedence.
 pub(crate) const GML_ARITHMETIC: [(&str, &[&str]); 6] = [
     ("add", &["+"]),

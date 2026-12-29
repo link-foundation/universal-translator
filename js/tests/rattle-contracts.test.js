@@ -1261,3 +1261,28 @@ pub fn apply<T, F: FnOnce(T) -> T + Send>(call: F, value: T) -> T {
     );
   }
 });
+
+it('preserves conditional values and precedence in Rattle method bodies', () => {
+  const code = `trait Shape {
+    fn count(&self, copies: u8) -> u8 {
+        if self.round() || copies == 0 { 0 } else { self.sides() + count(self, copies - 1) }
+    }
+    fn mask(&self, n: u8) -> u8 {
+        (n + 1) * (n - (n - 2)) & *self.bits >> 1
+    }
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  const [count, mask] = tree.rattle.structures[0].members;
+  assert.equal(count.body.kind, 'RattleChoice');
+  assert.equal(count.body.test.operator, 'or');
+  assert.equal(count.body.otherwise.operator, 'add');
+  assert.equal(mask.body.operator, 'bitAnd');
+  assert.equal(mask.body.right.left.kind, 'RattleDeref');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  for (const bad of ['copies = = 0', 'copies == 0 == 1', 'copies +']) {
+    assert.throws(() =>
+      translator.toMeta(code.replace('copies == 0', bad), 'rattle')
+    );
+  }
+});

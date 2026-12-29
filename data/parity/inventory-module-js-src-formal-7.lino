@@ -170,14 +170,17 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 2eb70823c87b89acca5c12ea28581b72dbd5609715450706d5facd5e823e8bea
+          sha256 6fc7f61d49bb8f0d2819c8768c29a2f233dd46925f793dc76f0144f84118d968
+          reexports
+        js/src/formal/rattle-values.js
+          sha256 d6269d3432a6d50d8e802e18bd54913fec9247f93588a1d94e1456c6ee0831f8
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
           sha256 63483dce24a9d8725121f1428a522ce245750d1def13946e5465d9e4586beb1a
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 906b8a371c32eea940c4af9a1f5fbf45e678df7b59f620d8d75506a254330cb1
+          sha256 7f907252ddc9db1ad5da45ae5a243fa060f13512369a29f168358f0d15a517cd
           reexports
     api
       annotation
@@ -191,7 +194,7 @@ modules:
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 43
+            js/src/formal/rattle-contracts.js function hasContracts 42
       identifier
         implementations
           rust
@@ -199,7 +202,11 @@ modules:
       method
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function method 313
+            rust/src/formal/rattle_contracts/associated.rs function method 421
+      methodvalue
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function methodValue 64
       present
         implementations
           rust
@@ -208,11 +215,11 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function read 842
-            rust/src/formal/rattle_contracts/associated.rs function read 391
+            rust/src/formal/rattle_contracts/associated.rs function read 499
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1278
+            js/src/formal/rattle-contracts.js function readContracts 1121
       require
         implementations
           rust
@@ -220,7 +227,7 @@ modules:
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1370
+            js/src/formal/rattle-contracts.js function requireContracts 1213
       tupleindex
         implementations
           rust
@@ -229,15 +236,19 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function write 1056
-            rust/src/formal/rattle_contracts/associated.rs function write 605
+            rust/src/formal/rattle_contracts/associated.rs function write 754
+      writebody
+        implementations
+          javascript
+            js/src/formal/rattle-values.js function writeBody 247
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1391
+            js/src/formal/rattle-contracts.js function writeContracts 1234
       writemember
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_member 525
+            rust/src/formal/rattle_contracts/associated.rs function write_member 674
   'module:js/src/formal/rattle-macros.js'
     kind module
     files

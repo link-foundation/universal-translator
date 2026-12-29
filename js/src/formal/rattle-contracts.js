@@ -14,15 +14,14 @@ import {
   typeText,
   readBorrow,
   borrowPrefix,
-  qualifiedName,
   typeParameters,
   writeTypeParameters,
   readBounds,
   writeBounds,
 } from './rattle-types.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
-import { rustString } from './lexer.js';
-import { escapeQuoted, runtimeOperationSource } from './runtime-operations.js';
+import { methodValue, writeBody } from './rattle-values.js';
+import { runtimeOperationSource } from './runtime-operations.js';
 import {
   rattleCastType,
   rustIntegerType as integerType,
@@ -607,128 +606,6 @@ function methodInputs(tokens, cursor) {
   return { receiver, parameters };
 }
 
-function invocationArgs(tokens, cursor, read, end = ')') {
-  const args = [];
-  while (tokens[cursor.pos]?.word !== end) {
-    args.push(read());
-    if (tokens[cursor.pos]?.word !== end) {
-      expectToken(tokens, cursor, ',');
-    }
-  }
-  cursor.pos++;
-  return args;
-}
-
-function methodAtom(tokens, cursor, scope, depth) {
-  const word = tokens[cursor.pos]?.word;
-  if (word === '[') {
-    cursor.pos++;
-    const elements = invocationArgs(
-      tokens,
-      cursor,
-      () => methodValue(tokens, cursor, scope, depth + 1),
-      ']'
-    );
-    return { kind: 'ArrayLiteral', elements, rattleFixed: true };
-  }
-  if (['(', ':', '!'].includes(tokens[cursor.pos + 1]?.word)) {
-    if (depth >= 64) {
-      invalid('method nesting limit');
-    }
-    const name = qualifiedName(tokens, cursor);
-    if (!['!', '('].includes(tokens[cursor.pos]?.word)) {
-      return { kind: 'Name', name };
-    }
-    const macro = tokens[cursor.pos]?.word === '!';
-    if (macro) {
-      cursor.pos++;
-    }
-    expectToken(tokens, cursor, '(');
-    const args = invocationArgs(tokens, cursor, () =>
-      methodValue(tokens, cursor, scope, depth + 1)
-    );
-    return {
-      kind: 'RattleInvocation',
-      name,
-      arguments: args,
-      ...(macro && { macro }),
-    };
-  }
-  cursor.pos++;
-  return methodLiteral(word, scope);
-}
-
-function methodLiteral(word, scope) {
-  if (/^[0-9]+$/u.test(word)) {
-    return { kind: 'RattleInteger', value: word };
-  }
-  if (['true', 'false'].includes(word)) {
-    return { kind: 'Boolean', value: word === 'true' };
-  }
-  if (word?.startsWith('"') && word.length > 1) {
-    return { kind: 'Text', value: rustString(word.slice(1, -1), 1) };
-  }
-  if (/^[A-Z]/u.test(word) || scope.has(word)) {
-    return { kind: 'Name', name: word };
-  }
-  return invalid('unknown method value');
-}
-
-// Keep the evaluated order of dereferences, indexing and calls in the tree.
-// Integer spelling matters for widths that exceed JavaScript's safe range.
-function methodValue(tokens, cursor, scope, depth = 0) {
-  if (depth > 64) {
-    invalid('method nesting limit');
-  }
-  if (tokens[cursor.pos]?.word === '*') {
-    cursor.pos++;
-    return {
-      kind: 'RattleDeref',
-      operand: methodValue(tokens, cursor, scope, depth + 1),
-    };
-  }
-  if (tokens[cursor.pos]?.word === '&') {
-    const mode = readBorrow(tokens, cursor);
-    const target = methodValue(tokens, cursor, scope, depth + 1);
-    return { kind: 'RattleBorrow', mode, target };
-  }
-  return methodPostfix(tokens, cursor, scope, depth);
-}
-
-function methodPostfix(tokens, cursor, scope, depth) {
-  let node = methodAtom(tokens, cursor, scope, depth);
-  let level = depth;
-  while (['.', '['].includes(tokens[cursor.pos]?.word)) {
-    if (++level > 64) {
-      invalid('method nesting limit');
-    }
-    const nested = () => methodValue(tokens, cursor, scope, level);
-    if (tokens[cursor.pos++].word === '[') {
-      node = { kind: 'Index', array: node, index: nested() };
-      expectToken(tokens, cursor, ']');
-      continue;
-    }
-    const field = tokens[cursor.pos++];
-    if (tokens[cursor.pos]?.word === '(') {
-      const name = identifier(field);
-      cursor.pos++;
-      const args = invocationArgs(tokens, cursor, nested);
-      node = { kind: 'RattleInvocation', object: node, name, arguments: args };
-    } else {
-      const name = /^(?:0|[1-9][0-9]*)$/u.test(field?.word)
-        ? field.word
-        : identifier(field);
-      const implicit = node.kind === 'Name' && node.name === 'self';
-      node = {
-        kind: 'RattleProjection',
-        name,
-        ...(!implicit && { object: node }),
-      };
-    }
-  }
-  return node;
-}
-
 function receiverPlace(node) {
   if (node.kind === 'RattleDeref') {
     const { operand } = node;
@@ -773,7 +650,11 @@ function methodBody(source, body, method) {
     invalid('expected method body');
   }
   const code = source.slice(body.start + 1, body.end - 1);
-  const tokens = topLevel(code);
+  // Keep field initializers grouped, but expose branch delimiters to the expression reader.
+  let tokens = topLevel(code);
+  if (tokens.some(({ word }) => word === 'if')) {
+    tokens = topLevel(code, true);
+  }
   const scope = new Set(method.parameters.map((p) => p.name));
   if (method.receiver) {
     scope.add('self');
@@ -918,44 +799,6 @@ function readAssociated(source, tokens, pos, start) {
   }
   node.members = readMembers(source.slice(body.start + 1, body.end - 1), trait);
   return { index: cursor.pos, node };
-}
-
-function writeInvocation(body) {
-  const receiver = body.object ? `${writeBody(body.object)}.` : '';
-  return `${receiver}${body.name}${body.macro ? '!' : ''}(${body.arguments.map(writeBody).join(', ')})`;
-}
-
-function writeBody(body) {
-  switch (body.kind) {
-    case 'Name':
-      return body.name;
-    case 'RattleDeref':
-      return `*${writeBody(body.operand)}`;
-    case 'ArrayLiteral':
-      return `[${body.elements.map(writeBody).join(', ')}]`;
-    case 'RattleBorrow':
-      return borrowPrefix(body.mode) + writeBody(body.target);
-    case 'Boolean':
-      return body.value ? 'true' : 'false';
-    case 'Text':
-      return `"${escapeQuoted(body.value, 'rust')}"`;
-    case 'RattleInteger':
-      return body.value;
-    case 'Index':
-      return `${writeBody(body.array)}[${writeBody(body.index)}]`;
-    case 'RattleProjection':
-      return `${body.object ? writeBody(body.object) : 'self'}.${body.name}`;
-    case 'RattleInvocation':
-      return writeInvocation(body);
-    case 'RattleConstruction': {
-      const fields = body.fields.map(({ name, value, shorthand }) =>
-        shorthand && name === value ? name : `${name}: ${value}`
-      );
-      return `${body.name} { ${fields.join(', ')} }`;
-    }
-    default:
-      invalid('unexpected associated expression');
-  }
 }
 
 function writeMember(item, trait) {

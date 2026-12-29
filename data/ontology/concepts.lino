@@ -3527,6 +3527,13 @@ ontology:
     target node
     operator word
     value node
+  RattleChoice:
+    is expression
+    carries test then otherwise
+    test node
+    then node
+    otherwise node
+    surface rattle
   RattleInteger:
     is node
     carries value

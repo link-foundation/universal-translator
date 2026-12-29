@@ -117,7 +117,103 @@ fn method_values(
 }
 
 // Parse postfix operations in execution order. Keep integer text lossless.
+type Operation = (usize, &'static str, &'static str);
+
+fn operations() -> impl Iterator<Item = Operation> {
+    use crate::formal::numbers::{BINARY_LEVELS, RUST_BIT_LEVELS};
+    BINARY_LEVELS[..4]
+        .iter()
+        .chain(&RUST_BIT_LEVELS)
+        .chain(&BINARY_LEVELS[4..])
+        .enumerate()
+        .flat_map(|(level, ops)| {
+            ops.iter()
+                .map(move |&(name, symbols)| (if level == 3 { 2 } else { level }, name, symbols[0]))
+        })
+}
+
+fn infix(tokens: &[Token<'_>], pos: usize) -> Option<Operation> {
+    let current = tokens.get(pos)?;
+    if let Some(next) = tokens.get(pos + 1)
+        && current.end == next.start
+    {
+        if let Some(op) =
+            operations().find(|(_, _, symbol)| symbol.strip_prefix(current.word) == Some(next.word))
+        {
+            return Some(op);
+        }
+        if next.word == "=" {
+            return None;
+        }
+    }
+    operations().find(|(_, _, symbol)| *symbol == current.word)
+}
+
 fn method_value(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    binary(tokens, pos, scope, depth, 0)
+}
+
+fn binary(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    mut depth: usize,
+    min: usize,
+) -> Result<Node, GrammarError> {
+    let mut left = operand(tokens, pos, scope, depth)?;
+    let mut previous = None;
+    while let Some((rank, operator, symbol)) = infix(tokens, *pos) {
+        if rank < min {
+            break;
+        }
+        if rank == 2 && previous == Some(2) {
+            return Err(invalid("chained comparison"));
+        }
+        *pos += symbol.len();
+        depth += 1;
+        let right = binary(tokens, pos, scope, depth, rank + 1)?;
+        left = Node::new("Binary")
+            .with("operator", operator)
+            .with("left", left)
+            .with("right", right);
+        previous = Some(rank);
+    }
+    Ok(left)
+}
+
+fn choice(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    *pos += 1;
+    let test = method_value(tokens, pos, scope, depth)?;
+    let branch = |i: &mut usize| -> Result<Node, GrammarError> {
+        expect(tokens, i, "{")?;
+        let value = method_value(tokens, i, scope, depth)?;
+        expect(tokens, i, "}")?;
+        Ok(value)
+    };
+    let yes = branch(pos)?;
+    expect(tokens, pos, "else")?;
+    let no = if token(tokens, *pos) == "if" {
+        choice(tokens, pos, scope, depth + 1)?
+    } else {
+        branch(pos)?
+    };
+    Ok(Node::new("RattleChoice")
+        .with("test", test)
+        .with("then", yes)
+        .with("otherwise", no))
+}
+
+fn operand(
     tokens: &[Token<'_>],
     pos: &mut usize,
     scope: &HashSet<&str>,
@@ -130,17 +226,24 @@ fn method_value(
     if word == "*" {
         *pos += 1;
         return Ok(
-            Node::new("RattleDeref").with("operand", method_value(tokens, pos, scope, depth + 1)?)
+            Node::new("RattleDeref").with("operand", operand(tokens, pos, scope, depth + 1)?)
         );
     }
     if word == "&" {
         let mode = borrow_mode(tokens, pos)?;
-        let target = method_value(tokens, pos, scope, depth + 1)?;
+        let target = operand(tokens, pos, scope, depth + 1)?;
         return Ok(Node::new("RattleBorrow")
             .with("mode", mode)
             .with("target", target));
     }
-    let mut node = if word == "[" {
+    let mut node = if word == "(" {
+        *pos += 1;
+        let item = method_value(tokens, pos, scope, depth + 1)?;
+        expect(tokens, pos, ")")?;
+        item
+    } else if word == "if" {
+        choice(tokens, pos, scope, depth + 1)?
+    } else if word == "[" {
         *pos += 1;
         Node::new("ArrayLiteral")
             .with(
@@ -148,7 +251,9 @@ fn method_value(
                 method_values(tokens, pos, scope, depth + 1, "]")?,
             )
             .with("rattleFixed", true)
-    } else if matches!(token(tokens, *pos + 1), "(" | ":" | "!") {
+    } else if matches!(token(tokens, *pos + 1), "(" | ":")
+        || (token(tokens, *pos + 1) == "!" && token(tokens, *pos + 2) == "(")
+    {
         if depth >= 64 {
             return Err(invalid("method nesting limit"));
         }
@@ -266,7 +371,10 @@ fn method_body(
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected method body"))?;
     let code = &source[body.start + 1..body.end - 1];
-    let tokens = top_level(code, false)?;
+    let mut tokens = top_level(code, false)?;
+    if tokens.iter().any(|t| t.word == "if") {
+        tokens = top_level(code, true)?;
+    }
     let mut scope: HashSet<_> = method
         .nodes("parameters")
         .into_iter()
@@ -432,13 +540,54 @@ fn child<'a>(node: &'a Node, key: &str) -> Result<&'a Node, GrammarError> {
         .ok_or_else(|| invalid(&format!("missing method {key}")))
 }
 
+fn operation(body: &Node) -> Result<Operation, GrammarError> {
+    operations()
+        .find(|(_, op, _)| Some(*op) == body.str("operator"))
+        .ok_or_else(|| invalid("unknown binary operator"))
+}
+
+fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), GrammarError> {
+    let rank = match body.kind.as_str() {
+        "Binary" => operation(body)?.0,
+        "RattleDeref" | "RattleBorrow" => 11,
+        _ => 12,
+    };
+    if rank < min {
+        output.push('(');
+    }
+    write_body(body, output)?;
+    if rank < min {
+        output.push(')');
+    }
+    Ok(())
+}
+
 fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     let name = body.str("name").unwrap_or_default();
     match body.kind.as_str() {
+        "Binary" => {
+            let (rank, _, symbol) = operation(body)?;
+            write_child(
+                child(body, "left")?,
+                output,
+                if rank == 2 { 3 } else { rank },
+            )?;
+            write!(output, " {symbol} ").unwrap();
+            write_child(child(body, "right")?, output, rank + 1)?;
+        }
+        "RattleChoice" => {
+            output.push_str("if ");
+            write_body(child(body, "test")?, output)?;
+            output.push_str(" { ");
+            write_body(child(body, "then")?, output)?;
+            output.push_str(" } else { ");
+            write_body(child(body, "otherwise")?, output)?;
+            output.push_str(" }");
+        }
         "Name" => output.push_str(name),
         "RattleDeref" => {
             output.push('*');
-            write_body(child(body, "operand")?, output)?;
+            write_child(child(body, "operand")?, output, 11)?;
         }
         "ArrayLiteral" => {
             output.push('[');
@@ -452,7 +601,7 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
         }
         "RattleBorrow" => {
             output.push_str(borrow_prefix(body.str("mode").unwrap_or_default())?);
-            write_body(child(body, "target")?, output)?;
+            write_child(child(body, "target")?, output, 11)?;
         }
         "Boolean" => output.push_str(if body.flag("value") == Some(true) {
             "true"
@@ -469,14 +618,14 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
         }
         "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
         "Index" => {
-            write_body(child(body, "array")?, output)?;
+            write_child(child(body, "array")?, output, 12)?;
             output.push('[');
             write_body(child(body, "index")?, output)?;
             output.push(']');
         }
         "RattleProjection" => {
             if let Some(base) = body.node("object") {
-                write_body(base, output)?;
+                write_child(base, output, 12)?;
             } else {
                 output.push_str("self");
             }
@@ -484,7 +633,7 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
         }
         "RattleInvocation" => {
             if let Some(object) = body.node("object") {
-                write_body(object, output)?;
+                write_child(object, output, 12)?;
                 output.push('.');
             }
             let bang = if body.flag("macro") == Some(true) {

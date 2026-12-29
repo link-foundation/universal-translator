@@ -1525,6 +1525,12 @@ catalog-mappings:
       means RattleUpdate
     method_value
       means expression
+    method_operand
+      means expression
+    method_choice
+      means RattleChoice
+    method_operator
+      syntax collection
     call_arguments
       syntax collection
     method_body

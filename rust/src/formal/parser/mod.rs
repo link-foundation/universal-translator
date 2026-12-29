@@ -166,12 +166,12 @@ impl Parser {
         if matches!(syntax.id, "rust" | "rattle") {
             levels.splice(
                 ADDITIVE..ADDITIVE,
-                [
-                    vec![("bitOr", vec!["|"])],
-                    vec![("bitXor", vec!["^"])],
-                    vec![("bitAnd", vec!["&"])],
-                    vec![("bitShiftLeft", vec!["<<"]), ("bitShiftRight", vec![">>"])],
-                ],
+                super::numbers::RUST_BIT_LEVELS.map(|level| {
+                    level
+                        .iter()
+                        .map(|(op, symbols)| (*op, symbols.to_vec()))
+                        .collect()
+                }),
             );
         }
         if syntax.id == "gml" {

@@ -1,0 +1,288 @@
+// Values in associated methods share the executable operator vocabulary.
+// Native calls, references and typed receiver projections keep their own nodes.
+import { binaryLevels } from './numbers.js';
+import { rustString } from './lexer.js';
+import { escapeQuoted } from './runtime-operations.js';
+import {
+  invalid,
+  identifier,
+  expectToken,
+  readBorrow,
+  borrowPrefix,
+  qualifiedName,
+} from './rattle-types.js';
+
+const symbols = new Map();
+const operators = new Map();
+for (const [level, group] of binaryLevels({ id: 'rattle' }).entries()) {
+  for (const [operator, [symbol]] of Object.entries(group)) {
+    // All six Rust comparisons have equal precedence and do not chain.
+    const rank = level === 3 ? 2 : level;
+    const info = { operator, symbol, rank };
+    symbols.set(symbol, info);
+    operators.set(operator, info);
+  }
+}
+
+function infix(tokens, index) {
+  const current = tokens[index];
+  if (!current) {
+    return;
+  }
+  const next = tokens[index + 1];
+  if (current.end === next?.start) {
+    const pair = current.word + next.word;
+    if (symbols.has(pair)) {
+      return symbols.get(pair);
+    }
+    if (next.word === '=') {
+      return;
+    }
+  }
+  return symbols.get(current.word);
+}
+
+function choice(tokens, cursor, scope, depth) {
+  cursor.pos++;
+  const nested = () => methodValue(tokens, cursor, scope, depth);
+  const test = nested();
+  const branch = () => {
+    expectToken(tokens, cursor, '{');
+    const result = nested();
+    expectToken(tokens, cursor, '}');
+    return result;
+  };
+  const then = branch();
+  expectToken(tokens, cursor, 'else');
+  const otherwise =
+    tokens[cursor.pos]?.word === 'if'
+      ? choice(tokens, cursor, scope, depth + 1)
+      : branch();
+  return { kind: 'RattleChoice', test, then, otherwise };
+}
+
+export function methodValue(tokens, cursor, scope, depth = 0, min = 0) {
+  let left = operand(tokens, cursor, scope, depth);
+  let previous;
+  let level = depth;
+  for (;;) {
+    const op = infix(tokens, cursor.pos);
+    if (!op || op.rank < min) {
+      return left;
+    }
+    if (op.rank === 2 && previous === 2) {
+      invalid('chained comparison');
+    }
+    cursor.pos += op.symbol.length;
+    const right = methodValue(tokens, cursor, scope, ++level, op.rank + 1);
+    left = { kind: 'Binary', operator: op.operator, left, right };
+    previous = op.rank;
+  }
+}
+
+function childText(node, min) {
+  const text = writeBody(node);
+  const rank =
+    node.kind === 'Binary'
+      ? operators.get(node.operator).rank
+      : ['RattleDeref', 'RattleBorrow'].includes(node.kind)
+        ? 11
+        : 12;
+  return rank < min ? `(${text})` : text;
+}
+
+function binaryText(node) {
+  const op = operators.get(node.operator);
+  if (!op) {
+    invalid('unknown binary operator');
+  }
+  const left = childText(node.left, op.rank === 2 ? 3 : op.rank);
+  const right = childText(node.right, op.rank + 1);
+  return `${left} ${op.symbol} ${right}`;
+}
+
+function invocationArgs(tokens, cursor, read, end = ')') {
+  const args = [];
+  while (tokens[cursor.pos]?.word !== end) {
+    args.push(read());
+    if (tokens[cursor.pos]?.word !== end) {
+      expectToken(tokens, cursor, ',');
+    }
+  }
+  cursor.pos++;
+  return args;
+}
+
+function pathOrCall(tokens, index) {
+  return (
+    ['(', ':'].includes(tokens[index + 1]?.word) ||
+    (tokens[index + 1]?.word === '!' && tokens[index + 2]?.word === '(')
+  );
+}
+
+function methodAtom(tokens, cursor, scope, depth) {
+  const word = tokens[cursor.pos]?.word;
+  if (word === '(') {
+    cursor.pos++;
+    const value = methodValue(tokens, cursor, scope, depth + 1);
+    expectToken(tokens, cursor, ')');
+    return value;
+  }
+  if (word === 'if') {
+    return choice(tokens, cursor, scope, depth + 1);
+  }
+  if (word === '[') {
+    cursor.pos++;
+    const elements = invocationArgs(
+      tokens,
+      cursor,
+      () => methodValue(tokens, cursor, scope, depth + 1),
+      ']'
+    );
+    return { kind: 'ArrayLiteral', elements, rattleFixed: true };
+  }
+  if (pathOrCall(tokens, cursor.pos)) {
+    if (depth >= 64) {
+      invalid('method nesting limit');
+    }
+    const name = qualifiedName(tokens, cursor);
+    if (!['!', '('].includes(tokens[cursor.pos]?.word)) {
+      return { kind: 'Name', name };
+    }
+    const macro = tokens[cursor.pos]?.word === '!';
+    if (macro) {
+      cursor.pos++;
+    }
+    expectToken(tokens, cursor, '(');
+    const args = invocationArgs(tokens, cursor, () =>
+      methodValue(tokens, cursor, scope, depth + 1)
+    );
+    return {
+      kind: 'RattleInvocation',
+      name,
+      arguments: args,
+      ...(macro && { macro }),
+    };
+  }
+  cursor.pos++;
+  return methodLiteral(word, scope);
+}
+
+function methodLiteral(word, scope) {
+  if (/^[0-9]+$/u.test(word)) {
+    return { kind: 'RattleInteger', value: word };
+  }
+  if (['true', 'false'].includes(word)) {
+    return { kind: 'Boolean', value: word === 'true' };
+  }
+  if (word?.startsWith('"') && word.length > 1) {
+    return { kind: 'Text', value: rustString(word.slice(1, -1), 1) };
+  }
+  if (/^[A-Z]/u.test(word) || scope.has(word)) {
+    return { kind: 'Name', name: word };
+  }
+  return invalid('unknown method value');
+}
+
+// Keep the evaluated order of dereferences, indexing and calls in the tree.
+// Integer spelling matters for widths that exceed JavaScript's safe range.
+function operand(tokens, cursor, scope, depth) {
+  if (depth > 64) {
+    invalid('method nesting limit');
+  }
+  if (tokens[cursor.pos]?.word === '*') {
+    cursor.pos++;
+    return {
+      kind: 'RattleDeref',
+      operand: operand(tokens, cursor, scope, depth + 1),
+    };
+  }
+  if (tokens[cursor.pos]?.word === '&') {
+    const mode = readBorrow(tokens, cursor);
+    const target = operand(tokens, cursor, scope, depth + 1);
+    return { kind: 'RattleBorrow', mode, target };
+  }
+  return methodPostfix(tokens, cursor, scope, depth);
+}
+
+function methodPostfix(tokens, cursor, scope, depth) {
+  let node = methodAtom(tokens, cursor, scope, depth);
+  let level = depth;
+  while (['.', '['].includes(tokens[cursor.pos]?.word)) {
+    if (++level > 64) {
+      invalid('method nesting limit');
+    }
+    const nested = () => methodValue(tokens, cursor, scope, level);
+    if (tokens[cursor.pos++].word === '[') {
+      node = { kind: 'Index', array: node, index: nested() };
+      expectToken(tokens, cursor, ']');
+      continue;
+    }
+    const field = tokens[cursor.pos++];
+    if (tokens[cursor.pos]?.word === '(') {
+      const name = identifier(field);
+      cursor.pos++;
+      const args = invocationArgs(tokens, cursor, nested);
+      node = { kind: 'RattleInvocation', object: node, name, arguments: args };
+    } else {
+      const name = /^(?:0|[1-9][0-9]*)$/u.test(field?.word)
+        ? field.word
+        : identifier(field);
+      const implicit = node.kind === 'Name' && node.name === 'self';
+      node = {
+        kind: 'RattleProjection',
+        name,
+        ...(!implicit && { object: node }),
+      };
+    }
+  }
+  return node;
+}
+
+function writeInvocation(body) {
+  const receiver = body.object ? `${childText(body.object, 12)}.` : '';
+  return `${receiver}${body.name}${body.macro ? '!' : ''}(${body.arguments.map(writeBody).join(', ')})`;
+}
+
+export function writeBody(body) {
+  if (body.kind === 'Binary') {
+    return binaryText(body);
+  }
+  if (body.kind === 'RattleChoice') {
+    return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
+  }
+  return writeAtom(body);
+}
+
+function writeAtom(body) {
+  switch (body.kind) {
+    case 'Name':
+      return body.name;
+    case 'RattleDeref':
+      return `*${childText(body.operand, 11)}`;
+    case 'ArrayLiteral':
+      return `[${body.elements.map(writeBody).join(', ')}]`;
+    case 'RattleBorrow':
+      return borrowPrefix(body.mode) + childText(body.target, 11);
+    case 'Boolean':
+      return body.value ? 'true' : 'false';
+    case 'Text':
+      return `"${escapeQuoted(body.value, 'rust')}"`;
+    case 'RattleInteger':
+      return body.value;
+    case 'Index':
+      return `${childText(body.array, 12)}[${writeBody(body.index)}]`;
+    case 'RattleProjection':
+      return `${body.object ? childText(body.object, 12) : 'self'}.${body.name}`;
+    case 'RattleInvocation':
+      return writeInvocation(body);
+    case 'RattleConstruction': {
+      const fields = body.fields.map(({ name, value, shorthand }) =>
+        shorthand && name === value ? name : `${name}: ${value}`
+      );
+      return `${body.name} { ${fields.join(', ')} }`;
+    }
+    default:
+      invalid('unexpected associated expression');
+  }
+}
