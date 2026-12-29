@@ -575,3 +575,22 @@ it('keeps crate defaults ahead of imports and separate from item overrides', () 
     );
   }
 });
+
+it('retains Rattle modules, re-exports and explicit entry points', () => {
+  const path = 'examples/rattle/metrics/src';
+  for (const unit of ['lib', 'sample']) {
+    const code = readFileSync(`${path}/${unit}.rt`, 'utf8');
+    assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
+  }
+  for (const code of [
+    'pub mod sample;\n',
+    'mod sample;\npub use sample::Sample;\n',
+    'mod sample;\nfn main() {\n}\n',
+  ]) {
+    const tree = translator.toMeta(code, 'rattle');
+    assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  }
+  for (const broken of ['pub mod ;', 'mod sample', 'mod sample::Child;']) {
+    assert.throws(() => translator.toMeta(broken, 'rattle'));
+  }
+});

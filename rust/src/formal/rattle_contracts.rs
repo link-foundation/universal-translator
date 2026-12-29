@@ -20,7 +20,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -759,7 +759,7 @@ pub(crate) fn read(
             continue;
         }
         if word(pos) != "fn" {
-            if first != pos && !matches!(word(pos), "struct" | "use") {
+            if first != pos && !matches!(word(pos), "struct" | "use" | "mod") {
                 return Err(invalid("expected function"));
             }
             pos += 1;
@@ -774,7 +774,13 @@ pub(crate) fn read(
         routines.push(declaration);
         pos = index + 1;
     }
-    if !ghosts.is_empty() || cursor > 0 {
+    // Module-only libraries have no main, even in the absence of clauses.
+    let module_root = !routines.iter().any(|f| f.str("name") == Some("main"))
+        && tokens.windows(2).any(|pair| {
+            (pair[0].word == "mod" && pair[1].word != "common_library")
+                || (pair[0].word == "pub" && pair[1].word == "use")
+        });
+    if !ghosts.is_empty() || cursor > 0 || module_root {
         code.push_str(&source[cursor..]);
         return Ok(Some((
             code,
@@ -834,7 +840,8 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
     }
     if native {
         for item in meta.texts("imports") {
-            if item.starts_with("use ") || item.starts_with("pub use ") {
+            let declaration = item.strip_prefix("pub ").unwrap_or(&item);
+            if declaration.starts_with("use ") || declaration.starts_with("mod ") {
                 writeln!(output, "{item};").unwrap();
             }
         }

@@ -653,3 +653,24 @@ fn crate_defaults_precede_imports_and_item_overrides() {
         );
     }
 }
+
+#[test]
+fn modules_reexports_and_explicit_main_survive_translation() {
+    let t = Translator::new();
+    for code in [
+        include_str!("../../examples/rattle/metrics/src/lib.rt"),
+        include_str!("../../examples/rattle/metrics/src/sample.rt"),
+        "pub mod sample;\n",
+        "mod sample;\npub use sample::Sample;\n",
+        "mod sample;\nfn main() {\n}\n",
+    ] {
+        assert_eq!(
+            t.translate_with(code, "rattle", "rattle", Options::default())
+                .unwrap(),
+            code
+        );
+    }
+    for broken in ["pub mod ;", "mod sample", "mod sample::Child;"] {
+        assert!(t.to_meta(broken, "rattle").is_err());
+    }
+}

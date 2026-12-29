@@ -19,7 +19,7 @@ include = [
     "/examples/printing/real-binary64-edges.js",
     "/examples/printing/real-machine-operators.js",
     "/examples/printing/lean-braces.js",
-    "/examples/rattle/*/src/lib.rt",
+    "/examples/rattle/*/src/*.rt",
     "/examples/rattle/stack/LICENSE",
     "/examples/rattle/stack/NOTICE",
     "/examples/rosetta/priority/controlled-profiles.lino",

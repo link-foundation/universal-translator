@@ -1,4 +1,5 @@
-program = { crate_attribute } ( use_declaration | ghost_import | structure | trait_definition | implementation | routine )+ ;
+program = { crate_attribute } ( module_declaration | use_declaration | ghost_import | structure | trait_definition | implementation | routine )+ ;
+module_declaration = [ "pub" ] "mod" name ";" ;
 use_declaration = [ "pub" ] "use" use_tree ";" ;
 use_tree = [ "::" ] { use_name "::" } ( "*" | use_name [ "as" ( name | "_" ) ] | "{" [ use_tree { "," use_tree } [ "," ] ] "}" ) ;
 use_name = "crate" | "self" | "super" | "Self" | name ;

@@ -932,15 +932,22 @@ export const scalarReader = (Base) =>
       return this.syntax.id === 'kova' ? nameCounters(this, items) : items;
     }
     item() {
+      const offset = this.is('pub') ? 1 : 0;
       if (
         this.syntax.id !== 'rattle' ||
-        !this.is('use', this.is('pub') ? 1 : 0)
+        !(this.is('use', offset) || this.is('mod', offset))
       ) {
         return super.item();
       }
-      const prefix = this.accept('pub') ? 'pub use ' : 'use ';
-      this.expect('use');
-      const text = prefix + usePath(this);
+      const prefix = this.accept('pub') ? 'pub ' : '';
+      const module = this.accept('mod');
+      if (!module) {
+        this.expect('use');
+      }
+      this.skipNewlines();
+      const text = module
+        ? `${prefix}mod ${this.expectName()}`
+        : `${prefix}use ${usePath(this)}`;
       this.skipNewlines();
       this.expect(';');
       return node('Import', { text });

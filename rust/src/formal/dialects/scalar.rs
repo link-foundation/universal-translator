@@ -64,12 +64,19 @@ fn use_path(p: &mut Parser, depth: usize) -> Parsed<String> {
 
 impl ParserDialect for Scalar {
     fn item(&self, p: &mut Parser) -> Parsed {
-        if p.syntax.id != "rattle" || !p.is_at("use", usize::from(p.is("pub"))) {
+        let offset = usize::from(p.is("pub"));
+        if p.syntax.id != "rattle" || !(p.is_at("use", offset) || p.is_at("mod", offset)) {
             return p.base_item();
         }
-        let prefix = if p.accept("pub") { "pub use " } else { "use " };
-        p.expect("use")?;
-        let text = format!("{prefix}{}", use_path(p, 0)?);
+        let prefix = if p.accept("pub") { "pub " } else { "" };
+        let text = if p.accept("mod") {
+            p.skip_newlines();
+            format!("{prefix}mod {}", p.expect_name()?)
+        } else {
+            p.expect("use")?;
+            p.skip_newlines();
+            format!("{prefix}use {}", use_path(p, 0)?)
+        };
         p.skip_newlines();
         p.expect(";")?;
         Ok(Node::new("Import").with("text", text))

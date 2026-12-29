@@ -14,7 +14,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -989,6 +989,22 @@ function readCratePrefix(tokens, erase) {
   return { crateAttributes, firstItem: prefix.pos };
 }
 
+// A library can consist entirely of modules and re-exports. Retain the
+// absence of main without treating generated runtime imports as contracts.
+function needsNativeWriter(tokens, routines, parts) {
+  if (parts.length) {
+    return true;
+  }
+  return (
+    !routines.some((fn) => fn.name === 'main') &&
+    tokens.some(
+      ({ word }, i) =>
+        (word === 'mod' && tokens[i + 1]?.word !== 'common_library') ||
+        (word === 'pub' && tokens[i + 1]?.word === 'use')
+    )
+  );
+}
+
 export function readContracts(source, syntax) {
   if (!hasContracts(source, syntax.id)) {
     return undefined;
@@ -1033,7 +1049,10 @@ export function readContracts(source, syntax) {
     }
     const word = tokens[pos]?.word;
     if (word !== 'fn') {
-      if (start !== tokens[pos]?.start && !['struct', 'use'].includes(word)) {
+      if (
+        start !== tokens[pos]?.start &&
+        !['struct', 'use', 'mod'].includes(word)
+      ) {
         invalid('expected function');
       }
       continue;
@@ -1052,7 +1071,7 @@ export function readContracts(source, syntax) {
     routines.push(declaration);
     pos = index;
   }
-  if (!parts.length) {
+  if (!needsNativeWriter(tokens, routines, parts)) {
     return undefined;
   }
   return {
@@ -1085,7 +1104,7 @@ export function writeContracts(
 ) {
   const uses = native
     ? imports
-        .filter((line) => /^(?:pub )?use /u.test(line))
+        .filter((line) => /^(?:pub )?(?:use|mod) /u.test(line))
         .map((line) => `${line};\n`)
     : [];
   if (!contracts) {

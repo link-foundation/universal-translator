@@ -190,3 +190,15 @@ Run the identity translation above with `limit` in place of `identity`.
 The pinned compiler accepted both versions through MIR. Their interfaces
 were byte-identical. The source uses a tail expression and the translation
 uses an explicit return. Their MIR files differ (135 and 137 bytes).
+
+### Multi-file modules
+
+The [metrics library](../../../../../../examples/rattle/metrics/src/lib.rt)
+failed a round trip even though the import list contained `mod sample`.
+The writer filtered the list to `use` declarations, leaving a re-export
+of an undeclared module. The base import reader also rejected `pub mod`.
+Both engines now read and write private and public module declarations.
+The tests distinguish a library containing only re-exports and declarations
+from a program with an explicit empty entry point. The pinned compiler
+produced identical interface (895 bytes) and MIR (352 bytes) files for
+the two source files and their JavaScript translations.
