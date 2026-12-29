@@ -1201,3 +1201,16 @@ it('keeps derive selectors on Rattle macro rules', () => {
   assert.ok(out.includes('($n:expr) =>'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps indexed writes through a consumed Rattle slice', () => {
+  const code =
+    "impl<'a, T> MutSlice<'a, T> { fn fill(self, n: usize, x: T) { self[n] = x; } }";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('self[n] = x;'), out);
+  assert.throws(
+    () =>
+      translator.toMeta(code.replace('fill(self,', 'fill(&self,'), 'rattle'),
+    /mutable receiver/
+  );
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

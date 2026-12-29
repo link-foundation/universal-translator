@@ -1439,3 +1439,21 @@ fn derive_macro_rules() {
     assert!(out.contains("($n:expr) =>"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn owned_slice_write() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl<'a, T> MutSlice<'a, T> { fn fill(self, n: usize, x: T) { self[n] = x; } }"##,
+    );
+    assert!(out.contains("self[n] = x;"), "{out}");
+    assert!(
+        t.to_meta(&out.replace("fill(self,", "fill(&self,"), "rattle")
+            .is_err()
+    );
+    assert_eq!(translate(&out), out);
+}

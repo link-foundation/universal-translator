@@ -273,6 +273,11 @@ function writableTarget(node, writable, receiver, assignment) {
 
 function writableBinding(name, writable, receiver, projected) {
   if (name === 'self') {
+    // Consuming a mutable slice can grant indexed writes without
+    // making the receiver binding itself reassignable.
+    if (receiver === 'self' && projected?.kind === 'Index') {
+      return true;
+    }
     return projected ? receiver.endsWith('mut self') : receiver === 'mut self';
   }
   const access = writable.get(name);

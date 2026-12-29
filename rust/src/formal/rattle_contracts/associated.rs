@@ -632,6 +632,14 @@ fn writable_place(
                 .node("object")
                 .or_else(|| node.nodes("arguments").first().copied()),
             "RattleDeref" => node.node("operand"),
+            "Index"
+                if receiver == "self"
+                    && node.node("array").is_some_and(|base| {
+                        base.is("Name") && base.str("name") == Some("self")
+                    }) =>
+            {
+                return true;
+            }
             "Index" => node.node("array"),
             "RattleProjection" => match node.node("object") {
                 None => return receiver.ends_with("mut self"),
