@@ -23,3 +23,23 @@ fn nested(p: Wrap<&mut u8>) -> Wrap<&mut u8> { p }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn unsafe_callable_types() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"type Step = unsafe fn(u8) -> u8;
+struct Pair([unsafe fn(u8) -> u8; 2]);"#,
+    );
+    for part in [
+        "type Step = unsafe fn(u8) -> u8;",
+        "struct Pair([unsafe fn(u8) -> u8; 2]);",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

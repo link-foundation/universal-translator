@@ -903,3 +903,16 @@ fn nested(p: Wrap<&mut u8>) -> Wrap<&mut u8> { p }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains unsafe on array elements and pointer type aliases', () => {
+  const code = `type Step = unsafe fn(u8) -> u8;
+struct Pair([unsafe fn(u8) -> u8; 2]);`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'type Step = unsafe fn(u8) -> u8;',
+    'struct Pair([unsafe fn(u8) -> u8; 2]);',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

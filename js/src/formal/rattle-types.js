@@ -135,7 +135,7 @@ const callableName = (name) =>
   name === 'fn' || ['Fn', 'FnMut', 'FnOnce'].includes(name.split('::').at(-1));
 
 function callableType(name, tokens, cursor, nested) {
-  cursor.pos++;
+  expectToken(tokens, cursor, '(');
   const args = [];
   while (tokens[cursor.pos]?.word !== ')') {
     args.push(nested());
@@ -240,6 +240,15 @@ export function readType(tokens, cursor, depth = 0) {
       bounds: boundList(tokens, cursor, depth + 1),
     };
   }
+  return readNamedType(tokens, cursor, nested, depth);
+}
+
+function readNamedType(tokens, cursor, nested, depth) {
+  if (tokens[cursor.pos]?.word === 'unsafe') {
+    cursor.pos++;
+    expectToken(tokens, cursor, 'fn');
+    return { ...callableType('fn', tokens, cursor, nested), unsafe: true };
+  }
   const name = qualifiedName(tokens, cursor);
   if (callableName(name) && tokens[cursor.pos]?.word === '(') {
     return callableType(name, tokens, cursor, nested);
@@ -277,12 +286,12 @@ function lifetimeText(type) {
 }
 
 function callableText(type) {
-  if (!callableName(type.name)) {
+  if (!callableName(type.name) || (type.unsafe && type.name !== 'fn')) {
     invalid('expected callable type');
   }
   const args = type.arguments.map(typeText).join(', ');
   const result = type.result ? ` -> ${typeText(type.result)}` : '';
-  return `${type.name}(${args})${result}`;
+  return `${type.unsafe ? 'unsafe ' : ''}${type.name}(${args})${result}`;
 }
 
 function associatedTypeText(type) {

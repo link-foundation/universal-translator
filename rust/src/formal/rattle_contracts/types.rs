@@ -118,7 +118,7 @@ fn callable_type(
     name: String,
     depth: usize,
 ) -> Result<Node, GrammarError> {
-    *pos += 1;
+    super::expect(tokens, pos, "(")?;
     let mut args = Vec::new();
     while token(tokens, *pos) != ")" {
         args.push(read_type(tokens, pos, depth)?);
@@ -230,6 +230,11 @@ pub(super) fn read_type(
             .with("mode", mode)
             .with("bounds", bound_list(tokens, pos, depth + 1)?));
     }
+    if token(tokens, *pos) == "unsafe" {
+        *pos += 1;
+        super::expect(tokens, pos, "fn")?;
+        return Ok(callable_type(tokens, pos, "fn".into(), depth + 1)?.with("unsafe", true));
+    }
     let name = qualified_name(tokens, pos)?;
     if callable_name(&name) && token(tokens, *pos) == "(" {
         return callable_type(tokens, pos, name, depth + 1);
@@ -303,7 +308,12 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 .map(type_text)
                 .collect::<Result<Vec<_>, _>>()?
                 .join(", ");
-            let mut output = format!("{name}({arguments})");
+            let qualifier = match (node.flag("unsafe"), name) {
+                (Some(true), "fn") => "unsafe ",
+                (Some(true), _) => return Err(invalid("expected callable type")),
+                _ => "",
+            };
+            let mut output = format!("{qualifier}{name}({arguments})");
             if let Some(result) = node.node("result") {
                 output.push_str(" -> ");
                 output.push_str(&type_text(result)?);

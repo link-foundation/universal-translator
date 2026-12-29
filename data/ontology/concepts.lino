@@ -3815,7 +3815,8 @@ ontology:
     bounds nodes
   RattleCallableType:
     is node
-    carries name arguments result
+    carries name arguments result unsafe
+    unsafe truth
     name word
     arguments nodes
     result node
