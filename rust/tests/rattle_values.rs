@@ -1039,3 +1039,17 @@ fn main() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn portable_subscripts_translate_back_to_javascript() {
+    let t = Translator::new();
+    let source = "const data = [2, 3]; const i = 1; console.log(data[i]);";
+    let out = t
+        .translate_with(source, "javascript", "rattle", Options::default())
+        .unwrap();
+    assert!(out.contains("data[i as usize]"), "{out}");
+    let back = t
+        .translate_with(&out, "rattle", "javascript", Options::default())
+        .unwrap();
+    assert!(back.contains("console.log(data[i])"), "{back}");
+}

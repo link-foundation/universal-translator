@@ -167,3 +167,11 @@ fn main() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads portable Rattle subscripts back into JavaScript', () => {
+  const source = 'const data = [2, 3]; const i = 1; console.log(data[i]);';
+  const out = translator.translate(source, 'javascript', 'rattle');
+  assert.ok(out.includes('data[i as usize]'), out);
+  const back = translator.translate(out, 'rattle', 'javascript');
+  assert.ok(back.includes('console.log(data[i])'), back);
+});

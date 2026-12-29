@@ -645,7 +645,7 @@ function indexAfterName(parser, expression) {
     }
     expression = node('Index', {
       array: expression,
-      index: offset(index, -(parser.syntax.arrayBase ?? 0)),
+      index: offset(arrayOperand(index), -(parser.syntax.arrayBase ?? 0)),
     });
   }
   return expression;
@@ -747,7 +747,7 @@ function crystalArray(parser) {
   return node('ArrayLiteral', { elements: [], type });
 }
 
-// Only these two array adapters reinsert their own usize conversion.
+// The portable array adapters reinsert their own usize conversion.
 // A fixed repeat, slice or native read needs the original cast in the tree.
 function arrayOperand(value) {
   return value.kind === 'RattleNumericCast' && value.castType === 'usize'

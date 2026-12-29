@@ -16,7 +16,7 @@ const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", 
 /// Type words a C cast may name: (int) value.
 const CAST_TYPES: [&str; 3] = ["int", "long", "size_t"];
 
-// Only the vector constructor and element store reinsert this cast.
+// The portable array adapters reinsert their own usize conversion.
 fn array_operand(value: Node) -> Node {
     if value.is("RattleNumericCast")
         && value.str("castType") == Some("usize")
@@ -277,9 +277,10 @@ impl Parser {
             if scalar {
                 self.expect("]")?;
             }
-            expression = Node::new("Index")
-                .with("array", expression)
-                .with("index", offset(index, -self.syntax.array_base));
+            expression = Node::new("Index").with("array", expression).with(
+                "index",
+                offset(array_operand(index), -self.syntax.array_base),
+            );
         }
         Ok(expression)
     }
