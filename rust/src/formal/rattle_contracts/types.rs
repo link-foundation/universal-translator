@@ -343,10 +343,16 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
             Ok(format!("({}{comma})", elements.join(", ")))
         }
         "RattlePointerType" | "RattleArrayType" | "RattleSliceType" | "RattleReferenceType" => {
-            let element = type_text(
-                node.node("element")
-                    .ok_or_else(|| invalid("missing element type"))?,
-            )?;
+            let ty = node
+                .node("element")
+                .ok_or_else(|| invalid("missing element type"))?;
+            let mut element = type_text(ty)?;
+            if (node.is("RattleReferenceType") || node.is("RattlePointerType"))
+                && ty.is("RattleBoundedType")
+                && ty.nodes("bounds").len() > 1
+            {
+                element = format!("({element})");
+            }
             Ok(match node.kind.as_str() {
                 "RattlePointerType" => {
                     let mode = node.str("mode").unwrap_or_default();

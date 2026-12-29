@@ -371,6 +371,14 @@ function associatedTypeText(type) {
   return `${name} = ${typeText(type.value)}`;
 }
 
+// Without grouping, a trailing + applies outside the reference or raw pointer.
+function pointeeText(type) {
+  const text = typeText(type);
+  return type.kind === 'RattleBoundedType' && type.bounds.length > 1
+    ? `(${text})`
+    : text;
+}
+
 function arrayTypeText(type) {
   const call = type.sizeMethod
     ? `.${identifier({ word: type.sizeMethod })}()`
@@ -405,14 +413,14 @@ export function typeText(type) {
     return associatedTypeText(type);
   }
   if (type.kind === 'RattlePointerType') {
-    return `*${pointerMode(type.mode)} ${typeText(type.element)}`;
+    return `*${pointerMode(type.mode)} ${pointeeText(type.element)}`;
   }
   if (type.kind === 'RattleReferenceType') {
     const prefix = borrowPrefix(type.mode);
     const start = type.lifetime
       ? `&${lifetimeText(type.lifetime)} ${prefix.slice(1)}`
       : prefix;
-    return start + typeText(type.element);
+    return start + pointeeText(type.element);
   }
   if (type.kind === 'RattleSliceType') {
     return `[${typeText(type.element)}]`;

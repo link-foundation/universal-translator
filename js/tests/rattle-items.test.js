@@ -1003,3 +1003,16 @@ impl Scan { fn any(value: &u8) -> &dyn Any { value as &dyn Any } }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('disambiguates compound trait bounds behind references and pointers', () => {
+  const code = `static ADD_TWO: &(dyn Fn(u16) -> u16 + Sync) = &adder(2);
+struct Reader(*const (dyn Read + Send));`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '&(dyn Fn(u16) -> u16 + Sync)',
+    '*const (dyn Read + Send)',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

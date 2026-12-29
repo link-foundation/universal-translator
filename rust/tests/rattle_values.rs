@@ -171,3 +171,20 @@ impl Scan { fn any(value: &u8) -> &dyn Any { value as &dyn Any } }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn indirect_trait_bounds() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"static ADD_TWO: &(dyn Fn(u16) -> u16 + Sync) = &adder(2);
+struct Reader(*const (dyn Read + Send));"#,
+    );
+    for part in ["&(dyn Fn(u16) -> u16 + Sync)", "*const (dyn Read + Send)"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
