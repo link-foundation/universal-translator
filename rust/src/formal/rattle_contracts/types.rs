@@ -542,7 +542,9 @@ pub(super) fn type_parameters(
 ) -> Result<Vec<Node>, GrammarError> {
     let mut seen = HashSet::new();
     type_list(tokens, index, |i| {
-        let region = token(tokens, *i) == "'";
+        let constant = token(tokens, *i) == "const";
+        *i += usize::from(constant);
+        let region = !constant && token(tokens, *i) == "'";
         let mut parameter = if region {
             lifetime(tokens, i)?
         } else {
@@ -552,6 +554,10 @@ pub(super) fn type_parameters(
         };
         if !seen.insert((region, token(tokens, *i - 1))) {
             return Err(invalid("duplicate type parameter"));
+        }
+        if constant {
+            super::expect(tokens, i, ":")?;
+            return Ok(parameter.with("constType", read_type(tokens, i, 0)?));
         }
         read_bounds(tokens, i, &mut parameter)?;
         if !region && token(tokens, *i) == "=" {
@@ -693,6 +699,10 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
         } else {
             param.str("name").unwrap_or_default().to_owned()
         };
+        if let Some(ty) = param.node("constType") {
+            params.push(format!("const {name}: {}", type_text(ty)?));
+            continue;
+        }
         let mut output = format!("{name}{}", write_bounds(param)?);
         if let Some(default) = param.node("defaultType") {
             write!(output, " = {}", type_text(default)?).unwrap();

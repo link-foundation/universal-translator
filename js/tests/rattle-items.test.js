@@ -1214,3 +1214,17 @@ fn stop(items: &mut [u32]) { for digit in items.iter_mut() { if *digit == 1 { co
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps const parameters distinct from trait constraints', () => {
+  const code = `struct Buffer<T, const N: usize>([T; N]);
+fn size<const N: usize>(data: &[u8; N]) -> usize { N }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'Buffer<T, const N: usize>([T; N])',
+    'size<const N: usize>',
+    'return N;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

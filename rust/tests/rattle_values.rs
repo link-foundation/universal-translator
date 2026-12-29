@@ -489,3 +489,24 @@ fn stop(items: &mut [u32]) { for digit in items.iter_mut() { if *digit == 1 { co
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn const_parameters() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Buffer<T, const N: usize>([T; N]);
+fn size<const N: usize>(data: &[u8; N]) -> usize { N }"#,
+    );
+    for part in [
+        "Buffer<T, const N: usize>([T; N])",
+        "size<const N: usize>",
+        "return N;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -22,7 +22,7 @@ tuple_field = [ "pub" ] field_type ;
 type_parameters = "<" type_parameter { "," type_parameter } [ "," ] ">" ;
 lifetime = "'" name ;
 tuple_type = "(" [ field_type "," [ field_type { "," field_type } [ "," ] ] ] ")" ;
-type_parameter = lifetime [ ":" trait_bound { "+" trait_bound } ] | name [ ":" trait_bound { "+" trait_bound } ] [ "=" field_type ] ;
+type_parameter = "const" name ":" field_type | lifetime [ ":" trait_bound { "+" trait_bound } ] | name [ ":" trait_bound { "+" trait_bound } ] [ "=" field_type ] ;
 callable_type = ( [ "unsafe" ] "fn" | { name "::" } ( "Fn" | "FnMut" | "FnOnce" ) ) "(" [ field_type { "," field_type } [ "," ] ] ")" [ "->" field_type ] ;
 bounded_type = ( "dyn" | "impl" ) trait_bound { "+" trait_bound } ;
 capture_bound = "use" "<" [ ( lifetime | name ) { "," ( lifetime | name ) } [ "," ] ] ">" ;

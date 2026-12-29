@@ -626,7 +626,9 @@ export function writeTypeParameters(params) {
   return angles(
     params?.map(
       (param) =>
+        (param.constType ? 'const ' : '') +
         (param.kind === 'RattleLifetime' ? lifetimeText(param) : param.name) +
+        (param.constType ? `: ${typeText(param.constType)}` : '') +
         writeBounds(param) +
         (param.defaultType ? ` = ${typeText(param.defaultType)}` : '')
     )
@@ -636,8 +638,12 @@ export function writeTypeParameters(params) {
 export function typeParameters(tokens, cursor) {
   const names = new Set();
   return typeList(tokens, cursor, () => {
+    const constant = tokens[cursor.pos]?.word === 'const';
+    if (constant) {
+      cursor.pos++;
+    }
     const parameter =
-      tokens[cursor.pos]?.word === "'"
+      !constant && tokens[cursor.pos]?.word === "'"
         ? lifetime(tokens, cursor)
         : {
             kind: 'RattleTypeParameter',
@@ -651,6 +657,11 @@ export function typeParameters(tokens, cursor) {
       invalid('duplicate type parameter');
     }
     names.add(name);
+    if (constant) {
+      expectToken(tokens, cursor, ':');
+      parameter.constType = readType(tokens, cursor);
+      return parameter;
+    }
     readBounds(tokens, cursor, parameter);
     if (
       parameter.kind === 'RattleTypeParameter' &&

@@ -3801,8 +3801,9 @@ ontology:
     fields nodes
   RattleTypeParameter:
     is node
-    carries name bounds defaultType
+    carries name bounds defaultType constType
     name word
+    constType node
     bounds nodes
     defaultType node
   RattleTypeConstraint:
