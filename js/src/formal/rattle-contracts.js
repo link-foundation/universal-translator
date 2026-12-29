@@ -12,8 +12,6 @@ import {
   expectToken,
   readType,
   typeText,
-  readBorrow,
-  borrowPrefix,
   typeParameters,
   writeTypeParameters,
   readWhere,
@@ -698,15 +696,28 @@ function constructorFields(code, body, scope) {
   return fields;
 }
 
-function methodInputs(tokens, cursor) {
-  let receiver = '';
+function methodReceiver(tokens, cursor) {
   if (tokens[cursor.pos]?.word === 'self') {
-    receiver = 'self';
     cursor.pos++;
-  } else if (tokens[cursor.pos]?.word === '&') {
-    receiver = `${borrowPrefix(readBorrow(tokens, cursor))}self`;
-    expectToken(tokens, cursor, 'self');
+    return 'self';
   }
+  if (tokens[cursor.pos]?.word === '&') {
+    const type = readType(tokens, cursor);
+    const { element } = type;
+    if (
+      element.kind !== 'RattleNamedType' ||
+      element.name !== 'self' ||
+      element.arguments.length
+    ) {
+      invalid('expected self');
+    }
+    return typeText(type);
+  }
+  return '';
+}
+
+function methodInputs(tokens, cursor) {
+  const receiver = methodReceiver(tokens, cursor);
   const parameters = [];
   const names = new Set();
   while (tokens[cursor.pos]?.word !== ')') {
@@ -755,10 +766,7 @@ function methodStatement(tokens, cursor, scope, receiver, target) {
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
   }
-  if (
-    !['&mut self', '&pin mut self'].includes(receiver) ||
-    !receiverPlace(target)
-  ) {
+  if (!receiver.endsWith('mut self') || !receiverPlace(target)) {
     invalid('field update requires a mutable receiver place');
   }
   let operator = tokens[cursor.pos++]?.word;

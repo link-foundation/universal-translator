@@ -1284,3 +1284,23 @@ impl Size {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn named_receiver_lifetime() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Counter { n: u8 }
+impl Counter {
+    fn get<'a>(&'a self) -> &'a u8 { &self.n }
+    fn advance<'a>(&'a mut self) { self.n += 1; }
+}"#,
+    );
+    for part in ["&'a self", "&'a mut self", "self.n += 1;"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

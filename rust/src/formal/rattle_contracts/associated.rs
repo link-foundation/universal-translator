@@ -58,9 +58,15 @@ fn method_inputs(
             "self".to_owned()
         }
         "&" => {
-            let mode = borrow_mode(tokens, pos)?;
-            expect(tokens, pos, "self")?;
-            format!("{}self", borrow_prefix(mode)?)
+            let ty = read_type(tokens, pos, 0)?;
+            if !ty.node("element").is_some_and(|inner| {
+                inner.is("RattleNamedType")
+                    && inner.str("name") == Some("self")
+                    && inner.nodes("arguments").is_empty()
+            }) {
+                return Err(invalid("expected self"));
+            }
+            type_text(&ty)?
         }
         _ => String::new(),
     };
@@ -476,7 +482,7 @@ fn method_statement(
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
     }
-    if !matches!(receiver, "&mut self" | "&pin mut self") || !receiver_place(&target) {
+    if !receiver.ends_with("mut self") || !receiver_place(&target) {
         return Err(invalid("field update requires a mutable receiver place"));
     }
     let op = token(tokens, *pos);

@@ -762,3 +762,16 @@ impl Size {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves named lifetimes on method receivers and mutable updates', () => {
+  const code = `struct Counter { n: u8 }
+impl Counter {
+    fn get<'a>(&'a self) -> &'a u8 { &self.n }
+    fn advance<'a>(&'a mut self) { self.n += 1; }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ["&'a self", "&'a mut self", 'self.n += 1;']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
