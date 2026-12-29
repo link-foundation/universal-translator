@@ -887,3 +887,19 @@ impl Message {
     assert!(out.contains("ErrorKind::WriteZero"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_borrowed_places() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl Counter { fn advance(&mut self, n: usize) { if n == 0 { return; } let position = &mut self.pos; *position += n; } }"##,
+    );
+    assert!(out.contains("return;"), "{out}");
+    assert!(out.contains("&mut self.pos"), "{out}");
+    assert!(out.contains("*position += n;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

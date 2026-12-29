@@ -585,7 +585,7 @@ struct Permissions {
 
 fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
     let through = match ty {
-        Some(t) if t.is("RattleReferenceType") => {
+        Some(t) if t.is("RattleReferenceType") || t.is("RattleBorrow") => {
             matches!(t.str("mode"), Some("&mut" | "&pin mut"))
         }
         _ => binding,
@@ -686,7 +686,13 @@ fn method_local<'a>(
     expect(tokens, pos, ";")?;
     if name != "_" {
         scope.insert(name);
-        writable.insert(name, permissions(mutable, local.node("annotation")));
+        writable.insert(
+            name,
+            permissions(
+                mutable,
+                local.node("annotation").or_else(|| local.node("value")),
+            ),
+        );
     }
     Ok(local)
 }
@@ -721,6 +727,10 @@ fn method_step<'a>(
         "let" => return method_local(tokens, pos, scope, writable, depth).map(Some),
         "return" => {
             *pos += 1;
+            if token(tokens, *pos) == ";" {
+                *pos += 1;
+                return Ok(Some(Node::new("Return")));
+            }
             let value = method_value(tokens, pos, scope, 0)?;
             expect(tokens, pos, ";")?;
             return Ok(Some(Node::new("Return").with("value", value)));
@@ -1466,8 +1476,11 @@ fn write_step(update: &Node, output: &mut String, indent: usize) -> Result<(), G
             return Ok(());
         }
         "Return" => {
-            output.push_str("return ");
-            write_body(child(update, "value")?, output)?;
+            output.push_str("return");
+            if let Some(value) = update.node("value") {
+                output.push(' ');
+                write_body(value, output)?;
+            }
             output.push(';');
             return Ok(());
         }

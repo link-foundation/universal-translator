@@ -847,3 +847,13 @@ it('preserves borrowed record initializers in Rattle constants and method result
   assert.ok(out.includes('ErrorKind::WriteZero'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('respects borrowed places and bare returns in Rattle methods', () => {
+  const code =
+    'impl Counter { fn advance(&mut self, n: usize) { if n == 0 { return; } let position = &mut self.pos; *position += n; } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('return;'), out);
+  assert.ok(out.includes('&mut self.pos'), out);
+  assert.ok(out.includes('*position += n;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

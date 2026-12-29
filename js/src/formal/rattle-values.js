@@ -208,10 +208,9 @@ function childText(node, min) {
 function permissions(mutable, type) {
   return {
     binding: mutable,
-    through:
-      type?.kind === 'RattleReferenceType'
-        ? ['&mut', '&pin mut'].includes(type.mode)
-        : mutable,
+    through: ['RattleReferenceType', 'RattleBorrow'].includes(type?.kind)
+      ? ['&mut', '&pin mut'].includes(type.mode)
+      : mutable,
   };
 }
 
@@ -319,7 +318,7 @@ function methodLocal(tokens, cursor, { scope, writable }, depth = 0) {
   // A shadowing initializer must resolve against the previous scope.
   if (name !== '_') {
     scope.add(name);
-    writable.set(name, permissions(mutable, local.annotation));
+    writable.set(name, permissions(mutable, local.annotation ?? local.value));
   }
   return local;
 }
@@ -373,6 +372,10 @@ export function methodStep(tokens, cursor, state, depth) {
   }
   if (word === 'return') {
     cursor.pos++;
+    if (tokens[cursor.pos]?.word === ';') {
+      cursor.pos++;
+      return { kind: 'Return' };
+    }
     const value = methodValue(tokens, cursor, state.scope);
     expectToken(tokens, cursor, ';');
     return { kind: 'Return', value };
@@ -410,7 +413,7 @@ export function writeMethodStatement(item, indent) {
     return writeControl(item, indent);
   }
   if (item.kind === 'Return') {
-    return `return ${writeBody(item.value)};`;
+    return item.value ? `return ${writeBody(item.value)};` : 'return;';
   }
   if (item.kind === 'Evaluate') {
     return `${writeBody(item.expression)};`;
