@@ -662,6 +662,13 @@ done`,
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);
     expect(result.calls).toMatch(/interface .*\/below\/src\/lib\.rs/u);
+    const handlers = result.calls
+      .split('\n')
+      .filter(
+        (line) => line.includes('translate ') && line.endsWith('/handlers')
+      )
+      .map((line) => line.split(' ').at(-1));
+    expect(new Set(handlers).size).toBe(2);
     for (const [consumer, producer] of [
       ['users', 'makers'],
       ['field_order', 'held'],

@@ -80,11 +80,16 @@ dialect_crates=(
   field_order numbers varint iterators dyn_bindings early_return rs_files
   module_paths conditions/modules exports/handlers renaming loose lent_results
   lent_text dyn_ids locations/below locations nested_readers objects/calls
-  type_names type_names/constants
+  type_names type_names/constants handlers opened_boxes
 )
+# Upstream has both handlers and exports/handlers. Keep the crate's
+# original basename and put every project in a separate parent directory.
+dialect_output() {
+  printf '%s/dialect-%s/%s' "$work" "${1//\//-}" "${1##*/}"
+}
 for name in "${dialect_crates[@]}"; do
-  # Sibling outputs keep nested crates separate from their parent packages.
-  output="$work/${name##*/}"
+  output=$(dialect_output "$name")
+  mkdir -p "${output%/*}"
   node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$output"
   dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
   # Upstream marks crates whose constants need dependency layouts with const_eval.
@@ -97,15 +102,16 @@ for name in "${dialect_crates[@]}"; do
   # A consumer needs its translated producer’s types and constant layouts.
   library=lib.rt
   case "$name" in
-    locations) producer=below; library=lib.rs ;;
-    real_types/users) producer=makers ;;
-    field_order) producer=held ;;
-    *) producer= ;;
+    locations) project=locations/below; library=lib.rs ;;
+    real_types/users) project=real_types/makers ;;
+    field_order) project=field_order/held ;;
+    *) project= ;;
   esac
-  if [[ -n "$producer" ]]; then
+  if [[ -n "$project" ]]; then
+    producer=${project##*/}
     "${compiler[@]}" interface --crate-name "$producer" --threads 1 "${dependencies[@]}" \
       --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" \
-      "$work/$producer/src/$library"
+      "$(dialect_output "$project")/src/$library"
     dependencies+=(--interface "$work/$producer.rti" --codegen-interface "$work/$producer.rtc")
   fi
   node scripts/rattle-project.mjs check "$output" "${dependencies[@]}"
