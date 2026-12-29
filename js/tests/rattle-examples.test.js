@@ -723,3 +723,25 @@ fn call(f: extern fn(u64) -> u64) -> u64 {
     ]
   );
 });
+
+it('preserve pin placement on named and positional fields', () => {
+  stable(
+    `struct Holder<T> { pub pin contents: T, pin: u8 }
+struct Wrapper<T>(pub pin T, pin);
+enum Future<T> { Ready(pin T), Waiting { pin task: T } }`,
+    [
+      'pub pin contents: T',
+      'pin: u8',
+      '(pub pin T, pin)',
+      'Ready(pin T)',
+      'Waiting { pin task: T }',
+    ]
+  );
+});
+
+it('preserve trait bounds on opaque foreign types', () => {
+  stable(`unsafe extern "Rust" { pub type Parts: Send + Sync; type Empty; }`, [
+    'pub type Parts: Send + Sync;',
+    'type Empty;',
+  ]);
+});

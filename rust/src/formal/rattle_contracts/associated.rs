@@ -1261,10 +1261,12 @@ pub(super) fn foreign(
             "type" => {
                 let name = identifier(token(&items, keyword + 1))?;
                 cursor = keyword + 2;
-                expect(&items, &mut cursor, ";")?;
-                Node::new("RattleForeignType")
+                let mut ty = Node::new("RattleForeignType")
                     .with("attributes", code[first.start..items[keyword].start].trim())
-                    .with("name", name)
+                    .with("name", name);
+                read_bounds(&items, &mut cursor, &mut ty)?;
+                expect(&items, &mut cursor, ";")?;
+                ty
             }
             "static" => {
                 cursor = keyword;
@@ -1317,8 +1319,9 @@ fn write_foreign(node: &Node, output: &mut String) -> Result<(), GrammarError> {
             }
             writeln!(
                 output,
-                "type {};",
-                identifier(item.str("name").unwrap_or_default())?
+                "type {}{};",
+                identifier(item.str("name").unwrap_or_default())?,
+                write_bounds(item)?
             )
             .unwrap();
         } else {

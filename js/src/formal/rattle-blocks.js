@@ -26,6 +26,8 @@ import {
   identifier,
   expectToken,
   readType,
+  readBounds,
+  writeBounds,
   typeText,
 } from './rattle-types.js';
 
@@ -432,6 +434,7 @@ export function externItem(
         attributes: code.slice(first.start, offset).trim(),
         name: identifier(items[cursor.pos++]),
       };
+      readBounds(items, cursor, member);
       expectToken(items, cursor, ';');
     } else if (word === 'static') {
       cursor.pos = keyword;
@@ -477,7 +480,7 @@ export function writeExtern(node, writeMember) {
     text += writeLeading(item, '    ');
     if (item.kind === 'RattleForeignType') {
       const attrs = item.attributes ? `${item.attributes} ` : '';
-      text += `    ${attrs}type ${identifier({ word: item.name })};\n`;
+      text += `    ${attrs}type ${identifier({ word: item.name })}${writeBounds(item)};\n`;
     } else {
       text += writeMember(item, item.kind === 'RattleMethod');
     }

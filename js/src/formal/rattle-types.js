@@ -388,11 +388,21 @@ export function memberAttributes(source, tokens, cursor) {
 export function memberPrefix(node) {
   return (
     (node.attributes ? `${node.attributes} ` : '') +
-    (node.visibility ? `${node.visibility} ` : '')
+    (node.visibility ? `${node.visibility} ` : '') +
+    (node.pinned ? 'pin ' : '')
   );
 }
 
-export function readVisibility(tokens, cursor) {
+export function fieldVisibility(tokens, cursor, attrs) {
+  const access = readVisibility(tokens, cursor);
+  if (wordPair(tokens, cursor.pos, 'pin')) {
+    attrs.pinned = true;
+    cursor.pos++;
+  }
+  return access;
+}
+
+function readVisibility(tokens, cursor) {
   if (tokens[cursor.pos]?.word !== 'pub') {
     return '';
   }
@@ -1375,13 +1385,8 @@ export function tupleFields(code, tokens, cursor) {
   while (tokens[cursor.pos]?.word !== ')') {
     const first = tokens[cursor.pos];
     const attrs = memberAttributes(code, tokens, cursor);
-    const visibility = readVisibility(tokens, cursor);
-    const field = runtimeField(
-      tokens,
-      cursor,
-      String(fields.length),
-      visibility
-    );
+    const access = fieldVisibility(tokens, cursor, attrs);
+    const field = runtimeField(tokens, cursor, String(fields.length), access);
     attachLeading(field, first);
     fields.push(Object.assign(field, attrs));
     if (tokens[cursor.pos]?.word !== ')') {
@@ -1393,11 +1398,7 @@ export function tupleFields(code, tokens, cursor) {
 }
 
 export function runtimeField(members, cursor, name, visibility) {
-  const field = {
-    kind: 'RattleField',
-    name,
-    visibility,
-  };
+  const field = { kind: 'RattleField', name, visibility };
   const type = readType(members, cursor);
   if (type.kind === 'RattleNamedType' && !type.arguments.length) {
     field.spelling = type.name;

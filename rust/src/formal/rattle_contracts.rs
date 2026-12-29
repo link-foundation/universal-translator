@@ -629,6 +629,12 @@ fn visibility(tokens: &[Token<'_>], pos: &mut usize) -> Result<String, GrammarEr
     Ok(format!("pub({path})"))
 }
 
+fn field_pin(tokens: &[Token<'_>], pos: &mut usize) -> bool {
+    let pin = types::word_pair(tokens, *pos, "pin");
+    *pos += usize::from(pin);
+    pin
+}
+
 fn runtime_field(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -661,7 +667,9 @@ fn tuple_fields(
             .ok_or_else(|| invalid("missing tuple field"))?;
         let attrs = member_attributes(code, tokens, pos)?;
         let access = visibility(tokens, pos)?;
-        let field = runtime_field(tokens, pos, &fields.len().to_string(), &access)?;
+        let pinned = field_pin(tokens, pos);
+        let field = runtime_field(tokens, pos, &fields.len().to_string(), &access)?
+            .with_opt("pinned", pinned.then_some(true));
         let mut field = with_attributes(field, attrs);
         attach_leading(&mut field, first);
         fields.push(field);
@@ -781,7 +789,8 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
         let first = &members[i];
         let attrs = member_attributes(code, &members, &mut i)?;
         let access = visibility(&members, &mut i)?;
-        let ghost = word(i) == "ghost" && word(i + 1) != ":";
+        let pinned = field_pin(&members, &mut i);
+        let ghost = !pinned && types::word_pair(&members, i, "ghost");
         if ghost {
             i += 1;
         }
@@ -802,6 +811,7 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
                 .with("term", term)
         } else {
             runtime_field(&members, &mut i, field, &access)?
+                .with_opt("pinned", pinned.then_some(true))
         };
         let mut field = with_attributes(node, attrs);
         attach_leading(&mut field, first);
@@ -823,6 +833,9 @@ fn write_field_prefix(field: &Node, output: &mut String) {
 
 fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<(), GrammarError> {
     write_field_prefix(field, output);
+    if field.flag("pinned") == Some(true) {
+        output.push_str("pin ");
+    }
     if field.is("RattleGhostField") {
         let key = name.ok_or_else(|| invalid("expected named ghost field"))?;
         let term = braced_term(field.str("term").unwrap_or_default());

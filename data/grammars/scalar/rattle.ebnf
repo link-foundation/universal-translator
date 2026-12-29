@@ -11,7 +11,7 @@ macro_token = "macro_word" ;
 module_declaration = { attribute } [ visibility ] "mod" name ";" ;
 use_declaration = { attribute } [ visibility ] ( "use" use_tree | "extern" "crate" name [ "as" name ] ) ";" ;
 extern_block = { attribute } [ "unsafe" ] "extern" [ string ] "{" { foreign_type | foreign_static | method_header ";" } "}" ;
-foreign_type = { attribute } [ visibility ] "type" name ";" ;
+foreign_type = { attribute } [ visibility ] "type" name [ ":" trait_bound { "+" trait_bound } ] ";" ;
 foreign_static = { attribute } [ visibility ] [ "safe" | "unsafe" ] "static" [ "mut" ] name ":" field_type ";" ;
 use_tree = [ "::" ] { use_name "::" } ( "*" | use_name [ "as" ( name | "_" ) ] | "{" [ use_tree { "," use_tree } [ "," ] ] "}" ) ;
 use_name = "crate" | "self" | "super" | "Self" | name ;
@@ -22,7 +22,7 @@ storage = { attribute } [ visibility ] ( [ "safe" ] "static" [ "mut" ] name ":" 
 associated_constant = { attribute } "const" name ":" field_type [ "=" ( constructed_value | block | method_value ) ] ";" ;
 constant_definition = { attribute } [ visibility ] "const" name ":" field_type "=" ( constructed_value | block | method_value ) ";" ;
 type_alias = { attribute } [ visibility ] "type" name [ type_parameters ] [ where_clause ] "=" field_type ";" ;
-tuple_field = { attribute } [ visibility ] field_type ;
+tuple_field = { attribute } [ visibility ] [ "pin" ] field_type ;
 type_parameters = "<" type_parameter { "," type_parameter } [ "," ] ">" ;
 lifetime = "'" name ;
 never_type = "!" ;
@@ -47,7 +47,7 @@ type_constraint = name [ "<" generic_argument { "," generic_argument } [ "," ] "
 type_binding = name [ "<" generic_argument { "," generic_argument } [ "," ] ">" ] "=" field_type ;
 capacity = "0" ;
 character = "'a'" ;
-data_field = { attribute } [ visibility ] ( "ghost" name ":" proposition | name ":" field_type ) ;
+data_field = { attribute } [ visibility ] ( "ghost" name ":" proposition | [ "pin" ] name ":" field_type ) ;
 trait_definition = { attribute } [ visibility ] [ "unsafe" ] "trait" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] "{" { associated_type | associated_constant | ghost_member | method_header ( ";" | method_body ) } "}" ;
 associated_type = "type" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] ";" ;
 ghost_member = "ghost" name ":" proposition [ "=" proposition ] ";" ;

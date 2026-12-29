@@ -19,7 +19,7 @@ import {
   identifier,
   expectToken,
   readType,
-  readVisibility,
+  fieldVisibility,
   memberAttributes,
   afterAttributes,
   readCrateAttribute,
@@ -510,10 +510,8 @@ function readFields(code, members) {
     const first = members[i];
     const start = { pos: i };
     const attrs = memberAttributes(code, members, start);
-    const visibility = readVisibility(members, start);
-    const ghost =
-      members[start.pos]?.word === 'ghost' &&
-      members[start.pos + 1]?.word !== ':';
+    const visibility = fieldVisibility(members, start, attrs);
+    const ghost = !attrs.pinned && wordPair(members, start.pos, 'ghost');
     i = start.pos + Number(ghost);
     const field = identifier(members[i++]);
     if (names.has(field) || members[i++]?.word !== ':') {

@@ -3683,7 +3683,8 @@ ontology:
     leadingComments nodes
   RattleForeignType:
     is node
-    carries attributes name leadingComments
+    carries attributes name bounds leadingComments
+    bounds nodes
     attributes word
     name word
     leadingComments nodes
@@ -3987,7 +3988,9 @@ ontology:
     size word
   RattleField:
     is node
-    carries name visibility spelling fieldType attributes
+    carries name visibility spelling fieldType attributes pinned leadingComments
+    pinned truth
+    leadingComments nodes
     attributes word
     name word
     visibility word
