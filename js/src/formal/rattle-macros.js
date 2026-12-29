@@ -308,6 +308,16 @@ function rules(source) {
   const arms = [];
   skip(tokens, cursor);
   while (cursor.pos < tokens.length) {
+    let derive;
+    if (tokens[cursor.pos] === 'derive') {
+      cursor.pos++;
+      skip(tokens, cursor);
+      if (tokens[cursor.pos] !== '(') {
+        invalid();
+      }
+      derive = group(tokens, cursor);
+      skip(tokens, cursor);
+    }
     const matcher = group(tokens, cursor);
     skip(tokens, cursor);
     if (tokens[cursor.pos++] !== '=' || tokens[cursor.pos++] !== '>') {
@@ -315,7 +325,12 @@ function rules(source) {
     }
     skip(tokens, cursor);
     const expansion = group(tokens, cursor);
-    arms.push({ kind: 'RattleMacroRule', matcher, expansion });
+    arms.push({
+      kind: 'RattleMacroRule',
+      ...(derive && { derive }),
+      matcher,
+      expansion,
+    });
     skip(tokens, cursor);
     if (cursor.pos < tokens.length && tokens[cursor.pos++] !== ';') {
       invalid();
@@ -456,9 +471,13 @@ export function writeMacro(node) {
     return `${prefix}${node.name}!${args}${suffix}\n`;
   }
   const body = node.arms
-    .map(
-      (arm) => `    ${treeText(arm.matcher)} => ${treeText(arm.expansion)};\n`
-    )
+    .map((arm) => {
+      const derive = arm.derive ? `derive${treeText(arm.derive)} ` : '';
+      if (derive && !derive.startsWith('derive(')) {
+        invalid();
+      }
+      return `    ${derive}${treeText(arm.matcher)} => ${treeText(arm.expansion)};\n`;
+    })
     .join('');
   return `${prefix}macro_rules! ${node.name} {\n${body}}\n`;
 }

@@ -1424,3 +1424,18 @@ fn proof_after_let_else() {
     assert!(out.contains("prove! { valid first };"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn derive_macro_rules() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"macro_rules! Debug { derive() ($item:item) => { builtin # derive_debug $crate::fmt }; ($n:expr) => { $n }; }"##,
+    );
+    assert!(out.contains("derive() ($item:item) =>"), "{out}");
+    assert!(out.contains("($n:expr) =>"), "{out}");
+    assert_eq!(translate(&out), out);
+}

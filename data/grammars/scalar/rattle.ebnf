@@ -2,7 +2,7 @@ program = { crate_attribute } ( inline_module | macro_definition | macro_item | 
 visibility = "pub" [ "(" ( "self" | "crate" | "super" | "in" name { "::" name } ) ")" ] ;
 inline_module = { attribute } [ visibility ] "mod" name "{" [ program ] "}" ;
 macro_definition = { attribute } "macro_rules" "!" name "{" macro_rule { ";" macro_rule } [ ";" ] "}" ;
-macro_rule = token_tree "=>" token_tree ;
+macro_rule = [ "derive" "(" { token_tree | string | macro_token } ")" ] token_tree "=>" token_tree ;
 macro_item = { attribute } name { "::" name } "!" ( macro_arguments ";" | macro_block [ ";" ] ) ;
 token_tree = macro_arguments | macro_block ;
 macro_arguments = "(" { token_tree | string | macro_token } ")" | "[" { token_tree | string | macro_token } "]" ;

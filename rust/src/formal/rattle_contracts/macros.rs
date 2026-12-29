@@ -306,6 +306,16 @@ fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
     let mut arms = Vec::new();
     skip(&tokens, &mut pos);
     while pos < tokens.len() {
+        let mut arm = Node::new("RattleMacroRule");
+        if word(&tokens, pos) == "derive" {
+            pos += 1;
+            skip(&tokens, &mut pos);
+            if word(&tokens, pos) != "(" {
+                return Err(malformed());
+            }
+            arm.set("derive", group(&tokens, &mut pos)?.to_vec());
+            skip(&tokens, &mut pos);
+        }
         let matcher = group(&tokens, &mut pos)?;
         skip(&tokens, &mut pos);
         if word(&tokens, pos) != "=" || word(&tokens, pos + 1) != ">" {
@@ -315,8 +325,7 @@ fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
         skip(&tokens, &mut pos);
         let expansion = group(&tokens, &mut pos)?;
         arms.push(
-            Node::new("RattleMacroRule")
-                .with("matcher", matcher.to_vec())
+            arm.with("matcher", matcher.to_vec())
                 .with("expansion", expansion.to_vec()),
         );
         skip(&tokens, &mut pos);
@@ -440,9 +449,18 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     }
     writeln!(output, "macro_rules! {name} {{").unwrap();
     for arm in node.nodes("arms") {
+        let derive = if arm.fields.contains_key("derive") {
+            let args = tree_text(arm, "derive")?;
+            if !args.starts_with('(') {
+                return Err(malformed());
+            }
+            format!("derive{args} ")
+        } else {
+            String::new()
+        };
         writeln!(
             output,
-            "    {} => {};",
+            "    {derive}{} => {};",
             tree_text(arm, "matcher")?,
             tree_text(arm, "expansion")?
         )

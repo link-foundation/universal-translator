@@ -3638,7 +3638,8 @@ ontology:
     leadingComments nodes
   RattleMacroRule:
     is node
-    carries matcher expansion
+    carries derive matcher expansion
+    derive words
     matcher words
     expansion words
   RattleMacroItem:

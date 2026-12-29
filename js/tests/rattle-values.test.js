@@ -1192,3 +1192,12 @@ it('keeps a proof after a diverging let-else tail expression', () => {
   assert.ok(out.includes('prove! { valid first };'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps derive selectors on Rattle macro rules', () => {
+  const code =
+    'macro_rules! Debug { derive() ($item:item) => { builtin # derive_debug $crate::fmt }; ($n:expr) => { $n }; }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('derive() ($item:item) =>'), out);
+  assert.ok(out.includes('($n:expr) =>'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
