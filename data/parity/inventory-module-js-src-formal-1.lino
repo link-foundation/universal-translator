@@ -186,7 +186,7 @@ modules:
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 56e29f2e6db25af39de309cb9a17ce7f8d87d9e8ea99ea26f2b41147fe9a7ec2
+          sha256 18ea29828a9ad5e7ea6ae0933b5c552f264f9328b9e5495c09ed268a1b579f74
           reexports
     api
       announcementlength

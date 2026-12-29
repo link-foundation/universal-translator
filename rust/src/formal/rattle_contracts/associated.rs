@@ -1421,7 +1421,7 @@ fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), Gramm
         "Binary" => operation(body)?.0,
         "RattleRange" | "RattleClosure" => 0,
         "RattleInferredCast" | "RattleNumericCast" | "RattleNamedCast" | "RattlePointerCast"
-        | "RattleFunctionCast" => 10,
+        | "RattleArrayCast" | "RattleFunctionCast" => 10,
         "RattleDeref" | "RattleBorrow" | "Unary" => 11,
         _ => 12,
     };
@@ -1452,6 +1452,7 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
                 && (last.is("RattleInferredCast")
                     || last.is("RattleNumericCast")
                     || last.is("RattlePointerCast")
+                    || last.is("RattleArrayCast")
                     || last.is("RattleNamedCast")
                     || last.is("RattleFunctionCast"))
             {
@@ -1502,7 +1503,7 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
             write_child(child(body, "operand")?, output, 12)?;
             output.push('?');
         }
-        "RattleNamedCast" | "RattlePointerCast" | "RattleFunctionCast" => {
+        "RattleArrayCast" | "RattleNamedCast" | "RattlePointerCast" | "RattleFunctionCast" => {
             write_child(child(body, "operand")?, output, 10)?;
             write!(output, " as {}", type_text(child(body, "annotation")?)?).unwrap();
         }

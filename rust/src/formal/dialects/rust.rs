@@ -805,11 +805,16 @@ impl EmitterDialect for Rust {
             return slice_expression(e, expression);
         }
         if expression.is("RattleFunctionCast")
+            || expression.is("RattleArrayCast")
             || expression.is("RattleNamedCast")
             || expression.is("RattlePointerCast")
         {
             let annotation = field(expression, "annotation")?;
-            if expression.is("RattleNamedCast") {
+            if expression.is("RattleArrayCast") {
+                if !annotation.is("RattleArrayType") {
+                    return Err(crate::meta::GrammarError::new("Invalid Rattle array cast"));
+                }
+            } else if expression.is("RattleNamedCast") {
                 if !annotation.is("RattleNamedType") {
                     return Err(crate::meta::GrammarError::new("Invalid Rattle named cast"));
                 }

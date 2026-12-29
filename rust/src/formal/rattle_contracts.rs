@@ -243,6 +243,7 @@ fn conditions(
 
 pub(super) fn cast_kind(target: &str, next: &str, native_method: bool) -> Option<&'static str> {
     match target {
+        "[" => Some("RattleArrayCast"),
         "fn" | "unsafe" => Some("RattleFunctionCast"),
         "*" | "&" => Some("RattlePointerCast"),
         _ if next == "<" && cast_type(target).is_none() => Some("RattlePointerCast"),

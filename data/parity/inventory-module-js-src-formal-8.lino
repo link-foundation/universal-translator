@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 f02b68cc8496af9eeae0c208c8e21f885ae84f3278835d4121363240a8c357de
+          sha256 230420f252ce8b21f8ca419796dca91668cac7c41c4ac2e80a5e20f6b9194cf6
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -14,7 +14,7 @@ modules:
       blockoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function blockOperand 223
+            js/src/formal/rust-power-parser.js function blockOperand 225
       castexpression
         implementations
           javascript
@@ -22,11 +22,11 @@ modules:
       matchesvalue
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchesValue 193
+            js/src/formal/rust-power-parser.js function matchesValue 195
       matchoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchOperand 278
+            js/src/formal/rust-power-parser.js function matchOperand 280
       operatoroffset
         implementations
           javascript
@@ -34,15 +34,15 @@ modules:
       rattlepostfix
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rattlePostfix 69
+            js/src/formal/rust-power-parser.js function rattlePostfix 71
       recordstart
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function recordStart 250
+            js/src/formal/rust-power-parser.js function recordStart 252
       rustpower
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rustPower 163
+            js/src/formal/rust-power-parser.js function rustPower 165
           rust
             rust/src/formal/parser/rust_power.rs function rust_power 86
       tupleprojection
@@ -90,11 +90,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 509ae821243accc70454f325f1f42e190bc3ba8798663127416a69b1373c8dbd
+          sha256 c28c595efee5e350282d06621bd64242df4609977c2d7054ec09722741afc0af
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 8781929f0ed31155ba899079d5d0fee96db173451cb0e193671b6cf34beb5fcb
+          sha256 fbc3109a6ea44a0bb7caaea939e855a5a7f54c411b739d7ffcdbe4d3c24fe919
           reexports
         rust/src/formal/rust_texts.rs
           sha256 91c086c804df086924e7ec67d59224a96a04fb0d27648d7244759d95feb57921
@@ -107,7 +107,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 941
+            rust/src/formal/dialects/rust.rs trait-method assignment 946
       borrowed
         implementations
           rust
@@ -129,7 +129,7 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 923
+            rust/src/formal/dialects/rust.rs trait-method declaration 928
       expressionin
         implementations
           rust
@@ -149,7 +149,7 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 1127
+            js/src/formal/rust-texts.js function lowerVectorClones 1136
           rust
             rust/src/formal/rust_texts.rs function lower_vector_clones 381
       mainscope
@@ -167,7 +167,7 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 1048
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 1057
           rust
             rust/src/formal/rust_texts.rs function recognize_owned_texts 275
       returns
@@ -177,11 +177,11 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 973
+            rust/src/formal/dialects/rust.rs trait-method return_statement 978
       signature
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method signature 912
+            rust/src/formal/dialects/rust.rs trait-method signature 917
       statement
         implementations
           rust
@@ -193,11 +193,11 @@ modules:
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 909
+            js/src/formal/rust-texts.js function withBorrows 918
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 704
+            js/src/formal/rust-texts.js function withOwnedTexts 713
   'module:js/src/formal/sql-values.js'
     kind module
     files
@@ -995,7 +995,7 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 c8c0cb593b0f0aaf9d5fc6eca81e4f9bcbef637ac5f9faac7a6b5f92fcef521d
+          sha256 84d03fec35a56efd89ce2e8f06be67d1c1b837c3baf8c36c78bc12449b7026fa
           reexports
       rust
         rust/src/formal/parser/types.rs
@@ -1012,17 +1012,17 @@ modules:
       namedtype
         implementations
           javascript
-            js/src/formal/type-metadata.js function namedType 229
+            js/src/formal/type-metadata.js function namedType 232
           rust
             rust/src/formal/type_metadata.rs function named_type 5
       nativehandletype
         implementations
           javascript
-            js/src/formal/type-metadata.js function nativeHandleType 46
+            js/src/formal/type-metadata.js function nativeHandleType 49
       prefixtype
         implementations
           javascript
-            js/src/formal/type-metadata.js function prefixType 104
+            js/src/formal/type-metadata.js function prefixType 107
           rust
             rust/src/formal/parser/types.rs function prefix_type 37
       rattlecastkind
@@ -1032,7 +1032,7 @@ modules:
       rattlecasttype
         implementations
           javascript
-            js/src/formal/type-metadata.js function rattleCastType 30
+            js/src/formal/type-metadata.js function rattleCastType 33
       rustintegertype
         implementations
           javascript
@@ -1040,13 +1040,13 @@ modules:
       sourcetype
         implementations
           javascript
-            js/src/formal/type-metadata.js function sourceType 140
+            js/src/formal/type-metadata.js function sourceType 143
           rust
             rust/src/formal/parser/types.rs function source_type 80
       withtypemetadata
         implementations
           javascript
-            js/src/formal/type-metadata.js function withTypeMetadata 266
+            js/src/formal/type-metadata.js function withTypeMetadata 269
       writeannotations
         implementations
           rust

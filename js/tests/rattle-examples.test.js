@@ -833,3 +833,17 @@ it('parse tuple variants without local item declarations', () => {
     'fn payload(Pair(x, _): Pair)',
   ]);
 });
+
+it('keep a match statement followed by another call on the same line', () => {
+  stable(
+    `fn guard(flag: bool) { match flag { true => say(1), _ => {} } say(2); }`,
+    ['match flag', 'say(2);']
+  );
+});
+
+it('retain identity casts of fixed length arrays', () => {
+  stable(
+    `fn same(lock: fn() -> (u8, [u8; 1]), f: fn([u8; 1])) { f(lock().1 as [u8; 1]); }`,
+    ['lock().1 as [u8; 1]']
+  );
+});

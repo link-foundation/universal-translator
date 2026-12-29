@@ -1549,6 +1549,8 @@ catalog-mappings:
       means RattleFunctionCast
     pointer_cast
       means RattlePointerCast
+    array_cast
+      means RattleArrayCast
     named_cast
       means RattleNamedCast
     pointer_type

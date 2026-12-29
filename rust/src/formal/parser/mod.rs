@@ -1435,7 +1435,7 @@ impl Parser {
             return self.property_assignment(expression);
         }
         let terminated = self.is(";");
-        if terminated || !expression.is("RattleBlock") {
+        if terminated || !(expression.is("RattleBlock") || expression.is("RattleMatch")) {
             self.end_statement()?;
         }
         if self.syntax.id == "rust" && !terminated && self.is("}") {

@@ -928,8 +928,8 @@ impl Parser {
                     .any(|alias| alias == self.value(0))
                     .then_some("RattleNamedCast")
             }) {
-                let end = if kind == "RattleNamedCast" {
-                    "namedCast"
+                let end = if matches!(kind, "RattleNamedCast" | "RattleArrayCast") {
+                    "singleCastType"
                 } else {
                     "cast"
                 };

@@ -193,6 +193,7 @@ function methodBinary(tokens, cursor, scope, depth, min) {
 const annotatedCasts = new Set([
   'RattleFunctionCast',
   'RattleNamedCast',
+  'RattleArrayCast',
   'RattlePointerCast',
 ]);
 const casts = new Set([

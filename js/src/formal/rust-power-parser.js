@@ -45,7 +45,9 @@ export function castExpression(parser) {
         operand: value,
         annotation: typeAnnotation(
           parser,
-          kind === 'RattleNamedCast' ? 'namedCast' : 'cast'
+          ['RattleNamedCast', 'RattleArrayCast'].includes(kind)
+            ? 'singleCastType'
+            : 'cast'
         ),
       });
       continue;

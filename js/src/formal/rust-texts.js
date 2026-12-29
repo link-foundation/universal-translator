@@ -392,19 +392,25 @@ function tupleBinding(
   return `let ${target}${suffix}${initial}${fallback};`;
 }
 
+function pointerType(annotation) {
+  return (
+    ['RattlePointerType', 'RattleReferenceType'].includes(annotation?.kind) ||
+    (annotation?.kind === 'RattleNamedType' && annotation.arguments?.length)
+  );
+}
+
 function pointerCast(emitter, expression) {
   const { annotation, operand } = expression;
-  if (expression.kind === 'RattleNamedCast') {
+  if (expression.kind === 'RattleArrayCast') {
+    if (annotation?.kind !== 'RattleArrayType') {
+      throw new Error('Invalid Rattle array cast');
+    }
+  } else if (expression.kind === 'RattleNamedCast') {
     if (annotation?.kind !== 'RattleNamedType') {
       throw new Error('Invalid Rattle named cast');
     }
   } else if (expression.kind === 'RattlePointerCast') {
-    if (
-      !['RattlePointerType', 'RattleReferenceType'].includes(
-        annotation?.kind
-      ) &&
-      !(annotation?.kind === 'RattleNamedType' && annotation.arguments?.length)
-    ) {
+    if (!pointerType(annotation)) {
       throw new Error('Invalid Rattle pointer cast');
     }
   } else if (
@@ -654,9 +660,12 @@ function rattleCallOrValue(emitter, expression, parent) {
     return sliceExpression(emitter, expression);
   }
   if (
-    ['RattleFunctionCast', 'RattleNamedCast', 'RattlePointerCast'].includes(
-      expression.kind
-    )
+    [
+      'RattleArrayCast',
+      'RattleFunctionCast',
+      'RattleNamedCast',
+      'RattlePointerCast',
+    ].includes(expression.kind)
   ) {
     return pointerCast(emitter, expression);
   }

@@ -1206,3 +1206,19 @@ fn bare_break_stays_portable() {
         .unwrap();
     assert!(out.contains("break;"), "{out}");
 }
+
+#[test]
+fn keep_a_match_statement_followed_by_another_call_on_the_same_line() {
+    stable(
+        r##"fn guard(flag: bool) { match flag { true => say(1), _ => {} } say(2); }"##,
+        &["match flag", "say(2);"],
+    );
+}
+
+#[test]
+fn retain_identity_casts_of_fixed_length_arrays() {
+    stable(
+        r##"fn same(lock: fn() -> (u8, [u8; 1]), f: fn([u8; 1])) { f(lock().1 as [u8; 1]); }"##,
+        &["lock().1 as [u8; 1]"],
+    );
+}

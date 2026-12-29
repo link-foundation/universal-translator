@@ -3615,6 +3615,12 @@ ontology:
     annotation node
     operand expression
     surface rattle
+  RattleArrayCast:
+    is expression
+    carries annotation operand
+    annotation node
+    operand expression
+    surface rattle
   RattleNamedCast:
     is expression
     carries annotation operand

@@ -977,7 +977,10 @@ class BaseParser extends FunctionParser {
 
   endExpressionStatement(expression) {
     const terminated = this.is(';');
-    if (terminated || expression.kind !== 'RattleBlock') {
+    if (
+      terminated ||
+      !['RattleBlock', 'RattleMatch'].includes(expression.kind)
+    ) {
       this.endStatement();
     }
     return terminated;
