@@ -157,6 +157,30 @@ export function rustCharacter(raw) {
   return undefined;
 }
 
+// C strings mix UTF-8 scalars with literal octets written as \xNN.
+// Keep one code unit per octet, like the byte literal reader.
+function utf8Bytes(text) {
+  return Array.from(new globalThis.TextEncoder().encode(text), (byte) =>
+    String.fromCharCode(byte)
+  ).join('');
+}
+
+function cString(raw, verbatim, line) {
+  const value = verbatim
+    ? utf8Bytes(raw)
+    : raw.replace(
+        /\\(?:\n[ \t\n]*|x[\da-fA-F]{2}|u\{[\da-fA-F_]*\}|.)|[^\\]+/gsu,
+        (part) =>
+          part.startsWith('\\x')
+            ? rustString(part, line, true)
+            : utf8Bytes(rustString(part, line))
+      );
+  if (value.includes('\0')) {
+    throw new SyntaxError('NUL in Rattle C string', line);
+  }
+  return value;
+}
+
 // A Rust line continuation drops the following ASCII indentation, including
 // blank lines. Consume escapes in order so an escaped backslash stays literal.
 export function rustString(raw, line, bytes = false) {
@@ -763,16 +787,15 @@ class Lexer {
     if (!['rust', 'rattle'].includes(this.syntax.id)) {
       return false;
     }
-    if (character === 'b' && this.syntax.id === 'rattle') {
-      const quote = this.source[this.index + 1];
-      if (quote === '"' || quote === "'") {
-        this.index++;
-        return this.rustText(false, true);
-      }
-      if (quote === 'r' && /^br#*"/u.test(this.source.slice(this.index))) {
-        this.index++;
-        return this.rustText(true, true);
-      }
+    if (
+      this.syntax.id === 'rattle' &&
+      /^[bc](?:r#*)?"|^b'/u.test(this.rest())
+    ) {
+      this.index++;
+      return this.rustText(
+        this.source[this.index] === 'r',
+        character === 'c' ? 'cString' : 'bytes'
+      );
     }
     if (character === 'r' || character === '"') {
       return this.rustText(character === 'r');
@@ -804,7 +827,8 @@ class Lexer {
     return true;
   }
 
-  rustText(verbatim, bytes = false) {
+  rustText(verbatim, kind = 'text') {
+    const bytes = kind === 'bytes';
     const quote = verbatim ? '"' : this.source[this.index];
     let raw;
     let end;
@@ -836,11 +860,16 @@ class Lexer {
     if (bytes && /\P{ASCII}/u.test(raw)) {
       throw new SyntaxError('Non-ASCII Rust byte literal', this.line);
     }
-    const value = verbatim ? raw : rustString(raw, this.line, bytes);
+    const value =
+      kind === 'cString'
+        ? cString(raw, verbatim, this.line)
+        : verbatim
+          ? raw
+          : rustString(raw, this.line, bytes);
     if (quote === "'" && (value.length !== 1 || /[\n\t]/u.test(raw))) {
       throw new SyntaxError('Invalid Rust byte literal', this.line);
     }
-    this.push(bytes ? 'bytes' : 'text', value, { quote, decoded: true });
+    this.push(kind, value, { quote, decoded: true });
     this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;

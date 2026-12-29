@@ -33,6 +33,7 @@ pub enum TokenType {
     Text,
     InlineText,
     Bytes,
+    CString,
     Regex,
     Number,
     Name,
@@ -51,6 +52,7 @@ impl TokenType {
             TokenType::Text => "text",
             TokenType::InlineText => "inlineText",
             TokenType::Bytes => "bytes",
+            TokenType::CString => "cString",
             TokenType::Regex => "regex",
             TokenType::Number => "number",
             TokenType::Name => "name",
@@ -141,15 +143,23 @@ pub(crate) fn bash_delimiter_end(
 /// Decode escapes in order so an escaped backslash before a newline remains
 /// literal. A continuation skips ASCII indentation and blank lines.
 pub(super) fn rust_string(raw: &str) -> Option<String> {
-    rust_escapes(raw, false)
+    rust_escapes(raw, TokenType::Text)
 }
 
-fn rust_escapes(raw: &str, bytes: bool) -> Option<String> {
+// C strings mix UTF-8 scalars with octets written as hex escapes.
+fn rust_escapes(raw: &str, kind: TokenType) -> Option<String> {
+    let push_scalar = |value: &mut String, c: char| {
+        if kind == TokenType::CString {
+            value.extend(c.encode_utf8(&mut [0; 4]).bytes().map(char::from));
+        } else {
+            value.push(c);
+        }
+    };
     let mut chars = raw.chars().peekable();
     let mut value = String::new();
     while let Some(c) = chars.next() {
         if c != '\\' {
-            value.push(c);
+            push_scalar(&mut value, c);
             continue;
         }
         let next = chars.next()?;
@@ -170,15 +180,15 @@ fn rust_escapes(raw: &str, bytes: bool) -> Option<String> {
             },
             _ => {}
         }
-        if bytes && next == 'x' {
+        if kind != TokenType::Text && next == 'x' {
             if escape.len() != 4 || !escape[2..].bytes().all(|b| b.is_ascii_hexdigit()) {
                 return None;
             }
             value.push(char::from(u8::from_str_radix(&escape[2..], 16).ok()?));
-        } else if bytes && next == 'u' {
+        } else if kind == TokenType::Bytes && next == 'u' {
             return None;
         } else {
-            value.push(rust_character(&escape)?);
+            push_scalar(&mut value, rust_character(&escape)?);
         }
     }
     Some(value)
@@ -1090,7 +1100,8 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
-    fn rust_text(&mut self, verbatim: bool, bytes: bool) -> Result<bool, GrammarError> {
+    fn rust_text(&mut self, verbatim: bool, kind: TokenType) -> Result<bool, GrammarError> {
+        let bytes = kind == TokenType::Bytes;
         let quote = if verbatim {
             '"'
         } else {
@@ -1138,25 +1149,21 @@ impl<'a> Lexer<'a> {
         if bytes && (!raw.is_ascii() || quote == '\'' && raw.contains(['\n', '\t'])) {
             return Err(GrammarError::syntax("Invalid Rust byte literal", self.line));
         }
-        let value = if verbatim {
+        let value = if verbatim && kind == TokenType::CString {
+            raw.bytes().map(char::from).collect()
+        } else if verbatim {
             raw
         } else {
-            rust_escapes(&raw, bytes)
+            rust_escapes(&raw, kind)
                 .ok_or_else(|| GrammarError::syntax("Invalid Rust text escape", self.line))?
         };
         if bytes && quote == '\'' && value.chars().count() != 1 {
             return Err(GrammarError::syntax("Invalid Rust byte literal", self.line));
         }
-        self.push_text(
-            if bytes {
-                TokenType::Bytes
-            } else {
-                TokenType::Text
-            },
-            &value,
-            Some(quote),
-            InterpolationStyle::Plain,
-        );
+        if kind == TokenType::CString && value.contains('\0') {
+            return Err(GrammarError::syntax("NUL in Rattle C string", self.line));
+        }
+        self.push_text(kind, &value, Some(quote), InterpolationStyle::Plain);
         self.tokens.last_mut().expect("pushed").decoded = true;
         self.line += lines;
         self.index = end;
@@ -1231,17 +1238,23 @@ impl<'a> Lexer<'a> {
             return Ok(false);
         };
         if self.syntax.id == "rattle"
-            && character == 'b'
-            && matches!(self.at(1), Some('r' | '"' | '\''))
+            && matches!(character, 'b' | 'c')
+            && (matches!(self.at(1), Some('r' | '"'))
+                || character == 'b' && self.at(1) == Some('\''))
         {
+            let kind = if character == 'b' {
+                TokenType::Bytes
+            } else {
+                TokenType::CString
+            };
             self.index += 1;
-            if self.rust_text(self.at(0) == Some('r'), true)? {
+            if self.rust_text(self.at(0) == Some('r'), kind)? {
                 return Ok(true);
             }
             self.index -= 1;
         }
         if matches!(self.syntax.id, "rust" | "rattle") && matches!(character, 'r' | '"') {
-            return self.rust_text(character == 'r', false);
+            return self.rust_text(character == 'r', TokenType::Text);
         }
         if matches!(self.syntax.id, "rust" | "rattle") && character == '\'' {
             let (raw, end) = read_quoted(

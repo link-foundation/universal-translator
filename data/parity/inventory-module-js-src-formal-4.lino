@@ -832,12 +832,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 5c395ab0e60c582a154e7793c063f8c904c8bf8db95a44cd339c9672cc559291
+          sha256 e87deb3c65ddbe97b0651eb8d0b327f4c6986e56ae5803b8bd0eed6c2974f087
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 f981b3a168b194a7b66c221cb3f11b342b96961a33c28b4e4172b1f780da9484
+          sha256 6ced6445dc61f456510fd9d323c48f0a6275ef81f1baa320224ffdc099f5ef29
           reexports
     api
       bashdelimiterend
@@ -845,33 +845,33 @@ modules:
           javascript
             js/src/formal/lexer.js function bashDelimiterEnd 33
           rust
-            rust/src/formal/lexer.rs function bash_delimiter_end 106
+            rust/src/formal/lexer.rs function bash_delimiter_end 108
       blockcommenttext
         implementations
           javascript
-            js/src/formal/lexer.js function blockCommentText 286
+            js/src/formal/lexer.js function blockCommentText 310
           rust
-            rust/src/formal/lexer.rs function block_comment_text 437
+            rust/src/formal/lexer.rs function block_comment_text 447
       commenttext
         implementations
           javascript
-            js/src/formal/lexer.js function commentText 280
+            js/src/formal/lexer.js function commentText 304
           rust
-            rust/src/formal/lexer.rs function comment_text 431
+            rust/src/formal/lexer.rs function comment_text 441
       decodeescapes
         implementations
           javascript
-            js/src/formal/lexer.js function decodeEscapes 244
+            js/src/formal/lexer.js function decodeEscapes 268
           rust
-            rust/src/formal/lexer.rs function decode_escapes 300
+            rust/src/formal/lexer.rs function decode_escapes 310
       decodeescapesfor
         implementations
           rust
-            rust/src/formal/lexer.rs function decode_escapes_for 304
+            rust/src/formal/lexer.rs function decode_escapes_for 314
       decodepositioned
         implementations
           rust
-            rust/src/formal/lexer.rs function decode_positioned 310
+            rust/src/formal/lexer.rs function decode_positioned 320
       rubydelimiterend
         implementations
           javascript
@@ -881,35 +881,35 @@ modules:
           javascript
             js/src/formal/lexer.js function rustCharacter 136
           rust
-            rust/src/formal/lexer.rs function rust_character 188
+            rust/src/formal/lexer.rs function rust_character 198
       ruststring
         implementations
           javascript
-            js/src/formal/lexer.js function rustString 162
+            js/src/formal/lexer.js function rustString 186
           rust
-            rust/src/formal/lexer.rs function rust_string 143
+            rust/src/formal/lexer.rs function rust_string 145
       shown
         implementations
           rust
-            rust/src/formal/lexer.rs function shown 99
+            rust/src/formal/lexer.rs function shown 101
       sigiled
         implementations
           rust
-            rust/src/formal/lexer.rs function sigiled 91
+            rust/src/formal/lexer.rs function sigiled 93
       tokenize
         implementations
           javascript
-            js/src/formal/lexer.js function tokenize 296
+            js/src/formal/lexer.js function tokenize 320
           rust
-            rust/src/formal/lexer.rs function tokenize 479
+            rust/src/formal/lexer.rs function tokenize 489
       withsymbols
         implementations
           rust
-            rust/src/formal/lexer.rs function with_symbols 462
+            rust/src/formal/lexer.rs function with_symbols 472
       word
         implementations
           rust
-            rust/src/formal/lexer.rs function word 44
+            rust/src/formal/lexer.rs function word 45
   'module:js/src/formal/lexer/hex-real.js'
     kind module
     files

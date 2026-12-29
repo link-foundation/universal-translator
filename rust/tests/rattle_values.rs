@@ -1357,3 +1357,38 @@ fn tuple_assignment_places() {
     assert!(out.contains("(pair.1, row[0]) = (5, 6);"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_c_string_bytes() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn run() {
+    let normal = c"é\u{20ac}\xff";
+    let raw = cr#"x\n"#;
+    let text = c"ok";
+}"##,
+    );
+    assert!(out.contains("c\"\\xc3\\xa9\\xe2\\x82\\xac\\xff\""), "{out}");
+    assert!(out.contains("c\"x\\\\n\""), "{out}");
+    assert!(out.contains("c\"ok\""), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rejects_nul_inside_c_strings() {
+    let t = Translator::new();
+    for value in [r"\0", r"\x00", r"\u{0}"] {
+        let src = format!(r#"fn run() {{ let v = c"{value}"; }}"#);
+        let error = t
+            .translate_with(&src, "rattle", "rattle", Options::default())
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("NUL in Rattle C string"),
+            "{error}"
+        );
+    }
+}

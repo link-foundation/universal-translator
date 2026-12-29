@@ -312,3 +312,27 @@ it('preserves Rattle tuple targets that refer to dereferences, fields and indexe
   assert.ok(out.includes('(pair.1, row[0]) = (5, 6);'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains NUL-terminated C strings, Unicode and arbitrary escaped bytes in Rattle', () => {
+  const code =
+    'fn run() {\n    let normal = c"é\\u{20ac}\\xff";\n    let raw = cr#"x\\n"#;\n    let text = c"ok";\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('c"\\xc3\\xa9\\xe2\\x82\\xac\\xff"'), out);
+  assert.ok(out.includes('c"x\\\\n"'), out);
+  assert.ok(out.includes('c"ok"'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('rejects embedded NUL bytes in Rattle C strings', () => {
+  for (const value of ['\\0', '\\x00', '\\u{0}']) {
+    assert.throws(
+      () =>
+        translator.translate(
+          `fn run() { let v = c"${value}"; }`,
+          'rattle',
+          'rattle'
+        ),
+      /NUL in Rattle C string/u
+    );
+  }
+});

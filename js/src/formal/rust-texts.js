@@ -409,9 +409,20 @@ function rattleAggregate(emitter, expression, parent) {
   }
 }
 
+function byteValue({ value, quote, type }) {
+  const hex = Array.from(value, (c) =>
+    c.charCodeAt(0).toString(16).padStart(2, '0')
+  ).join('');
+  return node('RattleBytes', {
+    value: hex,
+    single: quote === "'",
+    ...(type === 'cString' && { nulTerminated: true }),
+  });
+}
+
 // Each pair of hex digits is an octet. Keep the scalar and array forms
 // distinct even for single-element arrays.
-function byteLiteral({ value, single }) {
+function byteLiteral({ value, single, nulTerminated }) {
   if (
     typeof value !== 'string' ||
     !/^(?:[0-9a-fA-F]{2})*$/u.test(value) ||
@@ -419,8 +430,11 @@ function byteLiteral({ value, single }) {
   ) {
     invalid('invalid byte literal');
   }
+  if (nulTerminated && (single || /^(?:[0-9a-f]{2})*00/iu.test(value))) {
+    invalid('invalid C string');
+  }
   const quote = single ? "'" : '"';
-  let out = `b${quote}`;
+  let out = nulTerminated ? 'c"' : `b${quote}`;
   for (let i = 0; i < value.length; i += 2) {
     const pair = value.slice(i, i + 2);
     const code = parseInt(pair, 16);
@@ -748,12 +762,8 @@ export const withBorrows = (Base) =>
     }
 
     primary() {
-      if (this.peek().type === 'bytes') {
-        const { value, quote } = this.next();
-        const hex = Array.from(value, (c) =>
-          c.charCodeAt(0).toString(16).padStart(2, '0')
-        ).join('');
-        return node('RattleBytes', { value: hex, single: quote === "'" });
+      if (['bytes', 'cString'].includes(this.peek().type)) {
+        return byteValue(this.next());
       }
       if (this.syntax.preserveBorrows && this.accept('(')) {
         this.skipLineEnds();

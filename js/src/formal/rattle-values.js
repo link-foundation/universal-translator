@@ -234,7 +234,8 @@ export function nativeSequence(source, tokens, i) {
   return (
     (word === ']' && tokens[i + 1]?.word === '[') ||
     (word === 'b' && ['"', "'"].includes(source[end])) ||
-    (word === 'br' && ['"', '#'].includes(source[end]))
+    (word === 'c' && source[end] === '"') ||
+    (['br', 'cr'].includes(word) && ['"', '#'].includes(source[end]))
   );
 }
 

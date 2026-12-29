@@ -122,7 +122,7 @@ tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [
 pattern_name = [ "mut" ] name ;
 tuple_value = "(" expression "," [ expression { "," expression } [ "," ] ] ")" ;
 discarded_value = "let" "_" "=" expression ";" ;
-byte_literal = "b" ( character | string | "r" { "#" } string { "#" } ) ;
+byte_literal = "b" character | ( "b" | "c" ) ( string | "r" { "#" } string { "#" } ) ;
 unit_literal = "(" ")" ;
 float_literal = capacity ( "." capacity [ ( "e" | "E" ) [ "-" | "+" ] capacity ] [ "f32" | "f64" ] | ( "e" | "E" ) [ "-" | "+" ] capacity [ "f32" | "f64" ] | "f32" | "f64" ) ;
 radix_integer = ( "0x" | "0b" | "0o" ) ( capacity | name ) ;

@@ -176,17 +176,22 @@ fn tuple_text(items: &[String]) -> String {
 fn byte_literal(expr: &Node) -> Result<String> {
     let invalid = || crate::meta::GrammarError::new("Invalid Rattle byte literal");
     let single = expr.flag("single") == Some(true);
+    let c_string = expr.flag("nulTerminated") == Some(true);
     let value = expr.str("value").ok_or_else(invalid)?;
     if !value.len().is_multiple_of(2)
-        || (single && value.len() != 2)
+        || (single && (value.len() != 2 || c_string))
         || !value.bytes().all(|b| b.is_ascii_hexdigit())
     {
         return Err(invalid());
     }
     let quote = if single { '\'' } else { '"' };
-    let mut out = format!("b{quote}");
+    let prefix = if c_string { 'c' } else { 'b' };
+    let mut out = format!("{prefix}{quote}");
     for i in (0..value.len()).step_by(2) {
         let byte = u8::from_str_radix(&value[i..i + 2], 16).map_err(|_| invalid())?;
+        if c_string && byte == 0 {
+            return Err(invalid());
+        }
         let c = char::from(byte);
         if c == quote || c == '\\' {
             out.push('\\');
@@ -219,7 +224,8 @@ fn borrowed_operand(p: &mut Parser) -> Parsed {
 impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
-        if p.kind(0) == crate::formal::lexer::TokenType::Bytes {
+        use crate::formal::lexer::TokenType;
+        if matches!(p.kind(0), TokenType::Bytes | TokenType::CString) {
             let token = p.next()?;
             let mut hex = String::new();
             for c in token.value.chars() {
@@ -227,6 +233,10 @@ impl ParserDialect for Rust {
             }
             return Ok(Node::new("RattleBytes")
                 .with("value", hex)
+                .with_opt(
+                    "nulTerminated",
+                    (token.kind == TokenType::CString).then_some(true),
+                )
                 .with("single", token.quote == Some('\'')));
         }
         if p.syntax.preserve_borrows && p.accept("(") {
