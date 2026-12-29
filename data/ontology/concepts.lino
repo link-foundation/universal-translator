@@ -3779,7 +3779,8 @@ ontology:
     leadingComments nodes
   RattleVariant:
     is node
-    carries name shape fields leadingComments attributes
+    carries name shape fields leadingComments attributes discriminant
+    discriminant node
     attributes word
     name word
     shape word

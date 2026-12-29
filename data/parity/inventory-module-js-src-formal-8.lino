@@ -1,4 +1,32 @@
 modules:
+  'module:js/src/formal/sqlite-files.js'
+    kind module
+    files
+      javascript
+        js/src/formal/sqlite-files.js
+          sha256 7f637bc64ec794c405dd2ff6ed0fc32bba6317794dc5b2b697b158d3814bf91f
+          reexports
+      rust
+        rust/src/formal/sqlite_files.rs
+          sha256 21673acdf520e6e12a5ed7f727bbe9b0992c64869be57528ad03ca4a47323b48
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/sqlite_files.rs function read 173
+      readsqlitefiles
+        implementations
+          javascript
+            js/src/formal/sqlite-files.js function readSqliteFiles 140
+      write
+        implementations
+          rust
+            rust/src/formal/sqlite_files.rs function write 26
+      writesqlitefiles
+        implementations
+          javascript
+            js/src/formal/sqlite-files.js function writeSqliteFiles 17
   'module:js/src/formal/sqlite-flow.js'
     kind module
     files

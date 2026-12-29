@@ -176,17 +176,17 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 5e78efdc71480bf208f69b99a1501226d46293eff7a00982ccce02b62b2ffed5
+          sha256 8982f1d49f3581f282fb57d33af9f21312945921b7e47ace59e1ebf8e459a807
           reexports
         js/src/formal/rattle-values.js
           sha256 946a0e2e08ebf59fe411848652e95cbaa2eb0871673ccc388ceea8f691c25295
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 c5bb295a3b663d1d2df24a5e8661d9f219bc7db898155bd0bee17b399cfa8abf
+          sha256 161f9d1e17bdcf4ece6e23e41065a184d7c93bce7b14157a63ad80420cc8e5a9
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 ad44982d8d3307f17a454116cfb848a5a4e21d7854e8bfcaf05f768361d469ad
+          sha256 13fd53c39786ba1f337db275e5658750815c2b8e3a95aca7bae8d12fc509bd89
           reexports
     api
       annotation
@@ -204,7 +204,7 @@ modules:
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 69
+            js/src/formal/rattle-contracts.js function hasContracts 71
       identifier
         implementations
           rust
@@ -233,6 +233,8 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-values.js function methodValue 109
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function method_value 186
       nativemethodblock
         implementations
           javascript
@@ -248,12 +250,12 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1170
+            rust/src/formal/rattle_contracts.rs function read 1159
             rust/src/formal/rattle_contracts/associated.rs function read 957
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1292
+            js/src/formal/rattle-contracts.js function readContracts 1274
       readinitializers
         implementations
           javascript
@@ -267,11 +269,11 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1315
+            rust/src/formal/rattle_contracts.rs function require 1304
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1393
+            js/src/formal/rattle-contracts.js function requireContracts 1375
       resultvalue
         implementations
           javascript
@@ -283,16 +285,18 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1405
+            rust/src/formal/rattle_contracts.rs function write 1394
             rust/src/formal/rattle_contracts/associated.rs function write 1427
       writebody
         implementations
           javascript
             js/src/formal/rattle-values.js function writeBody 781
+          rust
+            rust/src/formal/rattle_contracts/associated.rs function write_body 1031
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1427
+            js/src/formal/rattle-contracts.js function writeContracts 1409
       writemember
         implementations
           rust
@@ -360,11 +364,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-types.js
-          sha256 e0605243515cc9b766521d3c457d9a8b60d0df538b4e317bef3d1d3611f6b47f
+          sha256 065ca449c7d70eba820d350f982a9617f9b0d44ac5f4c93eb5f4fc54113a4383
           reexports
       rust
         rust/src/formal/rattle_contracts/types.rs
-          sha256 927ab96e530c78873a1c6f600bbcf8f9968b9ba6b4b3c11a65a895fca4d17b64
+          sha256 a52b79566aa3a54ab959619c6c93d220921eed9e06e9682bf26134178432806f
           reexports
     api
       attributevalue
@@ -425,6 +429,10 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-types.js function constLiteral 429
+      crateattribute
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function crate_attribute 1349
       expecttoken
         implementations
           javascript
@@ -499,6 +507,10 @@ modules:
             js/src/formal/rattle-types.js function readBounds 790
           rust
             rust/src/formal/rattle_contracts/types.rs function read_bounds 547
+      readcrateattribute
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readCrateAttribute 1345
       readfloat
         implementations
           javascript
@@ -569,6 +581,10 @@ modules:
             js/src/formal/rattle-types.js function writeBounds 797
           rust
             rust/src/formal/rattle_contracts/types.rs function write_bounds 748
+      writecrateattribute
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeCrateAttribute 1365
       writeparameters
         implementations
           rust
@@ -1460,31 +1476,3 @@ modules:
         implementations
           javascript
             js/src/formal/sqlite-draw-loop.js function writeDrawLoop 89
-  'module:js/src/formal/sqlite-files.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-files.js
-          sha256 7f637bc64ec794c405dd2ff6ed0fc32bba6317794dc5b2b697b158d3814bf91f
-          reexports
-      rust
-        rust/src/formal/sqlite_files.rs
-          sha256 21673acdf520e6e12a5ed7f727bbe9b0992c64869be57528ad03ca4a47323b48
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_files.rs function read 173
-      readsqlitefiles
-        implementations
-          javascript
-            js/src/formal/sqlite-files.js function readSqliteFiles 140
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_files.rs function write 26
-      writesqlitefiles
-        implementations
-          javascript
-            js/src/formal/sqlite-files.js function writeSqliteFiles 17

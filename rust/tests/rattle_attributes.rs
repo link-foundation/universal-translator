@@ -107,3 +107,20 @@ pub type Data = u8;"##,
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_enum_discriminants() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#[repr(i16)] enum Choice { Off = -2, Half = 2 + 3, High(u8) = 9, Other { x: i32 } = 10 }"##,
+    );
+    assert!(out.contains("Off = -2"), "{out}");
+    assert!(out.contains("Half = 2 + 3"), "{out}");
+    assert!(out.contains("High(u8) = 9"), "{out}");
+    assert!(out.contains("Other { x: i32 } = 10"), "{out}");
+    assert_eq!(translate(&out), out);
+}

@@ -1339,3 +1339,30 @@ export function writeTupleField(field, index) {
     prefix + (field.fieldType ? typeText(field.fieldType) : field.spelling)
   );
 }
+
+// Inner attributes set the crate defaults even for routines with no clauses.
+// Keep their order ahead of imports and separate from item attributes.
+export function readCrateAttribute(tokens, cursor) {
+  cursor.pos += 2;
+  expectToken(tokens, cursor, '[');
+  const name = identifier(tokens[cursor.pos++]);
+  const args = [];
+  if (tokens[cursor.pos]?.word === '(') {
+    cursor.pos++;
+    for (;;) {
+      args.push(attributeValue(tokens, cursor));
+      if (tokens[cursor.pos]?.word !== ',') {
+        break;
+      }
+      cursor.pos++;
+    }
+    expectToken(tokens, cursor, ')');
+  }
+  expectToken(tokens, cursor, ']');
+  return { kind: 'RattleCrateAttribute', name, arguments: args };
+}
+
+export function writeCrateAttribute({ name, arguments: args }) {
+  const parameters = args.length ? `(${args.join(', ')})` : '';
+  return `#![${name}${parameters}]\n`;
+}

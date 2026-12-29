@@ -388,3 +388,14 @@ it('attaches comments to external modules declared after another item', () => {
   assert.ok(out.includes('// Optional module\npub mod optional;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves enum discriminants as editable expressions', () => {
+  const code =
+    '#[repr(i16)] enum Choice { Off = -2, Half = 2 + 3, High(u8) = 9, Other { x: i32 } = 10 }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('Off = -2'), out);
+  assert.ok(out.includes('Half = 2 + 3'), out);
+  assert.ok(out.includes('High(u8) = 9'), out);
+  assert.ok(out.includes('Other { x: i32 } = 10'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

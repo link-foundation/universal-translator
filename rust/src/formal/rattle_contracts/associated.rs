@@ -183,7 +183,7 @@ fn add_bindings<'a>(scope: &mut HashSet<&'a str>, binding: &'a Node) {
     }
 }
 
-fn method_value(
+pub(super) fn method_value(
     tokens: &[Token<'_>],
     pos: &mut usize,
     scope: &HashSet<&str>,
@@ -1028,7 +1028,7 @@ fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), Gramm
     Ok(())
 }
 
-fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
+pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     let name = body.str("name").unwrap_or_default();
     match body.kind.as_str() {
         "Binary" => {

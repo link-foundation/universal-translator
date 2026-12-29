@@ -1345,3 +1345,26 @@ pub(super) fn attribute_value(
         _ => Ok(name.to_owned()),
     }
 }
+
+pub(super) fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError> {
+    *pos += 2;
+    super::expect(tokens, pos, "[")?;
+    let name = identifier(token(tokens, *pos))?;
+    *pos += 1;
+    let mut arguments = Vec::new();
+    if token(tokens, *pos) == "(" {
+        *pos += 1;
+        loop {
+            arguments.push(attribute_value(tokens, pos, 0)?);
+            if token(tokens, *pos) != "," {
+                break;
+            }
+            *pos += 1;
+        }
+        super::expect(tokens, pos, ")")?;
+    }
+    super::expect(tokens, pos, "]")?;
+    Ok(Node::new("RattleCrateAttribute")
+        .with("name", name)
+        .with("arguments", arguments))
+}

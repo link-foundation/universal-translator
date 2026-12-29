@@ -673,6 +673,13 @@ fn variants(code: &str) -> Result<Vec<Node>, GrammarError> {
             }
             _ => ("unit", Vec::new()),
         };
+        if token(&tokens, pos) == "=" {
+            pos += 1;
+            item.set(
+                "discriminant",
+                associated::method_value(&tokens, &mut pos, &HashSet::new(), 0)?,
+            );
+        }
         if pos < tokens.len() {
             expect(&tokens, &mut pos, ",")?;
         }
@@ -762,7 +769,12 @@ fn write_variant(node: &Node, output: &mut String) -> Result<(), GrammarError> {
         }
         write_field(field, if record { field.str("name") } else { None }, output)?;
     }
-    writeln!(output, "{end},").unwrap();
+    output.push_str(end);
+    if let Some(value) = node.node("discriminant") {
+        output.push_str(" = ");
+        associated::write_body(value, output)?;
+    }
+    output.push_str(",\n");
     Ok(())
 }
 
@@ -917,29 +929,6 @@ fn expect(tokens: &[Token<'_>], pos: &mut usize, word: &str) -> Result<(), Gramm
 }
 
 // Inner attributes set defaults across items, including unannotated routines.
-fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError> {
-    *pos += 2;
-    expect(tokens, pos, "[")?;
-    let name = identifier(token(tokens, *pos))?;
-    *pos += 1;
-    let mut arguments = Vec::new();
-    if token(tokens, *pos) == "(" {
-        *pos += 1;
-        loop {
-            arguments.push(types::attribute_value(tokens, pos, 0)?);
-            if token(tokens, *pos) != "," {
-                break;
-            }
-            *pos += 1;
-        }
-        expect(tokens, pos, ")")?;
-    }
-    expect(tokens, pos, "]")?;
-    Ok(Node::new("RattleCrateAttribute")
-        .with("name", name)
-        .with("arguments", arguments))
-}
-
 // Keep the exact doc-comment markers with items removed from executable input.
 fn item_docs(contracts: &mut Node, item: &mut Node, token: &Token<'_>, first: bool) -> usize {
     let leading = &token.leading;
@@ -1138,7 +1127,7 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
     let mut attrs = Vec::new();
     while token(&tokens, pos) == "#" && token(&tokens, pos + 1) == "!" {
         let first = &tokens[pos];
-        let mut attr = crate_attribute(&tokens, &mut pos)?;
+        let mut attr = types::crate_attribute(&tokens, &mut pos)?;
         attach_leading(&mut attr, first);
         attrs.push(attr);
     }
@@ -1213,7 +1202,7 @@ pub(crate) fn read(
     let mut crate_attributes = Vec::new();
     while word(pos) == "#" && word(pos + 1) == "!" {
         let first = &tokens[pos];
-        let mut attr = crate_attribute(&tokens, &mut pos)?;
+        let mut attr = types::crate_attribute(&tokens, &mut pos)?;
         erase(attach_leading(&mut attr, first), tokens[pos - 1].end);
         crate_attributes.push(attr);
     }

@@ -13,7 +13,8 @@ import {
   readType,
   readVisibility,
   memberAttributes,
-  attributeValue,
+  readCrateAttribute,
+  writeCrateAttribute,
   memberPrefix,
   tupleFields,
   runtimeField,
@@ -41,6 +42,7 @@ import {
   methodState,
   methodStep,
   methodStatement,
+  methodValue,
   writeMethodStatement,
   writeBody,
   readInitializers,
@@ -585,6 +587,10 @@ function variants(code) {
       item.fields = readFields(content, topLevel(content));
       cursor.pos++;
     }
+    if (tokens[cursor.pos]?.word === '=') {
+      cursor.pos++;
+      item.discriminant = methodValue(tokens, cursor, new Set());
+    }
     if (cursor.pos < tokens.length) {
       expectToken(tokens, cursor, ',');
     }
@@ -598,12 +604,15 @@ function writeVariant(variant) {
     invalid('expected enum variant');
   }
   const { shape, fields, name } = variant;
+  const value = variant.discriminant
+    ? ` = ${writeBody(variant.discriminant)}`
+    : '';
   const start = `${writeLeading(variant, '    ')}    ${memberPrefix(variant)}${name}`;
   if (shape === 'tuple') {
     if (fields.some((field) => field.visibility)) {
       invalid('unexpected variant field');
     }
-    return `${start}(${fields.map(writeTupleField).join(', ')}),\n`;
+    return `${start}(${fields.map(writeTupleField).join(', ')})${value},\n`;
   }
   if (shape === 'record') {
     const entries = fields.map((field) => {
@@ -614,12 +623,12 @@ function writeVariant(variant) {
         field.fieldType ? typeText(field.fieldType) : field.spelling
       }`;
     });
-    return `${start} { ${entries.join(', ')} },\n`;
+    return `${start} { ${entries.join(', ')} }${value},\n`;
   }
   if (shape !== 'unit' || fields.length) {
     invalid('unexpected enum variant shape');
   }
-  return `${start},\n`;
+  return `${start}${value},\n`;
 }
 
 function readStruct(source, tokens, pos, start) {
@@ -1092,33 +1101,6 @@ ${attrs}${members}}
     return writeAssociated(node);
   }
   return invalid('unexpected declaration');
-}
-
-// Inner attributes set the crate defaults even for routines with no clauses.
-// Keep their order ahead of imports and separate from item attributes.
-function readCrateAttribute(tokens, cursor) {
-  cursor.pos += 2;
-  expectToken(tokens, cursor, '[');
-  const name = identifier(tokens[cursor.pos++]);
-  const args = [];
-  if (tokens[cursor.pos]?.word === '(') {
-    cursor.pos++;
-    for (;;) {
-      args.push(attributeValue(tokens, cursor));
-      if (tokens[cursor.pos]?.word !== ',') {
-        break;
-      }
-      cursor.pos++;
-    }
-    expectToken(tokens, cursor, ')');
-  }
-  expectToken(tokens, cursor, ']');
-  return { kind: 'RattleCrateAttribute', name, arguments: args };
-}
-
-function writeCrateAttribute({ name, arguments: args }) {
-  const parameters = args.length ? `(${args.join(', ')})` : '';
-  return `#![${name}${parameters}]\n`;
 }
 
 // Take comments with declarations that are removed from executable input.
