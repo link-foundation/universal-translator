@@ -637,3 +637,34 @@ fn sqlite_groups_append_only_lines_including_empty_lines_in_statement_order() {
         );
     }
 }
+
+#[test]
+fn sqlite_formats_signed_integers_without_capturing_helper_names() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/1658.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let header = source.split_once("function representations").unwrap().0;
+    let dynamic = format!(
+        "{header}function format(utradix0, base) {{
+  const answer = ut_format_integer_radix(utradix0, base);
+  return answer;
+}}
+console.log(format(-35, 36));
+console.log(format(0, 2));
+console.log(format(42, 1));
+console.log(format(42, 37));
+console.log(format(9007199254740991, 16));"
+    );
+    for program in [source, dynamic.as_str()] {
+        let rust = translator
+            .translate(program, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(program, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(checked.translation.contains("json_extract(v_utradix"));
+        }
+    }
+}

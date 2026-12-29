@@ -464,3 +464,44 @@ it('batches integer arguments with shared words and literal Unicode scalars', ()
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });
+
+it('formats signed integers in SQLite without capturing helper names', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/1658.json', import.meta.url))
+  );
+  const dynamic =
+    task.source.split('function representations')[0] +
+    [
+      'function format(utradix0, base) {',
+      '  const answer = ut_format_integer_radix(utradix0, base);',
+      '  return answer;',
+      '}',
+      'console.log(format(-35, 36));',
+      'console.log(format(0, 2));',
+      'console.log(format(42, 1));',
+      'console.log(format(42, 37));',
+      'console.log(format(9007199254740991, 16));',
+    ].join('\n');
+  for (const { source, runs } of [
+    task,
+    { source: dynamic, runs: [{ stdout: '-z\n0\n\n\n1fffffffffffff\n' }] },
+  ]) {
+    for (const from of ['javascript', 'rust']) {
+      const input =
+        from === 'javascript'
+          ? source
+          : translator.translate(source, 'javascript', 'rust');
+      const checked = checkEquivalence(translator, {
+        source: input,
+        from,
+        to: 'sql',
+      });
+      assert.ok(checked.equivalent);
+      assert.match(checked.translation, /json_extract\(v_utradix\d+,/u);
+      const js = translator.translate(checked.translation, 'sql', 'javascript');
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), js, 'javascript', runs);
+      }
+    }
+  }
+});

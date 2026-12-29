@@ -63,6 +63,7 @@ mod sqlite_helper;
 pub(crate) mod sqlite_indexed_array;
 pub(crate) mod sqlite_list;
 pub(crate) mod sqlite_lookup;
+mod sqlite_radix;
 mod sqlite_range_helper;
 pub(crate) mod sqlite_recurrence;
 pub(crate) mod sqlite_recursions;

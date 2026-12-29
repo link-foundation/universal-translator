@@ -550,11 +550,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 48e35664489cfb00aded314122cb85d5a491adba9fa637388c5f24fd16a5d768
+          sha256 3c2d8f0f697914e0bf840125730cf2be8918e4c266bd4128e725dfc8bf7db88b
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 29055aca93160da4732b4da5a1e770d58bf1df9f31f22dfa94347ec74b658e7c
+          sha256 8dcad54cafc410b3b30030bfd161510fd5b00e744f7e81b8f0da20d2d00738c5
           reexports
     api
       binary
@@ -572,15 +572,15 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 205
+            js/src/meta/sql-values.js function isSqlOutput 206
       issqlselection
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlSelection 77
+            js/src/meta/sql-values.js function isSqlSelection 78
       issqltext
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlText 89
+            js/src/meta/sql-values.js function isSqlText 90
       loweroutput
         implementations
           rust
@@ -588,7 +588,7 @@ modules:
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 418
+            js/src/meta/sql-values.js function lowerSqlOutput 419
       printedboolean
         implementations
           rust
@@ -608,31 +608,31 @@ modules:
       sqlbinaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 14
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 15
       sqlitewritesunescaped
         implementations
           javascript
-            js/src/meta/sql-values.js function sqliteWritesUnescaped 42
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 43
       sqlprintedboolean
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedBoolean 197
+            js/src/meta/sql-values.js function sqlPrintedBoolean 198
       sqlprintedinteger
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedInteger 146
+            js/src/meta/sql-values.js function sqlPrintedInteger 147
       sqlprintedlength
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLength 97
+            js/src/meta/sql-values.js function sqlPrintedLength 98
       sqlprintedliteral
         implementations
           javascript
-            js/src/meta/sql-values.js function sqlPrintedLiteral 55
+            js/src/meta/sql-values.js function sqlPrintedLiteral 56
       sqlunaryoperators
         implementations
           javascript
-            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 32
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 33
       textvalue
         implementations
           rust
@@ -1169,6 +1169,26 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-lookup.js function validLookup 8
+  'module:js/src/meta/sqlite-radix.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-radix.js
+          sha256 cd3b36643ca80ab7f5efb457103666c2b47fb08f0e9042fc845d7c5b0e6994e4
+          reexports
+      rust
+        rust/src/meta/sqlite_radix.rs
+          sha256 4aa5d3a74c7b4f1d3cd8017538b8fc48b87d2d6ac1a5cc48996d54499e820e5b
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/meta/sqlite_radix.rs function lower 86
+      lowerradix
+        implementations
+          javascript
+            js/src/meta/sqlite-radix.js function lowerRadix 50
   'module:js/src/meta/sqlite-range-helper.js'
     kind module
     files
@@ -1384,101 +1404,3 @@ modules:
             js/src/meta/sqlite-text-tables.js function textTables 157
           rust
             rust/src/meta/sqlite_text_tables.rs function text_tables 155
-  'module:js/src/meta/sqlite-vector.js'
-    kind module
-    files
-      javascript
-        js/src/meta/sqlite-vector.js
-          sha256 ade254e31db90dbd548bcabf32bcb5e0ad2d9f96c6a3fea7a4bef569b6ad3c54
-          reexports
-      rust
-        rust/src/meta/sqlite_vector.rs
-          sha256 b7c2aba08cc7ab2f277458b6ebbaea98fa80d4f26db44a28f694cf2a1eb0c0e9
-          reexports
-    api
-      arrayarity
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js VariableDeclarator arrayArity 83
-      arrayliteral
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function arrayLiteral 85
-      arraytype
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function array_type 264
-      creates
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function creates 256
-      init
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function init 159
-      lifteach
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function liftEach 386
-          rust
-            rust/src/meta/sqlite_vector.rs function lift_each 548
-      lifttypedeach
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function lift_typed_each 551
-      lowereach
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function lowerEach 362
-          rust
-            rust/src/meta/sqlite_vector.rs function lower_each 473
-      lowertypedeach
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function lower_typed_each 486
-      maxintegerbytes
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js VariableDeclarator maxIntegerBytes 227
-      new
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function new 332
-      newvector
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function newVector 139
-      resolve
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function resolve 379
-      term
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function term 83
-      update
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function update 217
-      vectormemory
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function vectorMemory 230
-      vectorterm
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function vectorTerm 41
-      vectorupdate
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function vectorUpdate 164
-      words
-        implementations
-          javascript
-            js/src/meta/sqlite-vector.js function words 193
-          rust
-            rust/src/meta/sqlite_vector.rs function words 260
-      write
-        implementations
-          rust
-            rust/src/meta/sqlite_vector.rs function write 407

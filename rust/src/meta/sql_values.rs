@@ -460,6 +460,10 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     {
         return specialized;
     }
+    super::sqlite_radix::lower(specialize_output(program))
+}
+
+fn specialize_output(mut program: Node) -> Node {
     let text = super::sqlite_text_inputs::specialize(&program);
     if text.is_some()
         && let [function] = program.nodes("functions").as_slice()

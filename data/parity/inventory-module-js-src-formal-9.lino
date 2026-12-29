@@ -17,7 +17,7 @@ modules:
           sha256 ce71af5371cf5bf9ded8c531f5acbb3c8d8384bdc5ef6e0fef262572f1eabca3
           reexports
         rust/src/meta/mod.rs
-          sha256 e5dc640f4e2e58e2b93f6f90dd4618464fc1cbf43bea7c8873c576904e74bf2f
+          sha256 a0e63e65d2b1bab4061974da778332d3cd78beb9d90af658c624300756204e3b
           reexports
         rust/src/translator.rs
           sha256 05c8cbcbb3f1ab768b190e4068118e7bef317a9b3c6a902730c53d3acef1788d
@@ -34,7 +34,7 @@ modules:
       applyrules
         implementations
           rust
-            rust/src/meta/mod.rs function apply_rules 161
+            rust/src/meta/mod.rs function apply_rules 162
       braces
         implementations
           javascript
@@ -190,8 +190,8 @@ modules:
       fmt
         implementations
           rust
-            rust/src/meta/mod.rs trait-method fmt 116
-            rust/src/meta/mod.rs trait-method fmt 148
+            rust/src/meta/mod.rs trait-method fmt 117
+            rust/src/meta/mod.rs trait-method fmt 149
       fragment
         implementations
           javascript
@@ -331,7 +331,7 @@ modules:
       new
         implementations
           rust
-            rust/src/meta/mod.rs function new 99
+            rust/src/meta/mod.rs function new 100
             rust/src/translator.rs function new 208
       output
         implementations
@@ -474,7 +474,7 @@ modules:
           javascript
             js/src/translator.d.ts TSPropertySignature PartialReading.syntax 143
           rust
-            rust/src/meta/mod.rs function syntax 107
+            rust/src/meta/mod.rs function syntax 108
       target
         implementations
           javascript

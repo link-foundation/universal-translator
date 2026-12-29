@@ -1,3 +1,4 @@
+import { lowerRadix } from './sqlite-radix.js';
 import { specializeContinuations } from './sqlite-continuations.js';
 import { specializeArrayInputs } from './sqlite-array-inputs.js';
 import { specializeTextInputs } from './sqlite-text-inputs.js';
@@ -456,7 +457,7 @@ export function lowerSqlOutput(program, target, onRejection) {
     specializeCalls(program) ??
     fixedPoint(program) ??
     specializeVectors(program) ??
-    specializeOutput(program, onRejection)
+    lowerRadix(specializeOutput(program, onRejection))
   );
 }
 function specializeOutput(program, onRejection) {

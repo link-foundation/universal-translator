@@ -432,3 +432,25 @@ Native SQLite matched the fixture for both source languages through the
 JavaScript engine and for the independent query. All 131 generated and
 independent readbacks passed in that engine. The paired SQLite text input
 tests cover the accepted program and a mutable counterexample.
+
+### Non-decimal output (1658)
+
+The independent SQL generator tried to resolve a runtime conversion as a
+user-defined call. The translators specialized the closed calls but left an
+unsupported integer formatting expression in the loop. Both routes now use
+the existing bounded SQLite flow with a lowercase digit table. They preserve
+zero and the sign, and skip division for bases outside 2 through 36. The
+translator accepts simple integer operands in declarations, assignments and
+print statements. It reserves fresh names before inserting the table.
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 1658
+bun experiments/issue-89/sql-survey.mjs 1658
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/sql-recipes.mjs
+```
+
+Native SQLite and JavaScript readback matched the recorded output for the
+independent query and both source languages through the JavaScript engine.
+The translation check passed all 240 reviewed inputs. The paired array tests
+also cover a parameter named `utradix0`, invalid bases and the largest safe
+integer.
