@@ -1253,9 +1253,10 @@ pub(super) fn closure_pattern(
     let (pattern, close) = match word {
         "(" => (pattern, ")"),
         "[" => (pattern, "]"),
-        _ if token(tokens, *pos) == "{" => {
+        _ if matches!(token(tokens, *pos), "{" | "(") => {
+            let close = if token(tokens, *pos) == "(" { ")" } else { "}" };
             *pos += 1;
-            (pattern.with("name", identifier(word)?), "}")
+            (pattern.with("name", identifier(word)?), close)
         }
         _ => return Ok(pattern.with("mode", "name").with("name", identifier(word)?)),
     };
@@ -1273,6 +1274,7 @@ pub(super) fn closure_pattern(
     let mode = match close {
         "]" => "slice",
         "}" => "record",
+        _ if pattern.str("name").is_some() => "variant",
         _ if patterns.len() == 1 && !comma => "group",
         _ => "tuple",
     };

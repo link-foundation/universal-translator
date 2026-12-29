@@ -126,7 +126,7 @@ value_branch = "{" { statement } [ branch_result ] "}" ;
 branch_result = expression ;
 closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "," ] ] "|" ( [ "->" field_type ] { contract } block | expression [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ] ) ;
 closure_parameter = closure_pattern [ ":" field_type ] ;
-closure_pattern = { "&" | "mut" | "ref" } ( name [ "{" [ closure_fields ] "}" ] | "(" [ closure_fields ] ")" | "[" [ closure_fields ] "]" ) ;
+closure_pattern = { "&" | "mut" | "ref" } ( name [ "{" [ closure_fields ] "}" | "(" [ closure_fields ] ")" ] | "(" [ closure_fields ] ")" | "[" [ closure_fields ] "]" ) ;
 closure_fields = ( closure_pattern | ".." ) { "," ( closure_pattern | ".." ) } [ "," ] ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 labelled_jump = ( "continue" [ lifetime ] | "break" [ lifetime ] [ expression ] ) ";" ;

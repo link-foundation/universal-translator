@@ -78,7 +78,11 @@ function choice(tokens, cursor, scope, depth) {
 }
 
 function addBindings(scope, binding) {
-  if (binding.name && binding.mode !== 'record' && binding.name !== '_') {
+  if (
+    binding.name &&
+    !['record', 'variant'].includes(binding.mode) &&
+    binding.name !== '_'
+  ) {
     scope.add(binding.name);
   }
   for (const child of binding.patterns ?? []) {
@@ -264,7 +268,11 @@ export function methodState(method, tokens) {
 }
 
 function bindingPermissions(writable, binding, type, mutable) {
-  if (binding.name && binding.mode !== 'record' && binding.name !== '_') {
+  if (
+    binding.name &&
+    !['record', 'variant'].includes(binding.mode) &&
+    binding.name !== '_'
+  ) {
     writable.set(binding.name, permissions(mutable, type));
   }
   for (const [index, child] of (binding.patterns ?? []).entries()) {

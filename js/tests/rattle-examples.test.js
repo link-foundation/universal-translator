@@ -417,3 +417,25 @@ it('retain aliases in let patterns', () => {
     ['both @ (a, b)', 'log(both, a, b)']
   );
 });
+
+it('keep tuple struct patterns in method and closure arguments', () => {
+  stable(
+    `impl Reader {
+    fn names(&self, Path(names): &Path) -> String { names.join(".") }
+    fn head(&self, paths: &[Path]) -> usize { paths.iter().map(|Path(parts)| parts.len()).sum() }
+}`,
+    ['Path(names): &Path', 'names.join', '|Path(parts)| parts.len()']
+  );
+});
+
+it('retain pattern guards inside method record initializers', () => {
+  stable(
+    `impl Context {
+    fn new(id: usize) -> Context {
+      let local = find(id);
+      Context { ready: matches!(local, Some(it) if it.ready()) }
+    }
+}`,
+    ['matches!', 'Some(it) if it.ready()']
+  );
+});

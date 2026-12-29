@@ -723,3 +723,31 @@ fn retain_aliases_in_let_patterns() {
         &["both @ (a, b)", "log(both, a, b)"],
     );
 }
+
+#[test]
+fn keep_tuple_struct_patterns_in_method_and_closure_arguments() {
+    stable(
+        r##"impl Reader {
+    fn names(&self, Path(names): &Path) -> String { names.join(".") }
+    fn head(&self, paths: &[Path]) -> usize { paths.iter().map(|Path(parts)| parts.len()).sum() }
+}"##,
+        &[
+            "Path(names): &Path",
+            "names.join",
+            "|Path(parts)| parts.len()",
+        ],
+    );
+}
+
+#[test]
+fn retain_pattern_guards_inside_method_record_initializers() {
+    stable(
+        r##"impl Context {
+    fn new(id: usize) -> Context {
+      let local = find(id);
+      Context { ready: matches!(local, Some(it) if it.ready()) }
+    }
+}"##,
+        &["matches!", "Some(it) if it.ready()"],
+    );
+}

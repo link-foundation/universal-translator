@@ -188,7 +188,7 @@ fn infix(tokens: &[Token<'_>], pos: usize) -> Option<Operation> {
 }
 
 fn add_bindings<'a>(scope: &mut HashSet<&'a str>, binding: &'a Node) {
-    if binding.str("mode") != Some("record")
+    if !matches!(binding.str("mode"), Some("record" | "variant"))
         && let Some(name) = binding.str("name").filter(|name| *name != "_")
     {
         scope.insert(name);
@@ -933,6 +933,9 @@ fn nested_record(code: &str, pair: &[Token<'_>]) -> bool {
             || fields.contains('{')
             || fields.contains("..")
             || fields.contains("::<")
+            || (fields.contains('!')
+                && top_level(&code[body.start..body.end], true)
+                    .is_ok_and(|inner| (0..inner.len()).any(|i| super::macros::native(&inner, i))))
     }
 }
 
@@ -965,7 +968,7 @@ fn binding_permissions<'a>(
     mutable: bool,
 ) {
     let mode = binding.str("mode");
-    if mode != Some("record")
+    if !matches!(mode, Some("record" | "variant"))
         && let Some(name) = binding.str("name").filter(|name| *name != "_")
     {
         writable.insert(name, permissions(mutable, ty));

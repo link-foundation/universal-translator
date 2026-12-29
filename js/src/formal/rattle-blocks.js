@@ -79,7 +79,9 @@ function nestedRecord(code, tokens, i) {
     body.end === body.start + 1 ||
     fields.includes('{') ||
     fields.includes('..') ||
-    fields.includes('::<')
+    fields.includes('::<') ||
+    (fields.includes('!') &&
+      body.contents?.().some((_, index, inner) => nativeMacro(inner, index)))
   );
 }
 

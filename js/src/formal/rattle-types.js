@@ -1289,7 +1289,7 @@ function closurePattern(tokens, cursor, depth = 0) {
   let name;
   if (word !== '(' && word !== '[') {
     name = identifier(tokens[cursor.pos++]);
-    if (tokens[cursor.pos]?.word !== '{') {
+    if (!['{', '('].includes(tokens[cursor.pos]?.word)) {
       return { kind, mode: 'name', name };
     }
   }
@@ -1312,7 +1312,7 @@ function closureGroup(tokens, cursor, depth, name) {
   }
   expectToken(tokens, cursor, close);
   if (name) {
-    return { kind, mode: 'record', name, patterns };
+    return { kind, mode: open === '(' ? 'variant' : 'record', name, patterns };
   }
   const tuple = patterns.length === 1 && !comma ? 'group' : 'tuple';
   return { kind, mode: open === '[' ? 'slice' : tuple, patterns };
