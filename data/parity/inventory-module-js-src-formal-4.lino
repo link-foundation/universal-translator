@@ -761,7 +761,7 @@ modules:
           reexports
       rust
         rust/src/formal/languages.rs
-          sha256 b242105ed3a499e4f2a4ba197c3b6eb86fa1e355229145250009887fcdc3533a
+          sha256 70ab1d455430d875ea5a9e64355a397c794fc88a408a3e8cfcb04924e31b3205
           reexports
         rust/src/formal/more_languages.rs
           sha256 609433d71250b284f70f65ed4690164b25f91008fcc8c72662239414d9eacca8
@@ -785,11 +785,11 @@ modules:
       istyped
         implementations
           rust
-            rust/src/formal/languages.rs function is_typed 335
+            rust/src/formal/languages.rs function is_typed 337
       languageids
         implementations
           rust
-            rust/src/formal/languages.rs function language_ids 1450
+            rust/src/formal/languages.rs function language_ids 1453
       languages
         implementations
           javascript
@@ -800,21 +800,21 @@ modules:
           javascript
             js/src/formal/languages.js function languageSyntax 983
           rust
-            rust/src/formal/languages.rs function language_syntax 1429
+            rust/src/formal/languages.rs function language_syntax 1432
       machinetargetids
         implementations
           rust
-            rust/src/formal/languages.rs function machine_target_ids 1414
+            rust/src/formal/languages.rs function machine_target_ids 1417
       namingconvention
         implementations
           javascript
             js/src/formal/languages.js function namingConvention 976
           rust
-            rust/src/formal/languages.rs function naming_convention 328
+            rust/src/formal/languages.rs function naming_convention 330
       operator
         implementations
           rust
-            rust/src/formal/languages.rs function operator 312
+            rust/src/formal/languages.rs function operator 314
       querylanguageids
         implementations
           javascript
@@ -834,7 +834,7 @@ modules:
       supportsmachinearrayparameters
         implementations
           rust
-            rust/src/formal/languages.rs function supports_machine_array_parameters 1418
+            rust/src/formal/languages.rs function supports_machine_array_parameters 1421
       syntax
         implementations
           rust

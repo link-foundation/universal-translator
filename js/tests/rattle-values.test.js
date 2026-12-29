@@ -1266,3 +1266,11 @@ it('rejects definitions and receivers in Rattle extern blocks', () => {
     );
   }
 });
+
+it('retains the width of native arithmetic with inferred types', () => {
+  const code =
+    'pub fn test(x: Double, y: Real) -> bool { let rough = x.high * y; rough >= 800.0 }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('rough >= 800.0'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

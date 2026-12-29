@@ -265,11 +265,13 @@ const asReal = (operand) =>
 function convertedSides(expression, syntax) {
   const { operator, left, right } = expression;
   const id = syntax.id;
-  // Preserve native literal and array element widths. The portable
-  // fallback for an unknown indexed element may incorrectly infer integer.
+  // Native Rattle already expresses its own promotions. Portable inference
+  // can mistake a user-defined type or an indexed element for an integer.
   if (
     id === 'rattle' &&
-    [left, right].some((n) => n?.rattleSuffix || n?.rattleIndex)
+    (syntax.nativeNumbers ||
+      syntax.preserveBorrows ||
+      [left, right].some((n) => n?.rattleSuffix || n?.rattleIndex))
   ) {
     return [false, false];
   }
