@@ -48,8 +48,10 @@ Rattle reader. It keeps other source assets, `BUILD.bazel`, `specs/`,
 stops translation and removes the incomplete output. Use `verify` separately
 to check the translated program against its proof files.
 
-The driver takes one freestanding crate with either `src/lib.rt` or
-`src/main.rt`. Supply an optional crate name after the directory if the
+The driver takes one crate with exactly one root in `src/`. A binary uses
+`main.rt` or `main.rs` and a library uses `lib.rt` or `lib.rs`. Modules keep
+their own extensions so that the compiler selects the correct dialect for
+each file. Supply an optional crate name after the directory if the
 two differ. It passes specifications, lemmas, implementation proofs and
 loop invariants from `specs/`, `lemmas/` and `proofs/` to the compiler.
 Library verification ends with typing and executable verification ends

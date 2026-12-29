@@ -103,6 +103,34 @@ describe('Rattle project translation', () => {
   });
 });
 
+describe('Rust-dialect crate roots', () => {
+  for (const entry of ['main.rs', 'lib.rs']) {
+    it(`translates and checks a Rust-dialect root with a native module in ${entry}`, () => {
+      fixture(({ root, file, run, steps }) => {
+        file(`crate/src/${entry}`, 'mod native;\nfn main() { native::run(); }');
+        file('crate/src/native.rt', 'pub fn run() -> u32 { 1 }');
+        const source = join(root, 'crate');
+        const output = join(root, 'output');
+        translateRattleProject(source, output);
+        expect(readFileSync(join(output, 'src/native.rt'), 'utf8')).toContain(
+          'return 1;'
+        );
+        checkRattleProject(output, 'mixed', false, run);
+        for (const stage of ['interface', 'mir']) {
+          expect(steps[stage].at(-1)).toBe(join(output, 'src', entry));
+        }
+        file('crate/src/lib.rt');
+        expect(() => checkRattleProject(source, 'mixed', false, run)).toThrow(
+          'exactly one'
+        );
+        expect(() =>
+          translateRattleProject(source, join(root, 'another'))
+        ).toThrow('exactly one');
+      });
+    });
+  }
+});
+
 describe('native Rattle project checks', () => {
   it('reads dependencies in both compiler stages and requires contracts for verification', () => {
     fixture(({ root, file, run, steps }) => {

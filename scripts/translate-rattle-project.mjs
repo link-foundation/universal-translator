@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { createTranslator } from '../js/src/index.js';
+import { crateRoot } from './rattle-crate.mjs';
 
 function crateInputs(root) {
   const folders = [''];
@@ -39,12 +40,7 @@ function crateInputs(root) {
       }
     }
   }
-  const roots = ['main.rt', 'lib.rt'].filter((name) =>
-    inputs.includes(join('src', name))
-  );
-  if (roots.length !== 1) {
-    throw new Error('Expected exactly one of src/main.rt and src/lib.rt');
-  }
+  crateRoot(root);
   return inputs;
 }
 

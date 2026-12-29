@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { callTable } from './rattle-call-table.mjs';
+import { crateRoot } from './rattle-crate.mjs';
 
 function modules(folder) {
   return readdirSync(folder, { recursive: true })
@@ -101,14 +102,7 @@ function checkCrate(
   dir,
   { verify, run, root, interfaces, layouts }
 ) {
-  const binary = existsSync(join(project, 'src/main.rt'));
-  const source = join(project, binary ? 'src/main.rt' : 'src/lib.rt');
-  if (
-    !existsSync(source) ||
-    (binary && existsSync(join(project, 'src/lib.rt')))
-  ) {
-    throw new Error('Expected exactly one of src/main.rt and src/lib.rt');
-  }
+  const { source, binary } = crateRoot(project);
   const compile = (step, args) => {
     const output = join(dir, step);
     run(step, [

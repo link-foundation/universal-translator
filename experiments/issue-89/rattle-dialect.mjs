@@ -9,9 +9,13 @@ const directory = process.argv[2];
 if (!directory) {
   throw new Error('Expected a directory of Rattle examples');
 }
+// The compiler accepts Rust-dialect .rs units alongside native .rt modules.
+const extensions = process.argv.includes('--include-rs')
+  ? /\.(?:rt|rs)$/u
+  : /\.rt$/u;
 const files = readdirSync(directory, { recursive: true })
   .filter(
-    (file) => file.endsWith('.rt') && lstatSync(join(directory, file)).isFile()
+    (file) => extensions.test(file) && lstatSync(join(directory, file)).isFile()
   )
   .sort();
 const t = createTranslator();
