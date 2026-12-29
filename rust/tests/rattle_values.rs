@@ -1263,3 +1263,32 @@ fn native_destructuring_and_indexed_updates() {
     assert!(out.contains("values[index] += {"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_labelled_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn choose(leaves: bool) -> u8 {
+    let mut value = 'found: {
+        if leaves { break 'found 2u8; }
+        7u8
+    };
+    'outer: loop {
+        value += 1;
+        if value > 8 { break 'outer; }
+        continue 'outer;
+    }
+    value
+}"##,
+    );
+    assert!(out.contains("'found: {"), "{out}");
+    assert!(out.contains("break 'found 2u8;"), "{out}");
+    assert!(out.contains("'outer: loop {"), "{out}");
+    assert!(out.contains("break 'outer;"), "{out}");
+    assert!(out.contains("continue 'outer;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

@@ -254,8 +254,12 @@ function nativeBinding(emitter, statement) {
         statement.text?.startsWith('use ')
         ? `${statement.text};`
         : undefined;
-    case 'RattleJump':
-      return `${statement.action} '${statement.label};`;
+    case 'RattleJump': {
+      const tail = statement.value
+        ? ` ${emitter.expression(statement.value)}`
+        : '';
+      return `${statement.action} '${statement.label}${tail};`;
+    }
     case 'RattlePatternBinding':
     case 'RattleTupleBinding':
       return tupleBinding(emitter, statement);
@@ -436,11 +440,12 @@ function rattleFlow(emitter, expression, parent) {
     return parent > 0 ? `(${update})` : update;
   }
   if (expression.kind === 'RattleBlock') {
-    const qualifier = ['unsafe', 'const', 'async', 'move']
+    const label = expression.label ? `'${expression.label}: ` : '';
+    const qualifier = ['loop', 'unsafe', 'const', 'async', 'move']
       .filter((word) => expression[word])
       .map((word) => `${word} `)
       .join('');
-    return qualifier + closureBlock(emitter, expression.body);
+    return label + qualifier + closureBlock(emitter, expression.body);
   }
   if (expression.kind === 'RattleIfValue') {
     const test = emitter.expression(expression.test);

@@ -973,6 +973,31 @@ pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<No
     Ok(types)
 }
 
+pub(crate) fn labelled(p: &Parser) -> bool {
+    p.kind(0) == crate::formal::lexer::TokenType::Name
+        && p.value(0).starts_with("'")
+        && p.is_at(":", 1)
+}
+
+pub(crate) fn qualified_block(p: &mut Parser) -> Option<Node> {
+    let mut value = Node::new("RattleBlock");
+    if labelled(p) {
+        value.set("label", &p.value(0)[1..]);
+        p.position += 2;
+        value.set("loop", p.accept("loop"));
+    } else if p.is("async") && p.is_at("move", 1) && p.is_at("{", 2) {
+        p.position += 2;
+        value.set("async", true);
+        value.set("move", true);
+    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "async" | "const") {
+        value.set(p.value(0), true);
+        p.position += 1;
+    } else if !p.is("{") {
+        return None;
+    }
+    Some(value)
+}
+
 pub(crate) fn closure_write(word: &str) -> bool {
     matches!(
         word,

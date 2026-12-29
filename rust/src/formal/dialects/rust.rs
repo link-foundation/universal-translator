@@ -348,7 +348,12 @@ impl EmitterDialect for Rust {
         if statement.is("RattleJump") {
             let action = statement.str("action").unwrap_or_default();
             let label = statement.str("label").unwrap_or_default();
-            e.line(&format!("{action} '{label};"));
+            let tail = if let Some(value) = statement.node("value") {
+                format!(" {}", e.expression(value)?)
+            } else {
+                String::new()
+            };
+            e.line(&format!("{action} '{label}{tail};"));
             return Ok(());
         }
         if statement.is("RattleFor") {
@@ -461,8 +466,10 @@ impl EmitterDialect for Rust {
             });
         }
         if expression.is("RattleBlock") {
-            let mut qualifier = String::new();
-            for word in ["unsafe", "const", "async", "move"] {
+            let mut qualifier = expression
+                .str("label")
+                .map_or_else(String::new, |label| format!("'{label}: "));
+            for word in ["loop", "unsafe", "const", "async", "move"] {
                 if expression.flag(word) == Some(true) {
                     qualifier.push_str(word);
                     qualifier.push(' ');

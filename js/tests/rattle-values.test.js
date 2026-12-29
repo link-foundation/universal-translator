@@ -271,3 +271,15 @@ it('keeps destructuring closure assignments and native indexed stores intact', (
   assert.ok(out.includes('values[index] += {'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle labelled blocks, loop targets and break values', () => {
+  const code =
+    "fn choose(leaves: bool) -> u8 {\n    let mut value = 'found: {\n        if leaves { break 'found 2u8; }\n        7u8\n    };\n    'outer: loop {\n        value += 1;\n        if value > 8 { break 'outer; }\n        continue 'outer;\n    }\n    value\n}";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes("'found: {"), out);
+  assert.ok(out.includes("break 'found 2u8;"), out);
+  assert.ok(out.includes("'outer: loop {"), out);
+  assert.ok(out.includes("break 'outer;"), out);
+  assert.ok(out.includes("continue 'outer;"), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

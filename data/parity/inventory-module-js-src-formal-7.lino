@@ -176,14 +176,14 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 d9f3a70ea3fb26bdfa1941735c78972b4f00a18d407f89a44470af5536151a1a
+          sha256 9e2a16626da6c47acca74454eec1b13e06ab2ef62d8f07aa4af65abd9fb3fd6e
           reexports
         js/src/formal/rattle-values.js
           sha256 1a71205d28871e97828d65879b4bdf67daeef01c155d8d5685b49e6e02b47b3b
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 7d9ce72b592c8d89513446f8acc9b2bbe9c8a3e9e68bde3ba62897f126620983
+          sha256 53b2977ae693e17890ce833f2ff367bc18ce58aaf84618f70eec7ee51961e867
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 1eb3fc87dc89cf8d2e76ba5ceb66294d7ae9467e52774fefdb8eba81393223db
@@ -248,12 +248,12 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1127
+            rust/src/formal/rattle_contracts.rs function read 1130
             rust/src/formal/rattle_contracts/associated.rs function read 944
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1312
+            js/src/formal/rattle-contracts.js function readContracts 1315
       readinitializers
         implementations
           javascript
@@ -267,11 +267,11 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1265
+            rust/src/formal/rattle_contracts.rs function require 1268
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1406
+            js/src/formal/rattle-contracts.js function requireContracts 1409
       resultvalue
         implementations
           javascript
@@ -283,7 +283,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1355
+            rust/src/formal/rattle_contracts.rs function write 1358
             rust/src/formal/rattle_contracts/associated.rs function write 1408
       writebody
         implementations
@@ -292,7 +292,7 @@ modules:
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1427
+            js/src/formal/rattle-contracts.js function writeContracts 1430
       writemember
         implementations
           rust
@@ -364,7 +364,7 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts/types.rs
-          sha256 8470bc906c7ed27050c24c92e4c66428f604a6aba55119c85bd5ceecaeea75c4
+          sha256 1b5d1e1a04ed0501f361a6f7555be092ce2d4124efa15e376829509be1b08ccd
           reexports
     api
       borrowmode
@@ -394,23 +394,23 @@ modules:
           javascript
             js/src/formal/rattle-types.js function closureInputs 997
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_inputs 1034
+            rust/src/formal/rattle_contracts/types.rs function closure_inputs 1059
       closureparameters
         implementations
           javascript
             js/src/formal/rattle-types.js function closureParameters 953
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_parameters 983
+            rust/src/formal/rattle_contracts/types.rs function closure_parameters 1008
       closuresignature
         implementations
           javascript
             js/src/formal/rattle-types.js function closureSignature 1021
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_signature 1059
+            rust/src/formal/rattle_contracts/types.rs function closure_signature 1084
       closurewrite
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function closure_write 976
+            rust/src/formal/rattle_contracts/types.rs function closure_write 1001
       closurewrites
         implementations
           javascript
@@ -435,6 +435,10 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-types.js function invalid 5
+      labelled
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function labelled 976
       methodinputs
         implementations
           javascript
@@ -450,7 +454,7 @@ modules:
           javascript
             js/src/formal/rattle-types.js function patternText 1164
           rust
-            rust/src/formal/rattle_contracts/types.rs function pattern_text 1243
+            rust/src/formal/rattle_contracts/types.rs function pattern_text 1268
       pointermode
         implementations
           javascript
@@ -461,6 +465,10 @@ modules:
             js/src/formal/rattle-types.js function projectedValue 896
           rust
             rust/src/formal/rattle_contracts/types.rs function projected_value 917
+      qualifiedblock
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function qualified_block 982
       qualifiedname
         implementations
           javascript
@@ -488,7 +496,7 @@ modules:
           javascript
             js/src/formal/rattle-types.js function readPattern 1145
           rust
-            rust/src/formal/rattle_contracts/types.rs function read_pattern 1222
+            rust/src/formal/rattle_contracts/types.rs function read_pattern 1247
       readtype
         implementations
           javascript
@@ -520,7 +528,7 @@ modules:
           javascript
             js/src/formal/rattle-types.js function typeAnnotation 1032
           rust
-            rust/src/formal/rattle_contracts/types.rs function type_annotation 1090
+            rust/src/formal/rattle_contracts/types.rs function type_annotation 1115
       typeparameters
         implementations
           javascript
@@ -1222,11 +1230,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 fb8c0aebec6d04e3542ee5513fab5e17de157159269e431c82ac99abf1c3f55b
+          sha256 73f8af8cc525a880b74f571abec114e287d57d8cff2f6c53e9060ec561c4a379
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 c2f733e80b54b8592570ebac301f1d55b906f5e3939d9779e9dc9293f115884b
+          sha256 b8597d4afe0391ea156f51d4b42ab52aee9158dbc2fec62be5e7cf809443e878
           reexports
         rust/src/formal/rust_texts.rs
           sha256 b1fed34340384b5469e53b3708033425d84526537edc770d05a5a8e99f776314
@@ -1239,7 +1247,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 761
+            rust/src/formal/dialects/rust.rs trait-method assignment 768
       borrowed
         implementations
           rust
@@ -1253,11 +1261,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 743
+            rust/src/formal/dialects/rust.rs trait-method declaration 750
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method expression_in 405
+            rust/src/formal/dialects/rust.rs trait-method expression_in 410
       functiondefinition
         implementations
           rust
@@ -1273,7 +1281,7 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 936
+            js/src/formal/rust-texts.js function lowerVectorClones 941
           rust
             rust/src/formal/rust_texts.rs function lower_vector_clones 377
       mainscope
@@ -1291,7 +1299,7 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 862
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 867
           rust
             rust/src/formal/rust_texts.rs function recognize_owned_texts 274
       returns
@@ -1301,11 +1309,11 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 780
+            rust/src/formal/dialects/rust.rs trait-method return_statement 787
       signature
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method signature 732
+            rust/src/formal/dialects/rust.rs trait-method signature 739
       statement
         implementations
           rust
@@ -1317,11 +1325,11 @@ modules:
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 737
+            js/src/formal/rust-texts.js function withBorrows 742
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 538
+            js/src/formal/rust-texts.js function withOwnedTexts 543
   'module:js/src/formal/sql-values.js'
     kind module
     files

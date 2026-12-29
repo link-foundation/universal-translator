@@ -134,12 +134,14 @@ impl ParserDialect for Scalar {
             {
                 let action = p.next_value()?;
                 let label = p.next_value()?;
+                let mut jump = Node::new("RattleJump").with("label", &label[1..]);
+                if action == "break" && !p.is(";") {
+                    jump.set("value", p.expression()?);
+                }
                 p.expect(";")?;
-                return Ok(Node::new("RattleJump")
-                    .with("action", action)
-                    .with("label", &label[1..]));
+                return Ok(jump.with("action", action));
             }
-            if p.kind(0) == TokenType::Name && p.value(0).starts_with("'") && p.is_at(":", 1) {
+            if crate::formal::rattle_contracts::labelled(p) && p.is_at("for", 2) {
                 let label = p.next_value()?;
                 p.expect(":")?;
                 p.expect("for")?;
@@ -214,7 +216,7 @@ impl ParserDialect for Scalar {
                     .with("value", p.binary(2)?));
             }
             if p.syntax.preserve_borrows
-                && let Some(value) = qualified_block(p)
+                && let Some(value) = crate::formal::rattle_contracts::qualified_block(p)
             {
                 return Ok(value.with("body", value_branch(p)?));
             }
@@ -1250,21 +1252,6 @@ fn native_for(p: &mut Parser) -> Parsed {
         result.set("limit", p.expression()?);
     }
     Ok(result.with("body", p.block()?))
-}
-
-fn qualified_block(p: &mut Parser) -> Option<Node> {
-    let mut value = Node::new("RattleBlock");
-    if p.is("async") && p.is_at("move", 1) && p.is_at("{", 2) {
-        p.position += 2;
-        value.set("async", true);
-        value.set("move", true);
-    } else if p.is_at("{", 1) && matches!(p.value(0), "unsafe" | "async" | "const") {
-        value.set(p.value(0), true);
-        p.position += 1;
-    } else if !p.is("{") {
-        return None;
-    }
-    Some(value)
 }
 
 // A branch yields its last unterminated expression to the caller.

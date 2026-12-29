@@ -1111,7 +1111,20 @@ function implicitResult(body) {
 
 // Look ahead through the optional capture mode so async closures and
 // declarations keep their own readers.
+function labelled(parser) {
+  return (
+    parser.peek().type === 'name' &&
+    parser.peek().value.startsWith("'") &&
+    parser.is(':', 1)
+  );
+}
+
 function blockQualifier(parser) {
+  if (labelled(parser)) {
+    const label = parser.next().value.slice(1);
+    parser.next();
+    return { label, loop: Boolean(parser.accept('loop')) };
+  }
   if (parser.is('{')) {
     return {};
   }
@@ -1412,15 +1425,13 @@ function nativeLoop(parser) {
   ) {
     const action = parser.next().value;
     const label = parser.next().value.slice(1);
+    const value =
+      action === 'break' && !parser.is(';') ? parser.expression() : undefined;
     parser.expect(';');
-    return node('RattleJump', { action, label });
+    return node('RattleJump', { action, label, ...(value && { value }) });
   }
   let label;
-  if (
-    parser.peek().type === 'name' &&
-    parser.peek().value.startsWith("'") &&
-    parser.is(':', 1)
-  ) {
+  if (labelled(parser) && parser.is('for', 2)) {
     label = parser.next().value.slice(1);
     parser.next();
     parser.expect('for');
