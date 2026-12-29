@@ -219,8 +219,13 @@ impl ParserDialect for Rust {
     }
 }
 
-// A borrowed fixed array must not be allocated as a vector.
+// Borrowing preserves the storage and the type passed to the callee.
 fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
+    // Growth normalization consumes growable. Fixed storage remains explicit.
+    let vector = e.syntax.id == "rattle"
+        && value.flag("rattleFixed") != Some(true)
+        && !value.is("RattleRepeat");
+    let prefix = if vector { "vec!" } else { "" };
     match value.kind.as_str() {
         "ArrayLiteral" => {
             let items = value
@@ -228,10 +233,10 @@ fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
                 .into_iter()
                 .map(|item| e.expression(item))
                 .collect::<Result<Vec<_>>>()?;
-            Ok(format!("[{}]", items.join(", ")))
+            Ok(format!("{prefix}[{}]", items.join(", ")))
         }
         "NewArray" | "RattleRepeat" => Ok(format!(
-            "[{}; {}]",
+            "{prefix}[{}; {}]",
             e.expression(field(value, "fill")?)?,
             e.expression(field(value, "length")?)?
         )),

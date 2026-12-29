@@ -795,3 +795,22 @@ impl Width {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes borrowed vectors from fixed array arguments', () => {
+  const code = `fn main() {
+    take(&vec![1u8, 5, 9]);
+    take(&vec![7u8; 3]);
+    take(&[1u8, 5, 9]);
+    take(&[7u8; 3]);
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'take(&vec![1u8, 5, 9])',
+    'take(&vec![7u8; 3])',
+    'take(&[1u8, 5, 9])',
+    'take(&[7u8; 3])',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -158,14 +158,19 @@ function sliceExpression(emitter, { array, start, end, inclusive }) {
   return array ? `${emitter.expression(array, 10)}[${bounds}]` : bounds;
 }
 
-// A borrowed array is a fixed array literal. Writing vec! here changes
-// both its storage and the type passed to the callee.
+// Borrowing preserves the storage and the type passed to the callee.
 function borrowOperand(emitter, value) {
+  // Array growth normalization consumes growable. Fixed storage remains explicit.
+  const vector =
+    emitter.syntax.id === 'rattle' &&
+    !value.rattleFixed &&
+    value.kind !== 'RattleRepeat';
+  const prefix = vector ? 'vec!' : '';
   if (value.kind === 'ArrayLiteral') {
-    return `[${value.elements.map((item) => emitter.expression(item)).join(', ')}]`;
+    return `${prefix}[${value.elements.map((item) => emitter.expression(item)).join(', ')}]`;
   }
   if (value.kind === 'NewArray' || value.kind === 'RattleRepeat') {
-    return `[${emitter.expression(value.fill)}; ${emitter.expression(value.length)}]`;
+    return `${prefix}[${emitter.expression(value.fill)}; ${emitter.expression(value.length)}]`;
   }
   return emitter.expression(value, 9);
 }

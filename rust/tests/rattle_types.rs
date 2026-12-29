@@ -1331,3 +1331,29 @@ impl Width {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn borrowed_vector_storage() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn main() {
+    take(&vec![1u8, 5, 9]);
+    take(&vec![7u8; 3]);
+    take(&[1u8, 5, 9]);
+    take(&[7u8; 3]);
+}"#,
+    );
+    for part in [
+        "take(&vec![1u8, 5, 9])",
+        "take(&vec![7u8; 3])",
+        "take(&[1u8, 5, 9])",
+        "take(&[7u8; 3])",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
