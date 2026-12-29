@@ -1605,10 +1605,20 @@ impl<'a> Lexer<'a> {
         {
             return false;
         }
-        let mut length = self.source[self.index..]
-            .iter()
-            .take_while(|c| is_word(**c) || (java && **c == '$'))
-            .count();
+        let prefix = if self.syntax.id == "rattle"
+            && self.at(0) == Some('r')
+            && self.at(1) == Some('#')
+            && self.at(2).is_some_and(is_name_start)
+        {
+            2
+        } else {
+            0
+        };
+        let mut length = prefix
+            + self.source[self.index + prefix..]
+                .iter()
+                .take_while(|c| is_word(**c) || (java && **c == '$'))
+                .count();
         if !java
             && self.syntax.line_comment != "!"
             && self.at(length) == Some('!')

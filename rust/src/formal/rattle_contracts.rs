@@ -35,7 +35,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -76,7 +76,7 @@ struct Token<'a> {
 
 static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|\S"#,
+        r#""(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|//[^\n]*|/\*[\s\S]*?\*/|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|\S"#,
     )
     .unwrap()
 });
@@ -509,7 +509,7 @@ fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), Gram
 
 pub(super) fn identifier(word: &str) -> Result<&str, GrammarError> {
     static IDENT: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z_0-9]*$").unwrap());
+        LazyLock::new(|| Regex::new(r"^(?:r#)?[A-Za-z_][A-Za-z_0-9]*$").unwrap());
     if !IDENT.is_match(word) {
         return Err(invalid("expected identifier"));
     }

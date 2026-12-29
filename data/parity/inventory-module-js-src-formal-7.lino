@@ -176,14 +176,14 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 8982f1d49f3581f282fb57d33af9f21312945921b7e47ace59e1ebf8e459a807
+          sha256 0987162fc7096ccd50c9e8b26a15c68191ddca425bb47e009eab7946d9dae868
           reexports
         js/src/formal/rattle-values.js
           sha256 15c37a036ebe1daf8e342b6bd5140a1347b6880760b30e5414cacb5c947dfa73
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 161f9d1e17bdcf4ece6e23e41065a184d7c93bce7b14157a63ad80420cc8e5a9
+          sha256 446bb6eb49c1f1d94bcb6301733868592e7364951c2840e85379eafac3a08d3f
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 3999e0f3c350c1291416f4be987471692a31860b0aa04e777eb01bf3a2cf1039
@@ -320,7 +320,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-macros.js
-          sha256 1d0bb937291da4771b40808fea4be6d1f2e4c1b79843430098763618b087b0c4
+          sha256 0b03a4f6be9fff51846380136de04174ad27397c8449402ab3260038feb0e0a8
           reexports
       rust
         rust/src/formal/rattle_contracts/macros.rs
@@ -364,7 +364,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-types.js
-          sha256 065ca449c7d70eba820d350f982a9617f9b0d44ac5f4c93eb5f4fc54113a4383
+          sha256 4ea8d92be2f524c492b27ce8f8840ca5d1ef9792c263d87229b4b654691e2bdd
           reexports
       rust
         rust/src/formal/rattle_contracts/types.rs

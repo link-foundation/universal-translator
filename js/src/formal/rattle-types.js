@@ -7,7 +7,7 @@ export function invalid(reason) {
 }
 
 export function identifier(token) {
-  if (!token || !/^[A-Za-z_]\w*$/u.test(token.word)) {
+  if (!token || !/^(?:r#)?[A-Za-z_]\w*$/u.test(token.word)) {
     invalid('expected identifier');
   }
   return token.word;

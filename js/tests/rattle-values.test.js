@@ -417,3 +417,20 @@ it('keeps fallible method statements and nested constructors', () => {
   assert.ok(out.includes('Outer(Inner'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('uses gen as an ordinary Rattle routine name', () => {
+  const code = 'pub fn gen(seed: u8) -> u8 { seed / 2 }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('fn gen('), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('retains raw identifiers in Rattle methods and local bindings', () => {
+  const code =
+    'struct Age(u8); impl Age { fn r#gen(&self) -> u8 { self.0 } } fn main() { let r#gen = Age(3).r#gen(); assert_eq!(r#gen, 3); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('fn r#gen('), out);
+  assert.ok(out.includes('let r#gen'), out);
+  assert.ok(out.includes('.r#gen()'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

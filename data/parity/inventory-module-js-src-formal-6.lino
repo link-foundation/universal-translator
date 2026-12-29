@@ -1285,14 +1285,14 @@ modules:
             raiseCountingLoops
             declareOnFirstAssignment
         js/src/formal/spelling-rules.js
-          sha256 eb79b089af997af8ee270117e2b1ac797990ca60a5cd0547ca6588f4f6710fd5
+          sha256 7a8916ba4a98b90b25814eb5cd868107a0594c4c2c31c6215ed96a04f40cc7a7
           reexports
         js/src/formal/vocabulary.js
           sha256 baa48f22ee62f9b38ab6ce1abf56065226fa79837472b1134a7cbcdefe842990
           reexports
       rust
         rust/src/formal/rules.rs
-          sha256 542c1fcb1ea2c0e662df11e8b6dca14d6a66279a01d3938432011e8787d01614
+          sha256 ea4a110615891028006bcb0eb0586fe78926fa938428ba210088108f2ede0eb8
           reexports
     api
       adaptcomments
@@ -1450,7 +1450,7 @@ modules:
       spellnames
         implementations
           javascript
-            js/src/formal/spelling-rules.js function spellNames 253
+            js/src/formal/spelling-rules.js function spellNames 258
           rust
             rust/src/formal/rules.rs function spell_names 1950
       understandingrules

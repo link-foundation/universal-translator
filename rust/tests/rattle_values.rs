@@ -1424,3 +1424,31 @@ fn rattle_fallible_method_statements() {
     assert!(out.contains("Outer(Inner"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn gen_is_rattle_identifier() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r##"pub fn gen(seed: u8) -> u8 { seed / 2 }"##);
+    assert!(out.contains("fn gen("), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_raw_names() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Age(u8); impl Age { fn r#gen(&self) -> u8 { self.0 } } fn main() { let r#gen = Age(3).r#gen(); assert_eq!(r#gen, 3); }"##,
+    );
+    assert!(out.contains("fn r#gen("), "{out}");
+    assert!(out.contains("let r#gen"), "{out}");
+    assert!(out.contains(".r#gen()"), "{out}");
+    assert_eq!(translate(&out), out);
+}

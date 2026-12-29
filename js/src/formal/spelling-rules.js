@@ -240,7 +240,12 @@ function encodedEntryName(syntax, role, spelled) {
 
 function preserveIdentifier(identifier, to, nativeRattle) {
   // The wildcard binds no name. Escaping it as __ can shadow a real binding.
-  if (nativeRattle && identifier === '_') {
+  // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
+  if (
+    nativeRattle &&
+    (['_', 'gen', 'ghost', 'ensures', 'requires'].includes(identifier) ||
+      identifier.startsWith('r#'))
+  ) {
     return true;
   }
   // Transliterating a mathematical letter could merge Δ with D or δ with d.

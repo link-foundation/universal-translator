@@ -1,7 +1,7 @@
 // Macro matchers and expansions are token trees. Whitespace between
 // punctuation matters, and the caller can supply a different dialect.
 const tokenPattern =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|[^\s]/gu;
+  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^'\\])'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?:r#)?[A-Za-z_]\w*|[0-9][0-9A-Za-z_]*|[^\s]/gu;
 
 export const sourceTokens = (source) => source.matchAll(tokenPattern);
 

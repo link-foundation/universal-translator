@@ -1958,7 +1958,11 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     let native_rattle = syntax.id == "rattle" && program.node("rattle").is_some();
     rename_declared(program, |identifier, role| {
         // The wildcard binds no name. Escaping it as __ can shadow a real binding.
-        if native_rattle && identifier == "_" {
+        // Rattle syntax/src/token.rt::is_name_in_rs permits these in .rs units.
+        if native_rattle
+            && (matches!(identifier, "_" | "gen" | "ghost" | "ensures" | "requires")
+                || identifier.starts_with("r#"))
+        {
             return identifier.to_owned();
         }
         // Transliterating a mathematical letter could merge Δ with D or δ with d.

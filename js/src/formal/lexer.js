@@ -397,6 +397,7 @@ class Lexer {
       () => this.directive(),
       () => this.goLiteral(),
       () => this.rattleLifetime(),
+      () => this.rawName(),
       () => this.rustLiteral(),
       () => this.zigIdentifier(),
       () => this.text(),
@@ -779,6 +780,25 @@ class Lexer {
     }
     this.push('name', lifetime);
     this.index += lifetime.length;
+    return true;
+  }
+
+  rawName() {
+    if (
+      this.syntax.id !== 'rattle' ||
+      !this.source.startsWith('r#', this.index)
+    ) {
+      return false;
+    }
+    const name = /^r#[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*(?:!(?!=))?/u.exec(
+      this.rest()
+    );
+    if (!name) {
+      return false;
+    }
+    const value = name[0];
+    this.push('name', value, { span: [this.index, this.index + value.length] });
+    this.index += value.length;
     return true;
   }
 
