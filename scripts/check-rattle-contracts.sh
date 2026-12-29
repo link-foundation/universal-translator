@@ -9,13 +9,13 @@ trap 'rm -rf "$work"' EXIT
 # Only freestanding crates can be checked without a compiled core library.
 # Translate every source file. Verify the result against the original AnTT proof.
 for crate in block claims counter even limit metrics model pair relay score source status identity; do
-  source_dir="examples/rattle/$producer"
-  node scripts/rattle-project.mjs translate "$source_dir" "$work/$producer"
+  source_dir="examples/rattle/$crate"
+  node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
   mode=check
-  if [[ $producer == identity ]]; then
+  if [[ $crate == identity ]]; then
     mode=verify
   fi
-  node scripts/rattle-project.mjs "$mode" "$work/$producer"
+  node scripts/rattle-project.mjs "$mode" "$work/$crate"
 done
 
 # The Rust dialect relies on core for checked arithmetic. Build the same
@@ -33,9 +33,9 @@ library_interface() {
   for dep in "$@"; do
     sources+=(--interface "$work/$dep.rti" --codegen-interface "$work/$dep.rtc")
   done
-  "${compiler[@]}" interface --crate-name "$producer" --library-crates "$producer" --threads 1 \
-    --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" \
-    "${sources[@]}" "$RATTLE_LIBRARY/$producer/src/lib.rt"
+  "${compiler[@]}" interface --crate-name "$crate" --library-crates "$crate" --threads 1 \
+    --output "$work/$crate.rti" --codegen-output "$work/$crate.rtc" \
+    "${sources[@]}" "$RATTLE_LIBRARY/$crate/src/lib.rt"
 }
 library_interface core
 for name in add divide divide_by_literal from_macro generic index index_by_path index_mut_by_path late_poll multiply range remainder shift signed_add signed_subtract subtract wide_shift wide_shift_back word_shift; do

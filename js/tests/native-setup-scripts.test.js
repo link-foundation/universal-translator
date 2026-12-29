@@ -660,6 +660,19 @@ done`,
     expect(result.status).toBe(0);
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
+    expect(result.calls).toMatch(/verify .*\/identity/u);
+    for (const [consumer, producer] of [
+      ['users', 'makers'],
+      ['field_order', 'held'],
+    ]) {
+      const check = result.calls
+        .split('\n')
+        .find(
+          (line) => line.includes('check ') && line.includes(`/${consumer} `)
+        );
+      expect(check).toContain(`/${producer}.rti`);
+      expect(check).toContain(`/${producer}.rtc`);
+    }
   }
 );
 
