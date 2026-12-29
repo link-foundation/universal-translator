@@ -32,7 +32,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -544,11 +544,28 @@ fn structure(
 ) -> Result<Option<(Node, usize)>, GrammarError> {
     let mut index = pos + 2;
     let parameters = type_parameters(tokens, &mut index)?;
-    let mut node = Node::new("RattleStruct")
+    let kind = match token(tokens, pos) {
+        "enum" => "RattleEnum",
+        "type" => "RattleTypeAlias",
+        _ => "RattleStruct",
+    };
+    let mut node = Node::new(kind)
         .with("parameters", parameters)
-        .with("name", identifier(tokens[pos + 1].word)?)
+        .with("name", identifier(token(tokens, pos + 1))?)
         .with("attributes", source[start..tokens[pos].start].trim());
     read_where(tokens, &mut index, &mut node)?;
+    if node.is("RattleTypeAlias") {
+        expect(tokens, &mut index, "=")?;
+        node.set("value", read_type(tokens, &mut index, 0)?);
+        expect(tokens, &mut index, ";")?;
+        return Ok(Some((node, index - 1)));
+    }
+    if node.is("RattleEnum") {
+        expect(tokens, &mut index, "{")?;
+        let body = &tokens[index - 1];
+        let entries = variants(&source[body.start + 1..body.end - 1])?;
+        return Ok(Some((node.with("variants", entries), index - 1)));
+    }
     let Some(body) = tokens
         .get(index)
         .filter(|t| matches!(t.word, "{" | "(" | ";"))
@@ -575,6 +592,36 @@ fn structure(
         _ => named_fields(&source[body.start + 1..body.end - 1])?,
     };
     Ok(Some((node.with("fields", fields), index)))
+}
+
+fn variants(code: &str) -> Result<Vec<Node>, GrammarError> {
+    let tokens = top_level(code, false)?;
+    let mut names = HashSet::new();
+    let mut values = Vec::new();
+    let mut pos = 0;
+    while let Some(first) = tokens.get(pos) {
+        let name = identifier(first.word)?;
+        if !names.insert(name) {
+            return Err(invalid("duplicate variant"));
+        }
+        let mut item = Node::new("RattleVariant").with("name", name);
+        attach_leading(&mut item, first);
+        pos += 1;
+        let (shape, fields) = match token(&tokens, pos) {
+            "(" => ("tuple", tuple_fields(&tokens, &mut pos)?),
+            "{" => {
+                let body = &tokens[pos];
+                pos += 1;
+                ("record", named_fields(&code[body.start + 1..body.end - 1])?)
+            }
+            _ => ("unit", Vec::new()),
+        };
+        if pos < tokens.len() {
+            expect(&tokens, &mut pos, ",")?;
+        }
+        values.push(item.with("shape", shape).with("fields", fields));
+    }
+    Ok(values)
 }
 
 fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
@@ -626,12 +673,69 @@ fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<
     Ok(())
 }
 
+fn write_variant(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    if !node.is("RattleVariant") {
+        return Err(invalid("expected enum variant"));
+    }
+    write_indented_comments(node, output, "    ");
+    write!(output, "    {}", node.str("name").unwrap_or_default()).unwrap();
+    let fields = node.nodes("fields");
+    let (start, end) = match node.str("shape") {
+        Some("unit") if fields.is_empty() => ("", ""),
+        Some("record") => (" { ", " }"),
+        Some("tuple") => ("(", ")"),
+        _ => return Err(invalid("unexpected enum variant shape")),
+    };
+    output.push_str(start);
+    for (i, field) in fields.into_iter().enumerate() {
+        if i > 0 {
+            output.push_str(", ");
+        }
+        let record = node.str("shape") == Some("record");
+        if !field.is("RattleField")
+            || field.str("visibility") == Some("pub")
+            || (!record && field.str("name") != Some(i.to_string().as_str()))
+        {
+            return Err(invalid("unexpected variant field"));
+        }
+        write_field(field, if record { field.str("name") } else { None }, output)?;
+    }
+    writeln!(output, "{end},").unwrap();
+    Ok(())
+}
+
 fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
         write!(output, "{attrs} ").unwrap();
     }
-    write!(output, "struct {}", node.str("name").unwrap_or_default()).unwrap();
+    let keyword = match node.kind.as_str() {
+        "RattleTypeAlias" => "type",
+        "RattleEnum" => "enum",
+        _ => "struct",
+    };
+    write!(output, "{keyword} {}", node.str("name").unwrap_or_default()).unwrap();
     write_parameters(node, output)?;
+    if node.is("RattleTypeAlias") {
+        write_where(node, "", true, output)?;
+        let value = node
+            .node("value")
+            .ok_or_else(|| invalid("missing alias type"))?;
+        writeln!(output, " = {};", type_text(value)?).unwrap();
+        return Ok(());
+    }
+    if node.is("RattleEnum") {
+        write_where(node, "", false, output)?;
+        output.push_str(if node.nodes("predicates").is_empty() {
+            " {\n"
+        } else {
+            "\n{\n"
+        });
+        for variant in node.nodes("variants") {
+            write_variant(variant, output)?;
+        }
+        output.push_str("}\n");
+        return Ok(());
+    }
     let fields = node.nodes("fields");
     match node.str("shape") {
         Some("unit") if fields.is_empty() => {
@@ -835,7 +939,7 @@ fn read_item(
     depth: usize,
 ) -> Result<Option<(Node, usize)>, GrammarError> {
     match token(tokens, pos) {
-        "struct" => structure(source, tokens, pos, start),
+        "struct" | "enum" | "type" => structure(source, tokens, pos, start),
         "trait" | "impl" => associated::read(source, tokens, pos, start).map(Some),
         "mod" if token(tokens, pos + 2) == "{" => {
             let body = &tokens[pos + 2];
@@ -1081,7 +1185,7 @@ fn write_attrs(contracts: &Node, output: &mut String) {
 fn write_item(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     write_leading(node, output);
     match node.kind.as_str() {
-        "RattleStruct" => write_structure(node, output),
+        "RattleStruct" | "RattleEnum" | "RattleTypeAlias" => write_structure(node, output),
         "RattleMacro" | "RattleMacroItem" => macros::write(node, output),
         "RattleMethod" => associated::write_member(node, false, output),
         "RattleModule" => {

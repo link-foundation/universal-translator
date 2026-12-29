@@ -284,3 +284,32 @@ fn visit(items: &[u8], end: u8) {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn enum_payloads_and_generic_aliases() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"type Pair<S, I = <S as Source>::Item> = (S, I);
+#[derive(PartialEq)]
+pub enum State<T> {
+    /// Waiting
+    Empty,
+    Pair(T, Option<T>),
+    Record { first: T, count: usize },
+}"#,
+    );
+    for part in [
+        "type Pair<S, I = <S as Source>::Item> = (S, I);",
+        "#[derive(PartialEq)]\npub enum State<T> {",
+        "/// Waiting\n    Empty,",
+        "Pair(T, Option<T>),",
+        "Record { first: T, count: usize },",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

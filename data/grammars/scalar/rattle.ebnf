@@ -1,4 +1,4 @@
-program = { crate_attribute } ( inline_module | macro_definition | macro_item | module_declaration | use_declaration | ghost_import | structure | trait_definition | implementation | routine )+ ;
+program = { crate_attribute } ( inline_module | macro_definition | macro_item | module_declaration | use_declaration | ghost_import | structure | enumeration | type_alias | trait_definition | implementation | routine )+ ;
 inline_module = { attribute } [ "pub" ] "mod" name "{" [ program ] "}" ;
 macro_definition = { attribute } "macro_rules" "!" name "{" macro_rule { ";" macro_rule } [ ";" ] "}" ;
 macro_rule = token_tree "=>" token_tree ;
@@ -12,6 +12,9 @@ use_declaration = [ "pub" ] "use" use_tree ";" ;
 use_tree = [ "::" ] { use_name "::" } ( "*" | use_name [ "as" ( name | "_" ) ] | "{" [ use_tree { "," use_tree } [ "," ] ] "}" ) ;
 use_name = "crate" | "self" | "super" | "Self" | name ;
 structure = { attribute } [ "pub" ] "struct" name [ type_parameters ] ( [ where_clause ] ";" | "(" [ tuple_field { "," tuple_field } [ "," ] ] ")" [ where_clause ] ";" | [ where_clause ] "{" [ data_field { "," data_field } [ "," ] ] "}" ) ;
+enumeration = { attribute } [ "pub" ] "enum" name [ type_parameters ] [ where_clause ] "{" [ variant { "," variant } [ "," ] ] "}" ;
+variant = name [ "(" [ field_type { "," field_type } [ "," ] ] ")" | "{" [ data_field { "," data_field } [ "," ] ] "}" ] ;
+type_alias = { attribute } [ "pub" ] "type" name [ type_parameters ] [ where_clause ] "=" field_type ";" ;
 tuple_field = [ "pub" ] field_type ;
 type_parameters = "<" type_parameter { "," type_parameter } [ "," ] ">" ;
 lifetime = "'" name ;

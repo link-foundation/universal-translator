@@ -3608,6 +3608,31 @@ ontology:
     name word
     value word
     shorthand boolean
+  RattleEnum:
+    is node
+    carries name attributes parameters predicates variants leadingComments
+    name word
+    attributes word
+    parameters nodes
+    predicates nodes
+    variants nodes
+    leadingComments nodes
+  RattleVariant:
+    is node
+    carries name shape fields leadingComments
+    name word
+    shape word
+    fields nodes
+    leadingComments nodes
+  RattleTypeAlias:
+    is node
+    carries name attributes parameters predicates value leadingComments
+    name word
+    attributes word
+    parameters nodes
+    predicates nodes
+    value node
+    leadingComments nodes
   RattleStruct:
     is node
     carries name attributes parameters fields shape predicates leadingComments

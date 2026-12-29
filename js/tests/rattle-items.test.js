@@ -1,0 +1,39 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+
+it('round trips Rattle enum payloads and generic aliases', () => {
+  const code = `type Pair<S, I = <S as Source>::Item> = (S, I);
+#[derive(PartialEq)]
+pub enum State<T> {
+    /// Waiting
+    Empty,
+    Pair(T, Option<T>),
+    Record { first: T, count: usize },
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'type Pair<S, I = <S as Source>::Item> = (S, I);',
+    '#[derive(PartialEq)]\npub enum State<T> {',
+    '/// Waiting\n    Empty,',
+    'Pair(T, Option<T>),',
+    'Record { first: T, count: usize },',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps variant payloads editable and rejects duplicate names', () => {
+  const meta = translator.toMeta('enum Packet { Data(u8), End }', 'rattle');
+  const packet = meta.rattle.structures[0];
+  assert.equal(packet.kind, 'RattleEnum');
+  packet.variants[0].fields[0].spelling = 'u16';
+  assert.match(translator.fromMeta(meta, 'rattle'), /Data\(u16\)/u);
+  assert.throws(
+    () => translator.toMeta('enum Packet { End, End }', 'rattle'),
+    /duplicate variant/u
+  );
+});

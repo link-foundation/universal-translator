@@ -1487,6 +1487,12 @@ catalog-mappings:
       syntax directive
     use_name
       syntax directive
+    enumeration
+      means RattleEnum
+    variant
+      means RattleVariant
+    type_alias
+      means RattleTypeAlias
     structure
       means RattleStruct
     tuple_field

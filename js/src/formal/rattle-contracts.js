@@ -47,7 +47,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|enum|type|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -488,7 +488,19 @@ function writeStructure(node) {
   const { name, attributes, fields, parameters, shape } = node;
   const suffix = writeTypeParameters(parameters);
   const prefix = attributes ? `${attributes} ` : '';
-  const head = `${prefix}struct ${name}${suffix}`;
+  const label = name + suffix;
+  if (node.kind === 'RattleTypeAlias') {
+    return `${prefix}type ${label}${writeWhere(node, '', true)} = ${typeText(
+      node.value
+    )};\n`;
+  }
+  if (node.kind === 'RattleEnum') {
+    const items = node.variants.map(writeVariant).join('');
+    return `${prefix}enum ${label}${writeWhere(node)}${beforeBody(node)}{\n${
+      items
+    }}\n`;
+  }
+  const head = `${prefix}struct ${label}`;
   if (shape === 'tuple') {
     return `${head}(${fields.map(writeTupleField).join(', ')})${writeWhere(node, '', true)};\n`;
   }
@@ -535,27 +547,100 @@ function tupleFields(tokens, cursor) {
   return fields;
 }
 
+function variants(code) {
+  const tokens = topLevel(code);
+  const cursor = { pos: 0 };
+  const values = [];
+  const names = new Set();
+  while (cursor.pos < tokens.length) {
+    const first = tokens[cursor.pos++];
+    const name = identifier(first);
+    if (names.has(name)) {
+      invalid('duplicate variant');
+    }
+    names.add(name);
+    const item = { kind: 'RattleVariant', name, shape: 'unit', fields: [] };
+    attachLeading(item, first);
+    const body = tokens[cursor.pos];
+    if (body?.word === '(') {
+      item.shape = 'tuple';
+      item.fields = tupleFields(tokens, cursor);
+    } else if (body?.word === '{') {
+      const content = code.slice(body.start + 1, body.end - 1);
+      item.shape = 'record';
+      item.fields = readFields(content, topLevel(content));
+      cursor.pos++;
+    }
+    if (cursor.pos < tokens.length) {
+      expectToken(tokens, cursor, ',');
+    }
+    values.push(item);
+  }
+  return values;
+}
+
+function writeVariant(variant) {
+  if (variant.kind !== 'RattleVariant') {
+    invalid('expected enum variant');
+  }
+  const { shape, fields, name } = variant;
+  const start = `${writeLeading(variant, '    ')}    ${name}`;
+  if (shape === 'tuple') {
+    if (fields.some((field) => field.visibility)) {
+      invalid('unexpected variant field');
+    }
+    return `${start}(${fields.map(writeTupleField).join(', ')}),\n`;
+  }
+  if (shape === 'record') {
+    const entries = fields.map((field) => {
+      if (field.kind !== 'RattleField' || field.visibility) {
+        invalid('unexpected variant field');
+      }
+      return `${field.name}: ${
+        field.fieldType ? typeText(field.fieldType) : field.spelling
+      }`;
+    });
+    return `${start} { ${entries.join(', ')} },\n`;
+  }
+  if (shape !== 'unit' || fields.length) {
+    invalid('unexpected enum variant shape');
+  }
+  return `${start},\n`;
+}
+
 function readStruct(source, tokens, pos, start) {
-  if (tokens[pos]?.word !== 'struct') {
+  const keyword = tokens[pos]?.word;
+  if (!['struct', 'enum', 'type'].includes(keyword)) {
     return undefined;
   }
   const cursor = { pos: pos + 2 };
   const parameters = typeParameters(tokens, cursor);
   const constraints = readWhere(tokens, cursor, isClause);
   const body = tokens[cursor.pos];
+  const name = identifier(tokens[pos + 1]);
+  const attributes = source.slice(start, tokens[pos].start).trim();
+  const header = { name, attributes, parameters, ...constraints };
+  if (keyword === 'type') {
+    expectToken(tokens, cursor, '=');
+    const value = readType(tokens, cursor);
+    expectToken(tokens, cursor, ';');
+    return {
+      index: cursor.pos - 1,
+      node: { kind: 'RattleTypeAlias', ...header, value },
+    };
+  }
+  if (keyword === 'enum') {
+    expectToken(tokens, cursor, '{');
+    const items = variants(source.slice(body.start + 1, body.end - 1));
+    return {
+      index: cursor.pos - 1,
+      node: { kind: 'RattleEnum', ...header, variants: items },
+    };
+  }
   if (!['{', '(', ';'].includes(body?.word)) {
     return undefined;
   }
-  const name = identifier(tokens[pos + 1]);
-  const attributes = source.slice(start, tokens[pos].start).trim();
-  const node = {
-    kind: 'RattleStruct',
-    name,
-    attributes,
-    parameters,
-    ...constraints,
-    fields: [],
-  };
+  const node = { kind: 'RattleStruct', ...header, fields: [] };
   if (body.word === '{') {
     const code = source.slice(body.start + 1, body.end - 1);
     node.fields = readFields(code, topLevel(code));
@@ -993,7 +1078,7 @@ function writeItem(node) {
 ${attrs}${members}}
 `;
   }
-  if (node.kind === 'RattleStruct') {
+  if (['RattleStruct', 'RattleEnum', 'RattleTypeAlias'].includes(node.kind)) {
     return writeStructure(node);
   }
   if (node.kind === 'RattleTrait' || node.kind === 'RattleImpl') {
