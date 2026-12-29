@@ -233,6 +233,17 @@ export function wordLookup(fn, calls, { data, scalars, row }) {
 // In a triangular loop the earlier and current element must have separate
 // scalar buffers. Only remove immutable bindings at the start of the
 // inner body. The normal scope and mutation checks then treat them as inputs.
+function wordBinding(item, variable, matches) {
+  return (
+    item?.kind === 'Declaration' &&
+    !item.mutable &&
+    item.value.kind === 'Index' &&
+    matches(item.value.array) &&
+    item.value.index.kind === 'Name' &&
+    item.value.index.name === variable
+  );
+}
+
 function wordPair(target, matches) {
   for (const loop of target.body.statements) {
     if (
@@ -245,14 +256,10 @@ function wordPair(target, matches) {
       continue;
     }
     const [a, b] = loop.body.statements;
-    const bound = (item, variable) =>
-      item?.kind === 'Declaration' &&
-      !item.mutable &&
-      item.value.kind === 'Index' &&
-      matches(item.value.array) &&
-      item.value.index.kind === 'Name' &&
-      item.value.index.name === variable;
-    if (bound(a, target.variable) && bound(b, loop.variable)) {
+    if (
+      wordBinding(a, target.variable, matches) &&
+      wordBinding(b, loop.variable, matches)
+    ) {
       return { variable: loop.variable, a, b };
     }
   }
@@ -278,6 +285,62 @@ function wordReads(target, matches, pair) {
   return names;
 }
 
+function unitScan(init, variable, step) {
+  return (
+    init?.kind === 'Declaration' &&
+    init.name === variable &&
+    init.value.kind === 'Number' &&
+    init.value.value === 0 &&
+    step?.kind === 'Assignment' &&
+    step.name === variable &&
+    step.operator === '=' &&
+    step.value.operator === 'add' &&
+    step.value.left.kind === 'Name' &&
+    step.value.left.name === variable &&
+    step.value.right.kind === 'Number' &&
+    step.value.right.value === 1
+  );
+}
+
+function scanCursor(bound, matches) {
+  if (
+    bound.operator === 'less' &&
+    bound.left.kind === 'Name' &&
+    bound.right.kind === 'Length' &&
+    matches(bound.right.array)
+  ) {
+    return bound.left.name;
+  }
+}
+
+// A guarded scan can stop at the first match. Keep the original guard and
+// cursor, and load the word only after both parts of the guard succeeded.
+function wordScan(body, matches) {
+  for (const outer of body.statements) {
+    if (outer.kind !== 'While') {
+      continue;
+    }
+    const items = outer.body.statements;
+    for (const [index, item] of items.entries()) {
+      if (item.kind !== 'While' || item.condition.operator !== 'and') {
+        continue;
+      }
+      const bound = item.condition.left;
+      const variable = scanCursor(bound, matches);
+      const init = items[index - 1];
+      const first = item.body.statements[0];
+      const step = item.body.statements.at(-1);
+      if (
+        variable &&
+        unitScan(init, variable, step) &&
+        wordBinding(first, variable, matches)
+      ) {
+        return { variable, first, step };
+      }
+    }
+  }
+}
+
 // A counted traversal may use the current word as an ordinary text
 // argument. Copy it into a fresh scalar buffer at the start of each
 // iteration so reading its end cannot return part of the following word.
@@ -288,21 +351,26 @@ export function wordTraversal(fn, rows, check, cursor) {
   }
   const key = fn.parameters[index].name;
   const matches = (v) => v?.kind === 'Name' && v.name === key;
-  const target = check(
-    fn.body.statements.find(
-      (item) =>
-        item.kind === 'CountingLoop' &&
-        item.start.kind === 'Number' &&
-        item.start.value === 0 &&
-        item.end.kind === 'Length' &&
-        matches(item.end.array)
-    )
+  const target = fn.body.statements.find(
+    (item) =>
+      item.kind === 'CountingLoop' &&
+      item.start.kind === 'Number' &&
+      item.start.value === 0 &&
+      item.end.kind === 'Length' &&
+      matches(item.end.array)
   );
-  const pair = wordPair(target, matches);
-  const names = wordReads(target, matches, pair);
+  const pair = target && wordPair(target, matches);
+  const scan = target ? undefined : check(wordScan(fn.body, matches));
+  const variable = scan?.variable ?? target.variable;
+  const names = scan
+    ? new Set([scan.first.value.array])
+    : wordReads(target, matches, pair);
   check(names.size);
-  const variables = new Map([[index, target.variable]]);
+  const variables = new Map([[index, variable]]);
   const parameters = fn.parameters.slice();
+  if (scan) {
+    parameters[index] = { name: scan.first.name, type: 'text' };
+  }
   if (pair) {
     variables.set(parameters.length, pair.variable);
     parameters[index] = { name: pair.a.name, type: 'text' };
@@ -315,7 +383,7 @@ export function wordTraversal(fn, rows, check, cursor) {
     if (v.kind === 'Assignment') {
       check(
         v.name !== key &&
-          v.name !== target.variable &&
+          (v.name !== variable || v === scan?.step) &&
           v.name !== pair?.variable
       );
     }
@@ -337,6 +405,15 @@ export function wordTraversal(fn, rows, check, cursor) {
   });
   check(values.length && values.length <= 63);
   const body = rewrite(fn.body, (v) => {
+    if (
+      scan &&
+      v.kind === 'Declaration' &&
+      v.name === scan.first.name &&
+      v.value.kind === 'Name' &&
+      v.value.name === key
+    ) {
+      return node('WordCursor', { variable });
+    }
     if (pair && v.kind === 'CountingLoop' && v.variable === pair.variable) {
       return { ...v, body: block(v.body.statements.slice(2)) };
     }

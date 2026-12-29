@@ -1312,21 +1312,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 90f5ba07cec5bf1a9b38c51e1b447925916d824840bbf637844e61e4b277f8a5
+          sha256 a44632318aea8456ff4188db6d3eaf5e0773e300e1583fd5a17c160065f4d482
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 dcf562af753101a53be74b3981bd5d16875ae1dd80b4ac52dda117e5cf39f1f9
+          sha256 b325176778b1bde5a03ce21ced26f4e1241d539cdeddf0eec43e44e6018ac4c4
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1278
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1307
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1085
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1112
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
@@ -1444,11 +1444,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 acda2254b9bf63e7c13ee0c5331851f5e7c953130714a7570f97247aceb66236
+          sha256 7ab9c5e88d69ed101b7f98b85072d6f309b190241aa07351369ea59836d7f9b5
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 279d9711713adfa3574dbd6b4bb6fb82b589a9a831fb7c82044a01a17eb0fa09
+          sha256 3d30676c858baa9993894ddced7ec0903548805fbb2d6f0d88fd4566c442f842
           reexports
     api
       encodebatch
@@ -1466,7 +1466,7 @@ modules:
       parse
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function parse 377
+            rust/src/meta/sqlite_word_inputs.rs function parse 424
       project
         implementations
           rust
@@ -1482,4 +1482,4 @@ modules:
       wordtraversal
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordTraversal 284
+            js/src/meta/sqlite-word-inputs.js function wordTraversal 347

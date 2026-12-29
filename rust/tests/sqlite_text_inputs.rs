@@ -21,6 +21,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/20283.json"),
         include_str!("../../examples/rosetta/6120.json"),
         include_str!("../../examples/rosetta/6124.json"),
+        include_str!("../../examples/rosetta/6730.json"),
         include_str!("../../examples/rosetta/6990.json"),
         include_str!("../../examples/rosetta/7241.json"),
         include_str!("../../examples/rosetta/7293.json"),
@@ -52,6 +53,26 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("json_extract(v_utinput0,"));
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
+    }
+}
+
+#[test]
+fn sqlite_rejects_unbounded_or_shifted_word_scans() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/6730.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for input in [
+        source.replace("separators[j]", "separators[j + 1]"),
+        source.replace("j < separators", "j <= separators"),
+        source.replace("let j = 0", "let j = -1"),
+        source.replace("j++;", "j = 0; j++;"),
+    ] {
+        assert!(
+            translator
+                .translate(&input, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 

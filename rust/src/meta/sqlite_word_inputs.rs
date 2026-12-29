@@ -361,6 +361,53 @@ fn pair_in<'a>(target: &'a Node, key: &str) -> Option<Pair<'a>> {
         })
 }
 
+// Guarded searches can stop at the first match. The indexed load must
+// remain inside both guards, not before the test on an empty list.
+struct Scan<'a> {
+    variable: &'a str,
+    alias: &'a str,
+}
+fn guarded_scan<'a>(init: &Node, item: &'a Node, key: &str) -> Option<Scan<'a>> {
+    let guard = item.node("condition")?;
+    let bound = guard.node("left")?;
+    let variable = bound.node("left")?.str("name")?;
+    let items = item.node("body")?.nodes("statements");
+    let step = items.last()?;
+    let next = step.node("value")?;
+    (init.is("Declaration")
+        && init.str("name")? == variable
+        && init.node("value")?.is_number(0.0)
+        && item.is("While")
+        && guard.str("operator")? == "and"
+        && bound.str("operator")? == "less"
+        && bound.node("left")?.is_name(variable)
+        && bound.node("right")?.is("Length")
+        && bound.node("right")?.node("array")?.is_name(key)
+        && step.is("Assignment")
+        && step.str("name")? == variable
+        && step.str("operator")? == "="
+        && next.str("operator")? == "add"
+        && next.node("left")?.is_name(variable)
+        && next.node("right")?.is_number(1.0))
+    .then_some(Scan {
+        variable,
+        alias: word_binding(items.first()?, key, variable)?,
+    })
+}
+
+fn word_scan<'a>(body: &'a Node, key: &str) -> Option<Scan<'a>> {
+    body.nodes("statements")
+        .into_iter()
+        .filter(|v| v.is("While"))
+        .find_map(|outer| {
+            outer
+                .node("body")?
+                .nodes("statements")
+                .windows(2)
+                .find_map(|items| guarded_scan(items[0], items[1], key))
+        })
+}
+
 // In a counted traversal every subscript must select the current word.
 // The scalar buffer is initialized inside the loop, including its own
 // end sentinel. The packed data and list boundaries stay outside it.
@@ -388,10 +435,16 @@ impl<'a> WordTraversal<'a> {
                 && item.node("end").is_some_and(|v| {
                     v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key))
                 })
-        })?;
-        let variable = target.str("variable")?;
+        });
+        let pair = target.and_then(|item| pair_in(item, key));
+        let scan = target.is_none().then(|| word_scan(body, key)).flatten();
+        let variable = if let Some(s) = &scan {
+            names[index] = s.alias;
+            s.variable
+        } else {
+            target?.str("variable")?
+        };
         let mut variables = BTreeMap::from([(index, variable)]);
-        let pair = pair_in(target, key);
         if let Some(p) = &pair {
             variables.insert(names.len(), p.variable);
             names[index] = p.current;
@@ -400,28 +453,35 @@ impl<'a> WordTraversal<'a> {
         let mut lengths_used = 0;
         let mut reads = 0;
         let mut uses = 0;
-        let mut mutated = false;
+        let mut mutations = 0;
         walk(body, |v| {
             uses += usize::from(v.is_name(key));
             lengths_used +=
                 usize::from(v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key)));
-            mutated |= (v.is("Assignment") || v.is("IndexAssignment"))
-                && v.str("name").is_some_and(|id| {
-                    id == key || variables.values().any(|&counter| id == counter)
-                });
+            mutations += usize::from(
+                (v.is("Assignment") || v.is("IndexAssignment"))
+                    && v.str("name").is_some_and(|id| {
+                        id == key || variables.values().any(|&counter| id == counter)
+                    }),
+            );
         });
-        walk(target.node("body")?, |v| {
-            if v.is("Index")
-                && v.node("array").is_some_and(|a| a.is_name(key))
-                && v.node("index").is_some_and(|a| a.is_name(variable))
-            {
-                reads += 1;
-            }
-        });
+        if let Some(item) = target {
+            walk(item.node("body")?, |v| {
+                if v.is("Index")
+                    && v.node("array").is_some_and(|a| a.is_name(key))
+                    && v.node("index").is_some_and(|a| a.is_name(variable))
+                {
+                    reads += 1;
+                }
+            });
+        } else {
+            reads = 1;
+        }
         if pair.is_some() {
             reads = 2;
         }
-        if reads == 0 || uses != reads + lengths_used || mutated {
+        // Only the validated unit step may write a scan cursor.
+        if reads == 0 || uses != reads + lengths_used || mutations != usize::from(scan.is_some()) {
             return None;
         }
         let mut starts = BTreeMap::new();
@@ -449,6 +509,14 @@ impl<'a> WordTraversal<'a> {
             return None;
         }
         let body = rewrite(body.clone(), |v| {
+            if v.is("Declaration")
+                && scan
+                    .as_ref()
+                    .is_some_and(|s| v.str("name") == Some(s.alias))
+                && v.node("value").is_some_and(|a| a.is_name(key))
+            {
+                return Node::new("WordCursor").with("variable", variable);
+            }
             if v.is("CountingLoop")
                 && pair
                     .as_ref()

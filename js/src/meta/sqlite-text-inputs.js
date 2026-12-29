@@ -108,19 +108,17 @@ function inspect(fn) {
   for (const item of fn.body.statements) {
     if (
       item.kind === 'Declaration' &&
-      item.mutable &&
-      item.value.kind === 'Text'
-    ) {
-      accumulators.add(item.name);
-    }
-    if (
-      item.kind === 'Declaration' &&
       !item.mutable &&
       item.value.kind === 'Text'
     ) {
       aliases.set(item.name, item.value);
     }
   }
+  walk(fn.body, (v) => {
+    if (v.kind === 'Declaration' && v.mutable && v.value.kind === 'Text') {
+      accumulators.add(v.name);
+    }
+  });
   const letters = new Set();
   const inputs = new Set();
   const constants = new Set();
@@ -445,7 +443,7 @@ function tables(fn, rows, info, words) {
   return { outer, inner, refs, literals, chars };
 }
 
-function compare(v, letter) {
+function compare(v, letter, info) {
   check(
     v.right.kind === 'Number' &&
       v.right.value === 0 &&
@@ -458,6 +456,11 @@ function compare(v, letter) {
         'greaterOrEqual',
       ].includes(v.operator)
   );
+  const [value, blank] = v.left.arguments;
+  const length = info.lengths.get(value.name);
+  if (length && blank.kind === 'Text' && blank.value === '') {
+    return bin(v.operator, name(length), number(0));
+  }
   if (v.left.arguments[0].kind === 'TextSlice') {
     check(['equal', 'notEqual'].includes(v.operator));
     return v;
@@ -605,8 +608,32 @@ function arithmetic(v) {
   return v;
 }
 
+// Snapshot both the value and scalar count before advancing the word cursor.
+function capturesInput(item, info) {
+  return (
+    item.kind === 'Assignment' &&
+    item.operator === '=' &&
+    item.value.kind === 'Name' &&
+    info.inputs.has(item.value.name) &&
+    info.lengths.has(item.name) &&
+    !info.indexed.has(item.name)
+  );
+}
+
 // Boolean locals need a fresh value on every pass through the input loop.
-function localState(item, info, letter) {
+function localState(item, info, letter, setups, output, source) {
+  if (item.kind === 'WordCursor') {
+    return check(setups.get(item.variable));
+  }
+  if (capturesInput(item, info)) {
+    const result = output(item.value);
+    const part = result.pop().value;
+    result.push(
+      assign(item.name, format([part])),
+      assign(info.lengths.get(item.name), source(item.value).size)
+    );
+    return result;
+  }
   if (item.kind === 'Declaration' && item.value.kind === 'TextCompare') {
     // A stored comparison exposes the sign, not the distance between ranks.
     const [left, right] = item.value.arguments.map(letter);
@@ -672,7 +699,7 @@ function rewriteTerms(fn, info, refs, source, letter, project) {
       });
     }
     if (v.kind === 'Binary' && v.left.kind === 'TextCompare') {
-      return compare(v, letter);
+      return compare(v, letter, info);
     }
     if (
       ['Declaration', 'Assignment'].includes(v.kind) &&
@@ -815,7 +842,7 @@ function specialize(fn, rows) {
   function lower(body, depth) {
     const statements = [];
     for (const item of body) {
-      const state = localState(item, info, letter);
+      const state = localState(item, info, letter, setups, output, source);
       if (state) {
         statements.push(...state);
       } else if (item.kind === 'Return') {

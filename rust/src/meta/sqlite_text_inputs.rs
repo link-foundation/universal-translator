@@ -172,6 +172,12 @@ impl Info {
                 match v.kind.as_str() {
                     "Declaration" | "CountingLoop" => {
                         let key = v.str("name").or_else(|| v.str("variable"))?;
+                        if v.is("Declaration")
+                            && v.flag("mutable") == Some(true)
+                            && v.node("value")?.is("Text")
+                        {
+                            accumulators.insert(key.to_owned());
+                        }
                         if !names.insert(key.to_owned()) {
                             return None;
                         }
@@ -615,6 +621,12 @@ impl Tables {
                 }
                 let [left, right]: [&Node; 2] =
                     v.node("left")?.nodes("arguments").try_into().ok()?;
+                if right.is("Text")
+                    && text_value(right)?.is_empty()
+                    && let Some(length) = left.str("name").and_then(|n| info.lengths.get(n))
+                {
+                    return Some(binary(op, name(length), number(0.0)));
+                }
                 if left.is("TextSlice") {
                     return matches!(op, "equal" | "notEqual").then_some(v);
                 }
@@ -852,10 +864,27 @@ impl Tables {
     fn lower(&mut self, body: Vec<Node>, depth: usize) -> Option<Vec<Node>> {
         let mut statements = Vec::new();
         for item in body {
+            if item.is("WordCursor") {
+                statements.extend(self.word_setup.get(item.str("variable")?)?.iter().cloned());
+                continue;
+            }
             if let Some(local) = item.str("name")
                 && let Some(key) = self.lengths.get(local)
             {
                 let indexed = self.indexed.iter().any(|k| k == local);
+                if !indexed
+                    && item.is("Assignment")
+                    && item.str("operator")? == "="
+                    && let Some(value) = item.node("value")
+                    && value.is("Name")
+                    && self.inputs.contains_key(value.str("name")?)
+                {
+                    // Snapshot both the word and its width before the next iteration.
+                    let width = assign(key, self.source(value)?.size.clone());
+                    let part = self.unpack(value, None, &mut statements)?;
+                    statements.extend([assign(local, format(vec![part])), width]);
+                    continue;
+                }
                 if indexed || !self.appends_slice(&item) {
                     let counter = Self::track(&item, key, indexed)?;
                     statements.extend([item, counter]);
