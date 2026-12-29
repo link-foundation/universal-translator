@@ -926,7 +926,7 @@ fn scalar_lookups(items: Vec<Node>, bindings: &mut Vec<Node>) -> Vec<Node> {
 }
 
 // Early text results need a loop to continue even for a single call.
-fn finish_word_calls(items: Vec<Node>, params: &[&Node]) -> Option<(Vec<Node>, bool)> {
+fn finish_array_calls(items: Vec<Node>, params: &[&Node]) -> Option<(Vec<Node>, bool)> {
     let mut early = false;
     let mut collision = params.iter().any(|p| p.str("name") == Some(RETURNED));
     for item in &items {
@@ -998,7 +998,7 @@ fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
     }
     let bound = function.clone().with("body", body);
     let items = body_of(&bound, "", &Helpers::new(), &columns, Some(&nonempty))?;
-    let (items, early) = finish_word_calls(items, &params)?;
+    let (items, early) = finish_array_calls(items, &params)?;
     let single = !early && calls.len() == 1 && locals.is_empty();
     locals.extend(scalar_lookups(items, &mut bindings));
     if single {
@@ -1310,11 +1310,7 @@ fn columns(
         args,
     } = inputs(main, function, index)?;
     let items = body_of(function, key, helpers, &args, words)?;
-    let items = if words.is_some() {
-        finish_word_calls(items, &params)?.0
-    } else {
-        items
-    };
+    let (items, _) = finish_array_calls(items, &params)?;
     let count = starts.len() - 1;
     let mut inner = copy_input(key, values.len(), "");
     let mut statements = chunks(DATA, values);

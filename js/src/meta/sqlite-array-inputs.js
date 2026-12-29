@@ -855,7 +855,7 @@ function bindArrays(main, fn) {
   });
   const raw =
     !changed && bodyOf({ ...fn, body }, '', new Map(), columns, nonempty);
-  const items = raw && finishWordCalls(raw, fn);
+  const items = raw && finishArrayCalls(raw, fn);
   if (!items) {
     return;
   }
@@ -1194,17 +1194,12 @@ function specializeColumns(program, fn, helpers, knownWords) {
   if (!table) {
     return;
   }
-  let items = bodyOf(fn, key, helpers, table.args, knownWords);
-  if (!items) {
-    return;
-  }
-  if (knownWords) {
-    items = finishWordCalls(items, fn);
-  }
+  const raw = bodyOf(fn, key, helpers, table.args, knownWords);
+  const items = raw && finishArrayCalls(raw, fn);
   return items && batch(program, fn, params, table, items);
 }
 
-function finishWordCalls(items, fn) {
+function finishArrayCalls(items, fn) {
   let early = false,
     collision = false;
   walk(items, (v) => {

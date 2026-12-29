@@ -215,6 +215,23 @@ console.log(choose([4], 0, 2, 1));
   });
 });
 
+it('exits only the current array call on a nested return', () => {
+  const source = `function first(values) {
+  let i = 0;
+  while (i < values.length) {
+    if (values[i] > 0) { return values[i]; }
+    i++;
+  }
+  return 0;
+}
+console.log(first([2, 1]));
+console.log(first([0]));
+console.log(first([0, 3]));`;
+  checkRows({ source, runs: [{ stdout: '2\n0\n3\n' }] });
+  const collision = source.replaceAll('values', 'utreturned');
+  assert.throws(() => translator.translate(collision, 'javascript', 'sql'));
+});
+
 it('dispatches array calls in order with independent local variables', () => {
   checkRows(scopes);
   const [first, second] = scopes.source.split('function reset');

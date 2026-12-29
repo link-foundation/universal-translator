@@ -308,6 +308,29 @@ fn sqlite_only_folds_pure_ordered_forwarders() {
 }
 
 #[test]
+fn sqlite_exits_only_the_current_array_call_on_a_nested_return() {
+    let source = "function first(values) {
+  let i = 0;
+  while (i < values.length) {
+    if (values[i] > 0) { return values[i]; }
+    i++;
+  }
+  return 0;
+}
+console.log(first([2, 1]));
+console.log(first([0]));
+console.log(first([0, 3]));";
+    let translator = Translator::new();
+    let compile = |code: &str| translator.translate(code, "javascript", "sql", Mode::default());
+    let sql = compile(source).unwrap();
+    assert!(sql.contains("v_utreturned"));
+    translator
+        .translate(&sql, "sql", "javascript", Mode::default())
+        .unwrap();
+    assert!(compile(&source.replace("values", "utreturned")).is_err());
+}
+
+#[test]
 fn sqlite_counts_distinct_words_against_the_array_literal_limit() {
     let translator = Translator::new();
     let batch = |count| {
