@@ -916,6 +916,9 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
         || tokens
             .windows(2)
             .any(|p| p[1].word == "{" && matches!(p[0].word, "unsafe" | "=" | "(" | "[" | ","))
+        || tokens
+            .windows(2)
+            .any(|p| p[1].word == "else" && p[0].word != "}")
         || tokens.windows(2).any(|p| {
             p[1].word == "|"
                 && matches!(

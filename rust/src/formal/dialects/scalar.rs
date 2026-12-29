@@ -132,11 +132,12 @@ impl ParserDialect for Scalar {
         }
         if p.syntax.preserve_borrows
             && p.is("let")
-            && (matches!(p.value(1), "(" | "[" | "&" | "ref")
+            && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
                 || (p.kind(1) == TokenType::Name && matches!(p.value(2), "(" | "::" | "{" | ";"))
                 || (p.is_at("mut", 1) && p.kind(2) == TokenType::Name && p.is_at(";", 3)))
         {
             p.position += 1;
+            let discard = p.is("_") && p.is_at("=", 1);
             let mut binding = local_pattern(crate::formal::rattle_contracts::read_pattern(p, 0)?);
             if p.accept(":") {
                 binding.set(
@@ -145,7 +146,12 @@ impl ParserDialect for Scalar {
                 );
             }
             if p.accept("=") {
-                binding.set("value", p.expression()?);
+                let value = p.expression()?;
+                if discard && !p.is("else") {
+                    p.end_statement()?;
+                    return Ok(Node::new("RattleDiscard").with("value", value));
+                }
+                binding.set("value", value);
                 if p.accept("else") {
                     if !p.is("{") {
                         return Err(GrammarError::syntax(
@@ -158,12 +164,6 @@ impl ParserDialect for Scalar {
             }
             p.expect(";")?;
             return Ok(binding);
-        }
-        if p.syntax.preserve_borrows && p.is("let") && p.is_at("_", 1) && p.is_at("=", 2) {
-            p.position += 3;
-            let value = p.expression()?;
-            p.end_statement()?;
-            return Ok(Node::new("RattleDiscard").with("value", value));
         }
         // A tail fn expression would otherwise be read as a command call.
         if p.syntax.id == "elixir" && p.is("fn") {

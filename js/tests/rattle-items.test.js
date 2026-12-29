@@ -1016,3 +1016,15 @@ struct Reader(*const (dyn Read + Send));`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains let else on wildcard discards inside closures', () => {
+  const code = `fn check(x: u8) {
+    let _ = x;
+    let run = move || { let _ = x else { return }; };
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['let _ = x;', 'let _ = x else {', 'return']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

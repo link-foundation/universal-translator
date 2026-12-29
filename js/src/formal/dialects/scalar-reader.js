@@ -972,17 +972,6 @@ export const scalarReader = (Base) =>
       if (this.syntax.preserveBorrows && patternDeclaration(this)) {
         return readBinding(this);
       }
-      if (
-        this.syntax.preserveBorrows &&
-        this.is('let') &&
-        this.is('_', 1) &&
-        this.is('=', 2)
-      ) {
-        this.position += 3;
-        const value = this.expression();
-        this.endStatement();
-        return node('RattleDiscard', { value });
-      }
       // A tail fn expression would otherwise be read as a command call.
       if (this.syntax.id === 'elixir' && this.is('fn')) {
         const expression = this.expression();
@@ -1328,7 +1317,7 @@ function patternDeclaration(parser) {
   const name = parser.is('mut', 1) ? 2 : 1;
   return (
     (parser.peek(name).type === 'name' && parser.is(';', name + 1)) ||
-    ['(', '[', '&', 'ref'].some((token) => parser.is(token, 1)) ||
+    ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
     (parser.peek(1).type === 'name' &&
       (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))
   );
@@ -1336,12 +1325,17 @@ function patternDeclaration(parser) {
 
 function readBinding(parser) {
   parser.expect('let');
+  const discard = parser.is('_') && parser.is('=', 1);
   const binding = localPattern(readPattern(parser));
   if (parser.accept(':')) {
     binding.annotation = typeAnnotation(parser, 'binding');
   }
   if (parser.accept('=')) {
     binding.value = parser.expression();
+    if (discard && !parser.is('else')) {
+      parser.endStatement();
+      return node('RattleDiscard', { value: binding.value });
+    }
     if (parser.accept('else')) {
       if (!parser.is('{')) {
         throw new SyntaxError(

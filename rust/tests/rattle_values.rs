@@ -188,3 +188,22 @@ struct Reader(*const (dyn Read + Send));"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn wildcard_let_else() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn check(x: u8) {
+    let _ = x;
+    let run = move || { let _ = x else { return }; };
+}"#,
+    );
+    for part in ["let _ = x;", "let _ = x else {", "return"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

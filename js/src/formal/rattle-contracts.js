@@ -1175,6 +1175,11 @@ function blockValueStart(tokens, i) {
   );
 }
 
+// A let-else binding ends in a value. An if block ends with a brace.
+function letElse(tokens, i) {
+  return tokens[i].word === 'else' && tokens[i - 1]?.word !== '}';
+}
+
 function closureStart(tokens, i) {
   return (
     tokens[i].word === '|' &&
@@ -1194,6 +1199,7 @@ function hasNativeCalls(source) {
       blockValueStart(tokens, i) ||
       tupleProjection(tokens, i) ||
       closureStart(tokens, i) ||
+      letElse(tokens, i) ||
       nativeMacro(tokens, i) ||
       (tokens[i + 1]?.word === ':' &&
         ((word === ':' && tokens[i + 2]?.word === '<') ||
