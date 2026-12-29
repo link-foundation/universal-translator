@@ -255,7 +255,7 @@ fn conditions(
 pub(super) fn cast_kind(target: &str, next: &str, native_method: bool) -> Option<&'static str> {
     match target {
         "[" => Some("RattleArrayCast"),
-        "fn" | "unsafe" => Some("RattleFunctionCast"),
+        "fn" | "unsafe" | "for" => Some("RattleFunctionCast"),
         "*" | "&" => Some("RattlePointerCast"),
         _ if next == "<" && cast_type(target).is_none() => Some("RattlePointerCast"),
         _ if target == "char"
@@ -357,10 +357,8 @@ fn signature_key(signature: &str) -> String {
                     *count += 1;
                 }
             }
-            ")" => {
-                if commas.pop().unwrap_or(0) > 1 && key.ends_with(',') {
-                    key.pop();
-                }
+            ")" if commas.pop().unwrap_or(0) > 1 && key.ends_with(',') => {
+                key.pop();
             }
             "]" | ">" if !key.ends_with('-') => {
                 commas.pop();

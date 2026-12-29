@@ -186,7 +186,7 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 22b35f367dbb2fc61e07467a0d7b97037baf57b9d39cbd6820ca154bc29f00fa
+          sha256 a278d6b05d7aa3e3ef14f35480169bb016558cfb58fc24d86509efdc62c21930
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 6c65624ec005fe6817b246a163bb5a5cd7c36dbee1726a711228e68eee1ad0fb
@@ -258,7 +258,7 @@ modules:
       identifier
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function identifier 676
+            rust/src/formal/rattle_contracts.rs function identifier 674
       importcomments
         implementations
           javascript
@@ -344,7 +344,7 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1481
+            rust/src/formal/rattle_contracts.rs function read 1479
             rust/src/formal/rattle_contracts/associated.rs function read 1405
       readcontracts
         implementations
@@ -367,7 +367,7 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1659
+            rust/src/formal/rattle_contracts.rs function require 1657
       requirecontracts
         implementations
           javascript
@@ -409,7 +409,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1757
+            rust/src/formal/rattle_contracts.rs function write 1755
             rust/src/formal/rattle_contracts/associated.rs function write 1942
       writebody
         implementations
@@ -420,7 +420,7 @@ modules:
       writeconditions
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write_conditions 1668
+            rust/src/formal/rattle_contracts.rs function write_conditions 1666
       writeconstant
         implementations
           javascript

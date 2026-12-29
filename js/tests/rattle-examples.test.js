@@ -1121,3 +1121,9 @@ it('preserves comments before intermediate boolean operators', () => {
     ['// another condition']
   );
 });
+
+it('keeps higher ranked lifetimes on function casts', () => {
+  stable(`pub fn send() { call(copied as for<'b> fn(&'b u8) -> &'b u8); }`, [
+    "for<'b> fn(",
+  ]);
+});

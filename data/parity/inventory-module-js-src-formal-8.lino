@@ -995,7 +995,7 @@ modules:
     files
       javascript
         js/src/formal/type-metadata.js
-          sha256 84d03fec35a56efd89ce2e8f06be67d1c1b837c3baf8c36c78bc12449b7026fa
+          sha256 8a5fa09975a81c172d628a7891678cbf3a07d6cc7b5b506f1ff6bd46c9814a97
           reexports
       rust
         rust/src/formal/parser/types.rs

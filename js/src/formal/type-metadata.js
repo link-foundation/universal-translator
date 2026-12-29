@@ -15,7 +15,7 @@ export function rattleCastKind(target, next, nativeMethod) {
   if (target === '[') {
     return 'RattleArrayCast';
   }
-  if (target === 'fn' || target === 'unsafe') {
+  if (['fn', 'unsafe', 'for'].includes(target)) {
     return 'RattleFunctionCast';
   }
   if (

@@ -62,3 +62,11 @@ fn preserves_comments_before_intermediate_boolean_operators() {
         &["// another condition"],
     );
 }
+
+#[test]
+fn keeps_higher_ranked_lifetimes_on_function_casts() {
+    stable(
+        r##"pub fn send() { call(copied as for<'b> fn(&'b u8) -> &'b u8); }"##,
+        &["for<'b> fn("],
+    );
+}
