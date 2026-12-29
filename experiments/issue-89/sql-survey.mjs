@@ -28,6 +28,10 @@ for (const record of readFileSync(
     const sql = sqlSource(rows);
     phase = 'translate';
     const js = checkedTranslation(engine, sql, 'sql', 'javascript');
+    if (process.env.UT_TRANSLATION_ONLY === '1') {
+      console.log(pageid, 'translated', sql.length);
+      continue;
+    }
     phase = 'js';
     const { runs } = JSON.parse(
       readFileSync(new URL(`${pageid}.json`, base), 'utf8')
