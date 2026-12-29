@@ -642,11 +642,10 @@ function binaryText(node) {
     last = last.right;
   }
   const groupCast = op.symbol.startsWith('<') && casts.has(last.kind);
-  const left = childText(
-    node.left,
-    groupCast ? 11 : op.rank === 2 ? 3 : op.rank
-  );
-  const right = childText(node.right, op.rank + 1);
+  // Match the statement emitter when a grouped condition switches readers.
+  const inner = op.symbol === '||' ? 2 : op.rank;
+  const left = childText(node.left, groupCast ? 11 : op.rank === 2 ? 3 : inner);
+  const right = childText(node.right, Math.max(inner, op.rank + 1));
   return `${left} ${op.symbol} ${right}`;
 }
 

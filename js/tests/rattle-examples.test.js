@@ -537,3 +537,19 @@ it('preserve closing comments of modules and foreign declarations', () => {
     ['    // bound\n}', '/* end */\n}']
   );
 });
+
+it('keep conjunctions grouped inside disjunctions on method readback', () => {
+  stable(
+    `impl Buffer {
+    fn check(&self, bytes: &[Byte]) -> Result<(), Fault> {
+        if !self.is_computing || bytes.len() == 8 && read_provenance(bytes) != Provenance::None {
+            return Ok(());
+        }
+        self.check_numbers(bytes)
+    }
+}`,
+    [
+      '!self.is_computing || (bytes.len() == 8 && read_provenance(bytes) != Provenance::None)',
+    ]
+  );
+});

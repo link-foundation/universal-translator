@@ -1431,6 +1431,8 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
             while last.is("Binary") {
                 last = child(last, "right")?;
             }
+            // Match the statement emitter when a grouped condition switches readers.
+            let inner = if symbol == "||" { 2 } else { rank };
             let min = if symbol.starts_with('<')
                 && (last.is("RattleInferredCast")
                     || last.is("RattleNumericCast")
@@ -1442,11 +1444,11 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
             } else if rank == 2 {
                 3
             } else {
-                rank
+                inner
             };
             write_child(left, output, min)?;
             write!(output, " {symbol} ").unwrap();
-            write_child(child(body, "right")?, output, rank + 1)?;
+            write_child(child(body, "right")?, output, inner.max(rank + 1))?;
         }
         "RattleChoice" => {
             output.push_str("if ");

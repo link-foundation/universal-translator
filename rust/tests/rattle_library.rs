@@ -864,3 +864,18 @@ fn preserve_closing_comments_of_modules_and_foreign_declarations() {
         &["    // bound\n}", "/* end */\n}"],
     );
 }
+
+#[test]
+fn keep_conjunctions_grouped_inside_disjunctions_on_method_readback() {
+    stable(
+        r##"impl Buffer {
+    fn check(&self, bytes: &[Byte]) -> Result<(), Fault> {
+        if !self.is_computing || bytes.len() == 8 && read_provenance(bytes) != Provenance::None {
+            return Ok(());
+        }
+        self.check_numbers(bytes)
+    }
+}"##,
+        &["!self.is_computing || (bytes.len() == 8 && read_provenance(bytes) != Provenance::None)"],
+    );
+}
