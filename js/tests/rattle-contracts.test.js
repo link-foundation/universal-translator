@@ -975,3 +975,37 @@ fn main() -> u8 { ported::next(255) }`;
     );
   }
 });
+
+it('retains standalone macro items without a synthetic main or foreign syntax', () => {
+  const items = [
+    'writers::hello!(foo);',
+    'items![1, [2, 3]];',
+    'thread_local!{ static TABLE: RefCell<Table> = RefCell::default(); }',
+    'macros::println!{ "x" };',
+  ];
+  const input = items.join('\n');
+  const tree = translator.toMeta(input, 'rattle');
+  assert.deepEqual(
+    tree.rattle.structures.map((item) => item.terminated),
+    [true, true, false, true]
+  );
+  assert.equal(translator.fromMeta(tree, 'rattle').trim(), input);
+  for (const code of [
+    input,
+    'fn main() { assert!(true); }',
+    'fn main() -> u8 { a::test!(3) }',
+  ]) {
+    assert.throws(
+      () => translator.translate(code, 'rattle', 'go', { allOrNothing: true }),
+      /cannot preserve/u
+    );
+  }
+  for (const code of ['m![x]', 'm!(x)', 'm![(x];']) {
+    assert.throws(() => translator.toMeta(code, 'rattle'), /invalid macro/u);
+  }
+  const portable = 'fn main() { /* assert!(false); */ println!("test!(3)"); }';
+  assert.match(
+    translator.translate(portable, 'rattle', 'go'),
+    /fmt\.Println\("test!\(3\)"\)/u
+  );
+});

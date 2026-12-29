@@ -3422,7 +3422,8 @@ ontology:
     expansion words
   RattleMacroItem:
     is node
-    carries name attributes tokens leadingComments
+    carries name attributes tokens terminated leadingComments
+    terminated truth
     name word
     attributes word
     tokens words

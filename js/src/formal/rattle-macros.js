@@ -109,6 +109,38 @@ export function readMacro(source, tokens, pos, start) {
   return macroItem(source, tokens, pos, attributes);
 }
 
+// The scalar reader handles these unqualified macros. A namespaced
+// macro with the same name can have a completely different expansion.
+const portable = new Set([
+  'print',
+  'println',
+  'eprint',
+  'eprintln',
+  'vec',
+  'format',
+]);
+const operators = new Set([
+  'return',
+  'if',
+  'while',
+  'else',
+  'break',
+  'match',
+  'for',
+  'in',
+]);
+
+export function nativeMacro(tokens, i) {
+  const name = tokens[i]?.word;
+  return (
+    tokens[i + 1]?.word === '!' &&
+    close.has(tokens[i + 2]?.word) &&
+    /^[A-Za-z_]\w*$/u.test(name) &&
+    !operators.has(name) &&
+    (tokens[i - 1]?.word === ':' || !portable.has(name))
+  );
+}
+
 function macroItem(source, tokens, pos, attributes) {
   const word = (i) => tokens[i]?.word;
   if (!word(pos) || !/^[A-Za-z_]\w*$/u.test(word(pos))) {
@@ -123,7 +155,7 @@ function macroItem(source, tokens, pos, attributes) {
   ) {
     i += 3;
   }
-  if (word(i) !== '!' || word(i + 1) !== '(') {
+  if (!nativeMacro(tokens, i - 1)) {
     return undefined;
   }
   const name = tokens
@@ -136,22 +168,30 @@ function macroItem(source, tokens, pos, attributes) {
 function macroArguments(source, tokens, i, name, attributes) {
   const word = (n) => tokens[n]?.word;
   const open = tokens[i];
-  let depth = 1;
+  // Top-level braces are already grouped by the contract reader.
+  let depth = open.word === '{' ? 0 : 1;
   while (depth && tokens[++i]) {
-    if (word(i) === '(') {
+    if (word(i) === open.word) {
       depth++;
-    } else if (word(i) === ')') {
+    } else if (word(i) === close.get(open.word)) {
       depth--;
     }
   }
-  if (depth || word(i + 1) !== ';') {
+  const terminated = word(i + 1) === ';';
+  if (depth || (!terminated && open.word !== '{')) {
     invalid();
   }
   const args = lex(source.slice(open.start, tokens[i].end));
   group(args, { pos: 0 });
   return {
-    node: { kind: 'RattleMacroItem', name, attributes, tokens: args },
-    index: i + 1,
+    node: {
+      kind: 'RattleMacroItem',
+      name,
+      attributes,
+      tokens: args,
+      terminated,
+    },
+    index: terminated ? i + 1 : i,
   };
 }
 
@@ -169,7 +209,9 @@ function treeText(tokens) {
 export function writeMacro(node) {
   const prefix = node.attributes ? `${node.attributes} ` : '';
   if (node.kind === 'RattleMacroItem') {
-    return `${prefix}${node.name}!${treeText(node.tokens)};\n`;
+    const args = treeText(node.tokens);
+    const suffix = args.startsWith('{') && node.terminated === false ? '' : ';';
+    return `${prefix}${node.name}!${args}${suffix}\n`;
   }
   const body = node.arms
     .map(

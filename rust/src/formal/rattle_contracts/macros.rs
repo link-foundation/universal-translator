@@ -89,6 +89,23 @@ fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
     Ok(arms)
 }
 
+// Unqualified print, text and vector macros have portable scalar forms.
+pub(super) fn native(tokens: &[Token<'_>], i: usize) -> bool {
+    let name = token(tokens, i);
+    token(tokens, i + 1) == "!"
+        && matches!(token(tokens, i + 2), "(" | "[" | "{")
+        && identifier(name).is_ok()
+        && !matches!(
+            name,
+            "return" | "if" | "while" | "else" | "break" | "match" | "for" | "in"
+        )
+        && ((i > 0 && token(tokens, i - 1) == ":")
+            || !matches!(
+                name,
+                "print" | "println" | "eprint" | "eprintln" | "vec" | "format"
+            ))
+}
+
 pub(super) fn read(
     source: &str,
     tokens: &[Token<'_>],
@@ -118,22 +135,26 @@ pub(super) fn read(
     let Ok(name) = qualified_name(tokens, &mut i) else {
         return Ok(None);
     };
-    if at(i) != "!" || at(i + 1) != "(" {
+    if !native(tokens, i - 1) {
         return Ok(None);
     }
     let open = tokens[i + 1].start;
     i += 2;
-    let mut depth = 1;
+    let start = at(i - 1);
+    let close = if start == "(" { ")" } else { "]" };
+    // Top-level braces have already been grouped by the contract reader.
+    let mut depth = usize::from(start != "{");
     while depth != 0 {
         match at(i) {
-            "(" => depth += 1,
-            ")" => depth -= 1,
             "" => return Err(malformed()),
+            s if s == start => depth += 1,
+            s if s == close => depth -= 1,
             _ => {}
         }
         i += 1;
     }
-    if at(i) != ";" {
+    let terminated = at(i) == ";";
+    if !terminated && start != "{" {
         return Err(malformed());
     }
     let args = lex(&source[open..tokens[i - 1].end]);
@@ -142,8 +163,9 @@ pub(super) fn read(
         Node::new("RattleMacroItem")
             .with("attributes", attrs)
             .with("name", name)
-            .with("tokens", args),
-        i,
+            .with("tokens", args)
+            .with("terminated", terminated),
+        if terminated { i } else { i - 1 },
     )))
 }
 
@@ -164,7 +186,13 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     }
     let name = node.str("name").unwrap_or_default();
     if node.is("RattleMacroItem") {
-        writeln!(output, "{name}!{};", tree_text(node, "tokens")?).unwrap();
+        let args = tree_text(node, "tokens")?;
+        let suffix = if args.starts_with('{') && node.flag("terminated") == Some(false) {
+            ""
+        } else {
+            ";"
+        };
+        writeln!(output, "{name}!{args}{suffix}").unwrap();
         return Ok(());
     }
     writeln!(output, "macro_rules! {name} {{").unwrap();

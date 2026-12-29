@@ -374,3 +374,10 @@ builds the pinned standard library signatures and layouts in dependency
 order and checks the translated main crate with the signatures of
 core, std and the translated writers crate. This checks cross-crate
 resolution through MIR. Upstream supplies no proof for this example.
+
+A standalone `writers::hello!(foo);` used to acquire a synthetic entry
+point. Both engines now recognize item calls without a preceding macro
+definition. They retain nested square and round groups and the optional
+terminator of a braced group. The contract suites check that a nonportable
+call such as `assert!(true)` cannot leak into Go, while verified runtime
+helpers and ordinary `println!` still use their portable operations.

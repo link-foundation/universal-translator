@@ -1139,3 +1139,36 @@ fn main() -> u8 { ported::next(255) }"#;
         assert!(translate(&format!("macro_rules! next {{ {bad} }}")).is_err());
     }
 }
+
+#[test]
+fn standalone_macro_items_do_not_gain_a_main_or_escape_to_go() {
+    let t = Translator::new();
+    let translate =
+        |src: &str, target: &str| t.translate_with(src, "rattle", target, Options::default());
+    let items = r#"writers::hello!(foo);
+items![1, [2, 3]];
+thread_local!{ static TABLE: RefCell<Table> = RefCell::default(); }
+macros::println!{ "x" };"#;
+    assert_eq!(translate(items, "rattle").unwrap().trim(), items);
+    for code in [
+        items,
+        "fn main() { assert!(true); }",
+        "fn main() -> u8 { a::test!(3) }",
+    ] {
+        assert!(
+            translate(code, "go")
+                .unwrap_err()
+                .to_string()
+                .contains("cannot preserve")
+        );
+    }
+    for code in ["m![x]", "m!(x)", "m![(x];"] {
+        assert!(translate(code, "rattle").is_err());
+    }
+    let portable = r#"fn main() { /* assert!(false); */ println!("test!(3)"); }"#;
+    assert!(
+        translate(portable, "go")
+            .unwrap()
+            .contains(r#"fmt.Println("test!(3)")"#)
+    );
+}

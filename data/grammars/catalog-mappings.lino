@@ -1449,6 +1449,10 @@ catalog-mappings:
       means RattleMacroItem
     token_tree
       syntax directive
+    macro_block
+      syntax directive
+    macro_arguments
+      syntax directive
     macro_token
       syntax directive
     macro_value

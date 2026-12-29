@@ -21,7 +21,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -930,18 +930,25 @@ fn write_leading(node: &Node, output: &mut String) {
     }
 }
 
-fn has_slice_calls(source: &str) -> Result<bool, GrammarError> {
-    if !source.contains("::") || !source.contains('<') {
+fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool, GrammarError> {
+    if !source.contains('!') && !source.contains('<') {
         return Ok(false);
     }
-    Ok(top_level(source, true)?.windows(7).any(|part| {
-        part[0].word == "<"
-            && part[1].word == "["
-            && part[3].word == "]"
-            && part[4].word == ">"
-            && part[5].word == ":"
-            && part[6].word == ":"
-    }))
+    let mut tokens = top_level(source, true)?;
+    tokens.retain(|t| {
+        !definitions
+            .iter()
+            .any(|&(start, end)| t.start >= start && t.start < end)
+    });
+    Ok((0..tokens.len()).any(|i| macros::native(&tokens, i))
+        || tokens.windows(7).any(|part| {
+            part[0].word == "<"
+                && part[1].word == "["
+                && part[3].word == "]"
+                && part[4].word == ">"
+                && part[5].word == ":"
+                && part[6].word == ":"
+        }))
 }
 
 fn read_item(
@@ -1104,7 +1111,11 @@ pub(crate) fn read(
             (pair[0].word == "mod" && pair[1].word != "common_library")
                 || (pair[0].word == "pub" && pair[1].word == "use")
         });
-    if !ghosts.is_empty() || cursor > 0 || module_root || has_slice_calls(source)? {
+    if !ghosts.is_empty()
+        || cursor > 0
+        || module_root
+        || has_native_calls(source, &helpers.definitions)?
+    {
         code.push_str(&source[cursor..]);
         return Ok(Some((
             code,
@@ -1121,7 +1132,7 @@ pub(crate) fn read(
 pub(crate) fn require(meta: &Node, target: &str) -> Result<(), GrammarError> {
     if meta.node("rattle").is_some() && target != "rattle" {
         return Err(invalid(&format!(
-            "cannot preserve AnTT obligations in {target}"
+            "cannot preserve AnTT obligations or native Rattle syntax in {target}"
         )));
     }
     Ok(())

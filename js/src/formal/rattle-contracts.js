@@ -1,6 +1,11 @@
 // Proof clauses contain AnTT terms, not executable Rattle expressions. Keep
 // their binders and propositions apart from the code sent to the scalar reader.
-import { readMacro, sourceTokens, writeMacro } from './rattle-macros.js';
+import {
+  nativeMacro,
+  readMacro,
+  sourceTokens,
+  writeMacro,
+} from './rattle-macros.js';
 import { runtimeOperationSource } from './runtime-operations.js';
 import {
   rattleCastType,
@@ -19,7 +24,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -1231,21 +1236,22 @@ function readCratePrefix(tokens, erase) {
   return { crateAttributes, firstItem: prefix.pos };
 }
 
-// A qualified slice call can appear without an attribute or import.
+// Qualified slice calls and macro calls can occur without attributes or imports.
 // Ignore examples in comments and strings when choosing the native writer.
-function hasSliceCalls(source) {
-  if (!source.includes('::') || !source.includes('<')) {
+function hasNativeCalls(source) {
+  if (!source.includes('!') && !source.includes('<')) {
     return false;
   }
   const tokens = topLevel(source, true);
   return tokens.some(
     ({ word }, i) =>
-      word === '<' &&
-      tokens[i + 1]?.word === '[' &&
-      tokens[i + 3]?.word === ']' &&
-      tokens[i + 4]?.word === '>' &&
-      tokens[i + 5]?.word === ':' &&
-      tokens[i + 6]?.word === ':'
+      nativeMacro(tokens, i) ||
+      (word === '<' &&
+        tokens[i + 1]?.word === '[' &&
+        tokens[i + 3]?.word === ']' &&
+        tokens[i + 4]?.word === '>' &&
+        tokens[i + 5]?.word === ':' &&
+        tokens[i + 6]?.word === ':')
   );
 }
 
@@ -1302,7 +1308,10 @@ export function readContracts(source, syntax) {
   }
   // A verified runtime helper owns its attributes. Changing even a cfg
   // line prevents the executable reader from recognizing the definition.
-  const { definitions } = runtimeOperationSource(source, syntax);
+  const { definitions, source: executable } = runtimeOperationSource(
+    source,
+    syntax
+  );
   const tokens = topLevel(source).filter(
     (t) =>
       !definitions.some(([start, end]) => t.start >= start && t.start < end)
@@ -1365,7 +1374,10 @@ export function readContracts(source, syntax) {
     routines.push(declaration);
     pos = index;
   }
-  if (!needsNativeWriter(tokens, routines, parts) && !hasSliceCalls(source)) {
+  if (
+    !needsNativeWriter(tokens, routines, parts) &&
+    !hasNativeCalls(executable)
+  ) {
     return undefined;
   }
   return {
@@ -1383,7 +1395,9 @@ export function readContracts(source, syntax) {
 
 export function requireContracts(meta, target) {
   if (meta.rattle && target !== 'rattle') {
-    invalid(`cannot preserve AnTT obligations in ${target}`);
+    invalid(
+      `cannot preserve AnTT obligations or native Rattle syntax in ${target}`
+    );
   }
 }
 
