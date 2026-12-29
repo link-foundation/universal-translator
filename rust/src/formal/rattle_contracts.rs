@@ -926,12 +926,7 @@ fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, Gramma
     if token(tokens, *pos) == "(" {
         *pos += 1;
         loop {
-            let value = token(tokens, *pos);
-            if !value.starts_with('"') || value.len() == 1 {
-                identifier(value)?;
-            }
-            arguments.push(value.to_owned());
-            *pos += 1;
+            arguments.push(types::attribute_value(tokens, pos, 0)?);
             if token(tokens, *pos) != "," {
                 break;
             }

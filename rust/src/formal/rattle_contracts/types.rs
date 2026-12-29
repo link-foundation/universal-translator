@@ -1303,3 +1303,45 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         _ => return Err(invalid("unknown pattern")),
     })
 }
+
+// Crate attributes and cfg! have the same nested meta-item arguments.
+// Keep them independent of the translator host's active features.
+pub(super) fn attribute_value(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    depth: usize,
+) -> Result<String, GrammarError> {
+    if depth >= 64 {
+        return Err(invalid("attribute nesting limit"));
+    }
+    let first = token(tokens, *pos);
+    *pos += 1;
+    if first.starts_with('"') && first.len() > 1 {
+        return Ok(first.to_owned());
+    }
+    let name = identifier(first)?;
+    match token(tokens, *pos) {
+        "=" => {
+            let value = token(tokens, *pos + 1);
+            if !value.starts_with('"') || value.len() < 2 {
+                return Err(invalid("expected attribute string"));
+            }
+            *pos += 2;
+            Ok(format!("{name} = {value}"))
+        }
+        "(" => {
+            *pos += 1;
+            let mut args = Vec::new();
+            while token(tokens, *pos) != ")" {
+                args.push(attribute_value(tokens, pos, depth + 1)?);
+                if token(tokens, *pos) != "," {
+                    break;
+                }
+                *pos += 1;
+            }
+            super::expect(tokens, pos, ")")?;
+            Ok(format!("{name}({})", args.join(", ")))
+        }
+        _ => Ok(name.to_owned()),
+    }
+}

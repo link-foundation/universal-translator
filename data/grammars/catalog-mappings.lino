@@ -1551,6 +1551,8 @@ catalog-mappings:
       syntax directive
     macro_token
       syntax directive
+    configuration_value
+      means RattleConfiguration
     macro_value
       means RattleInvocation
     module_declaration

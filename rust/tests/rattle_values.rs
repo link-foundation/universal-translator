@@ -1429,3 +1429,29 @@ trait Model<#[allow(unused)] T> { fn read<#[cfg(unix)] const N: usize>(&self); }
     assert!(out.contains("<#[cfg(unix)] const N: usize>"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_native_cfg_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#![cfg_attr(not(feature = "std"), no_std)]
+pub const NAMED: bool = cfg!(feature = "loud");
+pub const ENABLED: bool = cfg!(all(debug_assertions, not(test)));
+mod sides { #![cfg(not(windows))] pub const N: u8 = 3; }"##,
+    );
+    assert!(
+        out.contains("#![cfg_attr(not(feature = \"std\"), no_std)]"),
+        "{out}"
+    );
+    assert!(out.contains("cfg!(feature = \"loud\")"), "{out}");
+    assert!(
+        out.contains("cfg!(all(debug_assertions, not(test)))"),
+        "{out}"
+    );
+    assert!(out.contains("#![cfg(not(windows))]"), "{out}");
+    assert_eq!(translate(&out), out);
+}

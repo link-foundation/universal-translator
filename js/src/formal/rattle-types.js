@@ -192,6 +192,45 @@ function callableType(name, tokens, cursor, nested) {
   return type;
 }
 
+// Attribute arguments and cfg! share the nested meta-item syntax. Do
+// not evaluate the predicates using the translator host's configuration.
+export function attributeValue(tokens, cursor, depth = 0) {
+  if (depth >= 64) {
+    invalid('attribute nesting limit');
+  }
+  const first = tokens[cursor.pos++];
+  if (first?.word.startsWith('"') && first.word.length > 1) {
+    return first.word;
+  }
+  let name = identifier(first);
+  if (tokens[cursor.pos]?.word === '=') {
+    return attributeAssignment(name, tokens, cursor);
+  }
+  if (tokens[cursor.pos]?.word === '(') {
+    cursor.pos++;
+    const args = [];
+    while (tokens[cursor.pos]?.word !== ')') {
+      args.push(attributeValue(tokens, cursor, depth + 1));
+      if (tokens[cursor.pos]?.word !== ',') {
+        break;
+      }
+      cursor.pos++;
+    }
+    expectToken(tokens, cursor, ')');
+    name += `(${args.join(', ')})`;
+  }
+  return name;
+}
+
+function attributeAssignment(name, tokens, cursor) {
+  const value = tokens[++cursor.pos]?.word;
+  if (!value?.startsWith('"') || value.length < 2) {
+    invalid('expected attribute string');
+  }
+  cursor.pos++;
+  return `${name} = ${value}`;
+}
+
 export function memberAttributes(source, tokens, cursor) {
   const start = cursor.pos;
   while (

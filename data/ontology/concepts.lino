@@ -3721,6 +3721,10 @@ ontology:
     is node
     carries value
     value word
+  RattleConfiguration:
+    is expression
+    carries predicate
+    predicate word
   RattleInvocation:
     is node
     carries object name arguments macro
@@ -3775,7 +3779,8 @@ ontology:
     leadingComments nodes
   RattleVariant:
     is node
-    carries name shape fields leadingComments
+    carries name shape fields leadingComments attributes
+    attributes word
     name word
     shape word
     fields nodes
@@ -3810,7 +3815,8 @@ ontology:
     fields nodes
   RattleTypeParameter:
     is node
-    carries name bounds defaultType constType
+    carries name bounds defaultType constType attributes
+    attributes word
     name word
     constType node
     bounds nodes
@@ -3845,7 +3851,8 @@ ontology:
     traitType node
   RattleLifetime:
     is node
-    carries name bounds
+    carries name bounds attributes
+    attributes word
     name word
     bounds nodes
   RattleCallableType:
@@ -3898,14 +3905,16 @@ ontology:
     size word
   RattleField:
     is node
-    carries name visibility spelling fieldType
+    carries name visibility spelling fieldType attributes
+    attributes word
     name word
     visibility word
     spelling word
     fieldType node
   RattleGhostField:
     is node
-    carries name term
+    carries name term attributes
+    attributes word
     name word
     term word
   RattleImport:

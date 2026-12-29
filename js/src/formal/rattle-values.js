@@ -12,6 +12,7 @@ import {
   identifier,
   expectToken,
   readFloat,
+  attributeValue,
   constLiteral,
   characterText,
   readBorrow,
@@ -620,6 +621,12 @@ function methodPath(tokens, cursor, scope, depth) {
     cursor.pos++;
   }
   expectToken(tokens, cursor, '(');
+  if (macro && name === 'cfg') {
+    const predicate = attributeValue(tokens, cursor);
+    cursor.pos += Number(tokens[cursor.pos]?.word === ',');
+    expectToken(tokens, cursor, ')');
+    return { kind: 'RattleConfiguration', predicate };
+  }
   const args = invocationArgs(tokens, cursor, () =>
     methodValue(tokens, cursor, scope, depth + 1)
   );
@@ -867,6 +874,8 @@ function writeMember(body) {
       return `${childText(body.array, 12)}[${writeBody(body.index)}]`;
     case 'RattleProjection':
       return `${body.object ? childText(body.object, 12) : 'self'}.${body.name}`;
+    case 'RattleConfiguration':
+      return `cfg!(${body.predicate})`;
     case 'RattleInvocation':
       return writeInvocation(body);
     case 'RattleConstruction': {

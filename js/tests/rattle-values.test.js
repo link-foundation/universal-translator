@@ -358,3 +358,14 @@ it('keeps attributes attached to generic parameters', () => {
   assert.ok(out.includes('<#[cfg(unix)] const N: usize>'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves nested crate configuration and native cfg predicates', () => {
+  const code =
+    '#![cfg_attr(not(feature = "std"), no_std)]\npub const NAMED: bool = cfg!(feature = "loud");\npub const ENABLED: bool = cfg!(all(debug_assertions, not(test)));\nmod sides { #![cfg(not(windows))] pub const N: u8 = 3; }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#![cfg_attr(not(feature = "std"), no_std)]'), out);
+  assert.ok(out.includes('cfg!(feature = "loud")'), out);
+  assert.ok(out.includes('cfg!(all(debug_assertions, not(test)))'), out);
+  assert.ok(out.includes('#![cfg(not(windows))]'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

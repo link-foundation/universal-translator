@@ -13,6 +13,7 @@ import {
   readType,
   readVisibility,
   memberAttributes,
+  attributeValue,
   memberPrefix,
   tupleFields,
   runtimeField,
@@ -1089,12 +1090,7 @@ function readCrateAttribute(tokens, cursor) {
   if (tokens[cursor.pos]?.word === '(') {
     cursor.pos++;
     for (;;) {
-      const value = tokens[cursor.pos++];
-      args.push(
-        value?.word.startsWith('"') && value.word.length > 1
-          ? value.word
-          : identifier(value)
-      );
+      args.push(attributeValue(tokens, cursor));
       if (tokens[cursor.pos]?.word !== ',') {
         break;
       }

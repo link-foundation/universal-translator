@@ -440,6 +440,13 @@ fn operand(
                 Node::new("Name").with("name", name),
                 types,
             )?
+        } else if name == "cfg" && token(tokens, *pos) == "!" {
+            *pos += 1;
+            expect(tokens, pos, "(")?;
+            let predicate = super::types::attribute_value(tokens, pos, 0)?;
+            *pos += usize::from(token(tokens, *pos) == ",");
+            expect(tokens, pos, ")")?;
+            Node::new("RattleConfiguration").with("predicate", predicate)
         } else if !matches!(token(tokens, *pos), "!" | "(") {
             Node::new("Name").with("name", name)
         } else {
@@ -1145,6 +1152,12 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             ));
             output.push('"');
         }
+        "RattleConfiguration" => write!(
+            output,
+            "cfg!({})",
+            body.str("predicate").unwrap_or_default()
+        )
+        .unwrap(),
         "RattleFloat" | "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
         "Index" | "RattleSlice" | "RattleRange" => {
             if !body.is("RattleRange") {
