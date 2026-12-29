@@ -1469,3 +1469,6 @@ fn accepts_a_trailing_await_for_an_async_unit_method() {
         &["self.0.flush().await"],
     );
 }
+
+#[path = "rattle/compiler.rs"]
+mod compiler;

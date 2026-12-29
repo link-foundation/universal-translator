@@ -1060,3 +1060,15 @@ it('accepts a trailing await for an async unit method', () => {
     'self.0.flush().await',
   ]);
 });
+
+it('emits generic calls on qualified trait methods', () => {
+  stable(`pub fn read<T, U>() { <T as Right>::with::<U>(); }`, [
+    '<T as Right>::with::<U>()',
+  ]);
+});
+
+it('emits const arguments after qualified array methods', () => {
+  stable(`pub fn size() -> usize { <[u8; 3] as Measure>::width::<7>() }`, [
+    '<[u8; 3] as Measure>::width::<7>()',
+  ]);
+});

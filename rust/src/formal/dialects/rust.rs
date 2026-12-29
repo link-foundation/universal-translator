@@ -754,9 +754,9 @@ impl EmitterDialect for Rust {
                 )
             } else if target.is("Name") || target.is("FunctionReference") {
                 name.to_owned()
-            } else if target.is("RattleGenericCall")
-                && !target.texts("members").is_empty()
-                && target.get("arguments").is_none()
+            } else if target.get("arguments").is_none()
+                && (target.is("RattleQualifiedValue")
+                    || (target.is("RattleGenericCall") && !target.texts("members").is_empty()))
             {
                 e.expression(target)?
             } else {

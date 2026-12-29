@@ -219,11 +219,11 @@ function genericCall(
   } else if (['Name', 'FunctionReference'].includes(target.kind)) {
     path = target.name;
   } else if (
-    target.kind === 'RattleGenericCall' &&
-    target.members?.length &&
-    !target.arguments
+    !target.arguments &&
+    (target.kind === 'RattleQualifiedValue' ||
+      (target.kind === 'RattleGenericCall' && target.members?.length))
   ) {
-    path = genericCall(emitter, target);
+    path = emitter.expression(target);
   }
   if (!path || !Array.isArray(typeArguments)) {
     throw new Error('Invalid Rattle generic call');
