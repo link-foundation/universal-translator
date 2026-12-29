@@ -963,6 +963,9 @@ export const scalarReader = (Base) =>
         ? blockOperand(this)
         : super.condition();
     }
+    rattleValueBranch() {
+      return valueBranch(this);
+    }
     recordFields(path) {
       return recordFields(this, path);
     }
@@ -1168,7 +1171,7 @@ function blockQualifier(parser) {
 
 // A cfg attribute can leave any one of several expressions in tail position.
 function retainYield(parser, tail, end) {
-  while (parser.tokens[end]?.type === 'newline') {
+  while (['newline', 'comment'].includes(parser.tokens[end]?.type)) {
     end--;
   }
   if (parser.tokens[end]?.value !== ';' && tail?.kind === 'Evaluate') {

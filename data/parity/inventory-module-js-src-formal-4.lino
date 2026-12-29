@@ -1198,11 +1198,11 @@ modules:
     files
       javascript
         js/src/formal/loop-parser.js
-          sha256 7f02cdadfb2642c4bf21be8517bbfd02328c88a02e0c515d3654dcbab9757059
+          sha256 e6cc8396583318487233063d10704aaa27ce5a878828dbee66943d3b0d269627
           reexports
       rust
         rust/src/formal/parser/loops.rs
-          sha256 8bd3cf20dedc1bced6d57541484376e3a78f87433c3cd051261ff0cb75de6618
+          sha256 7fc0c8a7fe004f131b2fc3da349da4b22ce4bff43e6bf930087fc20751d8052a
           reexports
     api
       assignmentsymbols
@@ -1220,11 +1220,11 @@ modules:
           javascript
             js/src/formal/loop-parser.js function countingLoop 445
           rust
-            rust/src/formal/parser/loops.rs function counting_loop 937
+            rust/src/formal/parser/loops.rs function counting_loop 941
       dowhilestatement
         implementations
           javascript
-            js/src/formal/loop-parser.js function doWhileStatement 572
+            js/src/formal/loop-parser.js function doWhileStatement 576
           rust
             rust/src/formal/parser/loops.rs function do_while_statement 81
       foreachstatement
@@ -1238,7 +1238,7 @@ modules:
       forupdate
         implementations
           rust
-            rust/src/formal/parser/loops.rs function for_update 487
+            rust/src/formal/parser/loops.rs function for_update 491
       isinfiniteloop
         implementations
           javascript
@@ -1250,7 +1250,7 @@ modules:
       privatebindingname
         implementations
           javascript
-            js/src/formal/loop-parser.js function privateBindingName 527
+            js/src/formal/loop-parser.js function privateBindingName 531
           rust
             rust/src/formal/parser/loops.rs function private_binding_name 62
       rangefor
@@ -1260,13 +1260,13 @@ modules:
       rubyloop
         implementations
           rust
-            rust/src/formal/parser/loops.rs function ruby_loop 414
+            rust/src/formal/parser/loops.rs function ruby_loop 418
       rubyloopmethod
         implementations
           javascript
             js/src/formal/loop-parser.js function rubyLoopMethod 296
           rust
-            rust/src/formal/parser/loops.rs function ruby_loop_method 399
+            rust/src/formal/parser/loops.rs function ruby_loop_method 403
       stepoperator
         implementations
           rust
@@ -1278,7 +1278,7 @@ modules:
       withloops
         implementations
           javascript
-            js/src/formal/loop-parser.js function withLoops 939
+            js/src/formal/loop-parser.js function withLoops 943
   'module:js/src/formal/lowering.js'
     kind module
     files

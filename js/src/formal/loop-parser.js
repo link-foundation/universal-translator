@@ -494,6 +494,10 @@ export function isInfiniteLoop(parser, word) {
 
 // JavaScript and TypeScript allow one statement in place of a block.
 export function controlBody(parser) {
+  // An if at the end of a native method can supply its return value.
+  if (parser.rattleNative) {
+    return parser.rattleValueBranch();
+  }
   if (!['javascript', 'typescript'].includes(parser.syntax.id)) {
     return parser.block();
   }

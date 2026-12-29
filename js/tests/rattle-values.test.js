@@ -1367,3 +1367,22 @@ it('keeps decimal precision across the Rattle f32 rounding boundary', () => {
   assert.ok(out.includes('-1.000000059604644775390624'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps each native method branch value and explicit statement terminator', () => {
+  const source = `pub struct Choice { value: u32 }
+impl Choice {
+    pub fn pick(a: u32) -> Option<u32> {
+        let (x, y) = (a, 3);
+        if x > y {
+            log(x); // side effect
+        }
+        if x == 0 { None } else if x == y { Some(y) } else { Some(x) }
+    }
+}`;
+  const out = translator.translate(source, 'rattle', 'rattle');
+  assert.ok(out.includes('log(x);'));
+  for (const value of ['None', 'Some(y)', 'Some(x)']) {
+    assert.ok(out.includes(value) && !out.includes(`${value};`));
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

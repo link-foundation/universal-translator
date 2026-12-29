@@ -208,3 +208,32 @@ fn native_decimal_rounding() {
     assert!(out.contains("-1.000000059604644775390624"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn method_branch_results_and_statement_terminators() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"pub struct Choice { value: u32 }
+impl Choice {
+    pub fn pick(a: u32) -> Option<u32> {
+        let (x, y) = (a, 3);
+        if x > y {
+            log(x); // side effect
+        }
+        if x == 0 { None } else if x == y { Some(y) } else { Some(x) }
+    }
+}"#,
+    );
+    assert!(out.contains("log(x);"), "{out}");
+    for value in ["None", "Some(y)", "Some(x)"] {
+        assert!(
+            out.contains(value) && !out.contains(&format!("{value};")),
+            "{out}"
+        );
+    }
+    assert_eq!(translate(&out), out);
+}

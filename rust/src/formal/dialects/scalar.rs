@@ -1290,7 +1290,7 @@ fn unterminated(p: &Parser, end: usize) -> bool {
     p.tokens[..end]
         .iter()
         .rev()
-        .find(|t| t.kind != crate::formal::lexer::TokenType::Newline)
+        .find(|t| !matches!(t.kind, TokenType::Newline | TokenType::Comment))
         .is_none_or(|t| t.value != ";")
 }
 
@@ -1348,6 +1348,10 @@ fn record_value(p: &mut Parser) -> Parsed {
 }
 
 impl Parser {
+    pub(crate) fn rattle_value_branch(&mut self) -> Parsed {
+        value_branch(self)
+    }
+
     pub(in crate::formal) fn record_fields(&mut self, record: Node) -> Parsed {
         let p = self;
         p.expect("{")?;
