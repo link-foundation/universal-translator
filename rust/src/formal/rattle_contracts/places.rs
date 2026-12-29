@@ -10,6 +10,7 @@ pub(super) fn integer(word: &str) -> bool {
 pub(super) struct Permissions {
     binding: bool,
     through: bool,
+    fields: Option<Vec<bool>>,
 }
 
 pub(super) fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
@@ -23,7 +24,19 @@ pub(super) fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
         }
         _ => binding,
     };
-    Permissions { binding, through }
+    let fields = ty
+        .filter(|item| item.is("RattleTuple") || item.is("RattleTupleType"))
+        .map(|item| {
+            item.nodes("elements")
+                .into_iter()
+                .map(|element| permissions(false, Some(element)).through)
+                .collect()
+        });
+    Permissions {
+        binding,
+        through,
+        fields,
+    }
 }
 
 // Follow the storage of a lookup, including one unwrapped with ?.
@@ -82,10 +95,30 @@ pub(super) fn local_permissions(
     if let Some(root) = value.and_then(|v| reference_root(v).or_else(|| lookup_root(v))) {
         return Permissions {
             binding: mutable,
+            fields: None,
             through: place(root, writable, receiver, true, true),
         };
     }
     permissions(mutable, value)
+}
+
+// A store through a reference in an immutable tuple need not replace
+// the tuple element. Only look at the selected field on a dereference.
+fn tuple_reference(field: &Node, writable: &HashMap<&str, Permissions>) -> Option<bool> {
+    if !field.is("RattleProjection") {
+        return None;
+    }
+    let root = field.node("object").filter(|object| object.is("Name"))?;
+    let fields = writable.get(root.str("name")?)?.fields.as_ref()?;
+    let index = field.str("name").filter(|name| integer(name))?;
+    Some(
+        index
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| fields.get(i))
+            .copied()
+            .unwrap_or(false),
+    )
 }
 
 fn lock_guard(node: &Node) -> bool {
@@ -144,6 +177,12 @@ fn place(
                 node.node("target")
             }
             "RattleDeref" => {
+                if let Some(access) = node
+                    .node("operand")
+                    .and_then(|field| tuple_reference(field, writable))
+                {
+                    return access;
+                }
                 if assignment && node.node("operand").is_some_and(lock_guard) {
                     return true;
                 }

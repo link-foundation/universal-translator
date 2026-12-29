@@ -123,3 +123,35 @@ impl Step for u8 {
         &["stride(&(*self - 1))"],
     );
 }
+
+#[test]
+fn writes_through_a_projected_mutable_reference_after_a_move() {
+    stable(
+        r##"pub struct Task;
+impl Task {
+    pub fn take(mut number: u8) {
+        let pair = (&mut number, String::new());
+        drop(pair.1);
+        *pair.0 = 1;
+    }
+}"##,
+        &["*pair.0 = 1;"],
+    );
+}
+
+#[test]
+fn limits_tuple_write_permission_to_dereferencing_the_borrowed_element() {
+    for target in ["*pair.1", "pair.0", "*pair.2"] {
+        let code = format!(
+            "impl Task {{ fn take(mut n: u8, m: u8) {{
+            let pair = (&mut n, &m);
+            {target} = 1;
+        }} }}"
+        );
+        assert!(
+            super::Translator::new()
+                .translate_with(&code, "rattle", "rattle", super::Options::default())
+                .is_err()
+        );
+    }
+}

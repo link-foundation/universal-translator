@@ -1173,3 +1173,27 @@ impl Step for u8 {
     ['stride(&(*self - 1))']
   );
 });
+
+it('writes through a projected mutable reference after a move', () => {
+  stable(
+    `pub struct Task;
+impl Task {
+    pub fn take(mut number: u8) {
+        let pair = (&mut number, String::new());
+        drop(pair.1);
+        *pair.0 = 1;
+    }
+}`,
+    ['*pair.0 = 1;']
+  );
+});
+
+it('limits tuple write permission to dereferencing the borrowed element', () => {
+  for (const target of ['*pair.1', 'pair.0', '*pair.2']) {
+    const code = `impl Task { fn take(mut n: u8, m: u8) {
+        let pair = (&mut n, &m);
+        ${target} = 1;
+    } }`;
+    assert.throws(() => translator.toMeta(code, 'rattle'), /mutable receiver/u);
+  }
+});

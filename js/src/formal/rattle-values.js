@@ -226,6 +226,13 @@ function childText(node, min) {
 // A mutable reference permits writes to its referent even when the
 // binding itself cannot be reassigned.
 function permissions(mutable, type) {
+  if (['RattleTuple', 'RattleTupleType'].includes(type?.kind)) {
+    return {
+      binding: mutable,
+      through: mutable,
+      fields: type.elements.map((item) => permissions(false, item).through),
+    };
+  }
   if (type?.kind === 'RattleChoice') {
     return {
       binding: mutable,
@@ -396,7 +403,25 @@ function writablePlace(node, writable, receiver, assignment, projection) {
   return writableChild(node, writable, receiver, assignment);
 }
 
+// An immutable tuple can contain a mutable reference. Dereferencing that
+// field is a different operation from replacing the field itself.
+function tupleReference(field, writable) {
+  if (field?.kind === 'RattleProjection' && field.object?.kind === 'Name') {
+    const fields = writable.get(field.object.name)?.fields;
+    if (fields && /^[0-9]+$/u.test(field.name)) {
+      return fields[field.name] ?? false;
+    }
+  }
+  return undefined;
+}
+
 function writableChild(node, writable, receiver, assignment) {
+  if (node.kind === 'RattleDeref') {
+    const access = tupleReference(node.operand, writable);
+    if (access !== undefined) {
+      return access;
+    }
+  }
   if (assignment && node.kind === 'RattleProjection') {
     const root = lookupRoot(node.object);
     if (root) {
