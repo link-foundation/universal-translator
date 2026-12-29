@@ -47,6 +47,8 @@ proof = "prove" "!" proposition ";" ;
 returning = "return" expression ";" ;
 block = "{" { statement } [ expression ] "}" ;
 conditional = "if" expression block [ "else" (conditional | block) ] ;
+comparison = shifted [ ( "==" | "!=" | "<=" | ">=" | "<" | ">" ) shifted ] ;
+shifted = sum { ( "<<" | ">>" ) sum } ;
 cast_product = cast_value { ( "*" | "/" | "%" ) cast_value } ;
 cast_value = { "-" | "!" } ( qualified_value | atom ) { numeric_cast } ;
 qualified_value = name ( "::" name )+ [ "(" [ expression { "," expression } ] ")" ] ;

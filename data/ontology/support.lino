@@ -125,6 +125,8 @@ support:
     writer-without-cpp-expressions 'C++ template call requires a library mapping'
   cpp-template-type
     writer-without-cpp-template-types 'C++ template type requires a library mapping'
+  integer-shift
+    writer-without-integer-shifts 'Integer shifts require a target mapping with matching widths and overflow behavior'
   cpp-shift-or-stream
     writer-without-cpp-expressions 'C++ shift or stream operator requires a mapping'
   cpp-scoped-using

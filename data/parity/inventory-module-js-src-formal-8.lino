@@ -614,7 +614,7 @@ modules:
     files
       javascript
         js/src/formal/writer-support.js
-          sha256 321ef97a3916cbd694e37e860514c5b51a8377347433863fbcb3f75117a27b58
+          sha256 193ce8b52a9c789c9dfea1b50c49e3525f877211c64d6f1868ea5e6a7f378db3
           reexports
         js/src/translator.d.ts
           sha256 a4280f3a7a78891e2743ec90d843e2fa386646171222b3c78fe6239916b753f3
@@ -630,7 +630,7 @@ modules:
           sha256 445500995898603a9f5182c91023690adf608978e8c34441c8564334919d8044
           reexports
         rust/src/translator.rs
-          sha256 a007a8b4394ce46fa2890b31895234bab103e84a35316607e02f17f2277cfa0c
+          sha256 4e19926b11be14b80c1489f06d2222c94bee1ec177992bbc1b21b0d4678ed56e
           reexports
     api
       adapt
@@ -868,13 +868,13 @@ modules:
       languageids
         implementations
           rust
-            rust/src/translator.rs function language_ids 1404
+            rust/src/translator.rs function language_ids 1408
       languages
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 194
           rust
-            rust/src/translator.rs function languages 1427
+            rust/src/translator.rs function languages 1431
       layers
         implementations
           javascript
@@ -903,7 +903,7 @@ modules:
       machinetargetids
         implementations
           rust
-            rust/src/translator.rs function machine_target_ids 1468
+            rust/src/translator.rs function machine_target_ids 1472
       meaning
         implementations
           javascript
@@ -911,7 +911,7 @@ modules:
       meaningdifference
         implementations
           rust
-            rust/src/translator.rs function meaning_difference 1474
+            rust/src/translator.rs function meaning_difference 1478
       message
         implementations
           javascript
@@ -937,7 +937,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 205
           rust
-            rust/src/translator.rs function natural_languages 1455
+            rust/src/translator.rs function natural_languages 1459
       new
         implementations
           rust
@@ -1036,7 +1036,7 @@ modules:
       requireprogramwritersupport
         implementations
           javascript
-            js/src/formal/writer-support.js function requireProgramWriterSupport 81
+            js/src/formal/writer-support.js function requireProgramWriterSupport 85
       requiresupport
         implementations
           rust

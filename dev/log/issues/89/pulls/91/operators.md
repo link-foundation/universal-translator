@@ -8,7 +8,7 @@ node scripts/parity/operators.mjs --from=python@2 divide --summary
 node js/tests/operator-inventory.test.js
 ```
 
-The JavaScript inventory reads unary and binary operators, operand sorts, result sorts and surface restrictions from the shared ontology. Its 22 operators currently yield 59 signatures. Numeric sorts expand to ordered integer and real combinations. Polymorphic comparisons use like scalar types. C++ shift forms use integers and stay within their declared surface. Positive finite operands keep this probe independent of overflow and zero-divisor policies.
+The JavaScript inventory reads unary and binary operators, operand sorts, result sorts and surface restrictions from the shared ontology. Its 24 operators currently yield 61 signatures. Numeric sorts expand to ordered integer and real combinations. Polymorphic comparisons use like scalar types. C++ shift forms use integers and stay within their declared surface. Positive finite operands keep this probe independent of overflow and zero-divisor policies.
 
 By default each registered profile, including explicit editions and controlled natural languages, writes a typed declaration and print statement and reads the result back. For a directed matrix, run one shard per source using `--from=<profile>`. Each shard checks the generated source first, then feeds its parsed program and source identifier to every applicable target writer. Operator names can narrow either run. The default run alone supplies no evidence of pairwise execution.
 
@@ -64,3 +64,18 @@ bun test js/tests/{scalar-imports,abstract-text-comparison,operator-inventory}.t
 - JavaScript and TypeScript can represent negative zero. For division and remainder from the three C-family sources, the translators already added an integer zero to normalize the sign. The inventory expected an unwrapped expression in 24 cases. It now checks the outer correction, the inner operation and the ordered operand types.
 
 The focused replay exited successfully without any failing rows. It checks structure and types. It cannot establish the native behavior of every emitted operation.
+
+## Integer shifts in Rust and Rattle
+
+The upstream Rattle arithmetic fixtures use both shift directions, including
+wide operands and counts with casts. Both readers now distinguish these
+integer operations from the overloaded C++ stream operators. The printers
+preserve nested shifts and group arithmetic in the count. Other targets
+require an explicit width and overflow mapping before they can accept them.
+
+`bun scripts/parity/operators.mjs --directions --summary bitShiftLeft bitShiftRight`
+passed all eight eligible directions across the two profiles. The ordinary
+inventory passed 7,929 round trips. These checks establish structure and
+types. The optional Rattle compiler check also builds the translated
+`shift`, `wide_shift`, `wide_shift_back`, `word_shift` and `multiply` programs
+against the pinned core interface without executing their panic paths.

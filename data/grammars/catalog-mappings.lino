@@ -1405,6 +1405,10 @@ catalog-mappings:
     program
       means Program
   rattle
+    comparison
+      means expression
+    shifted
+      means expression
     cast_product
       means expression
     cast_value

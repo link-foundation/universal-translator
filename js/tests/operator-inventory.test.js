@@ -327,3 +327,20 @@ it('rejects changed output even after an identical target read succeeded', () =>
   assert.deepEqual(rows[0].passed, ['python@3']);
   assert.equal(rows[1].failures[0].stage, 'meaning');
 });
+
+it('keeps integer shifts separate from C++ streams and groups the shift count', () => {
+  const translator = createTranslator();
+  const source = 'fn main() { println!("{}", 1 << 2 + 3 >> (4 << 1)); }';
+  const expected =
+    'fn main() {\n    println!("{}", 1 << (2 + 3) >> (4 << 1));\n}\n';
+  for (const language of ['rust', 'rattle']) {
+    const tree = translator.toMeta(source, language);
+    const shift = tree.main.statements[0].value;
+    assert.equal(shift.operator, 'bitShiftRight');
+    assert.equal(shift.left.operator, 'bitShiftLeft');
+    assert.equal(shift.left.right.operator, 'add');
+    assert.equal(shift.right.operator, 'bitShiftLeft');
+    assert.equal(translator.fromMeta(tree, language), expected);
+    assert.throws(() => translator.fromMeta(tree, 'cpp'), /integer-shift/u);
+  }
+});

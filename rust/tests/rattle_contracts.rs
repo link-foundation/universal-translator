@@ -899,3 +899,33 @@ fn numeric_casts_bind_between_unary_and_product_and_retain_each_target() {
             .is_err()
     );
 }
+
+#[test]
+fn integer_shifts_are_distinct_from_streams_and_preserve_precedence() {
+    let t = Translator::new();
+    let src = r#"fn main() { println!("{}", 1 << 2 + 3 >> (4 << 1)); }"#;
+    let expected = "fn main() {\n    println!(\"{}\", 1 << (2 + 3) >> (4 << 1));\n}\n";
+    for language in ["rust", "rattle"] {
+        let meta = t.to_meta(src, language).unwrap();
+        let shift = meta.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap();
+        assert_eq!(shift.str("operator"), Some("bitShiftRight"));
+        let left = shift.node("left").unwrap();
+        assert_eq!(left.str("operator"), Some("bitShiftLeft"));
+        assert_eq!(left.node("right").unwrap().str("operator"), Some("add"));
+        assert_eq!(
+            shift.node("right").unwrap().str("operator"),
+            Some("bitShiftLeft")
+        );
+        assert_eq!(
+            t.translate_with(src, language, language, Options::default())
+                .unwrap(),
+            expected
+        );
+        assert!(
+            t.translate_with(src, language, "cpp", Options::default())
+                .is_err()
+        );
+    }
+}

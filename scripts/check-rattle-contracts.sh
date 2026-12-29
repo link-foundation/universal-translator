@@ -26,7 +26,7 @@ if [[ -n ${RATTLE_QEMU:-} ]]; then
 fi
 "${compiler[@]}" interface --crate-name core --library-crates core --threads 1 \
   --output "$work/core.interface" "$RATTLE_LIBRARY/core/src/lib.rt"
-for name in add divide divide_by_literal remainder signed_add signed_subtract subtract; do
+for name in add divide divide_by_literal multiply remainder shift signed_add signed_subtract subtract wide_shift wide_shift_back word_shift; do
   mkdir -p "$work/$name/src"
   node bin/universal-translator.js translate rattle rattle \
     "$RATTLE_LIBRARY/../tests/dialect/panics/$name.rt" --all-or-nothing >"$work/$name/src/main.rt"

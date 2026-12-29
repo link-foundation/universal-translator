@@ -163,6 +163,12 @@ impl Parser {
                 vec![("stream", vec!["<<"]), ("rightShift", vec![">>"])],
             );
         }
+        if matches!(syntax.id, "rust" | "rattle") {
+            levels.insert(
+                ADDITIVE,
+                vec![("bitShiftLeft", vec!["<<"]), ("bitShiftRight", vec![">>"])],
+            );
+        }
         if syntax.id == "gml" {
             levels.splice(
                 ADDITIVE..,

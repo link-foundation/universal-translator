@@ -561,7 +561,7 @@ modules:
     files
       javascript
         js/src/formal/emitter-syntax.js
-          sha256 c8c8e4da2644dd976cc181c17d83c0aacbcfe63a51b584b2000e5090f11d9942
+          sha256 531e90a40b170844945312d0faf1dcd61c8fe9113227cc35875e12001ad0dcd2
           reexports
             precedence
             binaryPrecedence
@@ -581,7 +581,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 8325804769444580acfe1b11114a99ccf524eaa9b3eed8e70e8aa7aa02721abd
+          sha256 73e885b523a3b8b004dd4a5790b9921d8daafe268ef7e4b74672c3b04bb60c0a
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
@@ -696,7 +696,7 @@ modules:
       binaryprecedence
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function binaryPrecedence 25
+            js/src/formal/emitter-syntax.js function binaryPrecedence 27
       blank
         implementations
           rust
@@ -716,7 +716,7 @@ modules:
       commentlines
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function commentLines 141
+            js/src/formal/emitter-syntax.js function commentLines 145
           rust
             rust/src/formal/emitter.rs function comment_lines 198
       comments
@@ -730,7 +730,7 @@ modules:
       comparisonparent
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function comparisonParent 44
+            js/src/formal/emitter-syntax.js function comparisonParent 46
       compoundoperator
         implementations
           rust
@@ -746,7 +746,7 @@ modules:
       conditionparentheses
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator conditionParentheses 71
+            js/src/formal/emitter-syntax.js VariableDeclarator conditionParentheses 75
       countingloop
         implementations
           rust
@@ -774,7 +774,7 @@ modules:
       embeddings
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 196
+            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 200
       emitprogram
         implementations
           javascript
@@ -830,11 +830,11 @@ modules:
       importsafterlibrary
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator importsAfterLibrary 119
+            js/src/formal/emitter-syntax.js VariableDeclarator importsAfterLibrary 123
       importsbeforelibrary
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator importsBeforeLibrary 106
+            js/src/formal/emitter-syntax.js VariableDeclarator importsBeforeLibrary 110
       interpolation
         implementations
           rust
@@ -850,7 +850,7 @@ modules:
       joinjavatext
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function joinJavaText 181
+            js/src/formal/emitter-syntax.js function joinJavaText 185
       line
         implementations
           rust
@@ -880,7 +880,7 @@ modules:
       operatorspelling
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function operatorSpelling 32
+            js/src/formal/emitter-syntax.js function operatorSpelling 34
       precedence
         implementations
           javascript
@@ -938,7 +938,7 @@ modules:
       symbols
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator symbols 53
+            js/src/formal/emitter-syntax.js VariableDeclarator symbols 55
       terminator
         implementations
           rust
@@ -966,7 +966,7 @@ modules:
       withoutterminator
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator withoutTerminator 87
+            js/src/formal/emitter-syntax.js VariableDeclarator withoutTerminator 91
   'module:js/src/formal/evaluation-parser.js'
     kind module
     files

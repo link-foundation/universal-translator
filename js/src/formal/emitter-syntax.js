@@ -12,6 +12,8 @@ const precedence = {
   greaterOrEqual: 4,
   stream: 4.5,
   rightShift: 4.5,
+  bitShiftLeft: 4.5,
+  bitShiftRight: 4.5,
   add: 5,
   subtract: 5,
   multiply: 6,
@@ -53,6 +55,8 @@ function comparisonParent(operator, part, level) {
 const symbols = {
   stream: '<<',
   rightShift: '>>',
+  bitShiftLeft: '<<',
+  bitShiftRight: '>>',
   add: '+',
   subtract: '-',
   multiply: '*',

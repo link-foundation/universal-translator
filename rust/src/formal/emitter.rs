@@ -36,7 +36,7 @@ pub(crate) fn precedence(operator: &str) -> f64 {
         "and" => 2.0,
         "equal" | "notEqual" => 3.0,
         "less" | "lessOrEqual" | "greater" | "greaterOrEqual" => 4.0,
-        "stream" | "rightShift" => 4.5,
+        "stream" | "rightShift" | "bitShiftLeft" | "bitShiftRight" => 4.5,
         "add" | "subtract" => 5.0,
         "multiply" | "divide" | "floorDivide" | "realDivide" | "remainder" | "modulo" => 6.0,
         _ => f64::NAN,

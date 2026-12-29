@@ -55,13 +55,18 @@ export function binaryLevels(syntax) {
   if (syntax.id === 'gml') {
     return [...sharedBinaryLevels.slice(0, 4), ...gmlArithmetic];
   }
-  return syntax.id === 'cpp'
-    ? [
-        ...sharedBinaryLevels.slice(0, 4),
-        { stream: ['<<'], rightShift: ['>>'] },
-        ...sharedBinaryLevels.slice(4),
-      ]
-    : sharedBinaryLevels;
+  if (['cpp', 'rattle', 'rust'].includes(syntax.id)) {
+    const shifts =
+      syntax.id === 'cpp'
+        ? { stream: ['<<'], rightShift: ['>>'] }
+        : { bitShiftLeft: ['<<'], bitShiftRight: ['>>'] };
+    return [
+      ...sharedBinaryLevels.slice(0, 4),
+      shifts,
+      ...sharedBinaryLevels.slice(4),
+    ];
+  }
+  return sharedBinaryLevels;
 }
 
 const trueDivision = new Set([

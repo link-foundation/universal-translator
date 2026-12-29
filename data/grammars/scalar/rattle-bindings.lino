@@ -5,4 +5,5 @@ grammar-substitutions:
   replace syntax string lexicon quoted
   replace syntax antt lexicon formula
   replace syntax capacity lexicon number
+  replace syntax expression syntax comparison
   replace syntax product syntax cast_product

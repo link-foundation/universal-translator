@@ -1269,6 +1269,10 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 "writer-without-c-expressions",
                 missing(|id| matches!(id, "c" | "cpp" | "objc")),
             ),
+            (
+                "writer-without-integer-shifts",
+                missing(|id| matches!(id, "rust" | "rattle")),
+            ),
             ("writer-without-cpp-expressions", missing(|id| id == "cpp")),
             (
                 "writer-without-cpp-template-types",

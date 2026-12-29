@@ -48,6 +48,10 @@ defineSupportGroup(
   'writer-without-cpp-expressions',
   (target) => baseId(target) !== 'cpp'
 );
+defineSupportGroup(
+  'writer-without-integer-shifts',
+  (target) => !['rust', 'rattle'].includes(baseId(target))
+);
 const templateTypePassthrough = [
   'cpp',
   'pascal',
