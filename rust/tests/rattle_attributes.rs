@@ -1194,3 +1194,20 @@ fn unit_method_choice() {
     assert!(t.translate_with("impl T { fn select(&mut self, flag: bool) { if flag { self.move_first() } else { 1 } } }", "rattle", "rattle", Options::default()).is_err());
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn method_statement_branches() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl T { fn step(&mut self, a: bool, b: bool) -> u8 { let mut n = 0; if a { self.start(); } else if b { n += 1; } else { let v = 2; n = v; } n } }"##,
+    );
+    assert!(out.contains("} else if b {"), "{out}");
+    assert!(out.contains("} else {"), "{out}");
+    assert!(out.contains("n = v;"), "{out}");
+    assert!(t.translate_with("impl T { fn step(&mut self, a: bool, b: bool) -> u8 { let n = 0; if a { self.start(); } else if b { n += 1; } else { let v = 2; n = v; } n } }", "rattle", "rattle", Options::default()).is_err());
+    assert_eq!(translate(&out), out);
+}

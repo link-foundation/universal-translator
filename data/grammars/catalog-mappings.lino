@@ -1659,6 +1659,10 @@ catalog-mappings:
       means RattleParameter
     method_statement
       means statement
+    method_steps
+      means Block
+    method_conditional
+      means If
     method_local
       means RattleLocal
     field_update

@@ -368,8 +368,8 @@ function methodLocal(tokens, cursor, { scope, writable }, depth = 0) {
   return local;
 }
 
-// Keep an if/else value in the expression reader. A guard without
-// an else arm can precede other statements, including the tail value.
+// An empty or semicolon-terminated arm is a statement block. Keep
+// if/else expressions with a tail value in the expression reader.
 function guard(tokens, pos) {
   let braces = 0;
   for (; pos < tokens.length; pos++) {
@@ -377,7 +377,10 @@ function guard(tokens, pos) {
     if (token.word === '{') {
       braces++;
     } else if (token.word === '}' && --braces === 0) {
-      return tokens[pos + 1]?.word !== 'else';
+      return (
+        tokens[pos + 1]?.word !== 'else' ||
+        ['{', ';'].includes(tokens[pos - 1]?.word)
+      );
     }
   }
   return false;
@@ -433,11 +436,27 @@ export function methodStep(tokens, cursor, state, depth) {
   if (word === 'while' || (word === 'if' && guard(tokens, cursor.pos))) {
     cursor.pos++;
     const condition = methodValue(tokens, cursor, state.scope);
-    return word === 'while'
-      ? { kind: 'While', condition, body: block() }
-      : { kind: 'If', condition, then: block() };
+    if (word === 'while') {
+      return { kind: 'While', condition, body: block() };
+    }
+    const step = { kind: 'If', condition, then: block() };
+    readElse(tokens, cursor, state, depth, step, block);
+    return step;
   }
   return undefined;
+}
+
+function readElse(tokens, cursor, state, depth, step, block) {
+  if (tokens[cursor.pos]?.word === 'else') {
+    cursor.pos++;
+    step.otherwise =
+      tokens[cursor.pos]?.word === 'if'
+        ? methodStep(tokens, cursor, state, depth + 1)
+        : block();
+    if (!step.otherwise) {
+      invalid('expected else statement block');
+    }
+  }
 }
 
 function writeControl(item, indent) {
@@ -446,11 +465,23 @@ function writeControl(item, indent) {
   const head = item.condition
     ? `${keyword} ${writeBody(item.condition)}`
     : keyword;
+  const then = writeStatementBlock(block, indent);
+  if (!item.otherwise) {
+    return `${head} ${then}`;
+  }
+  const otherwise =
+    item.otherwise.kind === 'If'
+      ? writeControl(item.otherwise, indent)
+      : writeStatementBlock(item.otherwise, indent);
+  return `${head} ${then} else ${otherwise}`;
+}
+
+function writeStatementBlock(block, indent) {
   const pad = ' '.repeat(indent);
   const lines = block.statements.map(
     (step) => `\n${pad}    ${writeMethodStatement(step, indent + 4)}`
   );
-  return `${head} {${lines.join('')}\n${pad}}`;
+  return `{${lines.join('')}\n${pad}}`;
 }
 
 export function writeMethodStatement(item, indent) {

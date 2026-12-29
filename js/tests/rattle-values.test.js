@@ -1049,3 +1049,17 @@ it('keeps tail calls in both branches of a unit method', () => {
   );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves scoped statements in method branches before a tail expression', () => {
+  const code =
+    'impl T { fn step(&mut self, a: bool, b: bool) -> u8 { let mut n = 0; if a { self.start(); } else if b { n += 1; } else { let v = 2; n = v; } n } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('} else if b {'), out);
+  assert.ok(out.includes('} else {'), out);
+  assert.ok(out.includes('n = v;'), out);
+  assert.throws(
+    () => translator.translate(code.replace('mut n', 'n'), 'rattle', 'rattle'),
+    /mutable receiver place/
+  );
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

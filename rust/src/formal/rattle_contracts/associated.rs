@@ -729,7 +729,8 @@ fn guard(tokens: &[Token<'_>], pos: usize) -> bool {
             "}" => {
                 braces -= 1;
                 if braces == 0 {
-                    return token(tokens, i + 1) != "else";
+                    return token(tokens, i + 1) != "else"
+                        || matches!(token(tokens, i - 1), "{" | ";");
                 }
             }
             _ => {}
@@ -772,13 +773,36 @@ fn method_step<'a>(
     if word != "loop" {
         step.set("condition", method_value(tokens, pos, scope, 0)?);
     }
+    let block = method_block(tokens, pos, scope, writable, receiver, depth + 1)?;
+    step.set(if word == "if" { "then" } else { "body" }, block);
+    if word == "if" && token(tokens, *pos) == "else" {
+        *pos += 1;
+        let other = if token(tokens, *pos) == "if" {
+            method_step(tokens, pos, scope, writable, receiver, depth + 1)?
+                .ok_or_else(|| invalid("expected else statement block"))?
+        } else {
+            method_block(tokens, pos, scope, writable, receiver, depth + 1)?
+        };
+        step.set("otherwise", other);
+    }
+    Ok(Some(step))
+}
+
+fn method_block<'a>(
+    tokens: &[Token<'a>],
+    pos: &mut usize,
+    scope: &HashSet<&'a str>,
+    writable: &HashMap<&'a str, Permissions>,
+    receiver: &str,
+    depth: usize,
+) -> Result<Node, GrammarError> {
     expect(tokens, pos, "{")?;
     let mut inner = scope.clone();
     let mut mutable = writable.clone();
     let mut statements = Vec::new();
     while token(tokens, *pos) != "}" {
         let next = if let Some(next) =
-            method_step(tokens, pos, &mut inner, &mut mutable, receiver, depth + 1)?
+            method_step(tokens, pos, &mut inner, &mut mutable, receiver, depth)?
         {
             next
         } else {
@@ -788,11 +812,7 @@ fn method_step<'a>(
         statements.push(next);
     }
     *pos += 1;
-    step.set(
-        if word == "if" { "then" } else { "body" },
-        Node::new("Block").with("statements", statements),
-    );
-    Ok(Some(step))
+    Ok(Node::new("Block").with("statements", statements))
 }
 
 fn result_value(
@@ -1491,6 +1511,20 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
     Ok(())
 }
 
+fn write_statement_block(
+    block: &Node,
+    output: &mut String,
+    indent: usize,
+) -> Result<(), GrammarError> {
+    output.push_str(" {");
+    for step in block.nodes("statements") {
+        write!(output, "\n{:width$}", "", width = indent + 4).unwrap();
+        write_step(step, output, indent + 4)?;
+    }
+    write!(output, "\n{:indent$}}}", "").unwrap();
+    Ok(())
+}
+
 fn write_step(update: &Node, output: &mut String, indent: usize) -> Result<(), GrammarError> {
     match update.kind.as_str() {
         "RattleLoop" | "While" | "If" => {
@@ -1500,13 +1534,17 @@ fn write_step(update: &Node, output: &mut String, indent: usize) -> Result<(), G
                 output.push_str(if update.is("If") { "if " } else { "while " });
                 write_body(child(update, "condition")?, output)?;
             }
-            output.push_str(" {");
             let block = child(update, if update.is("If") { "then" } else { "body" })?;
-            for step in block.nodes("statements") {
-                write!(output, "\n{:width$}", "", width = indent + 4).unwrap();
-                write_step(step, output, indent + 4)?;
+            write_statement_block(block, output, indent)?;
+            if let Some(other) = update.node("otherwise") {
+                output.push_str(" else");
+                if other.is("If") {
+                    output.push(' ');
+                    write_step(other, output, indent)?;
+                } else {
+                    write_statement_block(other, output, indent)?;
+                }
             }
-            write!(output, "\n{:indent$}}}", "").unwrap();
             return Ok(());
         }
         "Return" => {
