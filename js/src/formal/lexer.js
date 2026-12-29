@@ -1217,8 +1217,11 @@ class Lexer {
   }
 
   symbol() {
-    const symbol = this.symbols.find((candidate) =>
-      this.source.startsWith(candidate, this.index)
+    // Consecutive stars in a native Rattle expression each dereference one pointer.
+    const symbol = this.symbols.find(
+      (candidate) =>
+        !(this.syntax.preserveBorrows && candidate === '**') &&
+        this.source.startsWith(candidate, this.index)
     );
     if (!symbol) {
       const character = String.fromCodePoint(

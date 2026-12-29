@@ -231,3 +231,22 @@ impl Writer for Item {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn pointer_deref_chain() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"unsafe fn work(pointer: &*mut *mut u8) -> u8 {
+    unsafe { ***pointer }
+}
+fn read(ptr: &*const u8) -> u8 { unsafe { 2 * **ptr } }"#,
+    );
+    for part in ["***pointer", "2 * **ptr"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

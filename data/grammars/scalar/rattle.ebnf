@@ -123,7 +123,7 @@ generic_call = name { "::" name } "::" "<" field_type { "," field_type } [ "," ]
 method_call = "." ( generic_call | name "(" [ expression { "," expression } [ "," ] ] ")" ) ;
 tuple_projection = name "." capacity { "." capacity } ;
 deref_store = ( dereference | tuple_projection | name "." name { "." name } ) ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) expression ";" ;
-dereference = "*" ( slice_call | name ) ;
+dereference = "*" { "*" } ( slice_call | name ) ;
 slice_call = "<" "[" name "]" ">" "::" name "(" [ expression { "," expression } ] ")" ;
 try_suffix = "?" ;
 rattle_expression = range_value | logical_or ;

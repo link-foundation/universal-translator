@@ -1590,7 +1590,10 @@ impl<'a> Lexer<'a> {
             .chain(power.iter())
             .chain(xor.iter())
             .chain(SYMBOLS.iter())
-            .find(|candidate| self.starts_with(candidate, self.index))
+            .find(|candidate| {
+                !(self.syntax.preserve_borrows && **candidate == "**")
+                    && self.starts_with(candidate, self.index)
+            })
         else {
             let character = self.at(0).unwrap_or_default();
             return Err(GrammarError::syntax(

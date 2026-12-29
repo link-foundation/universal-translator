@@ -1045,3 +1045,15 @@ impl Writer for Item {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads chained Rattle pointer dereferences as separate operators', () => {
+  const code = `unsafe fn work(pointer: &*mut *mut u8) -> u8 {
+    unsafe { ***pointer }
+}
+fn read(ptr: &*const u8) -> u8 { unsafe { 2 * **ptr } }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['***pointer', '2 * **ptr']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
