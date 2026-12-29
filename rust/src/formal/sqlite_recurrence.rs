@@ -736,7 +736,7 @@ pub(super) fn write_integer_value(expression: &Node, binding: fn(&str) -> String
         "Name" => binding(expression.str("name").expect("checked SQLite binding")),
         "Unary" => format!("(-({}))", render(field("operand"))),
         "AbsoluteValue" => format!("abs({})", render(expression.nodes("arguments")[0])),
-        "NewArray" if field("length").is("Name") => format!(
+        "NewArray" if !field("length").is("Number") => format!(
             "printf('[%s]', rtrim(replace(hex(zeroblob({})), '00', printf('%d,', {})), ','))",
             render(field("length")),
             render(field("fill"))

@@ -52,7 +52,7 @@ fn sqlite_actions_require_complete_consistent_statements() {
         (
             "sieve-of-eratosthenes",
             "printf('%d,', 1)",
-            "printf('%d,', 2)",
+            "printf('%d;', 1)",
         ),
         ("bubble-sort", "printf('$[%d]'", "printf('$[%s]'"),
         ("bubble-sort", "json_set(v_numbers", "json_set(v_count"),

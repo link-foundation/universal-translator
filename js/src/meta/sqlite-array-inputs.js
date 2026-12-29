@@ -23,11 +23,6 @@ const vector = (key, elements) =>
 const loop = (variable, end, items) =>
   node('CountingLoop', { variable, start: number(0), end, body: block(items) });
 
-// Computed scratch lengths need a positive fill length. Odd slots 2*i+1 in
-// 2*n+1 cells preserve both bounds, including the empty input.
-const slot = (value) =>
-  binary('add', binary('multiply', value, number(2)), number(1));
-
 const integer = (v) =>
   v?.kind === 'Number' &&
   v.type === 'integer' &&
@@ -546,27 +541,9 @@ function bodyOf(fn, key, helpers, args, knownWords) {
   } else {
     finishOutput(items, last.value);
   }
-  const padded = new Set();
-  walk(items, (v) => {
-    if (v.kind === 'Declaration' && v.value.kind === 'NewArray') {
-      padded.add(v.name);
-    }
-  });
   return rewrite(trackText(items, knownWords), (v) => {
-    if (v.kind === 'NewArray') {
-      return { ...v, length: slot(v.length) };
-    }
-    if (v.kind === 'Length' && padded.has(v.array.name)) {
-      return binary('divide', binary('subtract', v, number(1)), number(2));
-    }
     if (v.kind === 'Length' && v.array.name === key) {
       return name(size);
-    }
-    if (
-      (v.kind === 'Index' && padded.has(v.array.name)) ||
-      (v.kind === 'IndexAssignment' && padded.has(v.name))
-    ) {
-      return { ...v, index: slot(v.index) };
     }
     if (lengthDivision(v, lengths)) {
       return { ...v, operator: 'divide' };

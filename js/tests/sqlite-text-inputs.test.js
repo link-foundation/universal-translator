@@ -122,6 +122,28 @@ it('rejects tampering with zero-length vector initialization', () => {
   );
 });
 
+it('preserves computed empty lengths without admitting negative sizes', () => {
+  const source =
+    'const count = 2; const data = new Array(count - 2).fill(7); console.log(data.length);';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent);
+  const current =
+    "printf('[%s]', rtrim(replace(hex(zeroblob((v_count - 2))), '00', printf('%d,', 7)), ','))";
+  const previous =
+    "printf('[%s%d]', replace(hex(zeroblob((v_count - 2) - 1)), '00', printf('%d,', 7)), 7)";
+  assert.ok(result.translation.includes(current));
+  assert.throws(() =>
+    translator.toMeta(result.translation.replace(current, previous), 'sql')
+  );
+  assert.throws(() =>
+    translator.translate(source.replace('= 2', '= 1'), 'javascript', 'sql')
+  );
+});
+
 it('reads old filled vectors only when every allocation is nonempty', () => {
   const source =
     'const count = 3; const data = new Array(count).fill(7); console.log(data.length);';
@@ -133,6 +155,12 @@ it('reads old filled vectors only when every allocation is nonempty', () => {
     translator.translate(input, 'javascript', 'sql').replace(current, previous);
   const translation = legacy(source);
   assert.ok(translation.includes(previous));
+  assert.throws(() =>
+    translator.toMeta(
+      translation.replace("printf('%d,', 7)", "printf('%d,', 8)"),
+      'sql'
+    )
+  );
   assert.ok(
     checkEquivalence(translator, {
       source,

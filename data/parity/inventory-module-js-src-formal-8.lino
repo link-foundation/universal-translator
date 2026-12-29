@@ -341,11 +341,11 @@ modules:
     files
       javascript
         js/src/formal/sqlite-recurrence.js
-          sha256 4d92b5cc66cc16fdbe8238fe23b7ef72fff1b277d2cc4cccc9fad14dc5d4df34
+          sha256 b938f0f50e4e28651ab49c45c6aebe4124049190c67e8db32e6e7bd4c152d0ec
           reexports
       rust
         rust/src/formal/sqlite_recurrence.rs
-          sha256 afb2a7f16cf9ba7cdda9d06ed976d7790220a13af2eaec8c4e43f15e6a706867
+          sha256 e33fee69b10085e549becb44c914ad75e5751653a4c9a7e1ab9d05f425ef4689
           reexports
     api
       read

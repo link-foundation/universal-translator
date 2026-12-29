@@ -43,12 +43,6 @@ fn counted(key: &str, end: Node, items: Vec<Node>) -> Node {
         .with("body", block(items))
 }
 
-// Computed scratch lengths need a positive fill length. Odd slots 2*i+1 in
-// 2*n+1 cells preserve both bounds, including the empty input.
-fn slot(value: Node) -> Node {
-    binary("add", binary("multiply", value, number(2.0)), number(1.0))
-}
-
 pub(super) fn integer(v: &Node) -> bool {
     v.is("Number")
         && v.str("type") == Some("integer")
@@ -640,15 +634,6 @@ fn body_of(
     // Without helpers the body cannot expand beyond the original input.
     let max_nodes = if helpers.is_empty() { 512 } else { 256 };
     let lengths = inspect(&body, key, function, max_nodes)?;
-    let mut padded = BTreeSet::new();
-    walk(&body, |v| {
-        if v.is("Declaration")
-            && v.node("value").is_some_and(|a| a.is("NewArray"))
-            && let Some(id) = v.str("name")
-        {
-            padded.insert(id.to_owned());
-        }
-    });
     let mut items = body.node_list("statements");
     let last = items.pop().filter(|n| n.is("Return"))?;
     if function.str("returnType") == Some("boolean") {
@@ -662,14 +647,6 @@ fn body_of(
     }
     let rewritten = rewrite(track_words(block(items), words)?, |v| {
         let array = v.node("array").and_then(|a| a.str("name"));
-        if v.is("NewArray")
-            && let Some(length) = v.node("length").cloned()
-        {
-            return v.with("length", slot(length));
-        }
-        if v.is("Length") && array.is_some_and(|id| padded.contains(id)) {
-            return binary("divide", binary("subtract", v, number(1.0)), number(2.0));
-        }
         // Test the right operand only when the left guard holds.
         if v.is("While")
             && let Some(test) = v
@@ -690,15 +667,8 @@ fn body_of(
                 );
             return v.with("condition", left).with("body", block(vec![guard]));
         }
-        let encoded = |id: &str| padded.contains(id);
         if v.is("Length") && array == Some(key) {
             return name(SIZE);
-        }
-        if ((v.is("Index") && array.is_some_and(encoded))
-            || (v.is("IndexAssignment") && v.str("name").is_some_and(encoded)))
-            && let Some(index) = v.node("index").cloned()
-        {
-            return v.with("index", slot(index));
         }
         if length_division(&v, &lengths) {
             return v.with("operator", "divide");

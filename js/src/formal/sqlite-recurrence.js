@@ -671,7 +671,7 @@ export function writeIntegerValue(expression, binding) {
     case 'AbsoluteValue':
       return `abs(${render(expression.arguments[0])})`;
     case 'NewArray':
-      if (expression.length.kind === 'Name') {
+      if (expression.length.kind !== 'Number') {
         return `printf('[%s]', rtrim(replace(hex(zeroblob(${render(expression.length)})), '00', printf('%d,', ${render(expression.fill)})), ','))`;
       }
       return `printf('[%s%d]', replace(hex(zeroblob(${render(expression.length)} - 1)), '00', printf('%d,', ${render(expression.fill)})), ${render(expression.fill)})`;

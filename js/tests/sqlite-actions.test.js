@@ -209,7 +209,7 @@ describe('SQLite integer arrays', () => {
       assert.throws(() => translator.translate(source, 'javascript', 'sql'));
     }
     for (const [id, before, after] of [
-      ['sieve-of-eratosthenes', "printf('%d,', 1)", "printf('%d,', 2)"],
+      ['sieve-of-eratosthenes', "printf('%d,', 1)", "printf('%d;', 1)"],
       ['bubble-sort', "printf('$[%d]'", "printf('$[%s]'"],
       ['bubble-sort', 'json_set(v_numbers', 'json_set(v_count'],
     ]) {

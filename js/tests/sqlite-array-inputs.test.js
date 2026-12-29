@@ -226,7 +226,7 @@ it('dispatches array calls in order with independent local variables', () => {
 
 it('binds independent literal text and integer vectors for a closed call', () => {
   for (const id of [
-    9835, 8192, 2311, 5919, 10147, 10551, 18956, 10230, 13953,
+    9835, 8192, 2311, 5919, 10147, 10551, 18956, 10230, 13953, 7183,
   ]) {
     const task = JSON.parse(
       readFileSync(

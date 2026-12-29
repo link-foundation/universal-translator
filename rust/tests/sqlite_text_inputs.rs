@@ -177,6 +177,51 @@ fn sqlite_text_inputs_validate_empty_vector_initialization() {
 }
 
 #[test]
+fn sqlite_preserves_computed_empty_lengths_and_rejects_negative_sizes() {
+    let translator = Translator::new();
+    let source =
+        "const count = 2; const data = new Array(count - 2).fill(7); console.log(data.length);";
+    let current =
+        "printf('[%s]', rtrim(replace(hex(zeroblob((v_count - 2))), '00', printf('%d,', 7)), ','))";
+    let previous =
+        "printf('[%s%d]', replace(hex(zeroblob((v_count - 2) - 1)), '00', printf('%d,', 7)), 7)";
+    let sql = translator
+        .translate(source, "javascript", "sql", Mode::default())
+        .unwrap();
+    assert!(sql.contains(current));
+    assert!(
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (Some(sql.as_str()), "sql"),
+            Options::default()
+        )
+        .unwrap()
+        .equivalent
+    );
+    assert!(
+        translator
+            .translate(
+                &sql.replace(current, previous),
+                "sql",
+                "javascript",
+                Mode::default()
+            )
+            .is_err()
+    );
+    assert!(
+        translator
+            .translate(
+                &source.replace("= 2", "= 1"),
+                "javascript",
+                "sql",
+                Mode::default()
+            )
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_reads_previous_filled_vectors_only_for_nonempty_allocations() {
     let source =
         "const count = 3; const data = new Array(count).fill(7); console.log(data.length);";
@@ -193,6 +238,16 @@ fn sqlite_reads_previous_filled_vectors_only_for_nonempty_allocations() {
     };
     let sql = legacy(source);
     assert!(sql.contains(previous));
+    assert!(
+        translator
+            .translate(
+                &sql.replace("printf('%d,', 7)", "printf('%d,', 8)"),
+                "sql",
+                "javascript",
+                Mode::default()
+            )
+            .is_err()
+    );
     assert!(
         check_equivalence(
             &translator,

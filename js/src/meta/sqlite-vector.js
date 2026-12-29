@@ -139,9 +139,6 @@ export function newVector(expr, scope, fail, sql) {
     ? fillArguments(expr, fail)
     : [expr.length, expr.fill, expr.fill];
   const length = vectorTerm(size, scope, fail, sql);
-  if (trimmed && length.kind !== 'Name') {
-    fail('invalid filled array');
-  }
   const fill = integerExpression(final, scope, fail, sql);
   if (
     fill.kind !== 'Number' ||
@@ -155,7 +152,7 @@ export function newVector(expr, scope, fail, sql) {
     return node('ArrayLiteral', { elements: [] });
   }
   // Retain the old initializer's lower bound through flow simulation.
-  const nonempty = sql ? !trimmed && length.kind === 'Name' : expr.nonempty;
+  const nonempty = sql ? !trimmed && length.kind !== 'Number' : expr.nonempty;
   return node('NewArray', {
     length,
     fill,
@@ -305,7 +302,7 @@ export function vectorMemory(steps, values, fail) {
     if (value.kind === 'NewArray') {
       const length = evaluateInteger(resolve(value.length), values, fail);
       if (
-        length < (value.length.kind === 'Name' && !value.nonempty ? 0 : 1) ||
+        length < (value.length.kind !== 'Number' && !value.nonempty ? 0 : 1) ||
         length > 1024
       ) {
         fail('invalid vector length');

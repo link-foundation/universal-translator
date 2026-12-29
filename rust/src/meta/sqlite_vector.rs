@@ -168,16 +168,13 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
         }
         let length = term(size, scope, fail, sql, integer_expression).ok()?;
         let trimmed = sql && expr.nodes("arguments").len() == 2;
-        if trimmed && !length.is("Name") {
-            return None;
-        }
         // The untrimmed printf form appends a final element even at length zero.
         if !sql && length.is_number(0.0) {
             return Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
         }
         // Retain the old initializer's lower bound through flow simulation.
         let nonempty = if sql {
-            !trimmed && length.is("Name")
+            !trimmed && !length.is("Number")
         } else {
             expr.flag("nonempty") == Some(true)
         };
@@ -429,12 +426,13 @@ impl<'a> Memory<'a> {
                     self.resolve(value.node("length")?, values)?.as_ref(),
                     values,
                 )?;
-                let min =
-                    if value.node("length")?.is("Name") && value.flag("nonempty") != Some(true) {
-                        0.0
-                    } else {
-                        1.0
-                    };
+                let min = if !value.node("length")?.is("Number")
+                    && value.flag("nonempty") != Some(true)
+                {
+                    0.0
+                } else {
+                    1.0
+                };
                 if !(min..=1024.0).contains(&size) {
                     return None;
                 }
