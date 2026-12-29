@@ -228,6 +228,28 @@ fn arithmetic_or_comparison(operator: &str) -> bool {
     )
 }
 
+// Compare exact decimals without expanding an exponent. Fractional padding
+// and a shift of the point do not change the value that the writer emits.
+fn decimal_key(text: &str) -> (String, i64) {
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = format!("{whole}{fraction}");
+    let Some(first) = digits.find(|c| c != '0') else {
+        return (String::new(), 0);
+    };
+    let shift = whole.len() as i64 - first as i64;
+    (
+        digits.trim_matches('0').to_owned(),
+        shift.saturating_add(exponent.parse().unwrap_or(i64::MAX)),
+    )
+}
+
+pub(super) fn retain_rattle_decimal(written: &str, literal: &Node) -> bool {
+    let mantissa = written.split(['e', 'E']).next().unwrap_or_default();
+    mantissa.bytes().filter(u8::is_ascii_digit).count() > 15
+        && decimal_key(written) != decimal_key(&number_text(literal))
+}
+
 pub(crate) fn number_text(expression: &Node) -> String {
     expression.str("value").map_or_else(
         || format_number(expression.number("value").unwrap_or_default()),

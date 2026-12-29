@@ -1,6 +1,6 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
-import { createTranslator } from '../src/index.js';
+import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
@@ -1405,4 +1405,15 @@ impl Choice {
     assert.ok(out.includes(value) && !out.includes(`${value};`));
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('reads ordinary long Rattle decimals back through JavaScript', () => {
+  const source =
+    'fn main() { let pi = 3.141592653589793; let tiny = 0.0000000000000001; let scaled = 31415926535897930e-16; }';
+  const check = checkEquivalence(translator, {
+    source,
+    from: 'rattle',
+    to: 'javascript',
+  });
+  assert.ok(check.equivalent, JSON.stringify(check.differences));
 });

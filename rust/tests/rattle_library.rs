@@ -1472,3 +1472,16 @@ fn accepts_a_trailing_await_for_an_async_unit_method() {
 
 #[path = "rattle/compiler.rs"]
 mod compiler;
+
+#[test]
+fn long_rattle_decimals_read_back_through_javascript() {
+    let source = "fn main() { let pi = 3.141592653589793; let tiny = 0.0000000000000001; let scaled = 31415926535897930e-16; }";
+    let check = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "rattle"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{}", check.translation);
+}

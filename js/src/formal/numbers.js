@@ -6,6 +6,26 @@
 import { floorDivision, floorModulo } from '../meta/integer-arithmetic.js';
 import { decimalIntegerValue, number, numberType } from '../meta/tree.js';
 
+// Compare exact decimals without expanding an exponent. Fractional padding
+// and a shift of the point do not change the value that the writer emits.
+function decimalKey(text) {
+  const [mantissa, exponent = '0'] = text.split(/[eE]/u);
+  const [whole, fraction = ''] = mantissa.split('.');
+  const digits = whole + fraction;
+  const first = digits.search(/[1-9]/u);
+  if (first < 0) {
+    return '0';
+  }
+  let end = digits.length;
+  while (digits[end - 1] === '0') {
+    end--;
+  }
+  return [
+    digits.slice(first, end),
+    whole.length - first + Number(exponent),
+  ].join('e');
+}
+
 // A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
 export function numberLiteral(written, language, suffix) {
   if (language === 'rattle') {
@@ -13,12 +33,16 @@ export function numberLiteral(written, language, suffix) {
     if (suffix === 'f32' || suffix === 'f64' || /[.eE]/u.test(written)) {
       // An f64 approximation can cross an f32 rounding boundary, including
       // for unsuffixed literals whose width comes from the surrounding type.
+      const value = Number(written);
       const digits = written.split(/[eE]/u, 1)[0].replace('.', '');
       return {
-        ...number(Number(written)),
+        ...number(value),
         type: 'real',
         ...width,
-        ...(digits.length > 15 && { rattleDecimal: written }),
+        ...(digits.length > 15 &&
+          decimalKey(written) !== decimalKey(String(value)) && {
+            rattleDecimal: written,
+          }),
       };
     }
     return { ...number(decimalIntegerValue(written)), ...width };
