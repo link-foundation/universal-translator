@@ -36,7 +36,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -1065,6 +1065,20 @@ fn read_item(
         && token(tokens, pos - 1) == ")"
         && tokens.get(pos).is_some_and(|t| t.start > start);
     match token(tokens, pos) {
+        "extern" => {
+            let mut i = pos + 1;
+            expect(tokens, &mut i, "crate")?;
+            identifier(token(tokens, i))?;
+            i += 1;
+            if token(tokens, i) == "as" {
+                identifier(token(tokens, i + 1))?;
+                i += 2;
+            }
+            let end = i;
+            expect(tokens, &mut i, ";")?;
+            let text = source[start..tokens[end].start].trim_end();
+            Ok(Some((Node::new("Import").with("text", text), end)))
+        }
         "use" if restricted => {
             let mut cursor = pos;
             let mut item = module_import(source, tokens, &mut cursor)?;

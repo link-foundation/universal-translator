@@ -549,3 +549,13 @@ it('keeps custom grammar inside qualified Rattle macro invocations', () => {
   assert.ok(out.includes('shelf::inner::need!(requires ghost as u8)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains attributed and renamed external crate imports', () => {
+  const code =
+    '#[macro_use(count)] extern crate shelf as library; mod local { pub extern crate self as local_lib; } fn main() { count!(a b); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#[macro_use(count)]'), out);
+  assert.ok(out.includes('extern crate shelf as library;'), out);
+  assert.ok(out.includes('pub extern crate self as local_lib;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

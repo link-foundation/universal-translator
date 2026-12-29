@@ -335,3 +335,19 @@ fn rattle_qualified_macro_invocations() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_external_crates() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#[macro_use(count)] extern crate shelf as library; mod local { pub extern crate self as local_lib; } fn main() { count!(a b); }"##,
+    );
+    assert!(out.contains("#[macro_use(count)]"), "{out}");
+    assert!(out.contains("extern crate shelf as library;"), "{out}");
+    assert!(out.contains("pub extern crate self as local_lib;"), "{out}");
+    assert_eq!(translate(&out), out);
+}
