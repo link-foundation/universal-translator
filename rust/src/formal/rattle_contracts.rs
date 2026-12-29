@@ -680,7 +680,7 @@ fn variants(code: &str) -> Result<Vec<Node>, GrammarError> {
             pos += 1;
             item.set(
                 "discriminant",
-                associated::method_value(&tokens, &mut pos, &HashSet::new(), 0)?,
+                associated::constant_value(code, &tokens, &mut pos, false)?,
             );
         }
         if pos < tokens.len() {
@@ -775,7 +775,7 @@ fn write_variant(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     output.push_str(end);
     if let Some(value) = node.node("discriminant") {
         output.push_str(" = ");
-        associated::write_body(value, output)?;
+        associated::write_constant(value, 1, output)?;
     }
     output.push_str(",\n");
     Ok(())

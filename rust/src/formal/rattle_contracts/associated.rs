@@ -779,6 +779,40 @@ fn native_method_block(code: &str) -> Result<Node, GrammarError> {
         .ok_or_else(|| invalid("missing method block"))
 }
 
+pub(super) fn constant_value(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    allow_constructor: bool,
+) -> Result<Node, GrammarError> {
+    if let Some(block) = tokens.get(*pos).filter(|t| t.word == "{") {
+        *pos += 1;
+        let body = native_method_block(&source[block.start..block.end])?;
+        return Ok(Node::new("RattleBlock").with("body", body));
+    }
+    if allow_constructor {
+        result_value(source, tokens, pos, &HashSet::new())
+    } else {
+        method_value(tokens, pos, &HashSet::new(), 0)
+    }
+}
+
+pub(super) fn write_constant(
+    value: &Node,
+    depth: usize,
+    output: &mut String,
+) -> Result<(), GrammarError> {
+    if value.is("RattleBlock") && value.flag("unsafe") != Some(true) {
+        use crate::formal::{emitter::Emitter, languages::language_syntax};
+        let mut emitter = Emitter::new(language_syntax("rattle")?);
+        emitter.depth = depth;
+        output.push_str(&emitter.expression(value)?);
+        Ok(())
+    } else {
+        write_body(value, output)
+    }
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -1426,11 +1460,9 @@ pub(super) fn write_member(
             },
         );
         if body.is("Block") {
-            use crate::formal::{emitter::Emitter, languages::language_syntax};
-            let mut emitter = Emitter::new(language_syntax("rattle")?);
-            emitter.depth = 1;
             let block = Node::new("RattleBlock").with("body", body.clone());
-            writeln!(output, "{}", emitter.expression(&block)?).unwrap();
+            write_constant(&block, 1, output)?;
+            output.push('\n');
             return Ok(());
         }
         output.push('{');
@@ -1514,7 +1546,7 @@ pub(super) fn read_storage(
         .with("fieldType", read_type(tokens, pos, 0)?);
     if !is_trait || token(tokens, *pos) == "=" {
         expect(tokens, pos, "=")?;
-        let value = result_value(source, tokens, pos, &HashSet::new())?;
+        let value = constant_value(source, tokens, pos, true)?;
         item.set("value", value);
     }
     expect(tokens, pos, ";")?;
@@ -1545,7 +1577,7 @@ pub(super) fn write_storage(
     .unwrap();
     if let Some(value) = node.node("value") {
         output.push_str(" = ");
-        write_body(value, output)?;
+        write_constant(value, 0, output)?;
     }
     output.push_str(";\n");
     Ok(())

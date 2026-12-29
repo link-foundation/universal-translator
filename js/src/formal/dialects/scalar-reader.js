@@ -1375,7 +1375,8 @@ function patternDeclaration(parser) {
   }
   const name = parser.is('mut', 1) ? 2 : 1;
   return (
-    (parser.peek(name).type === 'name' && parser.is(';', name + 1)) ||
+    (parser.peek(name).type === 'name' &&
+      [';', ':'].includes(parser.peek(name + 1).value)) ||
     ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
     (parser.peek(1).type === 'name' &&
       (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))
@@ -1422,12 +1423,11 @@ function localPattern(pattern) {
 }
 
 function patternName(parser) {
-  const byRef = Boolean(parser.accept('&'));
-  const mutable = Boolean(parser.accept('mut'));
+  const byRef = parser.accept('&');
   return node('RattlePatternName', {
+    mutable: Boolean(parser.accept('mut')),
     name: parser.expectName(),
-    mutable,
-    ...(byRef && { byRef }),
+    ...(byRef && { byRef: true }),
   });
 }
 

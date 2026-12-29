@@ -3,7 +3,14 @@ import { tokenize } from './lexer.js';
 import { parserFor } from './parser.js';
 import { languageSyntax } from './languages.js';
 import { emitterFor } from './emitter.js';
-import { invalid, identifier, expectToken } from './rattle-types.js';
+import { methodValue, resultValue, writeBody } from './rattle-values.js';
+import {
+  invalid,
+  identifier,
+  expectToken,
+  readType,
+  typeText,
+} from './rattle-types.js';
 
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
@@ -45,6 +52,10 @@ export function nativeMethodBlock(tokens, source, body) {
   ) {
     return undefined;
   }
+  return parseBlock(source, body).body;
+}
+
+function parseBlock(source, body) {
   const syntax = { ...languageSyntax('rattle'), preserveBorrows: true };
   const Reader = parserFor(syntax);
   const parser = new Reader(
@@ -56,13 +67,30 @@ export function nativeMethodBlock(tokens, source, body) {
   if (value.kind !== 'RattleBlock' || parser.peek().type !== 'end') {
     invalid('expected a complete method block');
   }
-  return value.body;
+  return value;
 }
 
-export function writeMethodBlock(body) {
+export function constantValue(source, tokens, cursor, constructorFields) {
+  const block = tokens[cursor.pos];
+  if (block?.word === '{') {
+    cursor.pos++;
+    return parseBlock(source, block);
+  }
+  return constructorFields
+    ? resultValue(source, tokens, cursor, new Set(), constructorFields)
+    : methodValue(tokens, cursor, new Set());
+}
+
+export function writeConstant(value, depth) {
+  return value.kind === 'RattleBlock' && !value.unsafe
+    ? writeMethodBlock(value.body, depth)
+    : writeBody(value);
+}
+
+export function writeMethodBlock(body, depth = 1) {
   const Writer = emitterFor('rattle');
   const writer = new Writer(languageSyntax('rattle'));
-  writer.depth = 1;
+  writer.depth = depth;
   return writer.expression({ kind: 'RattleBlock', body });
 }
 
@@ -161,4 +189,44 @@ export function localItem(code, parse) {
   } finally {
     localDepth--;
   }
+}
+
+export function readStorage(
+  source,
+  tokens,
+  cursor,
+  start,
+  trait,
+  constructorFields
+) {
+  const keyword = tokens[cursor.pos++];
+  const attributes = source.slice(start, keyword.start).trim();
+  let mode = keyword.word;
+  if (mode === 'static' && tokens[cursor.pos]?.word === 'mut') {
+    cursor.pos++;
+    mode = 'static mut';
+  }
+  const name = identifier(tokens[cursor.pos++]);
+  expectToken(tokens, cursor, ':');
+  const fieldType = readType(tokens, cursor);
+  const item = { kind: 'RattleStorage', attributes, mode, name, fieldType };
+  if (!trait || tokens[cursor.pos]?.word === '=') {
+    expectToken(tokens, cursor, '=');
+    item.value = constantValue(source, tokens, cursor, constructorFields);
+  }
+  expectToken(tokens, cursor, ';');
+  return item;
+}
+
+export function writeStorage(item, trait) {
+  if (
+    !['const', 'static', 'static mut'].includes(item.mode) ||
+    (trait && item.mode !== 'const') ||
+    (!trait && !item.value)
+  ) {
+    invalid('invalid storage declaration');
+  }
+  const prefix = item.attributes ? `${item.attributes} ` : '';
+  const value = item.value ? ` = ${writeConstant(item.value, 0)}` : '';
+  return `${prefix}${item.mode} ${item.name}: ${typeText(item.fieldType)}${value};\n`;
 }

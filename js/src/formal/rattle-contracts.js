@@ -35,6 +35,10 @@ import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   nativeMethodBlock,
+  constantValue,
+  writeConstant,
+  readStorage,
+  writeStorage,
   scopedItem,
   documentedItem,
   localItem,
@@ -50,12 +54,9 @@ import {
   methodState,
   methodStep,
   methodStatement,
-  methodValue,
   writeMethodStatement,
   writeBody,
   readInitializers,
-  readStorage,
-  writeStorage,
 } from './rattle-values.js';
 import { runtimeOperationSource } from './runtime-operations.js';
 import {
@@ -599,7 +600,7 @@ function variants(code) {
     }
     if (tokens[cursor.pos]?.word === '=') {
       cursor.pos++;
-      item.discriminant = methodValue(tokens, cursor, new Set());
+      item.discriminant = constantValue(code, tokens, cursor);
     }
     if (cursor.pos < tokens.length) {
       expectToken(tokens, cursor, ',');
@@ -615,7 +616,7 @@ function writeVariant(variant) {
   }
   const { shape, fields, name } = variant;
   const value = variant.discriminant
-    ? ` = ${writeBody(variant.discriminant)}`
+    ? ` = ${writeConstant(variant.discriminant, 1)}`
     : '';
   const start = `${writeLeading(variant, '    ')}    ${memberPrefix(variant)}${name}`;
   if (shape === 'tuple') {

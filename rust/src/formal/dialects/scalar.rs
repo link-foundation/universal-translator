@@ -168,8 +168,11 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows
             && p.is("let")
             && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
-                || (p.kind(1) == TokenType::Name && matches!(p.value(2), "(" | "::" | "{" | ";"))
-                || (p.is_at("mut", 1) && p.kind(2) == TokenType::Name && p.is_at(";", 3)))
+                || (p.kind(1) == TokenType::Name
+                    && matches!(p.value(2), "(" | "::" | "{" | ";" | ":"))
+                || (p.is_at("mut", 1)
+                    && p.kind(2) == TokenType::Name
+                    && matches!(p.value(3), ";" | ":")))
         {
             p.position += 1;
             let discard = p.is("_") && p.is_at("=", 1);

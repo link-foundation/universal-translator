@@ -14,10 +14,10 @@ use_tree = [ "::" ] { use_name "::" } ( "*" | use_name [ "as" ( name | "_" ) ] |
 use_name = "crate" | "self" | "super" | "Self" | name ;
 structure = { attribute } [ visibility ] "struct" name [ type_parameters ] ( [ where_clause ] ";" | "(" [ tuple_field { "," tuple_field } [ "," ] ] ")" [ where_clause ] ";" | [ where_clause ] "{" [ data_field { "," data_field } [ "," ] ] "}" ) ;
 enumeration = { attribute } [ visibility ] "enum" name [ type_parameters ] [ where_clause ] "{" [ variant { "," variant } [ "," ] ] "}" ;
-variant = { attribute } name [ "(" [ tuple_field { "," tuple_field } [ "," ] ] ")" | "{" [ data_field { "," data_field } [ "," ] ] "}" ] [ "=" method_value ] ;
-storage = { attribute } [ visibility ] ( "static" [ "mut" ] | "const" ) name ":" field_type "=" ( constructed_value | method_value ) ";" ;
-associated_constant = { attribute } "const" name ":" field_type [ "=" ( constructed_value | method_value ) ] ";" ;
-constant_definition = { attribute } [ visibility ] "const" name ":" field_type "=" ( constructed_value | method_value ) ";" ;
+variant = { attribute } name [ "(" [ tuple_field { "," tuple_field } [ "," ] ] ")" | "{" [ data_field { "," data_field } [ "," ] ] "}" ] [ "=" ( block | method_value ) ] ;
+storage = { attribute } [ visibility ] ( "static" [ "mut" ] | "const" ) name ":" field_type "=" ( constructed_value | block | method_value ) ";" ;
+associated_constant = { attribute } "const" name ":" field_type [ "=" ( constructed_value | block | method_value ) ] ";" ;
+constant_definition = { attribute } [ visibility ] "const" name ":" field_type "=" ( constructed_value | block | method_value ) ";" ;
 type_alias = { attribute } [ visibility ] "type" name [ type_parameters ] [ where_clause ] "=" field_type ";" ;
 tuple_field = { attribute } [ visibility ] field_type ;
 type_parameters = "<" type_parameter { "," type_parameter } [ "," ] ">" ;

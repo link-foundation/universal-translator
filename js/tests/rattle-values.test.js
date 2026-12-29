@@ -607,3 +607,15 @@ it('keeps macro rules local to a Rattle function', () => {
   assert.ok(out.includes('next!(4)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains impls in anonymous constant blocks and typed enum initializers', () => {
+  const code =
+    'struct Book;\nconst _: () = { impl Book { pub fn pages(&self) -> u8 { 3 } } };\nenum Size { Large = { let n: u8 = 3; n as isize }, }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('const _: () = {'), out);
+  assert.ok(out.includes('impl Book {'), out);
+  assert.ok(out.includes('pub fn pages'), out);
+  assert.ok(out.includes('Large = {'), out);
+  assert.ok(out.includes('let n: u8 = 3;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

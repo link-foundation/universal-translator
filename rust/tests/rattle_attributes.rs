@@ -428,3 +428,23 @@ fn rattle_local_macro_rules() {
     assert!(out.contains("next!(4)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn constant_block_items_and_discriminants() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Book;
+const _: () = { impl Book { pub fn pages(&self) -> u8 { 3 } } };
+enum Size { Large = { let n: u8 = 3; n as isize }, }"##,
+    );
+    assert!(out.contains("const _: () = {"), "{out}");
+    assert!(out.contains("impl Book {"), "{out}");
+    assert!(out.contains("pub fn pages"), "{out}");
+    assert!(out.contains("Large = {"), "{out}");
+    assert!(out.contains("let n: u8 = 3;"), "{out}");
+    assert_eq!(translate(&out), out);
+}
