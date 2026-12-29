@@ -432,6 +432,20 @@ the newline and relative indentation. The manual compiler workflow builds
 all nine translated interfaces in dependency order. It checks a separate
 identity proof and makes no claim about the other proofs.
 
+The [next compiler run](https://github.com/link-foundation/universal-translator/actions/runs/52539709093/job/162554069182)
+reported seven type errors in lines 641–683. For example, inserting a
+semicolon after the final expression in an if branch replaced an optional
+duration with the unit value. Translate a function ending in
+`if x == 0 { None } else { Some(x) }` to reproduce it. The paired branch
+tests check both value expressions and statements with trailing comments.
+
+The [compiler run on c1eaacdeb](https://github.com/link-foundation/universal-translator/actions/runs/52546148073/job/162576272090)
+passed. The log contains 187 interface and MIR checks, the identity proof
+at line 305, and ten matching diagnostic files at lines 636–645. Lines
+646–654 show translation of the nine libraries, followed by a successful
+interface build against those translated dependencies. This covers 812
+native source files and does not establish proof validity outside identity.
+
 To check for changes that readback can miss, stage the nine crates with
 `scripts/rattle-project.mjs translate-library` as in
 `scripts/check-rattle-contracts.sh`, then run
