@@ -124,7 +124,7 @@ Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
 
-The 329 binary JVM inputs are tested separately in
+The 385 assembled Jasmin inputs are tested separately in
 `js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
 operations as the native assembly profiles. Each uses its own calling
 conventions and array instructions. The managed inputs cover integer words,
@@ -136,19 +136,24 @@ and the matching `Program.runtimeconfig.json` for .NET. Each observation
 still starts a fresh process with isolated fixture files.
 
 The GAS and NASM commands use GCC on x86-64 Linux. Install NASM for the
-Intel syntax inputs. ARM64 uses GCC on AArch64 Linux. Other Linux hosts need
+Intel syntax inputs. To check these profiles on a different Linux architecture
+with `priority-inputs.mjs`, set `X86_SYSROOT` to a sysroot containing
+`usr/include` and `usr/lib/x86_64-linux-gnu`. This uses Clang, LLD and
+`qemu-x86_64` (override with `QEMU_X86_64`). ARM64 uses GCC on AArch64 Linux. Other Linux hosts need
 `aarch64-linux-gnu-gcc`, static AArch64 libc and `qemu-aarch64`. Use
 `ARM64_CC` and `ARM64_RUN` to override the cross compiler and emulator.
 
 Explicit page numbers can also screen new candidates from the typed manifest.
-Review the generated code and execution before adding page numbers. Regenerate
+Run `bun experiments/issue-89/machine-candidates.mjs 377 783` to identify
+rendering or readback errors across the seven machine profiles without running
+any candidate. Review the generated code and execution before adding page numbers. Regenerate
 the shared digests with `node experiments/issue-89/rosetta-inputs.mjs --write`
 and omit `--write` to verify them.
 
 ## WebAssembly inputs
 
 The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
-and 232 modules compiled from the shared machine control flow. Each entry
+and 288 modules compiled from the shared machine control flow. Each entry
 binds the task revision, recipe, WAT and assembled bytes. Rebuild with
 `node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
 observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.

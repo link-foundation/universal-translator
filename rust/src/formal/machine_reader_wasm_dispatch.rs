@@ -298,6 +298,26 @@ impl Dispatch {
         Ok(false)
     }
 
+    // Keep a path observation inside a short-circuit condition only if
+    // the branch consumes it immediately. Live operand checks still apply.
+    pub(super) fn tests_path(
+        &self,
+        reader: &Reader<'_>,
+        instruction: &Instruction,
+    ) -> Result<bool> {
+        if !matches!(
+            instruction,
+            Instruction::HostIo(HostIo::IsFile | HostIo::IsDirectory | HostIo::IsSymlink)
+        ) {
+            return Ok(false);
+        }
+        let mut cursor = *reader;
+        Ok(cursor.take_if(0x42)
+            && cursor.leb(64, true)? == 0
+            && (cursor.take_if(0x51) || cursor.take_if(0x52))
+            && self.conditional(&mut cursor)?.is_some())
+    }
+
     pub(super) fn is_deferred(instruction: &Instruction) -> bool {
         matches!(
             instruction,

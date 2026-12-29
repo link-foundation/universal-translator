@@ -81,3 +81,20 @@ shared a run in the x86-64 checks. Each assembly source ran separately.
 The ARM64 binaries ran directly on AArch64 Linux.
 The 149 existing WebAssembly entries retained their original digests after
 moving the nested block logic into a shared helper.
+
+## Short-circuit file tests in binary WebAssembly
+
+Page 7993 checks a path in the second half of a condition. To reproduce,
+run `ROSETTA_VERBOSE=1 bun experiments/issue-89/wasm-stack-candidates.mjs 7993`.
+Both binary readers inserted a store and load between branches to the same
+exit. They then rejected the first branch with a missing jump to the end
+of `wasm_dispatch16`. A path test can stay in the condition when the next
+instructions compare it with zero and branch on the result. The readers
+still check for live operands.
+
+The manifest includes this regression among 18 added pages, each checked
+as LLVM, ARM64, GAS, NASM, Jasmin, CIL, WAT and assembled WebAssembly.
+The 39 observations passed for each profile with the JavaScript reader.
+The Rust binary from 40fba91ba reproduced the failure on page 7993.
+The paired CI test in `js/tests/rosetta-wasm.test.js` checks the rebuilt
+Rust reader when `WASM_RUST_TRANSLATOR` points to the CLI.

@@ -1108,7 +1108,13 @@ fn read_body(
             Instruction::HostIo(op) if *op == HostIo::WriteByte || op.is_file_effect()
         );
         let materialize = operation.result.is_some()
-            && (dispatch.is_none() || !Dispatch::is_deferred(&instruction))
+            && match &dispatch {
+                Some(dispatch) => {
+                    !Dispatch::is_deferred(&instruction)
+                        && !dispatch.tests_path(&reader, &instruction)?
+                }
+                None => true,
+            }
             && !matches!(
                 &instruction,
                 Instruction::Push(_) | Instruction::PushReal(_) | Instruction::TextValue(_)

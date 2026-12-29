@@ -227,6 +227,25 @@ export class WasmDispatch {
     return true;
   }
 
+  // A temporary store between two tests of the same exit breaks the
+  // short-circuit expression. Only inline an observation when its result
+  // immediately feeds the branch, retaining the usual live-operand checks.
+  testsPath([operation, name]) {
+    if (
+      operation !== 'host-io' ||
+      !['is_file', 'is_directory', 'is_symlink'].includes(name)
+    ) {
+      return false;
+    }
+    const cursor = this.reader.fork();
+    return (
+      cursor.takeIf(0x42) &&
+      cursor.leb(64, true) === 0n &&
+      (cursor.takeIf(0x51) || cursor.takeIf(0x52)) &&
+      this.conditional(cursor) !== undefined
+    );
+  }
+
   isDeferred([operation, operand]) {
     return (
       operation === 'load' ||

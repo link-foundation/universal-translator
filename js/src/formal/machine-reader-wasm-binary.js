@@ -1181,7 +1181,8 @@ function readBody(reader, type, context) {
     } else if (
       produced &&
       !['push', 'push-real', 'text-value'].includes(instruction[0]) &&
-      !dispatch?.isDeferred(instruction)
+      !dispatch?.isDeferred(instruction) &&
+      !dispatch?.testsPath(instruction)
     ) {
       // Materialize values that can change, call another function or trap.
       const slot = newSlot(`wasm_value${step}`);
