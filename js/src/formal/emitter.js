@@ -206,6 +206,10 @@ class BaseEmitter {
   }
 
   escape(value, { format } = {}) {
+    // Escape literal braces before introducing braced Unicode escapes.
+    if (format === 'braces') {
+      value = value.replaceAll('{', '{{').replaceAll('}', '}}');
+    }
     let result = escapeQuoted(value, this.id, format);
     // Characters that would start an embedded variable, such as $ in PHP.
     for (const sigil of this.syntax.escapeSigils ?? []) {
@@ -216,9 +220,6 @@ class BaseEmitter {
     }
     if (format === 'dollar') {
       result = result.replaceAll('$', '$$$$');
-    }
-    if (format === 'braces') {
-      result = result.replace(/\{/g, '{{').replace(/\}/g, '}}');
     }
     return result;
   }

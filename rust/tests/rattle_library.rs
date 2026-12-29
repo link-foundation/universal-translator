@@ -598,3 +598,24 @@ fn keeps_nested_tuple_and_borrowed_record_loop_patterns() {
         ],
     );
 }
+
+#[test]
+fn retains_integer_widths_after_digit_separators() {
+    stable(
+        r##"fn sizes(n: usize) -> Vec<usize> {
+    let count = 1__2_3__usize;
+    vec![0_usize; n + count]
+}"##,
+        &["123usize", "0usize"],
+    );
+}
+
+#[test]
+fn escapes_zero_separately_from_rust_format_braces() {
+    stable(
+        r##"pub fn head(prefix: String) -> Vec<u8> {
+    (prefix + "\0").into_bytes()
+}"##,
+        &["\\u{0}"],
+    );
+}

@@ -1440,7 +1440,7 @@ impl<'a> Lexer<'a> {
             self.syntax.id
         };
         let separated = matches!(id, "javascript" | "typescript" | "go" | "python" | "rust");
-        let mut length = decimal_digits(rest, separated || id == "crystal");
+        let mut length = decimal_digits(rest, separated || id == "crystal", id == "rust");
         if length == 0
             && !(separated
                 && id != "rust"
@@ -1481,10 +1481,12 @@ impl<'a> Lexer<'a> {
             return true;
         }
         if rest.get(length) == Some(&'.') {
-            let fraction = decimal_digits(&rest[length + 1..], separated);
+            let fraction = decimal_digits(&rest[length + 1..], separated, id == "rust");
             // Do not swallow the start of a range or member access.
             if fraction > 0
-                || (separated && id != "rust" && exponent(&rest[length + 1..], false, true) > 0)
+                || (separated
+                    && id != "rust"
+                    && exponent(&rest[length + 1..], false, true, false) > 0)
                 || (separated
                     && !rest
                         .get(length + 1)
@@ -1495,7 +1497,7 @@ impl<'a> Lexer<'a> {
         }
         // Fortran writes the exponent of a double precision real with d: 1.5d-7.
         let fortran = self.syntax.id == "fortran";
-        length += exponent(&rest[length..], fortran, separated);
+        length += exponent(&rest[length..], fortran, separated, id == "rust");
         let mut value = self.slice(self.index, self.index + length);
         if value.contains('_') {
             value = value.replace('_', "");
@@ -1743,8 +1745,14 @@ fn interpolation_style(syntax: &Syntax, quote: char, prefix: Option<&str>) -> In
         .map_or(InterpolationStyle::Plain, |entry| entry.style)
 }
 
-/// Consume single separators only between decimal digits.
-fn decimal_digits(rest: &[char], separated: bool) -> usize {
+/// Rust also allows repeated and trailing separators after the first digit.
+fn decimal_digits(rest: &[char], separated: bool, rust: bool) -> usize {
+    if rust && rest.first().is_some_and(char::is_ascii_digit) {
+        return rest
+            .iter()
+            .take_while(|&&c| c.is_ascii_digit() || c == '_')
+            .count();
+    }
     let mut length = 0;
     while rest.get(length).is_some_and(char::is_ascii_digit) {
         length += 1;
@@ -1759,13 +1767,18 @@ fn decimal_digits(rest: &[char], separated: bool) -> usize {
 }
 
 /// The length of the exponent (`e3`, `E-2`) that starts `rest`, or 0.
-fn exponent(rest: &[char], double: bool, separated: bool) -> usize {
+fn exponent(rest: &[char], double: bool, separated: bool, rust: bool) -> usize {
     if !matches!(rest.first(), Some('e' | 'E'))
         && !(double && matches!(rest.first(), Some('d' | 'D')))
     {
         return 0;
     }
     let sign = usize::from(matches!(rest.get(1), Some('+' | '-')));
-    let digits = decimal_digits(&rest[1 + sign..], separated);
-    if digits == 0 { 0 } else { 1 + sign + digits }
+    let prefix = if rust {
+        sign + rest[1 + sign..].iter().take_while(|&&c| c == '_').count()
+    } else {
+        sign
+    };
+    let digits = decimal_digits(&rest[1 + prefix..], separated, rust);
+    if digits == 0 { 0 } else { 1 + prefix + digits }
 }

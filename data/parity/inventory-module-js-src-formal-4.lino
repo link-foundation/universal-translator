@@ -844,12 +844,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 b68f6e1681d5c1114fab375dd3c730f6468f9a6d904fdc8ea0aba0bf8cbe2635
+          sha256 bd678b95e8f616a002d522f0ad8d1e9807ea317a05b4f19bf76cc054dae6e834
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 5d01c5a39bebaafbcd135a3fe4ae03d1ebcf5da4b9acba0a088ab6ffba7b5604
+          sha256 b9dcb08a79dc1f7ef7be6a54e0ee6e34d571b94896d9bbdcfaf72e257242addf
           reexports
     api
       bashdelimiterend

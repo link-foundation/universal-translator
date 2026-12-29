@@ -1107,17 +1107,21 @@ class Lexer {
           : /^\d+(\.\d+)?([eE][+-]?\d+)?/;
       return pattern.exec(source)?.[0];
     }
-    if (source.startsWith('.') && id === 'rust') {
-      return undefined;
+    // Rust permits repeated separators and a separator before a width.
+    if (id === 'rust') {
+      const match =
+        /^\d[\d_]*(?:\.(?:\d[\d_]*|(?![.\p{Alphabetic}_])))?(?:[eE][+-]?_*\d[\d_]*)?/u.exec(
+          source
+        )?.[0];
+      if (match?.includes('_')) {
+        this.checkSeparatedDigits(match.replaceAll('_', ''));
+      }
+      return match;
     }
     const match =
       /^(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*|(?=[eE][+-]?\d)|(?![.\p{Alphabetic}_])))?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?/u.exec(
         source
       )?.[0];
-    // Rust tokenizes 125.e2 as integer, dot and member name.
-    if (id === 'rust' && /\.[eE]/.test(match)) {
-      return match.split('.')[0];
-    }
     if (!match?.includes('_')) {
       return match;
     }

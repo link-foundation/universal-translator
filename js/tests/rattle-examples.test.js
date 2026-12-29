@@ -303,3 +303,22 @@ it('keeps nested tuple and borrowed record loop patterns', () => {
     ['for &Entry { name, value } in items', 'for (index, (_, part)) in pairs']
   );
 });
+
+it('retains integer widths after digit separators', () => {
+  stable(
+    `fn sizes(n: usize) -> Vec<usize> {
+    let count = 1__2_3__usize;
+    vec![0_usize; n + count]
+}`,
+    ['123usize', '0usize']
+  );
+});
+
+it('escapes zero separately from Rust format braces', () => {
+  stable(
+    `pub fn head(prefix: String) -> Vec<u8> {
+    (prefix + "\\0").into_bytes()
+}`,
+    ['\\u{0}']
+  );
+});

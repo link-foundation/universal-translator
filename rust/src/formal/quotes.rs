@@ -37,16 +37,20 @@ pub(super) fn escape_quoted(value: &str, target: &str) -> String {
 
 impl Emitter {
     pub(crate) fn escape(&self, value: &str, format: Format) -> String {
-        let mut result = escape_quoted(value, self.id());
+        // Escape literal braces before introducing braced Unicode escapes.
+        let mut result = if format == Format::Braces {
+            escape_quoted(&value.replace('{', "{{").replace('}', "}}"), self.id())
+        } else {
+            escape_quoted(value, self.id())
+        };
         // Characters that would start an embedded variable, such as $ in PHP.
         for sigil in self.syntax.escape_sigils {
             result = result.replace(sigil, &format!("\\{sigil}"));
         }
         match format {
             Format::Percent => result.replace('%', "%%"),
-            Format::Braces => result.replace('{', "{{").replace('}', "}}"),
             Format::Dollar => result.replace('$', "$$"),
-            Format::None => result,
+            Format::Braces | Format::None => result,
         }
     }
 
