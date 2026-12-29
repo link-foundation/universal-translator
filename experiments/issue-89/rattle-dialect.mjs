@@ -132,16 +132,51 @@ if (requested.size && files.length !== requested.size) {
 }
 const t = createTranslator();
 const rust = process.env.UT_RUST;
-function translateRust(input) {
-  return execFileSync(
-    rust,
-    ['translate', 'rattle', 'rattle', '-', '--all-or-nothing'],
-    {
+// Reuse one translator per bounded group. A missing row or a process
+// failure fails every member of the group, including negative tests.
+function translateRust(sources) {
+  const tasks = sources.map((source) => ({
+    source,
+    from: 'rattle',
+    to: 'rattle',
+  }));
+  const results = JSON.parse(
+    execFileSync(rust, ['translate-batch', '-'], {
       encoding: 'utf8',
-      input,
+      input: JSON.stringify(tasks),
+      maxBuffer: 16 * 1024 * 1024,
       stdio: ['pipe', 'pipe', 'pipe'],
-    }
+    })
   );
+  if (
+    !Array.isArray(results) ||
+    results.length !== tasks.length ||
+    results.some(
+      (row) =>
+        !(typeof row?.translation === 'string' && !('error' in row)) &&
+        !(typeof row?.error === 'string' && !('translation' in row))
+    )
+  ) {
+    throw new Error('Invalid Rust translation batch');
+  }
+  return results;
+}
+
+function rustPasses(items) {
+  try {
+    const first = translateRust(items.map(({ source }) => source));
+    const successful = first.filter((row) => row.translation !== undefined);
+    const second = successful.length
+      ? translateRust(successful.map((row) => row.translation))
+      : [];
+    let next = 0;
+    return first.map((row) =>
+      row.translation === undefined ? row : { ...row, second: second[next++] }
+    );
+  } catch (error) {
+    const failure = error.stderr?.toString().trim() || error.message;
+    return items.map(() => ({ failure }));
+  }
 }
 
 // The compiler's proving/statements/tests/check/src/cases.rt builds each
@@ -169,45 +204,111 @@ function crates(path, text) {
   });
 }
 
-function audit({ path, source }) {
+// This negative fixture intentionally converts u8 to bool. Check the
+// diagnostic at the precise annotated statement in both engines.
+function expectsInvalidCast({ path, source }) {
+  return (
+    compiler &&
+    path.split(sep).join('/') === 'typeck/tests/cases/rejected.rt' &&
+    source.split('\n').slice(47, 49).join('\n') ===
+      '// InvalidCast\nfn case_11(x: u8) -> bool { x as bool }'
+  );
+}
+
+function checkRejection(source, native) {
+  const expected = 'Unsupported Rattle conversion (line 49)';
+  let diagnostic;
   try {
-    const output = t.translate(source, 'rattle', 'rattle');
-    const second = t.translate(output, 'rattle', 'rattle');
-    if (output !== second) {
-      throw new Error('Unstable output on second translation');
-    }
-    checkOrder(source, output, 'JavaScript');
-    if (rust) {
-      const native = translateRust(source);
-      if (!native.trim() || native !== translateRust(native)) {
-        throw new Error('Unstable Rust output on second translation');
-      }
-      checkOrder(source, native, 'Rust');
-    }
-    console.log(path, 'ok');
-    return true;
+    t.translate(source, 'rattle', 'rattle');
   } catch (error) {
-    const reason = error.stderr?.toString().trim() || error.message;
-    console.log(path, reason.split(/\r?\n/u)[0]);
-    if (process.env.UT_RATTLE_TRACE === '1') {
-      console.error(error.stderr ? reason : error.stack);
+    diagnostic = error.message;
+  }
+  if (diagnostic !== expected || (rust && native.error !== expected)) {
+    throw new Error(
+      `Expected ${expected}, JavaScript: ${diagnostic}, Rust: ${native?.error}`
+    );
+  }
+}
+
+function checkReadback(source, native) {
+  const output = t.translate(source, 'rattle', 'rattle');
+  if (output !== t.translate(output, 'rattle', 'rattle')) {
+    throw new Error('Unstable output on second translation');
+  }
+  checkOrder(source, output, 'JavaScript');
+  if (rust) {
+    if (native.error !== undefined || native.second.error !== undefined) {
+      throw new Error(`Rust: ${native.error ?? native.second.error}`);
     }
-    return false;
+    if (
+      !native.translation.trim() ||
+      native.translation !== native.second.translation
+    ) {
+      throw new Error('Unstable Rust output on second translation');
+    }
+    checkOrder(source, native.translation, 'Rust');
   }
 }
 
 let passed = 0;
 let total = 0;
+let rejected = 0;
+let negative = 0;
+function auditBatch(items) {
+  const results = rust ? rustPasses(items) : [];
+  for (const [i, item] of items.entries()) {
+    const { path, source } = item;
+    const native = results[i];
+    const invalid = expectsInvalidCast(item);
+    if (invalid) {
+      negative++;
+    } else {
+      total++;
+    }
+    try {
+      if (native?.failure) {
+        throw new Error(native.failure);
+      }
+      if (invalid) {
+        checkRejection(source, native);
+        rejected++;
+        console.log(path, 'rejected as expected');
+      } else {
+        checkReadback(source, native);
+        passed++;
+        console.log(path, 'ok');
+      }
+    } catch (error) {
+      console.log(path, error.message.split(/\r?\n/u)[0]);
+      if (process.env.UT_RATTLE_TRACE === '1') {
+        console.error(error.stack);
+      }
+    }
+  }
+}
+
+let batch = [];
+let bytes = 0;
 for (const path of files) {
   for (const item of crates(
     path,
     readFileSync(join(directory, path), 'utf8')
   )) {
-    total++;
-    if (audit(item)) {
-      passed++;
+    const size = Buffer.byteLength(item.source);
+    if (batch.length && (batch.length >= 32 || bytes + size > 512 * 1024)) {
+      auditBatch(batch);
+      batch = [];
+      bytes = 0;
     }
+    batch.push(item);
+    bytes += size;
   }
+}
+if (batch.length) {
+  auditBatch(batch);
+}
+if (negative) {
+  console.log('Expected rejections', rejected, 'of', negative);
 }
 console.log(
   'Stable translations',
@@ -216,6 +317,20 @@ console.log(
   total,
   rust ? '(JavaScript and Rust)' : '(JavaScript)'
 );
-if (!total || passed !== total) {
+// A partial sparse checkout must not silently reduce the compiler audit.
+// Recount modules and independent crates when updating the pinned revision.
+if (
+  compiler &&
+  process.argv.includes('--pinned') &&
+  (files.length !== 4920 || total !== 5200 || negative !== 1)
+) {
+  console.error('Incomplete pinned compiler set', {
+    modules: files.length,
+    total,
+    negative,
+  });
+  process.exitCode = 1;
+}
+if (!(total + negative) || passed !== total || rejected !== negative) {
   process.exitCode = 1;
 }

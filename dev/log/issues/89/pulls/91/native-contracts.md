@@ -604,3 +604,35 @@ files, 212 dialect files, 169 examples, 197 programs and the 106
 syntax files included in the compiler sample. The 17 remaining
 failures include deliberately invalid inputs such as the integer
 to boolean cast in `typeck/tests/cases/rejected.rt`.
+
+### Complete pinned compiler tree
+
+At 4a7debafb the original JavaScript sample reached 1,436 stable
+translations and one intentional rejection. Extending the audit to
+the backend and proving directories found 70 failures among 3,483
+additional files. For example, the write to a builder result at
+`driver/src/passes/markers.rt:44` failed because the translator
+inferred a borrowed lookup. The declaration of `counted_from`
+in `driver/src/error.rt` returns an owned `Self`. The regression
+tests in both engines exercise writes to owned and borrowed values.
+
+At 8afc7deab the JavaScript audit of Rattle revision
+`b49407d26f132d3c2dc5433d9f2c59a73d01c19c` covered 4,920 distinct
+compiler modules, including the syntax sample. The listing command
+links to the verified frontend, which the audit counts once. Following
+`each_section` in `proving/statements/tests/check/src/cases.rt`,
+six fixture files supply 287 independent crates. All 5,200 positive
+inputs kept their declaration and comment order and translated to
+stable output on the second pass. The negative fixture
+`typeck/tests/cases/rejected.rt` produced the expected conversion
+diagnostic for `x as bool` at line 49. Separate JavaScript readback
+passed for 1,049 library files, 212 dialect files, 169 examples and
+197 programs.
+
+Run `UT_RUST=target/debug/universal-translator bash scripts/check-rattle-dialect.sh compiler`
+to repeat the check with both engines. The strict CLI processes
+batches of up to 32 sources and starts a new batch before adding
+another source would exceed 512 KiB. It checks each program separately
+and reports per-input errors. A missing result or changed second
+pass fails the audit. Readback measures translation stability only.
+It does not execute the programs or establish compiler equivalence.

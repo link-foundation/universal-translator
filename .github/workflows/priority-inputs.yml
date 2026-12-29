@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [native, readback]
+        group: [native, readback, compiler]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -84,6 +84,7 @@ jobs:
         if: inputs.native && matrix.group == 'native'
         run: bash scripts/install-ilasm.sh
       - name: Check native priority inputs with both engines
+        if: matrix.group != 'compiler'
         env:
           UT_RUST: target/debug/universal-translator
           UT_PRIORITY_GROUP: ${{ matrix.group }}
@@ -92,7 +93,12 @@ jobs:
         if: ${{ !cancelled() && matrix.group == 'readback' }}
         env:
           UT_RUST: target/debug/universal-translator
-        run: bash scripts/check-rattle-dialect.sh
+        run: bash scripts/check-rattle-dialect.sh library
+      - name: Read back pinned Rattle compiler sources with both translators
+        if: matrix.group == 'compiler'
+        env:
+          UT_RUST: target/debug/universal-translator
+        run: bash scripts/check-rattle-dialect.sh compiler
       - name: Execute regex validators in Agda, Crystal, Kova, Blood and Rattle
         if: ${{ !cancelled() && inputs.native && matrix.group == 'readback' }}
         env:

@@ -136,14 +136,15 @@ it('checks the tested build in independent native and readback groups', () => {
   const job = getJobBlock(priority, 'priority-inputs');
   for (const marker of [
     'fail-fast: false',
-    'group: [native, readback]',
+    'group: [native, readback, compiler]',
     'EXPECTED_TREE: ${{ inputs.source-tree }}',
     'uses: actions/download-artifact@v8',
     'name: ${{ inputs.artifact-name }}',
     'chmod +x target/debug/universal-translator',
     'UT_PRIORITY_GROUP: ${{ matrix.group }}',
     'bash scripts/check-regex-toolchains.sh',
-    'bash scripts/check-rattle-dialect.sh',
+    'bash scripts/check-rattle-dialect.sh library',
+    'bash scripts/check-rattle-dialect.sh compiler',
   ]) {
     expect(job).toContain(marker);
   }
@@ -241,7 +242,11 @@ MOCK
 
 it('includes the pinned Rattle library and linked dialect Rust sources in paired readback', () => {
   const script = readFileSync('scripts/check-rattle-dialect.sh', 'utf8');
-  expect(script).toMatch(/sparse-checkout set .*rattle\/library/u);
+  expect(script).toContain('/rattle/library/');
+  expect(script).toContain('/rattle/third_party/*/compiler/**/*.rt');
+  expect(script).toContain(
+    '"$source_dir/rattle/compiler" --compiler --include-rs --pinned'
+  );
   expect(script).toContain('"$source_dir/rattle/tests/dialect" --include-rs');
   expect(script).toContain(
     '"$source_dir/rattle/library" --library --include-rs'
@@ -270,7 +275,7 @@ fn f() {}
 fn f( {
 CRATES
       unset UT_RUST
-      "$1" experiments/issue-89/rattle-dialect.mjs "$dir" --compiler
+      "$1" experiments/issue-89/rattle-dialect.mjs "$dir" --compiler --pinned
     `,
         'check',
         process.execPath,
@@ -278,9 +283,60 @@ CRATES
       { encoding: 'utf8', timeout: 15000 }
     );
     expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Incomplete pinned compiler set');
     expect(result.stdout).toContain('refused.rt#1 ok');
     expect(result.stdout).toContain('refused.rt#2 ok');
     expect(result.stdout).toContain('refused.rt#3 ');
     expect(result.stdout).toContain('Stable translations 2 of 3');
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'counts the annotated invalid cast separately and checks both Rust batch passes',
+  () => {
+    function audit(diagnostic, secondPass) {
+      return spawnSync(
+        'bash',
+        [
+          '-c',
+          `
+      set -eu
+      dir=$(mktemp -d)
+      trap 'rm -rf "$dir"' EXIT
+      mkdir -p "$dir/typeck/tests/cases"
+      {
+        for ((i=0; i<47; i++)); do echo; done
+        echo '// InvalidCast'
+        echo 'fn case_11(x: u8) -> bool { x as bool }'
+      } > "$dir/typeck/tests/cases/rejected.rt"
+      echo 'fn keep() {}' > "$dir/z.rt"
+      cat > "$dir/translator" <<'MOCK'
+#!/bin/sh
+test "$1" = translate-batch || exit 1
+case "$(cat)" in
+  *InvalidCast*) printf '[{"error":"%s"},{"translation":"fn keep() {}"}]' "$DIAGNOSTIC" ;;
+  *) printf '%s' "$SECOND" ;;
+esac
+MOCK
+      chmod +x "$dir/translator"
+      DIAGNOSTIC="$2" SECOND="$3" UT_RUST="$dir/translator" "$1" experiments/issue-89/rattle-dialect.mjs "$dir" --compiler
+    `,
+          'check',
+          process.execPath,
+          diagnostic,
+          JSON.stringify(secondPass),
+        ],
+        { encoding: 'utf8', timeout: 15000 }
+      );
+    }
+    const reason = 'Unsupported Rattle conversion (line 49)';
+    const stable = [{ translation: 'fn keep() {}' }];
+    const good = audit(reason, stable);
+    expect(good.status).toBe(0);
+    expect(good.stdout).toContain('Expected rejections 1 of 1');
+    expect(good.stdout).toContain('Stable translations 1 of 1');
+    expect(audit('unexpected syntax', stable).status).toBe(1);
+    expect(audit(reason, [{ translation: 'fn changed() {}' }]).status).toBe(1);
+    expect(audit(reason, []).status).toBe(1);
   }
 );
