@@ -191,6 +191,7 @@ function parseNative(source, body, kinds = ['RattleBlock']) {
     tokenize(source.slice(body.start, body.end), syntax),
     syntax
   );
+  parser.rattleNative = true;
   const value = parser.expression();
   parser.skipNewlines();
   if (!kinds.includes(value.kind) || parser.peek().type !== 'end') {

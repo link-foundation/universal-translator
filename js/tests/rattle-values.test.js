@@ -1105,3 +1105,13 @@ it('preserves explicit assignment operators inside native Rattle method loops', 
   assert.ok(out.includes('x *= x + 2;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves character and named alias casts in Rattle methods and blocks', () => {
+  const code =
+    'type Address = *mut u8; impl T { fn as_char(byte: u8) -> char { byte as char } fn bytes(bytes: &[u8]) { for byte in bytes { emit(*byte as char); } } fn cast(at: usize) -> Address { at as Address } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('byte as char'), out);
+  assert.ok(out.includes('*byte as char'), out);
+  assert.ok(out.includes('at as Address'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

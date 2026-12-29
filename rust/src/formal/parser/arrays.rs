@@ -898,10 +898,17 @@ impl Parser {
                 value = Node::new("RattleInferredCast").with("operand", value);
                 continue;
             }
-            if let Some(kind) =
-                crate::formal::rattle_contracts::cast_kind(self.value(0), self.value(1))
-            {
-                let annotation = crate::formal::rattle_contracts::type_annotation(self, "cast")?;
+            if let Some(kind) = crate::formal::rattle_contracts::cast_kind(
+                self.value(0),
+                self.value(1),
+                self.rattle_native,
+            ) {
+                let end = if kind == "RattleNamedCast" {
+                    "namedCast"
+                } else {
+                    "cast"
+                };
+                let annotation = crate::formal::rattle_contracts::type_annotation(self, end)?;
                 value = Node::new(kind)
                     .with("operand", value)
                     .with("annotation", annotation);

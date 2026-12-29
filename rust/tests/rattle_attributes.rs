@@ -1280,3 +1280,19 @@ fn native_method_assignment_operators() {
     assert!(out.contains("x *= x + 2;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn character_and_alias_casts() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"type Address = *mut u8; impl T { fn as_char(byte: u8) -> char { byte as char } fn bytes(bytes: &[u8]) { for byte in bytes { emit(*byte as char); } } fn cast(at: usize) -> Address { at as Address } }"##,
+    );
+    assert!(out.contains("byte as char"), "{out}");
+    assert!(out.contains("*byte as char"), "{out}");
+    assert!(out.contains("at as Address"), "{out}");
+    assert_eq!(translate(&out), out);
+}

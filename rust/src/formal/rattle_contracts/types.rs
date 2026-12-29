@@ -1002,7 +1002,7 @@ fn type_tokens<'a>(
     let mut depth = 0i32;
     while depth > 0
         || match end {
-            ">" => tokens.is_empty(),
+            ">" | "namedCast" => tokens.is_empty(),
             "binding" => !matches!(p.value(width), "=" | ";"),
             "{" => p.kind(width) != TokenType::RattleClause && !p.is_at(end, width),
             "cast" => !matches!(

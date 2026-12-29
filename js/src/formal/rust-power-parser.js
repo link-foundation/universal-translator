@@ -17,11 +17,18 @@ export function castExpression(parser) {
       value = node('RattleInferredCast', { operand: value });
       continue;
     }
-    const kind = rattleCastKind(parser.peek().value, parser.peek(1).value);
+    const kind = rattleCastKind(
+      parser.peek().value,
+      parser.peek(1).value,
+      parser.rattleNative
+    );
     if (kind) {
       value = node(kind, {
         operand: value,
-        annotation: typeAnnotation(parser, 'cast'),
+        annotation: typeAnnotation(
+          parser,
+          kind === 'RattleNamedCast' ? 'namedCast' : 'cast'
+        ),
       });
       continue;
     }

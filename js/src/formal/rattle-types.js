@@ -1053,7 +1053,7 @@ function typeEnd(parser, end, tokens) {
   if (end === '{' && parser.peek().type === 'rattleClause') {
     return true;
   }
-  if (end === '>') {
+  if (end === '>' || end === 'namedCast') {
     return tokens.length > 0;
   }
   if (end === 'cast') {

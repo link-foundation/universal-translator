@@ -97,6 +97,8 @@ type Levels = Vec<Vec<(&'static str, Vec<&'static str>)>>;
 pub(crate) struct Parser {
     pub(crate) tokens: Vec<Token>,
     pub(crate) position: usize,
+    /// Native method expressions can name aliases outside the scalar program.
+    pub(crate) rattle_native: bool,
     pub(crate) syntax: Syntax,
     /// The binary levels with the language's own remainder and integer
     /// division spellings added.
@@ -189,6 +191,7 @@ impl Parser {
                 && tokens.iter().any(|token| token.quote == Some('\'')),
             tokens: dialect.tokens(tokens),
             position: 0,
+            rattle_native: false,
             syntax,
             levels,
             dialect,

@@ -223,11 +223,16 @@ fn conditions(
     Ok(conditions)
 }
 
-pub(super) fn cast_kind(target: &str, next: &str) -> Option<&'static str> {
+pub(super) fn cast_kind(target: &str, next: &str, native_method: bool) -> Option<&'static str> {
     match target {
         "fn" | "unsafe" => Some("RattleFunctionCast"),
         "*" | "&" => Some("RattlePointerCast"),
         _ if next == "<" && cast_type(target).is_none() => Some("RattlePointerCast"),
+        _ if target == "char"
+            || (native_method && target.starts_with(|c: char| c.is_ascii_uppercase())) =>
+        {
+            Some("RattleNamedCast")
+        }
         _ => None,
     }
 }

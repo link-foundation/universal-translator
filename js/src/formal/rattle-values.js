@@ -136,7 +136,8 @@ function methodCast(tokens, cursor, left) {
   }
   const kind = rattleCastKind(
     tokens[cursor.pos]?.word,
-    tokens[cursor.pos + 1]?.word
+    tokens[cursor.pos + 1]?.word,
+    true
   );
   if (kind) {
     return {
@@ -179,19 +180,23 @@ function methodBinary(tokens, cursor, scope, depth, min) {
   }
 }
 
+const annotatedCasts = new Set([
+  'RattleFunctionCast',
+  'RattleNamedCast',
+  'RattlePointerCast',
+]);
+const casts = new Set([
+  ...annotatedCasts,
+  'RattleInferredCast',
+  'RattleNumericCast',
+]);
+
 function childText(node, min) {
   const text = writeBody(node);
   if (node.kind === 'RattleRange' || node.kind === 'RattleClosure') {
     return `(${text})`;
   }
-  if (
-    [
-      'RattlePointerCast',
-      'RattleInferredCast',
-      'RattleNumericCast',
-      'RattleFunctionCast',
-    ].includes(node.kind)
-  ) {
+  if (casts.has(node.kind)) {
     return min > 10 ? `(${text})` : text;
   }
   const rank =
@@ -512,14 +517,7 @@ function binaryText(node) {
   while (last.kind === 'Binary') {
     last = last.right;
   }
-  const groupCast =
-    op.symbol.startsWith('<') &&
-    [
-      'RattlePointerCast',
-      'RattleInferredCast',
-      'RattleNumericCast',
-      'RattleFunctionCast',
-    ].includes(last.kind);
+  const groupCast = op.symbol.startsWith('<') && casts.has(last.kind);
   const left = childText(
     node.left,
     groupCast ? 11 : op.rank === 2 ? 3 : op.rank
@@ -912,10 +910,10 @@ export function writeBody(body) {
   if (body.kind === 'RattleChoice') {
     return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
   }
+  if (annotatedCasts.has(body.kind)) {
+    return `${childText(body.operand, 10)} as ${typeText(body.annotation)}`;
+  }
   switch (body.kind) {
-    case 'RattleFunctionCast':
-    case 'RattlePointerCast':
-      return `${childText(body.operand, 10)} as ${typeText(body.annotation)}`;
     case 'RattleInferredCast':
       return `${childText(body.operand, 10)} as _`;
     case 'RattleNumericCast':

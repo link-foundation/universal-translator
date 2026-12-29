@@ -253,7 +253,7 @@ fn binary(
             left = Node::new("RattleInferredCast").with("operand", left);
             continue;
         }
-        if let Some(kind) = super::cast_kind(target, token(tokens, *pos + 2)) {
+        if let Some(kind) = super::cast_kind(target, token(tokens, *pos + 2), true) {
             *pos += 1;
             left = Node::new(kind)
                 .with("operand", left)
@@ -870,6 +870,7 @@ fn native_expression(code: &str, kinds: &[&str]) -> Result<Node, GrammarError> {
     syntax.preserve_borrows = true;
     let tokens = normalize(tokenize(code, &syntax)?, syntax.id)?;
     let mut parser = Parser::new(tokens, syntax);
+    parser.rattle_native = true;
     let value = parser.expression()?;
     parser.skip_newlines();
     if !kinds.contains(&value.kind.as_str()) || parser.kind(0) != TokenType::End {
@@ -1269,9 +1270,8 @@ fn write_child(body: &Node, output: &mut String, min: usize) -> Result<(), Gramm
     let rank = match body.kind.as_str() {
         "Binary" => operation(body)?.0,
         "RattleRange" | "RattleClosure" => 0,
-        "RattleInferredCast" | "RattleNumericCast" | "RattlePointerCast" | "RattleFunctionCast" => {
-            10
-        }
+        "RattleInferredCast" | "RattleNumericCast" | "RattleNamedCast" | "RattlePointerCast"
+        | "RattleFunctionCast" => 10,
         "RattleDeref" | "RattleBorrow" | "Unary" => 11,
         _ => 12,
     };
@@ -1300,6 +1300,7 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
                 && (last.is("RattleInferredCast")
                     || last.is("RattleNumericCast")
                     || last.is("RattlePointerCast")
+                    || last.is("RattleNamedCast")
                     || last.is("RattleFunctionCast"))
             {
                 11
@@ -1341,7 +1342,7 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
             write_child(child(body, "operand")?, output, 12)?;
             output.push('?');
         }
-        "RattlePointerCast" | "RattleFunctionCast" => {
+        "RattleNamedCast" | "RattlePointerCast" | "RattleFunctionCast" => {
             write_child(child(body, "operand")?, output, 10)?;
             write!(output, " as {}", type_text(child(body, "annotation")?)?).unwrap();
         }

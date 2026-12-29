@@ -11,7 +11,7 @@ export const rustIntegerType = /^[ui](?:8|16|32|64|128|size)$/u;
 
 // References and generic smart pointers retain their target type, including
 // the trait bounds of an unsizing conversion such as Box<dyn Any>.
-export function rattleCastKind(target, next) {
+export function rattleCastKind(target, next, nativeMethod) {
   if (target === 'fn' || target === 'unsafe') {
     return 'RattleFunctionCast';
   }
@@ -21,6 +21,9 @@ export function rattleCastKind(target, next) {
     (next === '<' && !rattleCastType(target))
   ) {
     return 'RattlePointerCast';
+  }
+  if (target === 'char' || (nativeMethod && /^[A-Z]/u.test(target))) {
+    return 'RattleNamedCast';
   }
 }
 
