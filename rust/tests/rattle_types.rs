@@ -497,9 +497,10 @@ fn both() -> u8 {
     pointer(value)
 }"#,
     );
-    for part in ["let (value, pointer): (u8, fn(u8) -> u8) = (1, inc);"] {
-        assert!(out.contains(part), "{out}");
-    }
+    assert!(
+        out.contains("let (value, pointer): (u8, fn(u8) -> u8) = (1, inc);"),
+        "{out}"
+    );
     assert_eq!(translate(&out), out);
 }
 
