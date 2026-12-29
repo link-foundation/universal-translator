@@ -733,3 +733,26 @@ fn rattle_method_branch_constructors() {
     assert!(out.contains("Bucket { slots }"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_native_method_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl Set {
+    fn ready(&self) -> bool { matches!(self.value, Some(x) if x > 0) }
+    fn find(&self) -> bool { self.items.any(&|x: &u8| *x > 0) }
+    fn slot(&mut self) -> *mut u8 { &raw mut self.byte }
+}"##,
+    );
+    assert!(
+        out.contains("matches!(self.value, Some(x) if x > 0)"),
+        "{out}"
+    );
+    assert!(out.contains("|x: &u8|"), "{out}");
+    assert!(out.contains("&raw mut self.byte"), "{out}");
+    assert_eq!(translate(&out), out);
+}

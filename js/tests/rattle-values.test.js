@@ -770,3 +770,13 @@ it('retains constructors in branches and unsafe field expressions', () => {
   assert.ok(out.includes('Bucket { slots }'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('parses matches, typed closures and raw reference expressions inside methods', () => {
+  const code =
+    'impl Set {\n    fn ready(&self) -> bool { matches!(self.value, Some(x) if x > 0) }\n    fn find(&self) -> bool { self.items.any(&|x: &u8| *x > 0) }\n    fn slot(&mut self) -> *mut u8 { &raw mut self.byte }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('matches!(self.value, Some(x) if x > 0)'), out);
+  assert.ok(out.includes('|x: &u8|'), out);
+  assert.ok(out.includes('&raw mut self.byte'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
