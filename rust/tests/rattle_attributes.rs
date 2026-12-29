@@ -139,3 +139,20 @@ fn rattle_expr_macro_tree() {
     assert!(out.contains("pick!(#[cfg(all())] r#gen word)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_format_width() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn main() { let s = format!("{:width$}", 1, width = 3); assert_eq!(s, "  1"); }"##,
+    );
+    assert!(
+        out.contains("format!(\"{:width$}\", 1, width = 3)"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}

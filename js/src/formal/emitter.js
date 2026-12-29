@@ -336,7 +336,18 @@ class BaseEmitter {
   }
 
   call({ callee, arguments: values, typeArguments }) {
-    if (isRustPrint(callee)) {
+    if (
+      isRustPrint(callee) ||
+      (this.id === 'rust' &&
+        [
+          'format!',
+          'format_args!',
+          'write!',
+          'writeln!',
+          'eprint!',
+          'eprintln!',
+        ].includes(callee))
+    ) {
       if (this.id !== 'rust') {
         throw new Error(`Rust format requires a native macro in ${this.id}`);
       }

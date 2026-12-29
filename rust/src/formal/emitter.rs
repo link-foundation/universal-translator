@@ -671,7 +671,18 @@ impl Emitter {
                 };
                 let callee = expression.str("callee").unwrap_or_default();
                 let values = expression.nodes("arguments");
-                if super::rust_print::is_print(callee) && self.id() != "rust" {
+                let native_format = super::rust_print::is_print(callee)
+                    || (self.id() == "rust"
+                        && matches!(
+                            callee,
+                            "format!"
+                                | "format_args!"
+                                | "write!"
+                                | "writeln!"
+                                | "eprint!"
+                                | "eprintln!"
+                        ));
+                if native_format && self.id() != "rust" {
                     return Err(GrammarError::new(format!(
                         "Rust format requires a native macro in {}",
                         self.id()
@@ -692,7 +703,7 @@ impl Emitter {
                     .into_iter()
                     .skip(usize::from(member))
                     .map(|argument| {
-                        if super::rust_print::is_print(callee) && argument.is("NamedArgument") {
+                        if native_format && argument.is("NamedArgument") {
                             let name = argument.str("name").unwrap_or_default();
                             let value = self.expression(field(argument, "value")?)?;
                             return Ok(format!("{name} = {value}"));

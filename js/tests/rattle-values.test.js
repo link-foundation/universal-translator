@@ -443,3 +443,11 @@ it('keeps punctuation and adjacent tokens in expression macro calls', () => {
   assert.ok(out.includes('pick!(#[cfg(all())] r#gen word)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('emits named width arguments on native Rattle format calls', () => {
+  const code =
+    'fn main() { let s = format!("{:width$}", 1, width = 3); assert_eq!(s, "  1"); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('format!("{:width$}", 1, width = 3)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
