@@ -279,28 +279,48 @@ fn lower_main(program: &Node, status: Status, writing: bool, to: &str) -> Option
     Some(main.with("statements", statements))
 }
 
+// Rewrite only returns in main, never those in a nested callable.
+fn status_tree(block: &Node) -> bool {
+    block.is("Block")
+        && block
+            .nodes("statements")
+            .iter()
+            .all(|item| match item.kind.as_str() {
+                "Return" => item
+                    .node("value")
+                    .and_then(natural)
+                    .is_some_and(|n| n <= 255),
+                "If" => {
+                    item.node("then").is_some_and(status_tree)
+                        && item.node("otherwise").is_none_or(status_tree)
+                }
+                _ => false,
+            })
+}
+
 pub(crate) fn lower(mut program: Node, to: &str, writing: bool) -> Node {
     if program.get("mainParameters").is_none()
         && !matches!(to, "python" | "javascript" | "typescript" | "cpp" | "c")
         && let Some(route) = status(to)
     {
         use super::c_exceptions::caught_integer;
-        if let Some(main) = program.node("main").and_then(caught_integer)
-            && main.nodes("statements")[0]
-                .node("value")
-                .and_then(natural)
-                .is_some_and(|n| n <= 255)
-        {
-            program.set("main", lower_status(&main, route, writing, to));
-        }
         let mut functions = None;
         for (index, function) in program.nodes("functions").iter().enumerate() {
             if function.str("returnType") == Some("integer")
-                && let Some(body) = function.node("body").and_then(caught_integer)
+                && let Some(body) = function
+                    .node("body")
+                    .and_then(|body| caught_integer(body, &function.nodes("parameters")))
             {
                 let items = functions.get_or_insert_with(|| program.node_list("functions"));
                 items[index].set("body", body);
             }
+        }
+        if let Some(main) = program.node("main")
+            && let Some(body) =
+                caught_integer(main, &[]).or_else(|| functions.is_some().then(|| main.clone()))
+            && status_tree(&body)
+        {
+            program.set("main", lower_status(&body, route, writing, to));
         }
         if let Some(items) = functions {
             program.set("functions", items);

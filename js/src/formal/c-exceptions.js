@@ -1,3 +1,4 @@
+import { literal } from './cpp-constants.js';
 import { walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
@@ -46,73 +47,213 @@ function intHandler(handlers, strict = true) {
   return selected;
 }
 
-// A closed region can transfer the literal directly to its handler. Do
-// not bypass an initializer, cleanup or call with observable effects.
-function transfer(body) {
-  const last = body.statements.at(-1);
-  for (const local of body.statements.slice(0, -1)) {
-    if (
-      local.kind !== 'Declaration' ||
-      local.type !== 'integer' ||
-      local.value?.kind !== 'Number' ||
-      local.value.type !== 'integer'
-    ) {
-      return;
+// Resolve only portable, effect-free integer expressions. Handler bindings
+// are copies. A bare throw resumes the original transfer, even if the copy
+// has since been assigned another value.
+function constant(item, scope, depth = 0) {
+  if (literal(item)) {
+    return item;
+  }
+  if (item?.kind === 'Name') {
+    return scope.locals.get(item.name);
+  }
+  if (item?.kind !== 'Binary' || item.type !== 'integer' || depth >= 32) {
+    return;
+  }
+  const left = constant(item.left, scope, depth + 1);
+  const right = constant(item.right, scope, depth + 1);
+  if (left && right) {
+    const a = left.value;
+    const b = right.value;
+    const value = { add: a + b, subtract: a - b, multiply: a * b }[
+      item.operator
+    ];
+    const result = { kind: 'Number', type: 'integer', value };
+    if (literal(result)) {
+      return inheritOrigin(result, item);
     }
   }
-  if (last?.kind === 'Try') {
-    return dispatch(last);
+}
+
+function local(item, scope) {
+  if (item.kind === 'Assignment') {
+    if (item.operator !== '=' || item.name !== scope.caught) {
+      return false;
+    }
+  } else if (item.type !== 'integer' || scope.locals.has(item.name)) {
+    return false;
   }
-  if (
-    last?.kind === 'Throw' &&
-    last.cppType === 'int' &&
-    last.value?.kind === 'Number' &&
-    last.value.type === 'integer'
-  ) {
-    return last;
+  const value = constant(item.value, scope);
+  if (!value) {
+    return false;
+  }
+  scope.locals.set(item.name, value);
+  return true;
+}
+
+function attempt(item, scope, budget) {
+  const handler = intHandler(item.handlers, false);
+  if (handler === null || item.success || item.finalizer) {
+    return;
+  }
+  // Enter a new protected region. Only a parameter declared by the
+  // current handler may be assigned, never an enclosing binding.
+  const target = handler ? { handler, outer: scope } : scope.target;
+  return transfer(item.body, { ...scope, target, caught: undefined }, budget);
+}
+
+function dispatch(item, scope, budget) {
+  const payload = item.value
+    ? item.cppType === 'int' && literal(item.value) && item.value
+    : scope.active;
+  if (!payload || !scope.target) {
+    return;
+  }
+  const { handler, outer } = scope.target;
+  const locals = new Map(outer.locals);
+  if (handler.name) {
+    locals.set(handler.name, payload);
+  }
+  return transfer(
+    handler.body,
+    {
+      ...outer,
+      depth: scope.depth,
+      active: payload,
+      caught: handler.name,
+      locals,
+    },
+    budget
+  );
+}
+
+function comparison(test, scope) {
+  if (test.kind !== 'Binary') {
+    return;
+  }
+  const operand = (item) =>
+    constant(item, scope) ??
+    (item.kind === 'Name' && scope.parameters.has(item.name)
+      ? item
+      : undefined);
+  const left = operand(test.left);
+  const right = operand(test.right);
+  if (!left || !right) {
+    return;
+  }
+  const a = left.value;
+  const b = right.value;
+  const outcome = {
+    equal: a === b,
+    notEqual: a !== b,
+    less: a < b,
+    lessOrEqual: a <= b,
+    greater: a > b,
+    greaterOrEqual: a >= b,
+  }[test.operator];
+  if (typeof outcome === 'boolean') {
+    return left.kind === 'Name' || right.kind === 'Name'
+      ? inheritOrigin({ ...test, left, right }, test)
+      : outcome;
   }
 }
 
-function dispatch(attempt) {
-  if (attempt.success || attempt.finalizer) {
+// Both arms of a retained guard must finish with a transfer. Without
+// an else, retain the remaining statements as the false path.
+function branch(item, scope, budget, output) {
+  const condition = comparison(item.condition, scope);
+  if (condition === undefined) {
     return;
   }
-  const jump = transfer(attempt.body);
-  if (jump?.kind !== 'Throw') {
-    return jump;
+  if (typeof condition === 'boolean') {
+    const taken = condition ? item.then : item.otherwise;
+    return taken ? transfer(taken, scope, budget) : [];
   }
-  const handler = intHandler(attempt.handlers, false);
-  if (handler === null) {
+  const then = transfer(item.then, scope, budget);
+  if (!then) {
     return;
   }
-  if (!handler) {
-    return jump;
+  const guard = inheritOrigin(
+    {
+      ...item,
+      condition,
+      then: inheritOrigin({ ...item.then, statements: then }, item.then),
+    },
+    item
+  );
+  if (!item.otherwise) {
+    output.push(guard);
+    return [];
   }
-  const { statements } = handler.body;
-  if (statements.length !== 1) {
-    return;
-  }
-  const [exit] = statements;
-  if (exit.kind === 'Throw') {
-    return exit.value ? transfer(handler.body) : jump;
-  }
-  if (
-    exit.kind === 'Return' &&
-    exit.value?.kind === 'Name' &&
-    exit.value.name === handler.name
-  ) {
-    return inheritOrigin({ ...exit, value: jump.value }, exit);
+  const otherwise = transfer(item.otherwise, scope, budget);
+  if (otherwise) {
+    guard.otherwise = inheritOrigin(
+      { ...item.otherwise, statements: otherwise },
+      item.otherwise
+    );
+    return [guard];
   }
 }
 
-export function caughtInteger(body) {
-  const statements = body?.statements;
-  if (statements?.length !== 1 || statements[0].kind !== 'Try') {
+function jump(item, scope, budget, output) {
+  switch (item.kind) {
+    case 'Try':
+      return attempt(item, scope, budget);
+    case 'Throw':
+      return dispatch(item, scope, budget);
+    case 'Return': {
+      const value = constant(item.value, scope);
+      return value && [inheritOrigin({ ...item, value }, item)];
+    }
+    case 'If':
+      return branch(item, scope, budget, output);
+    case 'Declaration':
+    case 'Assignment':
+      return local(item, scope) ? [] : undefined;
+    case 'Blank':
+      return [];
+  }
+}
+
+// Expansion can duplicate the same handler on several branches. Bound
+// total work and nesting and leave unsupported regions to the diagnostic.
+function transfer(body, parent, budget) {
+  if (parent.depth >= 32 || body.kind !== 'Block') {
     return;
   }
-  const jump = dispatch(statements[0]);
-  if (jump?.kind === 'Return') {
-    return inheritOrigin({ ...body, statements: [jump] }, body);
+  const scope = {
+    ...parent,
+    locals: new Map(parent.locals),
+    depth: parent.depth + 1,
+  };
+  const output = [];
+  for (const item of body.statements) {
+    if (--budget.remaining < 0) {
+      return;
+    }
+    const end = jump(item, scope, budget, output);
+    if (!end || end.length) {
+      return end && output.concat(end);
+    }
+  }
+}
+
+export function caughtInteger(body, parameters = []) {
+  if (
+    !body?.statements?.some(
+      (item) =>
+        item.kind === 'Try' && item.handlers.some((handler) => handler.cppType)
+    )
+  ) {
+    return;
+  }
+  const names = parameters
+    .filter((item) => item.type === 'integer' && !item.cppType)
+    .map(({ name }) => name);
+  const scope = { parameters: new Set(names), locals: new Map(), depth: 0 };
+  const statements = transfer(body, scope, { remaining: 512 });
+  if (statements) {
+    return inheritOrigin({ ...body, statements }, body);
   }
 }
 

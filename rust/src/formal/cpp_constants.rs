@@ -96,7 +96,7 @@ impl Standard<'_> {
     }
 }
 
-fn literal(item: &Node) -> Option<f64> {
+pub(super) fn literal(item: &Node) -> Option<f64> {
     if !item.is("Number") || item.str("type") != Some("integer") {
         return None;
     }

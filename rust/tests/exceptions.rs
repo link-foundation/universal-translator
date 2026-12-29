@@ -249,3 +249,73 @@ fn separates_entry_returns_from_returns_in_a_nested_callable() {
         assert!(entry.contains("process.exit("));
     }
 }
+
+#[test]
+fn keeps_input_guards_and_the_original_payload_across_a_cpp_rethrow() {
+    let translator = Translator::new();
+    let input = include_str!("../../examples/translation/exceptions-control.cpp");
+    let meta = translator.to_meta(input, "cpp").unwrap();
+    let cpp = translator
+        .from_meta(&meta, "cpp", None, Mode::default())
+        .unwrap();
+    assert!(cpp.contains("catch (long ignored)"), "{cpp}");
+    for target in ["python", "javascript", "typescript"] {
+        let code = translator
+            .translate(input, "cpp", target, Mode::default())
+            .unwrap();
+        assert!(code.contains("\"cpp:long\""), "{target}\n{code}");
+        if !support::translation_only() && target != "typescript" {
+            assert_eq!(execute(&code, target), 42, "{target}\n{code}");
+        }
+    }
+    for to in [
+        "rust", "go", "wat", "jvm", "bash", "ada", "lean", "java", "elixir", "zig",
+    ] {
+        let check =
+            check_equivalence(&translator, (input, "cpp"), (None, to), Options::default()).unwrap();
+        assert!(check.equivalent, "{to}");
+    }
+    let rust = translator
+        .translate(input, "cpp", "rust", Mode::default())
+        .unwrap();
+    for expected in [
+        "if ut_payload0 == 0",
+        "return 4;",
+        "if ut_payload0 == 1",
+        "return 10;",
+        "return 14;",
+        "std::process::exit(42)",
+    ] {
+        assert!(rust.contains(expected), "{rust}");
+    }
+    let changed = input.replace("throw;", "return caught;");
+    assert!(
+        translator
+            .translate(&changed, "cpp", "rust", Mode::default())
+            .unwrap()
+            .contains("return 9;")
+    );
+    for invalid in [
+        input.replace("caught = 9;", "notify();"),
+        input.replace("caught = 9;", "_ut_raised0 = 9;"),
+        input.replace("value + _ut_raised0", "value + 32767"),
+        input.replace("throw 6;", "throw 6.0;"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "cpp", "rust", Mode::default())
+                .is_err(),
+            "{invalid}"
+        );
+    }
+}
+
+#[test]
+fn keeps_local_integer_guards_in_both_arms_and_resolves_octal_initializers() {
+    let code = "int f(int p){int a=010;try{if(p<0){throw 7;}else{throw 8;}}catch(int x){return a*x;}} int main(){return 0;}";
+    let rust = Translator::new()
+        .translate(code, "cpp", "rust", Mode::default())
+        .unwrap();
+    assert!(rust.contains("return 56;"), "{rust}");
+    assert!(rust.contains("return 64;"), "{rust}");
+}

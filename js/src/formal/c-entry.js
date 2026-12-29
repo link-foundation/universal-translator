@@ -268,30 +268,57 @@ function valid(program, count, vector, target) {
   );
 }
 
+function lowerStatus(main, to, writing) {
+  return rewrite(main, (item) =>
+    item.kind === 'Block'
+      ? {
+          ...item,
+          statements: item.statements.flatMap((statement) =>
+            status(statement, exits.get(to), writing, to)
+          ),
+        }
+      : item
+  );
+}
+
+// Replace only returns in main, never those in a nested callable.
+function statusTree(block) {
+  return (
+    block?.kind === 'Block' &&
+    block.statements.every((item) => {
+      if (item.kind === 'Return') {
+        return natural(item.value, 255);
+      }
+      return (
+        item.kind === 'If' &&
+        statusTree(item.then) &&
+        (!item.otherwise || statusTree(item.otherwise))
+      );
+    })
+  );
+}
+
 function localCatch(program, to, writing) {
   if (['c', 'cpp', 'python', 'javascript', 'typescript'].includes(to)) {
     return program;
   }
   let result = program;
-  const caught = caughtInteger(program.main);
-  if (caught && natural(caught.statements[0].value, 255)) {
-    const statements = caught.statements.flatMap((item) =>
-      status(item, exits.get(to), writing, to)
-    );
-    const main = inheritOrigin({ ...caught, statements }, caught);
+  const functions = program.functions?.map((fn) => {
+    const body =
+      fn.returnType === 'integer' && caughtInteger(fn.body, fn.parameters);
+    return body ? inheritOrigin({ ...fn, body }, fn) : fn;
+  });
+  if (functions?.some((fn, i) => fn !== program.functions[i])) {
+    result = inheritOrigin({ ...program, functions }, program);
+  }
+  const caught =
+    caughtInteger(program.main) ?? (result !== program && program.main);
+  if (statusTree(caught)) {
+    const main = lowerStatus(caught, to, writing);
     if (writing && typedStatus.has(to)) {
       main.returnType = 'integer';
     }
-    result = inheritOrigin({ ...program, main }, program);
-  }
-  if (
-    program.functions?.some((fn) => fn.body?.statements?.[0]?.kind === 'Try')
-  ) {
-    const functions = program.functions.map((fn) => {
-      const body = fn.returnType === 'integer' && caughtInteger(fn.body);
-      return body ? inheritOrigin({ ...fn, body }, fn) : fn;
-    });
-    result = inheritOrigin({ ...result, functions }, result);
+    result = inheritOrigin({ ...result, main }, result);
   }
   return result;
 }
@@ -325,16 +352,7 @@ export function lowerCEntry(program, to, { writing = false } = {}) {
     array: node('Name', { name: vector.name, type: vector.type }),
     type: count.type,
   });
-  const body = rewrite(program.main, (item) =>
-    item.kind === 'Block'
-      ? {
-          ...item,
-          statements: item.statements.flatMap((statement) =>
-            status(statement, exits.get(to), writing, to)
-          ),
-        }
-      : item
-  );
+  const body = lowerStatus(program.main, to, writing);
   const main = inheritOrigin(
     {
       ...body,

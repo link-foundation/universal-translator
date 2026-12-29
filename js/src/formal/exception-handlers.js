@@ -49,7 +49,14 @@ export const withExceptionHandlers = (Base) =>
         if (catchesAll) {
           throw new Error('A catch-all handler must be last');
         }
-        const guard = this.catchGuard(handler.type, payload, tag);
+        // The shared numeric types collapse distinctions C++ retains in
+        // catch dispatch. Plain integer and real literals are int and double.
+        const type = ['long', 'short', 'float', 'char'].includes(
+          handler.cppType
+        )
+          ? `cpp:${handler.cppType}`
+          : handler.type;
+        const guard = this.catchGuard(type, payload, tag);
         if (guard) {
           this.openBlock(
             `${guarded ? (python ? 'elif' : 'else if') : 'if'} ${python ? guard : `(${guard})`}`

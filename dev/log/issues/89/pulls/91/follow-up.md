@@ -1283,5 +1283,24 @@ return types, changed statuses and rejected cases. The JavaScript
 engine round-tripped the example through 41 formal and machine targets
 plus English and Russian. Local Go, Lean, Kova, Bash, PHP, Ruby and Perl
 executions each exited with 8. Run `bun examples/translation/verify-exceptions.mjs`
-for an opt-in comparison with native C++, including a second example
-with branching handlers compiled through C.
+for an opt-in comparison with native C++. Pass a Rust CLI path to compare
+both translators.
+
+The second example, `exceptions-control.cpp`, branches on a function
+argument. Changing the catch parameter to 9 leaves the original exception
+at 6 for a bare rethrow. In the original JavaScript and Python output,
+`catch (long)` intercepted that value before `catch (int)` because both
+handlers tested the same integer tag. The program exited with 98. The
+writers now retain the distinct C++ scalar handler types. Native C++ and
+the JavaScript engine’s C, Bash, Python and JavaScript translations all
+exited with 42 and produced no output.
+
+For targets without native catch dispatch, both engines retain input
+comparisons and follow the matching local handler on each path. The
+lowering accepts integer initializers and bounded addition, subtraction
+and multiplication. Each intermediate value must fit the portable range
+from −32767 to 32767. A nonlocal write or call in a protected path still
+requires runtime exception support. JavaScript readback passed for this
+example in 42 targets including WAT, JVM, English and Russian. The paired
+regressions also check octal initializers, a changed handler that returns
+the updated copy, and refusal of unsupported effects.

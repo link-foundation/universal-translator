@@ -103,7 +103,7 @@ export const withExceptions = (Base) =>
         this.closeBlock();
         for (const handler of statement.handlers) {
           const parameter = handler.type
-            ? `${this.type(handler.type)} ${handler.name ?? ''}`.trim()
+            ? `${handler.cppType ?? this.type(handler.type)} ${handler.name ?? ''}`.trim()
             : '...';
           this.openBlock(`catch (${parameter})`);
           this.body(handler.body);

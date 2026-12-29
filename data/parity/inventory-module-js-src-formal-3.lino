@@ -1012,20 +1012,20 @@ modules:
     files
       javascript
         js/src/formal/exception-handlers.js
-          sha256 4b54377abeb04b401cd043469f3324cd10b437e1e6ef5742cfad486405601798
+          sha256 45577794124da281a8d65533816b893a80df6ff5e082b6403bcb9802f3ece349
           reexports
         js/src/formal/exceptions.js
-          sha256 fd386ba379b8ae1f0d6acf2724f357e3f9e797b802dd08f6fe5c38a607283a7a
+          sha256 c358665b3dc9ed8112146816cf5b1fbb60478aaa69750b9ed89669081268988c
           reexports
       rust
         rust/src/formal/exceptions.rs
-          sha256 d49187263a748e8c4f7164d4bbbe644a1fe4adc3c5106ede4503d554f0617061
+          sha256 5465fcb694d1918c812619a0d51ed76463d53e7b8b80eac0f90fd7600535c1b3
           reexports
     api
       exceptionmain
         implementations
           rust
-            rust/src/formal/exceptions.rs function exception_main 270
+            rust/src/formal/exceptions.rs function exception_main 277
       exceptionmarker
         implementations
           javascript

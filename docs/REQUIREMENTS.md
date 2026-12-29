@@ -33,7 +33,7 @@ before it can be checked off. Completed groups are stored in
 ## UT-16.8 Complete framework and exception translation
 
 - [ ] Verify framework-independent translation for annotated parameters, nested generics and chained member calls across targets.
-- [ ] Preserve exception values, matching, rethrow and cleanup across the remaining formal, controlled-natural and machine targets. [Local C++ integer handlers](../dev/log/issues/89/pulls/91/follow-up.md#local-c-integer-handlers) cover bounded status returns and rethrows.
+- [ ] Preserve exception values, matching, rethrow and cleanup across the remaining formal, controlled-natural and machine targets. [Local C++ integer handlers](../dev/log/issues/89/pulls/91/follow-up.md#local-c-integer-handlers) cover branching, typed dispatch, bounded status returns and rethrows.
 - [ ] Expand class, constructor and object-instance representations and fragment round trips. [JavaScript–Rust record constructor fragments](case-studies/issue-16/RECORDS.md) and [linear read-only instance programs](case-studies/issue-16/RECORDS.md#complete-programs) are covered in both engines.
 
 ## UT-16.9 Complete grammar coverage and language editions

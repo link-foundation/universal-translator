@@ -667,47 +667,47 @@ modules:
     files
       javascript
         js/src/formal/c-entry.js
-          sha256 82aa0906a60b21173f0d9a18a711dd0eba164806045547afb337f79bfb737a61
+          sha256 dce878ae74ba89cab0d644388fa721c6f048cdc5372701f3d8dc21da86f33cb6
           reexports
       rust
         rust/src/formal/c_entry.rs
-          sha256 b9b2efca5880b2266bc661ffb29b315bcee88e17e1a5edaf7fb448535894cea1
+          sha256 0962978e0a2c8b266f9de749b13f713b01538d6139afa8d1bb74a726d287a73a
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/c_entry.rs function lower 282
+            rust/src/formal/c_entry.rs function lower 301
       lowercentry
         implementations
           javascript
-            js/src/formal/c-entry.js function lowerCEntry 299
+            js/src/formal/c-entry.js function lowerCEntry 326
   'module:js/src/formal/c-exceptions.js'
     kind module
     files
       javascript
         js/src/formal/c-exceptions.js
-          sha256 95f1b1f3138cdda98c6acce1222fbfc54b69e9dc8cceb9974b02302a39f48808
+          sha256 ee3945061feafa226b93ff270e1a5dbf0a4d1d0df62e00b2b294075d42cf2533
           reexports
       rust
         rust/src/formal/c_exceptions.rs
-          sha256 0926f3d5bd0cdd2066a8e9116ed460863ae5817c0fc19c24b6c778c5a34ac291
+          sha256 600b0f08aeae6d9ec18258b86f25b3b978b2a3a48e4fa949aa77c2fbef7f131e
           reexports
     api
       caughtinteger
         implementations
           javascript
-            js/src/formal/c-exceptions.js function caughtInteger 108
+            js/src/formal/c-exceptions.js function caughtInteger 241
           rust
-            rust/src/formal/c_exceptions.rs function caught_integer 85
+            rust/src/formal/c_exceptions.rs function caught_integer 222
       cexceptionstatement
         implementations
           rust
-            rust/src/formal/c_exceptions.rs function c_exception_statement 118
+            rust/src/formal/c_exceptions.rs function c_exception_statement 261
       withcexceptions
         implementations
           javascript
-            js/src/formal/c-exceptions.js function withCExceptions 132
+            js/src/formal/c-exceptions.js function withCExceptions 273
   'module:js/src/formal/c-macros.js'
     kind module
     files
@@ -1133,13 +1133,19 @@ modules:
     files
       javascript
         js/src/formal/cpp-constants.js
-          sha256 56d20c901fc76773fdef5a2ee0effd12c239d1d4b9dbdb5ce64de9ce63399447
+          sha256 877ed21e3b020b34ea98daed587147e6ebe5f309237de6a8f4e27a4c1eb7498d
           reexports
       rust
         rust/src/formal/cpp_constants.rs
-          sha256 9a1b3dd6b18dc88b0f58be0c92cee94f745a6486cd482d79fe61a460eac4b585
+          sha256 a4e24fcbf33320ed599d3dbb71fd314e9b2ddf87590b636ace670d476c555cad
           reexports
     api
+      literal
+        implementations
+          javascript
+            js/src/formal/cpp-constants.js function literal 17
+          rust
+            rust/src/formal/cpp_constants.rs function literal 99
       lower
         implementations
           rust

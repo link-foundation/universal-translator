@@ -226,3 +226,71 @@ it('separates entry returns from returns in a nested callable', () => {
     expect(translator.translate(main, 'cpp', to)).toContain('process.exit(');
   }
 });
+
+it('keeps input guards and the original payload across a C++ rethrow', () => {
+  const input = readFileSync(
+    new URL(
+      '../../examples/translation/exceptions-control.cpp',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(translator.fromMeta(translator.toMeta(input, 'cpp'), 'cpp')).toContain(
+    'catch (long ignored)'
+  );
+  for (const target of ['python', 'javascript', 'typescript']) {
+    const code = translator.translate(input, 'cpp', target);
+    expect(code).toContain('"cpp:long"');
+    if (!translationOnly && target !== 'typescript') {
+      expect(execute(code, target)).toBe(42);
+    }
+  }
+  for (const to of [
+    'rust',
+    'go',
+    'wat',
+    'jvm',
+    'bash',
+    'ada',
+    'lean',
+    'java',
+    'elixir',
+    'zig',
+  ]) {
+    const check = checkEquivalence(translator, {
+      source: input,
+      from: 'cpp',
+      to,
+    });
+    expect(check.equivalent).toBe(true);
+  }
+  const rust = translator.translate(input, 'cpp', 'rust');
+  for (const expected of [
+    'if ut_payload0 == 0',
+    'return 4;',
+    'if ut_payload0 == 1',
+    'return 10;',
+    'return 14;',
+    'std::process::exit(42)',
+  ]) {
+    expect(rust).toContain(expected);
+  }
+  const changed = input.replace('throw;', 'return caught;');
+  expect(translator.translate(changed, 'cpp', 'rust')).toContain('return 9;');
+  for (const invalid of [
+    input.replace('caught = 9;', 'notify();'),
+    input.replace('caught = 9;', '_ut_raised0 = 9;'),
+    input.replace('value + _ut_raised0', 'value + 32767'),
+    input.replace('throw 6;', 'throw 6.0;'),
+  ]) {
+    expect(() => translator.translate(invalid, 'cpp', 'rust')).toThrow();
+  }
+});
+
+it('keeps local integer guards in both arms and resolves octal initializers', () => {
+  const code =
+    'int f(int p){int a=010;try{if(p<0){throw 7;}else{throw 8;}}catch(int x){return a*x;}} int main(){return 0;}';
+  const rust = translator.translate(code, 'cpp', 'rust');
+  expect(rust).toContain('return 56;');
+  expect(rust).toContain('return 64;');
+});

@@ -14,7 +14,7 @@ const comparisons = new Set([
 // unsigned above all the nonnegative values in this interval on every ABI.
 // Ranks preserve that order solely inside the comparison. They must never
 // escape as values, since the width of unsigned is implementation-defined.
-function literal(item) {
+export function literal(item) {
   return (
     item?.kind === 'Number' &&
     item.type === 'integer' &&

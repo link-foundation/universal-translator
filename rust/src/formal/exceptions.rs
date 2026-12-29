@@ -119,7 +119,9 @@ impl Emitter {
                 let parameter = if let Some(kind) = handler.str("type") {
                     format!(
                         "{} {}",
-                        self.type_name(kind),
+                        handler
+                            .str("cppType")
+                            .map_or_else(|| self.type_name(kind), str::to_owned),
                         handler.str("name").unwrap_or_default()
                     )
                     .trim()
@@ -207,7 +209,12 @@ impl Emitter {
                 return Err(GrammarError::new("A catch-all handler must be last"));
             }
             let guard = handler.str("type").map(|kind| {
-                if kind.starts_with("source:") {
+                // Plain integer and real literals carry the int and double
+                // tags. C++ does not convert them to other scalar types.
+                if let Some(ty @ ("long" | "short" | "float" | "char")) = handler.str("cppType") {
+                    let tag_type = self.quote(&format!("cpp:{ty}"));
+                    format!("{tag} {} {tag_type}", if python { "==" } else { "===" })
+                } else if kind.starts_with("source:") {
                     let kind = self.type_name(kind);
                     if python {
                         format!("isinstance({payload}, {kind})")
