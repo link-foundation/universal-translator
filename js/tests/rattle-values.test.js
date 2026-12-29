@@ -21,3 +21,16 @@ it('preserves Rattle async captures and inline const blocks', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes a pinned by-value receiver from a parameter named pin', () => {
+  const code = `struct Job(u8);
+impl Job {
+    fn finish(pin self) {}
+    fn new(pin: u8) -> Self { Self(pin) }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['fn finish(pin self)', 'fn new(pin: u8) -> Self']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

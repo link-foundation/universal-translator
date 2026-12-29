@@ -840,3 +840,23 @@ fn async_and_inline_const_blocks() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn pinned_by_value_receivers() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Job(u8);
+impl Job {
+    fn finish(pin self) {}
+    fn new(pin: u8) -> Self { Self(pin) }
+}"#,
+    );
+    for part in ["fn finish(pin self)", "fn new(pin: u8) -> Self"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

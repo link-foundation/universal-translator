@@ -192,12 +192,13 @@ function callableType(name, tokens, cursor, nested) {
 }
 
 function methodReceiver(tokens, cursor) {
+  const mode = tokens[cursor.pos]?.word;
   if (
-    tokens[cursor.pos]?.word === 'mut' &&
+    (mode === 'mut' || mode === 'pin') &&
     tokens[cursor.pos + 1]?.word === 'self'
   ) {
     cursor.pos += 2;
-    return 'mut self';
+    return `${mode} self`;
   }
   if (tokens[cursor.pos]?.word === 'self') {
     cursor.pos++;

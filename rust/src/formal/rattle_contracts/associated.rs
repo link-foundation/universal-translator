@@ -56,9 +56,9 @@ fn method_inputs(
     method: &mut Node,
 ) -> Result<(), GrammarError> {
     let receiver = match token(tokens, *pos) {
-        "mut" if token(tokens, *pos + 1) == "self" => {
+        mode @ ("mut" | "pin") if token(tokens, *pos + 1) == "self" => {
             *pos += 2;
-            "mut self".to_owned()
+            format!("{mode} self")
         }
         "self" => {
             *pos += 1;
