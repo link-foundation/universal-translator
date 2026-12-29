@@ -676,7 +676,8 @@ fn beyond_scalar(node: &Node, arrays: bool, contracted: bool) -> bool {
     if node.is("Function") {
         let result = node.str("returnType");
         let supported = terms.member("scalar-result-types", result.unwrap_or_default())
-            || (arrays && is_numeric_array(result));
+            || (arrays && is_numeric_array(result))
+            || (arrays && contracted && result.is_some_and(numeric_slice));
         return !supported
             || node.nodes("parameters").iter().any(|p| {
                 let ty = p.str("type").unwrap_or_default();

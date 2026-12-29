@@ -513,14 +513,16 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
   return found;
 }
 
+function numericSlice(type) {
+  return /^source:&\s*(?:mut\s*)?\[\s*(?:[ui](?:8|16|32|64|128|size)|f(?:32|64))\s*\]$/u.test(
+    type
+  );
+}
+
 // Rust-family socket parameters acquire a borrow during lowering, before
 // the scalar shape check. Retain the same handle restrictions on both forms.
 function scalarInput(parameter, body, arrays, contracted) {
-  const slice =
-    contracted &&
-    /^source:&\s*(?:mut\s*)?\[\s*(?:[ui](?:8|16|32|64|128|size)|f(?:32|64))\s*\]$/u.test(
-      parameter.type
-    );
+  const slice = contracted && numericSlice(parameter.type);
   if (arrays && (parameter.type === 'array<text>' || slice)) {
     return !mutatesArrayParameter(parameter, body);
   }
@@ -552,7 +554,8 @@ function beyondScalar(node, arrays = false, contracted = false) {
     return (
       !(
         member('scalar-result-types', node.returnType) ||
-        (arrays && isNumericArray(node.returnType))
+        (arrays && isNumericArray(node.returnType)) ||
+        (arrays && contracted && numericSlice(node.returnType))
       ) ||
       node.parameters.some(
         (p) =>

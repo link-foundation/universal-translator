@@ -129,6 +129,15 @@ const mentions = (tree, identifier) => {
 
 const call = (callee, values) => node('Call', { callee, arguments: values });
 
+function sliceExpression(emitter, { array, start, end, inclusive }) {
+  if (inclusive && !end) {
+    throw new Error('Inclusive Rattle slice needs an upper bound');
+  }
+  const lower = start ? emitter.expression(start) : '';
+  const upper = end ? emitter.expression(end) : '';
+  return `${emitter.expression(array, 9)}[${lower}${inclusive ? '..=' : '..'}${upper}]`;
+}
+
 // The writer of the owned spellings. It rewrites the values of the
 // statements where ownership matters and leaves their layout to the shared
 // emitter.
@@ -195,10 +204,13 @@ export const withOwnedTexts = (Base) =>
       if (value.kind === 'NewArray') {
         return `[${this.expression(value.fill)}; ${this.expression(value.length)}]`;
       }
-      return super.expression(value, 9);
+      return this.expression(value, 9);
     }
 
     expression(expression, parent = 0) {
+      if (expression.kind === 'RattleSlice') {
+        return sliceExpression(this, expression);
+      }
       if (expression.kind === 'RattleNumericCast') {
         if (!rattleCastType(expression.castType)) {
           throw new Error('Invalid Rattle numeric cast');
@@ -318,13 +330,18 @@ export const withBorrows = (Base) =>
     primary() {
       if (this.accept('&')) {
         const mutable = this.accept('mut');
-        if (this.syntax.preserveBorrows && this.is('[')) {
+        const fixed = this.is('[');
+        const operand = this.primary();
+        if (
+          this.syntax.preserveBorrows &&
+          (fixed || operand.kind === 'RattleSlice')
+        ) {
           return node('RustBorrow', {
-            operand: this.primary(),
+            operand,
             ...(mutable && { mutable: true }),
           });
         }
-        return this.primary();
+        return operand;
       }
       return super.primary();
     }

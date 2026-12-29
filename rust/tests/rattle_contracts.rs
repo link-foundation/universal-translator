@@ -977,3 +977,35 @@ fn portable_slice_calls_can_still_target_go() {
     assert!(go.contains("func first(items []int) int"), "{go}");
     assert!(go.contains("first([]int{1, 2})"), "{go}");
 }
+
+#[test]
+fn borrowed_slice_ranges_round_trip_with_optional_and_inclusive_bounds() {
+    let t = Translator::new();
+    for range in [
+        "start..",
+        "..",
+        "..start",
+        "..=start",
+        "0..=start",
+        "0..start",
+    ] {
+        let source = format!(
+            "#![dialect(Rust)]\nfn rest(bytes: &[u8], start: usize) -> &[u8] {{ &bytes[{range}] }}\nfn main() -> u8 {{ rest(&[1, 2], 3).len() as u8 }}"
+        );
+        let translate = |src: &str| {
+            t.translate_with(src, "rattle", "rattle", Options::default())
+                .unwrap()
+        };
+        let output = translate(&source);
+        assert!(
+            output.contains(&format!("-> &[u8] {{\n    return &bytes[{range}];")),
+            "{output}"
+        );
+        assert!(output.contains("rest(&[1, 2], 3).len() as u8"), "{output}");
+        assert_eq!(translate(&output), output);
+    }
+    assert!(
+        t.to_meta("fn rest(x: &[u8]) -> &[u8] { &x[..=] }", "rattle")
+            .is_err()
+    );
+}

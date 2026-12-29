@@ -596,6 +596,24 @@ function perlIndexArrow(parser, expression) {
   );
 }
 
+function rattleIndex(parser, array) {
+  const range = () => parser.is('..') || parser.is('..=');
+  const start = range() ? undefined : parser.expression();
+  if (!range()) {
+    parser.expect(']');
+    return node('Index', { array, index: start });
+  }
+  const inclusive = parser.next().value === '..=';
+  const end = !inclusive && parser.is(']') ? undefined : parser.expression();
+  parser.expect(']');
+  return node('RattleSlice', {
+    array,
+    ...(start && { start }),
+    ...(end && { end }),
+    ...(inclusive && { inclusive }),
+  });
+}
+
 // Read the brackets that follow an array name, including Perl references.
 function indexAfterName(parser, expression) {
   if (perlIndexArrow(parser, expression)) {
@@ -611,6 +629,9 @@ function indexAfterName(parser, expression) {
     if (zigFullSlice(parser)) {
       parser.position += 3;
       continue;
+    }
+    if (parser.syntax.preserveBorrows) {
+      return rattleIndex(parser, expression);
     }
     const scalar = parser.syntax.id === 'r' && parser.accept('[');
     const atSlice = () => python && (parser.is(':') || parser.is('::'));

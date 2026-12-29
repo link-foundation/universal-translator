@@ -297,3 +297,11 @@ type. Both contract suites check shared, mutable, empty and floating-point
 inputs, repeated translation, and a portable slice call translated to Go.
 The optional compiler check includes the upstream out-of-bounds example
 without running it.
+
+The upstream [range program](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/range.rt)
+also returns a borrow. Reading it stopped at the two dots in
+`&bytes[start..]`. The native reader now distinguishes indexing from
+slicing and keeps both optional bounds and the inclusive endpoint flag.
+Both contract suites cover six range shapes, reject an inclusive range
+without an endpoint, and check that a second translation preserves the
+slice return type and the caller's length conversion.

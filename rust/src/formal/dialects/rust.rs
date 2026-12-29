@@ -104,12 +104,14 @@ impl ParserDialect for Rust {
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.accept("&") {
             let mutable = p.accept("mut");
-            if p.syntax.preserve_borrows && p.is("[") {
+            let fixed = p.is("[");
+            let operand = p.primary()?;
+            if p.syntax.preserve_borrows && (fixed || operand.is("RattleSlice")) {
                 return Ok(Node::new("RustBorrow")
-                    .with("operand", p.primary()?)
+                    .with("operand", operand)
                     .with_opt("mutable", mutable.then_some(true)));
             }
-            return p.primary();
+            return Ok(operand);
         }
         p.base_primary()
     }
@@ -135,6 +137,21 @@ fn borrow_operand(e: &mut Emitter, value: &Node) -> Result<String> {
     }
 }
 
+fn slice_expression(e: &mut Emitter, slice: &Node) -> Result<String> {
+    let inclusive = slice.flag("inclusive") == Some(true);
+    if inclusive && slice.node("end").is_none() {
+        return Err(crate::meta::GrammarError::new(
+            "Inclusive Rattle slice needs an upper bound",
+        ));
+    }
+    let array = e.expression_in(field(slice, "array")?, 9.0)?;
+    let mut bound = |key: &str| slice.node(key).map(|item| e.expression(item)).transpose();
+    let start = bound("start")?.unwrap_or_default();
+    let end = bound("end")?.unwrap_or_default();
+    let op = if inclusive { "..=" } else { ".." };
+    Ok(format!("{array}[{start}{op}{end}]"))
+}
+
 impl EmitterDialect for Rust {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         *e.state::<Texts>() = Texts {
@@ -152,6 +169,9 @@ impl EmitterDialect for Rust {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("RattleSlice") {
+            return slice_expression(e, expression);
+        }
         if expression.is("RattleNumericCast") {
             let ty = expression.str("castType").unwrap_or_default();
             if crate::formal::rattle_contracts::cast_type(ty).is_none() {

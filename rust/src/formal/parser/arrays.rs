@@ -250,6 +250,9 @@ impl Parser {
                 self.position += 3;
                 continue;
             }
+            if self.syntax.preserve_borrows {
+                return self.rattle_index(expression);
+            }
             let scalar = self.syntax.id == "r" && self.accept("[");
             let index = if python && (self.is(":") || self.is("::")) {
                 number(0.0)
@@ -268,6 +271,33 @@ impl Parser {
                 .with("index", offset(index, -self.syntax.array_base));
         }
         Ok(expression)
+    }
+
+    fn rattle_index(&mut self, array: Node) -> Parsed {
+        let start = if self.is("..") || self.is("..=") {
+            None
+        } else {
+            let value = self.expression()?;
+            if self.accept("]") {
+                return Ok(Node::new("Index").with("array", array).with("index", value));
+            }
+            Some(value)
+        };
+        let inclusive = self.accept("..=");
+        if !inclusive {
+            self.expect("..")?;
+        }
+        let end = if !inclusive && self.is("]") {
+            None
+        } else {
+            Some(self.expression()?)
+        };
+        self.expect("]")?;
+        Ok(Node::new("RattleSlice")
+            .with("array", array)
+            .with_opt("start", start)
+            .with_opt("end", end)
+            .with_opt("inclusive", inclusive.then_some(true)))
     }
 
     fn array_primary(&mut self) -> Parsed<Option<Node>> {

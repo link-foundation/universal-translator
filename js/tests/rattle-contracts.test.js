@@ -813,3 +813,33 @@ it('keeps portable Rattle numeric slice calls available across languages', () =>
   assert.ok(go.includes('func first(items []int) int'));
   assert.ok(go.includes('first([]int{1, 2})'));
 });
+
+it('retains both bounds and the borrow on Rattle slice results', () => {
+  for (const range of [
+    'start..',
+    '..',
+    '..start',
+    '..=start',
+    '0..=start',
+    '0..start',
+  ]) {
+    const input = `#![dialect(Rust)]
+fn rest(bytes: &[u8], start: usize) -> &[u8] { &bytes[${range}] }
+fn main() -> u8 { rest(&[1, 2], 3).len() as u8 }`;
+    const tree = translator.toMeta(input, 'rattle');
+    const borrow = tree.functions[0].body.statements[0].value;
+    assert.equal(borrow.kind, 'RustBorrow');
+    assert.equal(borrow.operand.kind, 'RattleSlice');
+    assert.equal(Boolean(borrow.operand.inclusive), range.includes('='));
+    const output = translator.fromMeta(tree, 'rattle');
+    assert.ok(
+      output.includes(`-> &[u8] {\n    return &bytes[${range}];`),
+      output
+    );
+    assert.ok(output.includes('rest(&[1, 2], 3).len() as u8'), output);
+    assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+  }
+  assert.throws(() =>
+    translator.toMeta('fn rest(x: &[u8]) -> &[u8] { &x[..=] }', 'rattle')
+  );
+});

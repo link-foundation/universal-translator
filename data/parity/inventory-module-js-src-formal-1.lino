@@ -182,17 +182,17 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 37b1dd3ab87f93745e526226d82289c96e9770c24ad7569af80fe448fdea5f6c
+          sha256 e043dbe7eae8a56efbc6a5a8df890186a8b2368a56e6c82a48111b72e8e8dfd4
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 1a34e87ad285c962136232cd54063638e56d0354dbae9a725df57c3e55fd7269
+          sha256 98190eae6e7412a7cf4fb362fc62b6ea161eee5e107aaa2788ccd3cbc22d854f
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 918
+            rust/src/formal/parser/arrays.rs function announcement_length 948
       arrayliteral
         implementations
           rust
@@ -204,11 +204,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 853
+            rust/src/formal/parser/arrays.rs function declaration 883
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1070
+            rust/src/formal/parser/arrays.rs function element_assignment 1100
       elementlist
         implementations
           rust
@@ -220,35 +220,35 @@ modules:
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 1012
+            rust/src/formal/parser/arrays.rs function is_element_assignment 1042
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 925
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 955
       perlarrayreference
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function perl_array_reference 335
+            rust/src/formal/parser/arrays.rs function perl_array_reference 365
       rattlecasts
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function rattle_casts 830
+            rust/src/formal/parser/arrays.rs function rattle_casts 860
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 1000
+            rust/src/formal/parser/arrays.rs function simple_statement 1030
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 929
+            rust/src/formal/parser/arrays.rs function typed_declaration 959
       unary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function unary 767
+            rust/src/formal/parser/arrays.rs function unary 797
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1103
+            js/src/formal/array-parser.js function withArrays 1124
   'module:js/src/formal/array-returns.js'
     kind module
     files
