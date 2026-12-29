@@ -105,3 +105,14 @@ fn work() { let name = NAME.get_or_init(|| String::from("three")); let other = |
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes Rattle character literals from lifetimes in methods', () => {
+  const code = `impl Words for str { fn first_word(&self) -> &Self { self.split(' ').next().unwrap_or(self) } }
+const QUOTE: char = '\\x27';
+const LAMBDA: char = '\\u{3bb}';`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ["self.split('\\u{20}')", "'\\u{27}'", "'\\u{3bb}'"]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

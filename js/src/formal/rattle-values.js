@@ -1,7 +1,7 @@
 // Values in associated methods share the executable operator vocabulary.
 // Native calls, references and typed receiver projections keep their own nodes.
 import { binaryLevels } from './numbers.js';
-import { rustString } from './lexer.js';
+import { rustCharacter, rustString } from './lexer.js';
 import { escapeQuoted } from './runtime-operations.js';
 import {
   invalid,
@@ -186,6 +186,13 @@ function methodLiteral(word, scope) {
   if (word?.startsWith('"') && word.length > 1) {
     return { kind: 'Text', value: rustString(word.slice(1, -1), 1) };
   }
+  if (word?.startsWith("'") && word.length > 1) {
+    const value = rustCharacter(word.slice(1, -1));
+    if (value === undefined) {
+      invalid('invalid character literal');
+    }
+    return { kind: 'Text', value, rustCharacter: true };
+  }
   if (/^[A-Z]/u.test(word) || scope.has(word)) {
     return { kind: 'Name', name: word };
   }
@@ -295,6 +302,16 @@ export function writeBody(body) {
   }
 }
 
+function writeText(body) {
+  if (body.rustCharacter) {
+    if ([...body.value].length !== 1) {
+      invalid('invalid character literal');
+    }
+    return `'\\u{${body.value.codePointAt(0).toString(16)}}'`;
+  }
+  return `"${escapeQuoted(body.value, 'rust')}"`;
+}
+
 function writeAtom(body) {
   switch (body.kind) {
     case 'Name':
@@ -308,7 +325,7 @@ function writeAtom(body) {
     case 'Boolean':
       return body.value ? 'true' : 'false';
     case 'Text':
-      return `"${escapeQuoted(body.value, 'rust')}"`;
+      return writeText(body);
     case 'RattleInteger':
       return body.value;
     case 'Index':

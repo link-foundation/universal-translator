@@ -416,3 +416,21 @@ fn work() { let name = NAME.get_or_init(|| String::from("three")); let other = |
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_chars() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"impl Words for str { fn first_word(&self) -> &Self { self.split(' ').next().unwrap_or(self) } }
+const QUOTE: char = '\x27';
+const LAMBDA: char = '\u{3bb}';"#,
+    );
+    for part in ["self.split('\\u{20}')", "'\\u{27}'", "'\\u{3bb}'"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

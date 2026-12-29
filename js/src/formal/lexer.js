@@ -133,7 +133,7 @@ const escapes = {
 
 // Rust char literals contain exactly one Unicode scalar. A hex byte
 // escape is restricted to ASCII, while braced Unicode permits separators.
-function rustCharacter(raw) {
+export function rustCharacter(raw) {
   if (/^[^\\\r\n\t]$/u.test(raw)) {
     return /^[\uD800-\uDFFF]$/u.test(raw) ? undefined : raw;
   }

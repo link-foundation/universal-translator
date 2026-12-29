@@ -173,14 +173,14 @@ modules:
           sha256 6cd90c5a5b18aa964c632b03a6968caf2689144822e160d71fba72e5e1afd828
           reexports
         js/src/formal/rattle-values.js
-          sha256 2814afd9814f0c6e75b8e57805e666b314330f155ac1dda65da314fd37f0d3c7
+          sha256 3cf9436d122a61e9c8138e79caba8badf48373943ffb70920f08b8ba83e5dbda
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 4276b671a2d662f64b6c7bb420c63ff7a94fbafcabd0a7452f9d54aad5abab01
+          sha256 5576b63baa37b72896b2a869376dec3cadc8f951e19724e34279fa1fb66043e3
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 d25be49ed480cafe5b2a3f0875f7f4a32b3c6a44f37516f726a643880521ecbb
+          sha256 798a294c0064d3c2ee6cb2f5e813995175d3d54185b7d9a7a630b586dd7d4219
           reexports
     api
       annotation
@@ -202,7 +202,7 @@ modules:
       method
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function method 448
+            rust/src/formal/rattle_contracts/associated.rs function method 452
       methodvalue
         implementations
           javascript
@@ -215,7 +215,7 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function read 993
-            rust/src/formal/rattle_contracts/associated.rs function read 536
+            rust/src/formal/rattle_contracts/associated.rs function read 540
       readcontracts
         implementations
           javascript
@@ -223,9 +223,9 @@ modules:
       readstorage
         implementations
           javascript
-            js/src/formal/rattle-values.js function readStorage 331
+            js/src/formal/rattle-values.js function readStorage 348
           rust
-            rust/src/formal/rattle_contracts/associated.rs function read_storage 865
+            rust/src/formal/rattle_contracts/associated.rs function read_storage 878
       require
         implementations
           rust
@@ -242,11 +242,11 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function write 1210
-            rust/src/formal/rattle_contracts/associated.rs function write 831
+            rust/src/formal/rattle_contracts/associated.rs function write 844
       writebody
         implementations
           javascript
-            js/src/formal/rattle-values.js function writeBody 272
+            js/src/formal/rattle-values.js function writeBody 279
       writecontracts
         implementations
           javascript
@@ -254,19 +254,19 @@ modules:
       writemember
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_member 731
+            rust/src/formal/rattle_contracts/associated.rs function write_member 744
       writestorage
         implementations
           javascript
-            js/src/formal/rattle-values.js function writeStorage 351
+            js/src/formal/rattle-values.js function writeStorage 368
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_storage 897
+            rust/src/formal/rattle_contracts/associated.rs function write_storage 910
   'module:js/src/formal/rattle-macros.js'
     kind module
     files
       javascript
         js/src/formal/rattle-macros.js
-          sha256 0b3acd5238644250dd10606d5622e592e5c067367821587d45635e24876f78b0
+          sha256 f849eb1c81344c10f67f73e15f1a10b6fbb8dedbd7d3a0df5e76c3e83c641d0c
           reexports
       rust
         rust/src/formal/rattle_contracts/macros.rs

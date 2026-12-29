@@ -170,7 +170,7 @@ pub(super) fn rust_string(raw: &str) -> Option<String> {
 }
 
 /// Rust characters contain one Unicode scalar. Hex byte escapes are ASCII.
-fn rust_character(raw: &str) -> Option<char> {
+pub(super) fn rust_character(raw: &str) -> Option<char> {
     let Some(escape) = raw.strip_prefix('\\') else {
         let mut chars = raw.chars();
         let value = chars.next()?;

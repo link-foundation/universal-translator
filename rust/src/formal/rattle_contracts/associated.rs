@@ -288,6 +288,10 @@ fn operand(
                 crate::formal::lexer::rust_string(raw)
                     .ok_or_else(|| invalid("invalid text escape"))?,
             )
+        } else if let Some(raw) = word.strip_prefix('\'').and_then(|w| w.strip_suffix('\'')) {
+            let ch = crate::formal::lexer::rust_character(raw)
+                .ok_or_else(|| invalid("invalid character literal"))?;
+            crate::meta::text(ch.to_string()).with("rustCharacter", true)
         } else if word.starts_with(|ch: char| ch.is_ascii_uppercase()) || scope.contains(word) {
             Node::new("Name").with("name", word)
         } else {
@@ -661,6 +665,15 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
         } else {
             "false"
         }),
+        "Text" if body.flag("rustCharacter") == Some(true) => {
+            let value = body.str("value").unwrap_or_default();
+            let ch = value
+                .chars()
+                .next()
+                .filter(|ch| ch.len_utf8() == value.len())
+                .ok_or_else(|| invalid("invalid character literal"))?;
+            write!(output, "'\\u{{{:x}}}'", u32::from(ch)).unwrap();
+        }
         "Text" => {
             output.push('"');
             output.push_str(&crate::formal::quotes::escape_quoted(
