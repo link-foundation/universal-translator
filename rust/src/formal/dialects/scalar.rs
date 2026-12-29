@@ -142,18 +142,12 @@ impl ParserDialect for Scalar {
                 .with("value", value));
         }
         if p.syntax.preserve_borrows {
-            if matches!(p.value(0), "continue" | "break")
-                && p.kind(1) == TokenType::Name
-                && p.value(1).starts_with("'")
+            if (p.is("break") && !matches!(p.value(1), ";" | "}"))
+                || (p.is("continue") && p.kind(1) == TokenType::Name && p.value(1).starts_with("'"))
             {
-                let action = p.next_value()?;
-                let label = p.next_value()?;
-                let mut jump = Node::new("RattleJump").with("label", &label[1..]);
-                if action == "break" && !p.is(";") {
-                    jump.set("value", p.expression()?);
-                }
-                p.expect(";")?;
-                return Ok(jump.with("action", action));
+                let jump = match_operand(p)?;
+                p.end_statement()?;
+                return Ok(jump);
             }
             if crate::formal::rattle_contracts::labelled(p) && matches!(p.value(2), "for" | "while")
             {
@@ -174,10 +168,10 @@ impl ParserDialect for Scalar {
             && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
                 || (p.is_at("=", 2) && p.value(1).starts_with(|c: char| c.is_ascii_uppercase()))
                 || (p.kind(1) == TokenType::Name
-                    && matches!(p.value(2), "(" | "::" | "{" | ";" | ":"))
+                    && matches!(p.value(2), "(" | "::" | "{" | ";" | ":" | "@"))
                 || (p.is_at("mut", 1)
                     && p.kind(2) == TokenType::Name
-                    && matches!(p.value(3), ";" | ":")))
+                    && matches!(p.value(3), ";" | ":" | "@")))
         {
             p.position += 1;
             let discard = p.is("_") && p.is_at("=", 1);
@@ -1453,7 +1447,7 @@ fn match_operand(p: &mut Parser) -> Parsed {
         jump.set("label", &p.next_value()?[1..]);
     }
     p.skip_newlines();
-    if action != "continue" && !p.is(",") && !p.is("}") {
+    if action != "continue" && !matches!(p.value(0), "," | "}" | ";") {
         jump.set("value", p.expression()?);
     }
     Ok(jump.with("action", action))

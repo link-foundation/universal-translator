@@ -42,7 +42,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[\[(])|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[\[(])|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
@@ -1151,6 +1151,7 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
         _ => false,
     }) || tokens.windows(2).any(|p| {
         (matches!(p[0].word, "]" | "#") && p[1].word == "[")
+            || (matches!(p[0].word, "{" | ";" | "}") && p[1].word == "{")
             || (matches!(p[0].word, "[" | ",") && !p[1].leading.is_empty())
     }) || tokens
         .windows(4)
@@ -1180,7 +1181,7 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
             let start = if p[1].word == "&" { 2 } else { 1 };
             matches!(p[0].word, "for" | "let")
                 && (matches!(p[start].word, "(" | "[")
-                    || matches!(p[start + 1].word, "(" | "{")
+                    || matches!(p[start + 1].word, "(" | "{" | "@")
                     || (p[start + 1].word == ":" && p[start + 2].word == ":"))
         })
         || native_sequence(source, &tokens)
@@ -1196,7 +1197,7 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
             p[1].word == "{"
                 && matches!(
                     p[0].word,
-                    "unsafe" | "const" | "async" | "move" | "=" | "(" | "[" | ","
+                    "unsafe" | "const" | "async" | "move" | "loop" | "=" | "(" | "[" | ","
                 )
         })
         || tokens

@@ -693,3 +693,33 @@ fn preserve_continue_inside_an_ordinary_method_loop() {
         &["continue;", "self.add(pos)"],
     );
 }
+
+#[test]
+fn keep_unlabelled_break_values_inside_loop_blocks() {
+    stable(
+        r##"fn next(values: &mut Values) -> u8 {
+  let result = loop { match values.pop() {
+    Some(v) => { tick(); break v; }
+    None => break 0,
+  } };
+  result
+}"##,
+        &["break v;", "break 0"],
+    );
+}
+
+#[test]
+fn keep_statements_after_standalone_lexical_scopes() {
+    stable(
+        r##"fn apply(data: &mut Data) { { let value = data.first(); read(value); } data.clear(); }"##,
+        &["let value = data.first();", "data.clear();"],
+    );
+}
+
+#[test]
+fn retain_aliases_in_let_patterns() {
+    stable(
+        r##"fn pair(data: (u8, u8)) { let both @ (a, b) = data; log(both, a, b); }"##,
+        &["both @ (a, b)", "log(both, a, b)"],
+    );
+}

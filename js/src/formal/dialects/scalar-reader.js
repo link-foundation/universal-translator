@@ -1341,7 +1341,7 @@ function patternDeclaration(parser) {
   const name = parser.is('mut', 1) ? 2 : 1;
   return (
     (parser.peek(name).type === 'name' &&
-      [';', ':'].includes(parser.peek(name + 1).value)) ||
+      [';', ':', '@'].includes(parser.peek(name + 1).value)) ||
     (parser.is('=', 2) && /^[A-Z]/u.test(parser.peek(1).value)) ||
     ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
     (parser.peek(1).type === 'name' &&
@@ -1403,16 +1403,14 @@ function loopBinding(pattern) {
 // inclusive endpoint as end + 1 can change the type or overflow the range.
 function nativeLoop(parser) {
   if (
-    (parser.is('continue') || parser.is('break')) &&
-    parser.peek(1).type === 'name' &&
-    parser.peek(1).value.startsWith("'")
+    (parser.is('break') && !parser.is(';', 1) && !parser.is('}', 1)) ||
+    (parser.is('continue') &&
+      parser.peek(1).type === 'name' &&
+      parser.peek(1).value.startsWith("'"))
   ) {
-    const action = parser.next().value;
-    const label = parser.next().value.slice(1);
-    const value =
-      action === 'break' && !parser.is(';') ? parser.expression() : undefined;
-    parser.expect(';');
-    return node('RattleJump', { action, label, ...(value && { value }) });
+    const jump = matchOperand(parser);
+    parser.endStatement();
+    return jump;
   }
   let label;
   if (labelled(parser) && (parser.is('for', 2) || parser.is('while', 2))) {

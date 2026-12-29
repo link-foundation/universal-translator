@@ -271,7 +271,12 @@ export function matchOperand(parser) {
     jump.label = parser.next().value.slice(1);
   }
   parser.skipLineEnds();
-  if (action !== 'continue' && !parser.is(',') && !parser.is('}')) {
+  if (
+    action !== 'continue' &&
+    !parser.is(',') &&
+    !parser.is('}') &&
+    !parser.is(';')
+  ) {
     jump.value = parser.expression();
   }
   return jump;

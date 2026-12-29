@@ -390,3 +390,30 @@ it('preserve continue inside an ordinary method loop', () => {
     ['continue;', 'self.add(pos)']
   );
 });
+
+it('keep unlabelled break values inside loop blocks', () => {
+  stable(
+    `fn next(values: &mut Values) -> u8 {
+  let result = loop { match values.pop() {
+    Some(v) => { tick(); break v; }
+    None => break 0,
+  } };
+  result
+}`,
+    ['break v;', 'break 0']
+  );
+});
+
+it('keep statements after standalone lexical scopes', () => {
+  stable(
+    `fn apply(data: &mut Data) { { let value = data.first(); read(value); } data.clear(); }`,
+    ['let value = data.first();', 'data.clear();']
+  );
+});
+
+it('retain aliases in let patterns', () => {
+  stable(
+    `fn pair(data: (u8, u8)) { let both @ (a, b) = data; log(both, a, b); }`,
+    ['both @ (a, b)', 'log(both, a, b)']
+  );
+});

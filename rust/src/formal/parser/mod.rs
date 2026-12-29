@@ -1429,7 +1429,9 @@ impl Parser {
             return self.property_assignment(expression);
         }
         let terminated = self.is(";");
-        self.end_statement()?;
+        if terminated || !expression.is("RattleBlock") {
+            self.end_statement()?;
+        }
         if self.syntax.id == "rust" && !terminated && self.is("}") {
             return Ok(Node::new("Return")
                 .with("value", expression)

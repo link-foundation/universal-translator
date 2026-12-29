@@ -31,19 +31,21 @@ export function structuredPattern(tokens, i) {
   const start = i + (tokens[i + 1]?.word === '&' ? 2 : 1);
   return (
     ['(', '['].includes(tokens[start]?.word) ||
-    ['(', '{'].includes(tokens[start + 1]?.word) ||
+    ['(', '{', '@'].includes(tokens[start + 1]?.word) ||
     (tokens[start + 1]?.word === ':' && tokens[start + 2]?.word === ':')
   );
 }
 
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
+  const next = tokens[i + 1]?.word;
   return (
     (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
     (word === 'fn' &&
       tokens[i + 2]?.word === '(' &&
       ['[', '('].includes(tokens[i + 3]?.word)) ||
-    (['#', ']'].includes(word) && tokens[i + 1]?.word === '[') ||
+    (['#', ']'].includes(word) && next === '[') ||
+    (['{', ';', '}'].includes(word) && next === '{') ||
     nativeLiteral(source, word, end)
   );
 }

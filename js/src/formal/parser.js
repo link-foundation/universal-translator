@@ -966,8 +966,14 @@ class BaseParser extends FunctionParser {
     if (this.accept('=')) {
       return propertyAssignment(this, expression);
     }
+    return this.evaluatedStatement(expression);
+  }
+
+  evaluatedStatement(expression) {
     const terminated = this.is(';');
-    this.endStatement();
+    if (terminated || expression.kind !== 'RattleBlock') {
+      this.endStatement();
+    }
     if (this.syntax.id === 'rust' && !terminated && this.is('}')) {
       return node('Return', { value: expression, implicit: true });
     }
