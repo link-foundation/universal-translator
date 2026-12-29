@@ -237,7 +237,8 @@ export function qualifiedName(tokens, cursor) {
   let name = identifier(tokens[cursor.pos++]);
   while (
     tokens[cursor.pos]?.word === ':' &&
-    tokens[cursor.pos + 1]?.word === ':'
+    tokens[cursor.pos + 1]?.word === ':' &&
+    tokens[cursor.pos + 2]?.word !== '<'
   ) {
     cursor.pos += 2;
     name += `::${identifier(tokens[cursor.pos++])}`;
@@ -585,6 +586,18 @@ export function projectedValue(parser) {
   }
   const args = parser.accept('(') ? { arguments: parser.elementList(')') } : {};
   return { kind: 'RattleQualifiedValue', projection, members, ...args };
+}
+
+export function methodTypes(tokens, cursor) {
+  if (
+    tokens[cursor.pos]?.word !== ':' ||
+    tokens[cursor.pos + 1]?.word !== ':' ||
+    tokens[cursor.pos + 2]?.word !== '<'
+  ) {
+    return undefined;
+  }
+  cursor.pos += 2;
+  return typeList(tokens, cursor, () => readType(tokens, cursor));
 }
 
 export function callTypes(parser) {

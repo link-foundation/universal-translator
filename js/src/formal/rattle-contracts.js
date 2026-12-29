@@ -750,7 +750,7 @@ function receiverPlace(node) {
 function methodStatement(tokens, cursor, scope, receiver, target) {
   if (
     tokens[cursor.pos]?.word === ';' &&
-    ['RattleInvocation', 'Invoke'].includes(target.kind)
+    ['RattleInvocation', 'RattleGenericCall', 'Invoke'].includes(target.kind)
   ) {
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
@@ -823,9 +823,12 @@ function methodBody(source, body, method) {
     if (cursor.pos === tokens.length) {
       if (
         !method.result &&
-        !['RattleInvocation', 'Invoke', 'RattleUnitLiteral'].includes(
-          expression.kind
-        )
+        ![
+          'RattleInvocation',
+          'RattleGenericCall',
+          'Invoke',
+          'RattleUnitLiteral',
+        ].includes(expression.kind)
       ) {
         invalid('expected unit method body');
       }

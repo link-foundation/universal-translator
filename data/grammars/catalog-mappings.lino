@@ -1601,6 +1601,8 @@ catalog-mappings:
       means expression
     character
       means Text
+    method_generic
+      means RattleGenericCall
     method_operand
       means expression
     method_choice

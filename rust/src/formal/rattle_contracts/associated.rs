@@ -1,5 +1,5 @@
 //! Trait declarations and implementations with associated ghost definitions.
-use super::types::{read_bounds, read_where, write_bounds, write_where};
+use super::types::{method_types, read_bounds, read_where, write_bounds, write_where};
 use super::{
     GrammarError, Node, Token, after_attributes, attach_leading, borrow_mode, borrow_prefix,
     conditions, expect, identifier, invalid, proposition, qualified_name, read_type, token,
@@ -234,6 +234,23 @@ fn range_start(tokens: &[Token<'_>], pos: usize) -> bool {
     token(tokens, pos) == "." && token(tokens, pos + 1) == "."
 }
 
+fn generic_item(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+    target: Node,
+    types: Vec<Node>,
+) -> Result<Node, GrammarError> {
+    let mut item = Node::new("RattleGenericCall")
+        .with("target", target)
+        .with("typeArguments", types);
+    if token(tokens, *pos) == "(" {
+        item.set("arguments", call_arguments(tokens, pos, scope, depth)?);
+    }
+    Ok(item)
+}
+
 fn operand(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -288,7 +305,16 @@ fn operand(
             return Err(invalid("method nesting limit"));
         }
         let name = qualified_name(tokens, pos)?;
-        if !matches!(token(tokens, *pos), "!" | "(") {
+        if let Some(types) = method_types(tokens, pos)? {
+            generic_item(
+                tokens,
+                pos,
+                scope,
+                depth + 1,
+                Node::new("Name").with("name", name),
+                types,
+            )?
+        } else if !matches!(token(tokens, *pos), "!" | "(") {
             Node::new("Name").with("name", name)
         } else {
             let macro_call = token(tokens, *pos) == "!";
@@ -349,7 +375,12 @@ fn operand(
         }
         let name = token(tokens, *pos);
         *pos += 1;
-        if token(tokens, *pos) == "(" {
+        if let Some(types) = method_types(tokens, pos)? {
+            let method = Node::new("Method")
+                .with("receiver", node)
+                .with("name", identifier(name)?);
+            node = generic_item(tokens, pos, scope, depth, method, types)?;
+        } else if token(tokens, *pos) == "(" {
             node = Node::new("RattleInvocation")
                 .with("object", node)
                 .with("name", identifier(name)?)
@@ -386,7 +417,12 @@ fn method_statement(
     receiver: &str,
     target: Node,
 ) -> Result<Node, GrammarError> {
-    if token(tokens, *pos) == ";" && matches!(target.kind.as_str(), "RattleInvocation" | "Invoke") {
+    if token(tokens, *pos) == ";"
+        && matches!(
+            target.kind.as_str(),
+            "RattleInvocation" | "RattleGenericCall" | "Invoke"
+        )
+    {
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
     }
@@ -497,7 +533,7 @@ fn method_body(
             if method.node("result").is_none()
                 && !matches!(
                     expr.kind.as_str(),
-                    "RattleInvocation" | "Invoke" | "RattleUnitLiteral"
+                    "RattleInvocation" | "RattleGenericCall" | "Invoke" | "RattleUnitLiteral"
                 )
             {
                 return Err(invalid("expected unit method body"));
@@ -787,8 +823,29 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             }
             write!(output, ".{name}").unwrap();
         }
-        "RattleInvocation" | "Invoke" => {
-            if body.is("Invoke") {
+        "RattleInvocation" | "RattleGenericCall" | "Invoke" => {
+            if body.is("RattleGenericCall") {
+                let target = child(body, "target")?;
+                if target.is("Method") {
+                    write_child(child(target, "receiver")?, output, 12)?;
+                    output.push('.');
+                }
+                let types = body
+                    .nodes("typeArguments")
+                    .into_iter()
+                    .map(type_text)
+                    .collect::<Result<Vec<_>, _>>()?;
+                write!(
+                    output,
+                    "{}::<{}>",
+                    target.str("name").unwrap_or_default(),
+                    types.join(", ")
+                )
+                .unwrap();
+                if body.get("arguments").is_none() {
+                    return Ok(());
+                }
+            } else if body.is("Invoke") {
                 output.push('(');
                 write_body(child(body, "target")?, output)?;
                 output.push(')');

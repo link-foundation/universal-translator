@@ -2010,7 +2010,7 @@
       "language": "rattle",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "aad3ec460b5836261da6c54517b959ba7c3181c5a4a14fb00527c90791738969",
+      "revision": "062a647837da67614eb4e942886a871428c1aa01838d089d499c8613b26954f1",
       "components": [
         {
           "id": "syntax",
@@ -2044,7 +2044,7 @@
         {
           "name": "rattle.ebnf",
           "bundled": true,
-          "sha256": "6925dcd151ea88840ff2a50f6dce412cf6961fb3b21eee768bc90fe2a01fa9fa"
+          "sha256": "65a804f776c1876322705e021ac2ccfed7704c08805a4b8108b6e523ed1c3148"
         },
         {
           "name": "rattle-clauses.ebnf",

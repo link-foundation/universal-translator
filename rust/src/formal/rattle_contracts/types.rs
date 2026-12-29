@@ -243,7 +243,10 @@ pub(super) fn qualified_name(
 ) -> Result<String, GrammarError> {
     let mut name = identifier(token(tokens, *pos))?.to_owned();
     *pos += 1;
-    while token(tokens, *pos) == ":" && token(tokens, *pos + 1) == ":" {
+    while token(tokens, *pos) == ":"
+        && token(tokens, *pos + 1) == ":"
+        && token(tokens, *pos + 2) != "<"
+    {
         name.push_str("::");
         name.push_str(identifier(token(tokens, *pos + 2))?);
         *pos += 3;
@@ -690,6 +693,20 @@ pub(crate) fn projected_value(p: &mut crate::formal::parser::Parser) -> Result<N
         value.set("arguments", p.element_list(")")?);
     }
     Ok(value)
+}
+
+pub(super) fn method_types(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+) -> Result<Option<Vec<Node>>, GrammarError> {
+    if token(tokens, *pos) != ":"
+        || token(tokens, *pos + 1) != ":"
+        || token(tokens, *pos + 2) != "<"
+    {
+        return Ok(None);
+    }
+    *pos += 2;
+    type_list(tokens, pos, |i| read_type(tokens, i, 0)).map(Some)
 }
 
 pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {

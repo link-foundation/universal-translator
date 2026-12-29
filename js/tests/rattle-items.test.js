@@ -699,3 +699,23 @@ trait Factory {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle generic arguments on qualified and receiver calls in methods', () => {
+  const code = `#![dialect(Rust)]
+struct Pair<T>(T);
+impl<T> Pair<T> {
+    fn apply(&self) -> usize {
+        let bits = core::mem::size_of::<Option<T>>();
+        twice::<T>(&self.0, bits) + self.items().sum::<usize>()
+    }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'core::mem::size_of::<Option<T>>()',
+    'twice::<T>(&self.0, bits)',
+    'self.items().sum::<usize>()',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

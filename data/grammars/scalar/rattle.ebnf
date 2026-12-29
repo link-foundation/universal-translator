@@ -53,7 +53,8 @@ method_value = method_binary | [ method_binary ] ( ".." [ method_binary ] | "..=
 method_binary = method_operand { method_operator method_operand } ;
 method_choice = "if" method_value "{" method_value "}" "else" ( "{" method_value "}" | method_choice ) ;
 method_operator = "||" | "&&" | "==" | "!=" | "<" | ">" | "<=" | ">=" | "|" | "^" | "&" | "<<" | ">>" | "+" | "-" | "*" | "/" | "%" ;
-method_operand = ( "*" | "-" | "!" ) method_operand | "&" [ "mut" | "pin" ( "mut" | "const" ) ] method_operand | ( call_arguments | method_choice | "[" [ method_value { "," method_value } [ "," ] ] "]" | "true" | "false" | "self" | ( "Self" | name ) { "::" name } [ [ "!" ] call_arguments ] | capacity | character | string ) { try_suffix | call_arguments | "[" method_value "]" | "." ( capacity | name [ call_arguments ] ) } ;
+method_operand = ( "*" | "-" | "!" ) method_operand | "&" [ "mut" | "pin" ( "mut" | "const" ) ] method_operand | ( call_arguments | method_choice | "[" [ method_value { "," method_value } [ "," ] ] "]" | "true" | "false" | "self" | ( "Self" | name ) { "::" name } [ method_generic | [ "!" ] call_arguments ] | capacity | character | string ) { try_suffix | call_arguments | "[" method_value "]" | "." ( capacity | name [ method_generic | call_arguments ] ) } ;
+method_generic = "::" "<" field_type { "," field_type } [ "," ] ">" [ call_arguments ] ;
 call_arguments = "(" [ method_value { "," method_value } [ "," ] ] ")" ;
 initializer = name [ ":" ( capacity | name ) ] ;
 ghost_import = "ghost" proposition ";" ;

@@ -1200,3 +1200,30 @@ trait Factory {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_generics() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+struct Pair<T>(T);
+impl<T> Pair<T> {
+    fn apply(&self) -> usize {
+        let bits = core::mem::size_of::<Option<T>>();
+        twice::<T>(&self.0, bits) + self.items().sum::<usize>()
+    }
+}"#,
+    );
+    for part in [
+        "core::mem::size_of::<Option<T>>()",
+        "twice::<T>(&self.0, bits)",
+        "self.items().sum::<usize>()",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -12,6 +12,7 @@ import {
   typeText,
   borrowPrefix,
   qualifiedName,
+  methodTypes,
 } from './rattle-types.js';
 
 const symbols = new Map();
@@ -180,6 +181,15 @@ function pathOrCall(tokens, index) {
   );
 }
 
+function genericItem(tokens, cursor, target, typeArguments, read) {
+  const item = { kind: 'RattleGenericCall', target, typeArguments };
+  if (tokens[cursor.pos]?.word === '(') {
+    cursor.pos++;
+    item.arguments = invocationArgs(tokens, cursor, read);
+  }
+  return item;
+}
+
 function methodAtom(tokens, cursor, scope, depth) {
   const word = tokens[cursor.pos]?.word;
   if (word === '(') {
@@ -208,30 +218,40 @@ function methodAtom(tokens, cursor, scope, depth) {
     return { kind: 'ArrayLiteral', elements, rattleFixed: true };
   }
   if (pathOrCall(tokens, cursor.pos)) {
-    if (depth >= 64) {
-      invalid('method nesting limit');
-    }
-    const name = qualifiedName(tokens, cursor);
-    if (!['!', '('].includes(tokens[cursor.pos]?.word)) {
-      return { kind: 'Name', name };
-    }
-    const macro = tokens[cursor.pos]?.word === '!';
-    if (macro) {
-      cursor.pos++;
-    }
-    expectToken(tokens, cursor, '(');
-    const args = invocationArgs(tokens, cursor, () =>
-      methodValue(tokens, cursor, scope, depth + 1)
-    );
-    return {
-      kind: 'RattleInvocation',
-      name,
-      arguments: args,
-      ...(macro && { macro }),
-    };
+    return methodPath(tokens, cursor, scope, depth);
   }
   cursor.pos++;
   return methodLiteral(word, scope);
+}
+
+function methodPath(tokens, cursor, scope, depth) {
+  if (depth >= 64) {
+    invalid('method nesting limit');
+  }
+  const name = qualifiedName(tokens, cursor);
+  const types = methodTypes(tokens, cursor);
+  if (types) {
+    return genericItem(tokens, cursor, { kind: 'Name', name }, types, () =>
+      methodValue(tokens, cursor, scope, depth + 1)
+    );
+  }
+  if (!['!', '('].includes(tokens[cursor.pos]?.word)) {
+    return { kind: 'Name', name };
+  }
+  const macro = tokens[cursor.pos]?.word === '!';
+  if (macro) {
+    cursor.pos++;
+  }
+  expectToken(tokens, cursor, '(');
+  const args = invocationArgs(tokens, cursor, () =>
+    methodValue(tokens, cursor, scope, depth + 1)
+  );
+  return {
+    kind: 'RattleInvocation',
+    name,
+    arguments: args,
+    ...(macro && { macro }),
+  };
 }
 
 function methodLiteral(word, scope) {
@@ -325,25 +345,46 @@ function methodPostfix(tokens, cursor, scope, depth) {
       expectToken(tokens, cursor, ']');
       continue;
     }
-    const field = tokens[cursor.pos++];
-    if (tokens[cursor.pos]?.word === '(') {
-      const name = identifier(field);
-      cursor.pos++;
-      const args = invocationArgs(tokens, cursor, nested);
-      node = { kind: 'RattleInvocation', object: node, name, arguments: args };
-    } else {
-      const name = /^(?:0|[1-9][0-9]*)$/u.test(field?.word)
-        ? field.word
-        : identifier(field);
-      const implicit = node.kind === 'Name' && node.name === 'self';
-      node = {
-        kind: 'RattleProjection',
-        name,
-        ...(!implicit && { object: node }),
-      };
-    }
+    node = methodMember(tokens, cursor, node, nested);
   }
   return node;
+}
+
+function methodMember(tokens, cursor, node, nested) {
+  const field = tokens[cursor.pos++];
+  const types = methodTypes(tokens, cursor);
+  if (types) {
+    const method = {
+      kind: 'Method',
+      receiver: node,
+      name: identifier(field),
+    };
+    return genericItem(tokens, cursor, method, types, nested);
+  }
+  if (tokens[cursor.pos]?.word === '(') {
+    const name = identifier(field);
+    cursor.pos++;
+    const args = invocationArgs(tokens, cursor, nested);
+    return { kind: 'RattleInvocation', object: node, name, arguments: args };
+  } else {
+    const name = /^(?:0|[1-9][0-9]*)$/u.test(field?.word)
+      ? field.word
+      : identifier(field);
+    const implicit = node.kind === 'Name' && node.name === 'self';
+    return {
+      kind: 'RattleProjection',
+      name,
+      ...(!implicit && { object: node }),
+    };
+  }
+}
+
+function writeGeneric({ target, typeArguments, arguments: args }) {
+  const receiver =
+    target.kind === 'Method' ? `${childText(target.receiver, 12)}.` : '';
+  const types = typeArguments.map(typeText).join(', ');
+  const values = args ? `(${args.map(writeBody).join(', ')})` : '';
+  return `${receiver}${target.name}::<${types}>${values}`;
 }
 
 function writeInvocation(body) {
@@ -362,6 +403,8 @@ export function writeBody(body) {
     return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
   }
   switch (body.kind) {
+    case 'RattleGenericCall':
+      return writeGeneric(body);
     case 'Invoke':
       return `(${writeBody(body.target)})(${body.arguments.map(writeBody).join(', ')})`;
     case 'Unary':
