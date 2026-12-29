@@ -354,6 +354,23 @@ function scalarBuffer({ outer, inner, words, codes }, key, i, values) {
       name(words.variables.get(i))
     );
   }
+  // A constant text parameter is immutable throughout this batch. Keep
+  // its sentinel in the shared vector so reading at the end stays empty.
+  if (
+    !words?.variables.has(i) &&
+    values.length > 1 &&
+    values.every((v) => v === values[0])
+  ) {
+    const ranks = codes(values[0]);
+    if (ranks.length < 100) {
+      const size = `${key}size`;
+      outer.push(
+        vector(key, [...ranks, number(0)]),
+        declare(size, 'integer', number(ranks.length))
+      );
+      return { slot: key, size };
+    }
+  }
   const data = values.flatMap(codes);
   const starts = [0];
   for (const value of values) {

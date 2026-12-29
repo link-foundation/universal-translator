@@ -20,6 +20,8 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/14162.json"),
         include_str!("../../examples/rosetta/14298.json"),
         include_str!("../../examples/rosetta/20283.json"),
+        include_str!("../../examples/rosetta/21357.json"),
+        include_str!("../../examples/rosetta/21361.json"),
         include_str!("../../examples/rosetta/6120.json"),
         include_str!("../../examples/rosetta/6124.json"),
         include_str!("../../examples/rosetta/6730.json"),

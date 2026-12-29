@@ -371,7 +371,30 @@ impl Tables {
                         .word_setup
                         .insert(variable.to_owned(), tables.inner.split_off(from));
                 } else {
-                    tables.column(&key, param, &column(i), name(CURSOR))?;
+                    let values = column(i);
+                    let first = text_value(values.first()?)?;
+                    // Immutable text can share one sentinel-terminated rank table.
+                    if values.len() > 1
+                        && first.chars().count() < 100
+                        && values.iter().all(|v| text_value(v) == Some(first))
+                    {
+                        let mut ranks = tables.codes(first)?;
+                        let size = format!("{key}size");
+                        let length = number(ranks.len() as f64);
+                        ranks.push(number(0.0));
+                        tables.outer.push(vector(&key, "array", ranks));
+                        tables.outer.push(declare(&size, "integer", length));
+                        tables.inputs.insert(
+                            param.to_owned(),
+                            Source {
+                                bounds: None,
+                                slot: key,
+                                size: name(size),
+                            },
+                        );
+                    } else {
+                        tables.column(&key, param, &values, name(CURSOR))?;
+                    }
                 }
             } else {
                 if !info.plain.contains(param) {
