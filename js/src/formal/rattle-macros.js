@@ -526,10 +526,15 @@ export const clauses = new Set([
   'ghost',
 ]);
 
+// Multi-line AnTT blocks use layout, including the first line's indent.
+export function bracedTerm(term) {
+  return term.includes('\n') ? `{${term}}` : `{ ${term} }`;
+}
+
 export function clauseText({ keyword, starred, binder, term }) {
   const label = binder ? ` ${binder}` : '';
   const colon = keyword === 'ghost' ? ':' : '';
-  return `${keyword}${starred ? '*' : ''}${label}${colon} { ${term} }`;
+  return `${keyword}${starred ? '*' : ''}${label}${colon} ${bracedTerm(term)}`;
 }
 
 // A clause can follow the parameter bars, an explicit return type or

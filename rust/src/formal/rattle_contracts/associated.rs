@@ -2,8 +2,8 @@
 use super::types::{method_types, read_bounds, read_where, write_bounds, write_where};
 use super::{
     GrammarError, Node, Token, after_attributes, attach_leading, borrow_mode, borrow_prefix,
-    conditions, expect, identifier, invalid, proposition, qualified_name, read_type, token,
-    top_level, type_parameters, type_text, write_conditions, write_indented_comments,
+    braced_term, conditions, expect, identifier, invalid, proposition, qualified_name, read_type,
+    token, top_level, type_parameters, type_text, write_conditions, write_indented_comments,
     write_parameters,
 };
 use std::collections::{HashMap, HashSet};
@@ -1776,12 +1776,12 @@ pub(super) fn write_member(
         };
         write!(
             output,
-            "    ghost {name}{op} {{ {} }}",
-            node.str("term").unwrap_or_default()
+            "    ghost {name}{op} {}",
+            braced_term(node.str("term").unwrap_or_default())
         )
         .unwrap();
         if let Some(initial) = node.str("defaultTerm") {
-            write!(output, " = {{ {initial} }}").unwrap();
+            write!(output, " = {}", braced_term(initial)).unwrap();
         }
         output.push_str(";\n");
         return Ok(());

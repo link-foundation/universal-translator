@@ -685,7 +685,10 @@ fn rattle_multiline_proof_boundaries() {
     y
 }"##,
     );
-    assert!(out.contains("prove! { y ≡ x"), "{out}");
+    assert!(
+        out.contains("prove! {\n        y ≡ x\n        × x ≡ x\n    };"),
+        "{out}"
+    );
     assert!(out.contains("prove! { x ≡ y };"), "{out}");
     assert!(out.contains("return y;"), "{out}");
     assert_eq!(translate(&out), out);

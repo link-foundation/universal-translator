@@ -128,3 +128,35 @@ fn native_library_operations() {
     assert!(out.contains("pos = pos + 2;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn multiline_antt_layout() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub fn test(x: usize) -> usize
+    requires fits {
+        let a = x in
+        a ≡ x
+    }
+{
+    prove! {
+        let b = x in
+        b ≡ x
+    };
+    x
+}"##,
+    );
+    assert!(
+        out.contains("requires fits {\n        let a = x in\n        a ≡ x\n    }"),
+        "{out}"
+    );
+    assert!(
+        out.contains("prove! {\n        let b = x in\n        b ≡ x\n    };"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}

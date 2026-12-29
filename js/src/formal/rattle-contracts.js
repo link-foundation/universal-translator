@@ -4,6 +4,7 @@ import {
   nativeMacro,
   clauses,
   clauseText,
+  bracedTerm,
   readMacro,
   sourceTokens,
   attachLeading,
@@ -135,11 +136,11 @@ function proposition(source, token) {
   if (token?.word !== '{') {
     invalid('expected a braced AnTT proposition');
   }
-  const term = source.slice(token.start + 1, token.end - 1).trim();
-  if (!term) {
+  const term = source.slice(token.start + 1, token.end - 1);
+  if (!term.trim()) {
     invalid('empty AnTT proposition');
   }
-  return term;
+  return term.includes('\n') ? term : term.trim();
 }
 
 const quoted = (word) => /^(?:"[\s\S]*"|'[\s\S]*')$/u.test(word);
@@ -483,7 +484,7 @@ function writeProofs(code, proofs) {
       proofTail(code.slice(cursor, end)),
       '\n',
       '    '.repeat(depth),
-      `prove! { ${term} };`
+      `prove! ${bracedTerm(term)};`
     );
     cursor = end;
   }
@@ -568,7 +569,7 @@ function writeStructure(node) {
     parts.push(writeLeading(field, '    '));
     if (field.kind === 'RattleGhostField') {
       parts.push(
-        `    ${memberPrefix(field)}ghost ${field.name}: { ${field.term} },\n`
+        `    ${memberPrefix(field)}ghost ${field.name}: ${bracedTerm(field.term)},\n`
       );
     } else if (field.kind === 'RattleField') {
       const prefix = memberPrefix(field);
@@ -889,8 +890,10 @@ function writeMember(item, trait) {
     return `    type ${item.name}${writeTypeParameters(item.parameters)}${suffix}${writeWhere(item, '    ', true)};\n`;
   }
   if (item.kind === 'RattleAssociatedGhost') {
-    const initial = item.defaultTerm ? ` = { ${item.defaultTerm} }` : '';
-    return `    ghost ${item.name}${trait || item.typed ? ':' : ' ='} { ${item.term} }${initial};\n`;
+    const initial = item.defaultTerm
+      ? ` = ${bracedTerm(item.defaultTerm)}`
+      : '';
+    return `    ghost ${item.name}${trait || item.typed ? ':' : ' ='} ${bracedTerm(item.term)}${initial};\n`;
   }
   if (item.kind !== 'RattleMethod') {
     invalid('unexpected associated member');
@@ -1431,7 +1434,7 @@ export function writeContracts(
     .concat(
       uses,
       contracts.ghosts.map(
-        (ghost) => `${writeLeading(ghost)}ghost { ${ghost.term} };\n`
+        (ghost) => `${writeLeading(ghost)}ghost ${bracedTerm(ghost.term)};\n`
       )
     );
   parts.unshift(writeLeading(contracts));

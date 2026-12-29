@@ -146,11 +146,24 @@ fn proposition<'a>(source: &'a str, token: Option<&Token<'_>>) -> Result<&'a str
     let token = token
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected a braced AnTT proposition"))?;
-    let term = source[token.start + 1..token.end - 1].trim();
-    if term.is_empty() {
+    let term = &source[token.start + 1..token.end - 1];
+    if term.trim().is_empty() {
         return Err(invalid("empty AnTT proposition"));
     }
-    Ok(term)
+    Ok(if term.contains('\n') {
+        term
+    } else {
+        term.trim()
+    })
+}
+
+// Multi-line AnTT blocks use layout, including the first line's indent.
+fn braced_term(term: &str) -> String {
+    if term.contains('\n') {
+        format!("{{{term}}}")
+    } else {
+        format!("{{ {term} }}")
+    }
 }
 
 fn is_clause(tokens: &[Token<'_>], index: usize) -> bool {
@@ -552,9 +565,9 @@ fn write_proofs(code: &str, node: &Node, output: &mut String) -> Result<(), Gram
         output.push_str(proof_tail(&code[cursor..end]));
         write!(
             output,
-            "\n{}prove! {{ {} }};",
+            "\n{}prove! {};",
             "    ".repeat(depth),
-            proof.str("term").unwrap_or_default()
+            braced_term(proof.str("term").unwrap_or_default())
         )
         .unwrap();
         cursor = end;
@@ -946,8 +959,8 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
                 write_field_prefix(field, output);
                 writeln!(
                     output,
-                    "ghost {name}: {{ {} }},",
-                    field.str("term").unwrap_or_default()
+                    "ghost {name}: {},",
+                    braced_term(field.str("term").unwrap_or_default())
                 )
                 .unwrap();
             }
@@ -1497,7 +1510,12 @@ pub(super) fn write_conditions(conditions: &[&Node], separator: &str, output: &m
         if clause.str("keyword") == Some("ghost") {
             output.push(':');
         }
-        write!(output, " {{ {} }}", clause.str("term").unwrap_or_default()).unwrap();
+        write!(
+            output,
+            " {}",
+            braced_term(clause.str("term").unwrap_or_default())
+        )
+        .unwrap();
     }
 }
 
@@ -1599,8 +1617,8 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         write_leading(import, &mut output);
         writeln!(
             output,
-            "ghost {{ {} }};",
-            import.str("term").unwrap_or_default()
+            "ghost {};",
+            braced_term(import.str("term").unwrap_or_default())
         )
         .unwrap();
     }

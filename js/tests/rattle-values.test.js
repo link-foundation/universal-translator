@@ -744,7 +744,10 @@ it('keeps multiline proof boundaries stable before a return', () => {
   const code =
     'fn identity(x: i64) -> i64 {\n    let y = x;\n    prove! {\n        y ≡ x\n        × x ≡ x\n    };\n    prove! { x ≡ y };\n    y\n}';
   const out = translator.translate(code, 'rattle', 'rattle');
-  assert.ok(out.includes('prove! { y ≡ x'), out);
+  assert.ok(
+    out.includes('prove! {\n        y ≡ x\n        × x ≡ x\n    };'),
+    out
+  );
   assert.ok(out.includes('prove! { x ≡ y };'), out);
   assert.ok(out.includes('return y;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
@@ -1320,5 +1323,20 @@ it('preserves native Rattle push_str calls, clones and assignment operators', ()
   assert.ok(out.includes('f.push_str(if'), out);
   assert.ok(out.includes('pos += 1;'), out);
   assert.ok(out.includes('pos = pos + 2;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('preserves layout-sensitive AnTT lines in native Rattle clauses and proof steps', () => {
+  const code =
+    'pub fn test(x: usize) -> usize\n    requires fits {\n        let a = x in\n        a ≡ x\n    }\n{\n    prove! {\n        let b = x in\n        b ≡ x\n    };\n    x\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(
+    out.includes('requires fits {\n        let a = x in\n        a ≡ x\n    }'),
+    out
+  );
+  assert.ok(
+    out.includes('prove! {\n        let b = x in\n        b ≡ x\n    };'),
+    out
+  );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
