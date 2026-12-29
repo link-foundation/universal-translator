@@ -878,3 +878,28 @@ fn wrap(n: u8) -> Box<Pair> {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_field_writes_and_reference_bindings() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn refill(mut boxed: Box<Three>, pair: &(u8, u8)) {
+    let &(ref value, _) = pair;
+    boxed.first = Noisy(*value);
+    boxed.count += 1;
+}"#,
+    );
+    for part in [
+        "let &(ref value, _) = pair;",
+        "boxed.first = Noisy(*value);",
+        "boxed.count += 1;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

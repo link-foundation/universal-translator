@@ -94,19 +94,25 @@ modules:
     files
       javascript
         js/src/formal/question-parser.js
-          sha256 dad42e2ccd9165d9f88e21951b2c48f4cd858c97eb3c86efede3d87d4dad2220
+          sha256 18b399b3afb03bfc8a17b8936c23d32eff72214426157c848fb5c3fa8b9cb309
           reexports
       rust
         rust/src/formal/parser/questions.rs
-          sha256 53c28c531ab67682deb387bf932d6b4331b1fd66b3c16d2fe7c562fdf439f094
+          sha256 2af52b26f1aa7b783fd35b579568375dfc644678d0caeaaee80385d186a70742
           reexports
     api
+      nativestore
+        implementations
+          javascript
+            js/src/formal/question-parser.js function nativeStore 19
+          rust
+            rust/src/formal/parser/questions.rs function native_store 22
       propertyassignment
         implementations
           javascript
-            js/src/formal/question-parser.js function propertyAssignment 19
+            js/src/formal/question-parser.js function propertyAssignment 27
           rust
-            rust/src/formal/parser/questions.rs function property_assignment 22
+            rust/src/formal/parser/questions.rs function property_assignment 31
       questionsuffix
         implementations
           javascript

@@ -965,7 +965,7 @@ export const scalarReader = (Base) =>
       if (
         this.syntax.preserveBorrows &&
         this.is('let') &&
-        (this.is('(', 1) || this.is('[', 1))
+        ['(', '[', '&', 'ref'].some((token) => this.is(token, 1))
       ) {
         this.position++;
         const binding = localPattern(readPattern(this));

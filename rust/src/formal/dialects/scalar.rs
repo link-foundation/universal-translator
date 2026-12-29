@@ -120,7 +120,8 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows && p.accept("for") {
             return native_for(p);
         }
-        if p.syntax.preserve_borrows && p.is("let") && matches!(p.value(1), "(" | "[") {
+        if p.syntax.preserve_borrows && p.is("let") && matches!(p.value(1), "(" | "[" | "&" | "ref")
+        {
             p.position += 1;
             let mut binding = local_pattern(crate::formal::rattle_contracts::read_pattern(p, 0)?);
             if p.accept(":") {

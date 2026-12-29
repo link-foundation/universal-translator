@@ -9,7 +9,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 5781517fb2e54cb4944b50806ff720e5641d0334e7f8f305241410127ce04cff
+          sha256 85a3e8ac554593e6542d7081fe30d0b2b4b75e6870164a1139974288fe6b89d6
           reexports
         js/src/formal/source-parser.js
           sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 3124ad93d7817ba3ff00ecbe30608dd49926b1f75a63d79cc46e707fab1d59de
+          sha256 d51f77d45db79a7e6294a817b6feb01d3b5ed2d34f5b8e0ac3be21c0f87bb581
           reexports
     api
       accept
@@ -271,7 +271,7 @@ modules:
       parseprogram
         implementations
           javascript
-            js/src/formal/parser.js function parseProgram 125
+            js/src/formal/parser.js function parseProgram 129
           rust
             rust/src/formal/parser/concrete.rs function parse_program 71
             rust/src/formal/parser/mod.rs function parse_program 72

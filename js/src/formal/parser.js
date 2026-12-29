@@ -48,7 +48,11 @@ import {
   withAnnotations,
 } from './annotations.js';
 import { javaThrowsEnd, withExceptionParser } from './exception-parser.js';
-import { questionSuffix, propertyAssignment } from './question-parser.js';
+import {
+  questionSuffix,
+  propertyAssignment,
+  nativeStore,
+} from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
 import { readProgram } from './source-parser.js';
@@ -945,7 +949,7 @@ class BaseParser extends FunctionParser {
     const expression = questionSuffix(this, this.expression());
     if (
       this.is('=') ||
-      (['RattleDeref', 'RattleProjection'].includes(expression.kind) &&
+      (nativeStore(this, expression) &&
         ['+=', '-=', '*=', '/=', '%='].some((op) => this.is(op)))
     ) {
       return propertyAssignment(this, expression, this.next().value);

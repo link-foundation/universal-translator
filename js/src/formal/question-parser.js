@@ -16,8 +16,16 @@ export function questionSuffix(parser, expression) {
   return node('Question', { aspect: 'details', subject: expression });
 }
 
+export function nativeStore(parser, expression) {
+  return (
+    parser.syntax.preserveBorrows &&
+    (['RattleDeref', 'RattleProjection', 'Method'].includes(expression.kind) ||
+      (expression.kind === 'Name' && expression.name.includes('.')))
+  );
+}
+
 export function propertyAssignment(parser, expression, operator) {
-  if (['RattleDeref', 'RattleProjection'].includes(expression.kind)) {
+  if (nativeStore(parser, expression)) {
     const value = parser.expression();
     parser.endStatement();
     return node('RattleStore', { target: expression, operator, value });

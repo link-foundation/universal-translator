@@ -461,3 +461,21 @@ fn choose(flag: bool) -> u8 { if flag { return 1; } 2 }`;
     /Duplicate record field/u
   );
 });
+
+it('retains borrowed bindings and writes to named Rattle fields', () => {
+  const code = `#![dialect(Rust)]
+fn refill(mut boxed: Box<Three>, pair: &(u8, u8)) {
+    let &(ref value, _) = pair;
+    boxed.first = Noisy(*value);
+    boxed.count += 1;
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let &(ref value, _) = pair;',
+    'boxed.first = Noisy(*value);',
+    'boxed.count += 1;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

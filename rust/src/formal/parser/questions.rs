@@ -19,8 +19,17 @@ impl Parser {
         Ok(expression)
     }
 
+    pub(super) fn native_store(&self, expression: &Node) -> bool {
+        self.syntax.preserve_borrows
+            && (expression.is("RattleDeref")
+                || expression.is("RattleProjection")
+                || expression.is("Method")
+                || (expression.is("Name")
+                    && expression.str("name").is_some_and(|n| n.contains('.'))))
+    }
+
     pub(super) fn property_assignment(&mut self, expression: Node, operator: &str) -> Parsed {
-        if expression.is("RattleDeref") || expression.is("RattleProjection") {
+        if self.native_store(&expression) {
             let value = self.expression()?;
             self.end_statement()?;
             return Ok(Node::new("RattleStore")
