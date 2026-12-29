@@ -11,7 +11,7 @@ import { handleTokens } from './scalar-handles.js';
 import { collectionOperations } from '../../meta/collections.js';
 import { readCollectionName } from '../collection-writer.js';
 import { borrowedValues } from './scalar-borrows.js';
-import { name, node, rewrite, walk } from '../../meta/tree.js';
+import { name, node, walk } from '../../meta/tree.js';
 import { attemptedMethod, capabilityTokens } from './scalar-io.js';
 import { earlyReturns, lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
@@ -1181,16 +1181,7 @@ function readClosure(parser) {
   const parameters = closureParameters(parser);
   const result = parser.accept('->') ? typeAnnotation(parser, '{') : undefined;
   parser.skipLineEnds();
-  // Native closures have no portable return slot to restore ownership later.
-  const body = rewrite(closureBody(parser), (item) => {
-    if (
-      item.kind === 'Call' &&
-      ['String::new', 'String::from'].includes(item.callee)
-    ) {
-      item.type = 'source:String';
-    }
-    return item;
-  });
+  const body = closureBody(parser);
   return node('RattleClosure', {
     move,
     parameters,

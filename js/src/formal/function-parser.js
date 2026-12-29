@@ -279,8 +279,15 @@ export function postfixCall(parser, expression, typeArguments) {
   if (!member && expression.kind !== 'Name') {
     return node('Invoke', { target: expression, arguments: values });
   }
+  const callee = member ? `.${expression.name}` : calleeName(expression);
+  // An owned argument nested inside another call has no return slot
+  // where the text writer could restore its String constructor.
+  const owned =
+    parser.syntax.preserveBorrows &&
+    ['String::new', 'String::from'].includes(callee);
   return node(typeArguments ? 'CppTemplateCall' : 'Call', {
-    callee: member ? `.${expression.name}` : calleeName(expression),
+    callee,
+    ...(owned && { type: 'source:String' }),
     arguments: member ? [expression.receiver, ...values] : values,
     ...(typeArguments ? { typeArguments } : {}),
   });

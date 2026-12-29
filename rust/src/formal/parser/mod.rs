@@ -1960,6 +1960,9 @@ impl Parser {
                 } else {
                     (callee_name(&expression)?, values)
                 };
+                // The portable writer cannot recover nested String constructors.
+                let owned = self.syntax.preserve_borrows
+                    && matches!(callee.as_str(), "String::new" | "String::from");
                 expression = Node::new(if type_arguments.is_some() {
                     "CppTemplateCall"
                 } else {
@@ -1967,6 +1970,7 @@ impl Parser {
                 })
                 .with("callee", callee)
                 .with("arguments", values)
+                .with_opt("type", owned.then_some("source:String"))
                 .with_opt("typeArguments", type_arguments);
                 continue;
             }

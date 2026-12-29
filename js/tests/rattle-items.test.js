@@ -274,3 +274,15 @@ fn clone(items: &[u8]) { let owned = Some(items).map(<[_]>::to_vec); drop(owned)
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains native Rattle ownership inside constructor arguments', () => {
+  const code = `#![dialect(Rust)]
+struct Label(String);
+fn value() -> Label { Label(String::from("ok")) }
+fn empty() -> Label { Label(String::new()) }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['Label(String::from("ok"))', 'Label(String::new())']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

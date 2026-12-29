@@ -659,3 +659,22 @@ fn clone(items: &[u8]) { let owned = Some(items).map(<[_]>::to_vec); drop(owned)
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_owned_nested() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+struct Label(String);
+fn value() -> Label { Label(String::from("ok")) }
+fn empty() -> Label { Label(String::new()) }"#,
+    );
+    for part in ["Label(String::from(\"ok\"))", "Label(String::new())"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

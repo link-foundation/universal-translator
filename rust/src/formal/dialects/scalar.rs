@@ -1182,13 +1182,6 @@ fn read_closure(p: &mut Parser) -> Parsed {
             target
         }
     };
-    // Native closures have no portable return slot to restore ownership later.
-    let body = crate::meta::rewrite(body, |mut item| {
-        if item.is("Call") && matches!(item.str("callee"), Some("String::new" | "String::from")) {
-            item.set("type", "source:String");
-        }
-        item
-    });
     Ok(Node::new("RattleClosure")
         .with("move", moved)
         .with("parameters", parameters)
