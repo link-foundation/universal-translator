@@ -994,3 +994,38 @@ it('retains native procedure pointer types without wrapping them in closures', (
   assert.ok(out.includes('trim();'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps simultaneous stores and mutable receiver bindings distinct', () => {
+  const code =
+    'impl T { fn swap(&mut self, mut x: u8) { (self.a, x) = (x, self.a); } fn append(mut self, text: String) -> Self { self += text; self } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('(self.a, x) = (x, self.a);'), out);
+  assert.ok(out.includes('self += text;'), out);
+  for (const source of [
+    code.replace('mut x:', 'x:'),
+    code.replace('mut self, text', '&mut self, text'),
+    code.replace('x) =', 'x) +='),
+  ]) {
+    assert.throws(
+      () => translator.toMeta(source, 'rattle'),
+      /mutable receiver/u
+    );
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('tracks mutable roots of projected calls in method writes', () => {
+  const code =
+    'impl T { fn set(&mut self, slice: &mut [u8], value: u8) { *self.as_mut() = value; *item(slice, 0) = value; self.block.parts_mut().0.capacity = 1; } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('*self.as_mut() = value;'), out);
+  assert.ok(out.includes('*item(slice, 0) = value;'), out);
+  assert.ok(out.includes('self.block.parts_mut().0.capacity = 1;'), out);
+  for (const src of [
+    code.replace('&mut self', '&self'),
+    code.replace('&mut [', '&['),
+  ]) {
+    assert.throws(() => translator.toMeta(src, 'rattle'), /mutable receiver/u);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

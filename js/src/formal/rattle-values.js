@@ -251,23 +251,61 @@ export function methodState(method, tokens) {
   return { scope, writable, receiver };
 }
 
-function writablePlace(node, writable, receiver, projected = false) {
+function writableTarget(node, writable, receiver, assignment) {
+  if (node.kind === 'RattleTuple') {
+    return (
+      assignment &&
+      node.elements.every((part) =>
+        writableTarget(part, writable, receiver, true)
+      )
+    );
+  }
+  return writablePlace(node, writable, receiver, assignment);
+}
+
+function writableBinding(name, writable, receiver, projected) {
+  if (name === 'self') {
+    return projected ? receiver.endsWith('mut self') : receiver === 'mut self';
+  }
+  const access = writable.get(name);
+  return projected ? access?.through : access?.binding;
+}
+
+// A call is a value, not a binding. Cross that boundary only for an
+// explicit dereference or a reference selected from a returned tuple.
+function referenceProjection(parent) {
+  return (
+    parent?.kind === 'RattleDeref' ||
+    (parent?.kind === 'RattleProjection' && /^[0-9]+$/u.test(parent.name))
+  );
+}
+
+function writablePlace(node, writable, receiver, assignment, projection) {
   if (node.kind === 'Name') {
-    if (node.name === 'self') {
-      return projected && receiver.endsWith('mut self');
-    }
-    const access = writable.get(node.name);
-    return projected ? access?.through : access?.binding;
+    return writableBinding(node.name, writable, receiver, projection);
   }
   if (node.kind === 'RattleProjection' && !node.object) {
     return receiver.endsWith('mut self');
+  }
+  // A plain store may project a reference returned by a call. Follow
+  // the receiver (or first argument) back to its binding. A compound
+  // update also reads the result and needs a known storage location.
+  if (
+    assignment &&
+    node.kind === 'RattleInvocation' &&
+    referenceProjection(projection)
+  ) {
+    const root = node.object ?? node.arguments[0];
+    return root && writablePlace(root, writable, receiver, assignment, node);
   }
   const child = {
     RattleDeref: 'operand',
     Index: 'array',
     RattleProjection: 'object',
   }[node.kind];
-  return child && writablePlace(node[child], writable, receiver, true);
+  return (
+    child && writablePlace(node[child], writable, receiver, assignment, node)
+  );
 }
 
 export function methodStatement(
@@ -285,7 +323,14 @@ export function methodStatement(
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
   }
-  if (!writablePlace(target, writable, receiver)) {
+  if (
+    !writableTarget(
+      target,
+      writable,
+      receiver,
+      tokens[cursor.pos]?.word === '='
+    )
+  ) {
     invalid('field update requires a mutable receiver place');
   }
   let operator = tokens[cursor.pos++]?.word;

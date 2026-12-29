@@ -593,19 +593,41 @@ fn permissions(binding: bool, ty: Option<&Node>) -> Permissions {
     Permissions { binding, through }
 }
 
-fn writable_place(mut node: &Node, writable: &HashMap<&str, Permissions>, receiver: &str) -> bool {
+fn writable_place(
+    mut node: &Node,
+    writable: &HashMap<&str, Permissions>,
+    receiver: &str,
+    assignment: bool,
+) -> bool {
+    if node.is("RattleTuple") {
+        return assignment
+            && node
+                .nodes("elements")
+                .iter()
+                .all(|element| writable_place(element, writable, receiver, true));
+    }
     let mut projected = false;
+    let mut reference_projection = false;
     loop {
         let child = match node.kind.as_str() {
             "Name" => {
                 let name = node.str("name").unwrap_or_default();
                 if name == "self" {
-                    return projected && receiver.ends_with("mut self");
+                    return if projected {
+                        receiver.ends_with("mut self")
+                    } else {
+                        receiver == "mut self"
+                    };
                 }
                 return writable
                     .get(name)
                     .is_some_and(|p| if projected { p.through } else { p.binding });
             }
+            // Only plain stores may follow a projected call back to
+            // its receiver or first argument. Compound stores also read.
+            "RattleInvocation" if assignment && reference_projection => node
+                .node("object")
+                .or_else(|| node.nodes("arguments").first().copied()),
             "RattleDeref" => node.node("operand"),
             "Index" => node.node("array"),
             "RattleProjection" => match node.node("object") {
@@ -617,6 +639,8 @@ fn writable_place(mut node: &Node, writable: &HashMap<&str, Permissions>, receiv
         let Some(inner) = child else {
             return false;
         };
+        reference_projection = node.is("RattleDeref")
+            || (node.is("RattleProjection") && node.str("name").is_some_and(integer));
         node = inner;
         projected = true;
     }
@@ -639,7 +663,7 @@ fn method_statement(
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
     }
-    if !writable_place(&target, writable, receiver) {
+    if !writable_place(&target, writable, receiver, token(tokens, *pos) == "=") {
         return Err(invalid("field update requires a mutable receiver place"));
     }
     let op = token(tokens, *pos);

@@ -1132,3 +1132,47 @@ fn pages_held(size: usize, trim: fn()) -> usize { trim(); size }"##,
     assert!(out.contains("trim();"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn destructuring_and_receiver_updates() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl T { fn swap(&mut self, mut x: u8) { (self.a, x) = (x, self.a); } fn append(mut self, text: String) -> Self { self += text; self } }"##,
+    );
+    assert!(out.contains("(self.a, x) = (x, self.a);"), "{out}");
+    assert!(out.contains("self += text;"), "{out}");
+    for bad in [
+        "impl T { fn swap(&mut self,x:u8) { (self.a,x)=(x,self.a); } }",
+        "impl T { fn set(&mut self, x:T) { self = x; } }",
+        "impl T { fn pair(mut a:u8, mut b:u8) { (a,b) += (b,a); } }",
+    ] {
+        assert!(
+            t.translate_with(bad, "rattle", "rattle", Options::default())
+                .is_err()
+        );
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn projected_mutable_call_root() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl T { fn set(&mut self, slice: &mut [u8], value: u8) { *self.as_mut() = value; *item(slice, 0) = value; self.block.parts_mut().0.capacity = 1; } }"##,
+    );
+    assert!(out.contains("*self.as_mut() = value;"), "{out}");
+    assert!(out.contains("*item(slice, 0) = value;"), "{out}");
+    assert!(
+        out.contains("self.block.parts_mut().0.capacity = 1;"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}
