@@ -32,7 +32,7 @@ const rust = process.env.JVM_RUST_TRANSLATOR
   ? rustEngine(process.env.JVM_RUST_TRANSLATOR)
   : undefined;
 it('binds each Jasmin class to a unique priority page and its runs', () => {
-  assert.equal(cases.size, 385);
+  assert.equal(cases.size, 386);
   assert.equal(cases.size, ids.length);
   const line = manifest.split('\n')[0];
   const row = JSON.parse(line);

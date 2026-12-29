@@ -1,7 +1,8 @@
 // System V AMD64. Both assemblers use a stack of machine words and the
 // same register calling convention. External calls realign the stack.
+import printing from '../../../data/runtime/native-real-printing.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
-import { id, machineProgram } from './recipe-machine.mjs';
+import { id, machineProgram, realBits } from './recipe-machine.mjs';
 import { StackProcedure, marker } from './recipe-stack.mjs';
 const registers = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 const jumps = { eq: 'je', ne: 'jne', lt: 'jl', le: 'jle', gt: 'jg', ge: 'jge' };
@@ -50,6 +51,14 @@ class Procedure extends StackProcedure {
     }
     this.emit(this.gas ? `movabsq $${value}, %rax` : `mov rax, ${value}`);
     this.push();
+  }
+  printReal(value) {
+    this.literal(realBits(value));
+    this.pop('rax');
+    this.emit(
+      this.gas ? 'movq %rax, %xmm0' : 'movq xmm0, rax',
+      'call ut_print_real'
+    );
   }
   stringValue(symbol, length) {
     if (this.gas) {
@@ -233,6 +242,7 @@ export function gasSource(rows) {
     ...functions,
     ...Array.from(module.imports, (s) => bridge(s, true)),
     gasRuntime,
+    ...(module.realOutput ? [printing.gas] : []),
   ].join('\n');
 }
 export function nasmSource(rows) {
@@ -255,5 +265,6 @@ export function nasmSource(rows) {
     ...functions,
     ...Array.from(module.imports, (s) => bridge(s, false)),
     nasmRuntime,
+    ...(module.realOutput ? [printing.nasm] : []),
   ].join('\n');
 }

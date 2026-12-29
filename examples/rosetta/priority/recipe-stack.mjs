@@ -223,6 +223,10 @@ export class StackProcedure extends MachineProcedure {
     this.value(term);
     this.finish();
   }
+  printWord(term, text) {
+    this.value(term);
+    this.invoke(text ? 'ut_host_print_text_value' : 'print_integer', 1, false);
+  }
   statement(row) {
     switch (row.kind) {
       case 'assign':
@@ -236,14 +240,7 @@ export class StackProcedure extends MachineProcedure {
         return this.storeItem(row.value);
       case 'print':
       case 'print-line':
-        this.value(row.value);
-        this.invoke(
-          this.type(row.value) === 'String'
-            ? 'ut_host_print_text_value'
-            : 'print_integer',
-          1,
-          false
-        );
+        this.printValue(row.value);
         if (row.kind === 'print-line') {
           this.invoke('print_newline', 0, false);
         }

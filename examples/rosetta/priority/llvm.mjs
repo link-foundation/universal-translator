@@ -1,5 +1,6 @@
 // Lower the Python recipe tree to LLVM basic blocks. A typed local has one
 // address per activation. Expression results live in single-use SSA registers.
+import printing from '../../../data/runtime/native-real-printing.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 import {
   annotation,
@@ -10,6 +11,7 @@ import {
   ioEffect,
   MachineProcedure,
   machineProgram,
+  realBits,
   predicates,
 } from './recipe-machine.mjs';
 const vector = readFileSync(new URL('./vector.ll', import.meta.url), 'utf8');
@@ -223,6 +225,17 @@ class Procedure extends MachineProcedure {
   returnValue(term) {
     this.emit(`ret ${representation(this.type(term))} ${this.value(term)}`);
   }
+  printReal(value) {
+    this.emit(`call void @ut_print_real(double ${realBits(value)})`);
+  }
+  printWord(term, text) {
+    const value = this.value(term);
+    if (text) {
+      this.host('print_text_value', [value], ['i64'], 'void');
+    } else {
+      this.emit(`call i32 (ptr, ...) @printf(ptr @integer, i64 ${value})`);
+    }
+  }
   statement(row) {
     switch (row.kind) {
       case 'assign':
@@ -244,12 +257,7 @@ class Procedure extends MachineProcedure {
       }
       case 'print':
       case 'print-line': {
-        const value = this.value(row.value);
-        if (this.type(row.value) === 'String') {
-          this.host('print_text_value', [value], ['i64'], 'void');
-        } else {
-          this.emit(`call i32 (ptr, ...) @printf(ptr @integer, i64 ${value})`);
-        }
+        this.printValue(row.value);
         if (row.kind === 'print-line') {
           this.emit('call i32 (ptr, ...) @printf(ptr @newline)');
         }
@@ -302,6 +310,7 @@ export function llvmSource(rows) {
     ...Array.from(module.texts, ([text, name]) => constant(name, text)),
     ...functions,
     ...(module.arrays ? [vector] : []),
+    ...(module.realOutput ? [printing.llvm] : []),
     '',
   ].join('\n');
 }

@@ -124,10 +124,10 @@ Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
 
-The 385 assembled Jasmin inputs are tested separately in
+The 386 assembled Jasmin inputs are tested separately in
 `js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
 operations as the native assembly profiles. Each uses its own calling
-conventions and array instructions. The managed inputs cover integer words,
+conventions and array instructions. The managed inputs cover integer words, real literal output,
 text handles and vectors. They require Jasmin and Java or ILAsm and .NET.
 Specify `JASMIN_CLASSPATH` (Jasmin and Java CUP) or `ILASM` when needed.
 For repeated local checks, `UT_MACHINE_HOST_DIR` can point to the compiled
@@ -150,10 +150,17 @@ any candidate. Review the generated code and execution before adding page number
 the shared digests with `node experiments/issue-89/rosetta-inputs.mjs --write`
 and omit `--write` to verify them.
 
+The seven machine profiles lower integer radix operations through the same
+ordinary procedures as the proof languages. Page [1658](1658.json) checks
+binary, octal, decimal and hexadecimal output. Page [6131](6131.json) prints
+positive and negative binary64 constants through the target runtime.
+Run `bun experiments/issue-89/wasm-stack-candidates.mjs 1658 6131` to check
+the text and binary WebAssembly inputs and their observed behavior.
+
 ## WebAssembly inputs
 
 The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
-and 288 modules compiled from the shared machine control flow. Each entry
+and 290 modules compiled from the shared machine control flow. Each entry
 binds the task revision, recipe, WAT and assembled bytes. Rebuild with
 `node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
 observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.

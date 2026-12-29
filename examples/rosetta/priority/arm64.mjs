@@ -1,7 +1,8 @@
 // AArch64 stack operands occupy aligned sixteen-byte slots across calls.
 // The machine recipe walker supplies typed bindings and control flow.
+import printing from '../../../data/runtime/native-real-printing.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
-import { id, machineProgram } from './recipe-machine.mjs';
+import { id, machineProgram, realBits } from './recipe-machine.mjs';
 import { StackProcedure, marker } from './recipe-stack.mjs';
 const runtime = readFileSync(
   new URL('./runtime.arm64', import.meta.url),
@@ -44,6 +45,10 @@ class Procedure extends StackProcedure {
   }
   literal(value) {
     this.emit(`ldr x0, =${value}`, push);
+  }
+  printReal(value) {
+    this.literal(realBits(value));
+    this.emit('ldr d0, [sp], #16', 'bl ut_print_real');
   }
   stringValue(symbol, length) {
     this.emit(
@@ -140,5 +145,6 @@ export function arm64Source(rows) {
     '.text',
     ...functions,
     runtime,
+    ...(module.realOutput ? [printing.arm64] : []),
   ].join('\n');
 }

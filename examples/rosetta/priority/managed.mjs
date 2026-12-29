@@ -1,5 +1,6 @@
-// Independent Jasmin and IL programs for the integer recipe subset. A text
+// Independent Jasmin and IL programs for the machine recipe subset. A text
 // value is an opaque 64-bit host handle. Vectors contain words or handles.
+import printing from '../../../data/runtime/managed-real-printing.json' with { type: 'json' };
 import {
   annotation,
   arrayHosts,
@@ -19,6 +20,15 @@ function vector(type) {
   throw new Error(`Unsupported managed type ${type}`);
 }
 const pad = (line) => (line.endsWith(':') ? '  ' : '    ') + line;
+
+// Jasmin distinguishes double constants from long constants by the point.
+function decimal(value) {
+  const [whole, exponent] = (Object.is(value, -0) ? '-0' : String(value)).split(
+    'e'
+  );
+  const base = whole.includes('.') ? whole : `${whole}.0`;
+  return exponent ? `${base}e${exponent}` : base;
+}
 
 class Managed extends StackProcedure {
   constructor(module, params, name) {
@@ -109,6 +119,9 @@ const descriptor = (type) => (type === null ? 'V' : vector(type) ? '[J' : 'J');
 const out = 'getstatic java/lang/System/out Ljava/io/PrintStream;';
 const stream = 'invokevirtual java/io/PrintStream/';
 class Jasmin extends Managed {
+  printReal(value) {
+    this.emit(`ldc2_w ${decimal(value)}`, 'invokestatic Program/printReal(D)V');
+  }
   comment = ';';
   index = 'l2i';
   read = 'laload';
@@ -205,6 +218,12 @@ class Jasmin extends Managed {
 const ilType = (type) =>
   type === null ? 'void' : vector(type) ? 'int64[]' : 'int64';
 class Cil extends Managed {
+  printReal(value) {
+    this.emit(
+      `ldc.r8 ${decimal(value)}`,
+      'call void Program::PrintReal(float64)'
+    );
+  }
   comment = '//';
   index = 'conv.ovf.i';
   read = 'ldelem.i8';
@@ -337,6 +356,9 @@ export function jvmSource(rows, { binary = false } = {}) {
       ].join('\n')
     );
   }
+  if (module.realOutput) {
+    functions.push(printing.jvm);
+  }
   return `.class public Program\n.super java/lang/Object\n\n${functions.join(
     '\n\n'
   )}\n`;
@@ -370,6 +392,7 @@ export function cilSource(rows) {
     '.class public abstract sealed Program extends [System.Runtime]System.Object',
     '{',
     functions.join('\n\n'),
+    ...(module.realOutput ? [printing.cil] : []),
     '}',
     '',
   ].join('\n');

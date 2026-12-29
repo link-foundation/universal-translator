@@ -117,6 +117,17 @@ class Wasm extends StackProcedure {
   literal(value) {
     this.emit(`i64.const ${value}`);
   }
+  printReal(value) {
+    this.module.imports.add(
+      '(import "env" "print_real" (func $print_real (param f64)))'
+    );
+    this.emit(
+      `f64.const ${Object.is(value, -0) ? '-0' : value}`,
+      'i64.reinterpret_f64',
+      'f64.reinterpret_i64',
+      'call $print_real'
+    );
+  }
   stringValue(symbol, length) {
     this.emit({ symbol }, `i32.const ${length}`);
     this.invoke('ut_host_text_value', 2);

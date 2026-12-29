@@ -63,12 +63,13 @@ export const id = ([key, value]) => {
 
 function numericLiteral(data, language) {
   const real = /[.eE]/u.test(data);
+  const max = language === 'machine' ? Number.MAX_SAFE_INTEGER : 2147483647;
   const overflow =
     language === 'fortran'
       ? !real &&
         (BigInt(data) > 9223372036854775807n ||
           BigInt(data) < -9223372036854775807n)
-      : Math.abs(Number(data)) > 2147483647;
+      : Math.abs(Number(data)) > max;
   if (!Number.isFinite(Number(data)) || overflow) {
     throw new Error('number outside int range');
   }

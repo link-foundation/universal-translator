@@ -4,6 +4,8 @@ import { files } from './recipe-operations.mjs';
 import { system } from './typed-inference.mjs';
 import { entryBody, expandSteps, infer } from './typed-braces.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
+import { proofRadix } from './recipe-proof-radix.mjs';
+import { scopedRows } from './recipe-signatures.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { resolveEmptyArrays } from './typed-arrays.mjs';
 import { typedCallbacks } from './typed-callbacks.mjs';
@@ -73,6 +75,12 @@ export function id([kind, name]) {
 export const annotation = (t) =>
   ({ String: 'text', 'String[]': 'array<text>' })[t] ?? '_';
 
+export function realBits(value) {
+  const bytes = Buffer.alloc(8);
+  bytes.writeDoubleBE(value);
+  return `0x${bytes.toString('hex').toUpperCase()}`;
+}
+
 export class MachineProcedure {
   lines = [];
   slots = new Map();
@@ -86,6 +94,18 @@ export class MachineProcedure {
   }
   type(term) {
     return this.module.type(term);
+  }
+  printValue(term) {
+    const type = this.type(term);
+    if (type !== 'double') {
+      return this.printWord(term, type === 'String');
+    }
+    if (term[0] !== 'number') {
+      throw new Error('Expected real literal');
+    }
+    // Keep real values numeric all the way to the target's printing ABI.
+    this.module.realOutput = true;
+    return this.printReal(Number(term[1]));
   }
   fresh() {
     return `r${this.serial++}`;
@@ -176,12 +196,16 @@ export class MachineProcedure {
 }
 
 export function machineProgram(rows, Procedure) {
+  const program = proofRadix(rows);
+  // Radix helpers have their own parameter names. Resolve shadowing before
+  // inferring the types of the helper and its callers together.
+  const resolved = program === rows ? rows : scopedRows(program);
   const arrays = resolveEmptyArrays(
-    reserveAppends(entryBody(typedCallbacks(rows)))
+    reserveAppends(entryBody(typedCallbacks(resolved)))
   );
   const expanded = expandSteps(arrays, 'machine');
   const module = {
-    type: infer(expanded),
+    type: infer(expanded, 'machine'),
     texts: new Map(),
     imports: new Set(),
   };
