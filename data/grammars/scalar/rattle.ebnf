@@ -1,4 +1,4 @@
-program = { crate_attribute } ( inline_module | macro_definition | macro_item | module_declaration | use_declaration | ghost_import | structure | enumeration | type_alias | storage | trait_definition | implementation | routine )+ ;
+program = { crate_attribute } ( inline_module | macro_definition | macro_item | module_declaration | use_declaration | extern_block | ghost_import | structure | enumeration | type_alias | storage | trait_definition | implementation | routine )+ ;
 visibility = "pub" [ "(" ( "self" | "crate" | "super" | "in" name { "::" name } ) ")" ] ;
 inline_module = { attribute } [ visibility ] "mod" name "{" [ program ] "}" ;
 macro_definition = { attribute } "macro_rules" "!" name "{" macro_rule { ";" macro_rule } [ ";" ] "}" ;
@@ -10,6 +10,9 @@ macro_block = "{" { token_tree | string | macro_token } "}" ;
 macro_token = "macro_word" ;
 module_declaration = { attribute } [ visibility ] "mod" name ";" ;
 use_declaration = { attribute } [ visibility ] ( "use" use_tree | "extern" "crate" name [ "as" name ] ) ";" ;
+extern_block = { attribute } [ "unsafe" ] "extern" [ string ] "{" { foreign_type | foreign_static | method_header ";" } "}" ;
+foreign_type = { attribute } [ visibility ] "type" name ";" ;
+foreign_static = { attribute } [ visibility ] [ "safe" | "unsafe" ] "static" [ "mut" ] name ":" field_type ";" ;
 use_tree = [ "::" ] { use_name "::" } ( "*" | use_name [ "as" ( name | "_" ) ] | "{" [ use_tree { "," use_tree } [ "," ] ] "}" ) ;
 use_name = "crate" | "self" | "super" | "Self" | name ;
 structure = { attribute } [ visibility ] "struct" name [ type_parameters ] ( [ where_clause ] ";" | "(" [ tuple_field { "," tuple_field } [ "," ] ] ")" [ where_clause ] ";" | [ where_clause ] "{" [ data_field { "," data_field } [ "," ] ] "}" ) ;

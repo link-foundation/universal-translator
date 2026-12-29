@@ -1241,6 +1241,101 @@ fn members(
     Ok(items)
 }
 
+pub(super) fn foreign(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: usize,
+    start: usize,
+) -> Result<(Node, usize), GrammarError> {
+    let mut node =
+        Node::new("RattleExtern").with("attributes", source[start..tokens[pos].start].trim());
+    let mut index = pos + 1;
+    let abi = token(tokens, index);
+    if abi.starts_with('"') {
+        node.set("abi", abi);
+        index += 1;
+    }
+    let block = tokens
+        .get(index)
+        .filter(|t| t.word == "{")
+        .ok_or_else(|| invalid("expected foreign declarations"))?;
+    let code = &source[block.start + 1..block.end - 1];
+    let items = top_level(code, false)?;
+    let mut declarations = Vec::new();
+    let mut cursor = 0;
+    while let Some(first) = items.get(cursor) {
+        let keyword = after_attributes(&items, cursor)?;
+        let mut member = match token(&items, keyword) {
+            "type" => {
+                let name = identifier(token(&items, keyword + 1))?;
+                cursor = keyword + 2;
+                expect(&items, &mut cursor, ";")?;
+                Node::new("RattleForeignType")
+                    .with("attributes", code[first.start..items[keyword].start].trim())
+                    .with("name", name)
+            }
+            "static" => {
+                cursor = keyword;
+                read_storage(code, &items, &mut cursor, first.start, true)?
+            }
+            _ => method(code, &items, &mut cursor, true, tokens)?,
+        };
+        validate_foreign(&member)?;
+        attach_leading(&mut member, first);
+        declarations.push(member);
+    }
+    node.set("members", declarations);
+    Ok((node, index))
+}
+
+fn validate_foreign(member: &Node) -> Result<(), GrammarError> {
+    match member.kind.as_str() {
+        "RattleForeignType" => Ok(()),
+        "RattleMethod"
+            if member.node("body").is_none()
+                && member.str("receiver").unwrap_or_default().is_empty() =>
+        {
+            Ok(())
+        }
+        "RattleStorage"
+            if member.str("mode") != Some("const") && member.node("value").is_none() =>
+        {
+            Ok(())
+        }
+        _ => Err(invalid(
+            "expected foreign declaration without a body, receiver or initializer",
+        )),
+    }
+}
+
+fn write_foreign(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    output.push_str("extern");
+    if let Some(abi) = node.str("abi") {
+        write!(output, " {abi}").unwrap();
+    }
+    output.push_str(" {\n");
+    for item in node.nodes("members") {
+        validate_foreign(item)?;
+        write_indented_comments(item, output, "    ");
+        if item.is("RattleForeignType") {
+            output.push_str("    ");
+            if let Some(attrs) = item.str("attributes").filter(|s| !s.is_empty()) {
+                write!(output, "{attrs} ").unwrap();
+            }
+            writeln!(
+                output,
+                "type {};",
+                identifier(item.str("name").unwrap_or_default())?
+            )
+            .unwrap();
+        } else {
+            write_member(item, item.is("RattleMethod"), output)?;
+        }
+    }
+    output.push_str("}\n");
+    Ok(())
+}
+
 pub(super) fn read(
     source: &str,
     tokens: &[Token<'_>],
@@ -1771,6 +1866,9 @@ pub(super) fn write_member(
 pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError> {
     if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
         write!(output, "{attrs} ").unwrap();
+    }
+    if node.is("RattleExtern") {
+        return write_foreign(node, output);
     }
     let is_trait = node.is("RattleTrait");
     if is_trait {

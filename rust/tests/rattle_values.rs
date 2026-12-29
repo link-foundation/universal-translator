@@ -1452,3 +1452,49 @@ fn rattle_raw_names() {
     assert!(out.contains(".r#gen()"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn foreign_declarations_preserve_abi_and_contracts() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"unsafe extern "Rattle" {
+/// Allocation state
+pub type Held;
+#[total] pub safe fn get(n: usize) -> *mut u8 requires { valid n } ensures* { ok result };
+pub static mut N: usize;
+}
+extern "C-unwind" { fn resume(); }
+extern { fn drop_it(); }"##,
+    );
+    assert!(out.contains("unsafe extern \"Rattle\" {"), "{out}");
+    assert!(out.contains("/// Allocation state"), "{out}");
+    assert!(out.contains("pub type Held;"), "{out}");
+    assert!(out.contains("#[total] pub safe fn get"), "{out}");
+    assert!(out.contains("requires { valid n }"), "{out}");
+    assert!(out.contains("ensures* { ok result };"), "{out}");
+    assert!(out.contains("pub static mut N: usize;"), "{out}");
+    assert!(out.contains("extern \"C-unwind\" {"), "{out}");
+    assert!(out.contains("extern {"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rejects_definitions_and_receivers_in_foreign_declarations() {
+    let t = Translator::new();
+    let rejects = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .is_err()
+    };
+    for member in [
+        "fn get() {}",
+        "fn get(self);",
+        "static N: usize = 1;",
+        "type X = u8;",
+    ] {
+        assert!(rejects(&format!("extern {{ {member} }}")));
+    }
+}

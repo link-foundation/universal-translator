@@ -1143,7 +1143,10 @@ fn read_item(
         && token(tokens, pos - 1) == ")"
         && tokens.get(pos).is_some_and(|t| t.start > start);
     match token(tokens, pos) {
-        "extern" => macros::extern_crate(source, tokens, pos, start).map(Some),
+        "extern" if token(tokens, pos + 1) == "crate" => {
+            macros::extern_crate(source, tokens, pos, start).map(Some)
+        }
+        "extern" => associated::foreign(source, tokens, pos, start).map(Some),
         "use" if restricted || documented => {
             let mut cursor = pos;
             let mut item = module_import(source, tokens, &mut cursor)?;

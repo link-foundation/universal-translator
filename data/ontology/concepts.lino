@@ -3664,6 +3664,19 @@ ontology:
     leadingComments nodes
     name word
     arguments words
+  RattleExtern:
+    is node
+    carries attributes abi members leadingComments
+    attributes word
+    abi word
+    members nodes
+    leadingComments nodes
+  RattleForeignType:
+    is node
+    carries attributes name leadingComments
+    attributes word
+    name word
+    leadingComments nodes
   RattleTrait:
     is node
     carries attributes name parameters bounds members predicates leadingComments

@@ -1236,3 +1236,33 @@ it('diagnoses missing Rattle items after attributes and qualifiers', () => {
     );
   }
 });
+
+it('preserves foreign declarations, safety qualifiers and contracts', () => {
+  const code =
+    'unsafe extern "Rattle" {\n/// Allocation state\npub type Held;\n#[total] pub safe fn get(n: usize) -> *mut u8 requires { valid n } ensures* { ok result };\npub static mut N: usize;\n}\nextern "C-unwind" { fn resume(); }\nextern { fn drop_it(); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('unsafe extern "Rattle" {'), out);
+  assert.ok(out.includes('/// Allocation state'), out);
+  assert.ok(out.includes('pub type Held;'), out);
+  assert.ok(out.includes('#[total] pub safe fn get'), out);
+  assert.ok(out.includes('requires { valid n }'), out);
+  assert.ok(out.includes('ensures* { ok result };'), out);
+  assert.ok(out.includes('pub static mut N: usize;'), out);
+  assert.ok(out.includes('extern "C-unwind" {'), out);
+  assert.ok(out.includes('extern {'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('rejects definitions and receivers in Rattle extern blocks', () => {
+  for (const member of [
+    'fn get() {}',
+    'fn get(self);',
+    'static N: usize = 1;',
+    'type X = u8;',
+  ]) {
+    assert.throws(
+      () => translator.translate(`extern { ${member} }`, 'rattle', 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});

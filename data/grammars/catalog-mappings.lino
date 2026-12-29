@@ -1643,6 +1643,12 @@ catalog-mappings:
       means Number
     data_field
       syntax declaration
+    extern_block
+      means RattleExtern
+    foreign_type
+      means RattleForeignType
+    foreign_static
+      means RattleStorage
     trait_definition
       means RattleTrait
     associated_type

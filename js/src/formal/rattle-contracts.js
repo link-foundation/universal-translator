@@ -47,7 +47,10 @@ import {
   scopedItem,
   documentedItem,
   localItem,
-  externCrate,
+  attachLeading,
+  writeLeading,
+  externItem,
+  writeExtern,
   routineGroups,
   orderedItems,
   nativeSequence,
@@ -1043,7 +1046,11 @@ function readStructure(
 ) {
   const word = tokens[pos]?.word;
   if (word === 'extern') {
-    return externCrate(source, tokens, pos, start);
+    return externItem(source, tokens, pos, start, {
+      topLevel,
+      readMethod,
+      constructorFields,
+    });
   }
   if (word === 'static' || word === 'const') {
     const cursor = { pos };
@@ -1072,6 +1079,9 @@ function readStructure(
 function writeItem(node) {
   if (node.kind === 'Import') {
     return `${node.text};\n`;
+  }
+  if (node.kind === 'RattleExtern') {
+    return writeExtern(node, writeMember);
   }
   if (node.kind === 'RattleStorage') {
     return writeStorage(node, false);
@@ -1104,28 +1114,6 @@ ${attrs}${members}}
     return writeAssociated(node);
   }
   return invalid('unexpected declaration');
-}
-
-// Take comments with declarations that are removed from executable input.
-// Preserve spaces and the extra slash or bang that distinguishes doc comments.
-function attachLeading(node, { start, leading }) {
-  if (!leading.length) {
-    return start;
-  }
-  node.leadingComments = leading.map(({ word }) =>
-    word.startsWith('/*')
-      ? { kind: 'Comment', text: word.slice(2, -2), block: true }
-      : { kind: 'Comment', text: word.slice(2) }
-  );
-  return leading[0].start;
-}
-
-function writeLeading({ leadingComments = [] }, indent = '') {
-  return leadingComments
-    .map(
-      ({ text, block }) => indent + (block ? `/*${text}*/\n` : `//${text}\n`)
-    )
-    .join('');
 }
 
 function readCratePrefix(tokens, erase) {

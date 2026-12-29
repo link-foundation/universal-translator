@@ -15,6 +15,7 @@ import {
 } from './rattle-values.js';
 import {
   invalid,
+  afterAttributes,
   identifier,
   expectToken,
   readType,
@@ -305,7 +306,119 @@ function nativeValue(value, depth) {
   return writer.expression(value);
 }
 
-export function externCrate(source, tokens, pos, start) {
+// Take comments with declarations that are removed from executable input.
+// Preserve spaces and the extra slash or bang that distinguishes doc comments.
+export function attachLeading(node, { start, leading }) {
+  if (!leading.length) {
+    return start;
+  }
+  node.leadingComments = leading.map(({ word }) =>
+    word.startsWith('/*')
+      ? { kind: 'Comment', text: word.slice(2, -2), block: true }
+      : { kind: 'Comment', text: word.slice(2) }
+  );
+  return leading[0].start;
+}
+
+export function writeLeading({ leadingComments = [] }, indent = '') {
+  return leadingComments
+    .map(
+      ({ text, block }) => indent + (block ? `/*${text}*/\n` : `//${text}\n`)
+    )
+    .join('');
+}
+
+// The foreign ABI is a string literal. Keep it separate from the safety
+// qualifier on the block and those on individual declarations.
+export function externItem(
+  source,
+  tokens,
+  pos,
+  start,
+  { topLevel, readMethod, constructorFields }
+) {
+  let index = pos + 1;
+  if (tokens[index]?.word === 'crate') {
+    return externCrate(source, tokens, pos, start);
+  }
+  const attributes = source.slice(start, tokens[pos].start).trim();
+  const node = { kind: 'RattleExtern', attributes, members: [] };
+  if (tokens[index]?.word.startsWith('"')) {
+    node.abi = tokens[index++].word;
+  }
+  const block = tokens[index];
+  if (block?.word !== '{') {
+    invalid('expected foreign declarations');
+  }
+  const code = source.slice(block.start + 1, block.end - 1);
+  const items = topLevel(code);
+  const cursor = { pos: 0 };
+  while (cursor.pos < items.length) {
+    const first = items[cursor.pos];
+    const keyword = afterAttributes(items, cursor.pos);
+    const { word, start: offset } = items[keyword];
+    let member;
+    if (word === 'type') {
+      cursor.pos = keyword + 1;
+      member = {
+        kind: 'RattleForeignType',
+        attributes: code.slice(first.start, offset).trim(),
+        name: identifier(items[cursor.pos++]),
+      };
+      expectToken(items, cursor, ';');
+    } else if (word === 'static') {
+      cursor.pos = keyword;
+      member = readStorage(
+        code,
+        items,
+        cursor,
+        first.start,
+        true,
+        constructorFields
+      );
+    } else {
+      member = readMethod(code, items, cursor, true, tokens);
+    }
+    validateForeign(member);
+    attachLeading(member, first);
+    node.members.push(member);
+  }
+  return { node, index };
+}
+
+function validateForeign(member) {
+  if (
+    (member.kind === 'RattleMethod' && !member.body && !member.receiver) ||
+    (member.kind === 'RattleStorage' &&
+      member.mode !== 'const' &&
+      !member.value) ||
+    member.kind === 'RattleForeignType'
+  ) {
+    return;
+  }
+  invalid(
+    'expected foreign declaration without a body, receiver or initializer'
+  );
+}
+
+export function writeExtern(node, writeMember) {
+  const prefix = node.attributes ? `${node.attributes} ` : '';
+  const abi = node.abi ? ` ${node.abi}` : '';
+  let text = `${prefix}extern${abi} {\n`;
+  for (const item of node.members) {
+    validateForeign(item);
+    text += writeLeading(item, '    ');
+    if (item.kind === 'RattleForeignType') {
+      const attrs = item.attributes ? `${item.attributes} ` : '';
+      text += `    ${attrs}type ${identifier({ word: item.name })};\n`;
+    } else {
+      text += writeMember(item, item.kind === 'RattleMethod');
+    }
+  }
+  return `${text}}\n`;
+}
+
+function externCrate(source, tokens, pos, start) {
   const cursor = { pos: pos + 1 };
   expectToken(tokens, cursor, 'crate');
   identifier(tokens[cursor.pos++]);
