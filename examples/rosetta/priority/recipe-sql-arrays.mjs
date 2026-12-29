@@ -1,3 +1,6 @@
+import { codePoints, numericElements } from './recipe-sql-terms.mjs';
+import { unsupported } from './recipe-sql-render.mjs';
+
 // The SQL reader accepts 64 integers per literal and 1024 per mutable
 // vector. Reuse two columns across chunks to stay within the flow budget.
 export function largeArray(flow, values, filledArray, compact) {
@@ -68,4 +71,83 @@ export function packedNumbers(flow, numbers) {
   }
   const column = flow.column(numbers);
   return { numbers, read: (select) => select(column) };
+}
+
+// A repeated immutable word can share its code points across calls. Keep
+// lengths and offsets in character units, including non-BMP input.
+function repeatedWord(flow, terms) {
+  const first = terms[0]?.[1];
+  if (terms.length < 2 || !terms.every(([, word]) => word === first)) {
+    return;
+  }
+  const chars = codePoints(first);
+  const array = flow.column([0, ...chars, 0]);
+  const alphabet = new Set(first);
+  return {
+    lengths: terms.map(() => chars.length),
+    read: () => ({
+      array,
+      alphabet,
+      offset: '1',
+      length: String(chars.length),
+    }),
+  };
+}
+
+export function packedVectors(flow, terms, text) {
+  // Reserve room for look-behind and look-ahead in guards.
+  const same = flow.compact && text && repeatedWord(flow, terms);
+  if (same) {
+    return same;
+  }
+  const values = text ? [0] : [],
+    lengths = [],
+    offsets = [];
+  for (const term of terms) {
+    const entries = text ? codePoints(term[1]) : numericElements(term);
+    if (!entries) {
+      unsupported('projection argument');
+    }
+    lengths.push(entries.length);
+    offsets.push(values.length);
+    values.push(...entries);
+  }
+  if (text && values.length < 1024) {
+    values.push(0);
+  }
+  if (!text) {
+    values.push(
+      ...Array(
+        Math.min(Math.max(1, ...lengths), Math.max(0, 1024 - values.length))
+      ).fill(0)
+    );
+  }
+  const alphabet = text
+    ? new Set(terms.flatMap(([, value]) => Array.from(value)))
+    : undefined;
+  if (text && lengths.every((n) => n === lengths[0])) {
+    const array = flow.column(values);
+    return {
+      lengths,
+      read: (_select, index) => ({
+        array,
+        alphabet,
+        offset: `(1 + (${index} * ${lengths[0]}))`,
+        length: String(lengths[0]),
+      }),
+    };
+  }
+  const array = flow.column(values),
+    starts = flow.column(offsets),
+    sizes = flow.column(lengths);
+  return {
+    lengths,
+    read: (select) => ({
+      array,
+      offset: select(starts),
+      length: select(sizes),
+      mutable: !text,
+      alphabet,
+    }),
+  };
 }

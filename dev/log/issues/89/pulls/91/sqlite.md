@@ -504,3 +504,20 @@ to check the JavaScript and Rust inputs against SQLite. Python and Go
 inputs also passed for 5351 and 9863. Run
 `UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 6667 5351 9863`
 to check the independent and generated sources without executing them.
+
+## Shared text across calls
+
+Run `UT_SQL_TRACE=1 bun --smol experiments/issue-89/sqlite-scalar-inputs.mjs 21357 21361`.
+Copying a fixed alphabet for each call previously produced 107 steps across
+44 columns and 106 steps across 43 columns. Both exceed the 4,096-cell plan
+limit. A repeated constant text argument now uses one immutable rank vector
+with the empty-scalar sentinel. Word-list iteration still gets per-index
+storage. The independent recipe shares repeated code points with separate
+look-behind and look-ahead sentinels.
+
+The two independent sources passed native SQLite and both readers. Run
+`bun test js/tests/rosetta-sql-compact.test.js js/tests/sqlite-text-inputs.test.js`
+and `cargo test -j 1 --test sqlite_text_inputs` to check the scalar layout
+and strict readback. Native execution of the JavaScript planner's SQL from
+all four fixture languages matched both observations. All 243 independent
+SQLite sources passed JavaScript translation.

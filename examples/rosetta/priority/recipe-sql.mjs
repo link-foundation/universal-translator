@@ -68,7 +68,11 @@ import {
 } from './recipe-sql-operations.mjs';
 // SQLite scripts from the controlled recipe tree. Each recursive row performs
 // one test, write or output. Calls are specialized at their binding sites.
-import { largeArray, packedNumbers } from './recipe-sql-arrays.mjs';
+import {
+  largeArray,
+  packedNumbers,
+  packedVectors,
+} from './recipe-sql-arrays.mjs';
 import { reserveAppends } from './recipe-appends.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { lowerCallbacks } from './recipe-callbacks.mjs';
@@ -387,58 +391,7 @@ class Flow {
       }
       return packedNumbers(this, numbers);
     }
-    // SQLite can evaluate both arms of a guard. Reserve space for an
-    // look-behind on strings and look-ahead on either input type.
-    const values = text ? [0] : [],
-      lengths = [],
-      offsets = [];
-    for (const term of terms) {
-      const entries = text ? codePoints(term[1]) : numericElements(term);
-      if (!entries) {
-        unsupported('projection argument');
-      }
-      lengths.push(entries.length);
-      offsets.push(values.length);
-      values.push(...entries);
-    }
-    if (text && values.length < 1024) {
-      values.push(0);
-    }
-    if (!text) {
-      values.push(
-        ...Array(
-          Math.min(Math.max(1, ...lengths), Math.max(0, 1024 - values.length))
-        ).fill(0)
-      );
-    }
-    const alphabet = text
-      ? new Set(terms.flatMap(([, value]) => Array.from(value)))
-      : undefined;
-    if (text && lengths.every((n) => n === lengths[0])) {
-      const array = this.column(values);
-      return {
-        lengths,
-        read: (_select, index) => ({
-          array,
-          alphabet,
-          offset: `(1 + (${index} * ${lengths[0]}))`,
-          length: String(lengths[0]),
-        }),
-      };
-    }
-    const array = this.column(values),
-      starts = this.column(offsets),
-      sizes = this.column(lengths);
-    return {
-      lengths,
-      read: (select) => ({
-        array,
-        offset: select(starts),
-        length: select(sizes),
-        mutable: !text,
-        alphabet,
-      }),
-    };
+    return packedVectors(this, terms, text);
   }
 
   projectVector(projection, scope, inputs) {

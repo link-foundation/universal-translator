@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
-import { largeArray } from '../../examples/rosetta/priority/recipe-sql-arrays.mjs';
+import {
+  largeArray,
+  packedVectors,
+} from '../../examples/rosetta/priority/recipe-sql-arrays.mjs';
 import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
 import {
   assertBehavior,
@@ -227,4 +230,27 @@ it('refuses to fold a varying delimiter or overflow the dictionary', () => {
   assert.throws(() => sqlSource(words(first, second, 'x')), /text projection/u);
   const unique = Array.from({ length: 101 }, (_, i) => String(i));
   assert.throws(() => sqlSource(words(unique, second)), /large array/u);
+});
+
+it('shares only identical immutable scalar buffers and keeps sentinel positions', () => {
+  const columns = [];
+  const flow = {
+    compact: true,
+    column(values) {
+      columns.push(values);
+      return 'input';
+    },
+  };
+  const terms = [
+    ['text', '🌱x'],
+    ['text', '🌱x'],
+  ];
+  const shared = packedVectors(flow, terms, true);
+  assert.deepEqual(columns, [[0, 127793, 120, 0]]);
+  assert.deepEqual(shared.lengths, [2, 2]);
+  assert.equal(shared.read().offset, '1');
+  assert.equal(shared.read().length, '2');
+  terms[1][1] = '🌱y';
+  packedVectors(flow, terms, true);
+  assert.deepEqual(columns[1], [0, 127793, 120, 127793, 121, 0]);
 });
