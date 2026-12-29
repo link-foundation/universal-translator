@@ -916,3 +916,21 @@ struct Pair([unsafe fn(u8) -> u8; 2]);`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves unsafe blocks and plain index blocks with a tail value', () => {
+  const code = `fn next(p: *mut u8, slots: &[u8]) -> u8 {
+    let n = unsafe { p.read() };
+    slots[{ let i = n as usize; i }]
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'unsafe {',
+    'p.read()\n',
+    'slots[{',
+    'let i = (n as usize);',
+    'i\n',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

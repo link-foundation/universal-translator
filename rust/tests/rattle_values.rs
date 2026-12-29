@@ -43,3 +43,28 @@ struct Pair([unsafe fn(u8) -> u8; 2]);"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn scoped_block_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn next(p: *mut u8, slots: &[u8]) -> u8 {
+    let n = unsafe { p.read() };
+    slots[{ let i = n as usize; i }]
+}"#,
+    );
+    for part in [
+        "unsafe {",
+        "p.read()\n",
+        "slots[{",
+        "let i = (n as usize);",
+        "i\n",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

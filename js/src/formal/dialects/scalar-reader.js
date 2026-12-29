@@ -999,25 +999,25 @@ export const scalarReader = (Base) =>
         // Leave && to the condition so the binding scopes the next test.
         return node('RattleLet', { pattern, value: this.binary(2) });
       }
-      if (this.syntax.preserveBorrows && recordStart(this)) {
-        return recordValue(this);
-      }
-      if (
-        this.syntax.preserveBorrows &&
-        (this.is('match') || this.is('matches!'))
-      ) {
-        return this.next().value === 'match'
-          ? matchValue(this)
-          : matchesValue(this);
-      }
-      if (this.syntax.preserveBorrows && this.accept('if')) {
-        return ifValue(this);
-      }
-      if (
-        this.syntax.preserveBorrows &&
-        ['move', '||', '|'].some((word) => this.is(word))
-      ) {
-        return readClosure(this);
+      if (this.syntax.preserveBorrows) {
+        if (this.is('{') || (this.is('unsafe') && this.is('{', 1))) {
+          const qualifier = this.accept('unsafe') ? { unsafe: true } : {};
+          return node('RattleBlock', { ...qualifier, body: valueBranch(this) });
+        }
+        if (recordStart(this)) {
+          return recordValue(this);
+        }
+        if (this.is('match') || this.is('matches!')) {
+          return this.next().value === 'match'
+            ? matchValue(this)
+            : matchesValue(this);
+        }
+        if (this.accept('if')) {
+          return ifValue(this);
+        }
+        if (['move', '||', '|'].some((word) => this.is(word))) {
+          return readClosure(this);
+        }
       }
       if (this.syntax.id === 'elixir') {
         return elixirCallback(this) ?? super.primary();

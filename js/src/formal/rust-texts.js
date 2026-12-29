@@ -400,6 +400,12 @@ function rattleExpression(emitter, expression, parent) {
   if (expression.kind === 'Index' && expression.rattleIndex) {
     return `${emitter.expression(expression.array, 10)}[${emitter.expression(expression.index)}]`;
   }
+  if (expression.kind === 'RattleBlock') {
+    return (
+      (expression.unsafe ? 'unsafe ' : '') +
+      closureBlock(emitter, expression.body)
+    );
+  }
   if (expression.kind === 'RattleIfValue') {
     const test = emitter.expression(expression.test);
     const then = closureBlock(emitter, expression.then);

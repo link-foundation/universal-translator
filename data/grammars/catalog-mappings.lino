@@ -1439,6 +1439,8 @@ catalog-mappings:
       means RattleArm
     match_pattern
       means RattlePattern
+    block_value
+      means RattleBlock
     if_value
       means RattleIfValue
     value_branch

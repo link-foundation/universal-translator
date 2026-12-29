@@ -3414,6 +3414,12 @@ ontology:
     mode word
     name word
     patterns nodes
+  RattleBlock:
+    is expression
+    carries unsafe body
+    unsafe truth
+    body node
+    surface rattle
   RattleIfValue:
     is expression
     carries test then otherwise

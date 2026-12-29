@@ -193,6 +193,13 @@ impl ParserDialect for Scalar {
                     .with("pattern", pattern)
                     .with("value", p.binary(2)?));
             }
+            if p.syntax.preserve_borrows && (p.is("{") || p.is("unsafe") && p.is_at("{", 1)) {
+                let mut value = Node::new("RattleBlock");
+                if p.accept("unsafe") {
+                    value.set("unsafe", true);
+                }
+                return Ok(value.with("body", value_branch(p)?));
+            }
             if p.syntax.preserve_borrows && record_start(p) {
                 return record_value(p);
             }

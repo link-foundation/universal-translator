@@ -410,6 +410,15 @@ impl EmitterDialect for Rust {
                 value
             });
         }
+        if expression.is("RattleBlock") {
+            let qualifier = if expression.flag("unsafe") == Some(true) {
+                "unsafe "
+            } else {
+                ""
+            };
+            let body = closure_value(e, field(expression, "body")?)?;
+            return Ok(format!("{qualifier}{body}"));
+        }
         if expression.is("RattleIfValue") {
             let test = e.expression(field(expression, "test")?)?;
             let then = closure_value(e, field(expression, "then")?)?;

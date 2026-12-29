@@ -52,7 +52,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -1199,6 +1199,13 @@ function tupleProjection(tokens, i) {
   );
 }
 
+function blockValueStart(tokens, i) {
+  return (
+    tokens[i].word === '{' &&
+    ['unsafe', '=', '(', '[', ','].includes(tokens[i - 1]?.word)
+  );
+}
+
 function closureStart(tokens, i) {
   return (
     tokens[i].word === '|' &&
@@ -1211,28 +1218,17 @@ function closureStart(tokens, i) {
 // Qualified slice calls and macro calls can occur without attributes or imports.
 // Ignore examples in comments and strings when choosing the native writer.
 function hasNativeCalls(source) {
-  if (
-    !source.includes('|') &&
-    !source.includes('!') &&
-    !source.includes('<') &&
-    !tupleField.test(source) &&
-    !typedNumber.test(source)
-  ) {
-    return false;
-  }
   const tokens = topLevel(source, true);
   return tokens.some(
     ({ word }, i) =>
       (/^\d/u.test(word) && typedNumber.test(word)) ||
+      blockValueStart(tokens, i) ||
       tupleProjection(tokens, i) ||
       closureStart(tokens, i) ||
       nativeMacro(tokens, i) ||
-      (word === ':' &&
-        tokens[i + 1]?.word === ':' &&
-        tokens[i + 2]?.word === '<') ||
-      (word === '>' &&
-        tokens[i + 1]?.word === ':' &&
-        tokens[i + 2]?.word === ':')
+      (tokens[i + 1]?.word === ':' &&
+        ((word === ':' && tokens[i + 2]?.word === '<') ||
+          (word === '>' && tokens[i + 2]?.word === ':')))
   );
 }
 
