@@ -176,7 +176,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-blocks.js
-          sha256 8c949f9dec68f73d0735db2ceee0a6c4b7b4e559d234654271fcf9eabee88f65
+          sha256 3843122f3a46b586f00e232d362aac3fb13b3ae5d52b1070cb1d55d2ff559e9b
           reexports
         js/src/formal/rattle-contracts.js
           sha256 68a3d33ab162a9afd93d966d3d160c00a96ceb8c5abf05d7beaab00edac6cb57
@@ -186,7 +186,7 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 b29c13af6a66a2f82f91cb5af3d4add71f5d3949147bb262c39eea6ec215dd10
+          sha256 b178b4f3a2832fd041ccba17c07997f72c615e4bc453f383a54c3232ddf93fde
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 784b016e47c1cb523537cc2c71122ea105c417886d7adf3919c045ff0e065308
@@ -227,7 +227,7 @@ modules:
       documenteditem
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function documentedItem 321
+            js/src/formal/rattle-blocks.js function documentedItem 325
       externcrate
         implementations
           javascript
@@ -243,7 +243,7 @@ modules:
       localitem
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function localItem 326
+            js/src/formal/rattle-blocks.js function localItem 330
       method
         implementations
           rust
@@ -306,7 +306,7 @@ modules:
       readstorage
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function readStorage 342
+            js/src/formal/rattle-blocks.js function readStorage 346
           rust
             rust/src/formal/rattle_contracts/associated.rs function read_storage 1671
       require
@@ -328,7 +328,7 @@ modules:
       scopeditem
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function scopedItem 314
+            js/src/formal/rattle-blocks.js function scopedItem 318
       tupleindex
         implementations
           rust
@@ -383,7 +383,7 @@ modules:
       writestorage
         implementations
           javascript
-            js/src/formal/rattle-blocks.js function writeStorage 369
+            js/src/formal/rattle-blocks.js function writeStorage 373
           rust
             rust/src/formal/rattle_contracts/associated.rs function write_storage 1704
   'module:js/src/formal/rattle-macros.js'

@@ -1051,3 +1051,21 @@ fn restricted_ghost_visibility() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn diagnostic_order_after_main() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r##"fn first() requires { True } {} fn main() { first(); } fn last() {}"##);
+    assert!(out.contains("fn first()"), "{out}");
+    assert!(out.contains("fn main()"), "{out}");
+    assert!(out.contains("fn last()"), "{out}");
+    assert!(
+        out.find("fn first") < out.find("fn main") && out.find("fn main") < out.find("fn last"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}

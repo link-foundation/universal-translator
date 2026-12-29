@@ -1521,7 +1521,10 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         .unwrap();
     }
     let structures = contracts.nodes("structures");
-    let ordered = structures.iter().any(|n| n.get("afterRoutines").is_some());
+    let ordered = structures.iter().any(|n| n.get("afterRoutines").is_some())
+        || remaining
+            .get("main")
+            .is_some_and(|items| items.iter().any(|(i, _)| i + 1 < count));
     let mut rendered = if ordered {
         vec![String::new(); count]
     } else {

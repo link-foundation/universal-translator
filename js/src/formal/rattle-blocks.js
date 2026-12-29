@@ -273,7 +273,11 @@ export function routineGroups(routines) {
 // declaration order when the scalar writer places main last.
 export function orderedItems(contracts, parts, emit) {
   const structures = contracts.structures ?? [];
-  const ordered = structures.some((n) => n.afterRoutines);
+  const ordered =
+    structures.some((n) => n.afterRoutines) ||
+    contracts.routines.some(
+      (n, i) => n.name === 'main' && i + 1 < contracts.routines.length
+    );
   if (!ordered) {
     for (const item of structures) {
       parts.push(emit(item));

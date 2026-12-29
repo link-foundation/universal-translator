@@ -938,3 +938,18 @@ it('preserves restricted visibility separately for runtime and ghost fields', ()
   assert.ok(out.includes('pub(crate) ghost valid: { Bound ghost },'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps main before later routines so compiler diagnostics stay in source order', () => {
+  const code =
+    'fn first() requires { True } {} fn main() { first(); } fn last() {}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('fn first()'), out);
+  assert.ok(out.includes('fn main()'), out);
+  assert.ok(out.includes('fn last()'), out);
+  assert.ok(
+    out.indexOf('fn first') < out.indexOf('fn main') &&
+      out.indexOf('fn main') < out.indexOf('fn last'),
+    out
+  );
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
