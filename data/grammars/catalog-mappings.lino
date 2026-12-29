@@ -1445,6 +1445,8 @@ catalog-mappings:
       means RattleMatch
     match_arm
       means RattleArm
+    match_jump
+      means RattleJump
     match_pattern
       means RattlePattern
     block_value
