@@ -724,3 +724,18 @@ it('does not wrap native text constructors again on readback', () => {
   assert.ok(out.includes('String::from('), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps documentation on re-exports after modules', () => {
+  const code = 'pub mod vec;\n/// For collections.\npub use vec::gap::Gap;';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('/// For collections.\npub use vec::gap::Gap;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('attaches scoped import comments exactly once', () => {
+  const code =
+    '// License\nuse shelf::prelude::*;\nmacro_rules! opened { () => {} }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('// License\nuse shelf::prelude::*;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

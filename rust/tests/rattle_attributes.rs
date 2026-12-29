@@ -631,3 +631,38 @@ fn rattle_string_from_readback() {
     assert!(out.contains("String::from("), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_documented_reexports() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub mod vec;
+/// For collections.
+pub use vec::gap::Gap;"##,
+    );
+    assert!(
+        out.contains("/// For collections.\npub use vec::gap::Gap;"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_scoped_import_comments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"// License
+use shelf::prelude::*;
+macro_rules! opened { () => {} }"##,
+    );
+    assert!(out.contains("// License\nuse shelf::prelude::*;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

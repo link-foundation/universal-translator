@@ -946,12 +946,12 @@ function readModule(source, tokens, pos, start, depth, documented) {
   const attributes = source.slice(start, tokens[pos].start).trim();
   const restricted = attributes.endsWith(')');
   if (tokens[pos].word === 'use') {
-    if (!restricted) {
+    if (!restricted && !documented) {
       return undefined;
     }
     const cursor = { pos };
     const node = moduleImport(source, tokens, cursor);
-    node.text = [attributes, node.text].join(' ');
+    node.text = [attributes, node.text].filter(Boolean).join(' ');
     return { node, index: cursor.pos - 1 };
   }
   const body = tokens[pos + 2];
@@ -1302,7 +1302,7 @@ export function readContracts(source, syntax) {
     cursor = end;
   };
   const { crateAttributes, firstItem } = readCratePrefix(tokens, erase);
-  const prelude = importComments(tokens, erase);
+  const prelude = scoped ? {} : importComments(tokens, erase);
   for (let pos = firstItem; pos < tokens.length; pos++) {
     const first = tokens[pos];
     const { start } = first;

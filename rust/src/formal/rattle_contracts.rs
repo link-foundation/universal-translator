@@ -1097,14 +1097,14 @@ fn read_item(
         && tokens.get(pos).is_some_and(|t| t.start > start);
     match token(tokens, pos) {
         "extern" => macros::extern_crate(source, tokens, pos, start).map(Some),
-        "use" if restricted => {
+        "use" if restricted || documented => {
             let mut cursor = pos;
             let mut item = module_import(source, tokens, &mut cursor)?;
             let prefix = source[start..tokens[pos].start].trim();
             let text = item
                 .str("text")
                 .ok_or_else(|| invalid("expected a module import"))?;
-            item.set("text", format!("{prefix} {text}"));
+            item.set("text", format!("{prefix} {text}").trim_start().to_owned());
             Ok(Some((item, cursor - 1)))
         }
         "struct" | "enum" | "type" => structure(source, tokens, pos, start),
@@ -1229,7 +1229,8 @@ pub(crate) fn read(
     // The import writer handles external modules. Inline modules retain
     // their leading comments on the individual structure instead.
     let head = usize::from(word(0) == "pub");
-    if let Some(first) = tokens.first()
+    if !scoped
+        && let Some(first) = tokens.first()
         && !first.leading.is_empty()
         && (word(head) == "use" || (word(head) == "mod" && word(head + 2) == ";"))
     {
