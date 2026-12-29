@@ -8,7 +8,7 @@ import { invalid } from './rattle-types.js';
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
   return (
-    (word === ']' && tokens[i + 1]?.word === '[') ||
+    (['#', ']'].includes(word) && tokens[i + 1]?.word === '[') ||
     (word === 'b' && ['"', "'"].includes(source[end])) ||
     (word === 'c' && source[end] === '"') ||
     (['br', 'cr'].includes(word) && ['"', '#'].includes(source[end]))

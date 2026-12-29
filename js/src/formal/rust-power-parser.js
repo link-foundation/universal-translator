@@ -2,7 +2,7 @@
 // before treating a method with a common name as a primitive operation.
 import { SyntaxError } from './lexer.js';
 import { node } from '../meta/tree.js';
-import { typeAnnotation } from './rattle-types.js';
+import { readPattern, typeAnnotation } from './rattle-types.js';
 import { rattleCastType, rattleCastKind } from './type-metadata.js';
 
 // Rattle casts bind after unary minus and before multiplication. Keep
@@ -163,4 +163,24 @@ export function rustPower(parser, start, end, left) {
     throw new SyntaxError('Invalid Rust power operands or casts', line);
   }
   return node('Binary', { operator: 'power', left, right });
+}
+
+export function matchesValue(parser) {
+  const end = parser.accept('[') ? ']' : parser.accept('{') ? '}' : ')';
+  if (end === ')') {
+    parser.expect('(');
+  }
+  parser.skipLineEnds();
+  const value = parser.expression();
+  parser.skipLineEnds();
+  parser.expect(',');
+  parser.skipLineEnds();
+  const pattern = readPattern(parser);
+  parser.skipLineEnds();
+  const guard = parser.accept('if') ? parser.expression() : undefined;
+  parser.skipLineEnds();
+  parser.accept(',');
+  parser.skipLineEnds();
+  parser.expect(end);
+  return node('RattleMatches', { value, pattern, ...(guard && { guard }) });
 }

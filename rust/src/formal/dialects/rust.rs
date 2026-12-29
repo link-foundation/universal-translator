@@ -363,6 +363,10 @@ impl EmitterDialect for Rust {
             e.line(&format!("{item};"));
             return Ok(());
         }
+        if statement.is("RattleAttributed") {
+            e.line(statement.str("attributes").unwrap_or_default());
+            return e.statement(field(statement, "value")?);
+        }
         if statement.is("RattleJump") {
             let action = statement.str("action").unwrap_or_default();
             let label = statement.str("label").unwrap_or_default();
@@ -426,6 +430,20 @@ impl EmitterDialect for Rust {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if e.syntax.id == "rattle" && expression.is("NamedArgument") {
+            return Ok(format!(
+                "{} = {}",
+                expression.str("name").unwrap_or_default(),
+                e.expression(field(expression, "value")?)?
+            ));
+        }
+        if expression.is("RattleAttributed") {
+            return Ok(format!(
+                "{} {}",
+                expression.str("attributes").unwrap_or_default(),
+                e.expression_in(field(expression, "value")?, parent)?
+            ));
+        }
         if e.syntax.id == "rattle" && expression.is("FunctionReference") {
             return Ok(expression.str("name").unwrap_or_default().to_owned());
         }
@@ -474,7 +492,11 @@ impl EmitterDialect for Rust {
                     None => String::new(),
                 };
                 let body = closure_value(e, field(arm, "body")?)?;
-                arms.push(format!("{pattern}{guard} => {body}"));
+                let prefix = arm
+                    .str("attributes")
+                    .map(|attrs| format!("{attrs} "))
+                    .unwrap_or_default();
+                arms.push(format!("{prefix}{pattern}{guard} => {body}"));
             }
             let value = format!("match {value} {{ {} }}", arms.join(", "));
             return Ok(if parent > 0.0 {

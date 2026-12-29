@@ -119,22 +119,44 @@ function treeEnd(tokens, start) {
   return invalid();
 }
 
+// Keep outer attributes with the statement, argument or pattern they govern.
+// Their token trees can contain arbitrary nested tool syntax.
+export function outerAttributes(parser) {
+  const items = [];
+  while (parser.peek().type === 'attribute') {
+    items.push(parser.next().value);
+    parser.skipNewlines();
+  }
+  return items.join(' ');
+}
+
+function attributeStart(t, tokens, i) {
+  return (
+    t.type === 'symbol' &&
+    t.value === '#' &&
+    tokens[i + 1]?.type === 'symbol' &&
+    tokens[i + 1].value === '['
+  );
+}
+
 export function macroValues(tokens, source) {
   const result = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
+    const attribute = attributeStart(t, tokens, i);
     if (
-      t.type === 'name' &&
-      t.value.endsWith('!') &&
-      !expressionMacros.has(t.value) &&
-      tokens[i - 1]?.value !== '::' &&
-      tokens[i + 1]?.type === 'symbol' &&
-      close.has(tokens[i + 1].value)
+      attribute ||
+      (t.type === 'name' &&
+        t.value.endsWith('!') &&
+        !expressionMacros.has(t.value) &&
+        tokens[i - 1]?.value !== '::' &&
+        tokens[i + 1]?.type === 'symbol' &&
+        close.has(tokens[i + 1].value))
     ) {
       const end = treeEnd(tokens, i + 1);
       const rawSpan = [t.rawSpan[0], tokens[end].rawSpan[1]];
       result.push({
-        type: 'macroTree',
+        type: attribute ? 'attribute' : 'macroTree',
         value: source.slice(...rawSpan),
         line: t.line,
         rawSpan,

@@ -176,7 +176,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-blocks.js
-          sha256 7c9972ba5371aec095cef5ba29cfcb28b117f12245e25e81f6429346e718a065
+          sha256 cc5447a3f54336d11fff3f1758a20774cd044e27670b2a03f2cf370a803a180e
           reexports
         js/src/formal/rattle-contracts.js
           sha256 56d25e030b406f788e3435499bd4b25a67e2dede2f3234f7fbd3f265644e7965
@@ -186,7 +186,7 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 0c841fe2488d780a2c56e482771c5eca1cd244be4026a90f78082658271f1c86
+          sha256 276c6020189a2b00b3f80ab2cc7c4a78fd3081dfa7da9ae92d4f8f7313bf9f7d
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 7b20adbf7ab8e218b40495708dfc771615ee49c0ad49a1531be8f8c69131fbf0
@@ -331,39 +331,45 @@ modules:
     files
       javascript
         js/src/formal/rattle-macros.js
-          sha256 7881031d9b6ec516efd97a6afb24ce81f3c5163875194490cc2474394702c562
+          sha256 069eab27b2071bfb8307c753b6cc48eead4dd9ae91cb412302e293a103ce7428
           reexports
       rust
         rust/src/formal/rattle_contracts/macros.rs
-          sha256 c33ef23a85cdcb1116c652766c2d8292cd735f75cbd330e5d63cb6ad78d12fdf
+          sha256 66e6a5ea399a9765337df4888a340b4523a722cf0d1e8bf2886f2d0bf7314731
           reexports
     api
       macroinvocation
         implementations
           javascript
-            js/src/formal/rattle-macros.js function macroInvocation 150
+            js/src/formal/rattle-macros.js function macroInvocation 172
           rust
-            rust/src/formal/rattle_contracts/macros.rs function macro_invocation 79
+            rust/src/formal/rattle_contracts/macros.rs function macro_invocation 100
       macrotext
         implementations
           javascript
-            js/src/formal/rattle-macros.js function macroText 161
+            js/src/formal/rattle-macros.js function macroText 183
           rust
-            rust/src/formal/rattle_contracts/macros.rs function macro_text 87
+            rust/src/formal/rattle_contracts/macros.rs function macro_text 108
       macrovalues
         implementations
           javascript
-            js/src/formal/rattle-macros.js function macroValues 122
+            js/src/formal/rattle-macros.js function macroValues 142
           rust
-            rust/src/formal/rattle_contracts/macros.rs function macro_values 35
+            rust/src/formal/rattle_contracts/macros.rs function macro_values 46
       native
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function native 183
+            rust/src/formal/rattle_contracts/macros.rs function native 204
       nativemacro
         implementations
           javascript
-            js/src/formal/rattle-macros.js function nativeMacro 258
+            js/src/formal/rattle-macros.js function nativeMacro 280
+      outerattributes
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function outerAttributes 124
+          rust
+            rust/src/formal/rattle_contracts/macros.rs function outer_attributes 35
       rattlemacrocalls
         implementations
           javascript
@@ -371,11 +377,11 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function read 199
+            rust/src/formal/rattle_contracts/macros.rs function read 220
       readmacro
         implementations
           javascript
-            js/src/formal/rattle-macros.js function readMacro 214
+            js/src/formal/rattle-macros.js function readMacro 236
       sourcetokens
         implementations
           javascript
@@ -383,11 +389,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts/macros.rs function write 273
+            rust/src/formal/rattle_contracts/macros.rs function write 294
       writemacro
         implementations
           javascript
-            js/src/formal/rattle-macros.js function writeMacro 334
+            js/src/formal/rattle-macros.js function writeMacro 356
   'module:js/src/formal/rattle-types.js'
     kind module
     files
@@ -1239,7 +1245,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 8dc0011b03f2bcbc5276a671f34a49ec847d56c4dc3c403ce50ee1fcfde2f1a5
+          sha256 6f30d2190ca1f662e85085132645925ba119b51b74ef75d0217a26c2c9928215
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -1250,6 +1256,10 @@ modules:
         implementations
           javascript
             js/src/formal/rust-power-parser.js function castExpression 10
+      matchesvalue
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function matchesValue 168
       rattlepostfix
         implementations
           javascript
@@ -1305,11 +1315,11 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 ce69cea0f1519b9e163dbfecf4fe15b65f3979d1ea7772c437beb85b522576e7
+          sha256 e79d36cacb1c377ab289d8890acd70a8cb0df0df7109c88fa3a8a100b09ef493
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 4e0fd34a3223b506c36907b08d6ee777e42013f238f8a28e9c0f12cc901e7591
+          sha256 254b34dd8f1e69322bb87407f8d1fca87c6e7bb4bbe409dff1735a01047a74bc
           reexports
         rust/src/formal/rust_texts.rs
           sha256 b1fed34340384b5469e53b3708033425d84526537edc770d05a5a8e99f776314
@@ -1322,7 +1332,7 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method assignment 793
+            rust/src/formal/dialects/rust.rs trait-method assignment 815
       borrowed
         implementations
           rust
@@ -1330,7 +1340,7 @@ modules:
       builttexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function builtTexts 48
+            js/src/formal/rust-texts.js function builtTexts 52
           rust
             rust/src/formal/rust_texts.rs function built_texts 78
       byteliteral
@@ -1344,11 +1354,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method declaration 775
+            rust/src/formal/dialects/rust.rs trait-method declaration 797
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method expression_in 428
+            rust/src/formal/dialects/rust.rs trait-method expression_in 432
       functiondefinition
         implementations
           rust
@@ -1364,13 +1374,13 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 930
+            js/src/formal/rust-texts.js function lowerVectorClones 964
           rust
             rust/src/formal/rust_texts.rs function lower_vector_clones 377
       mainscope
         implementations
           javascript
-            js/src/formal/rust-texts.js VariableDeclarator mainScope 28
+            js/src/formal/rust-texts.js VariableDeclarator mainScope 32
       primary
         implementations
           rust
@@ -1382,7 +1392,7 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 856
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 890
           rust
             rust/src/formal/rust_texts.rs function recognize_owned_texts 274
       returns
@@ -1392,11 +1402,11 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method return_statement 812
+            rust/src/formal/dialects/rust.rs trait-method return_statement 834
       signature
         implementations
           rust
-            rust/src/formal/dialects/rust.rs trait-method signature 764
+            rust/src/formal/dialects/rust.rs trait-method signature 786
       statement
         implementations
           rust
@@ -1408,11 +1418,11 @@ modules:
       withborrows
         implementations
           javascript
-            js/src/formal/rust-texts.js function withBorrows 734
+            js/src/formal/rust-texts.js function withBorrows 754
       withownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function withOwnedTexts 535
+            js/src/formal/rust-texts.js function withOwnedTexts 560
   'module:js/src/formal/sql-values.js'
     kind module
     files
@@ -1461,31 +1471,3 @@ modules:
         implementations
           javascript
             js/src/formal/sql-values.js function withSqlValueWriter 198
-  'module:js/src/formal/sqlite-actions.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-actions.js
-          sha256 306b15142271a88bd14e586156b677aabaaa8904efb728fe6d56b373d31df363
-          reexports
-      rust
-        rust/src/formal/sqlite_actions.rs
-          sha256 73c462af9226515a15c583ce583f0829e60fc723940e55f3693160d2bfa8a226
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_actions.rs function read 447
-      readactions
-        implementations
-          javascript
-            js/src/formal/sqlite-actions.js function readActions 378
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_actions.rs function write 62
-      writeactions
-        implementations
-          javascript
-            js/src/formal/sqlite-actions.js function writeActions 58

@@ -220,3 +220,69 @@ fn rattle_bytes_in_constants() {
     assert!(out.contains("b\"a\\\\b\""), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_attributed_statements() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn main() {
+    #[formatter::skip]
+    let point = 2;
+    match point { #[cfg(unix)] 2 => {} _ => unreachable!(), }
+}"##,
+    );
+    assert!(out.contains("#[formatter::skip]"), "{out}");
+    assert!(out.contains("#[cfg(unix)] 2 =>"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_conditional_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn width(#[cfg(windows)] unused: bool, n: u8) -> u8 { n }
+fn main() { let n = width(#[cfg(windows)] true, 1); let list = [n, #[cfg(unix)] 2]; }"##,
+    );
+    assert!(out.contains("#[cfg(windows)] unused: bool"), "{out}");
+    assert!(out.contains("#[cfg(windows)] true"), "{out}");
+    assert!(out.contains("#[cfg(unix)] 2"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_configuration_in_functions() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r##"fn main() { let loud = cfg!(feature = "loud"); }"##);
+    assert!(out.contains("cfg!(feature = \"loud\")"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_attributed_tail_blocks() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn width() -> u8 {
+    #[cfg(unix)] { 1 }
+    #[cfg(windows)] { 2 }
+}"##,
+    );
+    assert!(out.contains("1\n    }\n    #[cfg(windows)]"), "{out}");
+    assert!(out.contains("2\n    }\n}"), "{out}");
+    assert_eq!(translate(&out), out);
+}

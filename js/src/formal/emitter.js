@@ -989,15 +989,19 @@ class BaseEmitter {
     };
     const typed = (render) =>
       item.parameters
-        .map((parameter) =>
-          render(
-            this.id === 'rust' && parameter.mutable
-              ? `mut ${parameter.name}`
-              : parameter.name,
-            parameterType(parameter),
-            parameter.type,
-            parameter.passing
-          )
+        .map(
+          (parameter) =>
+            (this.syntax.id === 'rattle' && parameter.attributes
+              ? `${parameter.attributes} `
+              : '') +
+            render(
+              this.id === 'rust' && parameter.mutable
+                ? `mut ${parameter.name}`
+                : parameter.name,
+              parameterType(parameter),
+              parameter.type,
+              parameter.passing
+            )
         )
         .join(', ');
     const names = item.parameters.map((parameter) => parameter.name).join(', ');

@@ -6,7 +6,11 @@
 // `format!`) back to the same meta program.
 
 import { byteValue, byteLiteral } from './rattle-values.js';
-import { macroInvocation, macroText } from './rattle-macros.js';
+import {
+  macroInvocation,
+  macroText,
+  outerAttributes,
+} from './rattle-macros.js';
 import { block, name, node, rewrite, text, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { usedNames } from '../meta/for-each.js';
@@ -249,6 +253,21 @@ function nativeFor(emitter, loop) {
   emitter.closeBlock();
 }
 
+function writeRustStatement(emitter, statement, fallback) {
+  if (statement.kind === 'RattleAttributed') {
+    emitter.line(statement.attributes);
+    return emitter.statement(statement.value);
+  }
+  if (statement.kind === 'RattleFor') {
+    return nativeFor(emitter, statement);
+  }
+  const binding = nativeBinding(emitter, statement);
+  if (binding !== undefined) {
+    return emitter.line(binding);
+  }
+  return fallback(statement);
+}
+
 function nativeBinding(emitter, statement) {
   switch (statement.kind) {
     case 'Import':
@@ -368,9 +387,9 @@ function recordText(emitter, expression) {
 }
 
 function matchText(emitter, expression, parent) {
-  const arms = expression.arms.map(({ pattern, guard, body }) => {
+  const arms = expression.arms.map(({ pattern, guard, body, attributes }) => {
     const condition = guard ? ` if ${emitter.expression(guard)}` : '';
-    return `${patternText(pattern) + condition} => ${closureValue(emitter, body)}`;
+    return `${(attributes ? `${attributes} ` : '') + patternText(pattern) + condition} => ${closureValue(emitter, body)}`;
   });
   const value = `match ${emitter.expression(expression.value)} { ${arms.join(
     ', '
@@ -412,6 +431,12 @@ function rattleAggregate(emitter, expression, parent) {
 }
 
 function rattleFlow(emitter, expression, parent) {
+  if (expression.kind === 'NamedArgument' && emitter.syntax.id === 'rattle') {
+    return `${expression.name} = ${emitter.expression(expression.value)}`;
+  }
+  if (expression.kind === 'RattleAttributed') {
+    return `${expression.attributes} ${emitter.expression(expression.value, parent)}`;
+  }
   if (expression.kind === 'RattleUpdate') {
     const update = closureValue(emitter, expression);
     return parent > 0 ? `(${update})` : update;
@@ -587,14 +612,9 @@ export const withOwnedTexts = (Base) =>
     }
 
     statement(statement) {
-      if (statement.kind === 'RattleFor') {
-        return nativeFor(this, statement);
-      }
-      const binding = nativeBinding(this, statement);
-      if (binding !== undefined) {
-        return this.line(binding);
-      }
-      return super.statement(statement);
+      return writeRustStatement(this, statement, (value) =>
+        super.statement(value)
+      );
     }
 
     expression(expression, parent = 0) {
@@ -733,6 +753,20 @@ function borrowQualifier({ raw, mutable }) {
 // `&text` and `&mut text` denote the value they borrow.
 export const withBorrows = (Base) =>
   class BorrowParser extends Base {
+    annotatedParameter() {
+      const attributes = outerAttributes(this);
+      const param = super.annotatedParameter();
+      return attributes ? { ...param, attributes } : param;
+    }
+
+    expression() {
+      const attributes = outerAttributes(this);
+      const value = super.expression();
+      return attributes
+        ? node('RattleAttributed', { attributes, value })
+        : value;
+    }
+
     textLiteral(token) {
       return token.quote === "'"
         ? { ...text(token.value), rustCharacter: true }

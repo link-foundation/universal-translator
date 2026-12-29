@@ -118,6 +118,17 @@ impl ParserDialect for Scalar {
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.preserve_borrows
+            && let Some(attributes) = crate::formal::rattle_contracts::outer_attributes(p)?
+        {
+            let mut value = p.statement()?;
+            if value.is("Evaluate") && unterminated(p, p.position) {
+                value.kind = "RattleYield".to_owned();
+            }
+            return Ok(Node::new("RattleAttributed")
+                .with("attributes", attributes)
+                .with("value", value));
+        }
         if p.syntax.preserve_borrows && pattern_assignment(p) {
             let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
             p.expect("=")?;
@@ -1258,14 +1269,18 @@ fn native_for(p: &mut Parser) -> Parsed {
 }
 
 // A branch yields its last unterminated expression to the caller.
-// An explicit return exits the surrounding function instead.
-fn value_branch(p: &mut Parser) -> Parsed {
-    let mut body = p.block()?;
-    let last = p.tokens[..p.position - 1]
+// A cfg attribute can leave any one of several expressions in tail position.
+fn unterminated(p: &Parser, end: usize) -> bool {
+    p.tokens[..end]
         .iter()
         .rev()
-        .find(|t| t.kind != crate::formal::lexer::TokenType::Newline);
-    if last.is_none_or(|t| t.value != ";")
+        .find(|t| t.kind != crate::formal::lexer::TokenType::Newline)
+        .is_none_or(|t| t.value != ";")
+}
+
+fn value_branch(p: &mut Parser) -> Parsed {
+    let mut body = p.block()?;
+    if unterminated(p, p.position - 1)
         && let Some(Value::List(statements)) = body.fields.get_mut("statements")
         && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {
             item.as_node()
@@ -1404,6 +1419,7 @@ fn match_value(p: &mut Parser) -> Parsed {
     let mut arms = Vec::new();
     p.skip_newlines();
     while !p.accept("}") {
+        let attributes = crate::formal::rattle_contracts::outer_attributes(p)?;
         let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
         let guard = if p.accept("if") {
             Some(p.expression()?)
@@ -1420,6 +1436,7 @@ fn match_value(p: &mut Parser) -> Parsed {
         };
         arms.push(
             Node::new("RattleArm")
+                .with_opt("attributes", attributes)
                 .with("pattern", pattern)
                 .with_opt("guard", guard)
                 .with("body", body),

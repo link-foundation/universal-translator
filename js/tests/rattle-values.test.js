@@ -486,3 +486,38 @@ it('reads byte and NUL-terminated literals in Rattle constant expressions', () =
   assert.ok(out.includes('b"a\\\\b"'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps tool and cfg attributes on local bindings and match arms', () => {
+  const code =
+    'fn main() {\n    #[formatter::skip]\n    let point = 2;\n    match point { #[cfg(unix)] 2 => {} _ => unreachable!(), }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#[formatter::skip]'), out);
+  assert.ok(out.includes('#[cfg(unix)] 2 =>'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('preserves conditional parameters, arguments and array elements in Rattle', () => {
+  const code =
+    'fn width(#[cfg(windows)] unused: bool, n: u8) -> u8 { n }\nfn main() { let n = width(#[cfg(windows)] true, 1); let list = [n, #[cfg(unix)] 2]; }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#[cfg(windows)] unused: bool'), out);
+  assert.ok(out.includes('#[cfg(windows)] true'), out);
+  assert.ok(out.includes('#[cfg(unix)] 2'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('preserves key-value cfg predicates inside Rattle functions', () => {
+  const code = 'fn main() { let loud = cfg!(feature = "loud"); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('cfg!(feature = "loud")'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('preserves values of conditionally included Rattle tail blocks', () => {
+  const code =
+    'fn width() -> u8 {\n    #[cfg(unix)] { 1 }\n    #[cfg(windows)] { 2 }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('1\n    }\n    #[cfg(windows)]'), out);
+  assert.ok(out.includes('2\n    }\n}'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

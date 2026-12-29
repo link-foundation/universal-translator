@@ -32,18 +32,35 @@ fn expression_macro(name: &str) -> bool {
     )
 }
 
+pub(crate) fn outer_attributes(
+    p: &mut crate::formal::parser::Parser,
+) -> Result<Option<String>, GrammarError> {
+    let mut items = Vec::new();
+    while p.kind(0) == TokenType::Attribute {
+        items.push(p.next_value()?);
+        p.skip_newlines();
+    }
+    Ok((!items.is_empty()).then(|| items.join(" ")))
+}
+
 pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexeme>, GrammarError> {
     let mut result: Vec<Lexeme> = Vec::new();
     let mut it = tokens.into_iter().peekable();
     let chars = std::cell::OnceCell::new();
     while let Some(mut call) = it.next() {
-        if call.kind == TokenType::Name
-            && call.value.ends_with('!')
-            && !expression_macro(&call.value)
-            && result.last().is_none_or(|prev| prev.value != "::")
-            && it.peek().is_some_and(|t| {
-                t.kind == TokenType::Symbol && matches!(t.value.as_str(), "(" | "[" | "{")
-            })
+        let attribute = call.kind == TokenType::Symbol
+            && call.value == "#"
+            && it
+                .peek()
+                .is_some_and(|t| t.kind == TokenType::Symbol && t.value == "[");
+        if attribute
+            || call.kind == TokenType::Name
+                && call.value.ends_with('!')
+                && !expression_macro(&call.value)
+                && result.last().is_none_or(|prev| prev.value != "::")
+                && it.peek().is_some_and(|t| {
+                    t.kind == TokenType::Symbol && matches!(t.value.as_str(), "(" | "[" | "{")
+                })
         {
             let start = call.raw_span.ok_or_else(malformed)?.0;
             let mut ends = Vec::new();
@@ -67,7 +84,11 @@ pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexe
             };
             let source = chars.get_or_init(|| source.chars().collect::<Vec<_>>());
             call.value = source[start..end].iter().collect();
-            call.kind = TokenType::MacroTree;
+            call.kind = if attribute {
+                TokenType::Attribute
+            } else {
+                TokenType::MacroTree
+            };
             call.raw_span = Some((start, end));
             call.span = None;
         }

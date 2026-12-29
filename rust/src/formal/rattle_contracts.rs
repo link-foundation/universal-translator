@@ -1,7 +1,7 @@
 //! Retain AnTT propositions as proof obligations, separate from runtime code.
 mod associated;
 mod macros;
-pub(super) use macros::{macro_invocation, macro_text, macro_values};
+pub(super) use macros::{macro_invocation, macro_text, macro_values, outer_attributes};
 mod types;
 use types::{
     borrow_mode, borrow_prefix, qualified_name, read_type, read_where, type_parameters,
@@ -994,7 +994,7 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
         _ => false,
     }) || tokens
         .windows(2)
-        .any(|p| p[0].word == "]" && p[1].word == "[")
+        .any(|p| matches!(p[0].word, "]" | "#") && p[1].word == "[")
 }
 
 fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool, GrammarError> {

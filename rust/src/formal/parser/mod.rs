@@ -887,6 +887,7 @@ impl Parser {
                     } else if self.syntax.id == "rust" && !self.syntax.preserve_borrows {
                         self.accept("mut");
                     }
+                    let attributes = super::rattle_contracts::outer_attributes(self)?;
                     let mutable = self.syntax.preserve_borrows && self.accept("mut");
                     let php_reference = self.syntax.id == "php" && self.accept("&");
                     let parameter_name = self.expect_name()?;
@@ -918,6 +919,9 @@ impl Parser {
                         };
                         parameter(parameter_name, kind)
                     };
+                    if let Some(attrs) = attributes {
+                        argument.set("attributes", attrs);
+                    }
                     if mutable {
                         argument.set("mutable", true);
                     }
@@ -1655,6 +1659,11 @@ impl Parser {
             let dialect = parser.dialect;
             if !parser.syntax.preserve_borrows {
                 return dialect.expression(parser);
+            }
+            if let Some(attributes) = super::rattle_contracts::outer_attributes(parser)? {
+                return Ok(Node::new("RattleAttributed")
+                    .with("attributes", attributes)
+                    .with("value", parser.expression()?));
             }
             let mut range = Node::new("RattleRange");
             if !parser.is("..") && !parser.is("..=") {

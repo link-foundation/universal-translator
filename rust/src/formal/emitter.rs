@@ -1616,10 +1616,18 @@ impl Emitter {
                             _ => {}
                         }
                     }
-                    if emitter.id() == "rust" && parameter.flag("mutable") == Some(true) {
+                    let text = if emitter.id() == "rust" && parameter.flag("mutable") == Some(true)
+                    {
                         render(&format!("mut {id}"), &written)
                     } else {
                         render(id, &written)
+                    };
+                    if emitter.syntax.id == "rattle"
+                        && let Some(attrs) = parameter.str("attributes")
+                    {
+                        format!("{attrs} {text}")
+                    } else {
+                        text
                     }
                 })
                 .collect::<Vec<_>>()

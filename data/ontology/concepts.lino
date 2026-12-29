@@ -1783,7 +1783,8 @@ ontology:
     comments statements
   Parameter:
     is node
-    carries name type mutable
+    carries name type mutable attributes
+    attributes word
     mutable truth
     name word
     type type
@@ -3408,9 +3409,15 @@ ontology:
     value expression
     arms nodes
     surface rattle
+  RattleAttributed:
+    is node
+    carries attributes value
+    attributes word
+    value node
   RattleArm:
     is node
-    carries pattern guard body
+    carries pattern guard body attributes
+    attributes word
     pattern node
     guard expression
     body node

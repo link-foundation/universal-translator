@@ -1,4 +1,5 @@
-import { rattleMacroCalls } from '../rattle-macros.js';
+import { matchesValue } from '../rust-power-parser.js';
+import { outerAttributes, rattleMacroCalls } from '../rattle-macros.js';
 import {
   closureParameters,
   readPattern,
@@ -966,6 +967,12 @@ export const scalarReader = (Base) =>
     }
     statement() {
       if (this.syntax.preserveBorrows) {
+        const attributes = outerAttributes(this);
+        if (attributes) {
+          const value = this.statement();
+          retainYield(this, value, this.position - 1);
+          return node('RattleAttributed', { attributes, value });
+        }
         const loop = nativeLoop(this);
         if (loop) {
           return loop;
@@ -1141,20 +1148,22 @@ function blockQualifier(parser) {
   return undefined;
 }
 
-// A branch yields its last unterminated expression to the caller.
-// An explicit return exits the surrounding function instead.
-function valueBranch(parser) {
-  const body = parser.block();
-  let end = parser.position - 2;
+// A cfg attribute can leave any one of several expressions in tail position.
+function retainYield(parser, tail, end) {
   while (parser.tokens[end]?.type === 'newline') {
     end--;
   }
-  const tail = body.statements.findLast(
-    (item) => !['Comment', 'Blank'].includes(item.kind)
-  );
   if (parser.tokens[end]?.value !== ';' && tail?.kind === 'Evaluate') {
     tail.kind = 'RattleYield';
   }
+}
+
+function valueBranch(parser) {
+  const body = parser.block();
+  const tail = body.statements.findLast(
+    (item) => !['Comment', 'Blank'].includes(item.kind)
+  );
+  retainYield(parser, tail, parser.position - 2);
   return body;
 }
 
@@ -1239,39 +1248,27 @@ function letCondition(parser) {
   );
 }
 
-function matchesValue(parser) {
-  const end = parser.accept('[') ? ']' : parser.accept('{') ? '}' : ')';
-  if (end === ')') {
-    parser.expect('(');
-  }
-  parser.skipLineEnds();
-  const value = parser.expression();
-  parser.skipLineEnds();
-  parser.expect(',');
-  parser.skipLineEnds();
-  const pattern = readPattern(parser);
-  parser.skipLineEnds();
-  const guard = parser.accept('if') ? parser.expression() : undefined;
-  parser.skipLineEnds();
-  parser.accept(',');
-  parser.skipLineEnds();
-  parser.expect(end);
-  return node('RattleMatches', { value, pattern, ...(guard && { guard }) });
-}
-
 function matchValue(parser) {
   const value = parser.expression();
   parser.expect('{');
   const arms = [];
   parser.skipLineEnds();
   while (!parser.accept('}')) {
+    const attributes = outerAttributes(parser);
     const pattern = readPattern(parser);
     const guard = parser.accept('if') ? parser.expression() : undefined;
     parser.expect('=>');
     parser.skipLineEnds();
     const block = parser.is('{');
     const body = block ? valueBranch(parser) : parser.expression();
-    arms.push(node('RattleArm', { pattern, ...(guard && { guard }), body }));
+    arms.push(
+      node('RattleArm', {
+        pattern,
+        ...(guard && { guard }),
+        body,
+        ...(attributes && { attributes }),
+      })
+    );
     parser.skipLineEnds();
     if (!parser.accept(',') && !block && !parser.is('}')) {
       parser.expect(',');

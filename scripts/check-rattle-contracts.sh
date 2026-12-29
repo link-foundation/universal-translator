@@ -83,7 +83,7 @@ dialect_crates=(
   type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
   accepted/slice_callbacks accepted/invariant_recursion accepted/unused_contents accepted/static_supertraits accepted/associated_lengths
   views joins messages same_room awaited pinned_captures constants conditions/gauges conditions/assertions/released
-  constants/text upcasts/in_numbers shadowed_impls gen_name statement_calls macro_signs implicit_bounds unsized_paths late_casts compound_assignments kept_across_loops labeled_tails printing_closures unwrapping queries
+  conditions skipped constants/text upcasts/in_numbers shadowed_impls gen_name statement_calls macro_signs implicit_bounds unsized_paths late_casts compound_assignments kept_across_loops labeled_tails printing_closures unwrapping queries
   written_futures/timers written_futures async_blocks polls visible_in executor patterns/taken_apart
 )
 # Upstream has both handlers and exports/handlers. Keep the crate's
@@ -100,6 +100,7 @@ for name in "${dialect_crates[@]}"; do
   library=lib.rt
   case "$name" in
     written_futures) project=written_futures/timers; library=lib.rs ;;
+    conditions) project=conditions/gauges; library=lib.rs ;;
     locations) project=locations/below; library=lib.rs ;;
     real_types/users) project=real_types/makers ;;
     field_order) project=field_order/held ;;
