@@ -110,11 +110,105 @@ fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Ve
             {
                 return None;
             }
+        } else if param.str("type")? == "array<text>" {
+            let elements = arg.nodes("elements");
+            if !arg.is("ArrayLiteral") || elements.len() > 63 {
+                return None;
+            }
+            for word in elements {
+                literal(word, 512)?;
+            }
         } else {
             literal(arg, 512)?;
         }
     }
     Some(args)
+}
+
+// In a counted traversal every subscript must select the current word.
+// The scalar buffer is initialized inside the loop, including its own
+// end sentinel. The packed data and list boundaries stay outside it.
+struct WordTraversal<'a> {
+    index: usize,
+    variable: String,
+    body: Node,
+    values: Vec<&'a Node>,
+    lengths: Vec<Node>,
+    offsets: Vec<Node>,
+}
+
+impl<'a> WordTraversal<'a> {
+    fn parse(body: &Node, key: &str, index: usize, rows: &[Vec<&'a Node>]) -> Option<Self> {
+        let target = body.nodes("statements").into_iter().find(|item| {
+            item.is("CountingLoop")
+                && item.node("start").is_some_and(|v| v.is_number(0.0))
+                && item.node("end").is_some_and(|v| {
+                    v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key))
+                })
+        })?;
+        let variable = target.str("variable")?;
+        let mut reads = 0;
+        let mut uses = 0;
+        let mut mutated = false;
+        walk(body, |v| {
+            uses += usize::from(v.is_name(key));
+            mutated |= v.is("Assignment") && v.str("name") == Some(variable);
+        });
+        walk(target.node("body")?, |v| {
+            if v.is("Index")
+                && v.node("array").is_some_and(|a| a.is_name(key))
+                && v.node("index").is_some_and(|a| a.is_name(variable))
+            {
+                reads += 1;
+            }
+        });
+        if reads == 0 || uses != reads + 1 || mutated {
+            return None;
+        }
+        let mut starts = BTreeMap::new();
+        let mut values = Vec::new();
+        let mut lengths = Vec::new();
+        let mut offsets = Vec::new();
+        for row in rows {
+            let list = row[index].nodes("elements");
+            let id = list
+                .iter()
+                .map(|v| text_value(v))
+                .collect::<Option<Vec<_>>>()?;
+            lengths.push(number(list.len() as f64));
+            let start = starts.entry(id).or_insert_with(|| {
+                let offset = values.len();
+                values.extend(list);
+                offset
+            });
+            if values.len() > 63 {
+                return None;
+            }
+            offsets.push(number(*start as f64));
+        }
+        if values.is_empty() {
+            return None;
+        }
+        let body = rewrite(body.clone(), |v| {
+            if v.node("array").is_some_and(|a| a.is_name(key)) {
+                if v.is("Index") {
+                    return name(key);
+                }
+                if v.is("Length") {
+                    return at("utinputcounts", name(CURSOR));
+                }
+            }
+            v
+        });
+        Some(Self {
+            index,
+            variable: variable.to_owned(),
+            body,
+            values,
+            lengths,
+            offsets,
+        })
+    }
 }
 
 #[derive(Default)]
@@ -249,6 +343,7 @@ struct Source {
 
 #[derive(Default)]
 struct Tables {
+    word_setup: Option<(String, Vec<Node>)>,
     predicate: bool,
     lengths: BTreeMap<String, String>,
     indexed: Vec<String>,
@@ -266,13 +361,25 @@ struct Tables {
 }
 
 impl Tables {
-    fn build(params: &[&str], rows: &[Vec<&Node>], info: &Info) -> Option<Self> {
+    fn build(
+        params: &[&str],
+        rows: &[Vec<&Node>],
+        info: &Info,
+        words: Option<&WordTraversal<'_>>,
+    ) -> Option<Self> {
         let mut tables = Self::default();
         let mut characters = info.comparisons.clone();
+        let column = |i: usize| {
+            if let Some(w) = words.filter(|w| w.index == i) {
+                w.values.clone()
+            } else {
+                rows.iter().map(|row| row[i]).collect::<Vec<_>>()
+            }
+        };
         for (i, &key) in params.iter().enumerate() {
             if info.inputs.contains(key) || info.compared.contains(key) {
-                for row in rows {
-                    characters.extend(text_value(row[i])?.chars());
+                for value in column(i) {
+                    characters.extend(text_value(value)?.chars());
                 }
             }
         }
@@ -289,7 +396,21 @@ impl Tables {
         for (i, &param) in params.iter().enumerate() {
             let key = format!("utinput{i}");
             if info.inputs.contains(param) {
-                tables.column(&key, param, rows, i)?;
+                if let Some(w) = words.filter(|w| w.index == i) {
+                    tables
+                        .outer
+                        .push(vector("utinputcounts", "array", w.lengths.clone()));
+                    tables
+                        .outer
+                        .push(vector("utinputstarts", "array", w.offsets.clone()));
+                    let position =
+                        binary("add", at("utinputstarts", name(CURSOR)), name(&w.variable));
+                    let from = tables.inner.len();
+                    tables.column(&key, param, &w.values, position)?;
+                    tables.word_setup = Some((w.variable.clone(), tables.inner.split_off(from)));
+                } else {
+                    tables.column(&key, param, &column(i), name(CURSOR))?;
+                }
             } else {
                 if !info.plain.contains(param) {
                     return None;
@@ -374,11 +495,11 @@ impl Tables {
 
     // Copy only this row's characters. Even the end sentinel must not
     // expose the next call's input through the shared backing vector.
-    fn column(&mut self, key: &str, param: &str, rows: &[Vec<&Node>], i: usize) -> Option<()> {
+    fn column(&mut self, key: &str, param: &str, values: &[&Node], position: Node) -> Option<()> {
         let mut starts = vec![number(0.0)];
         let mut data = Vec::new();
-        for row in rows {
-            data.extend(self.codes(text_value(row[i])?)?);
+        for value in values {
+            data.extend(self.codes(text_value(value)?)?);
             if data.len() > 1024 {
                 return None;
             }
@@ -412,8 +533,8 @@ impl Tables {
         ));
         self.outer.push(vector(&pos, "array", starts));
         self.inner
-            .push(declare(&off, "integer", at(&pos, name(CURSOR))));
-        let end = at(&pos, binary("add", name(CURSOR), number(1.0)));
+            .push(declare(&off, "integer", at(&pos, position.clone())));
+        let end = at(&pos, binary("add", position, number(1.0)));
         self.inner.push(declare(
             &size,
             "integer",
@@ -898,8 +1019,13 @@ impl Tables {
                 }
                 "While" | "CountingLoop" => {
                     let before = self.exits;
-                    let items =
+                    let mut items =
                         self.lower(item.node("body")?.node_list("statements"), depth + 1)?;
+                    if let Some((variable, setup)) = &self.word_setup
+                        && item.str("variable") == Some(variable.as_str())
+                    {
+                        items.splice(..0, setup.iter().cloned());
+                    }
                     if let Some(test) = item
                         .node("condition")
                         .filter(|n| n.is("Binary") && n.str("operator") == Some("and"))
@@ -995,19 +1121,27 @@ fn needs_text_loop(function: &Node) -> bool {
     needs_loop
 }
 
-fn text_function(function: &Node) -> Option<()> {
+fn text_function(function: &Node, single: bool) -> Option<()> {
     let params = function.nodes("parameters");
+    let list = single
+        && params
+            .iter()
+            .filter(|p| p.str("type") == Some("array<text>"))
+            .count()
+            == 1;
     if !function.is("Function")
         || !matches!(function.str("returnType")?, "text" | "integer" | "boolean")
         || !(1..=8).contains(&params.len())
-        || function
-            .get("comments")
-            .and_then(Value::as_list)
-            .is_some_and(|items| !items.is_empty())
+        || !list
+            && function
+                .get("comments")
+                .and_then(Value::as_list)
+                .is_some_and(|items| !items.is_empty())
         || !(params.iter().any(|p| p.str("type") == Some("text")) || needs_text_loop(function))
-        || params
-            .iter()
-            .any(|p| !matches!(p.str("type"), Some("text" | "integer")))
+        || params.iter().any(|p| {
+            !(matches!(p.str("type"), Some("text" | "integer"))
+                || list && p.str("type") == Some("array<text>"))
+        })
         || function.fields.keys().any(|key| {
             !matches!(
                 key.as_str(),
@@ -1236,7 +1370,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         return None;
     }
     for function in &functions {
-        text_function(function)?;
+        text_function(function, functions.len() == 1)?;
     }
     let calls = main
         .nodes("statements")
@@ -1283,7 +1417,22 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         .map(|item| arguments(item, function, &params))
         .collect::<Option<Vec<_>>>()?;
     let body = function.node("body")?;
+    let words = if let Some(index) = params
+        .iter()
+        .position(|p| p.str("type") == Some("array<text>"))
+    {
+        Some(WordTraversal::parse(body, names[index], index, &rows)?)
+    } else {
+        None
+    };
+    let body = words.as_ref().map_or(body, |w| &w.body);
     let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
+    if words
+        .as_ref()
+        .is_some_and(|w| !info.inputs.contains(names[w.index]))
+    {
+        return None;
+    }
     // A counted loop over a whole text argument belongs to the repetition
     // planner. Its structural and cumulative cost checks must remain decisive.
     if function.str("returnType")? == "text"
@@ -1299,7 +1448,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     {
         return None;
     }
-    let mut tables = Tables::build(&names, &rows, &info)?;
+    let mut tables = Tables::build(&names, &rows, &info, words.as_ref())?;
     tables.predicate = function.str("returnType")? == "boolean";
     tables.lengths = info.lengths.clone();
     tables.specialize(body, &info, rows.len())

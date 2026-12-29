@@ -68,6 +68,17 @@ function argumentsOf(input, fn) {
       call.arguments.length === fn.parameters.length
   );
   return call.arguments.map((arg, i) => {
+    if (fn.parameters[i].type === 'array<text>') {
+      check(arg.kind === 'ArrayLiteral' && arg.elements.length <= 63);
+      return arg.elements.map((word) => {
+        check(
+          word.kind === 'Text' &&
+            word.value.length <= 512 &&
+            sqliteWritesUnescaped(word.value)
+        );
+        return word.value;
+      });
+    }
     if (fn.parameters[i].type === 'integer') {
       check(
         arg.kind === 'Number' &&
@@ -262,16 +273,141 @@ function inputRead(outer, key, data, target, index, positions) {
   );
 }
 
-function tables(fn, rows, info) {
+// A counted traversal may use the current word as an ordinary text
+// argument. Copy it into a fresh scalar buffer at the start of each
+// iteration so reading its end cannot return part of the following word.
+function wordTraversal(fn, rows) {
+  const index = fn.parameters.findIndex((p) => p.type === 'array<text>');
+  if (index < 0) {
+    return;
+  }
+  const key = fn.parameters[index].name;
+  const matches = (v) => v?.kind === 'Name' && v.name === key;
+  const target = check(
+    fn.body.statements.find(
+      (item) =>
+        item.kind === 'CountingLoop' &&
+        item.start.kind === 'Number' &&
+        item.start.value === 0 &&
+        item.end.kind === 'Length' &&
+        matches(item.end.array)
+    )
+  );
+  const variable = target.variable;
+  const names = new Set();
+  walk(target.body, (v) => {
+    if (
+      v.kind === 'Index' &&
+      matches(v.array) &&
+      v.index.kind === 'Name' &&
+      v.index.name === variable
+    ) {
+      names.add(v.array);
+    }
+  });
+  walk(fn.body, (v) => {
+    if (matches(v)) {
+      check(v === target.end.array || names.has(v));
+    }
+    check(v.kind !== 'Assignment' || v.name !== variable);
+  });
+  check(names.size);
+  const starts = new Map();
+  const values = [];
+  const lengths = [];
+  const offsets = rows.map((row) => {
+    const list = row[index];
+    const id = JSON.stringify(list);
+    if (!starts.has(id)) {
+      starts.set(id, values.length);
+      values.push(...list);
+    }
+    lengths.push(number(list.length));
+    return number(starts.get(id));
+  });
+  check(values.length && values.length <= 63);
+  const body = rewrite(fn.body, (v) => {
+    if (v.kind === 'Index' && matches(v.array)) {
+      return name(key);
+    }
+    if (v.kind === 'Length' && matches(v.array)) {
+      return at('utinputcounts', name(cursor));
+    }
+    return v;
+  });
+  return { body, variable, index, values, lengths, offsets, setup: [] };
+}
+
+function scalarBuffer({ outer, inner, words, codes }, key, i, values) {
+  let position = name(cursor);
+  let setup = inner;
+  if (i === words?.index) {
+    outer.push(
+      vector('utinputcounts', words.lengths),
+      vector('utinputstarts', words.offsets)
+    );
+    setup = words.setup;
+    position = bin(
+      'add',
+      at('utinputstarts', name(cursor)),
+      name(words.variable)
+    );
+  }
+  const data = values.flatMap(codes);
+  const starts = [0];
+  for (const value of values) {
+    starts.push(starts.at(-1) + [...value].length);
+  }
+  // Keep each json_array call within the vector arity limit.
+  check(data.length <= 1024);
+  const pos = `${key}pos`;
+  const off = `${key}off`;
+  const size = `${key}size`;
+  const j = `${key}j`;
+  const slot = `${key}slot`;
+  const index = bin('add', name(off), name(j));
+  const read = inputRead(
+    outer,
+    key,
+    data,
+    { slot, j },
+    index,
+    vector(pos, starts.map(number))
+  );
+  setup.push(
+    declare(off, 'integer', at(pos, position)),
+    declare(
+      size,
+      'integer',
+      bin('subtract', at(pos, bin('add', position, number(1))), name(off))
+    ),
+    {
+      ...declare(
+        slot,
+        'array',
+        node('NewArray', {
+          length: bin('add', name(size), number(1)),
+          fill: number(0),
+        })
+      ),
+      elementsAssigned: true,
+    },
+    loop(j, number(0), name(size), [read])
+  );
+  return { slot, size };
+}
+
+function tables(fn, rows, info, words) {
   const outer = [];
   const inner = [];
   const refs = new Map();
   const literals = new Map();
   const characters = new Set(info.comparisons);
   const columns = fn.parameters.map((p, i) => {
-    const values = rows.map((row) => row[i]);
+    const values =
+      i === words?.index ? words.values : rows.map((row) => row[i]);
     if (info.inputs.has(p.name) || info.compared.has(p.name)) {
-      check(p.type === 'text');
+      check(p.type === 'text' || i === words?.index);
       for (const value of values) {
         for (const ch of value) {
           characters.add(ch);
@@ -315,46 +451,11 @@ function tables(fn, rows, info) {
       }
       continue;
     }
-    const data = values.flatMap(codes);
-    const starts = [0];
-    for (const value of values) {
-      starts.push(starts.at(-1) + [...value].length);
-    }
-    // Keep each json_array call within the vector arity limit.
-    check(data.length <= 1024);
-    const pos = `${key}pos`;
-    const off = `${key}off`;
-    const size = `${key}size`;
-    const j = `${key}j`;
-    const slot = `${key}slot`;
-    const index = bin('add', name(off), name(j));
-    const read = inputRead(
-      outer,
+    const { slot, size } = scalarBuffer(
+      { outer, inner, words, codes },
       key,
-      data,
-      { slot, j },
-      index,
-      vector(pos, starts.map(number))
-    );
-    inner.push(
-      declare(off, 'integer', at(pos, name(cursor))),
-      declare(
-        size,
-        'integer',
-        bin('subtract', at(pos, bin('add', name(cursor), number(1))), name(off))
-      ),
-      {
-        ...declare(
-          slot,
-          'array',
-          node('NewArray', {
-            length: bin('add', name(size), number(1)),
-            fill: number(0),
-          })
-        ),
-        elementsAssigned: true,
-      },
-      loop(j, number(0), name(size), [read])
+      i,
+      values
     );
     refs.set(p.name, { slot, size: name(size) });
   }
@@ -703,10 +804,21 @@ function copySlice(value, counter, source, statements, suffix) {
   return name(key);
 }
 
+function isWordLoop(words, item) {
+  return words && item.variable === words.variable;
+}
+
 function specialize(fn, rows) {
+  const words = wordTraversal(fn, rows);
+  if (words) {
+    fn = { ...fn, body: words.body };
+  }
   const info = inspect(fn);
+  if (words) {
+    check(info.inputs.has(fn.parameters[words.index].name));
+  }
   check(!wholeTextLoop(fn, info));
-  const { outer, inner, refs, literals, chars } = tables(fn, rows, info);
+  const { outer, inner, refs, literals, chars } = tables(fn, rows, info, words);
   let lookup = false;
   function letter(value) {
     if (value.kind === 'Text' && [...value.value].length <= 1) {
@@ -794,6 +906,9 @@ function specialize(fn, rows) {
       } else if (['While', 'CountingLoop'].includes(item.kind)) {
         const before = exits;
         const nested = lower(item.body.statements, depth + 1);
+        if (isWordLoop(words, item)) {
+          nested.unshift(...words.setup);
+        }
         const test = item.condition;
         if (test?.kind === 'Binary' && test.operator === 'and') {
           const guards = [];
@@ -852,16 +967,27 @@ function needsTextLoop(fn) {
   return needsLoop;
 }
 
-function textFunction(fn, fields) {
+function singleList(fn, single) {
+  return (
+    single &&
+    fn.parameters?.filter((p) => p.type === 'array<text>').length === 1
+  );
+}
+function textFunction(fn, fields, single) {
+  const list = singleList(fn, single);
   return (
     fn.kind === 'Function' &&
     ['text', 'integer', 'boolean'].includes(fn.returnType) &&
     fn.body?.statements &&
     fn.parameters?.length &&
     fn.parameters.length <= 8 &&
-    !fn.comments?.length &&
+    (!fn.comments?.length || list) &&
     (fn.parameters.some((p) => p.type === 'text') || needsTextLoop(fn)) &&
-    fn.parameters.every((p) => ['text', 'integer'].includes(p.type)) &&
+    fn.parameters.every(
+      (p) =>
+        ['text', 'integer'].includes(p.type) ||
+        (list && p.type === 'array<text>')
+    ) &&
     Object.keys(fn).every((key) => fields.has(key))
   );
 }
@@ -1004,12 +1130,28 @@ function lengthPredicates(functions, calls) {
   return [vector(key, lengths), ...branches];
 }
 
+function specializedProgram(program, fn, statements) {
+  const result = {
+    ...program,
+    functions: [],
+    main: { ...program.main, statements },
+  };
+  if (fn.comments?.length) {
+    result.comments = [...(program.comments ?? []), ...fn.comments];
+  }
+  return result;
+}
+
 export function specializeTextInputs(program, fields, onRejection) {
   if (program.functions.length > 2 || program.mainParameters?.length) {
     return;
   }
   try {
-    check(program.functions.every((f) => textFunction(f, fields)));
+    check(
+      program.functions.every((f) =>
+        textFunction(f, fields, program.functions.length === 1)
+      )
+    );
     const calls = program.main.statements.filter(
       (s) => !['Blank', 'Comment'].includes(s.kind)
     );
@@ -1033,7 +1175,7 @@ export function specializeTextInputs(program, fields, onRejection) {
       fn,
       calls.map((s) => argumentsOf(s, fn))
     );
-    return { ...program, functions: [], main: { ...program.main, statements } };
+    return specializedProgram(program, fn, statements);
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

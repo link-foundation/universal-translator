@@ -28,6 +28,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/9740.json"),
         include_str!("../../examples/rosetta/10038.json"),
         include_str!("../../examples/rosetta/10065.json"),
+        include_str!("../../examples/rosetta/10271.json"),
         include_str!("../../examples/rosetta/11937.json"),
         include_str!("../../examples/rosetta/12579.json"),
         include_str!("../../examples/rosetta/12615.json"),
@@ -51,6 +52,24 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
     }
+}
+
+#[test]
+fn sqlite_retains_word_list_comments_and_requires_the_current_element() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/10271.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let compile = |input: &str| translator.translate(input, "javascript", "sql", Mode::default());
+    assert!(
+        compile(source)
+            .unwrap()
+            .contains("Dotted extensions are supported.")
+    );
+    assert!(
+        compile(&source.replace("ut_scalar_length(exts[i])", "ut_scalar_length(exts[i + 1])"))
+            .is_err()
+    );
 }
 
 #[test]

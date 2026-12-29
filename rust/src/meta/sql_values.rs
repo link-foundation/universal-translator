@@ -460,7 +460,18 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
     {
         return specialized;
     }
-    let Some(statements) = super::sqlite_text_inputs::specialize(&program)
+    let text = super::sqlite_text_inputs::specialize(&program);
+    if text.is_some()
+        && let [function] = program.nodes("functions").as_slice()
+    {
+        let comments = function.texts("comments");
+        if !comments.is_empty() {
+            let mut header = program.texts("comments");
+            header.extend(comments);
+            program = program.with("comments", header);
+        }
+    }
+    let Some(statements) = text
         .or_else(|| super::sqlite_array_inputs::specialize(&program))
         .or_else(|| super::sqlite_continuations::specialize(&program))
         .or_else(|| super::sqlite_helper::inline(&program))

@@ -16,8 +16,8 @@ function sourceFor(id) {
 
 for (const id of [
   117, 401, 402, 424, 1304, 1454, 1952, 6120, 6124, 6183, 6436, 6821, 6990,
-  7241, 7293, 9670, 9740, 9861, 10038, 10065, 10608, 11937, 12579, 12615, 12617,
-  12639, 12643, 13641, 13823, 14162, 14323, 20278, 20283,
+  7241, 7293, 9670, 9740, 9861, 10038, 10065, 10271, 10608, 11937, 12579, 12615,
+  12617, 12639, 12643, 13641, 13823, 14162, 14323, 20278, 20283,
 ]) {
   it(`preserves closed Unicode inputs in SQLite for Rosetta ${id}`, () => {
     const source = sourceFor(id);
@@ -37,6 +37,22 @@ for (const id of [
     }
   });
 }
+
+it('retains word-list comments and rejects reads of a different element', () => {
+  const source = sourceFor(10271);
+  const compile = (input) => translator.translate(input, 'javascript', 'sql');
+  assert.match(compile(source), /Dotted extensions are supported\./u);
+  assert.throws(
+    () =>
+      compile(
+        source.replace(
+          'ut_scalar_length(exts[i])',
+          'ut_scalar_length(exts[i + 1])'
+        )
+      ),
+    /non-query-program/u
+  );
+});
 
 it('requires guards and single-scalar appends for indexed text buffers', () => {
   const source = sourceFor(1952);

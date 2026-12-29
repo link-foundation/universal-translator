@@ -554,7 +554,7 @@ modules:
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 305b1c160b98ab1498df46c8309f11f573fd03057843ef36f3e612538cabafdf
+          sha256 29055aca93160da4732b4da5a1e770d58bf1df9f31f22dfa94347ec74b658e7c
           reexports
     api
       binary
@@ -1312,21 +1312,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 6b418a88809885059e49929849dbf8e7f5e58e9e29a1fe0f2d698fc9d8d8a816
+          sha256 66b1405ec72c7dbf0a00454c473585cbb914cb6c075d0c1e5a91cf8bcf58012f
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 b86fc891488bebc9270986cd5174a6077d8f6da696aa587293308458ebbcf4a6
+          sha256 b3d98df56845a421ea7735428d40fbe8eb5752210e9989cf3a3f146ff4cd636e
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1227
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1361
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1007
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1145
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
