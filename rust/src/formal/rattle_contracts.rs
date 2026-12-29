@@ -1547,11 +1547,11 @@ pub(crate) fn read(
         || module_root
         || has_native_calls(source, &helpers.definitions)?
     {
-        if helpers.definitions.is_empty() {
-            if let Some(start) = closing_comments(source, &tokens, &mut contracts) {
-                code.push_str(&source[cursor..start]);
-                cursor = source.len();
-            }
+        if helpers.definitions.is_empty()
+            && let Some(start) = closing_comments(source, &tokens, &mut contracts)
+        {
+            code.push_str(&source[cursor..start]);
+            cursor = source.len();
         }
         code.push_str(&source[cursor..]);
         return Ok(Some((
