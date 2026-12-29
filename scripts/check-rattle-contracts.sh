@@ -95,13 +95,6 @@ for name in "${dialect_crates[@]}"; do
   mkdir -p "${output%/*}"
   node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$output"
   dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
-  # Upstream marks crates whose constants need dependency layouts with const_eval.
-  if grep -Eq '^[[:space:]]*const_eval[[:space:]]*=[[:space:]]*True' "$RATTLE_LIBRARY/../tests/dialect/$name/BUILD.bazel"; then
-    dependencies+=(--codegen-interface "$work/core.rtc" --codegen-interface "$work/std.rtc")
-  fi
-  if [[ "$name" == local_structs ]]; then
-    dependencies+=(--interface "$work/access.rti" --codegen-interface "$work/access.rtc")
-  fi
   # A consumer needs its translated producer’s types and constant layouts.
   library=lib.rt
   case "$name" in
@@ -111,6 +104,15 @@ for name in "${dialect_crates[@]}"; do
     field_order) project=field_order/held ;;
     *) project= ;;
   esac
+  # Upstream marks crates whose constants need dependency layouts with const_eval.
+  # Building a translated producer's .rtc also requires layouts for each import.
+  if [[ -n "$project" || "$name" == local_structs ]] ||
+    grep -Eq '^[[:space:]]*const_eval[[:space:]]*=[[:space:]]*True' "$RATTLE_LIBRARY/../tests/dialect/$name/BUILD.bazel"; then
+    dependencies+=(--codegen-interface "$work/core.rtc" --codegen-interface "$work/std.rtc")
+  fi
+  if [[ "$name" == local_structs ]]; then
+    dependencies+=(--interface "$work/access.rti" --codegen-interface "$work/access.rtc")
+  fi
   if [[ -n "$project" ]]; then
     producer=${project##*/}
     "${compiler[@]}" interface --crate-name "$producer" --threads 1 "${dependencies[@]}" \

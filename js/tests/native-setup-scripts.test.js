@@ -662,6 +662,14 @@ done`,
     expect(result.calls).toMatch(/--codegen-output .*\/std\.rtc/u);
     expect(result.calls).toMatch(/verify .*\/identity/u);
     expect(result.calls).toMatch(/interface .*\/below\/src\/lib\.rs/u);
+    for (const call of result.calls.split('\n')) {
+      if (call.includes('--codegen-')) {
+        const interfaces = [...call.matchAll(/--interface (\S+)\.rti/gu)];
+        for (const [, path] of interfaces) {
+          expect(call).toContain(`--codegen-interface ${path}.rtc`);
+        }
+      }
+    }
     const handlers = result.calls
       .split('\n')
       .filter(
