@@ -358,3 +358,11 @@ in a module function, a second translation and malformed delimiters.
 The composed grammar recognizes the definition and module. The opt-in
 compiler check translates and checks the upstream example alongside the
 other panic cases. No panic case is executed.
+
+The [exported macro project](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/macros)
+uses a second crate to declare a function and a module at the call
+site. Both source trees are translated separately. The manual job
+builds the pinned standard library signatures and layouts in dependency
+order and checks the translated main crate with the signatures of
+core, std and the translated writers crate. This checks cross-crate
+resolution through MIR. Upstream supplies no proof for this example.

@@ -24,11 +24,40 @@ compiler=("${RATTLE:-rattle}")
 if [[ -n ${RATTLE_QEMU:-} ]]; then
   compiler=("$RATTLE_QEMU" -s 67108864 -cpu max "${compiler[@]}")
 fi
-"${compiler[@]}" interface --crate-name core --library-crates core --threads 1 \
-  --output "$work/core.interface" "$RATTLE_LIBRARY/core/src/lib.rt"
+# Match the pinned bazel/rules.bzl interface step. Only direct dependencies
+# supply signatures and layouts. The compiler adds no implicit core here.
+library_interface() {
+  local crate=$1 dep
+  local -a sources=()
+  shift
+  for dep in "$@"; do
+    sources+=(--interface "$work/$dep.interface" --codegen-interface "$work/$dep.layouts")
+  done
+  "${compiler[@]}" interface --crate-name "$crate" --library-crates "$crate" --threads 1 \
+    --output "$work/$crate.interface" --codegen-output "$work/$crate.layouts" \
+    "${sources[@]}" "$RATTLE_LIBRARY/$crate/src/lib.rt"
+}
+library_interface core
 for name in add divide divide_by_literal from_macro generic index index_by_path index_mut_by_path late_poll multiply range remainder shift signed_add signed_subtract subtract wide_shift wide_shift_back word_shift; do
   mkdir -p "$work/$name/src"
   node bin/universal-translator.js translate rattle rattle \
     "$RATTLE_LIBRARY/../tests/dialect/panics/$name.rt" --all-or-nothing >"$work/$name/src/main.rt"
   node scripts/rattle-project.mjs check "$work/$name" --interface "$work/core.interface"
 done
+
+# Exercise exported macros across crate and dialect boundaries. The upstream
+# program has no proofs. Check both crates through MIR without running them.
+fixture="$RATTLE_LIBRARY/../tests/dialect/macros"
+node scripts/rattle-project.mjs translate "$fixture/writers" "$work/writers"
+node scripts/rattle-project.mjs translate "$fixture" "$work/macros"
+node scripts/rattle-project.mjs check "$work/writers" --interface "$work/core.interface"
+"${compiler[@]}" interface --crate-name writers --threads 1 --interface "$work/core.interface" \
+  --output "$work/writers.interface" "$work/writers/src/lib.rt"
+library_interface global core
+library_interface os core
+library_interface access core os
+library_interface alloc core global
+library_interface heap core access os
+library_interface std core access alloc global heap os
+node scripts/rattle-project.mjs check "$work/macros" --interface "$work/core.interface" \
+  --interface "$work/std.interface" --interface "$work/writers.interface"

@@ -23,7 +23,8 @@ fi
 if [[ -z ${RATTLE_LIBRARY:-} ]]; then
   source_dir="$root/rattle-source"
   git init -q "$source_dir"
-  git -C "$source_dir" sparse-checkout set rattle/library rattle/bazel rattle/logic rattle/antt rattle/tests/dialect/panics \
+  git -C "$source_dir" sparse-checkout set rattle/library rattle/bazel rattle/logic rattle/antt \
+    rattle/tests/dialect/{panics,macros} \
     antt/lib antt/port/collections antt/port/seplogic \
     x86-model/x86/antt/X86/{Base,Init,Std} x86-model/x86-user/antt/X86User/{Abi,Linux/External,Machine} \
     x86-model/third_party/lean4/x86/antt/X86
