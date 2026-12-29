@@ -139,3 +139,17 @@ missing update.
 Repeat the three commands above with `12469 13292`. The JavaScript engine
 passed native SQLite comparisons from JavaScript and Rust, as well as
 generated and independent readbacks for each of the 131 profiles.
+
+### Reverse traversal
+
+Page 8931 builds a candidate in reverse. Both planners previously
+rejected the loop at the forward cursor check. A reverse cursor now
+starts immediately before the loop at the scalar length minus one.
+It continues through zero and has exactly one unconditional decrement.
+Empty text starts at -1 and skips the loop. The paired regression tests
+mutate the start, bound, step and body to check all four constraints.
+
+Repeat the commands with `8931`. The three pinned runs passed on
+JavaScript and SQLite. Both JavaScript and Rust sources translated
+through the JavaScript engine and all 131 generated and independent
+profile readbacks passed.
