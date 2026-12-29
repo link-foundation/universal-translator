@@ -371,11 +371,18 @@ console.log(total);";
             .translate(&wide, "javascript", "sql", Mode::Literal)
             .is_ok()
     );
+    let long = source.replace("6000", "40000");
+    assert!(
+        translator
+            .translate(&long, "javascript", "sql", Mode::Literal)
+            .is_ok()
+    );
     for changed in [
         wide.replace("fill(7)", "fill(9007199254740991)")
             .replace("total +=", "total ="),
         source.replace("table[0]", "table[Math.trunc(n / 5999)]"),
-        source.replace("6000", "40000"),
+        long.replace("size = 1", "size = 1024")
+            .replace("fill(7)", "fill(1234)"),
     ] {
         assert!(
             translator

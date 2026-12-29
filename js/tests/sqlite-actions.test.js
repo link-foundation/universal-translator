@@ -655,12 +655,14 @@ console.log(total);`;
   assertOutput(translation, '42000\n');
   const wide = source.replace('size = 1', 'size = 1024');
   assertOutput(translator.translate(wide, 'javascript', 'sql'), '42000\n');
+  const long = source.replace('6000', '40000');
+  assertOutput(translator.translate(long, 'javascript', 'sql'), '280000\n');
   for (const changed of [
     wide
       .replace('fill(7)', 'fill(9007199254740991)')
       .replace('total +=', 'total ='),
     source.replace('table[0]', 'table[Math.trunc(n / 5999)]'),
-    source.replace('6000', '40000'),
+    long.replace('size = 1', 'size = 1024').replace('fill(7)', 'fill(1234)'),
   ]) {
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
