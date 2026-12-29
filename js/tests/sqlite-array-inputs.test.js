@@ -225,7 +225,9 @@ it('dispatches array calls in order with independent local variables', () => {
 });
 
 it('binds independent literal text and integer vectors for a closed call', () => {
-  for (const id of [9835, 8192, 2311, 5919, 10147, 10551, 18956, 10230]) {
+  for (const id of [
+    9835, 8192, 2311, 5919, 10147, 10551, 18956, 10230, 13953,
+  ]) {
     const task = JSON.parse(
       readFileSync(
         new URL(`../../examples/rosetta/${id}.json`, import.meta.url)
@@ -248,6 +250,17 @@ it('binds independent literal text and integer vectors for a closed call', () =>
       }
     }
   }
+});
+
+it('checks scalar bounds inside a word-list formatter', () => {
+  const { source } = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/13953.json', import.meta.url))
+  );
+  const changed = source.replace(', digit);', ', digit + 10);');
+  assert.throws(
+    () => translator.translate(changed, 'javascript', 'sql'),
+    /non-query-program/u
+  );
 });
 
 it('keeps wrapper effects and argument order when packing word arrays', () => {

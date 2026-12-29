@@ -255,6 +255,7 @@ fn sqlite_binds_independent_literal_text_and_integer_vectors() {
         include_str!("../../examples/rosetta/10551.json"),
         include_str!("../../examples/rosetta/18956.json"),
         include_str!("../../examples/rosetta/10230.json"),
+        include_str!("../../examples/rosetta/13953.json"),
         include_str!("../../examples/rosetta/5919.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
@@ -268,6 +269,21 @@ fn sqlite_binds_independent_literal_text_and_integer_vectors() {
             assert!(checked.equivalent);
         }
     }
+}
+
+#[test]
+fn sqlite_checks_scalar_bounds_inside_a_word_list_formatter() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13953.json")).unwrap();
+    let changed = task["source"]
+        .as_str()
+        .unwrap()
+        .replace(", digit);", ", digit + 10);");
+    assert!(
+        Translator::new()
+            .translate(&changed, "javascript", "sql", Mode::default())
+            .is_err()
+    );
 }
 
 #[test]

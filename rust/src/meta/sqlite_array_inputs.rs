@@ -1275,8 +1275,10 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
             ),
         ]);
     }
-    if helpers.is_empty() && params.iter().any(|p| p.str("type") == Some("array<text>")) {
-        if let Some(statements) = bind_arrays(main, function) {
+    if params.iter().any(|p| p.str("type") == Some("array<text>")) {
+        if helpers.is_empty()
+            && let Some(statements) = bind_arrays(main, function)
+        {
             return Some(statements);
         }
         closed_calls(main, function, "text")?;
@@ -1284,7 +1286,10 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         let mut nonempty = BTreeSet::new();
         words.mark_nonempty(&mut nonempty);
         let statements = columns(program, &encoded, &lowered, &helpers, Some(&nonempty))?;
-        return Some(words.project(statements));
+        let mut bindings = Vec::new();
+        let projected = scalar_lookups(words.project(statements), &mut bindings);
+        bindings.extend(projected);
+        return Some(bindings);
     }
     columns(program, main, function, &helpers, None)
 }

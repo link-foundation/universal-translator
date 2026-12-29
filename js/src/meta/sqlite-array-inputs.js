@@ -1154,8 +1154,8 @@ export function specializeArrayInputs(program, fields) {
   ) {
     return;
   }
-  if (!helpers.size && fn.parameters.some((p) => p.type === 'array<text>')) {
-    const statements = bindArrays(program.main, fn);
+  if (fn.parameters.some((p) => p.type === 'array<text>')) {
+    const statements = !helpers.size && bindArrays(program.main, fn);
     if (statements) {
       return {
         ...program,
@@ -1174,7 +1174,10 @@ export function specializeArrayInputs(program, fields) {
       words.nonempty
     );
     if (result) {
-      result.main.statements = words.project(result.main.statements);
+      const bindings = [];
+      const projected = words.project(result.main.statements);
+      const items = scalarLookups(projected, bindings);
+      result.main.statements = [...bindings, ...items];
     }
     return result;
   }
