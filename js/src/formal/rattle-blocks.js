@@ -71,12 +71,24 @@ function nativeMethodSyntax(tokens, i) {
   return tokens[i].word === '(' && /^[A-Z]/u.test(next) && after === '{';
 }
 
+// A single unsafe value has a compact contract representation. Writes,
+// statements and unsafe operands need the full block reader.
+function unsafeStatements(tokens) {
+  if (tokens[0]?.word === 'unsafe' && tokens.at(-1)?.word === '}') {
+    return tokens.some(({ word }) =>
+      ['=', ';', 'if', 'while', 'loop'].includes(word)
+    );
+  }
+  return tokens.some(({ word }) => word === 'unsafe');
+}
+
 // The statement reader already understands pattern bindings, loops and match
 // arms. Use it for complete method blocks with these forms, keeping the
 // specialized contract checks on ordinary receiver updates and constructors.
 function nativeMethodBlock(tokens, source, body) {
   const code = source.slice(body.start + 1, body.end - 1);
   if (
+    !unsafeStatements(tokens) &&
     !tokens.some(
       ({ word }, i) =>
         ['for', 'match', 'fn'].includes(word) ||

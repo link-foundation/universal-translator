@@ -826,3 +826,13 @@ it('keeps named and nested AnTT contracts on Rattle closures', () => {
   assert.ok(out.includes('ensures(flag)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves unsafe tail writes through raw pointers in Rattle methods', () => {
+  const code =
+    'impl<T> Vec<T> {\n unsafe fn set_len(&mut self, len: usize) {\n    let header = self as *mut Vec<T> as *mut Header<T>;\n    unsafe { (*header).len = len };\n }\n}\nimpl Drop for Guard {\n fn drop(&mut self) { let borrow = self.borrow; unsafe { *borrow = *borrow - 1 }; }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('unsafe {'), out);
+  assert.ok(out.includes('(*header).len = len'), out);
+  assert.ok(out.includes('*borrow = *borrow - 1'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

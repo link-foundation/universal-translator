@@ -885,6 +885,16 @@ fn nested_record(code: &str, pair: &[Token<'_>]) -> bool {
         && (body.end == body.start + 1 || code[body.start + 1..body.end].contains('{'))
 }
 
+// Keep the compact contract representation of a single unsafe value.
+fn unsafe_statements(tokens: &[Token<'_>]) -> bool {
+    if token(tokens, 0) == "unsafe" && tokens.last().is_some_and(|t| t.word == "}") {
+        return tokens
+            .iter()
+            .any(|t| matches!(t.word, "=" | ";" | "if" | "while" | "loop"));
+    }
+    tokens.iter().any(|t| t.word == "unsafe")
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -940,6 +950,7 @@ fn method_body(
             )
         })
         || tokens.windows(2).any(|pair| nested_record(code, pair))
+        || unsafe_statements(&tokens)
         || super::native_sequence(code, &tokens)
     {
         method.set("body", native_method_block(&source[body.start..body.end])?);

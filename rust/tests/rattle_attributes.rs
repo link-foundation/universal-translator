@@ -843,3 +843,27 @@ fn rattle_closure_proof_terms() {
     assert!(out.contains("ensures(flag)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_unsafe_assignment() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl<T> Vec<T> {
+ unsafe fn set_len(&mut self, len: usize) {
+    let header = self as *mut Vec<T> as *mut Header<T>;
+    unsafe { (*header).len = len };
+ }
+}
+impl Drop for Guard {
+ fn drop(&mut self) { let borrow = self.borrow; unsafe { *borrow = *borrow - 1 }; }
+}"##,
+    );
+    assert!(out.contains("unsafe {"), "{out}");
+    assert!(out.contains("(*header).len = len"), "{out}");
+    assert!(out.contains("*borrow = *borrow - 1"), "{out}");
+    assert_eq!(translate(&out), out);
+}
