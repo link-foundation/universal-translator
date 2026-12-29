@@ -599,10 +599,14 @@ function closureHeader(tokens) {
     if (kind === 'newline') {
       continue;
     }
-    if (kind === 'rattleClause' || ['|', '||'].includes(value)) {
+    if (
+      kind === 'rattleClause' ||
+      (kind === 'name' && value === 'fn') ||
+      (kind === 'symbol' && ['|', '||'].includes(value))
+    ) {
       return true;
     }
-    if (['{', '}', ';', '='].includes(value)) {
+    if (kind === 'symbol' && ['{', '}', ';', '='].includes(value)) {
       return false;
     }
   }
@@ -613,10 +617,30 @@ function startsClause(word, source) {
   return clauses.has(word) || (word === 'for' && /^for\s+"/u.test(source));
 }
 
-export function closureClause(word, tokens, source) {
-  if (!startsClause(word, source) || !closureHeader(tokens)) {
-    return undefined;
+// A standalone proof inside a native method is a local statement. Its
+// proposition can use AnTT operators that have no executable token.
+function proofStatement(source) {
+  let depth = 0;
+  for (const { 0: part, index } of sourceTokens(source)) {
+    if (part === '{') {
+      depth++;
+    } else if (part === '}' && --depth === 0) {
+      return source.slice(0, index + 1);
+    }
   }
+  return invalid();
+}
+
+export function closureClause(word, tokens, source) {
+  if (word === 'prove!' && /^prove!\s*\{/u.test(source)) {
+    return proofStatement(source);
+  }
+  return startsClause(word, source) && closureHeader(tokens)
+    ? headerClause(source)
+    : undefined;
+}
+
+function headerClause(source) {
   let depth = 0;
   let end;
   for (const { 0: part, index } of sourceTokens(source)) {
@@ -639,4 +663,16 @@ export function closureClause(word, tokens, source) {
     }
   }
   return undefined;
+}
+
+export function readProofStatement(parser) {
+  const code = parser.next().value;
+  const text = code.slice(code.indexOf('{') + 1, -1);
+  if (!text.trim()) {
+    throw new Error('Rattle contract: empty AnTT proposition');
+  }
+  parser.skipNewlines();
+  parser.expect(';');
+  const term = text.includes('\n') ? text : text.trim();
+  return { kind: 'RattleProof', after: '', term };
 }

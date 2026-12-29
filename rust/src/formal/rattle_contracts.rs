@@ -162,7 +162,7 @@ fn proposition<'a>(source: &'a str, token: Option<&Token<'_>>) -> Result<&'a str
 }
 
 // Multi-line AnTT blocks use layout, including the first line's indent.
-fn braced_term(term: &str) -> String {
+pub(super) fn braced_term(term: &str) -> String {
     if term.contains('\n') {
         format!("{{{term}}}")
     } else {
@@ -178,6 +178,17 @@ fn is_clause(tokens: &[Token<'_>], index: usize) -> bool {
             && name.len() >= 2
             && name.starts_with(['"', '\''])
             && name.as_bytes().first() == name.as_bytes().last())
+}
+
+pub(super) fn proof_statement(p: &mut crate::formal::parser::Parser) -> Result<Node, GrammarError> {
+    let code = p.next_value()?;
+    let tokens = top_level(&code, false)?;
+    let term = proposition(&code, tokens.get(2))?;
+    p.skip_newlines();
+    p.expect(";")?;
+    Ok(Node::new("RattleProof")
+        .with("after", "")
+        .with("term", term))
 }
 
 pub(super) fn closure_conditions(

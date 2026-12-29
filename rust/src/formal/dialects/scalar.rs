@@ -129,6 +129,9 @@ impl ParserDialect for Scalar {
                 .with("attributes", attributes)
                 .with("value", value));
         }
+        if p.kind(0) == TokenType::RattleClause && p.value(0).starts_with("prove!") {
+            return crate::formal::rattle_contracts::proof_statement(p);
+        }
         if p.kind(0) == TokenType::LocalItem {
             return crate::formal::rattle_contracts::read_local(&p.next_value()?);
         }
@@ -166,7 +169,7 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows
             && p.is("let")
             && (matches!(p.value(1), "(" | "[" | "&" | "ref" | "_")
-                || (p.is_at("=", 2) && p.value(1).starts_with(|c: char| c.is_ascii_uppercase()))
+                || special_binding(p)
                 || (p.kind(1) == TokenType::Name
                     && matches!(p.value(2), "(" | "::" | "{" | ";" | ":" | "@"))
                 || (p.is_at("mut", 1)
@@ -1210,6 +1213,33 @@ fn local_pattern(pattern: Node) -> Node {
         return Node::new("RattleTupleBinding").with("bindings", bindings);
     }
     Node::new("RattlePatternBinding").with("pattern", pattern)
+}
+
+// A let-else follows the initializer. Ignore nested blocks and the else
+// of an if-expression, which directly follows its closing brace.
+fn special_binding(p: &Parser) -> bool {
+    let name = if p.is_at("mut", 1) { 2 } else { 1 };
+    if !p.is_at("=", name + 1) {
+        return false;
+    }
+    if p.value(name).starts_with(|c: char| c.is_ascii_uppercase()) {
+        return true;
+    }
+    let mut depth = 0;
+    let mut closed = false;
+    for i in name + 2.. {
+        match (p.kind(i), p.value(i)) {
+            (TokenType::End, _) => break,
+            (TokenType::Newline, _) => continue,
+            (TokenType::Name, "else") if depth == 0 && !closed => return true,
+            (TokenType::Symbol, ";" | ")" | "}" | "]") if depth == 0 => break,
+            (TokenType::Symbol, "(" | "{" | "[") => depth += 1,
+            (TokenType::Symbol, ")" | "}" | "]") => depth -= 1,
+            _ => {}
+        }
+        closed = p.is_at("}", i);
+    }
+    false
 }
 
 fn pattern_assignment(p: &Parser) -> bool {

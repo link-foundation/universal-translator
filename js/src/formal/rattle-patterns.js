@@ -304,3 +304,53 @@ function bindingText(mode, name, items) {
       invalid('unknown pattern');
   }
 }
+
+// Keep simple locals in the portable reader unless the case of a constant
+// matters or a top-level let-else follows the initializer. The else of an
+// if-expression follows a closing brace and belongs to the initializer.
+function specialBinding(parser, name) {
+  if (!parser.is('=', name + 1)) {
+    return false;
+  }
+  if (/^[A-Z]/u.test(parser.peek(name).value)) {
+    return true;
+  }
+  let depth = 0;
+  let previous;
+  for (let i = name + 2; parser.peek(i).type !== 'end'; i++) {
+    const { type: kind, value } = parser.peek(i);
+    if (kind === 'newline') {
+      continue;
+    }
+    if (!depth && parser.is('else', i) && previous !== '}') {
+      return true;
+    }
+    if (kind === 'symbol') {
+      if (!depth && [';', ')', '}', ']'].includes(value)) {
+        break;
+      }
+      if (['(', '{', '['].includes(value)) {
+        depth++;
+      } else if ([')', '}', ']'].includes(value)) {
+        depth--;
+      }
+    }
+    previous = kind === 'symbol' ? value : undefined;
+  }
+  return false;
+}
+
+export function patternDeclaration(parser) {
+  if (!parser.is('let')) {
+    return false;
+  }
+  const name = parser.is('mut', 1) ? 2 : 1;
+  return (
+    (parser.peek(name).type === 'name' &&
+      [';', ':', '@'].includes(parser.peek(name + 1).value)) ||
+    specialBinding(parser, name) ||
+    ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
+    (parser.peek(1).type === 'name' &&
+      (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))
+  );
+}

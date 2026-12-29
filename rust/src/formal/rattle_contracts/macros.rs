@@ -529,6 +529,21 @@ pub(super) fn interleave(
 // AnTT terms have their own alphabet. Retain a balanced clause before
 // the expression lexer reaches its contents, respecting quoted braces.
 pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Option<String> {
+    // A standalone proof in a native method has an AnTT term, which
+    // may contain operators that have no executable token.
+    if word == "prove!" && rest[6..].iter().find(|c| !c.is_whitespace()) == Some(&'{') {
+        let code: String = rest.iter().collect();
+        let mut depth = 0usize;
+        for token in TOKEN.find_iter(&code) {
+            match token.as_str() {
+                "{" => depth += 1,
+                "}" if depth == 1 => return Some(code[..token.end()].to_owned()),
+                "}" => depth -= 1,
+                _ => {}
+            }
+        }
+        return None;
+    }
     if !super::CLAUSES.contains(&word) && word != "for" {
         return None;
     }
@@ -540,10 +555,12 @@ pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Op
     if last.value != "async" {
         let boundary = tokens.iter().rev().find(|t| {
             t.kind == TokenType::RattleClause
-                || matches!(t.value.as_str(), "|" | "||" | "{" | "}" | ";" | "=")
+                || (t.kind == TokenType::Name && t.value == "fn")
+                || (t.kind == TokenType::Symbol
+                    && matches!(t.value.as_str(), "|" | "||" | "{" | "}" | ";" | "="))
         })?;
-        if boundary.kind != TokenType::RattleClause
-            && !matches!(boundary.value.as_str(), "|" | "||")
+        if boundary.kind == TokenType::Symbol
+            && matches!(boundary.value.as_str(), "{" | "}" | ";" | "=")
         {
             return None;
         }

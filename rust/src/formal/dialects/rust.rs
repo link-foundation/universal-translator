@@ -445,6 +445,13 @@ impl EmitterDialect for Rust {
             e.line(&format!("let {pattern};"));
             return Ok(());
         }
+        if statement.is("RattleProof") {
+            let term = crate::formal::rattle_contracts::braced_term(
+                statement.str("term").unwrap_or_default(),
+            );
+            e.line(&format!("prove! {term};"));
+            return Ok(());
+        }
         if statement.is("RattleDiscard") {
             let value = e.expression(field(statement, "value")?)?;
             e.line(&format!("let _ = {value};"));
@@ -506,7 +513,12 @@ impl EmitterDialect for Rust {
             return borrow_operand(e, expression);
         }
         if expression.is("RattleRecord") {
-            return record_text(e, expression);
+            let record = record_text(e, expression)?;
+            return Ok(if parent > 0.0 && parent < 9.0 {
+                format!("({record})")
+            } else {
+                record
+            });
         }
         if expression.is("RattleLet") {
             let pattern =

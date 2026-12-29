@@ -746,6 +746,9 @@ impl Parser {
             }
             last
         };
+        if self.syntax.preserve_borrows {
+            self.skip_newlines();
+        }
         // Ruby and Perl may leave out the parentheses of a parameter list.
         let rest = self.rest_parameter(&function_name)?;
         let mut parameters = if let Some(id) = &rest {

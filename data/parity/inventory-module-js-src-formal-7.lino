@@ -186,7 +186,7 @@ modules:
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 1ca6cb17a493c6687a2402c0c591faf9c780c87abbbadebb4287db67909a4b23
+          sha256 a80bf74353f798a6c0b469123ac14e38f86cbcc8567a0272869ecf89c69793a0
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 e1b843bd1091ebde4bb9ab388858380a9ca9487f651560ac02bd2462a22d84d9
@@ -199,6 +199,10 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function annotation 58
+      bracedterm
+        implementations
+          rust
+            rust/src/formal/rattle_contracts.rs function braced_term 165
       byteliteral
         implementations
           javascript
@@ -210,17 +214,17 @@ modules:
       castkind
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function cast_kind 244
+            rust/src/formal/rattle_contracts.rs function cast_kind 255
       casttype
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function cast_type 259
+            rust/src/formal/rattle_contracts.rs function cast_type 270
       closureconditions
         implementations
           javascript
             js/src/formal/rattle-contracts.js function closureConditions 186
           rust
-            rust/src/formal/rattle_contracts.rs function closure_conditions 183
+            rust/src/formal/rattle_contracts.rs function closure_conditions 194
       constantvalue
         implementations
           javascript
@@ -246,7 +250,7 @@ modules:
       identifier
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function identifier 589
+            rust/src/formal/rattle_contracts.rs function identifier 600
       importcomments
         implementations
           javascript
@@ -313,6 +317,10 @@ modules:
         implementations
           rust
             rust/src/formal/rattle_contracts.rs function present 43
+      proofstatement
+        implementations
+          rust
+            rust/src/formal/rattle_contracts.rs function proof_statement 183
       qualifiedborrow
         implementations
           javascript
@@ -320,7 +328,7 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1394
+            rust/src/formal/rattle_contracts.rs function read 1405
             rust/src/formal/rattle_contracts/associated.rs function read 1346
       readcontracts
         implementations
@@ -343,7 +351,7 @@ modules:
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1572
+            rust/src/formal/rattle_contracts.rs function require 1583
       requirecontracts
         implementations
           javascript
@@ -381,7 +389,7 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1670
+            rust/src/formal/rattle_contracts.rs function write 1681
             rust/src/formal/rattle_contracts/associated.rs function write 1880
       writebody
         implementations
@@ -392,7 +400,7 @@ modules:
       writeconditions
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write_conditions 1581
+            rust/src/formal/rattle_contracts.rs function write_conditions 1592
       writeconstant
         implementations
           javascript
@@ -434,11 +442,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-macros.js
-          sha256 131d92a12e792ca614c69e07c03c8e1128baf287b0e38e118bb7d89c1ae00a1f
+          sha256 b2e0432c2e7d3bfb8178927380379dcd9acdcc834d86851ef7a42ef89a3a9b11
           reexports
       rust
         rust/src/formal/rattle_contracts/macros.rs
-          sha256 cf5c8fa7009e7baae467fd7a7ceba3d39082b38aef7e04cb0c2945ec4cbb57dc
+          sha256 bf3b4b86456fd92ad5da485cce5dc3ed3b8f9844d700442c57cf43efcf481325
           reexports
     api
       attachleading
@@ -464,7 +472,7 @@ modules:
       closureclause
         implementations
           javascript
-            js/src/formal/rattle-macros.js function closureClause 616
+            js/src/formal/rattle-macros.js function closureClause 634
           rust
             rust/src/formal/rattle_contracts/macros.rs function closure_clause 531
       commentfile
@@ -531,6 +539,10 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-macros.js function readMacro 407
+      readproofstatement
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function readProofStatement 668
       sourcetokens
         implementations
           javascript
@@ -564,7 +576,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-patterns.js
-          sha256 50496caabdfc13ff37fce8de7f804ff5ebc9d1170c96ce36a9eaf759b1fbfd9e
+          sha256 e14c13c5c0726b47f9647bc2143b4c4d73cd81b1a4747037a4a05886e3e43690
           reexports
       rust
         rust/src/formal/rattle_contracts/patterns.rs
@@ -575,6 +587,10 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-patterns.js function parameterBinding 197
+      patterndeclaration
+        implementations
+          javascript
+            js/src/formal/rattle-patterns.js function patternDeclaration 343
       patterntext
         implementations
           javascript

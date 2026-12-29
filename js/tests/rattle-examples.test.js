@@ -847,3 +847,58 @@ it('retain identity casts of fixed length arrays', () => {
     ['lock().1 as [u8; 1]']
   );
 });
+
+it('keeps record literals grouped inside conditions', () => {
+  stable(
+    `fn run(x: Flag) { if x == (Flag::Here { ready: true }) { note(); } }`,
+    ['(Flag::Here { ready: true })']
+  );
+});
+
+it('keeps a parameter list after multiline generic bounds', () => {
+  stable(
+    `fn run<
+    T: Drop,
+>(x: T) -> T requires { Valid x } { x }`,
+    ['fn run<T: Drop>(x: T)']
+  );
+});
+
+it('preserves the case of mutable pattern names', () => {
+  stable(
+    `fn save(value: u8) requires { Valid value } { let mut VALUE = value; use_one(VALUE); }`,
+    ['let mut VALUE = value;', 'use_one(VALUE)']
+  );
+});
+
+it('retains the else block of an untyped binding', () => {
+  stable(`fn check() { let item = 0u8 else { return }; }`, [
+    'let item = 0u8 else',
+  ]);
+});
+
+it('protects proof terms in a nested method function', () => {
+  stable(
+    `impl Term { fn act(&mut self) { fn take(x: u8) ensures { result ≤ x } { finish(x); } take(2); } }`,
+    ['ensures { result ≤ x }']
+  );
+});
+
+it('keeps standalone proof terms inside methods', () => {
+  stable(
+    `impl Term { fn act(&self) { prove! { (count ≡ 1) × (count ≡ 1) }; finish(); } }`,
+    ['prove! { (count ≡ 1) × (count ≡ 1) };']
+  );
+});
+
+it('checks nested proof boundaries in method bodies', () => {
+  stable(
+    'impl Term { fn act(&self) { if active() { prove! { valid { x } }; send(); } } }',
+    ['prove! { valid { x } };', 'send();']
+  );
+  for (const proof of ['prove! {};', 'prove! { x }', 'let y = prove! { x };']) {
+    assert.throws(() =>
+      translator.toMeta(`impl Term { fn check(&self) { ${proof} } }`, 'rattle')
+    );
+  }
+});

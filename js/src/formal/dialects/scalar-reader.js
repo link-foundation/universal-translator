@@ -1,4 +1,5 @@
 import { rustComments } from '../array-parser.js';
+import { patternDeclaration } from '../rattle-patterns.js';
 import { closureConditions, readLocalItem } from '../rattle-contracts.js';
 import {
   blockOperand,
@@ -6,7 +7,11 @@ import {
   matchOperand,
   recordStart,
 } from '../rust-power-parser.js';
-import { outerAttributes, rattleMacroCalls } from '../rattle-macros.js';
+import {
+  outerAttributes,
+  rattleMacroCalls,
+  readProofStatement,
+} from '../rattle-macros.js';
 import {
   blockQualifier,
   labelled,
@@ -994,6 +999,12 @@ export const scalarReader = (Base) =>
           retainYield(this, value, this.position - 1);
           return node('RattleAttributed', { attributes, value });
         }
+        if (
+          this.peek().type === 'rattleClause' &&
+          this.peek().value.startsWith('prove!')
+        ) {
+          return readProofStatement(this);
+        }
         if (this.peek().type === 'localItem') {
           return readLocalItem(this.next().value);
         }
@@ -1362,21 +1373,6 @@ function endsInAssignment(parser, index) {
     }
   }
   return !depth && parser.is('=', index + 1);
-}
-
-function patternDeclaration(parser) {
-  if (!parser.is('let')) {
-    return false;
-  }
-  const name = parser.is('mut', 1) ? 2 : 1;
-  return (
-    (parser.peek(name).type === 'name' &&
-      [';', ':', '@'].includes(parser.peek(name + 1).value)) ||
-    (parser.is('=', 2) && /^[A-Z]/u.test(parser.peek(1).value)) ||
-    ['(', '[', '&', 'ref', '_'].some((token) => parser.is(token, 1)) ||
-    (parser.peek(1).type === 'name' &&
-      (parser.is('(', 2) || parser.is('::', 2) || parser.is('{', 2)))
-  );
 }
 
 function readBinding(parser) {

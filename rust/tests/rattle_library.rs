@@ -1222,3 +1222,71 @@ fn retain_identity_casts_of_fixed_length_arrays() {
         &["lock().1 as [u8; 1]"],
     );
 }
+
+#[test]
+fn keeps_record_literals_grouped_inside_conditions() {
+    stable(
+        r##"fn run(x: Flag) { if x == (Flag::Here { ready: true }) { note(); } }"##,
+        &["(Flag::Here { ready: true })"],
+    );
+}
+
+#[test]
+fn keeps_a_parameter_list_after_multiline_generic_bounds() {
+    stable(
+        r##"fn run<
+    T: Drop,
+>(x: T) -> T requires { Valid x } { x }"##,
+        &["fn run<T: Drop>(x: T)"],
+    );
+}
+
+#[test]
+fn preserves_the_case_of_mutable_pattern_names() {
+    stable(
+        r##"fn save(value: u8) requires { Valid value } { let mut VALUE = value; use_one(VALUE); }"##,
+        &["let mut VALUE = value;", "use_one(VALUE)"],
+    );
+}
+
+#[test]
+fn retains_the_else_block_of_an_untyped_binding() {
+    stable(
+        r##"fn check() { let item = 0u8 else { return }; }"##,
+        &["let item = 0u8 else"],
+    );
+}
+
+#[test]
+fn protects_proof_terms_in_a_nested_method_function() {
+    stable(
+        r##"impl Term { fn act(&mut self) { fn take(x: u8) ensures { result ≤ x } { finish(x); } take(2); } }"##,
+        &["ensures { result ≤ x }"],
+    );
+}
+
+#[test]
+fn keeps_standalone_proof_terms_inside_methods() {
+    stable(
+        r##"impl Term { fn act(&self) { prove! { (count ≡ 1) × (count ≡ 1) }; finish(); } }"##,
+        &["prove! { (count ≡ 1) × (count ≡ 1) };"],
+    );
+}
+
+#[test]
+fn checks_nested_proof_boundaries_in_method_bodies() {
+    stable(
+        "impl Term { fn act(&self) { if active() { prove! { valid { x } }; send(); } } }",
+        &["prove! { valid { x } };", "send();"],
+    );
+    let translator = Translator::new();
+    for proof in ["prove! {};", "prove! { x }", "let y = prove! { x };"] {
+        let code = format!("impl Term {{ fn check(&self) {{ {proof} }} }}");
+        assert!(
+            translator
+                .translate_with(&code, "rattle", "rattle", Options::default())
+                .is_err(),
+            "{code}"
+        );
+    }
+}

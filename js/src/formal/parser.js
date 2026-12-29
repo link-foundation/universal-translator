@@ -486,14 +486,15 @@ class BaseParser extends FunctionParser {
         : undefined,
     };
   }
-
   functionDefinition() {
     while (modifiers.has(this.peek().value)) {
       this.next();
     }
-    const head = this.functionHead();
-    const { functionName } = head;
-    let { returnType } = head;
+    const { functionName, returnType: declared } = this.functionHead();
+    let returnType = declared;
+    if (this.syntax.preserveBorrows) {
+      this.skipNewlines();
+    }
     // Ruby and Perl may leave out the parentheses of a parameter list.
     const rest = restParameter(this, functionName);
     const parameters = rest ?? (this.is('(') ? this.parameterList() : []);

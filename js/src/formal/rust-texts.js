@@ -8,6 +8,7 @@
 import { commentLines } from './emitter-syntax.js';
 import { byteValue, byteLiteral } from './rattle-values.js';
 import {
+  bracedTerm,
   clauseText,
   macroInvocation,
   macroText,
@@ -360,6 +361,8 @@ function nativeBinding(emitter, statement) {
       return tupleBinding(emitter, statement);
     case 'RattleYield':
       return emitter.expression(statement.expression);
+    case 'RattleProof':
+      return `prove! ${bracedTerm(statement.term)};`;
     case 'RattleDiscard':
       return `let _ = ${emitter.expression(statement.value)};`;
     case 'RattlePatternStore':
@@ -543,7 +546,8 @@ function rattleAggregate(emitter, expression, parent) {
     return borrowOperand(emitter, expression);
   }
   if (expression.kind === 'RattleRecord') {
-    return recordText(emitter, expression);
+    const record = recordText(emitter, expression);
+    return parent && parent < 9 ? `(${record})` : record;
   }
   if (expression.kind === 'RattleLet') {
     return `let ${patternText(expression.pattern)} = ${emitter.expression(expression.value, 3)}`;
