@@ -196,6 +196,9 @@ impl ParserDialect for Scalar {
             if p.syntax.preserve_borrows && record_start(p) {
                 return record_value(p);
             }
+            if p.syntax.preserve_borrows && p.accept("matches!") {
+                return matches_value(p);
+            }
             if p.syntax.preserve_borrows && p.accept("match") {
                 return match_value(p);
             }
@@ -1328,6 +1331,37 @@ fn record_value(p: &mut Parser) -> Parsed {
         .with("name", path)
         .with("fields", fields)
         .with_opt("base", base))
+}
+
+fn matches_value(p: &mut Parser) -> Parsed {
+    let end = if p.accept("[") {
+        "]"
+    } else if p.accept("{") {
+        "}"
+    } else {
+        p.expect("(")?;
+        ")"
+    };
+    p.skip_newlines();
+    let value = p.expression()?;
+    p.skip_newlines();
+    p.expect(",")?;
+    p.skip_newlines();
+    let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
+    p.skip_newlines();
+    let guard = if p.accept("if") {
+        Some(p.expression()?)
+    } else {
+        None
+    };
+    p.skip_newlines();
+    p.accept(",");
+    p.skip_newlines();
+    p.expect(end)?;
+    Ok(Node::new("RattleMatches")
+        .with("value", value)
+        .with("pattern", pattern)
+        .with_opt("guard", guard))
 }
 
 fn match_value(p: &mut Parser) -> Parsed {

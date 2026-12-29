@@ -1161,3 +1161,22 @@ fn span(end: Option<u8>) -> Option<(u8, impl Iterator<Item = u8>)> {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_matches_guards() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn check(x: Option<(u8, u8)>) -> bool {
+    matches!(x, Some((a, b)) if a < b,) || matches!(x, None)
+}"#,
+    );
+    for part in ["matches!(x, Some((a, b)) if a < b)", "matches!(x, None)"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

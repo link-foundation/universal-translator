@@ -353,6 +353,16 @@ impl EmitterDialect for Rust {
             let value = e.expression_in(field(expression, "value")?, 3.0)?;
             return Ok(format!("let {pattern} = {value}"));
         }
+        if expression.is("RattleMatches") {
+            let value = e.expression(field(expression, "value")?)?;
+            let pattern =
+                crate::formal::rattle_contracts::pattern_text(field(expression, "pattern")?)?;
+            let guard = match expression.node("guard") {
+                Some(test) => format!(" if {}", e.expression(test)?),
+                None => String::new(),
+            };
+            return Ok(format!("matches!({value}, {pattern}{guard})"));
+        }
         if expression.is("RattleMatch") {
             let value = e.expression(field(expression, "value")?)?;
             let mut arms = Vec::new();

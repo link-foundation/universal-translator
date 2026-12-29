@@ -3389,6 +3389,13 @@ ontology:
     pattern node
     value expression
     surface rattle
+  RattleMatches:
+    is expression
+    carries value pattern guard
+    value expression
+    pattern node
+    guard expression
+    surface rattle
   RattleMatch:
     is expression
     carries value arms

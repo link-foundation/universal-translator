@@ -358,6 +358,11 @@ function rattleAggregate(emitter, expression, parent) {
   if (expression.kind === 'RattleLet') {
     return `let ${patternText(expression.pattern)} = ${emitter.expression(expression.value, 3)}`;
   }
+  if (expression.kind === 'RattleMatches') {
+    const { value, pattern, guard } = expression;
+    const condition = guard ? ` if ${emitter.expression(guard)}` : '';
+    return `matches!(${emitter.expression(value)}, ${patternText(pattern)}${condition})`;
+  }
   if (expression.kind === 'RattleMatch') {
     return matchText(emitter, expression, parent);
   }

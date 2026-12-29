@@ -671,3 +671,18 @@ fn span(end: Option<u8>) -> Option<(u8, impl Iterator<Item = u8>)> {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps nested patterns and guards in Rattle matches macros', () => {
+  const code = `#![dialect(Rust)]
+fn check(x: Option<(u8, u8)>) -> bool {
+    matches!(x, Some((a, b)) if a < b,) || matches!(x, None)
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'matches!(x, Some((a, b)) if a < b)',
+    'matches!(x, None)',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

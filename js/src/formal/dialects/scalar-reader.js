@@ -992,11 +992,7 @@ export const scalarReader = (Base) =>
       return super.statement();
     }
     primary() {
-      if (
-        this.syntax.preserveBorrows &&
-        this.is('let') &&
-        ['if', 'while', '&&'].includes(this.peek(-1)?.value)
-      ) {
+      if (letCondition(this)) {
         this.next();
         const pattern = readPattern(this);
         this.expect('=');
@@ -1006,8 +1002,13 @@ export const scalarReader = (Base) =>
       if (this.syntax.preserveBorrows && recordStart(this)) {
         return recordValue(this);
       }
-      if (this.syntax.preserveBorrows && this.accept('match')) {
-        return matchValue(this);
+      if (
+        this.syntax.preserveBorrows &&
+        (this.is('match') || this.is('matches!'))
+      ) {
+        return this.next().value === 'match'
+          ? matchValue(this)
+          : matchesValue(this);
       }
       if (this.syntax.preserveBorrows && this.accept('if')) {
         return ifValue(this);
@@ -1194,6 +1195,34 @@ function recordValue(parser) {
   }
   parser.expect('}');
   return node('RattleRecord', { name: path, fields, ...(base && { base }) });
+}
+
+function letCondition(parser) {
+  return (
+    parser.syntax.preserveBorrows &&
+    parser.is('let') &&
+    ['if', 'while', '&&'].includes(parser.peek(-1)?.value)
+  );
+}
+
+function matchesValue(parser) {
+  const end = parser.accept('[') ? ']' : parser.accept('{') ? '}' : ')';
+  if (end === ')') {
+    parser.expect('(');
+  }
+  parser.skipLineEnds();
+  const value = parser.expression();
+  parser.skipLineEnds();
+  parser.expect(',');
+  parser.skipLineEnds();
+  const pattern = readPattern(parser);
+  parser.skipLineEnds();
+  const guard = parser.accept('if') ? parser.expression() : undefined;
+  parser.skipLineEnds();
+  parser.accept(',');
+  parser.skipLineEnds();
+  parser.expect(end);
+  return node('RattleMatches', { value, pattern, ...(guard && { guard }) });
 }
 
 function matchValue(parser) {

@@ -1429,6 +1429,10 @@ catalog-mappings:
       means RattleRecordField
     let_condition
       means RattleLet
+    matches_value
+      means RattleMatches
+    match_test
+      means RattleMatches
     match_value
       means RattleMatch
     match_arm
