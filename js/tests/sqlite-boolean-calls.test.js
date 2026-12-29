@@ -37,3 +37,27 @@ it('checks each boolean parameter and detects a changed SQL guard', () => {
   const changed = result.translation.replace('1 - v_utflag0', '0 - v_utflag0');
   assert.equal(check(changed).equivalent, false);
 });
+
+it('guards predicate output on both sides of short-circuit calls in SQLite', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/5351.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of Object.entries({
+    javascript: task.source,
+    ...task.sources,
+  })) {
+    const check = (translation) =>
+      checkEquivalence(translator, { source, from, to: 'sql', translation });
+    const result = check();
+    assert.ok(result.equivalent, from);
+    assert.match(result.translation, /v_utflag1 = 0/u);
+    const changed = result.translation.replace(
+      'v_utflag0 = 1',
+      'v_utflag0 = 0'
+    );
+    assert.equal(check(changed).equivalent, false);
+  }
+});

@@ -756,11 +756,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-boolean-calls.js
-          sha256 7320fe2ec0deb94194e4b0bd7847e7ac826015dd3e4b2d5a0bd919e3c3039e61
+          sha256 8b5f20148d30b7c65d9ab3cc70eb08c78164c4acda5549f2198cb5a55637cb65
           reexports
       rust
         rust/src/meta/sqlite_boolean_calls.rs
-          sha256 94efcb097ede2084d64b10a72c351b0c32e7afe49a34b52873b9018ac53baa84
+          sha256 38b341c8ee9b96a084331730d6d4b19b5e7bcf86afe5ecc2ae9268578c9895e1
           reexports
     api
       booleancalls
@@ -768,7 +768,7 @@ modules:
           javascript
             js/src/meta/sqlite-boolean-calls.js function booleanCalls 93
           rust
-            rust/src/meta/sqlite_boolean_calls.rs function boolean_calls 63
+            rust/src/meta/sqlite_boolean_calls.rs function boolean_calls 64
   'module:js/src/meta/sqlite-continuations.js'
     kind module
     files
