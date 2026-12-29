@@ -23,7 +23,7 @@ function readDirective(line) {
   if (include) {
     return { kind: 'CHeaderInclude', path: include[1] };
   }
-  const match = /^#\s*define\s+([A-Za-z_]\w*)(\([^)]*\))?(.*)$/u.exec(line);
+  const match = /^#\s*define\s+([A-Za-z_]\w*)(\([^)]*\))?(.*)$/su.exec(line);
   if (!match || (!match[2] && match[3].startsWith('('))) {
     return undefined;
   }
@@ -34,7 +34,7 @@ function readDirective(line) {
 }
 
 function readGuardEnd(line, guard, closed) {
-  const end = /^#\s*endif\b(.*)$/u.exec(line);
+  const end = /^#\s*endif\b(.*)$/su.exec(line);
   if (guard && !closed && end) {
     const comment = end[1].trim();
     if (!comment || readDirective(comment)?.kind === 'CHeaderComment') {
@@ -79,18 +79,33 @@ function readHeader(lines) {
   }
 }
 
+// Phase 3 treats a whole block comment as whitespace. Newlines inside
+// the comment cannot start a directive or terminate a replacement.
+function directiveLines(source) {
+  const parts =
+    /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\*[\s\S]*?\*\/|\/\*|\/\/.*|\n/gu;
+  let start = 0;
+  const lines = [];
+  for (const { index, 0: part } of source.matchAll(parts)) {
+    if (part === '/*') {
+      return [];
+    }
+    if (part === '\n') {
+      lines.push(source.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  lines.push(source.slice(start).trim());
+  return lines.filter(Boolean);
+}
+
 export function readMacros(source, language) {
   if (!['c', 'cpp'].includes(language) || !source.includes('define')) {
     return undefined;
   }
   const spliced = source.replaceAll('\r\n', '\n').replaceAll('\\\n', '');
   const lines = source.endsWith('\\') ? spliced.slice(0, -1) : spliced;
-  return readHeader(
-    lines
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-  );
+  return readHeader(directiveLines(lines));
 }
 
 // A preprocessor comma separates arguments only at the outer parenthesis
@@ -113,6 +128,17 @@ function tokensOf(text) {
 
 function withoutComment(token) {
   return token.startsWith('/') && token.length > 1 ? ' ' : token;
+}
+
+function withComments(definition, text) {
+  const replacement = replacementOf(definition);
+  if (!replacement.includes('/')) {
+    return text;
+  }
+  const comments =
+    tokensOf(replacement)?.filter((token) => withoutComment(token) !== token) ??
+    [];
+  return [...comments, text].join('\n');
 }
 
 function fieldText({ tokens }) {
@@ -290,7 +316,7 @@ export function writeMacros(meta, target, strategy = 'preserve') {
     if (strategy === 'inline') {
       const text = inlineDefinition(definition, replacementOf(definition));
       if (text) {
-        return text;
+        return withComments(definition, text);
       }
     } else if (strategy !== 'preserve' && rows) {
       const values = rows.map(({ fields }) => fields.map(fieldText));
@@ -301,7 +327,7 @@ export function writeMacros(meta, target, strategy = 'preserve') {
             row.length === values[0].length && row.length && row.every(Boolean)
         )
       ) {
-        return table(name, values, strategy, headers);
+        return withComments(definition, table(name, values, strategy, headers));
       }
     }
     if (strategy === 'preserve' || strategy === 'auto') {

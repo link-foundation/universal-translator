@@ -11,7 +11,9 @@ corresponding `CppMacros` variant in Rust. The example app offers the same choic
 for C to C++. Use a list of definitions or a header with one outer
 `#ifndef NAME` / `#define NAME` / `#endif` guard. Line continuations are joined
 before interpretation. Both readers preserve the guard, `#pragma once`,
-literal includes and standalone single-line comments in order. Only the macro
+literal includes and standalone comments in order. A block comment can
+span multiple lines. When a replacement becomes a C++ declaration, its
+comments appear in order immediately above the declaration. Only the macro
 definitions inside the guard are candidates for conversion. Nested conditionals
 and mixed declarations require a full preprocessing context.
 

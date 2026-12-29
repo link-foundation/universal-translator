@@ -20,7 +20,25 @@ const guarded = `// Table of small primes
 #endif /* PRIMES_H */
 `;
 
-describe('C definitions to C++17', () => {
+describe('C preprocessor structure', () => {
+  it('keeps multiline comments distinct from directives and quoted fields', () => {
+    const license = '/* License\n   #define OLD 0\n */';
+    const note = '/* unit\n  note */';
+    const text = `${license}\n#define LIST(X) X("/*", ${note} 2) X("//", 4) // end\n`;
+    const tree = t.toMeta(text, 'c');
+    assert.equal(tree.definitions.length, 2);
+    assert.equal(tree.definitions[0].spelling, license);
+    assert.equal(t.fromMeta(tree, 'c'), text);
+    const output = cpp(text, 'values');
+    assert.ok(output.startsWith(license));
+    assert.ok(output.includes(`${note}\n// end\ninline constexpr auto LIST`));
+    assert.ok(output.includes('std::make_tuple("/*", 2)'));
+    assert.ok(output.includes('std::make_tuple("//", 4)'));
+    assert.equal(
+      cpp('#define HALF(x) ((x)/2) /* half */', 'inline'),
+      '/* half */\ninline constexpr auto HALF = [](auto x) { return (((x)/2)); };\n'
+    );
+  });
   it('edits a nested table field once for the preprocessor and C++ writers', () => {
     const text =
       '#define LIST(X) /* a */ X (1, f(2, 3)) /* b */ X(4, /* id */ 5) // end\n';
@@ -71,6 +89,9 @@ describe('C definitions to C++17', () => {
       assert.throws(() => cpp(input, 'values'));
     }
   });
+});
+
+describe('C definitions to C++17', () => {
   it('splices the original table and reads all three nested fields through Meta', () => {
     const options = { cppMacros: 'constexpr' };
     const meta = t.toMeta(source, 'c');

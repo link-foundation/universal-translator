@@ -17,6 +17,26 @@ fn translate(source: &str, cpp_macros: CppMacros) -> String {
 }
 
 #[test]
+fn handles_multiline_comments_and_quoted_delimiters() {
+    let license = "/* License\n   #define OLD 0\n */";
+    let note = "/* unit\n  note */";
+    let text = format!("{license}\n#define LIST(X) X(\"/*\", {note} 2) X(\"//\", 4) // end\n");
+    let tree = Translator::new().to_meta(&text, "c").unwrap();
+    assert_eq!(tree.nodes("definitions").len(), 2);
+    assert_eq!(tree.nodes("definitions")[0].str("spelling"), Some(license));
+    assert_eq!(translate(&text, CppMacros::Preserve), text);
+    let output = translate(&text, CppMacros::Values);
+    assert!(output.starts_with(license));
+    assert!(output.contains(&format!("{note}\n// end\ninline constexpr auto LIST")));
+    assert!(output.contains(r#"std::make_tuple("/*", 2)"#));
+    assert!(output.contains(r#"std::make_tuple("//", 4)"#));
+    assert_eq!(
+        translate("#define HALF(x) ((x)/2) /* half */", CppMacros::Inline),
+        "/* half */\ninline constexpr auto HALF = [](auto x) { return (((x)/2)); };\n"
+    );
+}
+
+#[test]
 fn changes_one_field_in_both_the_preserved_and_converted_table() {
     let t = Translator::new();
     let text = "#define LIST(X) /* a */ X (1, f(2, 3)) /* b */ X(4, /* id */ 5) // end\n";

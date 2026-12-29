@@ -55,7 +55,7 @@ fn read_directive(line: &str) -> Option<Node> {
         return Some(Node::new("CHeaderInclude").with("path", &include[1]));
     }
     static DEFINE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^#\s*define\s+([A-Za-z_]\w*)(\([^)]*\))?(.*)$").unwrap());
+        LazyLock::new(|| Regex::new(r"(?s)^#\s*define\s+([A-Za-z_]\w*)(\([^)]*\))?(.*)$").unwrap());
     let captures = DEFINE.captures(line)?;
     let parameters = captures.get(2).map_or("", |m| m.as_str());
     if parameters.is_empty() && captures[3].starts_with('(') {
@@ -74,6 +74,28 @@ fn read_directive(line: &str) -> Option<Node> {
     )
 }
 
+// Phase 3 replaces a complete block comment with whitespace. Its
+// internal line breaks are not preprocessor directive boundaries.
+fn directive_lines(source: &str) -> Option<Vec<&str>> {
+    static PARTS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*(?s:.*?)\*/|/\*|//.*|\n"#).unwrap()
+    });
+    let mut start = 0;
+    let mut lines = Vec::new();
+    for part in PARTS.find_iter(source) {
+        match part.as_str() {
+            "/*" => return None,
+            "\n" => {
+                lines.push(source[start..part.start()].trim());
+                start = part.end();
+            }
+            _ => {}
+        }
+    }
+    lines.push(source[start..].trim());
+    Some(lines)
+}
+
 pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
     if !matches!(language, "c" | "cpp") || !source.contains("define") {
         return None;
@@ -82,7 +104,7 @@ pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
         LazyLock::new(|| Regex::new(r"^#\s*ifndef\s+([a-zA-Z_]\w*)$").unwrap());
     static GUARD: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^#\s*define\s+([a-zA-Z_]\w*)$").unwrap());
-    static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^#\s*endif\b(.*)$").unwrap());
+    static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)^#\s*endif\b(.*)$").unwrap());
     let mut definitions = Vec::new();
     let lines = source.replace("\r\n", "\n").replace("\\\n", "");
     let lines = if source.ends_with('\\') {
@@ -90,7 +112,9 @@ pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
     } else {
         &lines
     };
-    let mut lines = lines.lines().map(str::trim).filter(|s| !s.is_empty());
+    let mut lines = directive_lines(lines)?
+        .into_iter()
+        .filter(|s| !s.is_empty());
     let mut guarded = false;
     let mut closed = false;
     let mut macros = false;
@@ -129,7 +153,7 @@ pub(crate) fn read(source: &str, language: &str) -> Option<Node> {
 
 fn tokens_of(text: &str) -> Option<Vec<&str>> {
     static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|/\*.*?\*/|//.*|[A-Za-z_]\w*|\s+|."#)
+        Regex::new(r#""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|/\*(?s:.*?)\*/|//.*|[A-Za-z_]\w*|\s+|."#)
             .unwrap()
     });
     let tokens: Vec<_> = TOKENS.find_iter(text).map(|m| m.as_str()).collect();
@@ -249,6 +273,24 @@ fn replacement_of(definition: &Node, parameters: &str) -> Result<String, Grammar
     }
     result.push_str(definition.str("tail").unwrap_or_default());
     Ok(result)
+}
+
+fn with_comments(
+    definition: &Node,
+    parameters: &str,
+    text: String,
+) -> Result<String, GrammarError> {
+    let replacement = replacement_of(definition, parameters)?;
+    if !replacement.contains('/') {
+        return Ok(text);
+    }
+    let mut comments: Vec<_> = tokens_of(&replacement)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|&s| without_comment(s) != s)
+        .collect();
+    comments.push(&text);
+    Ok(comments.join("\n"))
 }
 
 fn table_values(definition: &Node) -> Option<Vec<Vec<String>>> {
@@ -382,7 +424,7 @@ pub(crate) fn write(
                 && let Some(text) =
                     inline_definition(name, parameters, &replacement_of(definition, parameters)?)
             {
-                definitions.push(text);
+                definitions.push(with_comments(definition, parameters, text)?);
                 continue;
             }
         } else if strategy != CppMacros::Preserve
@@ -393,7 +435,11 @@ pub(crate) fn write(
                 CppMacros::Values => "#include <array>\n#include <tuple>\n",
                 _ => "#include <array>\n#include <string_view>\n",
             };
-            definitions.push(table(name, &rows, strategy));
+            definitions.push(with_comments(
+                definition,
+                parameters,
+                table(name, &rows, strategy),
+            )?);
             continue;
         }
         if !matches!(strategy, CppMacros::Preserve | CppMacros::Auto) {
