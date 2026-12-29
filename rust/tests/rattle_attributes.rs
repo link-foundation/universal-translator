@@ -1264,3 +1264,19 @@ fn constant_size_arithmetic() {
     assert!(out.contains("[u32; KINDS * WORDS]"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn native_method_assignment_operators() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl Wide { fn scale(mut x: u32) -> u32 { for _ in 0..2 { x += 4; x = x + x * 2; x *= x + 2; } x } }"##,
+    );
+    assert!(out.contains("x += 4;"), "{out}");
+    assert!(out.contains("x = x + x * 2;"), "{out}");
+    assert!(out.contains("x *= x + 2;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

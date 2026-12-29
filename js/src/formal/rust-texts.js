@@ -675,6 +675,15 @@ export const withOwnedTexts = (Base) =>
     // `result = result + text` appends to the owned text it already is.
     assignment(statement) {
       const { name: identifier, value } = statement;
+      // Native method bodies skip assignment lowering. The stored RHS of
+      // x += y is y, and replacing x = x + y could select a different trait.
+      if (this.syntax.preserveBorrows) {
+        const operator = statement.operator ?? '=';
+        if (!closureWrites.has(operator)) {
+          invalid('unknown native assignment');
+        }
+        return `${this.variable(identifier)} ${operator} ${this.expression(value)}${this.terminator()}`;
+      }
       if (!this.isBuiltVariable(identifier)) {
         return super.assignment(statement);
       }

@@ -258,7 +258,10 @@ export function writeMethodBlock(body, depth = 1) {
 
 function nativeValue(value, depth) {
   const Writer = emitterFor('rattle');
-  const writer = new Writer(languageSyntax('rattle'));
+  const writer = new Writer({
+    ...languageSyntax('rattle'),
+    preserveBorrows: true,
+  });
   writer.depth = depth;
   return writer.expression(value);
 }

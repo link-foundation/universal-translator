@@ -836,6 +836,19 @@ impl EmitterDialect for Rust {
     /// `result = result + text` appends to the owned text it already is.
     fn assignment(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let identifier = statement.str("name").unwrap_or_default();
+        // Native method blocks retain the literal operator and unlowered RHS.
+        if e.syntax.preserve_borrows {
+            let op = statement.str("operator").unwrap_or("=");
+            if !crate::formal::rattle_contracts::closure_write(op) {
+                return Err(crate::meta::GrammarError::new("Unknown native assignment"));
+            }
+            let value = e.expression(field(statement, "value")?)?;
+            return Ok(format!(
+                "{} {op} {value}{}",
+                e.variable(identifier),
+                e.terminator()
+            ));
+        }
         if !is_built_variable(e, identifier) {
             return e.base_assignment(statement);
         }

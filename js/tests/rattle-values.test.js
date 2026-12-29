@@ -1095,3 +1095,13 @@ it('round-trips arithmetic on constants in Rattle array lengths', () => {
   assert.ok(out.includes('[u32; KINDS * WORDS]'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves explicit assignment operators inside native Rattle method loops', () => {
+  const code =
+    'impl Wide { fn scale(mut x: u32) -> u32 { for _ in 0..2 { x += 4; x = x + x * 2; x *= x + 2; } x } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('x += 4;'), out);
+  assert.ok(out.includes('x = x + x * 2;'), out);
+  assert.ok(out.includes('x *= x + 2;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

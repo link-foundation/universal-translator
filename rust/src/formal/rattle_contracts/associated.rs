@@ -935,7 +935,9 @@ pub(super) fn write_constant(
             && matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
     {
         use crate::formal::{emitter::Emitter, languages::language_syntax};
-        let mut emitter = Emitter::new(language_syntax("rattle")?);
+        let mut syntax = language_syntax("rattle")?;
+        syntax.preserve_borrows = true;
+        let mut emitter = Emitter::new(syntax);
         emitter.depth = depth;
         output.push_str(&emitter.expression(value)?);
         Ok(())
