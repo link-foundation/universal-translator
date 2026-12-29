@@ -6,6 +6,7 @@ import {
   codePoints,
   hasFragment,
   batchFunction,
+  forwardedCall,
 } from './recipe-sql-terms.mjs';
 import {
   directScript,
@@ -652,7 +653,11 @@ class Flow {
         throw error;
       }
       const batch = new Flow(this.functions, this.tested, this.columnLimit);
-      if (!batch.numericCalls(body)) {
+      if (
+        !batch.numericCalls(
+          body.map((item) => forwardedCall(this.functions, item))
+        )
+      ) {
         throw error;
       }
       return render(batch.steps, batch.columns, batch.textTables);
@@ -1062,7 +1067,7 @@ class Flow {
   }
 
   bindLocal(name, value, scope, term) {
-    const initial = this.storageTerm(term(value));
+    const initial = this.localValue(value, scope, term);
     // A local alias of a packed input still addresses just this call's slice.
     if (initial.mutable && initial.offset && !initial.alphabet) {
       scope.set(name[1], initial);
@@ -1223,7 +1228,7 @@ class Flow {
       });
     }
     if (!this.append(key, value, term)) {
-      this.emit({ key, value: this.storageTerm(term(value)) });
+      this.emit({ key, value: this.localValue(value, scope, term) });
     }
   }
 
@@ -1406,6 +1411,16 @@ class Flow {
     jump.next = this.steps.length;
     return;
   }
+  // Bind a word as a text interpolation. Bare array reads in integer
+  // cells cannot preserve a string through the flow reader.
+  localValue(value, scope, term) {
+    const result = term(value);
+    if (value[0] === 'element' && textElements(this, scope, value[1].array)) {
+      return `printf('%s', ${result})`;
+    }
+    return this.storageTerm(result);
+  }
+
   storageTerm(value) {
     // A bare column copy needs an explicit text type for both readers.
     return this.strings.has(value) ? `printf('%s', ${value})` : value;

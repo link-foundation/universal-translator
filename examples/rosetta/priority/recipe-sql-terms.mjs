@@ -82,3 +82,45 @@ export function batchFunction(functions, body, maxCalls) {
   }
   return fn;
 }
+
+// Adjacent wrappers may all forward their inputs to the same algorithm
+// with different mode constants. Preserve evaluation order and reject
+// unused or repeated parameters (especially repeated array references).
+export function forwardedCall(functions, item) {
+  const call = item.value;
+  if (item.kind !== 'print-line' || call[0] !== 'call') {
+    return item;
+  }
+  const fn = functions.get(call[1].callee[1]);
+  const result = fn?.body[0];
+  if (
+    fn?.body.length !== 1 ||
+    result.kind !== 'return-value' ||
+    result.value[0] !== 'call'
+  ) {
+    return item;
+  }
+  const inner = result.value[1];
+  const params = fn.parameters[1].map(([, name]) => name);
+  const inputs = call[1].arguments[1];
+  if (
+    inputs.length !== params.length ||
+    new Set(params).size !== params.length
+  ) {
+    return item;
+  }
+  let index = 0;
+  const args = [];
+  for (const arg of inner.arguments[1]) {
+    if (arg[0] === 'name' && arg[1] === params[index]) {
+      args.push(inputs[index++]);
+    } else if (['number', 'text'].includes(arg[0])) {
+      args.push(arg);
+    } else {
+      return item;
+    }
+  }
+  return index === inputs.length
+    ? { ...item, value: ['call', { ...inner, arguments: ['items', args] }] }
+    : item;
+}

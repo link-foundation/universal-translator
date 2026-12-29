@@ -129,3 +129,45 @@ it('compares batched text keys with table entries without conflating absent keys
   assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout }]);
   assertBehavior(fixtureObserver(), js, 'javascript', [{ stdout }]);
 });
+
+it('keeps a local word as text across calls forwarded by different wrappers', () => {
+  const name = (id) => ['name', id];
+  const item = name('item');
+  const first = name('first');
+  const second = name('second');
+  const params = (...args) => ['params', args];
+  const call = (fn, ...args) => [
+    'call',
+    { callee: fn, arguments: ['items', args] },
+  ];
+  const words = [
+    'array',
+    {
+      elements: [
+        'items',
+        [
+          ['text', '007'],
+          ['text', 'α'],
+        ],
+      ],
+    },
+  ];
+  const sql = sqlSource([
+    [0, 'function', { name: callee, parameters: params(array, limit) }],
+    [1, 'declare', { name: item, value: ['element', { array, index: limit }] }],
+    [1, 'return-value', { value: item }],
+    ...[first, second].flatMap((fn, i) => [
+      [0, 'function', { name: fn, parameters: params(array) }],
+      [1, 'return-value', { value: call(callee, array, number(i)) }],
+    ]),
+    ...Array.from({ length: 32 }, (_, i) => [
+      0,
+      'print-line',
+      { value: call(i % 2 ? second : first, words) },
+    ]),
+  ]);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const stdout = '007\nα\n'.repeat(16);
+  assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout }]);
+  assertBehavior(fixtureObserver(), js, 'javascript', [{ stdout }]);
+});
