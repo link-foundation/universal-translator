@@ -385,3 +385,63 @@ it('keeps a borrowed Rattle slice and lets the result constrain the counter', ()
     );
   }
 });
+
+it('tracks field updates and nested calls in a contracted Stack method', () => {
+  const code = readFileSync('examples/rattle/stack/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [pop] = tree.rattle.structures[2].members;
+  assert.equal(pop.receiver, '&mut self');
+  assert.equal(pop.updates[0].operator, '-=');
+  assert.equal(pop.updates[0].value.value, '1');
+  assert.equal(pop.body.name, 'take');
+  assert.equal(pop.body.object.array.name, 'slots');
+  assert.equal(pop.body.object.index.name, 'len');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  pop.body.object.index.name = 'head';
+  pop.updates[0].value.value = '2';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('[self.len]', '[self.head]').replace('-= 1;', '-= 2;')
+  );
+  for (const invalid of [
+    code.replace('&mut self', '&self'),
+    code.replace('1;', '1'),
+    code.replace('[self.len]', '[self.len'),
+    code.replace('take()', 'take(other)'),
+    code.replace('take()', 'take(1 2)'),
+    code.replace('take()', `take()${'.next()'.repeat(65)}`),
+  ]) {
+    assert.throws(
+      () => translator.toMeta(invalid, 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});
+
+it('preserves typed method parameters, constructor shorthand and multiple writes', () => {
+  const code = readFileSync('examples/rattle/stack/src/lib.rt', 'utf8')
+    .replace('pop(&mut self)', 'swap(&mut self, next: usize, item: T)')
+    .replace('self.len -= 1;', 'self.len = next;\n        self.len += 1;')
+    .replace('take()', 'replace(item, self.len)');
+  const model = readFileSync('examples/rattle/model/src/lib.rt', 'utf8')
+    .replace('start()', 'start(count: u8)')
+    .replace('count: 1', 'count');
+  for (const source of [
+    readFileSync('examples/rattle/counter/src/lib.rt', 'utf8'),
+    code,
+    model,
+    model.replace('{ count }', '{ count: count }'),
+  ]) {
+    const tree = translator.toMeta(source, 'rattle');
+    assert.equal(translator.fromMeta(tree, 'rattle'), source);
+  }
+  for (const invalid of [
+    code.replace('item: T', 'next: T'),
+    model.replace('count: u8)', 'size: u8)'),
+  ]) {
+    assert.throws(
+      () => translator.toMeta(invalid, 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});

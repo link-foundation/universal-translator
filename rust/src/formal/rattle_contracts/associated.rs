@@ -24,7 +24,7 @@ fn expect(tokens: &[Token<'_>], pos: &mut usize, word: &str) -> Result<(), Gramm
     Ok(())
 }
 
-fn initializers(code: &str) -> Result<Vec<Node>, GrammarError> {
+fn initializers(code: &str, scope: &HashSet<&str>) -> Result<Vec<Node>, GrammarError> {
     let tokens = top_level(code, false)?;
     let mut fields = Vec::new();
     let mut names = HashSet::new();
@@ -35,17 +35,23 @@ fn initializers(code: &str) -> Result<Vec<Node>, GrammarError> {
             return Err(invalid("duplicate initializer"));
         }
         pos += 1;
-        expect(&tokens, &mut pos, ":")?;
-        let value = token(&tokens, pos);
-        if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(invalid("expected integer initializer"));
+        let shorthand = token(&tokens, pos) != ":";
+        let value = if shorthand {
+            name
+        } else {
+            pos += 2;
+            token(&tokens, pos - 1)
+        };
+        if !scope.contains(value) && !integer(value) {
+            return Err(invalid("expected integer or argument initializer"));
         }
-        fields.push(
-            Node::new("RattleInitializer")
-                .with("name", name)
-                .with("value", value),
-        );
-        pos += 1;
+        let mut field = Node::new("RattleInitializer")
+            .with("name", name)
+            .with("value", value);
+        if shorthand {
+            field.set("shorthand", true);
+        }
+        fields.push(field);
         if pos < tokens.len() {
             expect(&tokens, &mut pos, ",")?;
         }
@@ -53,28 +59,169 @@ fn initializers(code: &str) -> Result<Vec<Node>, GrammarError> {
     Ok(fields)
 }
 
+fn integer(word: &str) -> bool {
+    !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn method_inputs(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+) -> Result<(&'static str, Vec<Node>), GrammarError> {
+    let mut receiver = "";
+    if token(tokens, *pos) == "&" {
+        *pos += 1;
+        receiver = "&self";
+        if token(tokens, *pos) == "mut" {
+            *pos += 1;
+            receiver = "&mut self";
+        }
+        expect(tokens, pos, "self")?;
+    }
+    let mut parameters = Vec::new();
+    let mut names = HashSet::new();
+    while token(tokens, *pos) != ")" {
+        if !receiver.is_empty() || !parameters.is_empty() {
+            expect(tokens, pos, ",")?;
+            if token(tokens, *pos) == ")" {
+                break;
+            }
+        }
+        let name = identifier(token(tokens, *pos))?;
+        if name == "self" || !names.insert(name) {
+            return Err(invalid("invalid method parameter"));
+        }
+        *pos += 1;
+        expect(tokens, pos, ":")?;
+        parameters.push(
+            Node::new("RattleParameter")
+                .with("name", name)
+                .with("fieldType", read_type(tokens, pos, 0)?),
+        );
+    }
+    Ok((receiver, parameters))
+}
+
+// Parse postfix operations in execution order. Keep integer text lossless.
+fn method_value(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    mut depth: usize,
+) -> Result<Node, GrammarError> {
+    let word = token(tokens, *pos);
+    let mut node = if integer(word) {
+        Node::new("RattleInteger").with("value", word)
+    } else if scope.contains(word) {
+        Node::new("Name").with("name", word)
+    } else {
+        return Err(invalid("unknown method value"));
+    };
+    *pos += 1;
+    while matches!(token(tokens, *pos), "." | "[") {
+        depth += 1;
+        if depth > 64 {
+            return Err(invalid("method nesting limit"));
+        }
+        *pos += 1;
+        if token(tokens, *pos - 1) == "[" {
+            node = Node::new("Index")
+                .with("array", node)
+                .with("index", method_value(tokens, pos, scope, depth)?);
+            expect(tokens, pos, "]")?;
+            continue;
+        }
+        let name = identifier(token(tokens, *pos))?;
+        *pos += 1;
+        if token(tokens, *pos) == "(" {
+            *pos += 1;
+            let mut args = Vec::new();
+            while token(tokens, *pos) != ")" {
+                args.push(method_value(tokens, pos, scope, depth)?);
+                if token(tokens, *pos) != ")" {
+                    expect(tokens, pos, ",")?;
+                }
+            }
+            *pos += 1;
+            node = Node::new("RattleInvocation")
+                .with("object", node)
+                .with("name", name)
+                .with("arguments", args);
+        } else {
+            let mut projection = Node::new("RattleProjection").with("name", name);
+            if !node.is_name("self") {
+                projection.set("object", node);
+            }
+            node = projection;
+        }
+    }
+    Ok(node)
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
-    receiver: &str,
-) -> Result<Node, GrammarError> {
+    method: &mut Node,
+) -> Result<(), GrammarError> {
     let body = body
         .filter(|t| t.word == "{")
         .ok_or_else(|| invalid("expected method body"))?;
     let code = &source[body.start + 1..body.end - 1];
     let tokens = top_level(code, false)?;
-    match tokens.as_slice() {
-        [base, dot, field] if !receiver.is_empty() && base.word == "self" && dot.word == "." => {
-            Ok(Node::new("RattleProjection").with("name", identifier(field.word)?))
+    let mut scope: HashSet<_> = method
+        .nodes("parameters")
+        .into_iter()
+        .filter_map(|p| p.str("name"))
+        .collect();
+    let receiver = method.str("receiver").unwrap_or_default();
+    if !receiver.is_empty() {
+        scope.insert("self");
+    }
+    let mut pos = 0;
+    let mut updates = Vec::new();
+    while token(&tokens, pos) == "self"
+        && token(&tokens, pos + 1) == "."
+        && matches!(token(&tokens, pos + 3), "=" | "+" | "-" | "*" | "/" | "%")
+    {
+        if receiver != "&mut self" {
+            return Err(invalid("field update requires mutable receiver"));
         }
-        [name, fields] if fields.word == "{" => Ok(Node::new("RattleConstruction")
+        let name = identifier(token(&tokens, pos + 2))?;
+        let op = token(&tokens, pos + 3);
+        pos += 4;
+        let operator = if op == "=" {
+            op.to_owned()
+        } else {
+            expect(&tokens, &mut pos, "=")?;
+            format!("{op}=")
+        };
+        updates.push(
+            Node::new("RattleUpdate")
+                .with("name", name)
+                .with("operator", operator)
+                .with("value", method_value(&tokens, &mut pos, &scope, 0)?),
+        );
+        expect(&tokens, &mut pos, ";")?;
+    }
+    let value = match &tokens[pos..] {
+        [name, fields] if fields.word == "{" => Node::new("RattleConstruction")
             .with("name", identifier(name.word)?)
             .with(
                 "fields",
-                initializers(&code[fields.start + 1..fields.end - 1])?,
-            )),
-        _ => Err(invalid("unsupported associated expression")),
+                initializers(&code[fields.start + 1..fields.end - 1], &scope)?,
+            ),
+        _ => {
+            let result = method_value(&tokens, &mut pos, &scope, 0)?;
+            if pos != tokens.len() {
+                return Err(invalid("unsupported associated expression"));
+            }
+            result
+        }
+    };
+    if !updates.is_empty() {
+        method.set("updates", updates);
     }
+    method.set("body", value);
+    Ok(())
 }
 
 fn method(
@@ -90,13 +237,7 @@ fn method(
     let name = identifier(token(tokens, *pos))?;
     *pos += 1;
     expect(tokens, pos, "(")?;
-    let receiver = if token(tokens, *pos) == "&" {
-        *pos += 1;
-        expect(tokens, pos, "self")?;
-        "&self"
-    } else {
-        ""
-    };
+    let (receiver, parameters) = method_inputs(tokens, pos)?;
     for word in [")", "-", ">"] {
         expect(tokens, pos, word)?;
     }
@@ -105,10 +246,11 @@ fn method(
         .with("attributes", attrs)
         .with("name", name)
         .with("receiver", receiver)
+        .with("parameters", parameters)
         .with("result", result)
         .with("conditions", conditions(code, tokens, pos)?);
     if !is_trait || token(tokens, *pos) != ";" {
-        node.set("body", method_body(code, tokens.get(*pos), receiver)?);
+        method_body(code, tokens.get(*pos), &mut node)?;
     }
     *pos += 1;
     Ok(node)
@@ -178,20 +320,53 @@ pub(super) fn read(
     Ok((node, index))
 }
 
+fn child<'a>(node: &'a Node, key: &str) -> Result<&'a Node, GrammarError> {
+    node.node(key)
+        .ok_or_else(|| invalid(&format!("missing method {key}")))
+}
+
 fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     let name = body.str("name").unwrap_or_default();
     match body.kind.as_str() {
-        "RattleProjection" => write!(output, "self.{name}").unwrap(),
+        "Name" => output.push_str(name),
+        "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
+        "Index" => {
+            write_body(child(body, "array")?, output)?;
+            output.push('[');
+            write_body(child(body, "index")?, output)?;
+            output.push(']');
+        }
+        "RattleProjection" => {
+            if let Some(base) = body.node("object") {
+                write_body(base, output)?;
+            } else {
+                output.push_str("self");
+            }
+            write!(output, ".{name}").unwrap();
+        }
+        "RattleInvocation" => {
+            write_body(child(body, "object")?, output)?;
+            write!(output, ".{name}(").unwrap();
+            for (i, arg) in body.nodes("arguments").into_iter().enumerate() {
+                if i > 0 {
+                    output.push_str(", ");
+                }
+                write_body(arg, output)?;
+            }
+            output.push(')');
+        }
         "RattleConstruction" => {
             let fields = body
                 .nodes("fields")
                 .into_iter()
                 .map(|field| {
-                    format!(
-                        "{}: {}",
-                        field.str("name").unwrap_or_default(),
-                        field.str("value").unwrap_or_default()
-                    )
+                    let key = field.str("name").unwrap_or_default();
+                    let value = field.str("value").unwrap_or_default();
+                    if field.flag("shorthand") == Some(true) && key == value {
+                        key.to_owned()
+                    } else {
+                        format!("{key}: {value}")
+                    }
                 })
                 .collect::<Vec<_>>();
             write!(output, "{name} {{ {} }}", fields.join(", ")).unwrap();
@@ -224,17 +399,34 @@ fn write_member(node: &Node, is_trait: bool, output: &mut String) -> Result<(), 
         node.node("result")
             .ok_or_else(|| invalid("missing method result"))?,
     )?;
-    write!(
-        output,
-        "fn {name}({}) -> {result}",
-        node.str("receiver").unwrap_or_default()
-    )
-    .unwrap();
+    let mut inputs = Vec::new();
+    if let Some(receiver) = node.str("receiver").filter(|v| !v.is_empty()) {
+        inputs.push(receiver.to_owned());
+    }
+    for p in node.nodes("parameters") {
+        inputs.push(format!(
+            "{}: {}",
+            p.str("name").unwrap_or_default(),
+            type_text(child(p, "fieldType")?)?
+        ));
+    }
+    write!(output, "fn {name}({}) -> {result}", inputs.join(", ")).unwrap();
     let clauses = node.nodes("conditions");
     write_conditions(&clauses, "        ", output);
     if let Some(body) = node.node("body") {
         output.push_str(if clauses.is_empty() { " " } else { "\n    " });
         output.push_str("{\n        ");
+        for update in node.nodes("updates") {
+            write!(
+                output,
+                "self.{} {} ",
+                update.str("name").unwrap_or_default(),
+                update.str("operator").unwrap_or_default()
+            )
+            .unwrap();
+            write_body(child(update, "value")?, output)?;
+            output.push_str(";\n        ");
+        }
         write_body(body, output)?;
         output.push_str("\n    }\n");
     } else if is_trait {

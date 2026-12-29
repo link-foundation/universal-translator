@@ -132,3 +132,20 @@ grammar composition test also parses the original source. A standalone
 interface check of the original stopped at `this needs the lang item
 ref_slice` on line 2. The compiler needs its core library here. Native
 verification of that example remains open.
+
+### Updating a field before an indexed method call
+
+Run `node bin/universal-translator.js translate rattle rattle examples/rattle/stack/src/lib.rt --all-or-nothing`.
+The shared-receiver parser rejected `mut` with “expected self”. Even with
+the receiver corrected, its body reader only accepted a projection or a
+constructor with integer fields. Both engines now distinguish the receiver,
+typed inputs, ordered writes and trailing expression. The regression in
+`js/tests/rattle-contracts.test.js` changes the decrement and index in the
+tree. The paired Rust test checks the same nested call and rejects an
+update through a shared receiver.
+
+The [counter and stack examples](../../../../../../examples/rattle/README.md#mutable-method-receivers)
+isolate compiler checks from grammar checks. With one thread under x86-64
+emulation and a 64 MiB stack, the pinned compiler returned identical
+858-byte interfaces and 352-byte MIR files for the original and translated
+counter crate. These checks stop before proof verification.

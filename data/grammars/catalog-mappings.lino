@@ -1431,6 +1431,12 @@ catalog-mappings:
       means RattleAssociatedGhost
     method_header
       means RattleMethod
+    method_parameter
+      means RattleParameter
+    field_update
+      means RattleUpdate
+    method_value
+      means expression
     method_body
       means expression
     initializer

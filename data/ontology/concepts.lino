@@ -3355,13 +3355,36 @@ ontology:
     term word
   RattleMethod:
     is node
-    carries attributes name receiver result conditions body
+    carries attributes name receiver parameters result conditions updates body
     attributes word
     name word
     receiver word
+    parameters nodes
     result node
     conditions nodes
+    updates nodes
     body node
+  RattleParameter:
+    is node
+    carries name fieldType
+    name word
+    fieldType node
+  RattleUpdate:
+    is node
+    carries name operator value
+    name word
+    operator word
+    value node
+  RattleInteger:
+    is node
+    carries value
+    value word
+  RattleInvocation:
+    is node
+    carries object name arguments
+    object node
+    name word
+    arguments nodes
   RattleConstruction:
     is node
     carries name fields
@@ -3369,13 +3392,15 @@ ontology:
     fields nodes
   RattleProjection:
     is node
-    carries name
+    carries name object
     name word
+    object node
   RattleInitializer:
     is node
-    carries name value
+    carries name value shorthand
     name word
     value word
+    shorthand boolean
   RattleStruct:
     is node
     carries name attributes parameters fields

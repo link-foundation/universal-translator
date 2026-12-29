@@ -11,9 +11,12 @@ trait_definition = { attribute } [ "pub" ] "trait" name [ type_parameters ] "{" 
 ghost_member = "ghost" name ":" proposition ";" ;
 implementation = { attribute } "impl" [ type_parameters ] field_type [ "for" field_type ] "{" { ghost_definition | method_header method_body } "}" ;
 ghost_definition = "ghost" name "=" proposition ";" ;
-method_header = { attribute } [ "pub" ] "fn" name "(" [ "&" "self" ] ")" "->" field_type { contract } ;
-method_body = "{" ( "self" "." name | name "{" [ initializer { "," initializer } [ "," ] ] "}" ) "}" ;
-initializer = name ":" capacity ;
+method_header = { attribute } [ "pub" ] "fn" name "(" [ ( "&" [ "mut" ] "self" | method_parameter ) { "," method_parameter } [ "," ] ] ")" "->" field_type { contract } ;
+method_parameter = name ":" field_type ;
+method_body = "{" { field_update } ( name "{" [ initializer { "," initializer } [ "," ] ] "}" | method_value ) "}" ;
+field_update = "self" "." name ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) method_value ";" ;
+method_value = ( "self" | name | capacity ) { "[" method_value "]" | "." name [ "(" [ method_value { "," method_value } [ "," ] ] ")" ] } ;
+initializer = name [ ":" ( capacity | name ) ] ;
 ghost_import = "ghost" proposition ";" ;
 attribute = "#" "[" name [ "(" name { "," name } ")" ] "]" ;
 contract = clause proposition ;

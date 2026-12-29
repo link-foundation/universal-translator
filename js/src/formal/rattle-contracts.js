@@ -515,7 +515,7 @@ function expectToken(tokens, cursor, word) {
   }
 }
 
-function constructorFields(code, body) {
+function constructorFields(code, body, scope) {
   const tokens = topLevel(code.slice(body.start + 1, body.end - 1));
   const fields = [];
   const names = new Set();
@@ -526,12 +526,20 @@ function constructorFields(code, body) {
       invalid('duplicate initializer');
     }
     names.add(name);
-    expectToken(tokens, cursor, ':');
-    const value = tokens[cursor.pos++]?.word;
-    if (!value || !/^[0-9]+$/u.test(value)) {
-      invalid('expected integer initializer');
+    const shorthand = tokens[cursor.pos]?.word !== ':';
+    if (!shorthand) {
+      cursor.pos++;
     }
-    fields.push({ kind: 'RattleInitializer', name, value });
+    const value = shorthand ? name : tokens[cursor.pos++]?.word;
+    if (!scope.has(value) && !/^[0-9]+$/u.test(value)) {
+      invalid('expected integer or argument initializer');
+    }
+    fields.push({
+      kind: 'RattleInitializer',
+      name,
+      value,
+      ...(shorthand && { shorthand: true }),
+    });
     if (cursor.pos < tokens.length) {
       expectToken(tokens, cursor, ',');
     }
@@ -539,28 +547,148 @@ function constructorFields(code, body) {
   return fields;
 }
 
-function methodBody(source, body, receiver) {
+function methodInputs(tokens, cursor) {
+  let receiver = '';
+  if (tokens[cursor.pos]?.word === '&') {
+    cursor.pos++;
+    receiver = '&self';
+    if (tokens[cursor.pos]?.word === 'mut') {
+      cursor.pos++;
+      receiver = '&mut self';
+    }
+    expectToken(tokens, cursor, 'self');
+  }
+  const parameters = [];
+  const names = new Set();
+  while (tokens[cursor.pos]?.word !== ')') {
+    if (receiver || parameters.length) {
+      expectToken(tokens, cursor, ',');
+      if (tokens[cursor.pos]?.word === ')') {
+        break;
+      }
+    }
+    const name = identifier(tokens[cursor.pos++]);
+    if (name === 'self' || names.has(name)) {
+      invalid('invalid method parameter');
+    }
+    names.add(name);
+    expectToken(tokens, cursor, ':');
+    parameters.push({
+      kind: 'RattleParameter',
+      name,
+      fieldType: readType(tokens, cursor),
+    });
+  }
+  return { receiver, parameters };
+}
+
+function invocationArgs(tokens, cursor, read) {
+  const args = [];
+  while (tokens[cursor.pos]?.word !== ')') {
+    args.push(read());
+    if (tokens[cursor.pos]?.word !== ')') {
+      expectToken(tokens, cursor, ',');
+    }
+  }
+  cursor.pos++;
+  return args;
+}
+
+// Keep the evaluated order of dereferences, indexing and calls in the tree.
+// Integer spelling matters for widths that exceed JavaScript's safe range.
+function methodValue(tokens, cursor, scope, depth = 0) {
+  const word = tokens[cursor.pos++]?.word;
+  let node;
+  if (/^[0-9]+$/u.test(word)) {
+    node = { kind: 'RattleInteger', value: word };
+  } else if (scope.has(word)) {
+    node = { kind: 'Name', name: word };
+  } else {
+    invalid('unknown method value');
+  }
+  let level = depth;
+  while (['.', '['].includes(tokens[cursor.pos]?.word)) {
+    if (++level > 64) {
+      invalid('method nesting limit');
+    }
+    const nested = () => methodValue(tokens, cursor, scope, level);
+    if (tokens[cursor.pos++].word === '[') {
+      node = { kind: 'Index', array: node, index: nested() };
+      expectToken(tokens, cursor, ']');
+      continue;
+    }
+    const name = identifier(tokens[cursor.pos++]);
+    if (tokens[cursor.pos]?.word === '(') {
+      cursor.pos++;
+      const args = invocationArgs(tokens, cursor, nested);
+      node = { kind: 'RattleInvocation', object: node, name, arguments: args };
+    } else {
+      const implicit = node.kind === 'Name' && node.name === 'self';
+      node = {
+        kind: 'RattleProjection',
+        name,
+        ...(!implicit && { object: node }),
+      };
+    }
+  }
+  return node;
+}
+
+function fieldUpdates(tokens, cursor, scope, receiver) {
+  const updates = [];
+  while (
+    tokens[cursor.pos]?.word === 'self' &&
+    tokens[cursor.pos + 1]?.word === '.' &&
+    ['=', '+', '-', '*', '/', '%'].includes(tokens[cursor.pos + 3]?.word)
+  ) {
+    if (receiver !== '&mut self') {
+      invalid('field update requires mutable receiver');
+    }
+    cursor.pos += 2;
+    const name = identifier(tokens[cursor.pos++]);
+    let operator = tokens[cursor.pos++].word;
+    if (operator !== '=') {
+      expectToken(tokens, cursor, '=');
+      operator += '=';
+    }
+    updates.push({
+      kind: 'RattleUpdate',
+      name,
+      operator,
+      value: methodValue(tokens, cursor, scope),
+    });
+    expectToken(tokens, cursor, ';');
+  }
+  return updates;
+}
+
+function methodBody(source, body, method) {
   if (body?.word !== '{') {
     invalid('expected method body');
   }
   const code = source.slice(body.start + 1, body.end - 1);
   const tokens = topLevel(code);
-  if (
-    tokens.length === 3 &&
-    receiver &&
-    tokens[0].word === 'self' &&
-    tokens[1].word === '.'
-  ) {
-    return { kind: 'RattleProjection', name: identifier(tokens[2]) };
+  const scope = new Set(method.parameters.map((p) => p.name));
+  if (method.receiver) {
+    scope.add('self');
   }
-  if (tokens.length !== 2 || tokens[1].word !== '{') {
+  const cursor = { pos: 0 };
+  const updates = fieldUpdates(tokens, cursor, scope, method.receiver);
+  if (updates.length) {
+    method.updates = updates;
+  }
+  if (tokens.length === cursor.pos + 2 && tokens[cursor.pos + 1].word === '{') {
+    return {
+      kind: 'RattleConstruction',
+      name: identifier(tokens[cursor.pos]),
+      fields: constructorFields(code, tokens[cursor.pos + 1], scope),
+    };
+  }
+  const value = methodValue(tokens, cursor, scope);
+  if (cursor.pos !== tokens.length) {
     invalid('unsupported associated expression');
   }
-  return {
-    kind: 'RattleConstruction',
-    name: identifier(tokens[0]),
-    fields: constructorFields(code, tokens[1]),
-  };
+  return value;
 }
 
 function readMethod(code, tokens, cursor, trait) {
@@ -570,11 +698,7 @@ function readMethod(code, tokens, cursor, trait) {
   expectToken(tokens, cursor, 'fn');
   const name = identifier(tokens[cursor.pos++]);
   expectToken(tokens, cursor, '(');
-  const receiver = tokens[cursor.pos]?.word === '&' ? '&self' : '';
-  if (receiver) {
-    cursor.pos++;
-    expectToken(tokens, cursor, 'self');
-  }
+  const inputs = methodInputs(tokens, cursor);
   expectToken(tokens, cursor, ')');
   expectToken(tokens, cursor, '-');
   expectToken(tokens, cursor, '>');
@@ -589,14 +713,14 @@ function readMethod(code, tokens, cursor, trait) {
     kind: 'RattleMethod',
     attributes,
     name,
-    receiver,
+    ...inputs,
     result,
     conditions,
   };
   if (trait && tokens[cursor.pos]?.word === ';') {
     cursor.pos++;
   } else {
-    node.body = methodBody(code, tokens[cursor.pos++], receiver);
+    node.body = methodBody(code, tokens[cursor.pos++], node);
   }
   return node;
 }
@@ -657,14 +781,26 @@ function readAssociated(source, tokens, pos, start) {
 }
 
 function writeBody(body) {
-  if (body.kind === 'RattleProjection') {
-    return `self.${body.name}`;
+  switch (body.kind) {
+    case 'Name':
+      return body.name;
+    case 'RattleInteger':
+      return body.value;
+    case 'Index':
+      return `${writeBody(body.array)}[${writeBody(body.index)}]`;
+    case 'RattleProjection':
+      return `${body.object ? writeBody(body.object) : 'self'}.${body.name}`;
+    case 'RattleInvocation':
+      return `${writeBody(body.object)}.${body.name}(${body.arguments.map(writeBody).join(', ')})`;
+    case 'RattleConstruction': {
+      const fields = body.fields.map(({ name, value, shorthand }) =>
+        shorthand && name === value ? name : `${name}: ${value}`
+      );
+      return `${body.name} { ${fields.join(', ')} }`;
+    }
+    default:
+      invalid('unexpected associated expression');
   }
-  if (body.kind !== 'RattleConstruction') {
-    invalid('unexpected associated expression');
-  }
-  const fields = body.fields.map(({ name, value }) => `${name}: ${value}`);
-  return `${body.name} { ${fields.join(', ')} }`;
 }
 
 function writeMember(item, trait) {
@@ -675,14 +811,22 @@ function writeMember(item, trait) {
     invalid('unexpected associated member');
   }
   const prefix = item.attributes ? `${item.attributes} ` : '';
-  let text = `    ${prefix}fn ${item.name}(${item.receiver}) -> ${typeText(item.result)}`;
+  const inputs = item.receiver ? [item.receiver] : [];
+  for (const p of item.parameters ?? []) {
+    inputs.push(`${p.name}: ${typeText(p.fieldType)}`);
+  }
+  let text = `    ${prefix}fn ${item.name}(${inputs.join(', ')}) -> ${typeText(item.result)}`;
   for (const clause of item.conditions) {
     text += `\n        ${clauseText(clause)}`;
   }
   if (!item.body && trait) {
     return `${text};\n`;
   }
-  return `${text}${item.conditions.length ? '\n    ' : ' '}{\n        ${writeBody(item.body)}\n    }\n`;
+  const statements = (item.updates ?? []).map(
+    (u) => `self.${u.name} ${u.operator} ${writeBody(u.value)};`
+  );
+  statements.push(writeBody(item.body));
+  return `${text}${item.conditions.length ? '\n    ' : ' '}{\n        ${statements.join('\n        ')}\n    }\n`;
 }
 
 function writeAssociated(node) {

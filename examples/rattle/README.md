@@ -129,3 +129,24 @@ Translation preserves both inferred and explicit integer widths in the
 contracted function. Checking this example with Rattle requires its core
 library for slice types and the corresponding AnTT specification for
 `specs.above`.
+
+### Mutable method receivers
+
+[Counter.replace](counter/src/lib.rt) takes a typed argument, writes a field
+through `&mut self` and returns the field. The constructor uses shorthand
+initialization. Check the translated crate from the repository root.
+
+```sh
+out=$(mktemp -d)
+mkdir "$out/src"
+node bin/universal-translator.js translate rattle rattle examples/rattle/counter/src/lib.rt --all-or-nothing >"$out/src/lib.rt"
+bash scripts/with-rattle.sh node scripts/rattle-project.mjs check "$out" Counter
+```
+
+[Stack.pop](stack/src/lib.rt) illustrates why the order of operations
+matters. It decrements the length **before** indexing the slots and
+calling `take()`. This grammar and round-trip fixture reproduces the
+[upstream reference excerpt](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/docs/REFERENCE.md#L261-L282)
+with blank lines removed. See its [license](stack/LICENSE) and
+[notice](stack/NOTICE). Type-checking it as a complete crate would require
+the surrounding definitions of `Slot`, `Model` and `specs`.

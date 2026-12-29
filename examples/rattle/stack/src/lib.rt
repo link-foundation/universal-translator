@@ -1,0 +1,18 @@
+pub struct Stack<T> {
+    slots: [Slot<T>; 8],
+    len: usize,
+    ghost packed: { len ≤ 8 × specs.AreFullIn slots 0 len },
+}
+impl<T> Model for Stack<T> {
+    ghost Value = { List T };
+    ghost Stack = { λ slots len. specs.contents (specs.take len slots) };
+}
+impl<T> Stack<T> {
+    pub fn pop(&mut self) -> T
+        requires { 0 < length self.old }
+        ensures { self.old ≡ self.new ++ [ result ] }
+    {
+        self.len -= 1;
+        self.slots[self.len].take()
+    }
+}

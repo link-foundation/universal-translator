@@ -426,3 +426,50 @@ fn borrowed_slice_and_counter_width() {
         );
     }
 }
+
+#[test]
+fn mutable_receiver_and_indexed_call() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/stack/src/lib.rt");
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let pop = tree.node("rattle").unwrap().nodes("structures")[2].nodes("members")[0];
+    assert_eq!(pop.str("receiver"), Some("&mut self"));
+    let update = pop.nodes("updates")[0];
+    assert_eq!(update.str("operator"), Some("-="));
+    assert_eq!(update.node("value").unwrap().str("value"), Some("1"));
+    let call = pop.node("body").unwrap();
+    assert_eq!(call.str("name"), Some("take"));
+    let object = call.node("object").unwrap();
+    assert_eq!(object.node("array").unwrap().str("name"), Some("slots"));
+    assert_eq!(object.node("index").unwrap().str("name"), Some("len"));
+    let swap = code
+        .replace("pop(&mut self)", "swap(&mut self, next: usize, item: T)")
+        .replace("self.len -= 1;", "self.len = next;\n        self.len += 1;")
+        .replace("take()", "replace(item, self.len)");
+    let counter = include_str!("../../examples/rattle/counter/src/lib.rt");
+    for input in [
+        code,
+        &swap,
+        counter,
+        &counter.replace("{ count }", "{ count: count }"),
+    ] {
+        let tree = t.to_meta(input, "rattle").unwrap();
+        assert_eq!(
+            t.from_meta_with(&tree, "rattle", Some("rattle"), Options::default())
+                .unwrap(),
+            input
+        );
+    }
+    for bad in [
+        code.replace("&mut self", "&self"),
+        code.replace("1;", "1"),
+        code.replace("[self.len]", "[self.len"),
+        code.replace("take()", "take(other)"),
+        code.replace("take()", "take(1 2)"),
+        code.replace("take()", &format!("take(){}", ".next()".repeat(65))),
+        swap.replace("item: T", "next: T"),
+        counter.replace("count: u8)", "size: u8)"),
+    ] {
+        assert!(t.to_meta(&bad, "rattle").is_err());
+    }
+}
