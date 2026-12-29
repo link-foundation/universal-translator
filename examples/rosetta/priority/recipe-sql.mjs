@@ -815,22 +815,20 @@ class Flow {
     }
     return this.block(depth === 0 ? base.body : fn.body.slice(1), local);
   }
-  wordOperation(a, input, sub) {
+  wordView(input, sub, snapshot = false) {
     const table = sub(input[1].array);
     const key = table.array ?? table;
     const entries = this.words.get(key) ?? unsupported('scalar table');
     if (!this.packedWords.has(key)) {
       this.packedWords.set(key, this.packedInput(entries, true));
     }
-    const position = sub(input[1].index);
+    const position = snapshot
+      ? this.bind(sub(input[1].index))
+      : sub(input[1].index);
     const index = table.offset ? `(${table.offset} + ${position})` : position;
-    const word = this.packedWords
+    return this.packedWords
       .get(key)
       .read((column) => this.bind(this.element(column, index)), index);
-    if (a.callee[1] === 'scalar-length') {
-      return word.length;
-    }
-    return this.element(word, sub(a.arguments[1][1]));
   }
   scalarOperation(a, sub) {
     const op = a.callee?.[1];
@@ -839,8 +837,14 @@ class Flow {
       ['scalar-length', 'scalar-at'].includes(op) &&
       input?.[0] === 'element'
     ) {
-      return this.wordOperation(a, input, sub);
+      const word = this.wordView(input, sub);
+      return op === 'scalar-length'
+        ? word.length
+        : this.element(word, sub(a.arguments[1][1]));
     }
+    return this.tableOperation(a, op, sub);
+  }
+  tableOperation(a, op, sub) {
     if (this.tables && op === 'scalar-length') {
       return this.vector('length', { array: a.arguments[1][0] }, sub);
     }
@@ -1078,6 +1082,16 @@ class Flow {
   declare(item, scope, term) {
     const { name, value } = item;
     if (this.vectorBinding(item, scope, term)) {
+      return;
+    }
+    if (
+      this.scalars &&
+      value[0] === 'element' &&
+      this.tested.measured.has(name[1]) &&
+      textElements(this, scope, value[1].array)
+    ) {
+      // The loop cursor can advance while this local still denotes the same word.
+      scope.set(name[1], this.wordView(value, term, true));
       return;
     }
     if (this.scalars && value[1]?.callee?.[1] === 'scalar-slice') {
