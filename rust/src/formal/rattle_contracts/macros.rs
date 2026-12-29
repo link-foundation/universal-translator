@@ -43,6 +43,31 @@ pub(crate) fn outer_attributes(
     Ok((!items.is_empty()).then(|| items.join(" ")))
 }
 
+fn macro_start(result: &mut Vec<Lexeme>, call: &Lexeme) -> Result<usize, GrammarError> {
+    let mut start = call.raw_span.ok_or_else(malformed)?.0;
+    while result
+        .last()
+        .is_some_and(|t| t.kind == TokenType::Symbol && t.value == "::")
+    {
+        start = result
+            .pop()
+            .and_then(|t| t.raw_span)
+            .ok_or_else(malformed)?
+            .0;
+        if !result.last().is_some_and(|t| {
+            t.kind == TokenType::Name && !matches!(t.value.as_str(), "return" | "break" | "as")
+        }) {
+            break;
+        }
+        start = result
+            .pop()
+            .and_then(|t| t.raw_span)
+            .ok_or_else(malformed)?
+            .0;
+    }
+    Ok(start)
+}
+
 pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexeme>, GrammarError> {
     let mut result: Vec<Lexeme> = Vec::new();
     let mut it = tokens.into_iter().peekable();
@@ -56,13 +81,17 @@ pub(crate) fn macro_values(tokens: Vec<Lexeme>, source: &str) -> Result<Vec<Lexe
         if attribute
             || call.kind == TokenType::Name
                 && call.value.ends_with('!')
-                && !expression_macro(&call.value)
-                && result.last().is_none_or(|prev| prev.value != "::")
+                && (!expression_macro(&call.value)
+                    || result.last().is_some_and(|prev| prev.value == "::"))
                 && it.peek().is_some_and(|t| {
                     t.kind == TokenType::Symbol && matches!(t.value.as_str(), "(" | "[" | "{")
                 })
         {
-            let start = call.raw_span.ok_or_else(malformed)?.0;
+            let start = if attribute {
+                call.raw_span.ok_or_else(malformed)?.0
+            } else {
+                macro_start(&mut result, &call)?
+            };
             let mut ends = Vec::new();
             let end = loop {
                 let item = it.next().ok_or_else(malformed)?;

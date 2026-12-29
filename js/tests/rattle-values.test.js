@@ -541,3 +541,11 @@ it('preserves scoped block operands in module closures', () => {
   assert.ok(out.includes('scale(3)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps custom grammar inside qualified Rattle macro invocations', () => {
+  const code =
+    'fn main() { let x = shelf::inner::need!(requires ghost as u8); assert_eq!(x, 8); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('shelf::inner::need!(requires ghost as u8)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

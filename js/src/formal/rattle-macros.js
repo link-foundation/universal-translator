@@ -139,6 +139,23 @@ function attributeStart(t, tokens, i) {
   );
 }
 
+// Keep a path-qualified call in a single token tree. The last component
+// alone cannot identify a built-in macro in a different namespace.
+function macroStart(result, call) {
+  let first = call;
+  while (result.at(-1)?.type === 'symbol' && result.at(-1).value === '::') {
+    first = result.pop();
+    if (
+      result.at(-1)?.type !== 'name' ||
+      ['return', 'break', 'as'].includes(result.at(-1).value)
+    ) {
+      break;
+    }
+    first = result.pop();
+  }
+  return first;
+}
+
 export function macroValues(tokens, source) {
   const result = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -148,17 +165,17 @@ export function macroValues(tokens, source) {
       attribute ||
       (t.type === 'name' &&
         t.value.endsWith('!') &&
-        !expressionMacros.has(t.value) &&
-        tokens[i - 1]?.value !== '::' &&
+        (!expressionMacros.has(t.value) || tokens[i - 1]?.value === '::') &&
         tokens[i + 1]?.type === 'symbol' &&
         close.has(tokens[i + 1].value))
     ) {
       const end = treeEnd(tokens, i + 1);
-      const rawSpan = [t.rawSpan[0], tokens[end].rawSpan[1]];
+      const first = attribute ? t : macroStart(result, t);
+      const rawSpan = [first.rawSpan[0], tokens[end].rawSpan[1]];
       result.push({
         type: attribute ? 'attribute' : 'macroTree',
         value: source.slice(...rawSpan),
-        line: t.line,
+        line: first.line,
         rawSpan,
       });
       i = end;

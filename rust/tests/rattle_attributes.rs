@@ -318,3 +318,20 @@ fn rattle_block_operands() {
     assert!(out.contains("scale(3)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_qualified_macro_invocations() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn main() { let x = shelf::inner::need!(requires ghost as u8); assert_eq!(x, 8); }"##,
+    );
+    assert!(
+        out.contains("shelf::inner::need!(requires ghost as u8)"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}
