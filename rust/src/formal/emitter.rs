@@ -1817,6 +1817,8 @@ impl Emitter {
                 self.variable(count.str("name").unwrap_or_default()),
                 self.variable(vector.str("name").unwrap_or_default()),
             ))
+        } else if self.syntax.id == "rattle" && main.str("returnType") == Some("integer") {
+            Some("fn main() -> u8".to_owned())
         } else {
             self.main_header().map(str::to_owned)
         };

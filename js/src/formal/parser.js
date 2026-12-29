@@ -495,7 +495,7 @@ class BaseParser extends FunctionParser {
       this.accept('->') ||
       (this.syntax.returnArrow && this.accept(this.syntax.returnArrow))
     ) {
-      returnType = resultType(this);
+      returnType = resultType(this, functionName);
     } else if (this.syntax.typed === 'suffix' && !this.is('{')) {
       returnType = resultType(this);
     }

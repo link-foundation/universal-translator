@@ -18,8 +18,11 @@ function reject(parser) {
 }
 
 // Only homogeneous integer tuples have a known shared representation here.
-export function resultType(parser) {
+export function resultType(parser, functionName) {
   const { id } = parser.syntax;
+  if (id === 'rattle' && functionName === 'main' && !parser.is('u8')) {
+    throw new SyntaxError('Rattle main must return u8', parser.peek().line);
+  }
   const integer = id === 'go' ? 'int' : 'i64';
   if (
     !['go', 'rust'].includes(id) ||

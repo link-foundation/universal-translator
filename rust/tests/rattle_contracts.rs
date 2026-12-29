@@ -839,3 +839,30 @@ struct Id(u16);
         );
     }
 }
+
+#[test]
+fn preserves_u8_main_result_and_explicit_zero() {
+    let code = include_str!("../../examples/rattle/status/src/main.rt");
+    let t = Translator::new();
+    let meta = t.to_meta(code, "rattle").unwrap();
+    let main = meta.node("main").unwrap();
+    assert_eq!(main.str("returnType"), Some("integer"));
+    assert!(main.nodes("statements")[0].is("Return"));
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code.replace("    status()", "    return status();")
+    );
+    for prefix in ["", "#![dialect(Rust)]\n"] {
+        let src = format!("{prefix}fn main() -> u8 {{\n    return 0;\n}}\n");
+        assert_eq!(
+            t.translate_with(&src, "rattle", "rattle", Options::default())
+                .unwrap(),
+            src
+        );
+        assert!(
+            t.to_meta(&src.replace("-> u8", "-> i64"), "rattle")
+                .is_err()
+        );
+    }
+}

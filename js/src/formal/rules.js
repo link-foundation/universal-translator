@@ -340,6 +340,21 @@ function semanticItems(items, id, from) {
   return items;
 }
 
+function entryBody(id, entry, leftovers) {
+  const statements = [...leftovers, ...entry.body.statements];
+  // `return 0;` at the end of C's main is the default exit status.
+  // Rattle's optional u8 result makes even a zero return significant.
+  const status = id === 'rattle' && entry.returnType === 'integer';
+  if (!status && isExitSuccess(statements.at(-1))) {
+    statements.pop();
+  }
+  const main = block(statements);
+  if (status) {
+    main.returnType = 'integer';
+  }
+  return main;
+}
+
 // Collect functions, the entry point and file comments into a Program. The
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
@@ -391,11 +406,7 @@ export function findEntryPoint(source, { from } = {}) {
       ]),
     };
   }
-  const statements = [...leftovers, ...entry.body.statements];
-  // `return 0;` at the end of C's main is the default exit status.
-  if (isExitSuccess(statements.at(-1))) {
-    statements.pop();
-  }
+  const main = entryBody(id, entry, leftovers);
   const parameters = ['c', 'cpp'].includes(id)
     ? cEntryParameters(entry)
     : undefined;
@@ -403,7 +414,7 @@ export function findEntryPoint(source, { from } = {}) {
     {
       ...program,
       functions: program.functions.filter((item) => item !== entry),
-      main: block(statements),
+      main,
       mainComments: entry.comments,
       ...(parameters ? { mainParameters: parameters } : {}),
     },

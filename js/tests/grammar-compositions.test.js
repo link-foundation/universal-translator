@@ -243,6 +243,7 @@ pub struct Id(u16);
   assert.ok(parsed.ok);
   assert.equal(reconstructConcrete(parsed.syntax), annotated);
   assert.equal(read(annotated.replace('*/', '')).ok, false);
+  assert.ok(read('#![dialect(Rust)]\nfn main() -> u8 { return 0; }').ok);
   assert.ok(read(`#![dialect(Rust)]\n#![total(derives)]\n${contract}`).ok);
   assert.equal(read(`#![total(,)]\n${contract}`).ok, false);
   assert.ok(

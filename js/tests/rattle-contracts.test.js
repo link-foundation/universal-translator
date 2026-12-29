@@ -743,3 +743,22 @@ struct Id(u16);
     '// License\nstruct Tag;\n'
   );
 });
+
+it('keeps the u8 exit status of Rattle main, including an explicit zero', () => {
+  const code = readFileSync('examples/rattle/status/src/main.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  assert.equal(tree.main.returnType, 'integer');
+  assert.equal(tree.main.statements[0].kind, 'Return');
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('    status()', '    return status();')
+  );
+  for (const prefix of ['', '#![dialect(Rust)]\n']) {
+    const src = `${prefix}fn main() -> u8 {\n    return 0;\n}\n`;
+    assert.equal(translator.translate(src, 'rattle', 'rattle'), src);
+    assert.throws(
+      () => translator.toMeta(src.replace('-> u8', '-> i64'), 'rattle'),
+      /main must return u8/u
+    );
+  }
+});

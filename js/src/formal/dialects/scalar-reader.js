@@ -996,7 +996,7 @@ export const scalarReader = (Base) =>
     functionDefinition() {
       const method = super.functionDefinition();
       if (
-        method.name !== 'main' &&
+        (method.name !== 'main' || this.syntax.id === 'rattle') &&
         (this.syntax.id === 'elixir' || method.returnType) &&
         ['blood', 'elixir', 'rattle'].includes(this.syntax.id)
       ) {

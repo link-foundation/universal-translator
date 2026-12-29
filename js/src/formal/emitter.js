@@ -1200,7 +1200,9 @@ class BaseEmitter {
       this.body(program.main);
       return;
     }
-    this.openBlock(header);
+    const status =
+      this.syntax.id === 'rattle' && program.main.returnType === 'integer';
+    this.openBlock(status ? `${header} -> u8` : header);
     this.body(program.main);
     this.closeBlock();
     // Julia calls its main function itself.

@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 3acdec79c8903440e82de8b1630884450754345bd0d407011782f87baa1a3688
+          sha256 182d1b9ae138d10ff8cc94258f36de14ff9f3a3ede59791f74190eb18685c570
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -107,7 +107,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 b1109b0cdb9590a6529481c608b0272b96e16cdca38255485cf1fedb61e7e217
+          sha256 21493c9c3dc411f35bca43d7cb01a12d664e41e6c7cbb6614974d7274921c607
           reexports
     api
       binary
@@ -573,7 +573,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 fa7dcd5b195df417c3b7685b241f707726c82961c21415763172ce843b887ea5
+          sha256 4361e1fd20b2b7eac37a1bf92518edf90ccdbe2c33d0b1e6790068f1c4f67fc3
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -581,7 +581,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 160f6c4f340d08d104eec57a957e4af5d1faba3036c2f20d1bf7a1696f871ff6
+          sha256 8325804769444580acfe1b11114a99ccf524eaa9b3eed8e70e8aa7aa02721abd
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
@@ -656,7 +656,7 @@ modules:
       baseprogram
         implementations
           rust
-            rust/src/formal/emitter.rs function base_program 1843
+            rust/src/formal/emitter.rs function base_program 1845
       basequote
         implementations
           rust
@@ -778,13 +778,13 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1297
+            js/src/formal/emitter.js function emitProgram 1299
           rust
-            rust/src/formal/emitter.rs function emit_program 1952
+            rust/src/formal/emitter.rs function emit_program 1954
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1322
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1324
       escape
         implementations
           rust
@@ -902,7 +902,7 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/emitter.rs function program 1838
+            rust/src/formal/emitter.rs function program 1840
       quote
         implementations
           rust
@@ -926,7 +926,7 @@ modules:
       spacedafter
         implementations
           rust
-            rust/src/formal/emitter.rs function spaced_after 1948
+            rust/src/formal/emitter.rs function spaced_after 1950
       state
         implementations
           rust

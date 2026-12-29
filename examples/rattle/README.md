@@ -198,3 +198,11 @@ field is public and the second is private. Its constructor calls
 Run `bun --smol experiments/issue-89/rattle-grammar.mjs examples/rattle/*/src/lib.rt`
 to check the composed grammar on the source and output of each library
 and translate each source with the strict JavaScript reader.
+
+### Exit status
+
+[Status](status/src/main.rt) returns a byte from `main`. The ordinary
+function and the entry point both return `u8`. Translate the file with
+`node bin/universal-translator.js translate rattle rattle examples/rattle/status/src/main.rt --all-or-nothing`.
+The writer makes the final call an explicit return and retains the zero
+in the helper. The manual compiler check covers the translated program.
