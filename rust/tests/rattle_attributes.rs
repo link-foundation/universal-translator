@@ -1360,3 +1360,22 @@ fn check(items: &[u8]) { let slot: Option<&u8>; let None = items.get(0) else { a
     assert!(out.contains("slot = None;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn match_comments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn check(a: u8) -> u8 { match a { 1 => 2, // first
+// fallback
+_ => 3, // end
+} }"##,
+    );
+    assert!(out.contains("1 => 2, // first"), "{out}");
+    assert!(out.contains("// fallback"), "{out}");
+    assert!(out.contains("_ => 3, // end"), "{out}");
+    assert_eq!(translate(&out), out);
+}

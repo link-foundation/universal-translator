@@ -501,7 +501,24 @@ impl EmitterDialect for Rust {
         if expression.is("RattleMatch") {
             let value = e.expression(field(expression, "value")?)?;
             let mut arms = Vec::new();
+            let multiline = expression.nodes("arms").iter().any(|arm| arm.is("Comment"));
+            let indent = e.unit.repeat(e.depth);
+            let line = format!("\n{indent}{}", e.unit);
             for arm in expression.nodes("arms") {
+                if arm.is("Comment") {
+                    let lines = crate::formal::emitter::comment_lines(
+                        &e.syntax,
+                        e.id(),
+                        arm.str("text").unwrap_or_default(),
+                        arm.flag("block") == Some(true),
+                    );
+                    arms.push(format!(
+                        "{}{}",
+                        arm.str("trailing").unwrap_or(&line),
+                        lines.join(&line)
+                    ));
+                    continue;
+                }
                 let pattern =
                     crate::formal::rattle_contracts::pattern_text(field(arm, "pattern")?)?;
                 let guard = match arm.node("guard") {
@@ -518,9 +535,18 @@ impl EmitterDialect for Rust {
                     .str("attributes")
                     .map(|attrs| format!("{attrs} "))
                     .unwrap_or_default();
-                arms.push(format!("{prefix}{pattern}{guard} => {body}"));
+                let content = format!("{prefix}{pattern}{guard} => {body}");
+                arms.push(if multiline {
+                    format!("{line}{content},")
+                } else {
+                    content
+                });
             }
-            let value = format!("match {value} {{ {} }}", arms.join(", "));
+            let value = if multiline {
+                format!("match {value} {{{}\n{indent}}}", arms.concat())
+            } else {
+                format!("match {value} {{ {} }}", arms.join(", "))
+            };
             return Ok(if parent > 0.0 {
                 format!("({value})")
             } else {

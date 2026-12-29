@@ -1154,3 +1154,13 @@ it('preserves uninitialized typed locals and unit variants in Rattle let else', 
   assert.ok(out.includes('slot = None;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains line and trailing comments between match arms', () => {
+  const code =
+    'fn check(a: u8) -> u8 { match a { 1 => 2, // first\n// fallback\n_ => 3, // end\n} }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('1 => 2, // first'), out);
+  assert.ok(out.includes('// fallback'), out);
+  assert.ok(out.includes('_ => 3, // end'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

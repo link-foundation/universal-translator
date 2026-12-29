@@ -5,6 +5,7 @@
 // ownership (`String::new()`, `String::from`, `.clone()`, `push_str`,
 // `format!`) back to the same meta program.
 
+import { commentLines } from './emitter-syntax.js';
 import { byteValue, byteLiteral } from './rattle-values.js';
 import {
   clauseText,
@@ -408,13 +409,29 @@ function jumpText(emitter, jump) {
 }
 
 function matchText(emitter, expression, parent) {
-  const arms = expression.arms.map(({ pattern, guard, body, attributes }) => {
+  const multiline = expression.arms.some((item) => item.kind === 'Comment');
+  const indent = emitter.unit.repeat(emitter.depth);
+  const line = `\n${indent}${emitter.unit}`;
+  let value = `match ${emitter.expression(expression.value)} {`;
+  for (const arm of expression.arms) {
+    if (arm.kind === 'Comment') {
+      const lines = commentLines(emitter.syntax, emitter.id, arm.text, arm);
+      value += (arm.trailing || line) + lines.join(line);
+      continue;
+    }
+    const { pattern, guard, body, attributes } = arm;
     const condition = guard ? ` if ${emitter.expression(guard)}` : '';
-    return `${(attributes ? `${attributes} ` : '') + patternText(pattern) + condition} => ${body.kind === 'RattleJump' ? jumpText(emitter, body) : closureValue(emitter, body)}`;
-  });
-  const value = `match ${emitter.expression(expression.value)} { ${arms.join(
-    ', '
-  )} }`;
+    const prefix = attributes ? `${attributes} ` : '';
+    const result =
+      body.kind === 'RattleJump'
+        ? jumpText(emitter, body)
+        : closureValue(emitter, body);
+    value += `${multiline ? line : ' '}${prefix}${patternText(pattern)}${condition} => ${result},`;
+  }
+  if (!multiline && expression.arms.length) {
+    value = value.slice(0, -1);
+  }
+  value += multiline ? `\n${indent}}` : ' }';
   return parent ? `(${value})` : value;
 }
 

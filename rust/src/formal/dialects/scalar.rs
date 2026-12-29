@@ -1451,6 +1451,11 @@ fn match_value(p: &mut Parser) -> Parsed {
     let mut arms = Vec::new();
     p.skip_newlines();
     while !p.accept("}") {
+        if p.kind(0) == TokenType::Comment {
+            arms.push(p.item()?);
+            p.skip_newlines();
+            continue;
+        }
         let attributes = crate::formal::rattle_contracts::outer_attributes(p)?;
         let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
         let guard = if p.accept("if") {

@@ -1238,6 +1238,11 @@ function matchValue(parser) {
   const arms = [];
   parser.skipLineEnds();
   while (!parser.accept('}')) {
+    if (parser.peek().type === 'comment') {
+      arms.push(parser.item());
+      parser.skipLineEnds();
+      continue;
+    }
     const attributes = outerAttributes(parser);
     const pattern = readPattern(parser);
     const guard = parser.accept('if') ? parser.expression() : undefined;
