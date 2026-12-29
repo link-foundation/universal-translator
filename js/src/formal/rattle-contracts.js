@@ -54,6 +54,8 @@ import {
   writeStorage,
   scopedItem,
   orderedImports,
+  importedNames,
+  castsImportedName,
   importComments,
   documentedItem,
   localItem,
@@ -92,7 +94,7 @@ export const hasContracts = (source, language) =>
     source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -1202,8 +1204,11 @@ function blockValueStart(tokens, i) {
 
 // Qualified slice calls and macro calls can occur without attributes or imports.
 // Ignore examples in comments and strings when choosing the native writer.
-function hasNativeCalls(source) {
+function hasNativeCalls(source, imports) {
   const tokens = topLevel(source, true);
+  if (castsImportedName(tokens, imports)) {
+    return true;
+  }
   return tokens.some(
     ({ word }, i) =>
       (/^\d/u.test(word) && typedNumber.test(word)) ||
@@ -1372,9 +1377,10 @@ export function readContracts(source, syntax) {
     }
     pos = index;
   }
+  const imports = importedNames(tokens);
   if (
     !needsNativeWriter(tokens, routines, parts, definitions) &&
-    !hasNativeCalls(executable)
+    !hasNativeCalls(executable, imports)
   ) {
     return undefined;
   }
@@ -1383,6 +1389,7 @@ export function readContracts(source, syntax) {
     closingComments(source, tokens, prelude, erase);
   }
   return {
+    imports,
     code: parts.join('') + source.slice(cursor),
     contracts: {
       kind: 'RattleContracts',

@@ -242,3 +242,37 @@ fn parenthesizes_a_record_receiver_in_an_if_let_condition() {
         &["(Way::When { test }).not()"],
     );
 }
+
+#[test]
+fn keeps_casts_to_types_imported_from_a_group() {
+    stable(
+        r##"use mir::{FunctionRef, Local, Statement};
+pub fn number(n: usize) -> Local requires { n < 32 } { n as Local }"##,
+        &["n as Local"],
+    );
+}
+
+#[test]
+fn keeps_casts_to_the_local_name_of_a_renamed_import() {
+    stable(
+        r##"use mir::Local as Index;
+fn number(n: usize) -> Index { n as Index }"##,
+        &["n as Index"],
+    );
+}
+
+#[test]
+fn unresolved_imports_do_not_allow_arbitrary_casts() {
+    let t = universal_translator::Translator::new();
+    for clause in [
+        "use mir::{Local as Renamed, Other};",
+        "use mir::*;",
+        "mod hidden { use mir::Local; }",
+        "// use mir::Local;",
+    ] {
+        let source = format!(
+            "{clause}\npub fn number(n: usize) -> usize requires {{ n < 32 }} {{ n as Local }}"
+        );
+        assert!(t.to_meta(&source, "rattle").is_err(), "{clause}");
+    }
+}

@@ -42,7 +42,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,{};]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\b[A-Z]\w*\s*\{|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*(?:[\[(]|&|(?:ref|pin)\s+\w|\w+\s*(?:[(@]|::)))|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|\bloop\s*\{|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\b(?:for|let)\b\s*(?:&\s*)?(?:[\[(]|\w+\s*(?:[({@]|::))|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:use|pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
@@ -1284,7 +1284,60 @@ fn native_sequence(source: &str, tokens: &[Token<'_>]) -> bool {
     })
 }
 
-fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool, GrammarError> {
+// Keep only explicit module-level imports. Group members and renamed
+// imports bind the last identifier, never the path prefix or a wildcard.
+fn imported_names<'a>(tokens: &[Token<'a>]) -> Result<HashSet<&'a str>, GrammarError> {
+    let mut names = HashSet::new();
+    let mut importing = false;
+    let mut collect = |items: &[Token<'a>]| {
+        for pair in items.windows(2) {
+            let name = pair[0].word;
+            if matches!(pair[1].word, "," | "}" | ";")
+                && !matches!(name, "_" | "self")
+                && name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                && !name.starts_with("r#")
+            {
+                names.insert(name);
+            }
+        }
+    };
+    for (i, t) in tokens.iter().enumerate() {
+        match t.word {
+            "use" => importing = true,
+            ";" if importing => {
+                collect(&tokens[i - 1..=i]);
+                importing = false;
+            }
+            "{" if importing => {
+                if let Some(group) = t.group {
+                    collect(&top_level(group, true)?);
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(names)
+}
+
+fn casts_imported_name(tokens: &[Token<'_>], imports: &HashSet<&str>) -> bool {
+    let mut importing = false;
+    !imports.is_empty()
+        && tokens.windows(2).any(|p| {
+            match p[0].word {
+                "use" => importing = true,
+                ";" => importing = false,
+                "as" if !importing => return imports.contains(p[1].word),
+                _ => {}
+            }
+            false
+        })
+}
+
+fn has_native_calls(
+    source: &str,
+    definitions: &[(usize, usize)],
+    imports: &HashSet<&str>,
+) -> Result<bool, GrammarError> {
     let mut tokens = top_level(source, true)?;
     tokens.retain(|t| {
         !definitions
@@ -1294,6 +1347,7 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
     Ok(tokens
         .iter()
         .any(|t| t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_NUMBER.is_match(t.word))
+        || casts_imported_name(&tokens, imports)
         || tokens.iter().any(|t| matches!(t.word, "match" | "?"))
         || tokens
             .windows(2)
@@ -1477,10 +1531,16 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
     Ok(module)
 }
 
-pub(crate) fn read(
-    source: &str,
+pub(crate) struct NativeUnit<'a> {
+    pub code: String,
+    pub contracts: Node,
+    pub imports: HashSet<&'a str>,
+}
+
+pub(crate) fn read<'a>(
+    source: &'a str,
     syntax: &super::languages::Syntax,
-) -> Result<Option<(String, Node)>, GrammarError> {
+) -> Result<Option<NativeUnit<'a>>, GrammarError> {
     if !present(source, syntax.id) {
         return Ok(None);
     }
@@ -1630,11 +1690,12 @@ pub(crate) fn read(
             (pair[0].word == "mod" && pair[1].word != "common_library")
                 || (pair[0].word == "pub" && pair[1].word == "use")
         });
+    let imports = imported_names(&tokens)?;
     if (tokens.is_empty() && helpers.definitions.is_empty())
         || !ghosts.is_empty()
         || cursor > 0
         || module_root
-        || has_native_calls(source, &helpers.definitions)?
+        || has_native_calls(source, &helpers.definitions, &imports)?
     {
         if helpers.definitions.is_empty()
             && let Some(start) = closing_comments(source, &tokens, &mut contracts)
@@ -1643,14 +1704,15 @@ pub(crate) fn read(
             cursor = source.len();
         }
         code.push_str(&source[cursor..]);
-        return Ok(Some((
+        return Ok(Some(NativeUnit {
             code,
-            contracts
+            imports,
+            contracts: contracts
                 .with("crateAttributes", crate_attributes)
                 .with("ghosts", ghosts)
                 .with("structures", structures)
                 .with("routines", routines),
-        )));
+        }));
     }
     Ok(None)
 }

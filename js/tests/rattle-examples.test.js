@@ -912,6 +912,24 @@ it('resolves only aliases declared in the current unit', () => {
   );
 });
 
+it('does not resolve casts through renamed, nested or wildcard imports', () => {
+  for (const clause of [
+    'use mir::{Local as Renamed, Other};',
+    'use mir::*;',
+    'mod hidden { use mir::Local; }',
+    '// use mir::Local;',
+  ]) {
+    assert.throws(
+      () =>
+        translator.toMeta(
+          `${clause}\npub fn number(n: usize) -> usize requires { n < 32 } { n as Local }`,
+          'rattle'
+        ),
+      /Unsupported Rattle conversion/u
+    );
+  }
+});
+
 it('updates a named field through an indexed mutable view', () => {
   stable(
     `impl Tables { fn set(&mut self, n: usize) { self.row(n).flag = true; let cell = self.cells.item_mut(n); cell.value += 2; } }`,
@@ -1264,5 +1282,21 @@ it('parenthesizes a record receiver in an if let condition', () => {
     0
 }`,
     ['(Way::When { test }).not()']
+  );
+});
+
+it('keeps casts to types imported from a group', () => {
+  stable(
+    `use mir::{FunctionRef, Local, Statement};
+pub fn number(n: usize) -> Local requires { n < 32 } { n as Local }`,
+    ['n as Local']
+  );
+});
+
+it('keeps casts to the local name of a renamed import', () => {
+  stable(
+    `use mir::Local as Index;
+fn number(n: usize) -> Index { n as Index }`,
+    ['n as Index']
   );
 });

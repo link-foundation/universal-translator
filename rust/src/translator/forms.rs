@@ -105,13 +105,19 @@ impl Translator {
         }
         let mut syntax = languages::language_syntax(from)?;
         let native = crate::formal::rattle_contracts::read(source, &syntax)?;
-        let mut parsed = if let Some((code, contracts)) = native {
+        let mut parsed = if let Some(crate::formal::rattle_contracts::NativeUnit {
+            code,
+            contracts,
+            imports,
+        }) = native
+        {
             syntax.preserve_borrows = true;
             let aliases: std::collections::HashSet<_> = contracts
                 .nodes("structures")
                 .into_iter()
                 .filter(|item| item.is("RattleTypeAlias"))
                 .filter_map(|item| item.str("name"))
+                .chain(imports)
                 .collect();
             syntax.rattle_aliases = !aliases.is_empty();
             let program = (self.stages.parse)(&code, &syntax)?;

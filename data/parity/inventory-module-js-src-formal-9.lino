@@ -10,7 +10,7 @@ modules:
           sha256 a4280f3a7a78891e2743ec90d843e2fa386646171222b3c78fe6239916b753f3
           reexports
         js/src/translator.js
-          sha256 c9f7d8d308f969c39bb0de2e30ff1db3203c716028e7bcce60ad05d68e719a5f
+          sha256 af6fe64c52fbb8600921f129e95851b41ae09ac14debd2fd7aa428d4dd6dea86
           reexports
       rust
         rust/src/formal/mod.rs
@@ -146,7 +146,7 @@ modules:
       detectlanguage
         implementations
           javascript
-            js/src/translator.js function detectLanguage 1355
+            js/src/translator.js function detectLanguage 1356
           rust
             rust/src/translator.rs function detect_language 968
       emit
@@ -350,7 +350,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parseFragment 289
             js/src/translator.d.ts function parseFragment 343
-            js/src/translator.js function parseFragment 1329
+            js/src/translator.js function parseFragment 1330
           rust
             rust/src/translator.rs function parse_fragment 974
       parsepartial
@@ -358,7 +358,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.parsePartial 291
             js/src/translator.d.ts function parsePartial 345
-            js/src/translator.js function parsePartial 1349
+            js/src/translator.js function parsePartial 1350
           rust
             rust/src/translator.rs function parse_partial 887
       partialerror
@@ -519,7 +519,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translate 254
             js/src/translator.d.ts function translate 336
-            js/src/translator.js function translate 1322
+            js/src/translator.js function translate 1323
           rust
             rust/src/translator.rs function translate 991
       translatecandidates
@@ -527,7 +527,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateCandidates 311
             js/src/translator.d.ts function translateCandidates 364
-            js/src/translator.js function translateCandidates 1343
+            js/src/translator.js function translateCandidates 1344
       translatecomment
         implementations
           javascript
@@ -541,7 +541,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translateFragment 303
             js/src/translator.d.ts function translateFragment 357
-            js/src/translator.js function translateFragment 1361
+            js/src/translator.js function translateFragment 1362
           rust
             rust/src/translator.rs function translate_fragment 979
       translatejvmclass
@@ -555,7 +555,7 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.translatePartial 293
             js/src/translator.d.ts function translatePartial 350
-            js/src/translator.js function translatePartial 1336
+            js/src/translator.js function translatePartial 1337
           rust
             rust/src/translator.rs function translate_partial 895
       translatewasm

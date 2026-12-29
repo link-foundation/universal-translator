@@ -1034,11 +1034,12 @@ function sourceReader({
         ? parse(native.code, {
             ...syntax,
             preserveBorrows: true,
-            rattleAliases: new Set(
-              native.contracts.structures
+            rattleAliases: new Set([
+              ...native.imports,
+              ...native.contracts.structures
                 .filter((item) => item.kind === 'RattleTypeAlias')
-                .map(({ name }) => name)
-            ),
+                .map(({ name }) => name),
+            ]),
           })
         : parse(source, syntax));
     trace('parsed', tree);

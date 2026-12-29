@@ -263,6 +263,56 @@ function nativeMethodBlock(tokens, source, body) {
 
 // Functions can be passed by name, including in initializers above
 // their declaration. Only the final name of each use path is in scope.
+// Only the last component of an explicit use path binds a local name.
+// A renamed import binds its alias, a wildcard does not resolve a cast.
+export function importedNames(tokens) {
+  const names = new Set();
+  let importing = false;
+  function collect(items) {
+    for (const [i, { word }] of items.entries()) {
+      if (
+        /^[A-Za-z_]\w*$/u.test(word) &&
+        !['_', 'self'].includes(word) &&
+        [',', '}', ';'].includes(items[i + 1]?.word)
+      ) {
+        names.add(word);
+      }
+    }
+  }
+  for (const [i, token] of tokens.entries()) {
+    if (token.word === 'use') {
+      importing = true;
+    } else if (token.word === ';') {
+      if (importing) {
+        collect(tokens.slice(i - 1, i + 1));
+      }
+      importing = false;
+    } else if (importing && token.contents) {
+      collect(token.contents());
+    }
+  }
+  return names;
+}
+
+export function castsImportedName(tokens, imports) {
+  if (!imports.size) {
+    return false;
+  }
+  let importing = false;
+  for (const [i, { word }] of tokens.entries()) {
+    if (word === 'use' || word === ';') {
+      importing = word === 'use';
+    } else if (
+      !importing &&
+      word === 'as' &&
+      imports.has(tokens[i + 1]?.word)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function addModuleNames(scope, tokens) {
   let importing = false;
   for (const [i, token] of tokens.entries()) {
