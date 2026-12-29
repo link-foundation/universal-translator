@@ -1176,7 +1176,10 @@ const conversions = new Map(
 function promotedInteger(cast, language, shadowed) {
   if (
     cast.kind === 'ToReal' ||
-    (cast.kind === 'RattleNumericCast' && cast.castType === 'f64')
+    (cast.kind === 'RattleNumericCast' &&
+      cast.castType === 'f64' &&
+      !cast.operand.rattleIndex &&
+      !cast.operand.rattleSuffix)
   ) {
     return cast.operand;
   }

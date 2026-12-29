@@ -265,9 +265,12 @@ const asReal = (operand) =>
 function convertedSides(expression, syntax) {
   const { operator, left, right } = expression;
   const id = syntax.id;
-  // A native width already constrains the other operand in Rattle. The
-  // portable type inferred for an unknown method can be too coarse here.
-  if (id === 'rattle' && (left?.rattleSuffix || right?.rattleSuffix)) {
+  // Preserve native literal and array element widths. The portable
+  // fallback for an unknown indexed element may incorrectly infer integer.
+  if (
+    id === 'rattle' &&
+    [left, right].some((n) => n?.rattleSuffix || n?.rattleIndex)
+  ) {
     return [false, false];
   }
   if (operator === 'realDivide' && !slashIsReal(syntax)) {

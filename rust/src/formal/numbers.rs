@@ -314,14 +314,13 @@ pub fn with_real_operands(expression: &Node, syntax: &Syntax) -> Option<Node> {
     if !expression.is("Binary") {
         return None;
     }
-    // A native Rattle width constrains both operands even if the portable
-    // type inferred for an unknown method is too coarse.
+    // A native Rattle suffix or indexed element constrains the width
+    // even when the portable type inference falls back to integer.
     if syntax.id == "rattle"
         && ["left", "right"].iter().any(|side| {
-            expression
-                .node(side)
-                .and_then(|n| n.str("rattleSuffix"))
-                .is_some()
+            expression.node(side).is_some_and(|n| {
+                n.str("rattleSuffix").is_some() || n.flag("rattleIndex") == Some(true)
+            })
         })
     {
         return None;

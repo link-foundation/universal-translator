@@ -818,11 +818,11 @@ modules:
     files
       javascript
         js/src/formal/numbers.js
-          sha256 ce7137db41dbd05600d50aa09f82c1e7b95506f3aea4d24126ad8b2438d603af
+          sha256 6fc401ead4b995ecde54080857d17a4e3b9eb497f153e709ec78904a5576949a
           reexports
       rust
         rust/src/formal/numbers.rs
-          sha256 04c3a8f15d21a25f8998c3c2286149de0a3cc9d29d7df69fc32bdfa0b10ba7ed
+          sha256 fa051ea0c6f83e71b32d3c33d02965940cdeb0cecb503834742013b6e5bd442b
           reexports
     api
       approximatenumber
@@ -842,7 +842,7 @@ modules:
       casttext
         implementations
           javascript
-            js/src/formal/numbers.js function castText 362
+            js/src/formal/numbers.js function castText 365
       comparisons
         implementations
           javascript
@@ -860,7 +860,7 @@ modules:
       initialvalue
         implementations
           rust
-            rust/src/formal/numbers.rs function initial_value 517
+            rust/src/formal/numbers.rs function initial_value 516
       isreal
         implementations
           javascript
@@ -870,9 +870,9 @@ modules:
       needsbinary64operands
         implementations
           javascript
-            js/src/formal/numbers.js function needsBinary64Operands 318
+            js/src/formal/numbers.js function needsBinary64Operands 321
           rust
-            rust/src/formal/numbers.rs function needs_binary64_operands 360
+            rust/src/formal/numbers.rs function needs_binary64_operands 359
       negateliteral
         implementations
           javascript
@@ -888,11 +888,11 @@ modules:
       plaindivision
         implementations
           rust
-            rust/src/formal/numbers.rs function plain_division 418
+            rust/src/formal/numbers.rs function plain_division 417
       realexpression
         implementations
           rust
-            rust/src/formal/numbers.rs function real_expression 433
+            rust/src/formal/numbers.rs function real_expression 432
       realnumbertext
         implementations
           rust
@@ -910,7 +910,7 @@ modules:
       realtypename
         implementations
           rust
-            rust/src/formal/numbers.rs function real_type_name 480
+            rust/src/formal/numbers.rs function real_type_name 479
       realtypes
         implementations
           javascript
@@ -918,19 +918,19 @@ modules:
       realvalue
         implementations
           javascript
-            js/src/formal/numbers.js function realValue 351
+            js/src/formal/numbers.js function realValue 354
           rust
-            rust/src/formal/numbers.rs function real_value 397
+            rust/src/formal/numbers.rs function real_value 396
       roundgoproduct
         implementations
           javascript
-            js/src/formal/numbers.js function roundGoProduct 306
+            js/src/formal/numbers.js function roundGoProduct 309
           rust
-            rust/src/formal/numbers.rs function round_go_product 344
+            rust/src/formal/numbers.rs function round_go_product 343
       rusttype
         implementations
           rust
-            rust/src/formal/numbers.rs function rust_type 405
+            rust/src/formal/numbers.rs function rust_type 404
       slashisreal
         implementations
           javascript
@@ -950,17 +950,17 @@ modules:
       withbinary64operands
         implementations
           rust
-            rust/src/formal/numbers.rs function with_binary64_operands 371
+            rust/src/formal/numbers.rs function with_binary64_operands 370
       withrealoperands
         implementations
           javascript
-            js/src/formal/numbers.js function withRealOperands 289
+            js/src/formal/numbers.js function withRealOperands 292
           rust
             rust/src/formal/numbers.rs function with_real_operands 313
       withreals
         implementations
           javascript
-            js/src/formal/numbers.js function withReals 369
+            js/src/formal/numbers.js function withReals 372
   'module:js/src/formal/objects.js'
     kind module
     files

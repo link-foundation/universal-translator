@@ -1064,12 +1064,12 @@ modules:
           sha256 cd3bb32600e3f6554ee2ebc885251805aefb38ecab7c0e64a3965f6f2ad91606
           reexports
         js/src/meta/library-members.js
-          sha256 f9d5dc05b8a5c010a0d1dbd1e05614cde15f37d2eacead19172672da9139c564
+          sha256 9bcf6c00347bbaf69ceebe45d6b9daa24c4c17990d1c5a9113045ada0745ba2b
           reexports
             librarySource
       rust
         rust/src/meta/library_members.rs
-          sha256 8e37bd22b9615123aa2c35601e48d19dc2e3a78a586ff140982bacd4069f83e4
+          sha256 5ecf8ae6201fd656e3842aef703c08e52b5c91d9f16551e912f66d065971811a
           reexports
     api
       absolutevalue
@@ -1105,11 +1105,11 @@ modules:
       resolveexpression
         implementations
           rust
-            rust/src/meta/library_members.rs function resolve_expression 1049
+            rust/src/meta/library_members.rs function resolve_expression 1055
       resolvelibraryexpression
         implementations
           javascript
-            js/src/meta/library-members.js function resolveLibraryExpression 1272
+            js/src/meta/library-members.js function resolveLibraryExpression 1275
       writeabsolutevalue
         implementations
           javascript

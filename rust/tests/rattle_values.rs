@@ -358,3 +358,19 @@ fn bit_updates() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn array_float_width() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"const SMALL: [f32; 1] = [0.1f32]; fn check() -> bool { SMALL[0] == 0.1 && (SMALL[0] as f64) != 0.1 }"#,
+    );
+    for part in ["SMALL[0] == 0.1", "SMALL[0] as f64"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

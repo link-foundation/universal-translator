@@ -1123,3 +1123,12 @@ it('retains shift and bit assignments to Rattle locals and fields', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle comparison literals at their array element precision', () => {
+  const code = `const SMALL: [f32; 1] = [0.1f32]; fn check() -> bool { SMALL[0] == 0.1 && (SMALL[0] as f64) != 0.1 }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['SMALL[0] == 0.1', 'SMALL[0] as f64']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
