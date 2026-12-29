@@ -967,18 +967,20 @@ class BaseParser extends FunctionParser {
     if (this.accept('=')) {
       return propertyAssignment(this, expression);
     }
-    return this.evaluatedStatement(expression);
-  }
-
-  evaluatedStatement(expression) {
-    const terminated = this.is(';');
-    if (terminated || expression.kind !== 'RattleBlock') {
-      this.endStatement();
-    }
+    // Build the statement here so its source span starts at the expression.
+    const terminated = this.endExpressionStatement(expression);
     if (this.syntax.id === 'rust' && !terminated && this.is('}')) {
       return node('Return', { value: expression, implicit: true });
     }
     return node('Evaluate', { expression });
+  }
+
+  endExpressionStatement(expression) {
+    const terminated = this.is(';');
+    if (terminated || expression.kind !== 'RattleBlock') {
+      this.endStatement();
+    }
+    return terminated;
   }
 
   // Go: name := value

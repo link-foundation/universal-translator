@@ -389,3 +389,16 @@ it('maps both SQL bindings when a helper returns its second parameter', () => {
     [source.lastIndexOf('alpha'), sql.text.indexOf('v_alpha, v_utresult')],
   ]);
 });
+
+it('keeps the full source span of a terminated expression statement', () => {
+  for (const [language, source] of [
+    ['javascript', 'console.log(42);'],
+    ['rust', 'fn main() { println!("{}", 42); }'],
+  ]) {
+    const statement = translator.toMeta(source, language).main.statements[0];
+    const { spans } = sourceOrigin(statement);
+    expect(source.slice(spans[0][0], spans.at(-1)[1])).toBe(
+      language === 'rust' ? 'println!("{}", 42);' : source
+    );
+  }
+});

@@ -9,7 +9,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 1bca9b6631c43e79e888d90cde110bb83e6d3551fa403eec776ac363a365d162
+          sha256 5ba8179942f32deda8e538a086d1b26c2272e665b806efa6b25570e8ee9a03f3
           reexports
         js/src/formal/source-parser.js
           sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
