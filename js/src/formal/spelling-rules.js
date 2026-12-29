@@ -66,6 +66,11 @@ const foldedBindings = new Set(['vb', 'ada', 'pascal', 'fortran', 'nim']);
 export function neutralNames(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   const neutral = (identifier) => {
+    // A leading underscore distinguishes unused Rattle bindings and can be
+    // referenced in a separately parsed contract.
+    if (language === 'rattle' && identifier.startsWith('_')) {
+      return identifier;
+    }
     if (foldedBindings.has(language) && /^utid_/iu.test(identifier)) {
       return readMachineSymbol(identifier.toLowerCase());
     }

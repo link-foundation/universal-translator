@@ -548,3 +548,29 @@ fn size() -> usize { core::mem::size_of_val(&(one as fn() -> u8)) }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_leading_underscores() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn keep(_arg: u8, arg: u8) -> u8 {
+    let _local = _arg;
+    arg + _local
+}
+fn read(_item: u8) -> u8 { _item }"#,
+    );
+    for part in [
+        "fn keep(_arg: u8, arg: u8)",
+        "let _local = _arg;",
+        "arg + _local",
+        "fn read(_item: u8)",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

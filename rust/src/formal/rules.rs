@@ -1423,6 +1423,9 @@ fn folded_bindings(language: &str) -> bool {
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
     let neutral = |name: &str| {
+        if language == "rattle" && name.starts_with('_') {
+            return name.to_owned();
+        }
         if folded_bindings(language)
             && name
                 .get(..5)

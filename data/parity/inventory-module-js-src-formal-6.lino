@@ -1285,14 +1285,14 @@ modules:
             raiseCountingLoops
             declareOnFirstAssignment
         js/src/formal/spelling-rules.js
-          sha256 f94c031f6f222dbe33ce1d4a2c969bce2bdfa34db9a8d543cc923d17e40dae02
+          sha256 48f473d1b7a704bb63a6af2e0fb391c74960675cd8b10395f6e97cc41495ae39
           reexports
         js/src/formal/vocabulary.js
           sha256 baa48f22ee62f9b38ab6ce1abf56065226fa79837472b1134a7cbcdefe842990
           reexports
       rust
         rust/src/formal/rules.rs
-          sha256 2f59541cca18014abfccee2456742bcb19457bbe0189fd974f8ec37d554fc026
+          sha256 727eca9097884416282f904212e628fdb74a941cbfba0e0e7954df2f90f35d0d
           reexports
     api
       adaptcomments
@@ -1300,13 +1300,13 @@ modules:
           javascript
             js/src/formal/rules.js function adaptComments 1025
           rust
-            rust/src/formal/rules.rs function adapt_comments 1718
+            rust/src/formal/rules.rs function adapt_comments 1721
       adaptcommenttext
         implementations
           javascript
             js/src/formal/rules.js function adaptCommentText 1006
           rust
-            rust/src/formal/rules.rs function adapt_comment_text 1654
+            rust/src/formal/rules.rs function adapt_comment_text 1657
       commentglossary
         implementations
           javascript
@@ -1322,7 +1322,7 @@ modules:
           javascript
             js/src/formal/rules.js function concatenationToInterpolation 926
           rust
-            rust/src/formal/rules.rs function concatenation_to_interpolation 1549
+            rust/src/formal/rules.rs function concatenation_to_interpolation 1552
       contextrules
         implementations
           javascript
@@ -1334,7 +1334,7 @@ modules:
           javascript
             js/src/formal/rules.js function copyReassignedParameters 1091
           rust
-            rust/src/formal/rules.rs function copy_reassigned_parameters 1769
+            rust/src/formal/rules.rs function copy_reassigned_parameters 1772
       dropemptystatements
         implementations
           javascript
@@ -1402,7 +1402,7 @@ modules:
           javascript
             js/src/formal/rules.js function mapComments 1050
           rust
-            rust/src/formal/rules.rs function map_comments 1690
+            rust/src/formal/rules.rs function map_comments 1693
       meaningrules
         implementations
           javascript
@@ -1450,9 +1450,9 @@ modules:
       spellnames
         implementations
           javascript
-            js/src/formal/spelling-rules.js function spellNames 237
+            js/src/formal/spelling-rules.js function spellNames 242
           rust
-            rust/src/formal/rules.rs function spell_names 1936
+            rust/src/formal/rules.rs function spell_names 1939
       understandingrules
         implementations
           javascript

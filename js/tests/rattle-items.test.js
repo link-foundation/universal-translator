@@ -198,3 +198,22 @@ fn size() -> usize { core::mem::size_of_val(&(one as fn() -> u8)) }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps leading underscores on Rattle local and parameter names', () => {
+  const code = `#![dialect(Rust)]
+fn keep(_arg: u8, arg: u8) -> u8 {
+    let _local = _arg;
+    arg + _local
+}
+fn read(_item: u8) -> u8 { _item }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'fn keep(_arg: u8, arg: u8)',
+    'let _local = _arg;',
+    'arg + _local',
+    'fn read(_item: u8)',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
