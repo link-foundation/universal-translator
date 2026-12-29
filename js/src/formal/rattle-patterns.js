@@ -168,7 +168,10 @@ function singlePattern(parser, depth) {
   if (depth >= 64) {
     invalid('pattern nesting limit');
   }
-  if (['ref', 'mut', '&'].some((word) => parser.is(word))) {
+  if (
+    ['ref', 'mut', '&'].some((word) => parser.is(word)) ||
+    (parser.is('pin') && parser.peek(1).type === 'name')
+  ) {
     const mode = parser.next().value;
     return {
       kind: 'RattlePattern',
@@ -192,7 +195,15 @@ function singlePattern(parser, depth) {
 }
 
 export function parameterBinding(parser) {
-  if (parser.syntax.preserveBorrows && (parser.is('[') || parser.is('('))) {
+  if (
+    parser.syntax.preserveBorrows &&
+    (parser.is('[') ||
+      parser.is('(') ||
+      parser.is('&') ||
+      parser.is('ref') ||
+      (parser.is('pin') && parser.peek(1).type === 'name') ||
+      ['(', '{', '::', '@'].some((word) => parser.is(word, 1)))
+  ) {
     const pattern = readPattern(parser);
     return { name: patternText(pattern), pattern };
   }
@@ -285,6 +296,7 @@ function bindingText(mode, name, items) {
       return `${patternName(name)} @ ${items}`;
     case '&':
       return `&${items}`;
+    case 'pin':
     case 'ref':
     case 'mut':
       return `${mode} ${items}`;

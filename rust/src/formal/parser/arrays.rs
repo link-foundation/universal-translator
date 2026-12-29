@@ -920,7 +920,14 @@ impl Parser {
                 self.value(0),
                 self.value(1),
                 self.rattle_native,
-            ) {
+            )
+            .or_else(|| {
+                self.syntax
+                    .rattle_aliases
+                    .iter()
+                    .any(|alias| alias == self.value(0))
+                    .then_some("RattleNamedCast")
+            }) {
                 let end = if kind == "RattleNamedCast" {
                     "namedCast"
                 } else {

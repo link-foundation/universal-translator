@@ -107,6 +107,12 @@ impl Translator {
         let native = crate::formal::rattle_contracts::read(source, &syntax)?;
         let mut parsed = if let Some((code, contracts)) = native {
             syntax.preserve_borrows = true;
+            syntax.rattle_aliases = contracts
+                .nodes("structures")
+                .into_iter()
+                .filter(|item| item.is("RattleTypeAlias"))
+                .filter_map(|item| item.str("name").map(str::to_owned))
+                .collect();
             (self.stages.parse)(&code, &syntax)?.with("rattle", contracts)
         } else if !syntax.machine {
             (self.stages.parse)(source, &syntax)?

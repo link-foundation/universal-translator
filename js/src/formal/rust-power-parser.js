@@ -31,11 +31,15 @@ export function castExpression(parser) {
       value = node('RattleInferredCast', { operand: value });
       continue;
     }
-    const kind = rattleCastKind(
-      parser.peek().value,
-      parser.peek(1).value,
-      parser.rattleNative
-    );
+    const kind =
+      rattleCastKind(
+        parser.peek().value,
+        parser.peek(1).value,
+        parser.rattleNative
+      ) ??
+      (parser.syntax.rattleAliases?.has(parser.peek().value)
+        ? 'RattleNamedCast'
+        : undefined);
     if (kind) {
       value = node(kind, {
         operand: value,

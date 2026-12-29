@@ -55,15 +55,24 @@ function startsAttributeOrBlock(word, next) {
   );
 }
 
+function parameterPattern(tokens, i) {
+  const first = tokens[i + 3]?.word;
+  return (
+    tokens[i + 2]?.word === '(' &&
+    first !== ')' &&
+    (structuredPattern(tokens, i + 2) ||
+      ['ref', '&'].includes(first) ||
+      (first === 'pin' && tokens[i + 4]?.word !== ':'))
+  );
+}
+
 export function nativeSequence(source, tokens, i) {
   const { word, end } = tokens[i];
   const next = tokens[i + 1]?.word;
   return (
     (['[', ','].includes(word) && tokens[i + 1]?.leading?.length) ||
     recordSequence(tokens, i) ||
-    (word === 'fn' &&
-      tokens[i + 2]?.word === '(' &&
-      ['[', '('].includes(tokens[i + 3]?.word)) ||
+    (word === 'fn' && parameterPattern(tokens, i)) ||
     startsAttributeOrBlock(word, next) ||
     nativeLiteral(source, word, end)
   );

@@ -184,6 +184,8 @@ pub struct Syntax {
     pub block_comment: Option<(&'static str, &'static str)>,
     /// Retain borrows in signatures and calls checked against native contracts.
     pub preserve_borrows: bool,
+    /// Alias names visible to the native Rattle cast reader.
+    pub rattle_aliases: Vec<String>,
     pub nested_comments: bool,
     pub comment_strings: bool,
     pub quotes: &'static [char],
@@ -406,6 +408,7 @@ pub(super) const JAVASCRIPT: Syntax = Syntax {
     line_comment: "//",
     block_comment: SLASH_COMMENTS,
     preserve_borrows: false,
+    rattle_aliases: Vec::new(),
     nested_comments: false,
     comment_strings: false,
     quotes: SCRIPT_QUOTES,

@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 8c42246ef17c9c27e78844fc7abbdb8c17159b0c71fe40091222f262b37d100b
+          sha256 f02b68cc8496af9eeae0c208c8e21f885ae84f3278835d4121363240a8c357de
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -14,7 +14,7 @@ modules:
       blockoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function blockOperand 219
+            js/src/formal/rust-power-parser.js function blockOperand 223
       castexpression
         implementations
           javascript
@@ -22,11 +22,11 @@ modules:
       matchesvalue
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchesValue 189
+            js/src/formal/rust-power-parser.js function matchesValue 193
       matchoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchOperand 274
+            js/src/formal/rust-power-parser.js function matchOperand 278
       operatoroffset
         implementations
           javascript
@@ -34,15 +34,15 @@ modules:
       rattlepostfix
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rattlePostfix 65
+            js/src/formal/rust-power-parser.js function rattlePostfix 69
       recordstart
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function recordStart 246
+            js/src/formal/rust-power-parser.js function recordStart 250
       rustpower
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rustPower 159
+            js/src/formal/rust-power-parser.js function rustPower 163
           rust
             rust/src/formal/parser/rust_power.rs function rust_power 86
       tupleprojection

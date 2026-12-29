@@ -877,7 +877,13 @@ impl Parser {
                     let attributes = super::rattle_contracts::outer_attributes(self)?;
                     let mutable = self.syntax.preserve_borrows && self.accept("mut");
                     let php_reference = self.syntax.id == "php" && self.accept("&");
-                    let pattern = if self.syntax.preserve_borrows && (self.is("[") || self.is("("))
+                    let pattern = if self.syntax.preserve_borrows
+                        && (self.is("[")
+                            || self.is("(")
+                            || self.is("&")
+                            || self.is("ref")
+                            || (self.is("pin") && self.kind(1) == TokenType::Name)
+                            || ["(", "{", "::", "@"].iter().any(|word| self.is_at(word, 1)))
                     {
                         Some(super::rattle_contracts::read_pattern(self, 0)?)
                     } else {

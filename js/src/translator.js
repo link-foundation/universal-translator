@@ -1031,7 +1031,15 @@ function sourceReader({
     const tree =
       selection ??
       (native
-        ? parse(native.code, { ...syntax, preserveBorrows: true })
+        ? parse(native.code, {
+            ...syntax,
+            preserveBorrows: true,
+            rattleAliases: new Set(
+              native.contracts.structures
+                .filter((item) => item.kind === 'RattleTypeAlias')
+                .map(({ name }) => name)
+            ),
+          })
         : parse(source, syntax));
     trace('parsed', tree);
     const { syntax: concrete, ...parsed } = tree;

@@ -1158,3 +1158,38 @@ fn keep_quoted_control_tokens_in_match_arms() {
         &["return \")\"", "2 => \"return\"", "_ => \"continue\""],
     );
 }
+
+#[test]
+fn preserve_tuple_and_record_constructor_patterns_in_function_inputs() {
+    stable(
+        r##"struct Pair(u8, u8);
+struct Point { x: u8, y: u8 }
+fn first(Pair(a, _): Pair, Point { x, .. }: Point) -> u8 { a + x }"##,
+        &["fn first(Pair(a, _): Pair, Point { x, .. }: Point)"],
+    );
+}
+
+#[test]
+fn preserve_casts_to_locally_declared_aliases_across_closures() {
+    stable(
+        r##"type Shown<'a> = Box<dyn Show + 'a>;
+fn project(x: u8) -> Shown<'static> { (|| Box::new(x) as Shown)() }"##,
+        &["Box::new(x) as Shown"],
+    );
+}
+
+#[test]
+fn keep_contextual_pin_bindings_distinct_from_parameters_named_pin() {
+    stable(
+        r##"fn hold(pin digit: u8, pin: u8) -> u8 { digit + pin }"##,
+        &["fn hold(pin digit: u8, pin: u8)"],
+    );
+}
+
+#[test]
+fn parse_tuple_variants_without_local_item_declarations() {
+    stable(
+        r##"fn payload(Pair(x, _): Pair) -> u8 { x }"##,
+        &["fn payload(Pair(x, _): Pair)"],
+    );
+}

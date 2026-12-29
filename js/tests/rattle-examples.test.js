@@ -804,3 +804,32 @@ it('keep quoted control tokens in match arms', () => {
     ['return ")"', '2 => "return"', '_ => "continue"']
   );
 });
+
+it('preserve tuple and record constructor patterns in function inputs', () => {
+  stable(
+    `struct Pair(u8, u8);
+struct Point { x: u8, y: u8 }
+fn first(Pair(a, _): Pair, Point { x, .. }: Point) -> u8 { a + x }`,
+    ['fn first(Pair(a, _): Pair, Point { x, .. }: Point)']
+  );
+});
+
+it('preserve casts to locally declared aliases across closures', () => {
+  stable(
+    `type Shown<'a> = Box<dyn Show + 'a>;
+fn project(x: u8) -> Shown<'static> { (|| Box::new(x) as Shown)() }`,
+    ['Box::new(x) as Shown']
+  );
+});
+
+it('keep contextual pin bindings distinct from parameters named pin', () => {
+  stable(`fn hold(pin digit: u8, pin: u8) -> u8 { digit + pin }`, [
+    'fn hold(pin digit: u8, pin: u8)',
+  ]);
+});
+
+it('parse tuple variants without local item declarations', () => {
+  stable(`fn payload(Pair(x, _): Pair) -> u8 { x }`, [
+    'fn payload(Pair(x, _): Pair)',
+  ]);
+});

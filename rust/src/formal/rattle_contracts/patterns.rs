@@ -190,7 +190,11 @@ fn single_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
     if depth >= 64 {
         return Err(invalid("pattern nesting limit"));
     }
-    if p.is("ref") || p.is("mut") || p.is("&") {
+    if p.is("ref")
+        || p.is("mut")
+        || p.is("&")
+        || (p.is("pin") && p.kind(1) == crate::formal::lexer::TokenType::Name)
+    {
         return Ok(Node::new("RattlePattern")
             .with("mode", p.next_value()?)
             .with("patterns", vec![single_pattern(p, depth + 1)?]));
@@ -285,7 +289,7 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         "from" => format!("{}..", integer_pattern(name)?),
         "bind" => format!("{} @ {items}", pattern_name(name)?),
         "&" => format!("&{items}"),
-        "ref" | "mut" => format!("{mode} {items}"),
+        "ref" | "mut" | "pin" => format!("{mode} {items}"),
         _ => return Err(invalid("unknown pattern")),
     })
 }
