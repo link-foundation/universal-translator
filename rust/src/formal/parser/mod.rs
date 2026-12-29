@@ -2122,6 +2122,18 @@ impl Parser {
                 if matches!(self.syntax.id, "python" | "c" | "cpp" | "objc" | "rattle")
                     && !token.value.contains(['.', 'e', 'E']) =>
             {
+                // Preserve the original token for rules such as C++ throw
+                // typing. Real literals never take the octal path.
+                if matches!(self.syntax.id, "c" | "cpp" | "objc")
+                    && token.value.len() > 1
+                    && token.value.starts_with('0')
+                {
+                    let value = u64::from_str_radix(&token.value, 8).map_err(|_| {
+                        GrammarError::syntax("Unsupported C octal integer", token.line)
+                    })?;
+                    return Ok(Node::new("Number")
+                        .with("value", decimal_integer_value(&value.to_string())));
+                }
                 return Ok(Node::new("Number")
                     .with("value", decimal_integer_value(&token.value))
                     .with_opt("rattleSuffix", token.rust_integer_suffix));

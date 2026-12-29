@@ -345,3 +345,26 @@ fn multiline_binary_operators_keep_precedence_and_statement_boundaries() {
         assert_eq!(translate(&out), out);
     }
 }
+
+#[test]
+fn uses_octal_for_leading_zero_c_family_integers_only() {
+    let translator = Translator::new();
+    for from in ["c", "cpp", "objc"] {
+        let parse = |digits: &str| {
+            translator.translate(
+                &format!("int main(){{int x={digits}; double y=010.5;return 0;}}"),
+                from,
+                "python",
+                Mode::default(),
+            )
+        };
+        assert_eq!(parse("010").unwrap(), "x = 8\ny = 10.5\n");
+        assert!(
+            parse("01777777777777777777777")
+                .unwrap()
+                .contains("18446744073709551615")
+        );
+        assert!(parse("018").is_err());
+        assert!(parse("02000000000000000000000").is_err());
+    }
+}

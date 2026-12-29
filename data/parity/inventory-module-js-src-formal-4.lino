@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 9586fce9ad5c744ae217f9705d6cf2a99b382c5e7dcbbd03a7643e98f54d7b34
+          sha256 4e22406b1db9b69229cd32f87a7f721cc00ae221322ae86975181ad5391d7422
           reexports
     api
       accept
@@ -271,7 +271,7 @@ modules:
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 2200
+            rust/src/formal/parser/mod.rs function number_literal 2212
       parameterlist
         implementations
           rust

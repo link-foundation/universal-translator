@@ -26,6 +26,19 @@ export function numberLiteral(written, language, suffix) {
   if (/[.eE]/.test(written)) {
     return { ...number(Number(written)), type: 'real' };
   }
+  // Keep the token spelling for source-sensitive rules such as C++
+  // throw typing. Convert only after excluding real literals.
+  if (['c', 'cpp', 'objc'].includes(language) && /^0\d+$/u.test(written)) {
+    const digits = written.replace(/^0+/u, '') || '0';
+    if (!/^[0-7]{1,22}$/u.test(digits)) {
+      throw new SyntaxError('Unsupported C octal integer');
+    }
+    const value = BigInt(`0o${digits}`);
+    if (value > 0xffff_ffff_ffff_ffffn) {
+      throw new SyntaxError('Unsupported C octal integer');
+    }
+    return number(decimalIntegerValue(String(value)));
+  }
   const exactIntegers = ['python', 'c', 'cpp', 'objc'].includes(language);
   return number(exactIntegers ? decimalIntegerValue(written) : Number(written));
 }

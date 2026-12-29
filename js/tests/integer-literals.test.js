@@ -238,3 +238,18 @@ it('uses integer(8) throughout Fortran constant arguments', () => {
   expect(written).toContain('echo(0_8 - 100_8)');
   expect(written).toContain('echo(mod(14_8 * 25173_8 + 13849_8, 65536_8))');
 });
+
+it('uses octal for leading-zero C family integers only', () => {
+  for (const from of ['c', 'cpp', 'objc']) {
+    const parse = (digits) =>
+      translator.translate(
+        `int main(){int x=${digits}; double y=010.5;return 0;}`,
+        from,
+        'python'
+      );
+    expect(parse('010')).toBe('x = 8\ny = 10.5\n');
+    expect(parse('01777777777777777777777')).toContain('18446744073709551615');
+    expect(() => parse('018')).toThrow();
+    expect(() => parse('02000000000000000000000')).toThrow();
+  }
+});
