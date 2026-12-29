@@ -408,3 +408,12 @@ it('preserves inferred cast targets in functions and associated methods', () => 
   assert.ok(out.includes('Level::High as _'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps fallible method statements and nested constructors', () => {
+  const code =
+    "struct Wrap(u8); impl Wrap { fn show(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result { Display::fmt(self.0, out)?; <u8 as Debug>::fmt(self.0, out) } } struct Inner { value: u8 } struct Outer(Inner); impl Outer { fn new(value: u8) -> Self { Outer(Inner { value }) } }";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('Display::fmt(self.0, out)?;'), out);
+  assert.ok(out.includes('Outer(Inner'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

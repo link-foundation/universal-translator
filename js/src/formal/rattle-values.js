@@ -250,6 +250,14 @@ export function nativeSequence(source, tokens, i) {
   );
 }
 
+function nestedConstructor(tokens, i) {
+  return (
+    tokens[i].word === '(' &&
+    /^[A-Z]/u.test(tokens[i + 1]?.word) &&
+    tokens[i + 2]?.word === '{'
+  );
+}
+
 // The statement reader already understands pattern bindings, loops and match
 // arms. Use it for complete method blocks with these forms, keeping the
 // specialized contract checks on ordinary receiver updates and constructors.
@@ -260,6 +268,8 @@ export function nativeMethodBlock(tokens, source, body) {
       ({ word }, i) =>
         word === 'for' ||
         word === 'match' ||
+        (word === '?' && tokens[i + 1]?.word === ';') ||
+        nestedConstructor(tokens, i) ||
         (word === '|' &&
           (tokens[i + 1]?.word === '{' ||
             (tokens[i + 1]?.word === '-' && tokens[i + 2]?.word === '>'))) ||

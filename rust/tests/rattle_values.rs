@@ -1409,3 +1409,18 @@ pub fn level() -> u16 { Level::High as _ }"##,
     assert!(out.contains("Level::High as _"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_fallible_method_statements() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Wrap(u8); impl Wrap { fn show(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result { Display::fmt(self.0, out)?; <u8 as Debug>::fmt(self.0, out) } } struct Inner { value: u8 } struct Outer(Inner); impl Outer { fn new(value: u8) -> Self { Outer(Inner { value }) } }"##,
+    );
+    assert!(out.contains("Display::fmt(self.0, out)?;"), "{out}");
+    assert!(out.contains("Outer(Inner"), "{out}");
+    assert_eq!(translate(&out), out);
+}
