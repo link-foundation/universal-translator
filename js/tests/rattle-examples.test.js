@@ -1145,3 +1145,31 @@ impl Rack {
     ['let pin = value;', 'let pin mut kept = pin;', 'let pin mut next = value;']
   );
 });
+
+it('separates a labelled block from a following dereference', () => {
+  stable(
+    `fn put(target: &mut u8, value: u8) {
+    'raw: { observe(value); }
+    *target = value;
+}
+pub struct Lock;
+impl Lock {
+    pub fn check(&self) {
+        'block: { self.read(); }
+    }
+}`,
+    ["'raw: {", '*target = value;', "'block: {", 'self.read();']
+  );
+});
+
+it('keeps trailing unit calls inside a guarded method', () => {
+  stable(
+    `trait Step { fn step(&self); }
+impl Step for u8 {
+    fn step(&self) {
+        if *self > 0 { stride(&(*self - 1)) }
+    }
+}`,
+    ['stride(&(*self - 1))']
+  );
+});

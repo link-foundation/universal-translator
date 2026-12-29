@@ -80,7 +80,7 @@ import {
   withCppValueScope,
 } from './cpp-library.js';
 import { computedArray } from './arrays.js';
-import { callTypes, parameterBinding } from './rattle-types.js';
+import { callTypes, parameterBinding, labelled } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -887,7 +887,6 @@ class BaseParser extends FunctionParser {
     if (!arrowLanguages.has(this.syntax.id) || !this.is(',')) {
       this.endStatement();
       // A single declaration owns the keyword and statement terminator.
-      // Return a fresh node so the concrete parser records the entire rule.
       return { ...first };
     }
     const statements = [first];
@@ -960,7 +959,9 @@ class BaseParser extends FunctionParser {
     if (command) {
       return command;
     }
-    const expression = questionSuffix(this, this.expression());
+    const block = labelled(this);
+    const operand = block ? this.postfix() : this.expression();
+    const expression = questionSuffix(this, operand);
     if (expression.kind === 'RattleUpdate') {
       this.endStatement();
       return { ...expression, kind: 'RattleStore' };
@@ -968,7 +969,6 @@ class BaseParser extends FunctionParser {
     if (this.accept('=')) {
       return propertyAssignment(this, expression);
     }
-    // Build the statement here so its source span starts at the expression.
     const terminated = this.endExpressionStatement(expression);
     if (this.syntax.id === 'rust' && !terminated && this.is('}')) {
       return node('Return', { value: expression, implicit: true });

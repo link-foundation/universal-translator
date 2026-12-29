@@ -1427,7 +1427,14 @@ impl Parser {
         if self.is_command_call(0) {
             return self.command_call(None);
         }
-        let expression = self.expression()?;
+        // A labelled block at statement start ends before an infix operator.
+        // In particular, a following '*' can begin a dereference assignment.
+        let expression =
+            if self.syntax.preserve_borrows && crate::formal::rattle_contracts::labelled(self) {
+                self.postfix()?
+            } else {
+                self.expression()?
+            };
         let mut expression = self.question_suffix(expression)?;
         if expression.is("RattleUpdate") {
             self.end_statement()?;

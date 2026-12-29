@@ -765,7 +765,11 @@ fn method_block<'a>(
             next
         } else {
             let expr = method_value(tokens, pos, &inner, 0)?;
-            method_statement(tokens, pos, &inner, receiver, &mutable, expr)?
+            if token(tokens, *pos) == "}" && unit_value(&expr) {
+                Node::new("RattleYield").with("expression", expr)
+            } else {
+                method_statement(tokens, pos, &inner, receiver, &mutable, expr)?
+            }
         };
         attach_leading(&mut next, &tokens[start]);
         statements.push(next);
@@ -1086,7 +1090,7 @@ fn method_body(
                         || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
                 || t.word == "'"
                     && token(&tokens, i + 2) == ":"
-                    && matches!(token(&tokens, i + 3), "while" | "loop")
+                    && matches!(token(&tokens, i + 3), "while" | "loop" | "{")
                 || t.word == "let"
                     && (token(&tokens, i + 1).starts_with(|c: char| c.is_ascii_uppercase())
                         && token(&tokens, i + 2) == "="
@@ -1797,6 +1801,8 @@ fn write_step(update: &Node, output: &mut String, indent: usize) -> Result<(), G
         }
         output.push_str(" = ");
         write_body(child(update, "value")?, output)?;
+    } else if update.is("RattleYield") {
+        return write_body(child(update, "expression")?, output);
     } else if update.is("Evaluate") {
         write_body(child(update, "expression")?, output)?;
     } else {

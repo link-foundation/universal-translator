@@ -1460,6 +1460,7 @@ export function writeCrateAttribute({ name, arguments: args }) {
 
 export function labelled(parser) {
   return (
+    parser.syntax.preserveBorrows &&
     parser.peek().type === 'name' &&
     parser.peek().value.startsWith("'") &&
     parser.is(':', 1)

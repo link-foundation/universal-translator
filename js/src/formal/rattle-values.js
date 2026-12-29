@@ -548,6 +548,22 @@ function guard(tokens, pos) {
   return false;
 }
 
+export function unitValue(node) {
+  if (node.kind === 'RattleProjection' && node.name === 'await') {
+    return true;
+  }
+  if (node.kind === 'RattleChoice') {
+    return unitValue(node.then) && unitValue(node.otherwise);
+  }
+  return [
+    'RattleInvocation',
+    'RattleGenericCall',
+    'Invoke',
+    'RattleUnitLiteral',
+    'RattleBlock',
+  ].includes(node.kind);
+}
+
 function methodBlock(tokens, cursor, state, depth) {
   if (depth > 64) {
     invalid('method nesting limit');
@@ -562,15 +578,16 @@ function methodBlock(tokens, cursor, state, depth) {
   while (tokens[cursor.pos]?.word !== '}') {
     const first = tokens[cursor.pos];
     const step = methodStep(tokens, cursor, inner, depth);
-    statements.push(
-      step ??
-        methodStatement(
-          tokens,
-          cursor,
-          inner,
-          methodValue(tokens, cursor, inner.scope)
-        )
-    );
+    if (step) {
+      statements.push(step);
+    } else {
+      const expression = methodValue(tokens, cursor, inner.scope);
+      statements.push(
+        tokens[cursor.pos]?.word === '}' && unitValue(expression)
+          ? { kind: 'RattleYield', expression }
+          : methodStatement(tokens, cursor, inner, expression)
+      );
+    }
     attachLeading(statements.at(-1), first);
   }
   cursor.pos++;
@@ -655,6 +672,9 @@ export function writeMethodStatement(item, indent) {
   }
   if (item.kind === 'Return') {
     return item.value ? `return ${writeBody(item.value)};` : 'return;';
+  }
+  if (item.kind === 'RattleYield') {
+    return writeBody(item.expression);
   }
   if (item.kind === 'Evaluate') {
     return `${writeBody(item.expression)};`;

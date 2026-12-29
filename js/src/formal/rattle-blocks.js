@@ -18,6 +18,7 @@ import {
   methodTokens,
   methodState,
   methodStep,
+  unitValue,
   methodStatement,
   writeBody,
 } from './rattle-values.js';
@@ -197,7 +198,7 @@ function nativeMethodSyntax(tokens, i) {
     (tokens[i].word === '<' && next === 'dyn') ||
     (tokens[i].word === "'" &&
       after === ':' &&
-      ['while', 'loop'].includes(tokens[i + 3]?.word))
+      ['while', 'loop', '{'].includes(tokens[i + 3]?.word))
   ) {
     return true;
   }
@@ -257,22 +258,6 @@ function nativeMethodBlock(tokens, source, body) {
     return undefined;
   }
   return parseNative(source, body).body;
-}
-
-function unitValue(node) {
-  if (node.kind === 'RattleProjection' && node.name === 'await') {
-    return true;
-  }
-  if (node.kind === 'RattleChoice') {
-    return unitValue(node.then) && unitValue(node.otherwise);
-  }
-  return [
-    'RattleInvocation',
-    'RattleGenericCall',
-    'Invoke',
-    'RattleUnitLiteral',
-    'RattleBlock',
-  ].includes(node.kind);
 }
 
 // Functions can be passed by name, including in initializers above

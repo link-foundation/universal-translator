@@ -93,3 +93,33 @@ impl Rack {
         ],
     );
 }
+
+#[test]
+fn separates_a_labelled_block_from_a_following_dereference() {
+    stable(
+        r##"fn put(target: &mut u8, value: u8) {
+    'raw: { observe(value); }
+    *target = value;
+}
+pub struct Lock;
+impl Lock {
+    pub fn check(&self) {
+        'block: { self.read(); }
+    }
+}"##,
+        &["'raw: {", "*target = value;", "'block: {", "self.read();"],
+    );
+}
+
+#[test]
+fn keeps_trailing_unit_calls_inside_a_guarded_method() {
+    stable(
+        r##"trait Step { fn step(&self); }
+impl Step for u8 {
+    fn step(&self) {
+        if *self > 0 { stride(&(*self - 1)) }
+    }
+}"##,
+        &["stride(&(*self - 1))"],
+    );
+}
