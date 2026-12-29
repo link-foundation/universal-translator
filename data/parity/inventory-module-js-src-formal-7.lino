@@ -713,17 +713,17 @@ modules:
     files
       javascript
         js/src/formal/record-parser.js
-          sha256 60779bbc55ce99ce5311e221a07428dcec4f521458a7199458c6a03060216a75
+          sha256 159284f53217442074605c5b9b88209f5dbb882607e7aebed497d395e789fe2a
           reexports
       rust
         rust/src/formal/parser/records.rs
-          sha256 edc142f0adac26c04ff592217625d62d56d472eceda7e29a26077238e987972e
+          sha256 65b26d1648c0f5d49da5bbce00bc5f284bd02d5fbd7a3d0d7933dcc3a6763776
           reexports
     api
       classdefinition
         implementations
           rust
-            rust/src/formal/parser/records.rs function class_definition 32
+            rust/src/formal/parser/records.rs function class_definition 33
       isnamespaceorclass
         implementations
           javascript
@@ -733,15 +733,15 @@ modules:
       readclass
         implementations
           javascript
-            js/src/formal/record-parser.js function readClass 70
+            js/src/formal/record-parser.js function readClass 71
       readrustrecord
         implementations
           javascript
-            js/src/formal/record-parser.js function readRustRecord 354
+            js/src/formal/record-parser.js function readRustRecord 355
       rustrecord
         implementations
           rust
-            rust/src/formal/parser/records.rs function rust_record 411
+            rust/src/formal/parser/records.rs function rust_record 412
   'module:js/src/formal/record-scalars.js'
     kind module
     files

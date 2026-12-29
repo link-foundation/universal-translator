@@ -250,3 +250,20 @@ fn read(ptr: &*const u8) -> u8 { unsafe { 2 * **ptr } }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn named_object_receivers() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"pub async fn goes(object: Box<dyn Go>) { unsafe { object.go() } }
+fn step(namespace: &Space) { namespace.work(); }"#,
+    );
+    for part in ["object.go()", "namespace.work()"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

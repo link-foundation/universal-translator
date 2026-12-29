@@ -48,7 +48,8 @@ export function isNamespaceOrClass(parser, modifiers) {
   const token = parser.peek(offset);
   return (
     token.type === 'name' &&
-    ['class', 'namespace', 'object'].includes(token.value)
+    ['class', 'namespace', 'object'].includes(token.value) &&
+    parser.peek(offset + 1).type === 'name'
   );
 }
 

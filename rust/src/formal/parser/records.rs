@@ -27,6 +27,7 @@ impl Parser {
         let offset = self.modifier_count();
         ["class", "namespace", "object"].contains(&self.value(offset))
             && self.kind(offset) == TokenType::Name
+            && self.kind(offset + 1) == TokenType::Name
     }
 
     pub(super) fn class_definition(&mut self) -> Parsed {

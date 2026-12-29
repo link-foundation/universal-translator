@@ -1057,3 +1057,13 @@ fn read(ptr: &*const u8) -> u8 { unsafe { 2 * **ptr } }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('allows object and namespace as receiver names in Rattle', () => {
+  const code = `pub async fn goes(object: Box<dyn Go>) { unsafe { object.go() } }
+fn step(namespace: &Space) { namespace.work(); }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['object.go()', 'namespace.work()']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
