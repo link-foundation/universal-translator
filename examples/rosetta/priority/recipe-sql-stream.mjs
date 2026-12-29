@@ -1,4 +1,4 @@
-import { orderedJoin } from './recipe-sql-projection.mjs';
+import { inputLength, orderedJoin } from './recipe-sql-projection.mjs';
 
 // An append-only array joined in insertion order need not be materialized.
 // Copy each string into the result immediately, while its source still
@@ -8,16 +8,6 @@ const is = (term, kind, value) => term?.[0] === kind && term[1] === value;
 const named = (term, name) => is(term, 'name', name);
 const one = (term) => is(term, 'number', '1');
 const zero = (term) => is(term, 'number', '0');
-
-function inputLength(term) {
-  if (term?.[0] !== 'call' || term[1].callee[1] !== 'scalar-length') {
-    return;
-  }
-  const args = term[1].arguments[1];
-  if (args.length === 1 && args[0][0] === 'name') {
-    return args[0][1];
-  }
-}
 
 function capacity(item, array, inputs) {
   if (

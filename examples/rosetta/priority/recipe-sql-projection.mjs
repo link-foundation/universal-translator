@@ -108,6 +108,25 @@ function combineWidths([kind, operands], items, args) {
 
 const arithmetic = ['add', 'subtract', 'multiply', 'integer-divide'];
 
+// Text inputs are packed as Unicode code points. Their logical lengths
+// exclude the padding between calls and are already available per input.
+export function inputLength(term) {
+  if (term?.[0] !== 'call' || term[1].callee[1] !== 'scalar-length') {
+    return;
+  }
+  const args = term[1].arguments[1];
+  if (args.length === 1 && args[0][0] === 'name') {
+    return args[0][1];
+  }
+}
+
+function measuredInput(term) {
+  if (term[0] === 'length' && term[1].array[0] === 'name') {
+    return term[1].array[1];
+  }
+  return inputLength(term);
+}
+
 export function vectorWidths(term, items, args) {
   if (arithmetic.includes(term[0])) {
     return combineWidths(term, items, args);
@@ -115,11 +134,9 @@ export function vectorWidths(term, items, args) {
   if (term[0] === 'number') {
     return [Number(term[1])];
   }
-  if (term[0] === 'length' && term[1].array[0] === 'name') {
-    const name = term[1].array[1];
-    if (!rebinds(items, name)) {
-      return args.get(name)?.lengths;
-    }
+  const input = measuredInput(term);
+  if (input && !rebinds(items, input)) {
+    return args.get(input)?.lengths;
   }
   if (term[0] !== 'name') {
     return;
@@ -139,7 +156,8 @@ export function vectorWidths(term, items, args) {
       items.filter((item) => item !== declaration),
       name
     ) &&
-    ['length', 'number', ...arithmetic].includes(declaration.value[0])
+    (measuredInput(declaration.value) ||
+      ['number', ...arithmetic].includes(declaration.value[0]))
   ) {
     return vectorWidths(
       declaration.value,

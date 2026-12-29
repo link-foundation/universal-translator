@@ -184,6 +184,12 @@ it('keeps numeric vectors separate from the Unicode formatter table in SQLite', 
   checkInput('sql', 13979);
 });
 
+it('sizes a SQLite workspace from scalar counts across the batch', () => {
+  const sql = sqlSource(recipe(10038));
+  assert.doesNotMatch(sql, /zeroblob\(1024 - 1\)/u);
+  checkInput('sql', 10038);
+});
+
 it('keeps the word list and Unicode length indices local to each SQLite call', () => {
   for (const page of [2311, 10147, 10551, 18956]) {
     assert.ok(sqlitePages.includes(page));

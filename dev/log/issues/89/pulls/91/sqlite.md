@@ -64,7 +64,7 @@ each page prevented the inventory from checking the whole row.
 
 | Page | Failure | Regression check |
 | --- | --- | --- |
-| 11571 | Repeated arguments included the same word list. Scalar indexing and concatenation lost the distinction between text and numbers. | Share the immutable list and read the Unicode literal by scalar index. Reject a modified list or an invalid index. |
+| 11571 | Repeated arguments included the same word list. Scalar indexing and concatenation lost the distinction between text and numbers. | Share the immutable list and read the Unicode literal by scalar index. Keep distinct lists separate and reject writes. |
 | 12615, 12617 | The recursive query mixed a text result and a numeric fallback after a conditional return. | Track the text result along each reachable return path. |
 | 12639, 12643 | Measuring the accumulating string used the vector length operation on a text column. | Count scalars at the point of each append, including conditional writes. |
 | 13979 | The planner rejected numeric arrays alongside a Unicode digit table. Three calls to the decimal formatter declared identically named locals. | Keep each call's argument bindings and temporaries private. Check the bound of the third array separately. |
@@ -153,3 +153,16 @@ Repeat the commands with `8931`. The three pinned runs passed on
 JavaScript and SQLite. Both JavaScript and Rust sources translated
 through the JavaScript engine and all 131 generated and independent
 profile readbacks passed.
+
+### Word lists and text lengths
+
+Pages 2311, 10147, 10551 and 18956 supply word lists that vary by call.
+The independent SQLite queries pack their words with an offset for
+each call. Equal words share a code across lists, and each word has
+a Unicode scalar count for length comparisons. Page 10038 uses the
+scalar count of the text argument to size a temporary array. Using
+the fallback width for this array exceeded the vector budget.
+
+Run `bun experiments/issue-89/sql-recipes.mjs 2311 10038 10147 10551 18956`
+to compare the fifteen independent runs. Translation into SQLite from
+JavaScript and Rust needs separate verification with `priority-page.mjs`.
