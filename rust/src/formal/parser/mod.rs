@@ -1982,6 +1982,10 @@ impl Parser {
                     .with("value", decimal_integer_value(&token.value))
                     .with_opt("rattleSuffix", token.rust_integer_suffix));
             }
+            TokenType::Number if self.syntax.id == "rattle" => {
+                return Ok(number_literal(&token.value)
+                    .with_opt("rattleSuffix", token.rust_integer_suffix));
+            }
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
             TokenType::Regex => {

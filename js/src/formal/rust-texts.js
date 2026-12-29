@@ -10,6 +10,7 @@ import { inheritOrigin } from '../translation/source-origins.js';
 import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
+import { realText } from './numbers.js';
 import { typeText } from './rattle-types.js';
 import { rattleCastType, rustIntegerType } from './type-metadata.js';
 
@@ -165,7 +166,16 @@ function genericCall(emitter, { target, typeArguments, arguments: values }) {
   return `${receiver}${target.name}::<${types}>(${args})`;
 }
 
-function typedInteger(expression) {
+function typedNumber(expression) {
+  if (expression.type === 'real') {
+    if (
+      rattleCastType(expression.rattleSuffix) !== 'real' ||
+      !Number.isFinite(expression.value)
+    ) {
+      throw new Error('Invalid Rattle real literal');
+    }
+    return realText(expression.value) + expression.rattleSuffix;
+  }
   if (
     !rustIntegerType.test(expression.rattleSuffix) ||
     !/^-?\d+$/u.test(expression.value)
@@ -213,9 +223,14 @@ function rattleMethodCall(emitter, expression) {
   return `${receiver}.${expression.method}(${args.join(', ')})`;
 }
 
-function rattleExpression(emitter, expression) {
+function receiverNumber(expression, parent) {
+  const value = typedNumber(expression);
+  return parent >= 9 && value.startsWith('-') ? `(${value})` : value;
+}
+
+function rattleExpression(emitter, expression, parent) {
   if (expression.kind === 'Number' && expression.rattleSuffix) {
-    return typedInteger(expression);
+    return receiverNumber(expression, parent);
   }
   if (
     expression.rattleFixed &&
@@ -332,7 +347,7 @@ export const withOwnedTexts = (Base) =>
     }
 
     expression(expression, parent = 0) {
-      const native = rattleExpression(this, expression);
+      const native = rattleExpression(this, expression, parent);
       if (native !== undefined) {
         return native;
       }

@@ -246,6 +246,23 @@ impl EmitterDialect for Rust {
         if expression.is("Number")
             && let Some(width) = expression.str("rattleSuffix")
         {
+            let literal = |value: String| {
+                if parent >= 9.0 && value.starts_with('-') {
+                    format!("({value}{width})")
+                } else {
+                    format!("{value}{width}")
+                }
+            };
+            if expression.str("type") == Some("real") {
+                if matches!(width, "f32" | "f64")
+                    && let Some(value) = expression.number("value").filter(|v| v.is_finite())
+                {
+                    return Ok(literal(crate::formal::numbers::real_text(value)));
+                }
+                return Err(crate::meta::GrammarError::new(
+                    "Invalid Rattle real literal",
+                ));
+            }
             let value = expression
                 .str("value")
                 .map(str::to_owned)
@@ -260,7 +277,7 @@ impl EmitterDialect for Rust {
                     "Invalid Rattle integer literal",
                 ));
             }
-            return Ok(format!("{value}{width}"));
+            return Ok(literal(value));
         }
         if expression.is("RattleTuple") {
             let items = expression

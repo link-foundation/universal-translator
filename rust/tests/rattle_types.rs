@@ -153,3 +153,30 @@ where
         assert!(translate(&format!("fn f<T>(x: u8) -> u8 {bad} {{ x }}")).is_err());
     }
 }
+
+#[test]
+fn negative_rattle_receivers_and_float_widths() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        "fn check() -> bool {
+    let first = (-0.5f32).floor();
+    let second = 2_f64.powi(-2);
+    let third = (-128i8).checked_sub(1).is_none();
+    first == -1.0f32 && second == 25e-2f64 && third
+}",
+    );
+    for part in [
+        "(-0.5f32).floor()",
+        "2.0f64.powi(-2)",
+        "(-128i8).checked_sub(1)",
+        "first == -1.0f32",
+        "second == 0.25f64",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

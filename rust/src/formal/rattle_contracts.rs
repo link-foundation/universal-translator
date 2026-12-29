@@ -26,8 +26,9 @@ const CLAUSES: &[&str] = &[
 ];
 
 static TUPLE_FIELD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.\s*[0-9]").unwrap());
-static TYPED_INTEGER: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\b[0-9][0-9xobA-Fa-f_]*[iu](?:8|16|32|64|128|size)\b").unwrap());
+static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b[0-9][0-9xobA-Fa-f_]*(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))\b").unwrap()
+});
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
@@ -36,7 +37,7 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
     language == "rattle"
         && (CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
-            || TYPED_INTEGER.is_match(source))
+            || TYPED_NUMBER.is_match(source))
         // The query reader owns collect::<Vec<_>>() in standalone projections.
         && crate::meta::scalar_selections::read(source, language, None).is_none()
 }
@@ -778,7 +779,7 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
     if !source.contains('!')
         && !source.contains('<')
         && !TUPLE_FIELD.is_match(source)
-        && !TYPED_INTEGER.is_match(source)
+        && !TYPED_NUMBER.is_match(source)
     {
         return Ok(false);
     }
@@ -788,15 +789,17 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
             .iter()
             .any(|&(start, end)| t.start >= start && t.start < end)
     });
-    Ok(tokens.iter().any(|t| {
-        t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_INTEGER.is_match(t.word)
-    }) || tokens.windows(3).any(|part| {
-        part[1].word == "."
-            && part[2].word.starts_with(|c: char| c.is_ascii_digit())
-            && part[0]
-                .word
-                .starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '_' | ')' | ']'))
-    }) || (0..tokens.len()).any(|i| macros::native(&tokens, i))
+    Ok(tokens
+        .iter()
+        .any(|t| t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_NUMBER.is_match(t.word))
+        || tokens.windows(3).any(|part| {
+            part[1].word == "."
+                && part[2].word.starts_with(|c: char| c.is_ascii_digit())
+                && part[0]
+                    .word
+                    .starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '_' | ')' | ']'))
+        })
+        || (0..tokens.len()).any(|i| macros::native(&tokens, i))
         || tokens
             .windows(3)
             .any(|part| part[0].word == ":" && part[1].word == ":" && part[2].word == "<")

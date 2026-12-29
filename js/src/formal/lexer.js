@@ -1102,15 +1102,25 @@ class Lexer {
 
   // A type suffix alone makes an otherwise integral spelling real.
   suffixedReal(number) {
-    if (!['rust', 'blood'].includes(this.syntax.id) || number.endsWith('.')) {
+    if (
+      !['rust', 'blood'].includes(this.numericSyntax()) ||
+      number.endsWith('.')
+    ) {
       return false;
     }
-    const suffix = /^_*f64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
-    if (!suffix || (this.syntax.id === 'blood' && suffix !== 'f64')) {
+    const [suffix, width] =
+      /^_*(f32|f64)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest()) ?? [];
+    if (
+      !suffix ||
+      (this.syntax.id === 'blood' && suffix !== 'f64') ||
+      (width === 'f32' && !this.syntax.preserveBorrows)
+    ) {
       return false;
     }
     this.index += suffix.length;
-    this.push('number', /[.eE]/.test(number) ? number : `${number}.0`);
+    this.push('number', /[.eE]/.test(number) ? number : `${number}.0`, {
+      rustSuffix: this.syntax.preserveBorrows ? width : undefined,
+    });
     return true;
   }
 

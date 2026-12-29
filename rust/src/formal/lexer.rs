@@ -80,6 +80,7 @@ pub struct Token {
     pub span: Option<(usize, usize)>,
     /// Entire source spelling, including comment markers and quote delimiters.
     pub raw_span: Option<(usize, usize)>,
+    /// Original numeric width. Native Rattle also retains f32 and f64 here.
     pub rust_integer_suffix: Option<&'static str>,
 }
 
@@ -1457,14 +1458,22 @@ impl<'a> Lexer<'a> {
         if fortran {
             value = value.replacen(['d', 'D'], "e", 1);
         }
+        let mut real_width = None;
         if matches!(id, "rust" | "blood") && !value.ends_with('.') {
             let suffix = length + rest[length..].iter().take_while(|&&ch| ch == '_').count();
-            if (id == "rust" || length == suffix)
-                && rest[suffix..].starts_with(&['f', '6', '4'])
+            let width = match rest.get(suffix..suffix + 3) {
+                Some(['f', '3', '2']) if self.syntax.preserve_borrows => Some("f32"),
+                Some(['f', '6', '4']) if id == "rust" || length == suffix => Some("f64"),
+                _ => None,
+            };
+            if let Some(width) = width
                 && !rest.get(suffix + 3).is_some_and(|c| is_word(*c))
             {
                 if !value.contains(['.', 'e', 'E']) {
                     value.push_str(".0");
+                }
+                if self.syntax.preserve_borrows {
+                    real_width = Some(width);
                 }
                 length = suffix + 3;
             }
@@ -1502,7 +1511,7 @@ impl<'a> Lexer<'a> {
         }
         let rust_suffix = self.rust_integer_suffix(&value);
         if let Some(token) = self.tokens.last_mut() {
-            token.rust_integer_suffix = rust_suffix;
+            token.rust_integer_suffix = real_width.or(rust_suffix);
         }
         let suffix = rust_suffix
             .or(self.syntax.number_suffix)

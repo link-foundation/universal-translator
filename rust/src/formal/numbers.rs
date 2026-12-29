@@ -314,6 +314,18 @@ pub fn with_real_operands(expression: &Node, syntax: &Syntax) -> Option<Node> {
     if !expression.is("Binary") {
         return None;
     }
+    // A native Rattle width constrains both operands even if the portable
+    // type inferred for an unknown method is too coarse.
+    if syntax.id == "rattle"
+        && ["left", "right"].iter().any(|side| {
+            expression
+                .node(side)
+                .and_then(|n| n.str("rattleSuffix"))
+                .is_some()
+        })
+    {
+        return None;
+    }
     cast(syntax.id)?;
     let (left, right) = converted_sides(expression, syntax);
     if !left && !right {

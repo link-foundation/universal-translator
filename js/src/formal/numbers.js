@@ -9,6 +9,9 @@ import { decimalIntegerValue, number, numberType } from '../meta/tree.js';
 // A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
 export function numberLiteral(written, language, suffix) {
   if (language === 'rattle' && suffix) {
+    if (suffix === 'f32' || suffix === 'f64') {
+      return { ...number(Number(written)), type: 'real', rattleSuffix: suffix };
+    }
     return { ...number(decimalIntegerValue(written)), rattleSuffix: suffix };
   }
   if (/[.eE]/.test(written)) {
@@ -262,6 +265,11 @@ const asReal = (operand) =>
 function convertedSides(expression, syntax) {
   const { operator, left, right } = expression;
   const id = syntax.id;
+  // A native width already constrains the other operand in Rattle. The
+  // portable type inferred for an unknown method can be too coarse here.
+  if (id === 'rattle' && (left?.rattleSuffix || right?.rattleSuffix)) {
+    return [false, false];
+  }
   if (operator === 'realDivide' && !slashIsReal(syntax)) {
     if (strict.has(id)) {
       return [isInteger(left), isInteger(right)];

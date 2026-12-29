@@ -1380,3 +1380,23 @@ where
     );
   }
 });
+
+it('retains floating widths and parenthesizes negative Rattle method receivers', () => {
+  const code = `fn check() -> bool {
+    let first = (-0.5f32).floor();
+    let second = 2_f64.powi(-2);
+    let third = (-128i8).checked_sub(1).is_none();
+    first == -1.0f32 && second == 25e-2f64 && third
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '(-0.5f32).floor()',
+    '2.0f64.powi(-2)',
+    '(-128i8).checked_sub(1)',
+    'first == -1.0f32',
+    'second == 0.25f64',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -40,11 +40,12 @@ const clauses = new Set([
   'ghost',
 ]);
 const tupleField = /\.\s*\d/u;
-const typedInteger = /\b[0-9][0-9xobA-Fa-f_]*[iu](?:8|16|32|64|128|size)\b/u;
+const typedNumber =
+  /\b[0-9][0-9xobA-Fa-f_]*(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))\b/u;
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
   (tupleField.test(source) ||
-    typedInteger.test(source) ||
+    typedNumber.test(source) ||
     /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
@@ -1062,14 +1063,14 @@ function hasNativeCalls(source) {
     !source.includes('!') &&
     !source.includes('<') &&
     !tupleField.test(source) &&
-    !typedInteger.test(source)
+    !typedNumber.test(source)
   ) {
     return false;
   }
   const tokens = topLevel(source, true);
   return tokens.some(
     ({ word }, i) =>
-      (/^\d/u.test(word) && typedInteger.test(word)) ||
+      (/^\d/u.test(word) && typedNumber.test(word)) ||
       (word === '.' &&
         /^[0-9]/u.test(tokens[i + 1]?.word) &&
         /^(?:[A-Za-z_]|\)|\])/u.test(tokens[i - 1]?.word ?? '')) ||
