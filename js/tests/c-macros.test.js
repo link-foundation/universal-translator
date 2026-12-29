@@ -21,6 +21,21 @@ const guarded = `// Table of small primes
 `;
 
 describe('C definitions to C++17', () => {
+  it('edits a nested table field once for the preprocessor and C++ writers', () => {
+    const text =
+      '#define LIST(X) /* a */ X (1, f(2, 3)) /* b */ X(4, /* id */ 5) // end\n';
+    const meta = t.toMeta(text, 'c');
+    const [first, second] = meta.definitions[0].rows;
+    assert.equal(first.kind, 'CMacroRow');
+    assert.equal(first.fields[1].kind, 'CMacroField');
+    assert.equal(first.fields[1].tokens.join(''), ' f(2, 3)');
+    assert.equal(second.before, ' /* b */ ');
+    assert.equal(t.fromMeta(meta, 'c'), text);
+    first.fields[1].tokens[3] = '7';
+    assert.equal(t.fromMeta(meta, 'cpp'), text.replace('f(2', 'f(7'));
+    const values = t.fromMeta(meta, 'cpp', { cppMacros: 'visitor' });
+    assert.ok(values.includes('visit(1, f(7, 3));\n  visit(4, 5);'));
+  });
   it('keeps header guards, comments and includes outside the conversion', () => {
     assert.equal(cpp(guarded), guarded);
     const tree = t.toMeta(guarded, 'c');
@@ -97,6 +112,7 @@ describe('C definitions to C++17', () => {
       '#define T(X) X(1) X(2,3)',
       '#define T(X) X(1) other()',
       '#define T(X) X(X)',
+      '#define T(X) X(/* no argument */)',
       '#define T(X) X("',
       '#define T(X) X(1',
       '#define T(X) X(#X)',

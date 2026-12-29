@@ -17,6 +17,41 @@ fn translate(source: &str, cpp_macros: CppMacros) -> String {
 }
 
 #[test]
+fn changes_one_field_in_both_the_preserved_and_converted_table() {
+    let t = Translator::new();
+    let text = "#define LIST(X) /* a */ X (1, f(2, 3)) /* b */ X(4, /* id */ 5) // end\n";
+    let mut meta = t.to_meta(text, "c").unwrap();
+    let mut definitions = meta.node_list("definitions");
+    let mut rows = definitions[0].node_list("rows");
+    assert!(rows[0].is("CMacroRow"));
+    assert_eq!(rows[1].str("before"), Some(" /* b */ "));
+    let mut fields = rows[0].node_list("fields");
+    assert!(fields[1].is("CMacroField"));
+    let mut tokens = fields[1].texts("tokens");
+    assert_eq!(tokens.concat(), " f(2, 3)");
+    assert_eq!(translate(text, CppMacros::Preserve), text);
+    tokens[3] = "7".to_owned();
+    fields[1].set("tokens", tokens);
+    rows[0].set("fields", fields);
+    definitions[0].set("rows", rows);
+    meta.set("definitions", definitions);
+    let emit = |cpp_macros| {
+        t.from_meta_with(
+            &meta,
+            "cpp",
+            Some("c"),
+            Options {
+                cpp_macros,
+                ..Options::default()
+            },
+        )
+        .unwrap()
+    };
+    assert_eq!(emit(CppMacros::Preserve), text.replace("f(2", "f(7"));
+    assert!(emit(CppMacros::Visitor).contains("visit(1, f(7, 3));\n  visit(4, 5);"));
+}
+
+#[test]
 fn reads_the_conditions_table_through_meta_and_fragments() {
     let t = Translator::new();
     let meta = t.to_meta(CONDITIONS, "c").unwrap();
@@ -65,6 +100,7 @@ fn recognizes_nested_and_quoted_fields_without_losing_unmatched_tokens() {
         "#define T(X) X(1) X(2,3)",
         "#define T(X) X(1) other()",
         "#define T(X) X(X)",
+        "#define T(X) X(/* no argument */)",
         "#define T(X) X(1",
         "#define T(X) X(#X)",
         "#define T(X) X(1) ## X(2)",

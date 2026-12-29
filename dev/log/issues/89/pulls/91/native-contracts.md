@@ -30,6 +30,14 @@ bun test js/tests/c-macros.test.js
 
 The JavaScript tests include compile-only C++ assertions for each option. Playwright checked the default and [constexpr output](c-macros.png). A guarded definition list previously failed at the first `#`. The readers now retain an outer guard, includes, single-line comments and `#pragma once`. The compile test includes the generated header twice and asserts the resulting table values. Expanding dependencies or rewriting arbitrary callers would require a preprocessing context and use-site analysis.
 
+The previous C reader stored an X-macro as a single replacement string,
+so a rule could not select the second argument of a row. Each CDefine
+now carries CMacroRow nodes for a rectangular callback table. The
+CMacroField tokens include the original comments and nested punctuation.
+The two macro suites change one number in a nested call through these
+fields and check both the preserved spelling and the C++ visitor. Other
+replacements retain their preprocessor spelling.
+
 ### Proof statements in a branch
 
 Translating the [claims example](../../../../../../examples/rattle/claims/src/lib.rt)

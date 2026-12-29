@@ -61,11 +61,16 @@ fn read_directive(line: &str) -> Option<Node> {
     if parameters.is_empty() && captures[3].starts_with('(') {
         return None;
     }
+    let definition = Node::new("CDefine")
+        .with("name", &captures[1])
+        .with("parameters", parameters);
+    let replacement = captures[3].trim();
     Some(
-        Node::new("CDefine")
-            .with("name", &captures[1])
-            .with("parameters", parameters)
-            .with("replacement", captures[3].trim()),
+        if let Some((rows, tail)) = read_table(parameters, replacement) {
+            definition.with("rows", rows).with("tail", tail)
+        } else {
+            definition.with("replacement", replacement)
+        },
     )
 }
 
@@ -128,41 +133,48 @@ fn tokens_of(text: &str) -> Option<Vec<&str>> {
             .unwrap()
     });
     let tokens: Vec<_> = TOKENS.find_iter(text).map(|m| m.as_str()).collect();
-    let mut clean = Vec::new();
     for (index, &token) in tokens.iter().enumerate() {
         if matches!(token, "\"" | "'" | "#")
             || (token == "/" && tokens.get(index + 1) == Some(&"*"))
         {
             return None;
         }
-        clean.push(if token.starts_with('/') && token.len() > 1 {
-            " "
-        } else {
-            token
-        });
     }
-    Some(clean)
+    Some(tokens)
 }
 
-fn rows_of(parameters: &str, replacement: &str) -> Option<Vec<Vec<String>>> {
+fn without_comment(token: &str) -> &str {
+    if token.starts_with('/') && token.len() > 1 {
+        " "
+    } else {
+        token
+    }
+}
+
+fn read_table(parameters: &str, replacement: &str) -> Option<(Vec<Node>, String)> {
     static PARAM: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^\(\s*([A-Za-z_]\w*)\s*\)$").unwrap());
     let callback = PARAM.captures(parameters)?.get(1)?.as_str();
     let tokens = tokens_of(replacement)?;
     let mut pos = 0;
-    let mut rows: Vec<Vec<String>> = Vec::new();
+    let mut rows: Vec<Node> = Vec::new();
     let skip = |pos: &mut usize| {
-        while tokens.get(*pos).is_some_and(|s| s.trim().is_empty()) {
+        let start = *pos;
+        while tokens
+            .get(*pos)
+            .is_some_and(|s| without_comment(s).trim().is_empty())
+        {
             *pos += 1;
         }
+        tokens[start..*pos].concat()
     };
-    skip(&mut pos);
+    let mut before = skip(&mut pos);
     while pos < tokens.len() {
         if tokens[pos] != callback {
             return None;
         }
         pos += 1;
-        skip(&mut pos);
+        let gap = skip(&mut pos);
         if tokens.get(pos) != Some(&"(") {
             return None;
         }
@@ -182,20 +194,82 @@ fn rows_of(parameters: &str, replacement: &str) -> Option<Vec<Vec<String>>> {
                 depth -= 1;
             }
             if depth == 0 || (depth == 1 && token == ",") {
-                let field = tokens[start..pos].concat();
-                if field.trim().is_empty() {
+                let field = &tokens[start..pos];
+                if field.iter().all(|s| without_comment(s).trim().is_empty()) {
                     return None;
                 }
-                row.push(field.trim().to_owned());
+                let parts: Vec<String> = field.iter().map(|s| (*s).to_owned()).collect();
+                row.push(Node::new("CMacroField").with("tokens", parts));
                 start = pos + 1;
             }
             pos += 1;
         }
-        if rows.first().is_some_and(|first| first.len() != row.len()) {
+        if rows
+            .first()
+            .is_some_and(|first| first.nodes("fields").len() != row.len())
+        {
             return None;
         }
-        rows.push(row);
-        skip(&mut pos);
+        rows.push(
+            Node::new("CMacroRow")
+                .with("before", before)
+                .with("gap", gap)
+                .with("fields", row),
+        );
+        before = skip(&mut pos);
+    }
+    (!rows.is_empty()).then_some((rows, before))
+}
+
+fn replacement_of(definition: &Node, parameters: &str) -> Result<String, GrammarError> {
+    if definition.get("rows").is_none() {
+        return definition
+            .str("replacement")
+            .map(str::to_owned)
+            .ok_or_else(|| GrammarError::new("Incomplete C macro definition"));
+    }
+    let callback = parameters
+        .strip_prefix('(')
+        .and_then(|p| p.strip_suffix(')'))
+        .ok_or_else(|| GrammarError::new("Missing macro callback"))?
+        .trim();
+    let mut result = String::new();
+    for row in definition.nodes("rows") {
+        result.push_str(row.str("before").unwrap_or_default());
+        result.push_str(callback);
+        result.push_str(row.str("gap").unwrap_or_default());
+        result.push('(');
+        let args: Vec<_> = row
+            .nodes("fields")
+            .iter()
+            .map(|f| f.texts("tokens").concat())
+            .collect();
+        result.push_str(&args.join(","));
+        result.push(')');
+    }
+    result.push_str(definition.str("tail").unwrap_or_default());
+    Ok(result)
+}
+
+fn table_values(definition: &Node) -> Option<Vec<Vec<String>>> {
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    for row in definition.nodes("rows") {
+        let mut values = Vec::new();
+        for field in row.nodes("fields") {
+            let text: String = field
+                .texts("tokens")
+                .iter()
+                .map(|token| without_comment(token))
+                .collect();
+            if text.trim().is_empty() {
+                return None;
+            }
+            values.push(text.trim().to_owned());
+        }
+        if values.is_empty() || rows.first().is_some_and(|r| r.len() != values.len()) {
+            return None;
+        }
+        rows.push(values);
     }
     (!rows.is_empty()).then_some(rows)
 }
@@ -240,12 +314,10 @@ fn table(name: &str, rows: &[Vec<String>], strategy: CppMacros) -> String {
 fn inline_definition(name: &str, parameters: &str, replacement: &str) -> Option<String> {
     static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[_A-Za-z]\w*$").unwrap());
     let tokens = tokens_of(replacement)?;
-    if tokens.iter().any(|&token| matches!(token, ";" | "{" | "}"))
-        || rows_of(parameters, replacement).is_some_and(|rows| rows.len() > 1)
-    {
+    if tokens.iter().any(|&token| matches!(token, ";" | "{" | "}")) {
         return None;
     }
-    let text = tokens.concat();
+    let text: String = tokens.into_iter().map(without_comment).collect();
     let expression = text.trim();
     if expression.is_empty() {
         return None;
@@ -305,14 +377,16 @@ pub(crate) fn write(
         first.get_or_insert(definitions.len());
         let name = field("name")?;
         let parameters = field("parameters")?;
-        let replacement = field("replacement")?;
         if strategy == CppMacros::Inline {
-            if let Some(text) = inline_definition(name, parameters, replacement) {
+            if definition.nodes("rows").len() <= 1
+                && let Some(text) =
+                    inline_definition(name, parameters, &replacement_of(definition, parameters)?)
+            {
                 definitions.push(text);
                 continue;
             }
         } else if strategy != CppMacros::Preserve
-            && let Some(rows) = rows_of(parameters, replacement)
+            && let Some(rows) = table_values(definition)
         {
             headers = match strategy {
                 CppMacros::Visitor => "",
@@ -328,6 +402,7 @@ pub(crate) fn write(
                 format!("{strategy:?}").to_ascii_lowercase()
             )));
         }
+        let replacement = replacement_of(definition, parameters)?;
         let space = if replacement.is_empty() { "" } else { " " };
         definitions.push(format!("#define {name}{parameters}{space}{replacement}"));
     }

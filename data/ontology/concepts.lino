@@ -3336,10 +3336,22 @@ ontology:
     is node
   CDefine:
     is node
-    carries name parameters replacement
+    carries name parameters replacement rows tail
     name word
     parameters word
     replacement word
+    rows nodes
+    tail word
+  CMacroRow:
+    is node
+    carries before gap fields
+    before word
+    gap word
+    fields nodes
+  CMacroField:
+    is node
+    carries tokens
+    tokens words
   RattleUnitLiteral:
     is expression
     surface rattle

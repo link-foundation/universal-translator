@@ -28,7 +28,9 @@ function readDirective(line) {
     return undefined;
   }
   const [, name, parameters = '', body] = match;
-  return { kind: 'CDefine', name, parameters, replacement: body.trim() };
+  const replacement = body.trim();
+  const table = readTable(parameters, replacement);
+  return { kind: 'CDefine', name, parameters, ...(table ?? { replacement }) };
 }
 
 function readGuardEnd(line, guard, closed) {
@@ -106,9 +108,15 @@ function tokensOf(text) {
   ) {
     return undefined;
   }
-  return tokens.map((token) =>
-    token.startsWith('/') && token.length > 1 ? ' ' : token
-  );
+  return tokens;
+}
+
+function withoutComment(token) {
+  return token.startsWith('/') && token.length > 1 ? ' ' : token;
+}
+
+function fieldText({ tokens }) {
+  return tokens.map(withoutComment).join('').trim();
 }
 
 function readRow(tokens, pos, callback) {
@@ -127,11 +135,11 @@ function readRow(tokens, pos, callback) {
       depth--;
     }
     if (!depth || (depth === 1 && token === ',')) {
-      const field = tokens
-        .slice(start, pos - 1)
-        .join('')
-        .trim();
-      if (!field) {
+      const field = {
+        kind: 'CMacroField',
+        tokens: tokens.slice(start, pos - 1),
+      };
+      if (!fieldText(field)) {
         return undefined;
       }
       row.push(field);
@@ -141,7 +149,7 @@ function readRow(tokens, pos, callback) {
   return depth ? undefined : { row, pos };
 }
 
-function rowsOf({ parameters, replacement }) {
+function readTable(parameters, replacement) {
   const callback = /^\(\s*([A-Za-z_]\w*)\s*\)$/u.exec(parameters)?.[1];
   const tokens = tokensOf(replacement);
   if (!callback || !tokens) {
@@ -149,30 +157,52 @@ function rowsOf({ parameters, replacement }) {
   }
   let pos = 0;
   const skip = () => {
-    while (pos < tokens.length && !tokens[pos].trim()) {
+    const start = pos;
+    while (pos < tokens.length && !withoutComment(tokens[pos]).trim()) {
       pos++;
     }
+    return tokens.slice(start, pos).join('');
   };
   const rows = [];
-  skip();
+  let before = skip();
   while (pos < tokens.length) {
     if (tokens[pos++] !== callback) {
       return undefined;
     }
-    skip();
+    const gap = skip();
     if (tokens[pos++] !== '(') {
       return undefined;
     }
     const result = readRow(tokens, pos, callback);
-    if (!result || (rows.length && result.row.length !== rows[0].length)) {
+    if (
+      !result ||
+      (rows.length && result.row.length !== rows[0].fields.length)
+    ) {
       return undefined;
     }
     const { row } = result;
     pos = result.pos;
-    rows.push(row);
-    skip();
+    rows.push({ kind: 'CMacroRow', before, gap, fields: row });
+    before = skip();
   }
-  return rows.length ? rows : undefined;
+  return rows.length ? { rows, tail: before } : undefined;
+}
+
+// The parsed fields are also the source of the preserved spelling, so a
+// transformation cannot leave a second, stale copy of the table behind.
+function replacementOf({ parameters, replacement, rows, tail }) {
+  if (!rows) {
+    return replacement;
+  }
+  const callback = parameters.slice(1, -1).trim();
+  return (
+    rows
+      .map(({ before, gap, fields }) => {
+        const args = fields.map(({ tokens }) => tokens.join('')).join(',');
+        return `${before}${callback}${gap}(${args})`;
+      })
+      .join('') + tail
+  );
 }
 
 function table(name, rows, strategy, headers) {
@@ -196,13 +226,13 @@ function table(name, rows, strategy, headers) {
   return `inline constexpr auto ${name} = ${array}{\n  ${elements.join(',\n  ')}\n};`;
 }
 
-function inlineDefinition({ name, parameters, replacement }) {
-  const tokens = tokensOf(replacement);
+function inlineDefinition({ name, parameters, rows }, replacement) {
+  const tokens = tokensOf(replacement)?.map(withoutComment);
   if (
     !tokens ||
     !tokens.join('').trim() ||
     tokens.some((word) => [';', '{', '}'].includes(word)) ||
-    rowsOf({ parameters, replacement })?.length > 1
+    rows?.length > 1
   ) {
     return undefined;
   }
@@ -256,19 +286,26 @@ export function writeMacros(meta, target, strategy = 'preserve') {
     if (definition.kind !== 'CDefine') {
       return writeDirective(definition);
     }
-    const { name, parameters, replacement } = definition;
+    const { name, parameters, rows } = definition;
     if (strategy === 'inline') {
-      const text = inlineDefinition(definition);
+      const text = inlineDefinition(definition, replacementOf(definition));
       if (text) {
         return text;
       }
-    } else if (strategy !== 'preserve') {
-      const rows = rowsOf(definition);
-      if (rows) {
-        return table(name, rows, strategy, headers);
+    } else if (strategy !== 'preserve' && rows) {
+      const values = rows.map(({ fields }) => fields.map(fieldText));
+      if (
+        values.length &&
+        values.every(
+          (row) =>
+            row.length === values[0].length && row.length && row.every(Boolean)
+        )
+      ) {
+        return table(name, values, strategy, headers);
       }
     }
     if (strategy === 'preserve' || strategy === 'auto') {
+      const replacement = replacementOf(definition);
       return `#define ${name}${parameters}${replacement ? ` ${replacement}` : ''}`;
     }
     throw new Error(`Cannot convert macro ${name} using ${strategy}`);
