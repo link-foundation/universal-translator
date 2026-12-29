@@ -1174,13 +1174,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-radix.js
-          sha256 cd3b36643ca80ab7f5efb457103666c2b47fb08f0e9042fc845d7c5b0e6994e4
+          sha256 09cfb17a42b0a6af040c1efc2d0aa14ade503f126f682042bcd39b6da5547507
           reexports
       rust
         rust/src/meta/sqlite_radix.rs
-          sha256 4aa5d3a74c7b4f1d3cd8017538b8fc48b87d2d6ac1a5cc48996d54499e820e5b
+          sha256 a43e7930aa51a1ba783d704c9f7319e4d618174112fdbd95056df53f79fab605
           reexports
     api
+      expandparser
+        implementations
+          rust
+            rust/src/meta/sqlite_radix.rs function expand_parser 147
+      expandradixparser
+        implementations
+          javascript
+            js/src/meta/sqlite-radix.js function expandRadixParser 101
       lower
         implementations
           rust
@@ -1188,7 +1196,7 @@ modules:
       lowerradix
         implementations
           javascript
-            js/src/meta/sqlite-radix.js function lowerRadix 50
+            js/src/meta/sqlite-radix.js function lowerRadix 51
   'module:js/src/meta/sqlite-range-helper.js'
     kind module
     files
@@ -1360,11 +1368,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 5e69454addda00fe95e29cb7f17bf8c81c8b524b178a1b8e0f211c91014833b8
+          sha256 a75c52cbb0b406515f2129fab1f88a1909463759373757279e7c24baa15f99e5
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 9ae363e9fff66449d8801bf4c44c1ccfaca90f6aab78bef470f0e6598c645627
+          sha256 378fb5e1a985af7598d570d31c771006bf24e925837c30590f93b8c3d268efa8
           reexports
         rust/src/meta/sqlite_text_inputs/slices.rs
           sha256 b3df09f59d6a305d55038f1dd43be76050751c52ee27e932db282e5ccd3decc6
@@ -1381,11 +1389,11 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1330
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1334
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1283
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1292
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files

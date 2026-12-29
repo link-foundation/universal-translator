@@ -53,8 +53,8 @@ and shrink-only truncation. Omit `--native` to check both readbacks alone.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 185 reviewed
-SQLite programs and 263 runs. They include argument handling, early returns,
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 241 reviewed
+SQLite programs and 332 runs. They include argument handling, early returns,
 recursive queries, Unicode line scanners, indexed text arrays and appends.
 [Maximum concurrent licenses](1404.json) scans a UTF-8 log twice.
 [CSV data manipulation](9630.json) checks that a header exists before
@@ -114,7 +114,7 @@ node experiments/issue-89/priority-inputs.mjs jvm
 node experiments/issue-89/priority-inputs.mjs cil
 ```
 
-The 407 Bash inputs include file operations, numeric array results and
+The 431 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
@@ -124,7 +124,7 @@ Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
 
-The 386 assembled Jasmin inputs are tested separately in
+The 387 assembled Jasmin inputs are tested separately in
 `js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
 operations as the native assembly profiles. Each uses its own calling
 conventions and array instructions. The managed inputs cover integer words, real literal output,
@@ -152,15 +152,17 @@ and omit `--write` to verify them.
 
 The seven machine profiles lower integer radix operations through the same
 ordinary procedures as the proof languages. Page [1658](1658.json) checks
-binary, octal, decimal and hexadecimal output. Page [6131](6131.json) prints
+binary, octal, decimal and hexadecimal output. Page [2221](2221.json) parses
+signed digits, including the largest safe integer and the first overflow.
+Page [6131](6131.json) prints
 positive and negative binary64 constants through the target runtime.
-Run `bun experiments/issue-89/wasm-stack-candidates.mjs 1658 6131` to check
+Run `bun experiments/issue-89/wasm-stack-candidates.mjs 1658 2221 6131` to check
 the text and binary WebAssembly inputs and their observed behavior.
 
 ## WebAssembly inputs
 
 The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
-and 290 modules compiled from the shared machine control flow. Each entry
+and 291 modules compiled from the shared machine control flow. Each entry
 binds the task revision, recipe, WAT and assembled bytes. Rebuild with
 `node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
 observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.

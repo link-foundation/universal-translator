@@ -3,6 +3,7 @@
 // result of reading at the end of a string, including an empty input.
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 import { appendHelper, substitute } from './sqlite-array-inputs.js';
+import { expandRadixParser } from './sqlite-radix.js';
 import { wordTraversal } from './sqlite-word-inputs.js';
 import { scalarPairs, scalarSearch } from './sqlite-scalar-lookup.js';
 import { floorTerm } from './sqlite-helper.js';
@@ -226,7 +227,7 @@ function inspect(fn) {
   }
   let count = 0;
   walk(fn.body, (v) => {
-    check(++count <= 256 && !['Call', 'LoopControl'].includes(v.kind));
+    check(++count <= 256 && v.kind !== 'Call');
     if (v.kind === 'Print') {
       check(fn.returnType === 'integer' && v.newline);
     }
@@ -911,6 +912,13 @@ function copySlice(value, counter, source, statements, suffix) {
   return name(key);
 }
 
+// Never redirect a jump into the synthetic loop over calls.
+function checkJump(item, depth) {
+  if (item.kind === 'LoopControl') {
+    check(depth > 0 && item.action === 'break');
+  }
+}
+
 function specialize(fn, rows) {
   const words = wordTraversal(fn, rows, check, cursor);
   if (words) {
@@ -984,6 +992,7 @@ function specialize(fn, rows) {
   function lower(body, depth) {
     const statements = [];
     for (const item of body) {
+      checkJump(item, depth);
       const state = localState(item, context);
       if (state) {
         statements.push(...state);
@@ -1308,7 +1317,7 @@ export function specializeTextInputs(program, fields, onRejection) {
     const target = (calls[0].value ?? calls[0].condition)?.callee;
     const root = check(program.functions.find((f) => f.name === target));
     const leaf = program.functions.find((f) => f !== root);
-    const fn = leaf ? compose(root, leaf) : root;
+    const fn = expandRadixParser(leaf ? compose(root, leaf) : root);
     const statements = specialize(
       fn,
       calls.map((s) => argumentsOf(s, fn))

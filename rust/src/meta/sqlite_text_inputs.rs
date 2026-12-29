@@ -157,7 +157,7 @@ impl Info {
             count += 1;
             valid = valid.and_then(|()| {
                 if count > 256
-                    || matches!(v.kind.as_str(), "Call" | "LoopControl")
+                    || v.is("Call")
                     || (v.is("Print") && !(integer_result && v.flag("newline")?))
                 {
                     return None;
@@ -858,6 +858,10 @@ impl Tables {
     fn lower(&mut self, body: Vec<Node>, depth: usize) -> Option<Vec<Node>> {
         let mut statements = Vec::new();
         for item in body {
+            // Never redirect a jump into the synthetic loop over calls.
+            if item.is("LoopControl") && (depth == 0 || item.str("action")? != "break") {
+                return None;
+            }
             if item.is("Declaration") && item.node("value")?.is("TextSlice") {
                 self.capture(&item, &mut statements)?;
                 continue;
@@ -1376,6 +1380,8 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     } else {
         root
     };
+    let parser = super::sqlite_radix::expand_parser(function);
+    let function = parser.as_ref().unwrap_or(function);
     let params = function.nodes("parameters");
     let mut names = params
         .iter()

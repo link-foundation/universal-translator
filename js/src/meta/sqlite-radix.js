@@ -1,5 +1,6 @@
 // Expand integer formatting after closed calls have become ordinary rows.
 // The integer planner checks every value and subscript on the actual path.
+import radix from '../../../data/runtime/integer-radix.json' with { type: 'json' };
 import { flowLimit } from './sqlite-flow.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -93,4 +94,45 @@ export function lowerRadix(program) {
     declare(digits, 'array<text>', node('ArrayLiteral', { elements }))
   );
   return { ...program, main };
+}
+
+// Replace only a pure forwarding body, keeping the call target for
+// validation by the same closed-input checker as other text procedures.
+export function expandRadixParser(fn) {
+  const rows = fn.body.statements;
+  const { parameters } = fn;
+  if (
+    parameters.length !== 2 ||
+    fn.returnType !== 'integer' ||
+    parameters[0].type !== 'text' ||
+    parameters[1].type !== 'integer' ||
+    parameters[0].name === parameters[1].name ||
+    !forwardsResult(rows)
+  ) {
+    return fn;
+  }
+  const value = rows[0].value;
+  if (
+    value?.kind !== 'ParseIntegerRadix' ||
+    value.arguments.length !== 2 ||
+    !value.arguments.every(
+      (arg, i) => arg.kind === 'Name' && arg.name === parameters[i].name
+    )
+  ) {
+    return fn;
+  }
+  return { ...radix.ParseIntegerRadix, name: fn.name };
+}
+
+function forwardsResult(rows) {
+  if (rows.length === 1) {
+    return rows[0].kind === 'Return';
+  }
+  return (
+    rows.length === 2 &&
+    rows[0].kind === 'Declaration' &&
+    rows[1].kind === 'Return' &&
+    rows[1].value?.kind === 'Name' &&
+    rows[1].value.name === rows[0].name
+  );
 }

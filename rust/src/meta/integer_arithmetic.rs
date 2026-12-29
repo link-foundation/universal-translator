@@ -39,6 +39,10 @@ static HELPER_BODIES: LazyLock<Vec<(String, Node, Node)>> = LazyLock::new(|| {
         .collect()
 });
 
+pub(super) fn radix_parser() -> Node {
+    json_node(&DATA["helpers"]["ParseIntegerRadix"])
+}
+
 fn profile(key: &str, id: &str) -> bool {
     DATA[key]
         .as_array()

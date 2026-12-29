@@ -505,3 +505,51 @@ it('formats signed integers in SQLite without capturing helper names', () => {
     }
   }
 });
+
+it('parses signed digits in SQLite without skipping the rest of a procedure', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/2221.json', import.meta.url))
+  );
+  const call = 'return ut_parse_integer_radix(digits, base);';
+  const binding = 'const answer = ut_parse_integer_radix(digits, base);';
+  for (const source of [
+    task.source,
+    task.source.replace(call, `${binding}\n  return answer;`),
+  ]) {
+    for (const from of ['javascript', 'rust']) {
+      const input =
+        from === 'javascript'
+          ? source
+          : translator.translate(source, 'javascript', from);
+      const checked = checkEquivalence(translator, {
+        source: input,
+        from,
+        to: 'sql',
+      });
+      assert.ok(checked.equivalent);
+      assert.match(checked.translation, /json_extract\(v_utinput/u);
+      const readback = translator.translate(
+        checked.translation,
+        'sql',
+        'javascript'
+      );
+      if (!translationOnly) {
+        assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
+      }
+    }
+  }
+  for (const changed of [
+    `${binding}\n  return base;`,
+    'return ut_parse_integer_radix(digits, 10);',
+  ]) {
+    assert.throws(
+      () =>
+        translator.translate(
+          task.source.replace(call, changed),
+          'javascript',
+          'sql'
+        ),
+      /non-query-program/u
+    );
+  }
+});

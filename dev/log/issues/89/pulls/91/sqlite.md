@@ -454,3 +454,31 @@ independent query and both source languages through the JavaScript engine.
 The translation check passed all 240 reviewed inputs. The paired array tests
 also cover a parameter named `utradix0`, invalid bases and the largest safe
 integer.
+
+### Signed integer input (2221)
+
+The original SQL planner stopped at the radix parser inside a closed call.
+The two translators now expand a function that returns the parser result
+directly or through a local binding. The inner digit scan can break out of
+its own loop. A return from the procedure still ends only the current call.
+Tests change the returned variable and replace the radix parameter with a
+constant to check that the optimizer rejects both substitutions.
+
+The independent query uses the scalar loop from the proof recipes. It
+scans lowercase and uppercase digits, checks the optional sign and prefix,
+and rejects overflow before multiplying. In the C input, returning an
+integer through a 32-bit local turned 9007199254740991 into −1. The type
+pass now preserves the wide result through the assignment, return and
+print, including the C conversion specifier.
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 2221
+bun experiments/issue-89/sql-survey.mjs 2221
+bun experiments/issue-89/typed-candidates.mjs 2221 --native=c --native=cpp --native=java --native=swift
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 2221
+```
+
+The native SQLite scripts and JavaScript readbacks passed the 24 cases.
+C, C++, Java and Swift passed the same observations. The JavaScript engine
+read back both sources across 131 profiles. The independent SQL check now
+covers 241 translations.

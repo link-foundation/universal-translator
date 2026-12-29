@@ -882,7 +882,7 @@ modules:
           reexports
       rust
         rust/src/meta/integer_arithmetic.rs
-          sha256 fe3943adafa958e3ddf3b45b4d27c9b9ad6cf1cfb5049aaef8755b203668b497
+          sha256 a898eb062d9e064b9a43ceb5f9350ed399052b0b257fa4d9b738e33b3148e938
           reexports
     api
       floordivision
@@ -890,17 +890,17 @@ modules:
           javascript
             js/src/meta/integer-arithmetic.js function floorDivision 19
           rust
-            rust/src/meta/integer_arithmetic.rs function floor_division 50
+            rust/src/meta/integer_arithmetic.rs function floor_division 54
       floormodulo
         implementations
           javascript
             js/src/meta/integer-arithmetic.js function floorModulo 20
           rust
-            rust/src/meta/integer_arithmetic.rs function floor_modulo 53
+            rust/src/meta/integer_arithmetic.rs function floor_modulo 57
       lower
         implementations
           rust
-            rust/src/meta/integer_arithmetic.rs function lower 220
+            rust/src/meta/integer_arithmetic.rs function lower 224
       lowerintegerarithmetic
         implementations
           javascript
@@ -910,17 +910,21 @@ modules:
           javascript
             js/src/meta/integer-arithmetic.js function normalizeMachineIntegerZero 62
           rust
-            rust/src/meta/integer_arithmetic.rs function normalize_machine_integer_zero 110
+            rust/src/meta/integer_arithmetic.rs function normalize_machine_integer_zero 114
       normalizesourceintegerzero
         implementations
           javascript
             js/src/meta/integer-arithmetic.js function normalizeSourceIntegerZero 68
           rust
-            rust/src/meta/integer_arithmetic.rs function normalize_source_integer_zero 118
+            rust/src/meta/integer_arithmetic.rs function normalize_source_integer_zero 122
+      radixparser
+        implementations
+          rust
+            rust/src/meta/integer_arithmetic.rs function radix_parser 42
       raise
         implementations
           rust
-            rust/src/meta/integer_arithmetic.rs function raise 266
+            rust/src/meta/integer_arithmetic.rs function raise 270
       raiseintegerarithmetic
         implementations
           javascript

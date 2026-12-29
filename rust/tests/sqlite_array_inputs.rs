@@ -668,3 +668,35 @@ console.log(format(9007199254740991, 16));"
         }
     }
 }
+
+#[test]
+fn sqlite_parses_signed_digits_only_in_forwarding_procedures() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/2221.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let call = "return ut_parse_integer_radix(digits, base);";
+    let binding = "const answer = ut_parse_integer_radix(digits, base);";
+    let local = source.replace(call, &format!("{binding}\n  return answer;"));
+    for program in [source, local.as_str()] {
+        let rust = translator
+            .translate(program, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(program, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(checked.translation.contains("json_extract(v_utinput"));
+        }
+    }
+    for changed in [
+        source.replace(call, &format!("{binding}\n  return base;")),
+        source.replace(call, "return ut_parse_integer_radix(digits, 10);"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

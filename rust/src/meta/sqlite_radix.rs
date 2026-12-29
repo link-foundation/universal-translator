@@ -141,3 +141,45 @@ pub(super) fn lower(program: Node) -> Node {
     );
     program.with("main", main.with("statements", statements))
 }
+
+// A pure forwarding body can use the shared parser in its own frame.
+// Keep the call target so the closed-input checker still validates every call.
+pub(super) fn expand_parser(function: &Node) -> Option<Node> {
+    let params = function.nodes("parameters");
+    let [digits, base] = params.as_slice() else {
+        return None;
+    };
+    if function.str("returnType")? != "integer"
+        || digits.str("type")? != "text"
+        || base.str("type")? != "integer"
+        || digits.str("name")? == base.str("name")?
+    {
+        return None;
+    }
+    let rows = function.node("body")?.nodes("statements");
+    let item = match rows.as_slice() {
+        [ret] if ret.is("Return") => ret,
+        [decl, ret]
+            if decl.is("Declaration")
+                && ret.is("Return")
+                && ret.node("value")?.is("Name")
+                && ret.node("value")?.str("name")? == decl.str("name")? =>
+        {
+            decl
+        }
+        _ => return None,
+    };
+    let operands = item
+        .node("value")
+        .filter(|v| v.is("ParseIntegerRadix"))?
+        .nodes("arguments");
+    if operands.len() != params.len()
+        || !operands
+            .iter()
+            .zip(params)
+            .all(|(v, p)| v.is("Name") && v.str("name") == p.str("name"))
+    {
+        return None;
+    }
+    Some(super::integer_arithmetic::radix_parser().with("name", function.str("name")?))
+}
