@@ -26,6 +26,8 @@ import {
   planQuery,
   sharedTable,
   wordInput,
+  wordLists,
+  packedWords,
 } from './recipe-sql-compact.mjs';
 import { sequenceCalls } from './recipe-sql-sequences.mjs';
 import { prefixCalls } from './recipe-sql-prefixes.mjs';
@@ -279,6 +281,11 @@ class Flow {
         (this.compact &&
           sharedTable(fn.body, name, argumentsByParam[i], 'number'))
     );
+    const lists = params.map(([, name], i) =>
+      scalars && !shared[i]
+        ? wordLists(fn.body, name, argumentsByParam[i])
+        : undefined
+    );
     if (
       !literals ||
       (scalars &&
@@ -286,6 +293,7 @@ class Flow {
           value[1].arguments[1].every(
             (term, i) =>
               shared[i] ||
+              lists[i] ||
               ((['number', 'text'].includes(term[0]) ||
                 numericElements(term)) &&
                 term[0] === argumentsByParam[i][0][0])
@@ -312,7 +320,9 @@ class Flow {
         }
         return [
           name,
-          (!scalars ? wordInput(this, fn.body, name, terms) : undefined) ??
+          (!scalars
+            ? wordInput(this, fn.body, name, terms)
+            : packedWords(this, lists[i], true)) ??
             this.packedInput(terms, Boolean(scalars) && terms[0][0] === 'text'),
         ];
       })

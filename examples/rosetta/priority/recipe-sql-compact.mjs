@@ -115,6 +115,10 @@ export function wordInput(flow, items, name, terms) {
   ) {
     return { read: (_select, cursor) => ({ keys: terms, cursor }) };
   }
+  return packedWords(flow, wordLists(items, name, terms));
+}
+
+export function wordLists(items, name, terms) {
   const lists = terms.map(([kind, value]) => {
     if (
       kind === 'new-array' &&
@@ -138,6 +142,13 @@ export function wordInput(flow, items, name, terms) {
   ) {
     return;
   }
+  return lists;
+}
+
+export function packedWords(flow, lists, scalars = false) {
+  if (!lists) {
+    return;
+  }
   const entries = [];
   const starts = new Map();
   const offsets = lists.map((list) => {
@@ -152,6 +163,11 @@ export function wordInput(flow, items, name, terms) {
     ['array', { elements: ['items', entries] }],
     new Map()
   );
+  // Build the character columns before entering the batch. Long inputs
+  // need chunk assignments which cannot be nested in a lookup loop.
+  if (scalars) {
+    flow.packedWords.set(table.array, flow.packedInput(entries, true));
+  }
   const lengths = lists.map((list) => list.length);
   const positions = flow.column(offsets);
   const sizes = flow.column(lengths);
