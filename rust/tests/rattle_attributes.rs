@@ -466,3 +466,21 @@ fn check() { let n = given::<{ let _: &dyn Base = &A(1) as &dyn Both; 5 }>(); }"
     assert!(out.contains("5 }>"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn mixed_captured_display_fields() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn main() { let five = given::<5>(); println!("{} {five}", data.len()); println!("{five} {}", data.len()); }"##,
+    );
+    assert!(out.contains("\"{} {}\", data.len(), five"), "{out}");
+    assert!(
+        out.contains("\"{five} {}\", data.len(), five = five"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}

@@ -1345,11 +1345,11 @@ modules:
     files
       javascript
         js/src/formal/rust-print.js
-          sha256 d369f94f757543af13bcdcd346a1356c636c7be9ece135ed4500e1b240d4b7be
+          sha256 1cd9845d63dd7053f9ed82a546ad7f5db8b0dc1d6e493c6a6fe1c59bf0331c45
           reexports
       rust
         rust/src/formal/rust_print.rs
-          sha256 db1a7011b78cb48656c9c31dabec10a82854b99407afe356cbad4012701eec0a
+          sha256 415c6e123752e3e79cf3617ed3e48db0a538e528e2f0ff57f96c7b03e8f5cebd
           reexports
     api
       isprint
@@ -1363,11 +1363,11 @@ modules:
       nativecall
         implementations
           rust
-            rust/src/formal/rust_print.rs function native_call 101
+            rust/src/formal/rust_print.rs function native_call 102
       nativerustprint
         implementations
           javascript
-            js/src/formal/rust-print.js function nativeRustPrint 61
+            js/src/formal/rust-print.js function nativeRustPrint 67
       parts
         implementations
           rust

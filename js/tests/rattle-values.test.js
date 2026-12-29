@@ -630,3 +630,12 @@ it('retains trait upcasts in array lengths and generic constants', () => {
   assert.ok(out.includes('5 }>'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('normalizes trailing captures after calls without moving an early capture', () => {
+  const code =
+    'fn main() { let five = given::<5>(); println!("{} {five}", data.len()); println!("{five} {}", data.len()); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('"{} {}", data.len(), five'), out);
+  assert.ok(out.includes('"{five} {}", data.len(), five = five'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
