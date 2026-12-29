@@ -3,6 +3,7 @@
 // result of reading at the end of a string, including an empty input.
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 import { appendHelper, substitute } from './sqlite-array-inputs.js';
+import { wordTraversal } from './sqlite-word-inputs.js';
 import { floorTerm } from './sqlite-helper.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 
@@ -273,71 +274,6 @@ function inputRead(outer, key, data, target, index, positions) {
   );
 }
 
-// A counted traversal may use the current word as an ordinary text
-// argument. Copy it into a fresh scalar buffer at the start of each
-// iteration so reading its end cannot return part of the following word.
-function wordTraversal(fn, rows) {
-  const index = fn.parameters.findIndex((p) => p.type === 'array<text>');
-  if (index < 0) {
-    return;
-  }
-  const key = fn.parameters[index].name;
-  const matches = (v) => v?.kind === 'Name' && v.name === key;
-  const target = check(
-    fn.body.statements.find(
-      (item) =>
-        item.kind === 'CountingLoop' &&
-        item.start.kind === 'Number' &&
-        item.start.value === 0 &&
-        item.end.kind === 'Length' &&
-        matches(item.end.array)
-    )
-  );
-  const variable = target.variable;
-  const names = new Set();
-  walk(target.body, (v) => {
-    if (
-      v.kind === 'Index' &&
-      matches(v.array) &&
-      v.index.kind === 'Name' &&
-      v.index.name === variable
-    ) {
-      names.add(v.array);
-    }
-  });
-  walk(fn.body, (v) => {
-    if (matches(v)) {
-      check(v === target.end.array || names.has(v));
-    }
-    check(v.kind !== 'Assignment' || v.name !== variable);
-  });
-  check(names.size);
-  const starts = new Map();
-  const values = [];
-  const lengths = [];
-  const offsets = rows.map((row) => {
-    const list = row[index];
-    const id = JSON.stringify(list);
-    if (!starts.has(id)) {
-      starts.set(id, values.length);
-      values.push(...list);
-    }
-    lengths.push(number(list.length));
-    return number(starts.get(id));
-  });
-  check(values.length && values.length <= 63);
-  const body = rewrite(fn.body, (v) => {
-    if (v.kind === 'Index' && matches(v.array)) {
-      return name(key);
-    }
-    if (v.kind === 'Length' && matches(v.array)) {
-      return at('utinputcounts', name(cursor));
-    }
-    return v;
-  });
-  return { body, variable, index, values, lengths, offsets, setup: [] };
-}
-
 function scalarBuffer({ outer, inner, words, codes }, key, i, values) {
   let position = name(cursor);
   let setup = inner;
@@ -346,11 +282,14 @@ function scalarBuffer({ outer, inner, words, codes }, key, i, values) {
       vector('utinputcounts', words.lengths),
       vector('utinputstarts', words.offsets)
     );
-    setup = words.setup;
+  }
+  if (words?.variables.has(i)) {
+    setup = [];
+    words.setup.set(words.variables.get(i), setup);
     position = bin(
       'add',
       at('utinputstarts', name(cursor)),
-      name(words.variable)
+      name(words.variables.get(i))
     );
   }
   const data = values.flatMap(codes);
@@ -404,8 +343,9 @@ function tables(fn, rows, info, words) {
   const literals = new Map();
   const characters = new Set(info.comparisons);
   const columns = fn.parameters.map((p, i) => {
-    const values =
-      i === words?.index ? words.values : rows.map((row) => row[i]);
+    const values = words?.variables.has(i)
+      ? words.values
+      : rows.map((row) => row[i]);
     if (info.inputs.has(p.name) || info.compared.has(p.name)) {
       check(p.type === 'text' || i === words?.index);
       for (const value of values) {
@@ -804,18 +744,16 @@ function copySlice(value, counter, source, statements, suffix) {
   return name(key);
 }
 
-function isWordLoop(words, item) {
-  return words && item.variable === words.variable;
-}
-
 function specialize(fn, rows) {
-  const words = wordTraversal(fn, rows);
+  const words = wordTraversal(fn, rows, check, cursor);
   if (words) {
-    fn = { ...fn, body: words.body };
+    fn = { ...fn, body: words.body, parameters: words.parameters };
   }
   const info = inspect(fn);
   if (words) {
-    check(info.inputs.has(fn.parameters[words.index].name));
+    for (const i of words.variables.keys()) {
+      check(info.inputs.has(fn.parameters[i].name));
+    }
   }
   check(!wholeTextLoop(fn, info));
   const { outer, inner, refs, literals, chars } = tables(fn, rows, info, words);
@@ -872,6 +810,7 @@ function specialize(fn, rows) {
   // before continuing the outer input loop, without evaluating the suffix.
   let exits = 0;
 
+  const setups = words?.setup ?? new Map();
   const condition = sliceCondition(info, source);
   function lower(body, depth) {
     const statements = [];
@@ -906,8 +845,9 @@ function specialize(fn, rows) {
       } else if (['While', 'CountingLoop'].includes(item.kind)) {
         const before = exits;
         const nested = lower(item.body.statements, depth + 1);
-        if (isWordLoop(words, item)) {
-          nested.unshift(...words.setup);
+        const setup = setups.get(item.variable);
+        if (setup) {
+          nested.unshift(...setup);
         }
         const test = item.condition;
         if (test?.kind === 'Binary' && test.operator === 'and') {

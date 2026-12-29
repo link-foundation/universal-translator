@@ -1,7 +1,8 @@
 //! Give every distinct word one code across the whole call batch. Keep
 //! per-call bounds on code vectors before indexing the immutable dictionary.
+use super::sql_values::text_value;
 use super::{Node, binary, block, name, number, rewrite, rewrite_opt, text, walk};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 const WORDS: &str = "utarraywords";
 const LENGTHS: &str = "utarraylengths";
@@ -315,6 +316,167 @@ impl Words {
             entries,
             keys,
             body,
+        })
+    }
+}
+
+// A triangular comparison binds the current and an earlier word to two
+// immutable locals. Neither read may escape the current list.
+struct Pair<'a> {
+    variable: &'a str,
+    current: &'a str,
+    earlier: &'a str,
+}
+
+fn word_binding<'a>(item: &'a Node, key: &str, variable: &str) -> Option<&'a str> {
+    let value = item.node("value")?;
+    (item.is("Declaration")
+        && item.flag("mutable") != Some(true)
+        && value.is("Index")
+        && value.node("array")?.is_name(key)
+        && value.node("index")?.is_name(variable))
+    .then_some(item.str("name")?)
+}
+
+fn pair_in<'a>(target: &'a Node, key: &str) -> Option<Pair<'a>> {
+    let outer = target.str("variable")?;
+    target
+        .node("body")?
+        .nodes("statements")
+        .into_iter()
+        .find_map(|item| {
+            if !item.is("CountingLoop")
+                || !item.node("start")?.is_number(0.0)
+                || !item.node("end")?.is_name(outer)
+            {
+                return None;
+            }
+            let variable = item.str("variable")?;
+            let items = item.node("body")?.nodes("statements");
+            Some(Pair {
+                variable,
+                current: word_binding(items.first()?, key, outer)?,
+                earlier: word_binding(items.get(1)?, key, variable)?,
+            })
+        })
+}
+
+// In a counted traversal every subscript must select the current word.
+// The scalar buffer is initialized inside the loop, including its own
+// end sentinel. The packed data and list boundaries stay outside it.
+pub(super) struct WordTraversal<'a> {
+    pub(super) index: usize,
+    pub(super) variables: BTreeMap<usize, &'a str>,
+    pub(super) body: Node,
+    pub(super) values: Vec<&'a Node>,
+    pub(super) lengths: Vec<Node>,
+    pub(super) offsets: Vec<Node>,
+}
+
+impl<'a> WordTraversal<'a> {
+    pub(super) fn parse(
+        body: &'a Node,
+        names: &mut Vec<&'a str>,
+        index: usize,
+        rows: &[Vec<&'a Node>],
+        cursor: &str,
+    ) -> Option<Self> {
+        let key = names[index];
+        let target = body.nodes("statements").into_iter().find(|item| {
+            item.is("CountingLoop")
+                && item.node("start").is_some_and(|v| v.is_number(0.0))
+                && item.node("end").is_some_and(|v| {
+                    v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key))
+                })
+        })?;
+        let variable = target.str("variable")?;
+        let mut variables = BTreeMap::from([(index, variable)]);
+        let pair = pair_in(target, key);
+        if let Some(p) = &pair {
+            variables.insert(names.len(), p.variable);
+            names[index] = p.current;
+            names.push(p.earlier);
+        }
+        let mut lengths_used = 0;
+        let mut reads = 0;
+        let mut uses = 0;
+        let mut mutated = false;
+        walk(body, |v| {
+            uses += usize::from(v.is_name(key));
+            lengths_used +=
+                usize::from(v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key)));
+            mutated |= (v.is("Assignment") || v.is("IndexAssignment"))
+                && v.str("name").is_some_and(|id| {
+                    id == key || variables.values().any(|&counter| id == counter)
+                });
+        });
+        walk(target.node("body")?, |v| {
+            if v.is("Index")
+                && v.node("array").is_some_and(|a| a.is_name(key))
+                && v.node("index").is_some_and(|a| a.is_name(variable))
+            {
+                reads += 1;
+            }
+        });
+        if pair.is_some() {
+            reads = 2;
+        }
+        if reads == 0 || uses != reads + lengths_used || mutated {
+            return None;
+        }
+        let mut starts = BTreeMap::new();
+        let mut values = Vec::new();
+        let mut lengths = Vec::new();
+        let mut offsets = Vec::new();
+        for row in rows {
+            let list = row[index].nodes("elements");
+            let id = list
+                .iter()
+                .map(|v| text_value(v))
+                .collect::<Option<Vec<_>>>()?;
+            lengths.push(number(list.len() as f64));
+            let start = starts.entry(id).or_insert_with(|| {
+                let offset = values.len();
+                values.extend(list);
+                offset
+            });
+            if values.len() > 63 {
+                return None;
+            }
+            offsets.push(number(*start as f64));
+        }
+        if values.is_empty() {
+            return None;
+        }
+        let body = rewrite(body.clone(), |v| {
+            if v.is("CountingLoop")
+                && pair
+                    .as_ref()
+                    .is_some_and(|p| v.str("variable") == Some(p.variable))
+            {
+                let mut items = v
+                    .node("body")
+                    .map(|b| b.node_list("statements"))
+                    .unwrap_or_default();
+                return v.with("body", block(items.split_off(2.min(items.len()))));
+            }
+            if v.node("array").is_some_and(|a| a.is_name(key)) {
+                if v.is("Index") {
+                    return name(key);
+                }
+                if v.is("Length") {
+                    return at("utinputcounts", name(cursor));
+                }
+            }
+            v
+        });
+        Some(Self {
+            index,
+            variables,
+            body,
+            values,
+            lengths,
+            offsets,
         })
     }
 }

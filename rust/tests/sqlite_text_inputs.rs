@@ -29,6 +29,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/10038.json"),
         include_str!("../../examples/rosetta/10065.json"),
         include_str!("../../examples/rosetta/10271.json"),
+        include_str!("../../examples/rosetta/11753.json"),
         include_str!("../../examples/rosetta/11937.json"),
         include_str!("../../examples/rosetta/12579.json"),
         include_str!("../../examples/rosetta/12615.json"),
@@ -51,6 +52,25 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("json_extract(v_utinput0,"));
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
+    }
+}
+
+#[test]
+fn sqlite_keeps_paired_reads_within_their_own_list() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/11753.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for input in [
+        source.replace("words[j]", "words[j + 1]"),
+        source.replace("j < i", "j <= i + 1"),
+        source.replace("const b = words[j];", "let b = words[j]; b = a;"),
+    ] {
+        assert!(
+            translator
+                .translate(&input, "javascript", "sql", Mode::default())
+                .is_err()
+        );
     }
 }
 

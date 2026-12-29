@@ -1312,21 +1312,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-text-inputs.js
-          sha256 66b1405ec72c7dbf0a00454c473585cbb914cb6c075d0c1e5a91cf8bcf58012f
+          sha256 90f5ba07cec5bf1a9b38c51e1b447925916d824840bbf637844e61e4b277f8a5
           reexports
       rust
         rust/src/meta/sqlite_text_inputs.rs
-          sha256 b3d98df56845a421ea7735428d40fbe8eb5752210e9989cf3a3f146ff4cd636e
+          sha256 dcf562af753101a53be74b3981bd5d16875ae1dd80b4ac52dda117e5cf39f1f9
           reexports
     api
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_text_inputs.rs function specialize 1361
+            rust/src/meta/sqlite_text_inputs.rs function specialize 1278
       specializetextinputs
         implementations
           javascript
-            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1145
+            js/src/meta/sqlite-text-inputs.js function specializeTextInputs 1085
   'module:js/src/meta/sqlite-text-tables.js'
     kind module
     files
@@ -1444,29 +1444,33 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 73455de956183e1c335078c6cc9798ab37a514d5d8170deef087d6a9084a90b0
+          sha256 acda2254b9bf63e7c13ee0c5331851f5e7c953130714a7570f97247aceb66236
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 e53d7cf2613f390c2ad3776564f6eaac3bb777e8a80983e893a2543a1617e29d
+          sha256 279d9711713adfa3574dbd6b4bb6fb82b589a9a831fb7c82044a01a17eb0fa09
           reexports
     api
       encodebatch
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function encode_batch 136
+            rust/src/meta/sqlite_word_inputs.rs function encode_batch 137
       lookup
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function lookup 255
+            rust/src/meta/sqlite_word_inputs.rs function lookup 256
       marknonempty
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 191
+            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 192
+      parse
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function parse 377
       project
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function project 197
+            rust/src/meta/sqlite_word_inputs.rs function project 198
       wordinputs
         implementations
           javascript
@@ -1475,3 +1479,7 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-word-inputs.js function wordLookup 185
+      wordtraversal
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function wordTraversal 284

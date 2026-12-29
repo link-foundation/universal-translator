@@ -2,6 +2,7 @@
 //! Scalar ranks preserve Unicode order. Rank zero is the empty character
 //! returned by indexing at the end of an input.
 use super::sql_values::{text_value, writes_unescaped};
+use super::sqlite_word_inputs::WordTraversal;
 use super::{
     Node, Value, binary, block, name, number, rewrite, text, tree::MAX_SAFE_INTEGER, walk,
 };
@@ -123,92 +124,6 @@ fn arguments<'a>(item: &'a Node, function: &Node, params: &[&Node]) -> Option<Ve
         }
     }
     Some(args)
-}
-
-// In a counted traversal every subscript must select the current word.
-// The scalar buffer is initialized inside the loop, including its own
-// end sentinel. The packed data and list boundaries stay outside it.
-struct WordTraversal<'a> {
-    index: usize,
-    variable: String,
-    body: Node,
-    values: Vec<&'a Node>,
-    lengths: Vec<Node>,
-    offsets: Vec<Node>,
-}
-
-impl<'a> WordTraversal<'a> {
-    fn parse(body: &Node, key: &str, index: usize, rows: &[Vec<&'a Node>]) -> Option<Self> {
-        let target = body.nodes("statements").into_iter().find(|item| {
-            item.is("CountingLoop")
-                && item.node("start").is_some_and(|v| v.is_number(0.0))
-                && item.node("end").is_some_and(|v| {
-                    v.is("Length") && v.node("array").is_some_and(|a| a.is_name(key))
-                })
-        })?;
-        let variable = target.str("variable")?;
-        let mut reads = 0;
-        let mut uses = 0;
-        let mut mutated = false;
-        walk(body, |v| {
-            uses += usize::from(v.is_name(key));
-            mutated |= v.is("Assignment") && v.str("name") == Some(variable);
-        });
-        walk(target.node("body")?, |v| {
-            if v.is("Index")
-                && v.node("array").is_some_and(|a| a.is_name(key))
-                && v.node("index").is_some_and(|a| a.is_name(variable))
-            {
-                reads += 1;
-            }
-        });
-        if reads == 0 || uses != reads + 1 || mutated {
-            return None;
-        }
-        let mut starts = BTreeMap::new();
-        let mut values = Vec::new();
-        let mut lengths = Vec::new();
-        let mut offsets = Vec::new();
-        for row in rows {
-            let list = row[index].nodes("elements");
-            let id = list
-                .iter()
-                .map(|v| text_value(v))
-                .collect::<Option<Vec<_>>>()?;
-            lengths.push(number(list.len() as f64));
-            let start = starts.entry(id).or_insert_with(|| {
-                let offset = values.len();
-                values.extend(list);
-                offset
-            });
-            if values.len() > 63 {
-                return None;
-            }
-            offsets.push(number(*start as f64));
-        }
-        if values.is_empty() {
-            return None;
-        }
-        let body = rewrite(body.clone(), |v| {
-            if v.node("array").is_some_and(|a| a.is_name(key)) {
-                if v.is("Index") {
-                    return name(key);
-                }
-                if v.is("Length") {
-                    return at("utinputcounts", name(CURSOR));
-                }
-            }
-            v
-        });
-        Some(Self {
-            index,
-            variable: variable.to_owned(),
-            body,
-            values,
-            lengths,
-            offsets,
-        })
-    }
 }
 
 #[derive(Default)]
@@ -343,7 +258,7 @@ struct Source {
 
 #[derive(Default)]
 struct Tables {
-    word_setup: Option<(String, Vec<Node>)>,
+    word_setup: BTreeMap<String, Vec<Node>>,
     predicate: bool,
     lengths: BTreeMap<String, String>,
     indexed: Vec<String>,
@@ -370,7 +285,7 @@ impl Tables {
         let mut tables = Self::default();
         let mut characters = info.comparisons.clone();
         let column = |i: usize| {
-            if let Some(w) = words.filter(|w| w.index == i) {
+            if let Some(w) = words.filter(|w| w.variables.contains_key(&i)) {
                 w.values.clone()
             } else {
                 rows.iter().map(|row| row[i]).collect::<Vec<_>>()
@@ -396,18 +311,22 @@ impl Tables {
         for (i, &param) in params.iter().enumerate() {
             let key = format!("utinput{i}");
             if info.inputs.contains(param) {
-                if let Some(w) = words.filter(|w| w.index == i) {
-                    tables
-                        .outer
-                        .push(vector("utinputcounts", "array", w.lengths.clone()));
-                    tables
-                        .outer
-                        .push(vector("utinputstarts", "array", w.offsets.clone()));
-                    let position =
-                        binary("add", at("utinputstarts", name(CURSOR)), name(&w.variable));
+                if let Some(w) = words.filter(|w| w.variables.contains_key(&i)) {
+                    if w.index == i {
+                        tables
+                            .outer
+                            .push(vector("utinputcounts", "array", w.lengths.clone()));
+                        tables
+                            .outer
+                            .push(vector("utinputstarts", "array", w.offsets.clone()));
+                    }
+                    let &variable = w.variables.get(&i)?;
+                    let position = binary("add", at("utinputstarts", name(CURSOR)), name(variable));
                     let from = tables.inner.len();
                     tables.column(&key, param, &w.values, position)?;
-                    tables.word_setup = Some((w.variable.clone(), tables.inner.split_off(from)));
+                    tables
+                        .word_setup
+                        .insert(variable.to_owned(), tables.inner.split_off(from));
                 } else {
                     tables.column(&key, param, &column(i), name(CURSOR))?;
                 }
@@ -1021,9 +940,7 @@ impl Tables {
                     let before = self.exits;
                     let mut items =
                         self.lower(item.node("body")?.node_list("statements"), depth + 1)?;
-                    if let Some((variable, setup)) = &self.word_setup
-                        && item.str("variable") == Some(variable.as_str())
-                    {
+                    if let Some(setup) = item.str("variable").and_then(|v| self.word_setup.get(v)) {
                         items.splice(..0, setup.iter().cloned());
                     }
                     if let Some(test) = item
@@ -1408,7 +1325,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         root
     };
     let params = function.nodes("parameters");
-    let names = params
+    let mut names = params
         .iter()
         .map(|p| p.str("name"))
         .collect::<Option<Vec<_>>>()?;
@@ -1421,7 +1338,9 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         .iter()
         .position(|p| p.str("type") == Some("array<text>"))
     {
-        Some(WordTraversal::parse(body, names[index], index, &rows)?)
+        Some(WordTraversal::parse(
+            body, &mut names, index, &rows, CURSOR,
+        )?)
     } else {
         None
     };
@@ -1429,7 +1348,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     let info = Info::inspect(body, &names, function.str("returnType")? == "integer")?;
     if words
         .as_ref()
-        .is_some_and(|w| !info.inputs.contains(names[w.index]))
+        .is_some_and(|w| w.variables.keys().any(|&i| !info.inputs.contains(names[i])))
     {
         return None;
     }

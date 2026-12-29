@@ -1,7 +1,7 @@
 // Assign one code per distinct word across all parameters and calls. Only
 // equality uses the code itself. Indexing still goes through the existing
 // per-call vector so a bad subscript cannot reach a neighbouring call.
-import { name, node, number, rewrite, text, walk } from './tree.js';
+import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 const words = 'utarraywords';
 const lengths = 'utarraylengths';
@@ -228,4 +228,134 @@ export function wordLookup(fn, calls, { data, scalars, row }) {
     }
   });
   return valid ? { entries, keys, body } : undefined;
+}
+
+// In a triangular loop the earlier and current element must have separate
+// scalar buffers. Only remove immutable bindings at the start of the
+// inner body. The normal scope and mutation checks then treat them as inputs.
+function wordPair(target, matches) {
+  for (const loop of target.body.statements) {
+    if (
+      loop.kind !== 'CountingLoop' ||
+      loop.start.kind !== 'Number' ||
+      loop.start.value !== 0 ||
+      loop.end.kind !== 'Name' ||
+      loop.end.name !== target.variable
+    ) {
+      continue;
+    }
+    const [a, b] = loop.body.statements;
+    const bound = (item, variable) =>
+      item?.kind === 'Declaration' &&
+      !item.mutable &&
+      item.value.kind === 'Index' &&
+      matches(item.value.array) &&
+      item.value.index.kind === 'Name' &&
+      item.value.index.name === variable;
+    if (bound(a, target.variable) && bound(b, loop.variable)) {
+      return { variable: loop.variable, a, b };
+    }
+  }
+}
+
+function wordReads(target, matches, pair) {
+  const names = new Set();
+  if (pair) {
+    names.add(pair.a.value.array);
+    names.add(pair.b.value.array);
+  } else {
+    walk(target.body, (v) => {
+      if (
+        v.kind === 'Index' &&
+        matches(v.array) &&
+        v.index.kind === 'Name' &&
+        v.index.name === target.variable
+      ) {
+        names.add(v.array);
+      }
+    });
+  }
+  return names;
+}
+
+// A counted traversal may use the current word as an ordinary text
+// argument. Copy it into a fresh scalar buffer at the start of each
+// iteration so reading its end cannot return part of the following word.
+export function wordTraversal(fn, rows, check, cursor) {
+  const index = fn.parameters.findIndex((p) => p.type === 'array<text>');
+  if (index < 0) {
+    return;
+  }
+  const key = fn.parameters[index].name;
+  const matches = (v) => v?.kind === 'Name' && v.name === key;
+  const target = check(
+    fn.body.statements.find(
+      (item) =>
+        item.kind === 'CountingLoop' &&
+        item.start.kind === 'Number' &&
+        item.start.value === 0 &&
+        item.end.kind === 'Length' &&
+        matches(item.end.array)
+    )
+  );
+  const pair = wordPair(target, matches);
+  const names = wordReads(target, matches, pair);
+  check(names.size);
+  const variables = new Map([[index, target.variable]]);
+  const parameters = fn.parameters.slice();
+  if (pair) {
+    variables.set(parameters.length, pair.variable);
+    parameters[index] = { name: pair.a.name, type: 'text' };
+    parameters.push({ name: pair.b.name, type: 'text' });
+  }
+  walk(fn.body, (v) => {
+    if (v.kind === 'Length' && matches(v.array)) {
+      names.add(v.array);
+    }
+    if (v.kind === 'Assignment') {
+      check(
+        v.name !== key &&
+          v.name !== target.variable &&
+          v.name !== pair?.variable
+      );
+    }
+    check(v.kind !== 'IndexAssignment' || v.name !== key);
+  });
+  walk(fn.body, (v) => check(!matches(v) || names.has(v)));
+  const starts = new Map();
+  const values = [];
+  const lengths = [];
+  const offsets = rows.map((row) => {
+    const list = row[index];
+    const id = JSON.stringify(list);
+    if (!starts.has(id)) {
+      starts.set(id, values.length);
+      values.push(...list);
+    }
+    lengths.push(number(list.length));
+    return number(starts.get(id));
+  });
+  check(values.length && values.length <= 63);
+  const body = rewrite(fn.body, (v) => {
+    if (pair && v.kind === 'CountingLoop' && v.variable === pair.variable) {
+      return { ...v, body: block(v.body.statements.slice(2)) };
+    }
+    if (v.kind === 'Index' && matches(v.array)) {
+      return name(key);
+    }
+    if (v.kind === 'Length' && matches(v.array)) {
+      return at('utinputcounts', name(cursor));
+    }
+    return v;
+  });
+  return {
+    body,
+    variables,
+    parameters,
+    index,
+    values,
+    lengths,
+    offsets,
+    setup: new Map(),
+  };
 }
