@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 c7a3ab21a02fc885724a468671e79d7a687144b34cfa0c6110b2875a0752a6cc
+          sha256 4b073f64ab7a9a78eece903aa91088da59fb8f272d9d7637b8c24f5d6a0ad4ed
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 4648c0f9cdfd79934c4c810ec6c73211ac6c86846e0bc93b47ad3e9ccbd7ff1b
+          sha256 40d84849d72b6ff6aed11c05abcf2428d06591532cd3f1136e5719ca09f3d76c
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 70015e0329484a0758992889d45baae3e39f53a0801e5d5471a38f442790c96d
@@ -203,29 +203,29 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 788
+            rust/src/formal/rattle_contracts.rs function read 791
             rust/src/formal/rattle_contracts/associated.rs function read 353
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1160
+            js/src/formal/rattle-contracts.js function readContracts 1186
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 912
+            rust/src/formal/rattle_contracts.rs function require 930
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1251
+            js/src/formal/rattle-contracts.js function requireContracts 1278
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 987
+            rust/src/formal/rattle_contracts.rs function write 1005
             rust/src/formal/rattle_contracts/associated.rs function write 540
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1272
+            js/src/formal/rattle-contracts.js function writeContracts 1299
       writemember
         implementations
           rust

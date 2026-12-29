@@ -38,7 +38,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -1137,13 +1137,39 @@ function importComments(tokens, erase) {
   return prelude;
 }
 
-function readRoutine(source, tokens, pos, start, erase) {
+function routineDocs(declaration, prelude, { leading, start }, erase) {
+  if (
+    !leading.some(
+      ({ word }) =>
+        word.startsWith('//!') ||
+        word.startsWith('///') ||
+        word.startsWith('/*!') ||
+        word.startsWith('/**')
+    )
+  ) {
+    return;
+  }
+  const split = prelude
+    ? leading.findLastIndex(
+        ({ word }) => word.startsWith('//!') || word.startsWith('/*!')
+      ) + 1
+    : 0;
+  if (split) {
+    attachLeading(prelude, { start, leading: leading.slice(0, split) });
+  }
+  attachLeading(declaration, { start, leading: leading.slice(split) });
+  erase(leading[0].start, start);
+}
+
+function readRoutine(source, tokens, pos, first, erase, prelude) {
+  const { start } = first;
   const { declaration, paramsEnd, headerEnd, index } = routine(
     source,
     tokens,
     pos,
     start
   );
+  routineDocs(declaration, prelude, first, erase);
   if (declaration.attributes) {
     erase(start, tokens[pos].start);
   }
@@ -1223,8 +1249,9 @@ export function readContracts(source, syntax) {
       source,
       tokens,
       pos,
-      start,
-      erase
+      first,
+      erase,
+      first === tokens[0] ? prelude : undefined
     );
     routines.push(declaration);
     pos = index;
@@ -1312,6 +1339,7 @@ export function writeContracts(
     const header = checkedHeader(text, tokens.slice(pos, index), node);
     parts.push(
       text.slice(cursor, start),
+      writeLeading(node),
       node.attributes ? `${node.attributes} ` : '',
       header
     );

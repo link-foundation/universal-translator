@@ -1260,3 +1260,32 @@ fn explicit_call_type_arguments() {
         );
     }
 }
+
+#[test]
+fn module_and_free_function_docs() {
+    let t = Translator::new();
+    let prefix = "// License\n//! File docs\n/// Identity\n";
+    let input = format!("{prefix}{SOURCE}");
+    let meta = t.to_meta(&input, "rattle").unwrap();
+    let contracts = meta.node("rattle").unwrap();
+    assert_eq!(
+        contracts.nodes("leadingComments")[1].str("text"),
+        Some("! File docs")
+    );
+    assert_eq!(
+        contracts.nodes("routines")[0].nodes("leadingComments")[0].str("text"),
+        Some("/ Identity")
+    );
+    assert_eq!(
+        t.from_meta_with(&meta, "rattle", Some("rattle"), Options::default())
+            .unwrap(),
+        input.replace("    x\n", "    return x;\n")
+    );
+    let plain = t.to_meta("// License\nfn main() {}\n", "rattle").unwrap();
+    assert!(plain.node("rattle").is_none());
+    assert!(
+        t.from_meta_with(&plain, "rust", Some("rattle"), Options::default())
+            .unwrap()
+            .contains("// License")
+    );
+}

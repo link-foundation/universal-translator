@@ -26,7 +26,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -668,11 +668,14 @@ fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, Gramma
 
 // Keep the exact doc-comment markers with items removed from executable input.
 fn attach_leading(node: &mut Node, token: &Token<'_>) -> usize {
-    let Some(&(start, _)) = token.leading.first() else {
-        return token.start;
+    attach_comments(node, &token.leading, token.start)
+}
+
+fn attach_comments(node: &mut Node, leading: &[(usize, &str)], fallback: usize) -> usize {
+    let Some(&(start, _)) = leading.first() else {
+        return fallback;
     };
-    let comments = token
-        .leading
+    let comments = leading
         .iter()
         .map(|&(_, word)| {
             if word.starts_with("/*") {
@@ -872,6 +875,21 @@ pub(crate) fn read(
         }
         let (mut declaration, params_end, header_end, index) =
             routine(source, &tokens, pos, start)?;
+        let leading = &tokens[first].leading;
+        let inner = |&(_, word): &(usize, &str)| word.starts_with("//!") || word.starts_with("/*!");
+        if leading
+            .iter()
+            .any(|entry| inner(entry) || entry.1.starts_with("///") || entry.1.starts_with("/**"))
+        {
+            let split = if first == 0 {
+                leading.iter().rposition(inner).map_or(0, |i| i + 1)
+            } else {
+                0
+            };
+            attach_comments(&mut contracts, &leading[..split], start);
+            attach_comments(&mut declaration, &leading[split..], start);
+            erase(leading[0].0, start);
+        }
         if first != pos {
             erase(start, tokens[pos].start);
         }
@@ -1038,6 +1056,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         let (_, _, _, index) = routine(&text, &tokens, pos, token.start)?;
         let header = checked_header(&text, &tokens[pos..index], node)?;
         output.push_str(&text[cursor..token.start]);
+        write_leading(node, &mut output);
         if let Some(attrs) = node.str("attributes").filter(|s| !s.is_empty()) {
             write!(output, "{attrs} ").unwrap();
         }

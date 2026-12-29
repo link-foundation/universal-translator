@@ -1080,3 +1080,14 @@ it('preserves nested explicit type arguments on Rattle functions and methods', (
     );
   }
 });
+
+it('keeps module docs separate from free function docs and ordinary comments portable', () => {
+  const prefix = '// License\n//! File docs\n/// Identity\n';
+  const tree = translator.toMeta(prefix + source, 'rattle');
+  assert.equal(translator.fromMeta(tree, 'rattle'), prefix + expected);
+  assert.equal(tree.rattle.leadingComments[1].text, '! File docs');
+  assert.equal(tree.rattle.routines[0].leadingComments[0].text, '/ Identity');
+  const plain = translator.toMeta('// License\nfn main() {}\n', 'rattle');
+  assert.equal(plain.rattle, undefined);
+  assert.match(translator.fromMeta(plain, 'rust'), /\/\/ License/u);
+});

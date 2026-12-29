@@ -3600,7 +3600,8 @@ ontology:
     term word
   RattleRoutine:
     is node
-    carries name attributes signature typeParameters integerTypes realTypes conditions proofs locals
+    carries name attributes signature typeParameters integerTypes realTypes conditions proofs locals leadingComments
+    leadingComments nodes
     typeParameters nodes
     name word
     attributes word
