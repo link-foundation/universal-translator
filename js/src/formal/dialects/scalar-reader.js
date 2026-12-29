@@ -1390,7 +1390,7 @@ function readBinding(parser) {
           parser.peek().line
         );
       }
-      binding.otherwise = parser.block();
+      binding.otherwise = valueBranch(parser);
     }
   }
   parser.expect(';');

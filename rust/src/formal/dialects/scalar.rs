@@ -203,7 +203,7 @@ impl ParserDialect for Scalar {
                             p.current().line,
                         ));
                     }
-                    binding.set("otherwise", p.block()?);
+                    binding.set("otherwise", value_branch(p)?);
                 }
             }
             p.expect(";")?;

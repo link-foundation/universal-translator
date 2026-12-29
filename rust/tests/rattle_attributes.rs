@@ -1409,3 +1409,18 @@ fn macro_index_and_borrow_not() {
     assert!(out.contains("!*started"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn proof_after_let_else() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn first(items: Items) -> u8 { let Some(first) = items.next() else { abort() }; prove! { valid first }; first }"##,
+    );
+    assert!(out.contains("abort()\n"), "{out}");
+    assert!(out.contains("prove! { valid first };"), "{out}");
+    assert_eq!(translate(&out), out);
+}

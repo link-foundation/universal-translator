@@ -1183,3 +1183,12 @@ it('retains indexing after Rattle macro calls and negation under a borrow', () =
   assert.ok(out.includes('!*started'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps a proof after a diverging let-else tail expression', () => {
+  const code =
+    'fn first(items: Items) -> u8 { let Some(first) = items.next() else { abort() }; prove! { valid first }; first }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('abort()\n'), out);
+  assert.ok(out.includes('prove! { valid first };'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
