@@ -1069,6 +1069,7 @@ fn read_item(
     pos: usize,
     start: usize,
     depth: usize,
+    documented: bool,
 ) -> Result<Option<(Node, usize)>, GrammarError> {
     let restricted = pos > 0
         && token(tokens, pos - 1) == ")"
@@ -1093,7 +1094,7 @@ fn read_item(
         "trait" | "impl" => associated::read(source, tokens, pos, start).map(Some),
         "mod"
             if token(tokens, pos + 2) == ";"
-                && (depth > 0 || restricted || source[start..].starts_with('#')) =>
+                && (depth > 0 || documented || restricted || source[start..].starts_with('#')) =>
         {
             let module = Node::new("RattleModule")
                 .with("external", true)
@@ -1145,15 +1146,16 @@ fn read_module(code: &str, depth: usize) -> Result<Node, GrammarError> {
     while pos < tokens.len() {
         let first = &tokens[pos];
         let i = after_attributes(&tokens, pos)?;
-        let mut member =
-            if let Some((item, end)) = read_item(code, &tokens, i, first.start, depth + 1)? {
-                pos = end + 1;
-                item
-            } else if token(&tokens, i) == "use" {
-                module_import(code, &tokens, &mut pos)?
-            } else {
-                associated::method(code, &tokens, &mut pos, false)?
-            };
+        let mut member = if let Some((item, end)) =
+            read_item(code, &tokens, i, first.start, depth + 1, false)?
+        {
+            pos = end + 1;
+            item
+        } else if token(&tokens, i) == "use" {
+            module_import(code, &tokens, &mut pos)?
+        } else {
+            associated::method(code, &tokens, &mut pos, false)?
+        };
         if member.str("receiver").is_some_and(|s| !s.is_empty()) {
             return Err(invalid("receiver outside impl or trait"));
         }
@@ -1236,7 +1238,14 @@ pub(crate) fn read(
         }
         let first = pos;
         pos = after_attributes(&tokens, pos)?;
-        let item = read_item(source, &tokens, pos, start, 0)?;
+        let item = read_item(
+            source,
+            &tokens,
+            pos,
+            start,
+            0,
+            first != 0 && !tokens[first].leading.is_empty(),
+        )?;
         if let Some((mut node, index)) = item {
             let docs = item_docs(&mut contracts, &mut node, &tokens[first], first == 0);
             erase(docs, tokens[index].end);
@@ -1414,11 +1423,13 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         }
         return Ok(output);
     };
-    let mut remaining: HashMap<_, _> = contracts
-        .nodes("routines")
-        .into_iter()
-        .filter_map(|n| Some((n.str("name")?, n)))
-        .collect();
+    // Pair mutually exclusive cfg definitions with their own contracts.
+    let mut remaining = HashMap::new();
+    for routine in contracts.nodes("routines").into_iter().rev() {
+        if let Some(name) = routine.str("name") {
+            remaining.entry(name).or_insert_with(Vec::new).push(routine);
+        }
+    }
     let main = remaining.contains_key("main");
     for import in contracts.nodes("ghosts") {
         write_leading(import, &mut output);
@@ -1438,10 +1449,10 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         if token.word != "fn" {
             continue;
         }
-        let Some(node) = tokens
-            .get(pos + 1)
-            .and_then(|name| remaining.remove(name.word))
-        else {
+        let Some(name) = tokens.get(pos + 1).map(|t| t.word) else {
+            continue;
+        };
+        let Some(node) = remaining.get_mut(name).and_then(Vec::pop) else {
             continue;
         };
         let (_, _, _, index) = routine(&text, &tokens, pos, token.start)?;
@@ -1472,7 +1483,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
             cursor = tokens[index].end;
         }
     }
-    if !remaining.is_empty() {
+    if remaining.values().any(|entries| !entries.is_empty()) {
         return Err(invalid("routine renamed or removed during emission"));
     }
     output.push_str(&text[cursor..]);

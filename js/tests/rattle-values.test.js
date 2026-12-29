@@ -369,3 +369,22 @@ it('preserves nested crate configuration and native cfg predicates', () => {
   assert.ok(out.includes('#![cfg(not(windows))]'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps conditional routines with the same name in declaration order', () => {
+  const code =
+    '#[cfg(debug_assertions)] pub fn mode() -> u8 { 1 }\n#[cfg(not(debug_assertions))] pub fn mode() -> u8 { 0 }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#[cfg(debug_assertions)] pub fn mode()'), out);
+  assert.ok(out.includes('#[cfg(not(debug_assertions))] pub fn mode()'), out);
+  assert.ok(out.includes('return 1;'), out);
+  assert.ok(out.includes('return 0;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('attaches comments to external modules declared after another item', () => {
+  const code =
+    'pub struct Sample;\n// Optional module\npub mod optional;\npub type Data = u8;';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('// Optional module\npub mod optional;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

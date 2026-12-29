@@ -82,7 +82,7 @@ dialect_crates=(
   lent_text dyn_ids locations/below locations nested_readers objects/calls
   type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
   accepted/slice_callbacks accepted/invariant_recursion accepted/unused_contents accepted/static_supertraits accepted/associated_lengths
-  views joins messages same_room awaited pinned_captures constants
+  views joins messages same_room awaited pinned_captures constants conditions/gauges conditions/assertions/released
   compound_assignments kept_across_loops labeled_tails printing_closures unwrapping queries
   written_futures/timers written_futures async_blocks polls visible_in executor patterns/taken_apart
 )

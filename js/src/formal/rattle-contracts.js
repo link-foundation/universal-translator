@@ -954,7 +954,7 @@ function moduleImport(code, items, cursor) {
   return tree.items[0];
 }
 
-function readModule(source, tokens, pos, start, depth) {
+function readModule(source, tokens, pos, start, depth, documented) {
   if (depth >= 32) {
     invalid('module nesting limit');
   }
@@ -972,7 +972,10 @@ function readModule(source, tokens, pos, start, depth) {
   const body = tokens[pos + 2];
   if (
     body?.word !== '{' &&
-    !(body?.word === ';' && (depth || restricted || source[start] === '#'))
+    !(
+      body?.word === ';' &&
+      (depth || documented || restricted || source[start] === '#')
+    )
   ) {
     return undefined;
   }
@@ -1017,7 +1020,18 @@ function moduleBody(code, depth) {
   return { crateAttributes, members };
 }
 
-function readStructure(source, tokens, pos, start, depth = 0) {
+function documentedItem(first, tokens) {
+  return first !== tokens[0] && first.leading.length > 0;
+}
+
+function readStructure(
+  source,
+  tokens,
+  pos,
+  start,
+  depth = 0,
+  documented = false
+) {
   const word = tokens[pos]?.word;
   if (word === 'static' || word === 'const') {
     const cursor = { pos };
@@ -1035,7 +1049,7 @@ function readStructure(source, tokens, pos, start, depth = 0) {
     return readAssociated(source, tokens, pos, start);
   }
   if (word === 'mod' || word === 'use') {
-    return readModule(source, tokens, pos, start, depth);
+    return readModule(source, tokens, pos, start, depth, documented);
   }
   return (
     readStruct(source, tokens, pos, start) ??
@@ -1321,7 +1335,14 @@ export function readContracts(source, syntax) {
     }
     const crateDocs = first === tokens[0] ? prelude : undefined;
     pos = afterAttributes(tokens, pos);
-    const structure = readStructure(source, tokens, pos, start);
+    const structure = readStructure(
+      source,
+      tokens,
+      pos,
+      start,
+      0,
+      documentedItem(first, tokens)
+    );
     if (structure) {
       structures.push(structure.node);
       pos = structure.index;
@@ -1390,6 +1411,19 @@ function nativeImports(native, imports = []) {
     : [];
 }
 
+function routineGroups(routines) {
+  // Mutually exclusive cfg branches may define the same routine.
+  // Match each emitted definition to its own declaration in source order.
+  const remaining = new Map();
+  for (const routine of [...routines].reverse()) {
+    if (!remaining.has(routine.name)) {
+      remaining.set(routine.name, []);
+    }
+    remaining.get(routine.name).push(routine);
+  }
+  return remaining;
+}
+
 export function writeContracts(
   text,
   { rattle: contracts, imports, rattleLibrary },
@@ -1400,9 +1434,7 @@ export function writeContracts(
     const code = uses.join('') + text;
     return native && rattleLibrary ? removeEmptyMain(code) : code;
   }
-  const remaining = new Map(
-    contracts.routines.map((node) => [node.name, node])
-  );
+  const remaining = routineGroups(contracts.routines);
   const main = remaining.has('main');
   const tokens = topLevel(text);
   const parts = (contracts.crateAttributes ?? [])
@@ -1424,11 +1456,14 @@ export function writeContracts(
       continue;
     }
     const name = tokens[pos + 1].word;
-    const node = remaining.get(name);
-    if (!node) {
+    const entries = remaining.get(name);
+    if (!entries) {
       continue;
     }
-    remaining.delete(name);
+    const node = entries.pop();
+    if (!entries.length) {
+      remaining.delete(name);
+    }
     const { index } = routine(text, tokens, pos, start);
     const header = checkedHeader(text, tokens.slice(pos, index), node);
     parts.push(

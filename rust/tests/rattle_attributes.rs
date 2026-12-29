@@ -1,0 +1,109 @@
+//! Configuration attributes in native Rattle programs.
+use universal_translator::{Options, Translator};
+
+#[test]
+fn rattle_fields_preserve_attributes() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub struct Row { #[cfg(any())] pub missing: Unknown, id: u8 }
+struct Pair(#[cfg(unix)] pub u8, u32);
+enum Entry { #[cfg(feature = "enabled")] A, B(#[cfg(any())] usize), C { #[allow(dead_code)] x: u8 } }"##,
+    );
+    assert!(out.contains("#[cfg(any())] pub missing: Unknown"), "{out}");
+    assert!(out.contains("#[cfg(unix)] pub u8"), "{out}");
+    assert!(out.contains("#[cfg(feature = \"enabled\")] A"), "{out}");
+    assert!(out.contains("B(#[cfg(any())] usize)"), "{out}");
+    assert!(out.contains("#[allow(dead_code)] x: u8"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_type_parameters_preserve_attributes() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub struct Pair<#[cfg(windows)] A, B>(#[cfg(windows)] pub A, pub B);
+trait Model<#[allow(unused)] T> { fn read<#[cfg(unix)] const N: usize>(&self); }"##,
+    );
+    assert!(out.contains("<#[cfg(windows)] A, B>"), "{out}");
+    assert!(out.contains("<#[allow(unused)] T>"), "{out}");
+    assert!(out.contains("<#[cfg(unix)] const N: usize>"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_native_cfg_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#![cfg_attr(not(feature = "std"), no_std)]
+pub const NAMED: bool = cfg!(feature = "loud");
+pub const ENABLED: bool = cfg!(all(debug_assertions, not(test)));
+mod sides { #![cfg(not(windows))] pub const N: u8 = 3; }"##,
+    );
+    assert!(
+        out.contains("#![cfg_attr(not(feature = \"std\"), no_std)]"),
+        "{out}"
+    );
+    assert!(out.contains("cfg!(feature = \"loud\")"), "{out}");
+    assert!(
+        out.contains("cfg!(all(debug_assertions, not(test)))"),
+        "{out}"
+    );
+    assert!(out.contains("#![cfg(not(windows))]"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn conditional_routine_attributes() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#[cfg(debug_assertions)] pub fn mode() -> u8 { 1 }
+#[cfg(not(debug_assertions))] pub fn mode() -> u8 { 0 }"##,
+    );
+    assert!(
+        out.contains("#[cfg(debug_assertions)] pub fn mode()"),
+        "{out}"
+    );
+    assert!(
+        out.contains("#[cfg(not(debug_assertions))] pub fn mode()"),
+        "{out}"
+    );
+    assert!(out.contains("return 1;"), "{out}");
+    assert!(out.contains("return 0;"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn documented_external_modules() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub struct Sample;
+// Optional module
+pub mod optional;
+pub type Data = u8;"##,
+    );
+    assert!(
+        out.contains("// Optional module\npub mod optional;"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}
