@@ -25,7 +25,8 @@ const entries = (file) =>
     .split('\n')
     .map((line) => JSON.parse(line));
 const existing = new Set(entries(typedFile).map(({ pageid }) => pageid));
-const args = process.argv.slice(2);
+const wide = process.argv.includes('--wide');
+const args = process.argv.slice(2).filter((arg) => arg !== '--wide');
 const profiles = [...typedProfiles, 'fortran'];
 const native = args
   .filter((arg) => arg.startsWith('--native='))
@@ -57,7 +58,7 @@ for (const { pageid, rows } of entries(controlledFile)) {
   try {
     for (const id of profiles) {
       stage = id;
-      test.sources[id] = typedSource(rows, id);
+      test.sources[id] = typedSource(rows, id, wide);
     }
     for (const id of native) {
       stage = `native/${id}`;

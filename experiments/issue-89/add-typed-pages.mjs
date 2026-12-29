@@ -34,16 +34,18 @@ const existingFortran = new Set(fortran.map((line) => JSON.parse(line).pageid));
 for (const line of typed) {
   load(JSON.parse(line).pageid);
 }
-if (process.argv.length < 3) {
+const wide = process.argv.includes('--wide');
+const pages = process.argv.slice(2).filter((arg) => arg !== '--wide');
+if (!pages.length) {
   throw new Error('Specify reviewed page IDs');
 }
-for (const pageid of process.argv.slice(2).map(Number)) {
+for (const pageid of pages.map(Number)) {
   if (!recipes.has(pageid) || tests.has(pageid)) {
     throw new Error(`Expected a new controlled page: ${pageid}`);
   }
   const recipe = recipes.get(pageid);
   const test = load(pageid);
-  typed.push(JSON.stringify(typedInputs(recipe, test).entry));
+  typed.push(JSON.stringify(typedInputs(recipe, test, undefined, wide).entry));
   if (!test.sources.fortran && !existingFortran.has(pageid)) {
     const source = typedSource(recipe.rows, 'fortran');
     const sha256 = createHash('sha256').update(source).digest('hex');

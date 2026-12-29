@@ -117,6 +117,7 @@ function typeName(type, language) {
   }
   if (language === 'cpp') {
     const base = type
+      .replace('long[]', 'std::int64_t[]')
       .replace('long', 'long long')
       .replace('boolean', 'bool')
       .replace('String', 'std::string');
@@ -127,7 +128,7 @@ function typeName(type, language) {
     : type;
 }
 
-function arrayExpressions(language, spelling, value) {
+function arrayExpressions(language, spelling, value, index) {
   const swift = isSwift(language),
     kotlin = language === 'kotlin',
     cpp = language === 'cpp',
@@ -154,7 +155,7 @@ function arrayExpressions(language, spelling, value) {
         return 'arrayOf()';
       }
       const type = spelling(['new-array', a]);
-      return `${type}(${value(a.length)}) { ${value(a.fill)} }`;
+      return `${type}(${index(a.length)}) { ${value(a.fill)} }`;
     }
     if (cpp) {
       throw new Error('expected a vector declaration');
@@ -162,7 +163,7 @@ function arrayExpressions(language, spelling, value) {
     if (!defaultFill(a)) {
       throw new Error('nonzero fill');
     }
-    return `new ${spelling(a.fill)}[${value(a.length)}]`;
+    return `new ${spelling(a.fill)}[${index(a.length)}]`;
   }
   function array(term, elements) {
     const contents = elements.map(value).join(', ');
@@ -202,23 +203,99 @@ function arrayExpressions(language, spelling, value) {
   }
   return { allocation, array, length };
 }
+function integerSuffix(language) {
+  if (language === 'c' || language === 'cpp') {
+    return 'LL';
+  }
+  return [
+    'java',
+    'java@1.4',
+    'csharp',
+    'kotlin',
+    'scala',
+    'groovy',
+    'd',
+  ].includes(language)
+    ? 'L'
+    : '';
+}
 function integerDivision(language, left, right) {
   if (language === 'groovy') {
     return `(${left}).intdiv(${right})`;
   }
   return `(${left} ${language === 'dart' ? '~/' : '/'} ${right})`;
 }
-function expressions(rows, language, custom) {
+function numericStyle(language, wide, value, types) {
+  const cpp = language === 'cpp';
+  const kotlin = language === 'kotlin';
+  const suffix = wide ? integerSuffix(language) : '';
+  const index = (term) => {
+    const source = value(term);
+    if (wide && language === 'java@1.4') {
+      return `Integer.parseInt(Long.toString(${source}))`;
+    }
+    return wide && (kotlin || language === 'java')
+      ? `Math.toIntExact(${source})`
+      : source;
+  };
+  const spelling = (term) =>
+    wide && cpp && types(term) === 'long'
+      ? 'std::int64_t'
+      : typeName(types(term), language);
+  const number = (a) =>
+    literal('number', a, wide ? 'machine' : '') === 'int' ? a + suffix : a;
+  return { index, number, spelling };
+}
+
+function formatValue(term, language, types, value) {
+  if (language === 'd') {
+    return `text(${value(term)})`;
+  }
+  if (language === 'cpp') {
+    if (term[0] === 'text') {
+      return `std::string(${value(term)})`;
+    }
+    if (['int', 'long'].includes(types(term))) {
+      return `std::to_string(${value(term)})`;
+    }
+    if (types(term) !== 'String') {
+      throw new Error('unsupported conversion');
+    }
+  }
+  if (types(term) === 'String') {
+    return value(term);
+  }
+  if (isSwift(language)) {
+    return `"\\(${value(term)})"`;
+  }
+  if (language === 'dart') {
+    return `"\${${value(term)}}"`;
+  }
+  if (language === 'scala') {
+    return `String.valueOf(${value(term)})`;
+  }
+  return `("" + ${value(term)})`;
+}
+
+function expressions(rows, language, custom, wide = false) {
   const cs = language === 'csharp';
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
-  const types = infer(rows, language);
+  const types = infer(rows, language, wide);
+  const { index, number, spelling } = numericStyle(
+    language,
+    wide,
+    value,
+    types
+  );
   const joinText = cpp || swift || ['scala', 'd', 'dart'].includes(language);
   const helpers = new Map();
+  if (wide && cpp) {
+    helpers.set('integer', '#include <cstdint>');
+  }
   const comment =
     language === 'nim' ? '#' : language === 'fortran' ? '!' : '//';
-  const spelling = (term) => typeName(types(term), language);
   function stringAddition(key, a) {
     return key === 'join' || (key === 'add' && types(a.left) === 'String');
   }
@@ -241,8 +318,8 @@ function expressions(rows, language, custom) {
     }
     if (
       key === 'divide' &&
-      types(a.left) === 'int' &&
-      types(a.right) === 'int'
+      ['int', 'long'].includes(types(a.left)) &&
+      ['int', 'long'].includes(types(a.right))
     ) {
       throw new Error('needs explicit real conversion');
     }
@@ -258,35 +335,7 @@ function expressions(rows, language, custom) {
     }
     return `(${left} ${op} ${right})`;
   }
-  function text(term) {
-    if (language === 'd') {
-      return `text(${value(term)})`;
-    }
-    if (cpp) {
-      if (term[0] === 'text') {
-        return `std::string(${value(term)})`;
-      }
-      if (types(term) === 'int') {
-        return `std::to_string(${value(term)})`;
-      }
-      if (types(term) !== 'String') {
-        throw new Error('unsupported conversion');
-      }
-    }
-    if (types(term) === 'String') {
-      return value(term);
-    }
-    if (swift) {
-      return `"\\(${value(term)})"`;
-    }
-    if (language === 'dart') {
-      return `"\${${value(term)}}"`;
-    }
-    if (language === 'scala') {
-      return `String.valueOf(${value(term)})`;
-    }
-    return `("" + ${value(term)})`;
-  }
+  const text = (term) => formatValue(term, language, types, value);
   const specialize =
     custom ?? { nim: nimExpression, pascal: pascalExpression }[language];
   function value(term) {
@@ -305,8 +354,7 @@ function expressions(rows, language, custom) {
       case 'name':
         return id(term);
       case 'number':
-        literal(key, a);
-        return a;
+        return number(a);
       case 'text':
         return kotlin || language === 'groovy' || language === 'dart'
           ? JSON.stringify(a).replaceAll('$', () => '\\$')
@@ -325,7 +373,8 @@ function expressions(rows, language, custom) {
   const { allocation, array, length } = arrayExpressions(
     language,
     spelling,
-    value
+    value,
+    index
   );
   function complex(term) {
     const [key, a] = term;
@@ -338,12 +387,13 @@ function expressions(rows, language, custom) {
       case 'new-array':
         return allocation(a);
       case 'length':
-        return length(a);
+        // Kotlin's size is an Int even on a LongArray.
+        return wide && kotlin ? `(0L + ${length(a)})` : length(a);
       case 'element':
         if (language === 'scala') {
           return `${value(a.array)}(${scalaIndex(a.index, value)})`;
         }
-        return `${value(a.array)}[${value(a.index)}]`;
+        return `${value(a.array)}[${index(a.index)}]`;
       case 'call':
       case 'call-without-arguments': {
         const fn = operation(a.callee[1], language, helpers, comment);
@@ -356,13 +406,14 @@ function expressions(rows, language, custom) {
         throw new Error(`unsupported expression ${key}`);
     }
   }
-  return { spelling, value, helpers, cs, types };
+  return { spelling, value, index, helpers, cs, types };
 }
 // D initializes new double arrays with NaN. Fill real allocations explicitly,
 // including those returned by a function, before reading the first element.
 // For zero-initializing dialects, use the allocated array length
 // as the loop bound. Only repeat literal fills, never a side-effecting call.
-function initializeArrays(rows, language) {
+function initializeArrays(rows, language, wide) {
+  const domain = wide ? 'machine' : '';
   return rows.flatMap((row, index) => {
     const [depth, key, a] = row;
     if (
@@ -372,7 +423,7 @@ function initializeArrays(rows, language) {
       return [row];
     }
     const { fill } = a.value[1];
-    const kind = literal(...fill);
+    const kind = literal(...fill, domain);
     const real = language === 'd' && kind === 'double';
     const nonzero =
       kind === 'int' && fill[0] === 'number' && Number(fill[1]) !== 0;
@@ -429,7 +480,7 @@ export function entryBody(rows) {
   return body.map(([depth, key, fields]) => [depth - 1, key, fields]);
 }
 
-export function typedSource(rows, language) {
+function prepareRows(rows, language, wide) {
   rows = typedCallbacks(rows);
   rows = entryBody(rows);
   if (language !== 'fortran') {
@@ -446,8 +497,13 @@ export function typedSource(rows, language) {
       language
     )
   ) {
-    rows = initializeArrays(rows, language);
+    rows = initializeArrays(rows, language, wide);
   }
+  return rows;
+}
+
+export function typedSource(rows, language, wide = false) {
+  rows = prepareRows(rows, language, wide);
   if (language === 'fortran') {
     return fortranBindings(
       expandSteps(rows, language),
@@ -466,10 +522,10 @@ export function typedSource(rows, language) {
     const bindings = nameTemporaries(
       rows,
       functions,
-      cArguments(rows, infer(rows))
+      cArguments(rows, infer(rows, 'c', wide))
     );
     return cProgram(bindings, language, (custom) =>
-      expressions(bindings.statements, 'c', custom)
+      expressions(bindings.statements, 'c', custom, wide)
     );
   }
   if (language === 'pascal') {
@@ -485,30 +541,44 @@ export function typedSource(rows, language) {
     );
     return pascalProgram(
       statements,
-      expressions(statements, language),
+      expressions(statements, language, undefined, wide),
       prototypes
     );
   }
   if (language === 'nim') {
     const expanded = expandSteps(rows, language);
     const { prototypes } = scanBindings(expanded, functions);
-    return nimProgram(expanded, expressions(expanded, language), prototypes);
+    return nimProgram(
+      expanded,
+      expressions(expanded, language, undefined, wide),
+      prototypes
+    );
   }
   if (language === 'cpp') {
     const cpp = nameTemporaries(rows, functions);
-    return otherSource(cpp.statements, language, cpp);
+    return otherSource(cpp.statements, language, cpp, wide);
   }
   if (language === 'vb') {
     const expanded = expandSteps(rows, language);
-    return vbProgram(expanded, { type: infer(expanded), system, id, literal });
+    return vbProgram(expanded, {
+      type: infer(expanded, '', wide),
+      system,
+      id,
+      literal: (key, a) => literal(key, a, wide ? 'machine' : ''),
+    });
   }
   if (language === 'scala' || language === 'scala@2.9') {
     const expanded = expandSteps(rows, language);
-    return scalaProgram(expanded, expressions(expanded, 'scala'));
+    return scalaProgram(
+      expanded,
+      expressions(expanded, 'scala', undefined, wide)
+    );
   }
   return otherSource(
     language === 'groovy' ? expandSteps(rows, language) : rows,
-    language
+    language,
+    undefined,
+    wide
   );
 }
 
@@ -538,7 +608,7 @@ function typedPrint(language, cs, expression, newline) {
   return `${method}(${expression})`;
 }
 
-function otherSource(rows, language, cpp) {
+function otherSource(rows, language, cpp, wide) {
   const groovy = language === 'groovy';
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
@@ -552,9 +622,11 @@ function otherSource(rows, language, cpp) {
   ) {
     throw new Error('Unsupported typed recipe language');
   }
-  const { spelling, value, helpers, cs } = expressions(
+  const { spelling, value, index, helpers, cs } = expressions(
     rows,
-    language === 'csharp@5' ? 'csharp' : language
+    language === 'csharp@5' ? 'csharp' : language,
+    undefined,
+    wide
   );
   if (kotlin || swift) {
     rows = expandSteps(rows, language);
@@ -622,7 +694,11 @@ function otherSource(rows, language, cpp) {
       if (kotlin) {
         return kotlinRange(a, value);
       }
-      return range(a, value, language === 'd' ? 'long ' : 'int ');
+      return range(
+        a,
+        value,
+        wide ? `${spelling(a.variable)} ` : language === 'd' ? 'long ' : 'int '
+      );
     }
   }
   function declaration(a) {
@@ -644,7 +720,7 @@ function otherSource(rows, language, cpp) {
       case 'assign':
         return `${id(a.name)} = ${value(a.value)}`;
       case 'set-element':
-        return `${id(a.name)}[${value(a.index)}] = ${value(a.value)}`;
+        return `${id(a.name)}[${index(a.index)}] = ${value(a.value)}`;
       case 'evaluate':
         return value(a.expression);
       case 'break-loop':
@@ -872,7 +948,12 @@ export function expandSteps(rows, language) {
 
 function kotlinRange(a, value) {
   const step = a.step ? value(a.step) : '1';
-  if (a.last && (a.last[0] !== 'subtract' || value(a.last[1].right) !== '1')) {
+  if (
+    a.last &&
+    (a.last[0] !== 'subtract' ||
+      a.last[1].right[0] !== 'number' ||
+      a.last[1].right[1] !== '1')
+  ) {
     throw new Error('Unexpected inclusive range');
   }
   if (step.startsWith('-')) {

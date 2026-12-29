@@ -607,8 +607,37 @@ it('accepts 64-bit Fortran literals without widening 32-bit recipe profiles', ()
     /outside int range/u
   );
   assert.throws(
+    () => typedSource(print('9007199254740992'), 'java', true),
+    /outside int range/u
+  );
+  assert.throws(
     () => typedSource(print('2147483648'), 'java'),
     /outside int range/u
+  );
+});
+
+it('preserves wide intermediates, arrays and checked JVM indices on reviewed pages', () => {
+  const id = 9408;
+  const test = contract(id);
+  const record = line(controlledFile, id);
+  const reviewed = line(typedFile, id);
+  attachTyped(new Map([[id, test]]), [record], reviewed);
+  assert.match(test.sources.c, /ut_heap_i64\(/u);
+  assert.match(test.sources.cpp, /std::vector<std::int64_t>/u);
+  assert.match(test.sources.java, /new long\[Math\.toIntExact\(/u);
+  assert.match(
+    test.sources['java@1.4'],
+    /Integer\.parseInt\(Long\.toString\(/u
+  );
+  assert.match(test.sources.kotlin, /longArrayOf\(1L,/u);
+  assert.throws(
+    () =>
+      attachTyped(
+        new Map([[id, contract(id)]]),
+        [record],
+        JSON.stringify({ ...JSON.parse(reviewed), wide: false })
+      ),
+    /Changed typed inputs/u
   );
 });
 

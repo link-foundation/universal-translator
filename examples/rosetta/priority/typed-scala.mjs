@@ -9,7 +9,7 @@ export function scalaType(type) {
 
 export function scalaIndex(index, value) {
   const s = value(index);
-  return index[0] === 'number' ? s : `${s}.toInt`;
+  return index[0] === 'number' ? s.replace(/L$/u, '') : `${s}.toInt`;
 }
 
 function exits(rows) {
@@ -77,7 +77,9 @@ export function scalaProgram(rows, { value, spelling, helpers }) {
     }
     const indent = binding ? '    ' : '';
     if (key === 'for') {
-      const first = value(a.start) + (a.start[0] === 'number' ? 'L' : '');
+      const first =
+        value(a.start).replace(/L$/u, '') +
+        (a.start[0] === 'number' ? 'L' : '');
       const last = value(a.end ?? a.last[1].left);
       write(`${indent}for (${value(a.variable)} <- ${first} until ${last}) {`);
     } else if (key === 'else') {

@@ -21,14 +21,11 @@ const recipes = entries(controlledFile);
 // Include excluded pages here so new capabilities surface during development.
 const independent = Object.hasOwn(readbackProfiles, language);
 const survey = process.argv.includes('--survey');
+const typed = entries(typedFile);
+const widths = new Map(typed.map(({ pageid, wide }) => [pageid, wide]));
 const pages = new Set(
-  (independent || survey ? recipes : entries(typedFile)).map(
-    ({ pageid }) => pageid
-  )
+  (independent || survey ? recipes : typed).map(({ pageid }) => pageid)
 );
-const render = independent
-  ? readbackProfiles[language].render
-  : (rows) => typedSource(rows, language);
 const selected = process.argv
   .slice(3)
   .filter((id) => id !== '--survey')
@@ -45,7 +42,9 @@ for (const { pageid, rows } of recipes) {
     )
   );
   try {
-    const source = render(rows);
+    const source = independent
+      ? readbackProfiles[language].render(rows)
+      : typedSource(rows, language, widths.get(pageid));
     const js = checkedTranslation(engine, source, language, 'javascript');
     assertBehavior(observeProgram, js, 'javascript', runs);
     if (process.env.ROSETTA_VERBOSE) {

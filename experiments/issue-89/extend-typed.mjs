@@ -23,7 +23,7 @@ const lines = (file) =>
     .split('\n')
     .map((line) => JSON.parse(line));
 const recipes = new Map(lines(controlledFile).map((r) => [r.pageid, r]));
-const updated = lines(typedFile).map(({ pageid, sha256, jvm }) => {
+const updated = lines(typedFile).map(({ pageid, sha256, jvm, wide }) => {
   const recipe = recipes.get(pageid);
   const test = JSON.parse(
     readFileSync(
@@ -31,7 +31,7 @@ const updated = lines(typedFile).map(({ pageid, sha256, jvm }) => {
       'utf8'
     )
   );
-  const { entry, sources } = typedInputs(recipe, test, jvm);
+  const { entry, sources } = typedInputs(recipe, test, jvm, wide);
   for (const id of additions) {
     if (Object.hasOwn(test.sources, id)) {
       throw new Error(`Duplicate ${id} on page ${pageid}`);
@@ -46,6 +46,7 @@ const updated = lines(typedFile).map(({ pageid, sha256, jvm }) => {
     rows,
     sources,
     jvm,
+    ...(wide ? [true] : []),
   ]);
   if (createHash('sha256').update(previous).digest('hex') !== sha256) {
     throw new Error(`Existing typed input changed on page ${pageid}`);

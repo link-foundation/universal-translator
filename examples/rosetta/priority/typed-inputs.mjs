@@ -36,16 +36,27 @@ function checkRecipe({ pageid, revision, pythonSha256 }, test) {
   }
 }
 
-export function typedInputs(recipe, test, jvm) {
+export function typedInputs(recipe, test, jvm, wide = false) {
+  if (typeof wide !== 'boolean') {
+    throw new Error('Expected a boolean wide integer setting');
+  }
   checkRecipe(recipe, test);
   const { pageid, revision, pythonSha256, rows } = recipe;
   const sources = Object.fromEntries(
-    typedProfiles.map((id) => [id, typedSource(rows, id)])
+    typedProfiles.map((id) => [id, typedSource(rows, id, wide)])
   );
   const sha256 = digest(
-    JSON.stringify([pageid, revision, pythonSha256, rows, sources, jvm])
+    JSON.stringify([
+      pageid,
+      revision,
+      pythonSha256,
+      rows,
+      sources,
+      jvm,
+      ...(wide ? [true] : []),
+    ])
   );
-  return { sources, entry: { pageid, sha256, jvm } };
+  return { sources, entry: { pageid, sha256, jvm, ...(wide ? { wide } : {}) } };
 }
 
 function fortranRecords(fortranManifest) {
@@ -95,12 +106,17 @@ export function attachTyped(contracts, lines, manifest, fortranManifest) {
     return source;
   }
   for (const line of manifest ? manifest.trimEnd().split('\n') : []) {
-    const { pageid, sha256, jvm } = JSON.parse(line);
+    const { pageid, sha256, jvm, wide } = JSON.parse(line);
     const test = contracts.get(pageid);
     if (!recipes.has(pageid)) {
       throw new Error(`Unexpected typed page ${pageid}`);
     }
-    const { sources, entry } = typedInputs(recipes.get(pageid), test, jvm);
+    const { sources, entry } = typedInputs(
+      recipes.get(pageid),
+      test,
+      jvm,
+      wide
+    );
     // Page 7796 already supplies a standalone program in its contract.
     if (fortranManifest !== undefined && !test.sources.fortran) {
       sources.fortran = checkedFortran(recipes.get(pageid));

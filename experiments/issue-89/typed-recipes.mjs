@@ -180,7 +180,8 @@ function addClasses() {
     const { entry } = typedInputs(
       recipes.get(id),
       test,
-      bytes.toString('base64')
+      bytes.toString('base64'),
+      JSON.parse(entries.get(id)).wide
     );
     entries.set(id, JSON.stringify(entry));
   }

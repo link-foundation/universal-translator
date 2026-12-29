@@ -108,12 +108,20 @@ function numericType(key, left, right) {
     return [left, right].includes('long') ? 'long' : 'int';
   }
 }
-export function infer(rows, language = '') {
+function integerBindings(language, wide) {
   const names = new Map(Object.entries(primitives));
   // A short input in a high base can still occupy all 53 integer bits.
-  if (['c', 'cpp', 'java', 'java@1.4', 'csharp', 'kotlin'].includes(language)) {
+  const narrow = ['c', 'cpp', 'java', 'java@1.4', 'csharp', 'kotlin'].includes(
+    language
+  );
+  const integer = wide && narrow ? 'long' : 'int';
+  if (narrow) {
     names.set('parse-integer-radix', 'long');
   }
+  return { names, integer };
+}
+export function infer(rows, language = '', wide = false) {
+  const { names, integer } = integerBindings(language, wide);
   const parameters = new Map();
   for (const [, k, a] of rows) {
     if (functions.has(k)) {
@@ -159,7 +167,8 @@ export function infer(rows, language = '') {
     if (numeric.has(key)) {
       return numericType(key, type(a.left), type(a.right));
     }
-    return literal(key, a, language);
+    const kind = literal(key, a, wide ? 'machine' : language);
+    return kind === 'int' ? integer : kind;
   }
   function visit(term) {
     if (!Array.isArray(term)) {
@@ -188,7 +197,7 @@ export function infer(rows, language = '') {
         bind(current, type(a.value));
       }
       if (key === 'for' || key === 'for-stepped') {
-        bind(id(a.variable), 'int');
+        bind(id(a.variable), integer);
       }
     }
   } while (changed);

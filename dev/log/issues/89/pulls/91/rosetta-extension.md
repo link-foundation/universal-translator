@@ -98,3 +98,9 @@ The 39 observations passed for each profile with the JavaScript reader.
 The Rust binary from 40fba91ba reproduced the failure on page 7993.
 The paired CI test in `js/tests/rosetta-wasm.test.js` checks the rebuilt
 Rust reader when `WASM_RUST_TRANSLATOR` points to the CLI.
+
+## Wide integers in typed sources
+
+Run `bun --smol experiments/issue-89/typed-candidates.mjs 8804 9408 9653 9856 10467 11743 12738 13455` without the wide option to reproduce the range and overflow failures. In C the generator in 8804 overflowed before taking the remainder, so a negative value could reach the array index. Four Java fixtures exceeded the literal range. With `--wide`, the source digest binds the new types, array elements and literal suffixes together. Java and Kotlin narrow only at array positions. The recipe validator still rejects integers outside the exact arithmetic range. The default stays narrow.
+
+The eight additions passed native C, C++, Java and Swift execution, JavaScript readback of the typed sources, and both binary readers for JVM and WebAssembly. The two missing Bash inputs (12738 and 13455) passed Bash execution and both readers. All eight pages passed the JavaScript check of generated and independent sources in 131 textual profiles. The local Rust checks used the earlier 40fba91ba CLI. The updated Kotlin, Groovy and D readers require the rebuilt Rust job. Run `bun test js/tests/rosetta-typed.test.js` for the type, range and manifest regressions.

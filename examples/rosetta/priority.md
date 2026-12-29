@@ -114,7 +114,18 @@ node experiments/issue-89/priority-inputs.mjs jvm
 node experiments/issue-89/priority-inputs.mjs cil
 ```
 
-The 431 Bash inputs include file operations, numeric array results and
+The typed manifest records `wide: true` when intermediate results require
+more than 32 bits. The choice is part of the digest. For example, the
+shuffle on [8804](8804.json) multiplies the previous state by 48271 before
+taking the remainder. A 32-bit product can make the next index negative.
+The [largest-number task](9408.json) requires wide array elements as well.
+The JVM inputs check that an array position fits an Int before indexing.
+
+```sh
+bun experiments/issue-89/typed-candidates.mjs --wide 8804 9408 --native=c --native=cpp --native=java --native=kotlin
+```
+
+The 433 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
@@ -124,7 +135,7 @@ Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.
 
-The 391 assembled Jasmin inputs are tested separately in
+The 399 assembled Jasmin inputs are tested separately in
 `js/tests/rosetta-jvm.test.js`. The Jasmin and IL inputs share the same recipe tree, control flow and stack
 operations as the native assembly profiles. Each uses its own calling
 conventions and array instructions. The managed inputs cover integer words, real literal output,
@@ -162,7 +173,7 @@ the text and binary WebAssembly inputs and their observed behavior.
 ## WebAssembly inputs
 
 The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
-and 294 modules compiled from the shared machine control flow. Each entry
+and 302 modules compiled from the shared machine control flow. Each entry
 binds the task revision, recipe, WAT and assembled bytes. Rebuild with
 `node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
 observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.

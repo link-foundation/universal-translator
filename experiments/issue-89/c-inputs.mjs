@@ -37,7 +37,7 @@ try {
       const { runs } = JSON.parse(
         readFileSync(new URL(`../${pageid}.json`, controlledFile), 'utf8')
       );
-      const source = typedSource(recipes.get(pageid), language);
+      const source = typedSource(recipes.get(pageid), language, entry.wide);
       writeFileSync(join(cwd, file), source);
       run(
         'clang',

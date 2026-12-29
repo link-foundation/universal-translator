@@ -100,7 +100,13 @@ function buffers(rows) {
     sizes.set(name, `(ut_heap_size(${name}) - 1)`);
     allocated.add(name);
     const slot =
-      type === 'double[]' ? 'real' : type === 'String[]' ? 'text' : 'i32';
+      type === 'double[]'
+        ? 'real'
+        : type === 'String[]'
+          ? 'text'
+          : type === 'long[]'
+            ? 'i64'
+            : 'i32';
     const i = `init${name}`;
     return `ut_heap_${slot}(${name}, ${count}, ut_empty_array);\n  for (int ${i} = 0; ${i} < ${count}; ${i}++) {\n    ${name}[${i}] = ${v(term.fill)};\n  }`;
   }
@@ -204,7 +210,7 @@ function formats(helpers, types, v) {
   function formatted(term) {
     const type = types(term);
     const source = v(term);
-    if (term[0] === 'file-size') {
+    if (term[0] === 'file-size' || (term[0] === 'length' && type === 'long')) {
       return ['%lld', `(long long) (${source})`];
     }
     if (type === 'double') {
@@ -300,7 +306,7 @@ export function cProgram(
       return 'else';
     }
     if (key === 'for' || key === 'for-stepped') {
-      return range(a, v, 'int ');
+      return range(a, v, types(a.variable) === 'long' ? 'long long ' : 'int ');
     }
   }
   function statement(key, a) {
