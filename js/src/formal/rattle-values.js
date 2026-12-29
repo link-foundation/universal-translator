@@ -287,6 +287,26 @@ function methodArray(tokens, cursor, scope, depth) {
   return { kind: 'ArrayLiteral', elements, ...options };
 }
 
+function unsafeBlock(tokens, cursor, scope, depth) {
+  cursor.pos++;
+  expectToken(tokens, cursor, '{');
+  const statements = [];
+  while (tokens[cursor.pos]?.word !== '}') {
+    const expression = methodValue(tokens, cursor, scope, depth + 1);
+    const yields = tokens[cursor.pos]?.word === '}';
+    if (!yields) {
+      expectToken(tokens, cursor, ';');
+    }
+    statements.push({ kind: yields ? 'RattleYield' : 'Evaluate', expression });
+  }
+  cursor.pos++;
+  return {
+    kind: 'RattleBlock',
+    unsafe: true,
+    body: { kind: 'Block', statements },
+  };
+}
+
 function methodAtom(tokens, cursor, scope, depth) {
   const word = tokens[cursor.pos]?.word;
   if (word === '(') {
@@ -300,6 +320,9 @@ function methodAtom(tokens, cursor, scope, depth) {
     return elements.length === 1 && tokens[cursor.pos - 2].word !== ','
       ? elements[0]
       : { kind: 'RattleTuple', elements };
+  }
+  if (word === 'unsafe') {
+    return unsafeBlock(tokens, cursor, scope, depth);
   }
   if (word === 'if') {
     return choice(tokens, cursor, scope, depth + 1);
@@ -580,6 +603,14 @@ function writeAtom(body) {
 
 function writeMember(body) {
   switch (body.kind) {
+    case 'RattleBlock': {
+      const items = body.body.statements.map((statement) =>
+        statement.kind === 'RattleYield'
+          ? writeBody(statement.expression)
+          : writeMethodStatement(statement)
+      );
+      return `${body.unsafe ? 'unsafe ' : ''}{ ${items.join(' ')} }`;
+    }
     case 'Index':
       return `${childText(body.array, 12)}[${writeBody(body.index)}]`;
     case 'RattleProjection':

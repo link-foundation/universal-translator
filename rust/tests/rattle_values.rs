@@ -207,3 +207,27 @@ fn wildcard_let_else() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn unsafe_method_scope() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"trait Writer { unsafe fn send(&self, ptr: *mut u8, x: u8); }
+impl Writer for Item {
+    unsafe fn send(&self, ptr: *mut u8, x: u8) { unsafe { ptr.write(x) } }
+    unsafe fn get(&self, ptr: *const u8) -> u8 { unsafe { *ptr } }
+}"#,
+    );
+    for part in [
+        "unsafe fn send",
+        "unsafe { ptr.write(x) }",
+        "unsafe { *ptr }",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

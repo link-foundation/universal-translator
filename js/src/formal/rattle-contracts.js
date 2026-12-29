@@ -727,7 +727,9 @@ function receiverPlace(node) {
 function methodStatement(tokens, cursor, scope, receiver, target) {
   if (
     tokens[cursor.pos]?.word === ';' &&
-    ['RattleInvocation', 'RattleGenericCall', 'Invoke'].includes(target.kind)
+    ['RattleInvocation', 'RattleGenericCall', 'Invoke', 'RattleBlock'].includes(
+      target.kind
+    )
   ) {
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
@@ -767,7 +769,7 @@ function methodBody(source, body, method) {
   const code = source.slice(body.start + 1, body.end - 1);
   // Keep field initializers grouped, but expose branch delimiters to the expression reader.
   let tokens = topLevel(code);
-  if (tokens.some(({ word }) => word === 'if')) {
+  if (tokens.some(({ word }) => word === 'if' || word === 'unsafe')) {
     tokens = topLevel(code, true);
   }
   traceMethod(method, tokens);
@@ -802,6 +804,7 @@ function methodBody(source, body, method) {
           'RattleGenericCall',
           'Invoke',
           'RattleUnitLiteral',
+          'RattleBlock',
         ].includes(expression.kind)
       ) {
         invalid('expected unit method body');

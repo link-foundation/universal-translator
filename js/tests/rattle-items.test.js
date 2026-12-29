@@ -1028,3 +1028,20 @@ it('retains let else on wildcard discards inside closures', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps unsafe scopes inside Rattle methods', () => {
+  const code = `trait Writer { unsafe fn send(&self, ptr: *mut u8, x: u8); }
+impl Writer for Item {
+    unsafe fn send(&self, ptr: *mut u8, x: u8) { unsafe { ptr.write(x) } }
+    unsafe fn get(&self, ptr: *const u8) -> u8 { unsafe { *ptr } }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'unsafe fn send',
+    'unsafe { ptr.write(x) }',
+    'unsafe { *ptr }',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

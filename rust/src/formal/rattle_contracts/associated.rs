@@ -385,6 +385,24 @@ fn operand(
             1 if token(tokens, *pos - 2) != "," => elements.remove(0),
             _ => Node::new("RattleTuple").with("elements", elements),
         }
+    } else if word == "unsafe" {
+        *pos += 1;
+        expect(tokens, pos, "{")?;
+        let mut statements = Vec::new();
+        while token(tokens, *pos) != "}" {
+            let expression = method_value(tokens, pos, scope, depth + 1)?;
+            let kind = if token(tokens, *pos) == "}" {
+                "RattleYield"
+            } else {
+                expect(tokens, pos, ";")?;
+                "Evaluate"
+            };
+            statements.push(Node::new(kind).with("expression", expression));
+        }
+        *pos += 1;
+        Node::new("RattleBlock")
+            .with("unsafe", true)
+            .with("body", Node::new("Block").with("statements", statements))
     } else if word == "if" {
         choice(tokens, pos, scope, depth + 1)?
     } else if word == "["
@@ -513,7 +531,7 @@ fn method_statement(
     if token(tokens, *pos) == ";"
         && matches!(
             target.kind.as_str(),
-            "RattleInvocation" | "RattleGenericCall" | "Invoke"
+            "RattleInvocation" | "RattleGenericCall" | "Invoke" | "RattleBlock"
         )
     {
         *pos += 1;
@@ -578,7 +596,7 @@ fn method_body(
         .ok_or_else(|| invalid("expected method body"))?;
     let code = &source[body.start + 1..body.end - 1];
     let mut tokens = top_level(code, false)?;
-    if tokens.iter().any(|t| t.word == "if") {
+    if tokens.iter().any(|t| matches!(t.word, "if" | "unsafe")) {
         tokens = top_level(code, true)?;
     }
     if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
@@ -626,7 +644,11 @@ fn method_body(
             if method.node("result").is_none()
                 && !matches!(
                     expr.kind.as_str(),
-                    "RattleInvocation" | "RattleGenericCall" | "Invoke" | "RattleUnitLiteral"
+                    "RattleInvocation"
+                        | "RattleGenericCall"
+                        | "Invoke"
+                        | "RattleUnitLiteral"
+                        | "RattleBlock"
                 )
             {
                 return Err(invalid("expected unit method body"));
@@ -835,6 +857,20 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             output.push_str(" }");
         }
         "Name" => output.push_str(name),
+        "RattleBlock" => {
+            if body.flag("unsafe") == Some(true) {
+                output.push_str("unsafe ");
+            }
+            output.push_str("{ ");
+            for statement in child(body, "body")?.nodes("statements") {
+                write_body(child(statement, "expression")?, output)?;
+                if !statement.is("RattleYield") {
+                    output.push(';');
+                }
+                output.push(' ');
+            }
+            output.push('}');
+        }
         "RattleTry" => {
             write_child(child(body, "operand")?, output, 12)?;
             output.push('?');
