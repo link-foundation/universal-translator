@@ -32,6 +32,8 @@ function chunkDependencies() {
 it('separates the dialect readers and writers from the shared lexer', () => {
   for (const entry of [
     'parser.js',
+    'c-macros.js',
+    'rattle-contracts.js',
     'emitter.js',
     'dialects/lean.js',
     'function-forms.js',
