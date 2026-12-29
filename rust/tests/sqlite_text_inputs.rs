@@ -675,3 +675,44 @@ fn sqlite_requires_shrinking_search_and_guarded_final_probe() {
         );
     }
 }
+
+#[test]
+fn sqlite_stride_needs_a_stable_scalar_bound_and_a_unique_back_edge_update() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13402.json")).unwrap();
+    let prefix = task["source"]
+        .as_str()
+        .unwrap()
+        .split_once("  if (ut_scalar_length(word)")
+        .unwrap()
+        .0;
+    let input = prefix.to_owned()
+        + r#"  let count = ut_scalar_length(word);
+  let pos = 0;
+  while (pos < count) {
+    console.log(ut_scalar_at(word, pos));
+    pos = pos + 2;
+  }
+}
+"#;
+    let query = translator
+        .translate(&input, "javascript", "sql", Mode::default())
+        .unwrap();
+    assert!(query.contains("ut_scalar_length("));
+    for (before, after) in [
+        ("pos = 0", "pos = -1"),
+        ("pos = pos + 2", "pos = pos + 0"),
+        ("pos = pos + 2", "if (pos > 0) { pos = pos + 2; }"),
+        ("pos = pos + 2", "pos = 0; pos = pos + 2"),
+        ("pos = pos + 2", "count = count + 2; pos = pos + 2"),
+    ] {
+        let invalid = input.replacen(before, after, 1);
+        assert_ne!(invalid, input);
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

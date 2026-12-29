@@ -390,6 +390,52 @@ struct CursorLimit {
     base: Option<String>,
 }
 
+// A pair of scalars per pass, with a unique initial position, fixed
+// length and a single unconditional write at the end of the body.
+fn stride_scan(
+    item: &Node,
+    steps: &[Step],
+    start: usize,
+    assigned: &BTreeSet<String>,
+) -> Option<()> {
+    let guard = item.node("condition")?;
+    let left = guard.node("left")?;
+    let right = guard.node("right")?;
+    let key = left.str("name")?;
+    let bound = right.str("name")?;
+    if guard.str("operator")? != "less"
+        || !left.is("Name")
+        || !right.is("Name")
+        || assigned.contains(bound)
+        || !steps
+            .iter()
+            .any(|s| s.value.as_ref().is_some_and(|v| v.is("ReadFileLines")))
+    {
+        return None;
+    }
+    let length = steps.iter().find(|s| s.key.as_deref() == Some(bound))?;
+    let mut writes = steps
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.key.as_deref() == Some(key));
+    let (first, init) = writes.next()?;
+    let (last, _) = writes.next()?;
+    let body = item.node("body")?.nodes("statements");
+    let step = body.last()?;
+    let value = step.node("value")?;
+    (length.value.as_ref()?.is("TextLength")
+        && writes.next().is_none()
+        && first + 1 == start
+        && init.value.as_ref()?.is_number(0.0)
+        && last + 1 == steps.len()
+        && step.is("Assignment")
+        && step.str("name")? == key
+        && value.str("operator")? == "add"
+        && value.node("left")?.is_name(key)
+        && value.node("right")?.is_number(2.0))
+    .then_some(())
+}
+
 // Each pass must consume another input or advance the bounded cursor.
 fn scan(
     item: &Node,
@@ -734,7 +780,9 @@ impl Builder<'_> {
             return Some(());
         }
         if item.is("While") {
-            if search.is_none() {
+            if search.is_none()
+                && stride_scan(item, &self.query.flow.steps, start, &self.assigned).is_none()
+            {
                 scan(
                     item,
                     &scope,

@@ -34,3 +34,29 @@ it('requires shrinking bounds and a guarded final probe of the same array', () =
     assert.throws(() => sql(invalid));
   }
 });
+
+it('requires an unconditional pair stride under an immutable scalar length', () => {
+  const prefix = source.slice(
+    0,
+    source.indexOf('  if (ut_scalar_length(word)')
+  );
+  const input = `${prefix}  let count = ut_scalar_length(word);
+  let pos = 0;
+  while (pos < count) {
+    console.log(ut_scalar_at(word, pos));
+    pos = pos + 2;
+  }
+}
+`;
+  assert.match(sql(input), /ut_scalar_length/u);
+  for (const [before, after] of [
+    ['pos = 0', 'pos = -1'],
+    ['pos = pos + 2', 'pos = pos + 0'],
+    ['pos = pos + 2', 'if (pos > 0) { pos = pos + 2; }'],
+    ['pos = pos + 2', 'pos = 0; pos = pos + 2'],
+    ['pos = pos + 2', 'count = count + 2; pos = pos + 2'],
+  ]) {
+    const invalid = input.replace(before, after);
+    assert.throws(() => sql(invalid));
+  }
+});

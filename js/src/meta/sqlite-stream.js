@@ -336,6 +336,43 @@ function interactiveScan(guard, steps, start) {
   return line && exitsOnEof(guard, writes, steps, start);
 }
 
+// Two scalar positions per pass. Require the unique initialization next
+// to the guard and one unconditional update on every path back to it.
+function strideScan(item, steps, start, assigned) {
+  const { left, right, operator } = item.condition;
+  if (
+    operator !== 'less' ||
+    left.kind !== 'Name' ||
+    right.kind !== 'Name' ||
+    assigned.has(right.name) ||
+    !steps.some((s) => s.value?.kind === 'ReadFileLines')
+  ) {
+    return false;
+  }
+  const length = steps.find((s) => s.key === right.name);
+  const positions = steps.filter((s) => s.key === left.name);
+  return (
+    length?.value?.kind === 'TextLength' &&
+    positions.length === 2 &&
+    positions[0] === steps[start - 1] &&
+    positions[0].value.kind === 'Number' &&
+    positions[0].value.value === 0 &&
+    positions[1] === steps.at(-1) &&
+    strideUpdate(item.body.statements.at(-1), left.name)
+  );
+}
+
+function strideUpdate(step, key) {
+  return (
+    step?.kind === 'Assignment' &&
+    step.name === key &&
+    step.value.operator === 'add' &&
+    named(step.value.left, key) &&
+    step.value.right.kind === 'Number' &&
+    step.value.right.value === 2
+  );
+}
+
 function scan(item, steps, start, limits) {
   if (!lineScan(item) && !interactiveScan(item.condition, steps, start)) {
     cursorScan(item, limits);
@@ -736,7 +773,7 @@ function query(body, helper, parameter, assigned = new Set()) {
       return;
     }
     if (item.kind === 'While') {
-      if (!search) {
+      if (!search && !strideScan(item, steps, start, assigned)) {
         scan(item, steps, start, limits);
       }
       add({ next: start });
