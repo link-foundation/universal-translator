@@ -251,6 +251,11 @@ pub fn identity(x: i64) -> i64
       'fn clear(b: &mut [u8], i: usize) { *<[u8]>::index_mut(b, i) = 0; } fn main() -> u8 { clear(&mut [1, 2], 0); 0 }'
     ).ok
   );
+  assert.ok(
+    read(
+      'fn main() -> u8 { let mut future = ready(()); let _ = future.poll(&mut context); 0 }'
+    ).ok
+  );
   assert.ok(read('fn shift(a: u8, b: i128) -> u8 { a >> (b << 1) }').ok);
   assert.ok(read('fn main() -> u8 { get(&[1, 2], 2) }').ok);
   assert.ok(read('fn main() -> u8 { get(&mut [0; 2], 1) }').ok);

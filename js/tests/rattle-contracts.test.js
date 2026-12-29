@@ -898,3 +898,37 @@ it('keeps qualified slice spellings in comments and strings portable', () => {
   assert.ok(go.includes('// <[u8]>::index(b, i)'));
   assert.ok(go.includes('fmt.Println("<[u8]>::index_mut(b, i)")'));
 });
+
+it('preserves unit values, mutable borrows and repeated discarded calls', () => {
+  const input = `#![dialect(Rust)]
+fn main() -> u8 {
+  let mut future = ready(());
+  let mut context = Context::from_waker(Waker::noop());
+  let _ = future.poll(&mut context);
+  let _ = future.poll(&mut context);
+  let _ = future.inspect(&context);
+  0
+}`;
+  const tree = translator.toMeta(input, 'rattle');
+  const discard = tree.main.statements[2];
+  assert.equal(discard.kind, 'RattleDiscard');
+  assert.equal(discard.value.receiver.name, 'future');
+  assert.equal(discard.value.arguments[0].mutable, true);
+  assert.ok(
+    translator
+      .fromMeta(tree, 'rattle')
+      .includes('let _ = future.inspect(&context);')
+  );
+  const output = translator.fromMeta(tree, 'rattle');
+  assert.ok(output.includes('let mut future = ready(());'), output);
+  assert.ok(
+    output.includes('let mut context = Context::from_waker(Waker::noop());'),
+    output
+  );
+  assert.equal(
+    output.split('let _ = future.poll(&mut context);').length,
+    3,
+    output
+  );
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+});

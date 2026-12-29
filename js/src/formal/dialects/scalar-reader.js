@@ -953,6 +953,17 @@ export const scalarReader = (Base) =>
       return node('Import', { text });
     }
     statement() {
+      if (
+        this.syntax.preserveBorrows &&
+        this.is('let') &&
+        this.is('_', 1) &&
+        this.is('=', 2)
+      ) {
+        this.position += 3;
+        const value = this.expression();
+        this.endStatement();
+        return node('RattleDiscard', { value });
+      }
       // A tail fn expression would otherwise be read as a command call.
       if (this.syntax.id === 'elixir' && this.is('fn')) {
         const expression = this.expression();

@@ -232,7 +232,7 @@ function localSlots(tokens) {
     ) {
       width = type.word;
     }
-    slots.push({ name, type, width });
+    slots.push({ name, type, width, mutable: index === i + 2 });
   }
   return slots;
 }
@@ -248,6 +248,10 @@ function writeLocals(code, locals) {
     const local = locals[index];
     if (name.word !== local.name) {
       invalid('local binding renamed during emission');
+    }
+    if (local.mutable && !slots[index].mutable) {
+      result += `${code.slice(cursor, name.start)}mut `;
+      cursor = name.start;
     }
     if (width === 'i64' && local.width !== 'other') {
       if (local.width !== 'infer' && !integerType.test(local.width)) {
@@ -275,10 +279,11 @@ function readProofs(source, body, declaration, erase) {
   const tokens = topLevel(code, true);
   const locals = localSlots(tokens);
   if (locals.length) {
-    declaration.locals = locals.map(({ name, width }) => ({
+    declaration.locals = locals.map(({ name, width, mutable }) => ({
       kind: 'RattleBinding',
       name: name.word,
       width,
+      ...(mutable && { mutable }),
     }));
   }
   const proofs = [];

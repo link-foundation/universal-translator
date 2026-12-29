@@ -102,6 +102,10 @@ fn appended<'a>(value: &'a Node, identifier: &str) -> Option<&'a Node> {
 impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.preserve_borrows && p.is("(") && p.is_at(")", 1) {
+            p.position += 2;
+            return Ok(Node::new("RattleUnitLiteral"));
+        }
         if p.syntax.preserve_borrows && p.accept("*") {
             return Ok(Node::new("RattleDeref").with("operand", p.postfix()?));
         }
@@ -120,9 +124,8 @@ impl ParserDialect for Rust {
         }
         if p.accept("&") {
             let mutable = p.accept("mut");
-            let fixed = p.is("[");
             let operand = p.primary()?;
-            if p.syntax.preserve_borrows && (fixed || operand.is("RattleSlice")) {
+            if p.syntax.preserve_borrows {
                 return Ok(Node::new("RustBorrow")
                     .with("operand", operand)
                     .with_opt("mutable", mutable.then_some(true)));
@@ -185,6 +188,11 @@ impl EmitterDialect for Rust {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.is("RattleDiscard") {
+            let value = e.expression(field(statement, "value")?)?;
+            e.line(&format!("let _ = {value};"));
+            return Ok(());
+        }
         if statement.is("RattleStore") {
             let target = e.expression(field(statement, "target")?)?;
             let value = e.expression(field(statement, "value")?)?;
@@ -195,19 +203,26 @@ impl EmitterDialect for Rust {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("RattleUnitLiteral") {
+            return Ok("()".to_owned());
+        }
         if expression.is("RattleDeref") {
             let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
             return Ok(format!("*{operand}"));
         }
-        if expression.is("RattleSliceCall") {
+        if expression.is("RattleSliceCall") || expression.is("RattleMethodCall") {
             use crate::formal::rattle_contracts::identifier;
-            let ty = identifier(expression.str("elementType").unwrap_or_default())?;
             let method = identifier(expression.str("method").unwrap_or_default())?;
             let args = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|item| e.expression(item))
                 .collect::<Result<Vec<_>>>()?;
+            if expression.is("RattleMethodCall") {
+                let receiver = e.expression_in(field(expression, "receiver")?, 10.0)?;
+                return Ok(format!("{receiver}.{method}({})", args.join(", ")));
+            }
+            let ty = identifier(expression.str("elementType").unwrap_or_default())?;
             return Ok(format!("<[{ty}]>::{method}({})", args.join(", ")));
         }
         if expression.is("RattleSlice") {

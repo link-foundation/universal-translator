@@ -117,6 +117,12 @@ impl ParserDialect for Scalar {
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.preserve_borrows && p.is("let") && p.is_at("_", 1) && p.is_at("=", 2) {
+            p.position += 3;
+            let value = p.expression()?;
+            p.end_statement()?;
+            return Ok(Node::new("RattleDiscard").with("value", value));
+        }
         // A tail fn expression would otherwise be read as a command call.
         if p.syntax.id == "elixir" && p.is("fn") {
             let expression = p.expression()?;

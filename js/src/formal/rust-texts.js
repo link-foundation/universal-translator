@@ -161,6 +161,17 @@ function rattleExpression(emitter, expression) {
     return `(${emitter.expression(expression.operand, 9)} as ${expression.castType})`;
   }
 
+  if (expression.kind === 'RattleUnitLiteral') {
+    return '()';
+  }
+  if (expression.kind === 'RattleMethodCall') {
+    if (!/^[A-Za-z_]\w*$/u.test(expression.method)) {
+      throw new Error('Invalid Rattle method');
+    }
+    const receiver = emitter.expression(expression.receiver, 10);
+    const args = expression.arguments.map((value) => emitter.expression(value));
+    return `${receiver}.${expression.method}(${args.join(', ')})`;
+  }
   if (expression.kind === 'RattleDeref') {
     return `*${emitter.expression(expression.operand, 9)}`;
   }
@@ -232,6 +243,9 @@ export const withOwnedTexts = (Base) =>
     }
 
     statement(statement) {
+      if (statement.kind === 'RattleDiscard') {
+        return this.line(`let _ = ${this.expression(statement.value)};`);
+      }
       if (statement.kind === 'RattleStore') {
         const target = this.expression(statement.target);
         return this.line(`${target} = ${this.expression(statement.value)};`);
@@ -355,6 +369,10 @@ export const withBorrows = (Base) =>
     }
 
     primary() {
+      if (this.syntax.preserveBorrows && this.is('(') && this.is(')', 1)) {
+        this.position += 2;
+        return node('RattleUnitLiteral');
+      }
       if (this.syntax.preserveBorrows && this.accept('*')) {
         return node('RattleDeref', { operand: this.postfix() });
       }
@@ -374,12 +392,8 @@ export const withBorrows = (Base) =>
       }
       if (this.accept('&')) {
         const mutable = this.accept('mut');
-        const fixed = this.is('[');
         const operand = this.primary();
-        if (
-          this.syntax.preserveBorrows &&
-          (fixed || operand.kind === 'RattleSlice')
-        ) {
+        if (this.syntax.preserveBorrows) {
           return node('RustBorrow', {
             operand,
             ...(mutable && { mutable: true }),

@@ -1067,3 +1067,37 @@ fn qualified_slice_spelling_in_comment_and_string_remains_portable() {
     assert!(go.contains("// <[u8]>::index(b, i)"));
     assert!(go.contains("fmt.Println(\"<[u8]>::index_mut(b, i)\")"));
 }
+
+#[test]
+fn discarded_poll_keeps_unit_mutability_and_borrow() {
+    let t = Translator::new();
+    let input = "#![dialect(Rust)]
+fn main() -> u8 {
+  let mut future = ready(());
+  let mut context = Context::from_waker(Waker::noop());
+  let _ = future.poll(&mut context);
+  let _ = future.poll(&mut context);
+  let _ = future.inspect(&context);
+  0
+}";
+    let translate = |src: &str| {
+        t.translate_with(src, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let output = translate(input);
+    assert!(
+        output.contains("let _ = future.inspect(&context);"),
+        "{output}"
+    );
+    assert!(output.contains("let mut future = ready(());"), "{output}");
+    assert!(
+        output.contains("let mut context = Context::from_waker(Waker::noop());"),
+        "{output}"
+    );
+    assert_eq!(
+        output.matches("let _ = future.poll(&mut context);").count(),
+        2,
+        "{output}"
+    );
+    assert_eq!(translate(&output), output);
+}

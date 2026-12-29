@@ -1415,6 +1415,14 @@ catalog-mappings:
       means expression
     evaluated_call
       means Evaluate
+    discarded_value
+      means RattleDiscard
+    unit_literal
+      means RattleUnitLiteral
+    borrow_name
+      means RustBorrow
+    method_call
+      means RattleMethodCall
     deref_store
       means RattleStore
     dereference

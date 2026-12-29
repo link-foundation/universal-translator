@@ -1235,6 +1235,19 @@ class BaseParser extends FunctionParser {
     }
     const separator = this.next().value.replace('->', '.');
     const member = this.next().value;
+    // Preserve the receiver and borrow in native method calls.
+    if (
+      this.syntax.preserveBorrows &&
+      separator === '.' &&
+      this.is('(') &&
+      this.is('&', 1)
+    ) {
+      return node('RattleMethodCall', {
+        receiver: expression,
+        method: member,
+        arguments: this.callArguments(),
+      });
+    }
     if (expression.kind !== 'Name') {
       return node('Method', { receiver: expression, name: member });
     }

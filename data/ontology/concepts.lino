@@ -3340,6 +3340,21 @@ ontology:
     name word
     parameters word
     replacement word
+  RattleUnitLiteral:
+    is expression
+    surface rattle
+  RattleDiscard:
+    is statement
+    carries value
+    value expression
+    surface rattle
+  RattleMethodCall:
+    is expression
+    carries receiver method arguments
+    receiver expression
+    method word
+    arguments expressions
+    surface rattle
   RattleDeref:
     is expression
     carries operand
@@ -3539,9 +3554,10 @@ ontology:
     locals nodes
   RattleBinding:
     is node
-    carries name width
+    carries name width mutable
     name word
     width word
+    mutable truth
   RattleProof:
     is node
     carries after term

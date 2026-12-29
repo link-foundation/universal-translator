@@ -266,7 +266,7 @@ fn routine(
 // counter. Keep let bindings in order, including shadowed names.
 fn local_slots<'a, 'b>(
     tokens: &'b [Token<'a>],
-) -> impl Iterator<Item = (&'b Token<'a>, &'b Token<'a>, &'a str)> {
+) -> impl Iterator<Item = (&'b Token<'a>, &'b Token<'a>, &'a str, bool)> {
     let word = move |i| tokens.get(i).map_or("", |t: &Token<'_>| t.word);
     tokens.iter().enumerate().filter_map(move |(i, token)| {
         if token.word != "let" {
@@ -280,7 +280,7 @@ fn local_slots<'a, 'b>(
             ":" if integer_type(ty.word) && word(index + 3) == "=" => ty.word,
             _ => "other",
         };
-        Some((name, ty, width))
+        Some((name, ty, width, index == i + 2))
     })
 }
 
@@ -290,11 +290,16 @@ fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
     let mut result = String::new();
     let mut cursor = 0;
     for local in node.nodes("locals") {
-        let (name, ty, width) = slots
+        let (name, ty, width, mutable) = slots
             .next()
             .ok_or_else(|| invalid("local binding count changed during emission"))?;
         if Some(name.word) != local.str("name") {
             return Err(invalid("local binding renamed during emission"));
+        }
+        if local.flag("mutable") == Some(true) && !mutable {
+            result.push_str(&code[cursor..name.start]);
+            result.push_str("mut ");
+            cursor = name.start;
         }
         let original = local.str("width").unwrap_or_default();
         if width == "i64" && original != "other" {
@@ -333,10 +338,11 @@ fn read_proofs(
     }
     let tokens = top_level(code, true)?;
     let locals: Vec<_> = local_slots(&tokens)
-        .map(|(name, _, width)| {
+        .map(|(name, _, width, mutable)| {
             Node::new("RattleBinding")
                 .with("name", name.word)
                 .with("width", width)
+                .with_opt("mutable", mutable.then_some(true))
         })
         .collect();
     if !locals.is_empty() {

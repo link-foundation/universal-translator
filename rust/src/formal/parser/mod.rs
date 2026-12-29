@@ -1838,6 +1838,17 @@ impl Parser {
                 }
                 let separator = self.next_value()?.replace("->", ".");
                 let member = self.next_value()?;
+                if self.syntax.preserve_borrows
+                    && separator == "."
+                    && self.is("(")
+                    && self.is_at("&", 1)
+                {
+                    expression = Node::new("RattleMethodCall")
+                        .with("receiver", expression)
+                        .with("method", member)
+                        .with("arguments", self.call_arguments()?);
+                    continue;
+                }
                 if !expression.is("Name") {
                     expression = Node::new("Method")
                         .with("receiver", expression)

@@ -327,3 +327,17 @@ distinguishes the qualified call, dereference and store. In particular
 the mutable operation must still assign through the reference returned
 by the call. The two contract suites cover files without crate attributes
 and a translation to Go with similar text inside a comment and a string.
+
+### Polling a future twice
+
+The upstream [late poll example](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/panics/late_poll.rt)
+stopped at the closing parenthesis of `ready(())`. Replacing the unit
+value with an integer in a probe exposed a second problem. The two
+`let _` statements became declarations with empty names, and the call
+lost its mutable borrow. The native reader now gives the unit literal
+and discarded values separate nodes. The method receiver, arguments
+and explicit borrows survive translation. The native writer restores
+explicit local mutability even when a method changes the value without
+assigning to the variable. Both contract suites check repeated calls
+and distinguish shared from mutable borrows. The compiler check only
+builds the example, since the second poll is expected to panic.
