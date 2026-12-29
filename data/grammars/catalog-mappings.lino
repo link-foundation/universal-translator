@@ -1461,6 +1461,8 @@ catalog-mappings:
       means RattleClosure
     closure_parameter
       means RattleClosureParameter
+    closure_pattern
+      means RattlePattern
     native_for
       means RattleFor
     labelled_jump

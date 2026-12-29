@@ -1186,3 +1186,13 @@ it('keeps a Rattle jump bound to the labelled outer loop', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps reference and tuple patterns on iterator closures', () => {
+  const code = `fn collect(items: &[u32]) { let out =
+    items.iter().filter(|&&digit| digit < 4).enumerate().map(|(index, digit)| index as u32 * digit); }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['|&&digit|', '|(index, digit)|']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

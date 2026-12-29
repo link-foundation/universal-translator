@@ -911,7 +911,7 @@ class BaseParser extends FunctionParser {
     }
     let value;
     if (this.accept('=')) {
-      if (arrowLanguages.has(this.syntax.id)) {
+      if (this.syntax.preserveBorrows || arrowLanguages.has(this.syntax.id)) {
         this.skipNewlines();
       }
       value = this.expression();

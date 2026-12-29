@@ -1334,6 +1334,7 @@ function readBinding(parser) {
     binding.annotation = typeAnnotation(parser, 'binding');
   }
   if (parser.accept('=')) {
+    parser.skipNewlines();
     binding.value = parser.expression();
     if (discard && !parser.is('else')) {
       parser.endStatement();

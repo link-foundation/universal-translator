@@ -184,6 +184,15 @@ fn infix(tokens: &[Token<'_>], pos: usize) -> Option<Operation> {
     operations().find(|(_, _, symbol)| *symbol == current.word)
 }
 
+fn add_bindings<'a>(scope: &mut HashSet<&'a str>, binding: &'a Node) {
+    if let Some(name) = binding.str("name") {
+        scope.insert(name);
+    }
+    for child in binding.nodes("patterns") {
+        add_bindings(scope, child);
+    }
+}
+
 fn method_value(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -204,7 +213,9 @@ fn method_value(
         let parameters = super::types::closure_inputs(&tokens[start..*pos])?;
         expect(tokens, pos, "|")?;
         let mut nested = scope.clone();
-        nested.extend(parameters.iter().filter_map(|param| param.str("name")));
+        for param in &parameters {
+            add_bindings(&mut nested, param.node("pattern").unwrap_or(param));
+        }
         let body = method_value(tokens, pos, &nested, depth + 1)?;
         return Ok(Node::new("RattleClosure")
             .with("move", capture)

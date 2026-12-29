@@ -68,6 +68,15 @@ function choice(tokens, cursor, scope, depth) {
   return { kind: 'RattleChoice', test, then, otherwise };
 }
 
+function addBindings(scope, binding) {
+  if (binding.name) {
+    scope.add(binding.name);
+  }
+  for (const child of binding.patterns ?? []) {
+    addBindings(scope, child);
+  }
+}
+
 function methodClosure(tokens, cursor, scope, depth) {
   if (depth > 64) {
     invalid('method nesting limit');
@@ -85,7 +94,7 @@ function methodClosure(tokens, cursor, scope, depth) {
   expectToken(tokens, cursor, '|');
   const nested = new Set(scope);
   for (const param of parameters) {
-    nested.add(param.name);
+    addBindings(nested, param.pattern ?? param);
   }
   const body = methodValue(tokens, cursor, nested, depth + 1);
   return { kind: 'RattleClosure', move, parameters, body };

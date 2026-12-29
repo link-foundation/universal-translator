@@ -444,3 +444,20 @@ fn labelled_for_loop() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn closure_patterns() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"fn collect(items: &[u32]) { let out =
+    items.iter().filter(|&&digit| digit < 4).enumerate().map(|(index, digit)| index as u32 * digit); }"#,
+    );
+    for part in ["|&&digit|", "|(index, digit)|"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

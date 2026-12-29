@@ -833,17 +833,57 @@ pub(crate) fn closure_parameters(
     Ok(parameters)
 }
 
+fn closure_pattern(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    if depth >= 64 {
+        return Err(invalid("pattern nesting limit"));
+    }
+    let pattern = Node::new("RattlePattern");
+    let word = token(tokens, *pos);
+    *pos += 1;
+    if matches!(word, "&" | "mut" | "ref") {
+        return Ok(pattern
+            .with("mode", word)
+            .with("patterns", vec![closure_pattern(tokens, pos, depth + 1)?]));
+    }
+    if word != "(" {
+        return Ok(pattern.with("mode", "name").with("name", identifier(word)?));
+    }
+    let mut patterns = Vec::new();
+    let mut comma = false;
+    while token(tokens, *pos) != ")" {
+        patterns.push(closure_pattern(tokens, pos, depth + 1)?);
+        comma = token(tokens, *pos) == ",";
+        if !comma {
+            break;
+        }
+        *pos += 1;
+    }
+    super::expect(tokens, pos, ")")?;
+    let mode = if patterns.len() == 1 && !comma {
+        "group"
+    } else {
+        "tuple"
+    };
+    Ok(pattern.with("mode", mode).with("patterns", patterns))
+}
+
 pub(super) fn closure_inputs(tokens: &[Token<'_>]) -> Result<Vec<Node>, GrammarError> {
     let mut parameters = Vec::new();
     let mut pos = 0;
     while pos < tokens.len() {
         let mutable = token(tokens, pos) == "mut";
         pos += usize::from(mutable);
-        let name = identifier(token(tokens, pos))?;
-        pos += 1;
-        let mut parameter = Node::new("RattleClosureParameter")
-            .with("name", name)
-            .with("mutable", mutable);
+        let pattern = closure_pattern(tokens, &mut pos, 0)?;
+        let mut parameter = Node::new("RattleClosureParameter").with("mutable", mutable);
+        if let Some(name) = pattern.str("name") {
+            parameter.set("name", name);
+        } else {
+            parameter.set("pattern", pattern);
+        }
         if token(tokens, pos) == ":" {
             pos += 1;
             parameter.set("annotation", read_type(tokens, &mut pos, 0)?);
@@ -863,7 +903,11 @@ pub(crate) fn closure_signature(expression: &Node) -> Result<String, GrammarErro
         if param.flag("mutable") == Some(true) {
             text.push_str("mut ");
         }
-        text.push_str(param.str("name").unwrap_or_default());
+        if let Some(pattern) = param.node("pattern") {
+            text.push_str(&pattern_text(pattern)?);
+        } else {
+            text.push_str(param.str("name").unwrap_or_default());
+        }
         if let Some(annotation) = param.node("annotation") {
             text.push_str(": ");
             text.push_str(&type_text(annotation)?);

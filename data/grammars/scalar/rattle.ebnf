@@ -108,7 +108,8 @@ if_value = "if" ( let_condition | expression ) value_branch "else" ( value_branc
 value_branch = "{" { statement } [ branch_result ] "}" ;
 branch_result = expression ;
 closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "," ] ] "|" ( [ "->" field_type ] block | expression [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ] ) ;
-closure_parameter = [ "mut" ] name [ ":" field_type ] ;
+closure_parameter = closure_pattern [ ":" field_type ] ;
+closure_pattern = { "&" | "mut" | "ref" } ( name | "(" [ closure_pattern { "," closure_pattern } [ "," ] ] ")" ) ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 labelled_jump = ( "continue" | "break" ) lifetime ";" ;
 native_for = [ lifetime ":" ] "for" [ "&" ] ( pattern_name | "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" ) "in" expression block ;

@@ -165,6 +165,7 @@ impl ParserDialect for Scalar {
                 );
             }
             if p.accept("=") {
+                p.skip_newlines();
                 let value = p.expression()?;
                 if discard && !p.is("else") {
                     p.end_statement()?;

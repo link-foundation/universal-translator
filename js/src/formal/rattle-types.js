@@ -782,6 +782,40 @@ export function closureParameters(parser) {
   return closureInputs(tokens);
 }
 
+// Method closures and routine closures share the type token stream.
+function closurePattern(tokens, cursor, depth = 0) {
+  if (depth >= 64) {
+    invalid('pattern nesting limit');
+  }
+  const kind = 'RattlePattern';
+  const word = tokens[cursor.pos]?.word;
+  if (['&', 'mut', 'ref'].includes(word)) {
+    cursor.pos++;
+    return {
+      kind,
+      mode: word,
+      patterns: [closurePattern(tokens, cursor, depth + 1)],
+    };
+  }
+  if (word !== '(') {
+    return { kind, mode: 'name', name: identifier(tokens[cursor.pos++]) };
+  }
+  cursor.pos++;
+  let comma = false;
+  const patterns = [];
+  while (tokens[cursor.pos]?.word !== ')') {
+    patterns.push(closurePattern(tokens, cursor, depth + 1));
+    comma = tokens[cursor.pos]?.word === ',';
+    if (!comma) {
+      break;
+    }
+    cursor.pos++;
+  }
+  expectToken(tokens, cursor, ')');
+  const mode = patterns.length === 1 && !comma ? 'group' : 'tuple';
+  return { kind, mode, patterns };
+}
+
 export function closureInputs(tokens) {
   const cursor = { pos: 0 };
   const parameters = [];
@@ -790,8 +824,10 @@ export function closureInputs(tokens) {
     if (mutable) {
       cursor.pos++;
     }
-    const name = identifier(tokens[cursor.pos++]);
-    const parameter = { kind: 'RattleClosureParameter', name, mutable };
+    const pattern = closurePattern(tokens, cursor);
+    const binding =
+      pattern.mode === 'name' ? { name: pattern.name } : { pattern };
+    const parameter = { kind: 'RattleClosureParameter', ...binding, mutable };
     if (tokens[cursor.pos]?.word === ':') {
       cursor.pos++;
       parameter.annotation = readType(tokens, cursor);
@@ -806,9 +842,9 @@ export function closureInputs(tokens) {
 
 export function closureSignature(expression) {
   const parameters = expression.parameters.map(
-    ({ mutable, name, annotation }) =>
+    ({ mutable, name, pattern, annotation }) =>
       (mutable ? 'mut ' : '') +
-      name +
+      (pattern ? patternText(pattern) : name) +
       (annotation ? `: ${typeText(annotation)}` : '')
   );
   const result = expression.result ? ` -> ${typeText(expression.result)}` : '';

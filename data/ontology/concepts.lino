@@ -3442,8 +3442,9 @@ ontology:
     surface rattle
   RattleClosureParameter:
     is node
-    carries name mutable annotation
+    carries name pattern mutable annotation
     name word
+    pattern node
     mutable truth
     annotation node
   RattleJump:
