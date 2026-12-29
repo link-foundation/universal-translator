@@ -588,3 +588,21 @@ fn higher_ranked_where() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn literal_const_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Tag<const D: i32, const E: bool>(i32);
+struct Label(Tag<-1, true>);
+fn show() { let y = Tag::<-2i32, false>(4); }"#,
+    );
+    for part in ["Tag<-1, true>", "Tag::<-2i32, false>(4)"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -1593,6 +1593,8 @@ catalog-mappings:
       means RattleNamedType
     type_argument
       syntax declaration
+    generic_argument
+      syntax declaration
     type_constraint
       means RattleTypeConstraint
     where_clause

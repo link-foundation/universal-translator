@@ -67,6 +67,7 @@ fn invalid(reason: &str) -> GrammarError {
 
 struct Token<'a> {
     word: &'a str,
+    integer_suffix: Option<&'static str>,
     start: usize,
     end: usize,
     leading: Vec<(usize, &'a str)>,
@@ -101,6 +102,7 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
                 );
             tokens.push(Token {
                 word,
+                integer_suffix: None,
                 start: m.start(),
                 end: m.end(),
                 leading: std::mem::take(&mut leading),

@@ -1279,3 +1279,14 @@ it('binds lifetimes on Rattle where clause subjects', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes signed and typed const arguments from Rattle field types', () => {
+  const code = `struct Tag<const D: i32, const E: bool>(i32);
+struct Label(Tag<-1, true>);
+fn show() { let y = Tag::<-2i32, false>(4); }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['Tag<-1, true>', 'Tag::<-2i32, false>(4)']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

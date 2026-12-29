@@ -48,24 +48,6 @@ fn integer(word: &str) -> bool {
     !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn method_integer(word: &str) -> bool {
-    let (digits, base) = if let Some(digits) = word.strip_prefix("0x") {
-        (digits, 16)
-    } else if let Some(digits) = word.strip_prefix("0b") {
-        (digits, 2)
-    } else if let Some(digits) = word.strip_prefix("0o") {
-        (digits, 8)
-    } else {
-        (word, 10)
-    };
-    let suffix = digits.trim_start_matches(|c: char| c.is_digit(base) || c == '_');
-    word.starts_with(|c: char| c.is_ascii_digit())
-        && digits[..digits.len() - suffix.len()]
-            .bytes()
-            .any(|b| b != b'_')
-        && (suffix.is_empty() || super::integer_type(suffix))
-}
-
 fn method_inputs(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -462,7 +444,7 @@ fn operand(
         }
     } else {
         *pos += 1;
-        if method_integer(word) {
+        if super::types::integer_literal(word) {
             Node::new("RattleInteger").with("value", word)
         } else if matches!(word, "true" | "false") {
             Node::new("Boolean").with("value", word == "true")

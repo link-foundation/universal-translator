@@ -9,6 +9,7 @@ import {
   identifier,
   expectToken,
   readFloat,
+  constLiteral,
   readBorrow,
   readType,
   typeText,
@@ -531,15 +532,9 @@ function methodPath(tokens, cursor, scope, depth) {
 }
 
 function methodLiteral(word, scope) {
-  if (
-    /^(?:[0-9][0-9_]*|0x_*[0-9a-fA-F][0-9a-fA-F_]*|0b_*[01][01_]*|0o_*[0-7][0-7_]*)(?:[iu](?:8|16|32|64|128|size))?$/u.test(
-      word
-    )
-  ) {
-    return { kind: 'RattleInteger', value: word };
-  }
-  if (['true', 'false'].includes(word)) {
-    return { kind: 'Boolean', value: word === 'true' };
+  const literal = constLiteral(word);
+  if (literal) {
+    return literal;
   }
   if (word?.startsWith('"') && word.length > 1) {
     return { kind: 'Text', value: rustString(word.slice(1, -1), 1) };

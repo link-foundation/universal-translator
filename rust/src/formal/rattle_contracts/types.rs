@@ -191,6 +191,48 @@ fn projected_type(
         .with("name", name))
 }
 
+pub(super) fn integer_literal(word: &str) -> bool {
+    let (digits, base) = if let Some(digits) = word.strip_prefix("0x") {
+        (digits, 16)
+    } else if let Some(digits) = word.strip_prefix("0b") {
+        (digits, 2)
+    } else if let Some(digits) = word.strip_prefix("0o") {
+        (digits, 8)
+    } else {
+        (word, 10)
+    };
+    let suffix = digits.trim_start_matches(|c: char| c.is_digit(base) || c == '_');
+    word.starts_with(|c: char| c.is_ascii_digit())
+        && digits[..digits.len() - suffix.len()]
+            .bytes()
+            .any(|b| b != b'_')
+        && (suffix.is_empty() || super::integer_type(suffix))
+}
+
+fn generic_argument(
+    tokens: &[Token<'_>],
+    i: &mut usize,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    let word = token(tokens, *i);
+    if matches!(word, "true" | "false") {
+        *i += 1;
+        return Ok(Node::new("Boolean").with("value", word == "true"));
+    }
+    let negative = word == "-";
+    let digits = token(tokens, *i + usize::from(negative));
+    if !integer_literal(digits) {
+        return read_type(tokens, i, depth);
+    }
+    let suffix = tokens[*i + usize::from(negative)]
+        .integer_suffix
+        .unwrap_or_default();
+    *i += 1 + usize::from(negative);
+    let sign = if negative { "-" } else { "" };
+    let value = format!("{sign}{digits}{suffix}");
+    Ok(Node::new("RattleInteger").with("value", value))
+}
+
 pub(super) fn read_type(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -289,7 +331,7 @@ pub(super) fn read_type(
                 .with("bounds", bound_list(tokens, i, depth + 1)?));
         }
         if token(tokens, *i + 1) != "=" {
-            return read_type(tokens, i, depth + 1);
+            return generic_argument(tokens, i, depth + 1);
         }
         let name = identifier(token(tokens, *i))?;
         *i += 2;
@@ -331,6 +373,15 @@ fn lifetime_text(node: &Node) -> Result<String, GrammarError> {
 
 pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
     match node.kind.as_str() {
+        "Boolean" => node
+            .flag("value")
+            .map(|v| v.to_string())
+            .ok_or_else(|| invalid("expected boolean const argument")),
+        "RattleInteger" => node
+            .str("value")
+            .filter(|v| integer_literal(v.strip_prefix('-').unwrap_or(v)))
+            .map(str::to_owned)
+            .ok_or_else(|| invalid("expected integer const argument")),
         "RattleLifetime" => lifetime_text(node),
         "RattleCallableType" => {
             let name = node
@@ -765,6 +816,7 @@ fn type_tokens<'a>(
         };
         let push = |word| Token {
             word,
+            integer_suffix: token.rust_integer_suffix,
             start: 0,
             end: 0,
             leading: Vec::new(),
@@ -784,6 +836,7 @@ pub(crate) fn projected_value(p: &mut crate::formal::parser::Parser) -> Result<N
     for word in [":", ":", p.peek(width + 1).value.as_str()] {
         tokens.push(Token {
             word,
+            integer_suffix: None,
             start: 0,
             end: 0,
             leading: Vec::new(),
@@ -821,14 +874,14 @@ pub(super) fn method_types(
         return Ok(None);
     }
     *pos += 2;
-    type_list(tokens, pos, |i| read_type(tokens, i, 0)).map(Some)
+    type_list(tokens, pos, |i| generic_argument(tokens, i, 0)).map(Some)
 }
 
 pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {
     p.expect("::")?;
     let (tokens, width) = type_tokens(p, ">")?;
     let mut pos = 0;
-    let types = type_list(&tokens, &mut pos, |i| read_type(&tokens, i, 0))?;
+    let types = type_list(&tokens, &mut pos, |i| generic_argument(&tokens, i, 0))?;
     if types.is_empty() || pos != tokens.len() {
         return Err(invalid("expected call type arguments"));
     }

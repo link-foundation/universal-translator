@@ -273,6 +273,37 @@ function projectedType(tokens, cursor, nested) {
   };
 }
 
+export function constLiteral(word) {
+  if (
+    /^(?:[0-9][0-9_]*|0x_*[0-9a-fA-F][0-9a-fA-F_]*|0b_*[01][01_]*|0o_*[0-7][0-7_]*)(?:[iu](?:8|16|32|64|128|size))?$/u.test(
+      word
+    )
+  ) {
+    return { kind: 'RattleInteger', value: word };
+  }
+  if (['true', 'false'].includes(word)) {
+    return { kind: 'Boolean', value: word === 'true' };
+  }
+  return undefined;
+}
+
+function genericArgument(tokens, cursor, depth = 0) {
+  const negative = tokens[cursor.pos]?.word === '-';
+  const literal = constLiteral(tokens[cursor.pos + Number(negative)]?.word);
+  if (!literal) {
+    return readType(tokens, cursor, depth);
+  }
+  if (negative) {
+    if (literal.kind !== 'RattleInteger') {
+      invalid('expected integer const argument');
+    }
+    literal.value = `-${literal.value}`;
+    cursor.pos++;
+  }
+  cursor.pos++;
+  return literal;
+}
+
 function typeArgument(tokens, cursor, depth) {
   if (tokens[cursor.pos]?.word === "'") {
     return lifetime(tokens, cursor);
@@ -288,7 +319,7 @@ function typeArgument(tokens, cursor, depth) {
     };
   }
   if (separator !== '=') {
-    return readType(tokens, cursor, depth);
+    return genericArgument(tokens, cursor, depth);
   }
   const name = identifier(tokens[cursor.pos]);
   cursor.pos += 2;
@@ -419,6 +450,19 @@ function arrayTypeText(type) {
 }
 
 export function typeText(type) {
+  if (type.kind === 'Boolean' && typeof type.value === 'boolean') {
+    return String(type.value);
+  }
+  if (
+    type.kind === 'RattleInteger' &&
+    constLiteral(type.value.replace(/^-/u, ''))?.kind === type.kind
+  ) {
+    return type.value;
+  }
+  return fieldTypeText(type);
+}
+
+function fieldTypeText(type) {
   if (type.kind === 'RattleCallableType') {
     return callableText(type);
   }
@@ -711,7 +755,7 @@ function typeTokens(parser, end) {
   // A turbofish ends at its own closing bracket, even for a function
   // item with no following argument list.
   while (depth > 0 || !typeEnd(parser, end, tokens)) {
-    const { type, value } = parser.next();
+    const { type, value, rustSuffix } = parser.next();
     if (type === 'newline') {
       continue;
     }
@@ -719,6 +763,10 @@ function typeTokens(parser, end) {
       invalid('expected type argument');
     }
     // A result arrow has no effect on generic nesting.
+    if (type === 'number' && rustSuffix) {
+      tokens.push({ word: value + rustSuffix });
+      continue;
+    }
     if (value === '->') {
       tokens.push({ word: '-' }, { word: '>' });
       continue;
@@ -766,14 +814,14 @@ export function methodTypes(tokens, cursor) {
     return undefined;
   }
   cursor.pos += 2;
-  return typeList(tokens, cursor, () => readType(tokens, cursor));
+  return typeList(tokens, cursor, () => genericArgument(tokens, cursor));
 }
 
 export function callTypes(parser) {
   parser.expect('::');
   const tokens = typeTokens(parser, '>');
   const cursor = { pos: 0 };
-  const types = typeList(tokens, cursor, () => readType(tokens, cursor));
+  const types = typeList(tokens, cursor, () => genericArgument(tokens, cursor));
   if (!types.length || cursor.pos !== tokens.length) {
     invalid('expected call type arguments');
   }
