@@ -12,7 +12,7 @@ for crate in block claims counter even limit metrics model pair relay score sour
   source_dir="examples/rattle/$crate"
   node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
   mode=check
-  if [[ $crate == identity ]]; then
+  if [[ $crate == identity || $crate == limit ]]; then
     mode=verify
   fi
   node scripts/rattle-project.mjs "$mode" "$work/$crate"

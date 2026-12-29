@@ -542,7 +542,7 @@ jobs:
       source-tree: ${{ needs.translation.outputs.source-tree }}
 
   rattle-proof:
-    name: Check translated Rattle libraries and verify the identity proof
+    name: Check translated Rattle libraries and verify identity and limit proofs
     if: github.event_name == 'workflow_dispatch' && inputs.release_mode == 'rattle'
     runs-on: ubuntu-24.04
     timeout-minutes: 20

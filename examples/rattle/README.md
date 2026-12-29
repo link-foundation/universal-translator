@@ -63,8 +63,12 @@ the program. To use an existing installation, put `rattle` on PATH and set
 
 The offline grammar checks syntax only. The [hosted check](https://github.com/link-foundation/universal-translator/actions/runs/52421558201/job/162158582825)
 verified the translated identity library against its original proof.
-The other libraries in that run passed interface and MIR checks. Their contracts
-still need independent proofs.
+The other libraries in that run passed interface and MIR checks. The
+optional workflow also checks the [limit proof](limit/proofs/Lib.antt).
+The function returns its argument, so the caller's named precondition
+`input` establishes the same bound on the result. To check it separately,
+run `node scripts/rattle-project.mjs verify examples/rattle/limit`.
+The remaining examples still need independent proofs.
 
 For a program with dependencies, supply the compiler interface for each
 direct dependency to `check`. For example, with a compiled core interface
