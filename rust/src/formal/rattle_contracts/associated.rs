@@ -880,24 +880,49 @@ fn native_expression(code: &str, kinds: &[&str]) -> Result<Node, GrammarError> {
 }
 
 // A semicolon in an array repeat does not terminate its declaration.
-fn array_end(tokens: &[Token<'_>], start: usize) -> Result<Option<usize>, GrammarError> {
-    let mut nested = 0;
-    let mut has_block = false;
+fn native_initializer(
+    source: &str,
+    tokens: &[Token<'_>],
+    start: usize,
+    storage: bool,
+) -> Result<Option<usize>, GrammarError> {
+    let first = token(tokens, start);
+    if first != "[" && !storage {
+        return Ok(None);
+    }
+    let mut depth = 0;
+    let mut native = false;
     for (i, t) in tokens.iter().enumerate().skip(start) {
         match t.word {
-            "[" => nested += 1,
-            "]" => {
-                nested -= 1;
-                if nested == 0 {
-                    return Ok(has_block.then_some(i + 1));
+            "[" | "(" => depth += 1,
+            "]" | ")" => {
+                depth -= 1;
+                if depth == 0 && first == "[" {
+                    return Ok(native.then_some(i + 1));
                 }
             }
-            "{" => has_block = true,
+            ";" if depth == 0 => return Ok(native.then_some(i)),
+            "{" if depth > 0
+                || (first == "&" && i == start + 1)
+                || (i > start && nested_record(source, &tokens[i - 1..=i])) =>
+            {
+                native = true
+            }
             _ => (),
         }
     }
-    Err(invalid("unterminated array"))
+    Err(invalid("unterminated initializer"))
 }
+
+const NATIVE_KINDS: &[&str] = &[
+    "ArrayLiteral",
+    "NewArray",
+    "RustBorrow",
+    "Call",
+    "Invoke",
+    "RattleGenericCall",
+    "RattleRecord",
+];
 
 pub(super) fn constant_value(
     source: &str,
@@ -910,23 +935,10 @@ pub(super) fn constant_value(
         let body = native_method_block(&source[block.start..block.end])?;
         return Ok(Node::new("RattleBlock").with("body", body));
     }
-    if token(tokens, *pos) == "["
-        && let Some(end) = array_end(tokens, *pos)?
-    {
+    if let Some(end) = native_initializer(source, tokens, *pos, allow_constructor)? {
         let code = &source[tokens[*pos].start..tokens[end - 1].end];
         *pos = end;
-        return Ok(
-            native_expression(code, &["ArrayLiteral", "NewArray"])?.with("rattleNative", true)
-        );
-    }
-    if allow_constructor
-        && tokens
-            .get(*pos..*pos + 2)
-            .is_some_and(|pair| nested_record(source, pair))
-    {
-        let code = &source[tokens[*pos].start..tokens[*pos + 1].end];
-        *pos += 2;
-        return native_expression(code, &["RattleRecord"]);
+        return Ok(native_expression(code, NATIVE_KINDS)?.with("rattleNative", true));
     }
     if allow_constructor {
         result_value(source, tokens, pos, &HashSet::new())
@@ -940,10 +952,8 @@ pub(super) fn write_constant(
     depth: usize,
     output: &mut String,
 ) -> Result<(), GrammarError> {
-    if value.is("RattleRecord")
-        || (value.is("RattleBlock") && value.flag("unsafe") != Some(true))
-        || (value.flag("rattleNative") == Some(true)
-            && matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
+    if (value.is("RattleBlock") && value.flag("unsafe") != Some(true))
+        || (value.flag("rattleNative") == Some(true) && NATIVE_KINDS.contains(&value.kind.as_str()))
     {
         use crate::formal::{emitter::Emitter, languages::language_syntax};
         let mut syntax = language_syntax("rattle")?;

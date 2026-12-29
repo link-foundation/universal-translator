@@ -1124,3 +1124,14 @@ it('reads nested Rattle static records', () => {
   assert.ok(out.includes('as *mut Link'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains borrowed blocks and constructor arguments of Rattle storage', () => {
+  const code =
+    'static LATE: Mutex<Late> = Mutex::new(Late { kept: 0 }); const ROWS: &[u64; 2] = &{ let mut rows = [0; 2]; rows[0] = 1; rows };';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('Mutex::new(Late {'), out);
+  assert.ok(out.includes('kept: 0'), out);
+  assert.ok(out.includes('&{'), out);
+  assert.ok(out.includes('rows[0] = 1;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

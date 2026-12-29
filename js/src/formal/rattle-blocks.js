@@ -200,23 +200,50 @@ function parseNative(source, body, kinds = ['RattleBlock']) {
   return value;
 }
 
-// Delegate an entire array with item blocks to the statement reader.
-// A semicolon within a repeat expression isn't the end of the declaration.
-function arrayEnd(tokens, start) {
-  let nested = 0;
-  let hasBlock = false;
+function storageBlock(source, tokens, start, i, depth) {
+  return (
+    tokens[i].word === '{' &&
+    (depth > 0 ||
+      (tokens[start].word === '&' && i === start + 1) ||
+      (i > start && nestedRecord(source, tokens, i - 1)))
+  );
+}
+
+// A semicolon inside a repeat expression does not terminate storage.
+// Leave simple constructors with the compact, editable field reader.
+function nativeInitializer(source, tokens, start, storage) {
+  const first = tokens[start]?.word;
+  if (first !== '[' && !storage) {
+    return undefined;
+  }
+  let depth = 0;
+  let native = false;
   for (let i = start; i < tokens.length; i++) {
     const { word } = tokens[i];
-    if (word === '[') {
-      nested++;
-    } else if (word === ']' && !--nested) {
-      return hasBlock ? i + 1 : undefined;
-    } else if (word === '{') {
-      hasBlock = true;
+    if (['(', '['].includes(word)) {
+      depth++;
+    } else if ([')', ']'].includes(word)) {
+      if (!--depth && first === '[') {
+        return native ? i + 1 : undefined;
+      }
+    } else if (word === ';' && !depth) {
+      return native ? i : undefined;
+    } else if (storageBlock(source, tokens, start, i, depth)) {
+      native = true;
     }
   }
-  invalid('unterminated array');
+  invalid('unterminated initializer');
 }
+
+const nativeKinds = [
+  'ArrayLiteral',
+  'NewArray',
+  'RustBorrow',
+  'Call',
+  'Invoke',
+  'RattleGenericCall',
+  'RattleRecord',
+];
 
 export function constantValue(source, tokens, cursor, constructorFields) {
   const block = tokens[cursor.pos];
@@ -224,24 +251,17 @@ export function constantValue(source, tokens, cursor, constructorFields) {
     cursor.pos++;
     return parseNative(source, block);
   }
-  if (block?.word === '[') {
-    const end = arrayEnd(tokens, cursor.pos);
-    if (end) {
-      cursor.pos = end;
-      return {
-        ...parseNative(
-          source,
-          { start: block.start, end: tokens[end - 1].end },
-          ['ArrayLiteral', 'NewArray']
-        ),
-        rattleNative: true,
-      };
-    }
-  }
-  if (constructorFields && nestedRecord(source, tokens, cursor.pos)) {
-    const end = tokens[cursor.pos + 1].end;
-    cursor.pos += 2;
-    return parseNative(source, { start: block.start, end }, ['RattleRecord']);
+  const end = nativeInitializer(source, tokens, cursor.pos, constructorFields);
+  if (end) {
+    cursor.pos = end;
+    return {
+      ...parseNative(
+        source,
+        { start: block.start, end: tokens[end - 1].end },
+        nativeKinds
+      ),
+      rattleNative: true,
+    };
   }
   return constructorFields
     ? resultValue(source, tokens, cursor, new Set(), constructorFields)
@@ -250,9 +270,8 @@ export function constantValue(source, tokens, cursor, constructorFields) {
 
 export function writeConstant(value, depth) {
   if (
-    value.kind === 'RattleRecord' ||
     (value.kind === 'RattleBlock' && !value.unsafe) ||
-    (value.rattleNative && ['ArrayLiteral', 'NewArray'].includes(value.kind))
+    (value.rattleNative && nativeKinds.includes(value.kind))
   ) {
     return nativeValue(value, depth);
   }

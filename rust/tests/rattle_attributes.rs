@@ -1311,3 +1311,20 @@ fn nested_static_record() {
     assert!(out.contains("as *mut Link"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn storage_block_argument() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"static LATE: Mutex<Late> = Mutex::new(Late { kept: 0 }); const ROWS: &[u64; 2] = &{ let mut rows = [0; 2]; rows[0] = 1; rows };"##,
+    );
+    assert!(out.contains("Mutex::new(Late {"), "{out}");
+    assert!(out.contains("kept: 0"), "{out}");
+    assert!(out.contains("&{"), "{out}");
+    assert!(out.contains("rows[0] = 1;"), "{out}");
+    assert_eq!(translate(&out), out);
+}
