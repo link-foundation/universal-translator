@@ -17,7 +17,7 @@ export function questionSuffix(parser, expression) {
 }
 
 export function propertyAssignment(parser, expression, operator) {
-  if (expression.kind === 'RattleDeref') {
+  if (['RattleDeref', 'RattleProjection'].includes(expression.kind)) {
     const value = parser.expression();
     parser.endStatement();
     return node('RattleStore', { target: expression, operator, value });

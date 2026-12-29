@@ -1395,7 +1395,7 @@ impl Parser {
         let expression = self.expression()?;
         let expression = self.question_suffix(expression)?;
         if self.is("=")
-            || (expression.is("RattleDeref")
+            || ((expression.is("RattleDeref") || expression.is("RattleProjection"))
                 && ["+=", "-=", "*=", "/=", "%="].iter().any(|op| self.is(op)))
         {
             let operator = self.next_value()?;

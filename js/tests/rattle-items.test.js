@@ -403,3 +403,16 @@ fn signed(items: &[u8]) -> i64 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves writes to nested Rattle tuple fields', () => {
+  const code = `#![dialect(Rust)]
+fn change(pair: &mut ((u8, u8), u8)) {
+    pair.0.0 += pair.1;
+    pair.0.1 = pair.1;
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['pair.0.0 += pair.1;', 'pair.0.1 = pair.1;']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

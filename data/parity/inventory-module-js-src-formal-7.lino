@@ -94,11 +94,11 @@ modules:
     files
       javascript
         js/src/formal/question-parser.js
-          sha256 56aff70d3e1e415f249a390866ca69732217ee2ab9089cd5c40cb3f3ae3218ec
+          sha256 dad42e2ccd9165d9f88e21951b2c48f4cd858c97eb3c86efede3d87d4dad2220
           reexports
       rust
         rust/src/formal/parser/questions.rs
-          sha256 cd4bb7a672dd2bf8cb973faecf7ad9d1ecaff100a9cdf923865be0a4c14ad64d
+          sha256 53c28c531ab67682deb387bf932d6b4331b1fd66b3c16d2fe7c562fdf439f094
           reexports
     api
       propertyassignment

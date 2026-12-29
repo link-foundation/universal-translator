@@ -825,3 +825,23 @@ fn signed(items: &[u8]) -> i64 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_projection_stores() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn change(pair: &mut ((u8, u8), u8)) {
+    pair.0.0 += pair.1;
+    pair.0.1 = pair.1;
+}"#,
+    );
+    for part in ["pair.0.0 += pair.1;", "pair.0.1 = pair.1;"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

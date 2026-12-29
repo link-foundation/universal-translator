@@ -945,7 +945,7 @@ class BaseParser extends FunctionParser {
     const expression = questionSuffix(this, this.expression());
     if (
       this.is('=') ||
-      (expression.kind === 'RattleDeref' &&
+      (['RattleDeref', 'RattleProjection'].includes(expression.kind) &&
         ['+=', '-=', '*=', '/=', '%='].some((op) => this.is(op)))
     ) {
       return propertyAssignment(this, expression, this.next().value);
