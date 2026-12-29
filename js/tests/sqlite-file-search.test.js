@@ -1,6 +1,7 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { createTranslator } from '../src/index.js';
+import reverse from '../../examples/rosetta/8931.json' with { type: 'json' };
 import rotations from '../../examples/rosetta/12469.json' with { type: 'json' };
 import alternate from '../../examples/rosetta/13292.json' with { type: 'json' };
 import task from '../../examples/rosetta/13402.json' with { type: 'json' };
@@ -77,6 +78,20 @@ it('proves a stable inline length and progress or exit in every branch', () => {
       .replace('const word =', 'let word =')
       .replace(before, after);
     assert.ok(invalid.includes(after));
+    assert.throws(() => sql(invalid));
+  }
+});
+
+it('requires a single decrement from the last scalar through zero', () => {
+  assert.match(sql(reverse.source), /ut_scalar_at/u);
+  for (const [before, after] of [
+    ['length(word) - 1', 'length(word) + 1'],
+    ['i >= 0', 'i >= -1'],
+    ['i--', 'i++'],
+    ['candidate +=', 'i = 1; candidate +='],
+  ]) {
+    const invalid = reverse.source.replace(before, after);
+    assert.notEqual(invalid, reverse.source);
     assert.throws(() => sql(invalid));
   }
 });

@@ -379,26 +379,52 @@ function strideWrites(last, key, end) {
   );
 }
 
+// A reverse scalar scan snapshots the last position before entering.
+// The empty string starts at -1, so the loop cannot index it.
+function reverseStride(initial, last, key, end) {
+  return (
+    initial.operator === 'subtract' &&
+    initial.left.kind === 'TextLength' &&
+    initial.right.kind === 'Number' &&
+    initial.right.value === 1 &&
+    end.kind === 'Number' &&
+    end.value === 0 &&
+    last?.kind === 'Assignment' &&
+    last.name === key &&
+    offset(last.value, key, 'subtract')
+  );
+}
+
 function strideScan(item, steps, start, assigned) {
   const guard = item.condition;
   const { left, right, operator } =
     guard.operator === 'and' ? guard.left : guard;
   if (
-    operator !== 'less' ||
-    left.kind !== 'Name' ||
-    !scalarBound(right, steps, assigned) ||
+    left?.kind !== 'Name' ||
     !steps.some((s) => s.value?.kind === 'ReadFileLines')
   ) {
     return false;
   }
   const positions = steps.filter((s) => s.key === left.name);
-  const writes = strideWrites(item.body.statements.at(-1), left.name, right);
+  const initial = positions[0]?.value;
+  if (!initial || positions[0] !== steps[start - 1]) {
+    return false;
+  }
+  const last = item.body.statements.at(-1);
+  if (operator === 'greaterOrEqual') {
+    return (
+      positions.length === 2 && reverseStride(initial, last, left.name, right)
+    );
+  }
+  if (operator !== 'less' || !scalarBound(right, steps, assigned)) {
+    return false;
+  }
+  const writes = strideWrites(last, left.name, right);
   return (
     writes > 0 &&
     positions.length === writes + 1 &&
-    positions[0] === steps[start - 1] &&
-    positions[0].value.kind === 'Number' &&
-    [0, 1].includes(positions[0].value.value)
+    initial.kind === 'Number' &&
+    [0, 1].includes(initial.value)
   );
 }
 

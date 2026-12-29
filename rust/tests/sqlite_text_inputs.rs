@@ -620,6 +620,7 @@ for (let i = 0; i < size; i++) {
 fn sqlite_preserves_binary_search_on_file_lines() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/8931.json"),
         include_str!("../../examples/rosetta/13402.json"),
         include_str!("../../examples/rosetta/13269.json"),
         include_str!("../../examples/rosetta/12469.json"),
@@ -739,6 +740,28 @@ fn sqlite_rejects_unstable_inline_lengths_and_nonprogressing_branches() {
         assert_ne!(invalid, input);
         assert!(
             t.translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_requires_a_single_reverse_step_through_zero() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/8931.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (before, after) in [
+        ("length(word) - 1", "length(word) + 1"),
+        ("i >= 0", "i >= -1"),
+        ("i--", "i++"),
+        ("candidate +=", "i = 1; candidate +="),
+    ] {
+        let change = source.replace(before, after);
+        assert_ne!(change, source);
+        assert!(
+            translator
+                .translate(&change, "javascript", "sql", Mode::default())
                 .is_err()
         );
     }

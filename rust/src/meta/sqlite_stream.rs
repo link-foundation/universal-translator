@@ -445,15 +445,13 @@ fn stride_scan(
     let left = guard.node("left")?;
     let right = guard.node("right")?;
     let key = left.str("name")?;
-    if guard.str("operator")? != "less"
-        || !left.is("Name")
+    if !left.is("Name")
         || !steps
             .iter()
             .any(|s| s.value.as_ref().is_some_and(|v| v.is("ReadFileLines")))
     {
         return None;
     }
-    scalar_bound(right, steps, assigned)?;
     let mut writes = steps
         .iter()
         .enumerate()
@@ -461,11 +459,28 @@ fn stride_scan(
     let (first, init) = writes.next()?;
     let initial = init.value.as_ref()?;
     let body = item.node("body")?.nodes("statements");
-    let count = stride_writes(body.last()?, key, right)?;
-    (first + 1 == start
-        && (initial.is_number(0.0) || initial.is_number(1.0))
-        && writes.count() == count)
-        .then_some(())
+    let last = *body.last()?;
+    if first + 1 != start {
+        return None;
+    }
+    match guard.str("operator")? {
+        "greaterOrEqual" => {
+            // Snapshot the last scalar position (-1 for empty text).
+            return (initial.str("operator")? == "subtract"
+                && initial.node("left")?.is("TextLength")
+                && initial.node("right")?.is_number(1.0)
+                && right.is_number(0.0)
+                && last.is("Assignment")
+                && last.str("name")? == key
+                && offset(last.node("value")?, key, "subtract")
+                && writes.count() == 1)
+                .then_some(());
+        }
+        "less" => scalar_bound(right, steps, assigned)?,
+        _ => return None,
+    }
+    let count = stride_writes(last, key, right)?;
+    ((initial.is_number(0.0) || initial.is_number(1.0)) && writes.count() == count).then_some(())
 }
 
 // Each pass must consume another input or advance the bounded cursor.

@@ -1260,11 +1260,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-stream.js
-          sha256 378800c70dc7c45329b443b48354335e0c2bb83092bc81c91617810350a9974b
+          sha256 a9ab8a6c7cafbb22bce6bc1502607fb242d8bf58ccfee9cbbf900beb3960c429
           reexports
       rust
         rust/src/meta/sqlite_stream.rs
-          sha256 9ca1e6d996ac4819a88029e59ebdc61d4b651166260118eab50e89e4e8e0eb2b
+          sha256 6a4e3537bd5f3d929166a67d78416a27e0e0c8fea446ac269b67f794afbc7136
           reexports
     api
       columnidentifier
@@ -1282,11 +1282,11 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_stream.rs function plan 1078
+            rust/src/meta/sqlite_stream.rs function plan 1093
       planstream
         implementations
           javascript
-            js/src/meta/sqlite-stream.js function planStream 928
+            js/src/meta/sqlite-stream.js function planStream 954
       streamdivisions
         implementations
           javascript
