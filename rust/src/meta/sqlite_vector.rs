@@ -5,6 +5,8 @@ use super::sqlite_recurrence::{Diagnostic, evaluate_integer, integer_expression}
 use super::{GrammarError, Node, block, name, number, rewrite, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(super) const ARRAY_ARITY: usize = 100;
+
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
 type Checked = Result<Node, GrammarError>;
 
@@ -193,7 +195,7 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
     } else {
         return None;
     };
-    if elements.len() > 100 {
+    if elements.len() > ARRAY_ARITY {
         return None;
     }
     if elements.iter().all(|item| item.is("Text")) {

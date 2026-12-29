@@ -224,10 +224,11 @@ it('dispatches array calls in order with independent local variables', () => {
   assert.throws(() => translator.translate(invalid, 'javascript', 'sql'));
 });
 
-it('binds independent literal text and integer vectors for a closed call', () => {
-  for (const id of [
-    9835, 8192, 2311, 5919, 10147, 10551, 18956, 10230, 13953, 7183,
-  ]) {
+for (const id of [
+  9835, 8192, 2311, 5919, 10147, 10551, 18956, 10230, 13953, 7183, 11753, 6730,
+  19517,
+]) {
+  it(`binds independent literal vectors for Rosetta Code task ${id}`, () => {
     const task = JSON.parse(
       readFileSync(
         new URL(`../../examples/rosetta/${id}.json`, import.meta.url)
@@ -249,8 +250,8 @@ it('binds independent literal text and integer vectors for a closed call', () =>
         assertBehavior(fixtureObserver(), readback, 'javascript', task.runs);
       }
     }
-  }
-});
+  });
+}
 
 it('checks scalar bounds inside a word-list formatter', () => {
   const { source } = JSON.parse(
@@ -294,6 +295,24 @@ it('rejects writes to bound vectors and reads past an independent length', () =>
       /non-query-program/u
     );
   }
+});
+
+it('counts distinct words against the SQLite array literal limit', () => {
+  const batch = (n) => {
+    const words = JSON.stringify(
+      Array.from({ length: n }, (_, i) => `word${i}`)
+    );
+    return `function show(names, i) { let out = ""; out += names[i]; return out; }
+console.log(show(${words}, 99));
+console.log(show(${words}, 0));`;
+  };
+  const sql = translator.translate(batch(100), 'javascript', 'sql');
+  assert.match(sql, /v_utarraywords/u);
+  assert.match(translator.translate(sql, 'sql', 'javascript'), /word99/u);
+  assert.throws(
+    () => translator.translate(batch(101), 'javascript', 'sql'),
+    /non-query-program/u
+  );
 });
 
 it('rejects word mutations and offsets beyond the current call', () => {

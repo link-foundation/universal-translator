@@ -1,6 +1,7 @@
 // Assign one code per distinct word across all parameters and calls. Only
 // equality uses the code itself. Indexing still goes through the existing
 // per-call vector so a bad subscript cannot reach a neighbouring call.
+import { arrayArity } from './sqlite-vector.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 const words = 'utarraywords';
@@ -124,7 +125,7 @@ function wordEncoder(codes, reject) {
       return v;
     }
     if (!codes.has(v.value)) {
-      if (codes.size === 64) {
+      if (codes.size === arrayArity) {
         reject();
         return v;
       }

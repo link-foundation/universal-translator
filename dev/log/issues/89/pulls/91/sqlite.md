@@ -187,3 +187,31 @@ languages passed native comparisons through the JavaScript engine, along
 with generated and independent readbacks for all 131 profiles. The
 paired tests also cover attempted writes and indexing at the logical
 length of the current call.
+
+### Comparing and capturing words
+
+Three closed programs exposed different reasons for reporting
+`non-query-program`. In 11753 a triangular scan compares two words at
+different subscripts. Each loop needs its own immutable binding. In 6730
+the delimiter scan tests the bound before looking up a word, then retains
+the selected word and width across an increment. Replacing that capture
+with a fresh lookup would select a different word. The paired text input
+tests check both cases and reject mutation and shifted indices.
+
+In 19517, Set uses 81 distinct card labels. The encoder stopped at 64
+even though the SQLite array literal reader accepts 100. Both engines now
+use the reader's limit for the dictionary across calls. The paired array
+tests exercise 100 distinct words, reuse them and reject a 101st entry.
+Each task runs as a separate test so one timeout identifies the failing
+fixture and retains the default per-test limit.
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 11753 6730 19517
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 11753 6730
+```
+
+For each page the JavaScript engine translated both JavaScript and Rust
+inputs to SQL and passed the local native SQLite and readback checks.
+Pages 11753 and 6730 also passed generated and independent readbacks for
+all 131 profiles in the priority check. The SQL result for 19517 covers
+only that target.

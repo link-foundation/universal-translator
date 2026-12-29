@@ -80,8 +80,10 @@ export function vectorTerm(expr, scope, fail, sql, parse = integerExpression) {
   return restore(parse(simplified, placeholders, fail, sql));
 }
 
+export const arrayArity = 100;
+
 export function arrayLiteral(elements, scope, fail, sql) {
-  if (elements.length > 100) {
+  if (elements.length > arrayArity) {
     fail('array arity');
   }
   const values = elements.every((item) => item.kind === 'Text')

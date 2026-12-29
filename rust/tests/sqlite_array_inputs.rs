@@ -308,6 +308,35 @@ fn sqlite_only_folds_pure_ordered_forwarders() {
 }
 
 #[test]
+fn sqlite_counts_distinct_words_against_the_array_literal_limit() {
+    let translator = Translator::new();
+    let batch = |count| {
+        let words = (0..count)
+            .map(|i| format!("\"word{i}\""))
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(
+            r#"function show(names, i) {{ let out = ""; out += names[i]; return out; }}
+console.log(show([{words}], 99));
+console.log(show([{words}], 0));"#
+        )
+    };
+    let sql = translator
+        .translate(&batch(100), "javascript", "sql", Mode::default())
+        .unwrap();
+    assert!(sql.contains("v_utarraywords"));
+    let output = translator
+        .translate(&sql, "sql", "javascript", Mode::default())
+        .unwrap();
+    assert!(output.contains("word99"));
+    assert!(
+        translator
+            .translate(&batch(101), "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_checks_word_subscripts_inside_each_call() {
     let task: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/10147.json")).unwrap();

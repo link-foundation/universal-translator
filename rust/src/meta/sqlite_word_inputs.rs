@@ -125,7 +125,7 @@ impl Words {
             i
         } else {
             let i = self.values.len();
-            if i >= 64 {
+            if i >= super::sqlite_vector::ARRAY_ARITY {
                 return None;
             }
             self.values.push(s.to_owned());
