@@ -926,3 +926,23 @@ fn collect() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_fields_of_calls() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn check() {
+    let refs = guard().pair;
+    access().count += 1;
+}"#,
+    );
+    for part in ["let refs = guard().pair;", "access().count += 1;"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -495,3 +495,16 @@ fn collect() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps named fields selected from Rattle calls', () => {
+  const code = `#![dialect(Rust)]
+fn check() {
+    let refs = guard().pair;
+    access().count += 1;
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['let refs = guard().pair;', 'access().count += 1;']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

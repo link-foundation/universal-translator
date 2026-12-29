@@ -317,6 +317,13 @@ impl EmitterDialect for Rust {
             let index = e.expression(field(expression, "index")?)?;
             return Ok(format!("{array}[{index}]"));
         }
+        if e.syntax.id == "rattle" && expression.is("Method") {
+            let name = crate::formal::rattle_contracts::identifier(
+                expression.str("name").unwrap_or_default(),
+            )?;
+            let receiver = e.expression_in(field(expression, "receiver")?, 10.0)?;
+            return Ok(format!("{receiver}.{name}"));
+        }
         if expression.is("RattleRepeat") {
             return borrow_operand(e, expression);
         }

@@ -328,6 +328,12 @@ function matchText(emitter, expression, parent) {
 }
 
 function rattleAggregate(emitter, expression, parent) {
+  if (emitter.syntax.id === 'rattle' && expression.kind === 'Method') {
+    if (!/^[A-Za-z_]\w*$/u.test(expression.name)) {
+      throw new Error('Invalid Rattle field');
+    }
+    return `${emitter.expression(expression.receiver, 10)}.${expression.name}`;
+  }
   if (expression.kind === 'RattleRepeat') {
     return borrowOperand(emitter, expression);
   }
