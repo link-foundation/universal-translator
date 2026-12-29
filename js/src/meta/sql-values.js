@@ -3,13 +3,14 @@ import { specializeContinuations } from './sqlite-continuations.js';
 import { specializeArrayInputs } from './sqlite-array-inputs.js';
 import { specializeTextInputs } from './sqlite-text-inputs.js';
 import { specializeVectors } from './sqlite-array-calls.js';
+import { planStream } from './sqlite-stream.js';
 import { planActions } from './sqlite-actions.js';
 import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
 import { planIntegerFlow } from './sqlite-flow.js';
-import { name, node, rewrite, text, walk } from './tree.js';
+import { name, node, number, rewrite, text, walk } from './tree.js';
 
 // Nullable SQL operations have their own value and truth contracts.
 export const sqlBinaryOperators = new Set([
@@ -452,6 +453,7 @@ export function lowerSqlOutput(program, target, onRejection) {
     return { ...rem, left: { ...expr, operator: 'add', left: rem } };
   });
   return (
+    inlineStreamPrinter(program) ??
     bufferedLine(program) ??
     planRecursion(program)?.program ??
     specializeCalls(program) ??
@@ -460,6 +462,72 @@ export function lowerSqlOutput(program, target, onRejection) {
     lowerRadix(specializeOutput(program, onRejection))
   );
 }
+// Substitute a stream value only at the single use of a text parameter.
+// Duplicating a read would silently consume the next row.
+function streamPrinter(fn) {
+  if (
+    fn.returnType !== 'nothing' ||
+    !outputFunctions([fn]) ||
+    fn.parameters.length !== 1 ||
+    fn.parameters[0].annotations?.length ||
+    fn.body.statements.length !== 1
+  ) {
+    return false;
+  }
+  const [item] = fn.body.statements;
+  return (
+    item.kind === 'Print' &&
+    item.newline &&
+    item.value.kind === 'Name' &&
+    item.value.name === fn.parameters[0].name
+  );
+}
+
+function inlineStreamPrinter(program) {
+  if (program.functions?.length !== 2 || !program.main) {
+    return;
+  }
+  const printer = program.functions.find(streamPrinter);
+  if (!printer) {
+    return;
+  }
+  const functions = program.functions.filter((fn) => fn !== printer);
+  if (functions[0].name === printer.name) {
+    return;
+  }
+  let calls = 0;
+  const main = rewrite(program.main, (item) => {
+    const call = item.expression;
+    if (
+      item.kind === 'Evaluate' &&
+      call?.kind === 'Call' &&
+      call.callee === printer.name &&
+      call.arguments.length === 1 &&
+      ['ReadLine', 'ReadCharacter', 'Name'].includes(call.arguments[0].kind)
+    ) {
+      calls += 1;
+      return node('Print', { value: call.arguments[0], newline: true });
+    }
+    return item;
+  });
+  const normalized = rewrite(functions, (expr) =>
+    expr.kind === 'Unary' &&
+    expr.operator === 'negate' &&
+    expr.type === 'integer'
+      ? node('Binary', {
+          operator: 'subtract',
+          left: number(0),
+          right: expr.operand,
+          type: 'integer',
+        })
+      : expr
+  );
+  const result = { ...program, functions: normalized, main };
+  if (calls && planStream(result)) {
+    return result;
+  }
+}
+
 function specializeOutput(program, onRejection) {
   const { functions, main } = program;
   if (

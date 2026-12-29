@@ -997,3 +997,41 @@ fn sqlite_compares_literal_word_keys_with_constant_text_tables() {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_counts_input_lines_without_repeating_the_read() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/9863.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for from in ["javascript", "python", "go", "rust"] {
+        let input = if from == "javascript" {
+            source
+        } else {
+            task["sources"][from].as_str().unwrap()
+        };
+        let result = check_equivalence(
+            &translator,
+            (input, from),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{from}");
+        assert_eq!(result.translation.matches("ut_read_line()").count(), 2);
+    }
+    for changed in [
+        source.replace("remaining--;", "remaining++;"),
+        source.replace("remaining--;", "remaining = 2; remaining--;"),
+        source.replace(
+            "console.log(text);",
+            "console.log(text); console.log(text);",
+        ),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

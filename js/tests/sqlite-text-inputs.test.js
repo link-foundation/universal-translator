@@ -312,3 +312,33 @@ it('compares literal word keys against a constant text table inside a loop', () 
   const ordered = source.replace('names[i] === query', 'names[i] < query');
   assert.throws(() => translator.translate(ordered, 'javascript', 'sql'));
 });
+
+it('reads a header and prints exactly one line per descending SQLite iteration', () => {
+  const task = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/9863.json', import.meta.url),
+      'utf8'
+    )
+  );
+  for (const [from, source] of Object.entries({
+    javascript: task.source,
+    ...task.sources,
+  })) {
+    const result = checkEquivalence(translator, { source, from, to: 'sql' });
+    assert.ok(result.equivalent, from);
+    assert.equal(result.translation.match(/ut_read_line\(\)/gu).length, 2);
+  }
+  for (const changed of [
+    task.source.replace('remaining--;', 'remaining++;'),
+    task.source.replace('remaining--;', 'remaining = 2; remaining--;'),
+    task.source.replace(
+      'console.log(text);',
+      'console.log(text); console.log(text);'
+    ),
+  ]) {
+    assert.throws(
+      () => translator.translate(changed, 'javascript', 'sql'),
+      /non-query-program/u
+    );
+  }
+});

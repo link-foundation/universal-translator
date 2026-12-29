@@ -483,6 +483,36 @@ fn stride_scan(
     ((initial.is_number(0.0) || initial.is_number(1.0)) && writes.count() == count).then_some(())
 }
 
+// A descending scan can consume empty lines or move a scalar cursor
+// before indexing. The only write must run on every back edge.
+fn countdown(guard: &Node, body: &[&Node], steps: &[Step], start: usize) -> Option<()> {
+    let bound = if guard.str("operator")? == "and" {
+        guard.node("left")?
+    } else {
+        guard
+    };
+    let left = bound.node("left")?;
+    let key = left.str("name")?;
+    let decrement = |step: &Node| {
+        step.is("Assignment")
+            && step.str("name") == Some(key)
+            && step
+                .node("value")
+                .is_some_and(|v| offset(v, key, "subtract"))
+    };
+    (bound.str("operator")? == "greater"
+        && left.is("Name")
+        && bound.node("right")?.is_number(0.0)
+        && (decrement(body.first()?) || decrement(body.last()?))
+        && steps
+            .get(start + 1..)?
+            .iter()
+            .filter(|step| step.key.as_deref() == Some(key))
+            .count()
+            == 1)
+        .then_some(())
+}
+
 // Each pass must consume another input or advance the bounded cursor.
 fn scan(
     item: &Node,
@@ -507,7 +537,9 @@ fn scan(
             && read(last.node("value")?))
         .then_some(());
     }
-    if interactive_scan(guard, steps, start).is_some() {
+    if countdown(guard, &body, steps, start).is_some()
+        || interactive_scan(guard, steps, start).is_some()
+    {
         return Some(());
     }
     let bound = if guard.str("operator") == Some("and") {

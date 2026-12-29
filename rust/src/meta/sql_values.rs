@@ -295,6 +295,26 @@ fn inline_call(
         .collect()
 }
 
+fn output_function(function: &Node) -> bool {
+    function.is("Function")
+        && matches!(function.str("returnType"), Some("nothing" | "text"))
+        && function
+            .get("comments")
+            .and_then(Value::as_list)
+            .is_none_or(|v| v.is_empty())
+        && function.node("body").is_some()
+        && function
+            .nodes("parameters")
+            .iter()
+            .all(|p| p.str("type") == Some("text"))
+        && function.fields.keys().all(|field| {
+            matches!(
+                field.as_str(),
+                "name" | "parameters" | "returnType" | "body" | "comments" | "blankAfter"
+            )
+        })
+}
+
 fn output_statements(program: &Node) -> Option<Vec<Node>> {
     let functions = program.nodes("functions");
     let main = program.node("main")?;
@@ -307,25 +327,7 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
     }
     let mut by_name = BTreeMap::new();
     for function in functions {
-        if !function.is("Function")
-            || !matches!(function.str("returnType"), Some("nothing" | "text"))
-            || function
-                .get("comments")
-                .and_then(Value::as_list)
-                .is_some_and(|comments| !comments.is_empty())
-            || function.node("body").is_none()
-            || function
-                .nodes("parameters")
-                .iter()
-                .any(|p| p.str("type") != Some("text"))
-            || function.fields.keys().any(|field| {
-                !matches!(
-                    field.as_str(),
-                    "name" | "parameters" | "returnType" | "body" | "comments" | "blankAfter"
-                )
-            })
-            || by_name.insert(function.str("name")?, function).is_some()
-        {
+        if !output_function(function) || by_name.insert(function.str("name")?, function).is_some() {
             return None;
         }
     }
@@ -448,6 +450,9 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
             expr
         }
     });
+    if let Some(stream) = inline_stream_printer(&program) {
+        return stream;
+    }
     if let Some(buffered) = buffered_line(&program) {
         return buffered;
     }
@@ -461,6 +466,71 @@ pub(crate) fn lower_output(mut program: Node) -> Node {
         return specialized;
     }
     super::sqlite_radix::lower(specialize_output(program))
+}
+
+fn stream_printer(function: &Node) -> Option<&str> {
+    let [param]: [&Node; 1] = function.nodes("parameters").try_into().ok()?;
+    let [item]: [&Node; 1] = function.node("body")?.nodes("statements").try_into().ok()?;
+    (output_function(function)
+        && function.str("returnType")? == "nothing"
+        && param
+            .get("annotations")
+            .and_then(Value::as_list)
+            .is_none_or(|a| a.is_empty())
+        && item.is("Print")
+        && item.flag("newline")?
+        && item.node("value")?.is_name(param.str("name")?))
+    .then_some(function.str("name")?)
+}
+
+// Inline only a direct parameter print, preserving the position and
+// multiplicity of each stream read. Validate the resulting stream query.
+fn inline_stream_printer(program: &Node) -> Option<Node> {
+    let [a, b]: [&Node; 2] = program.nodes("functions").try_into().ok()?;
+    let (printer, helper) = if let Some(id) = stream_printer(a) {
+        (id, b)
+    } else {
+        (stream_printer(b)?, a)
+    };
+    if helper.str("name")? == printer {
+        return None;
+    }
+    let mut called = false;
+    let main = super::rewrite(program.node("main")?.clone(), |item| {
+        if item.is("Evaluate")
+            && let Some(call) = item.node("expression")
+            && call.is("Call")
+            && call.str("callee") == Some(printer)
+            && let [arg] = call.nodes("arguments").as_slice()
+            && matches!(arg.kind.as_str(), "ReadLine" | "ReadCharacter" | "Name")
+        {
+            called = true;
+            return Node::new("Print")
+                .with("value", (*arg).clone())
+                .with("newline", true);
+        }
+        item
+    });
+    if !called {
+        return None;
+    }
+    let helper = super::rewrite(helper.clone(), |expr| {
+        if expr.is("Unary")
+            && expr.str("operator") == Some("negate")
+            && expr.str("type") == Some("integer")
+            && let Some(operand) = expr.node("operand")
+        {
+            return super::binary("subtract", super::number(0.0), operand.clone())
+                .with("type", "integer");
+        }
+        expr
+    });
+    let result = program
+        .clone()
+        .with("functions", vec![helper])
+        .with("main", main);
+    super::sqlite_stream::plan(&result)?;
+    Some(result)
 }
 
 fn specialize_output(mut program: Node) -> Node {

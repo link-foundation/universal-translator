@@ -428,7 +428,35 @@ function strideScan(item, steps, start, assigned) {
   );
 }
 
+// A descending scan may consume empty lines or move a scalar cursor
+// before indexing. The only write must run on every back edge.
+function countdown(item, steps, start) {
+  const guard = item.condition;
+  const { left, right, operator } =
+    guard.operator === 'and' ? guard.left : guard;
+  if (
+    operator !== 'greater' ||
+    left.kind !== 'Name' ||
+    right.kind !== 'Number' ||
+    right.value !== 0
+  ) {
+    return false;
+  }
+  const body = item.body.statements;
+  const decrement = (step) =>
+    step?.kind === 'Assignment' &&
+    step.name === left.name &&
+    offset(step.value, left.name, 'subtract');
+  return (
+    (decrement(body[0]) || decrement(body.at(-1))) &&
+    steps.slice(start + 1).filter((step) => step.key === left.name).length === 1
+  );
+}
+
 function scan(item, steps, start, limits) {
+  if (countdown(item, steps, start)) {
+    return;
+  }
   if (!lineScan(item) && !interactiveScan(item.condition, steps, start)) {
     cursorScan(item, limits);
   }
