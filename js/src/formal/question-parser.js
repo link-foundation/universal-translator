@@ -1,5 +1,6 @@
 import { name, node } from '../meta/tree.js';
 import { librarySpellings } from '../meta/ontology.js';
+import { closureWrites } from './rattle-types.js';
 import { SyntaxError } from './lexer.js';
 
 export function questionSuffix(parser, expression) {
@@ -16,21 +17,29 @@ export function questionSuffix(parser, expression) {
   return node('Question', { aspect: 'details', subject: expression });
 }
 
-export function nativeStore(parser, expression) {
-  return (
-    parser.syntax.preserveBorrows &&
-    ['RattleDeref', 'RattleProjection', 'Method', 'Name', 'Index'].includes(
-      expression.kind
-    )
-  );
+// Assignment is a unit-valued expression in Rattle. The outer statement
+// reader owns the semicolon, including after a closure or a match.
+export function nativeUpdate(parser, target) {
+  if (
+    parser.peek().type !== 'symbol' ||
+    !closureWrites.has(parser.peek().value) ||
+    ![
+      'RattleDeref',
+      'RattleProjection',
+      'Method',
+      'Name',
+      'Index',
+      'RattleTuple',
+    ].includes(target.kind)
+  ) {
+    return target;
+  }
+  const operator = parser.next().value;
+  parser.skipNewlines();
+  return node('RattleUpdate', { target, operator, value: parser.expression() });
 }
 
-export function propertyAssignment(parser, expression, operator) {
-  if (nativeStore(parser, expression)) {
-    const value = parser.expression();
-    parser.endStatement();
-    return node('RattleStore', { target: expression, operator, value });
-  }
+export function propertyAssignment(parser, expression) {
   const property =
     expression.kind === 'Name'
       ? /^(.*)\.([\p{L}_][\p{L}\p{N}_]*)$/u.exec(expression.name)

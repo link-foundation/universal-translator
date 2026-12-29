@@ -1403,13 +1403,14 @@ impl Parser {
             return self.command_call(None);
         }
         let expression = self.expression()?;
-        let expression = self.question_suffix(expression)?;
-        if self.is("=")
-            || (self.native_store(&expression)
-                && crate::formal::rattle_contracts::closure_write(self.value(0)))
-        {
-            let operator = self.next_value()?;
-            return self.property_assignment(expression, &operator);
+        let mut expression = self.question_suffix(expression)?;
+        if expression.is("RattleUpdate") {
+            self.end_statement()?;
+            expression.kind = "RattleStore".to_owned();
+            return Ok(expression);
+        }
+        if self.accept("=") {
+            return self.property_assignment(expression);
         }
         let terminated = self.is(";");
         self.end_statement()?;
@@ -1646,7 +1647,7 @@ impl Parser {
             if !parser.is("..") && !parser.is("..=") {
                 let start = dialect.expression(parser)?;
                 if !parser.is("..") && !parser.is("..=") {
-                    return Ok(start);
+                    return parser.native_update(start);
                 }
                 range.set("start", start);
             }

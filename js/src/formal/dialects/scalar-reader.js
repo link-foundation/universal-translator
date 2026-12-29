@@ -3,7 +3,6 @@ import {
   closureParameters,
   readPattern,
   typeAnnotation,
-  closureWrites,
 } from '../rattle-types.js';
 import { nameCounters } from './kova-counters.js';
 import { isPathBinding } from '../runtime-operations.js';
@@ -1293,12 +1292,7 @@ function closureBody(parser) {
     }
     return body;
   }
-  const target = parser.expression();
-  if (!closureWrites.has(parser.peek().value)) {
-    return target;
-  }
-  const operator = parser.next().value;
-  return node('RattleUpdate', { target, operator, value: parser.expression() });
+  return parser.expression();
 }
 
 function simpleBinding(pattern) {

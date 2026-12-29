@@ -182,11 +182,11 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 f3b868d163f76ad33fcb55f1c15b6d069e0a6f52a9a4cabe0ea4477db3ee238a
+          sha256 5b18e8d3ae0a43c26c32cc283d7f0615585c50693bf58d7bab838bf12f17f354
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 32ad6c227a92d429f0b8e38c987894faef07f3ba1a2b3283dbc2dc76689ec7bd
+          sha256 adc5a258906c5f3131b2bfce6de35c7fb527cd83fcb42ef45335ea33db25d41b
           reexports
     api
       announcementlength
@@ -208,7 +208,7 @@ modules:
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1142
+            rust/src/formal/parser/arrays.rs function element_assignment 1143
       elementlist
         implementations
           rust
@@ -254,7 +254,7 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1150
+            js/src/formal/array-parser.js function withArrays 1151
   'module:js/src/formal/array-returns.js'
     kind module
     files

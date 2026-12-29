@@ -132,11 +132,12 @@ generic_suffix = "::" "<" generic_argument { "," generic_argument } [ "," ] ">" 
 generic_call = name { "::" name } generic_suffix [ "(" [ expression { "," expression } [ "," ] ] ")" ] ;
 method_call = "." ( generic_call | name "(" [ expression { "," expression } [ "," ] ] ")" ) ;
 tuple_projection = name "." capacity { "." capacity } ;
-deref_store = ( dereference | tuple_projection | name { "." name | "[" expression "]" } ) ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ";" ;
+deref_store = assignment_value ";" ;
+assignment_value = ( dereference | tuple_value | tuple_projection | name { "." name | "[" expression "]" } ) ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ;
 dereference = "*" { "*" } ( slice_call | name ) ;
 slice_call = "<" "[" name "]" ">" "::" name "(" [ expression { "," expression } ] ")" ;
 try_suffix = "?" ;
-rattle_expression = range_value | logical_or ;
+rattle_expression = assignment_value | range_value | logical_or ;
 logical_or = logical_and { "||" logical_and } ;
 logical_and = comparison { "&&" comparison } ;
 range_value = [ logical_or ] ( ".." [ logical_or ] | "..=" logical_or ) ;

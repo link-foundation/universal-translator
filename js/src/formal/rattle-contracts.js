@@ -65,7 +65,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\]\s*\[|\bb(?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bmatch\b|\blet\s*\(|\]\s*\[|\bb(?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -1228,6 +1228,8 @@ function hasNativeCalls(source) {
   return tokens.some(
     ({ word }, i) =>
       (/^\d/u.test(word) && typedNumber.test(word)) ||
+      word === 'match' ||
+      (word === 'let' && tokens[i + 1]?.word === '(') ||
       nativeSequence(source, tokens, i) ||
       blockValueStart(tokens, i) ||
       tupleProjection(tokens, i) ||

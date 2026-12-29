@@ -535,6 +535,14 @@ impl EmitterDialect for Rust {
                 .collect::<Result<Vec<_>>>()?;
             return Ok(tuple_text(&items));
         }
+        if expression.is("RattleUpdate") {
+            let update = closure_value(e, expression)?;
+            return Ok(if parent > 0.0 {
+                format!("({update})")
+            } else {
+                update
+            });
+        }
         if expression.is("RattleBytes") {
             return byte_literal(expression);
         }

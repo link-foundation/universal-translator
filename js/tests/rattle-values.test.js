@@ -252,3 +252,22 @@ it('detects Rattle byte literals without a macro or a declaration attribute', ()
   assert.ok(out.includes("b'A'"), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains Rattle assignment expressions inside tuples and match arms', () => {
+  const code =
+    'fn adjust(values: &mut [u8], state: Option<&mut u8>) {\n    let ((), next) = (values[0] += 1, values[0]);\n    match state {\n        Some(found) => *found = next,\n        None => values[1] += next,\n    }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('(values[0] += 1, values[0])'), out);
+  assert.ok(out.includes('Some(found) => *found = next'), out);
+  assert.ok(out.includes('None => values[1] += next'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps destructuring closure assignments and native indexed stores intact', () => {
+  const code =
+    'fn adjust() {\n    let (mut first, mut count) = (1, 2);\n    let assign = move || (first, count) = (count, first);\n    let (mut values, mut index) = ([1, 2], 0);\n    values[index] += { index = 1; 5 };\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('(first, count) = (count, first)'), out);
+  assert.ok(out.includes('values[index] += {'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -1082,7 +1082,8 @@ impl Parser {
     /// name[index] = value, or name(index) = value where parentheses index.
     /// Returns the closing symbol of the index.
     pub(crate) fn is_element_assignment(&self) -> Option<&'static str> {
-        if self.kind(0) != TokenType::Name {
+        // Native updates evaluate their target once and retain the written operator.
+        if self.syntax.preserve_borrows || self.kind(0) != TokenType::Name {
             return None;
         }
         let (open, close) = if self.syntax.id == "matlab" && self.is_at("{", 1) {

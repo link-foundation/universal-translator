@@ -1097,7 +1097,8 @@ const withArrayStatements = (Base) =>
     // name[index] = value, or name(index) = value where parentheses index.
     // Returns the closing symbol of the index.
     isElementAssignment() {
-      if (this.peek().type !== 'name') {
+      // Native updates evaluate their target once and retain the written operator.
+      if (this.syntax.preserveBorrows || this.peek().type !== 'name') {
         return undefined;
       }
       if (this.syntax.id === 'matlab' && this.is('{', 1)) {

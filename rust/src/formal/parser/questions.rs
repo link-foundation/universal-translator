@@ -19,24 +19,26 @@ impl Parser {
         Ok(expression)
     }
 
-    pub(super) fn native_store(&self, expression: &Node) -> bool {
-        self.syntax.preserve_borrows
-            && (expression.is("RattleDeref")
-                || expression.is("RattleProjection")
-                || expression.is("Index")
-                || expression.is("Method")
-                || expression.is("Name"))
+    // Assignment is a unit-valued expression. The statement reader owns the semicolon.
+    pub(super) fn native_update(&mut self, target: Node) -> Parsed {
+        if self.kind(0) != super::TokenType::Symbol
+            || !crate::formal::rattle_contracts::closure_write(self.value(0))
+            || !matches!(
+                target.kind.as_str(),
+                "RattleDeref" | "RattleProjection" | "Index" | "Method" | "Name" | "RattleTuple"
+            )
+        {
+            return Ok(target);
+        }
+        let operator = self.next_value()?;
+        self.skip_newlines();
+        Ok(Node::new("RattleUpdate")
+            .with("target", target)
+            .with("operator", operator)
+            .with("value", self.expression()?))
     }
 
-    pub(super) fn property_assignment(&mut self, expression: Node, operator: &str) -> Parsed {
-        if self.native_store(&expression) {
-            let value = self.expression()?;
-            self.end_statement()?;
-            return Ok(Node::new("RattleStore")
-                .with("operator", operator)
-                .with("target", expression)
-                .with("value", value));
-        }
+    pub(super) fn property_assignment(&mut self, expression: Node) -> Parsed {
         let (object, property) = if expression.is("Name") {
             let Some((object, property)) = expression
                 .str("name")

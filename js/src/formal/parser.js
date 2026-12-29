@@ -51,7 +51,7 @@ import { javaThrowsEnd, withExceptionParser } from './exception-parser.js';
 import {
   questionSuffix,
   propertyAssignment,
-  nativeStore,
+  nativeUpdate,
 } from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
@@ -75,7 +75,7 @@ import {
   withCppValueScope,
 } from './cpp-library.js';
 import { computedArray } from './arrays.js';
-import { callTypes, closureWrites } from './rattle-types.js';
+import { callTypes } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -963,11 +963,12 @@ class BaseParser extends FunctionParser {
       return command;
     }
     const expression = questionSuffix(this, this.expression());
-    if (
-      this.is('=') ||
-      (nativeStore(this, expression) && closureWrites.has(this.peek().value))
-    ) {
-      return propertyAssignment(this, expression, this.next().value);
+    if (expression.kind === 'RattleUpdate') {
+      this.endStatement();
+      return { ...expression, kind: 'RattleStore' };
+    }
+    if (this.accept('=')) {
+      return propertyAssignment(this, expression);
     }
     const terminated = this.is(';');
     this.endStatement();
@@ -1099,7 +1100,7 @@ class BaseParser extends FunctionParser {
     const start = this.is('..') || this.is('..=') ? undefined : this.binary(0);
     const inclusive = Boolean(this.accept('..='));
     if (!inclusive && !this.accept('..')) {
-      return start;
+      return nativeUpdate(this, start);
     }
     const open =
       !inclusive && [')', ']', '}', ';', ','].some((token) => this.is(token));

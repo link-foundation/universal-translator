@@ -1491,6 +1491,8 @@ catalog-mappings:
       means RattleProjection
     deref_store
       means RattleStore
+    assignment_value
+      means RattleUpdate
     dereference
       means RattleDeref
     float_literal

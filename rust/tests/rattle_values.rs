@@ -807,7 +807,7 @@ fn init() {
     for part in [
         "[0u8; (half(6) as usize)]",
         "bytes[(half(4) as usize)]",
-        "items[half(2) as usize]",
+        "items[(half(2) as usize)]",
         "[0u8; <Option<u16>>::BYTES]",
     ] {
         assert!(out.contains(part), "{part} in {out}");
@@ -1219,5 +1219,47 @@ fn standalone_byte_literals() {
 }"##,
     );
     assert!(out.contains("b'A'"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn assignment_expressions_in_tuples_and_matches() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn adjust(values: &mut [u8], state: Option<&mut u8>) {
+    let ((), next) = (values[0] += 1, values[0]);
+    match state {
+        Some(found) => *found = next,
+        None => values[1] += next,
+    }
+}"##,
+    );
+    assert!(out.contains("(values[0] += 1, values[0])"), "{out}");
+    assert!(out.contains("Some(found) => *found = next"), "{out}");
+    assert!(out.contains("None => values[1] += next"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn native_destructuring_and_indexed_updates() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn adjust() {
+    let (mut first, mut count) = (1, 2);
+    let assign = move || (first, count) = (count, first);
+    let (mut values, mut index) = ([1, 2], 0);
+    values[index] += { index = 1; 5 };
+}"##,
+    );
+    assert!(out.contains("(first, count) = (count, first)"), "{out}");
+    assert!(out.contains("values[index] += {"), "{out}");
     assert_eq!(translate(&out), out);
 }

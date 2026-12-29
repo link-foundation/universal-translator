@@ -3701,7 +3701,7 @@ ontology:
     annotation node
     value node
   RattleUpdate:
-    is node
+    is expression
     carries target operator value
     target node
     operator word

@@ -430,7 +430,32 @@ function byteLiteral({ value, single }) {
   return out + quote;
 }
 
+function rattleFlow(emitter, expression, parent) {
+  if (expression.kind === 'RattleUpdate') {
+    const update = closureValue(emitter, expression);
+    return parent > 0 ? `(${update})` : update;
+  }
+  if (expression.kind === 'RattleBlock') {
+    const qualifier = ['unsafe', 'const', 'async', 'move']
+      .filter((word) => expression[word])
+      .map((word) => `${word} `)
+      .join('');
+    return qualifier + closureBlock(emitter, expression.body);
+  }
+  if (expression.kind === 'RattleIfValue') {
+    const test = emitter.expression(expression.test);
+    const then = closureBlock(emitter, expression.then);
+    const otherwise = closureValue(emitter, expression.otherwise);
+    const value = `if ${test} ${then} else ${otherwise}`;
+    return parent > 0 ? `(${value})` : value;
+  }
+}
+
 function rattleExpression(emitter, expression, parent) {
+  const flow = rattleFlow(emitter, expression, parent);
+  if (flow !== undefined) {
+    return flow;
+  }
   if (expression.kind === 'RattleBytes') {
     return byteLiteral(expression);
   }
@@ -446,20 +471,6 @@ function rattleExpression(emitter, expression, parent) {
   }
   if (expression.kind === 'Index' && expression.rattleIndex) {
     return `${emitter.expression(expression.array, 10)}[${emitter.expression(expression.index)}]`;
-  }
-  if (expression.kind === 'RattleBlock') {
-    const qualifier = ['unsafe', 'const', 'async', 'move']
-      .filter((word) => expression[word])
-      .map((word) => `${word} `)
-      .join('');
-    return qualifier + closureBlock(emitter, expression.body);
-  }
-  if (expression.kind === 'RattleIfValue') {
-    const test = emitter.expression(expression.test);
-    const then = closureBlock(emitter, expression.then);
-    const otherwise = closureValue(emitter, expression.otherwise);
-    const value = `if ${test} ${then} else ${otherwise}`;
-    return parent > 0 ? `(${value})` : value;
   }
   if (expression.kind === 'RattleClosure') {
     return writeClosure(emitter, expression, parent);

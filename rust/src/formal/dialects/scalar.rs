@@ -1463,7 +1463,7 @@ fn if_value(p: &mut Parser) -> Parsed {
 }
 
 fn read_closure(p: &mut Parser) -> Parsed {
-    use crate::formal::rattle_contracts::{closure_parameters, closure_write, type_annotation};
+    use crate::formal::rattle_contracts::{closure_parameters, type_annotation};
     let moved = p.accept("move");
     let parameters = closure_parameters(p)?;
     let result = if p.accept("->") {
@@ -1483,15 +1483,7 @@ fn read_closure(p: &mut Parser) -> Parsed {
         }
         body
     } else {
-        let target = p.expression()?;
-        if closure_write(p.value(0)) {
-            Node::new("RattleUpdate")
-                .with("target", target)
-                .with("operator", p.next_value()?)
-                .with("value", p.expression()?)
-        } else {
-            target
-        }
+        p.expression()?
     };
     Ok(Node::new("RattleClosure")
         .with("move", moved)

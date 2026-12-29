@@ -1436,7 +1436,7 @@ fn init() {
   for (const part of [
     '[0u8; (half(6) as usize)]',
     'bytes[(half(4) as usize)]',
-    'items[half(2) as usize]',
+    'items[(half(2) as usize)]',
     '[0u8; <Option<u16>>::BYTES]',
   ]) {
     assert.ok(out.includes(part), out);
