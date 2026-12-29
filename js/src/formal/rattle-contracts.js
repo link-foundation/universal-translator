@@ -604,11 +604,11 @@ function methodInputs(tokens, cursor) {
   return { receiver, parameters };
 }
 
-function invocationArgs(tokens, cursor, read) {
+function invocationArgs(tokens, cursor, read, end = ')') {
   const args = [];
-  while (tokens[cursor.pos]?.word !== ')') {
+  while (tokens[cursor.pos]?.word !== end) {
     args.push(read());
-    if (tokens[cursor.pos]?.word !== ')') {
+    if (tokens[cursor.pos]?.word !== end) {
       expectToken(tokens, cursor, ',');
     }
   }
@@ -618,6 +618,16 @@ function invocationArgs(tokens, cursor, read) {
 
 function methodAtom(tokens, cursor, scope, depth) {
   const word = tokens[cursor.pos]?.word;
+  if (word === '[') {
+    cursor.pos++;
+    const elements = invocationArgs(
+      tokens,
+      cursor,
+      () => methodValue(tokens, cursor, scope, depth + 1),
+      ']'
+    );
+    return { kind: 'ArrayLiteral', elements, rattleFixed: true };
+  }
   if (['(', ':', '!'].includes(tokens[cursor.pos + 1]?.word)) {
     if (depth >= 64) {
       invalid('method nesting limit');
@@ -664,14 +674,25 @@ function methodLiteral(word, scope) {
 // Keep the evaluated order of dereferences, indexing and calls in the tree.
 // Integer spelling matters for widths that exceed JavaScript's safe range.
 function methodValue(tokens, cursor, scope, depth = 0) {
+  if (depth > 64) {
+    invalid('method nesting limit');
+  }
+  if (tokens[cursor.pos]?.word === '*') {
+    cursor.pos++;
+    return {
+      kind: 'RattleDeref',
+      operand: methodValue(tokens, cursor, scope, depth + 1),
+    };
+  }
   if (tokens[cursor.pos]?.word === '&') {
-    if (depth >= 64) {
-      invalid('method nesting limit');
-    }
     const mode = readBorrow(tokens, cursor);
     const target = methodValue(tokens, cursor, scope, depth + 1);
     return { kind: 'RattleBorrow', mode, target };
   }
+  return methodPostfix(tokens, cursor, scope, depth);
+}
+
+function methodPostfix(tokens, cursor, scope, depth) {
   let node = methodAtom(tokens, cursor, scope, depth);
   let level = depth;
   while (['.', '['].includes(tokens[cursor.pos]?.word)) {
@@ -706,6 +727,12 @@ function methodValue(tokens, cursor, scope, depth = 0) {
 }
 
 function receiverPlace(node) {
+  if (node.kind === 'RattleDeref') {
+    const { operand } = node;
+    return operand.kind === 'Name'
+      ? operand.name === 'self'
+      : receiverPlace(operand);
+  }
   if (node.kind === 'Index') {
     return receiverPlace(node.array);
   }
@@ -890,10 +917,19 @@ function readAssociated(source, tokens, pos, start) {
   return { index: cursor.pos, node };
 }
 
+function writeInvocation(body) {
+  const receiver = body.object ? `${writeBody(body.object)}.` : '';
+  return `${receiver}${body.name}${body.macro ? '!' : ''}(${body.arguments.map(writeBody).join(', ')})`;
+}
+
 function writeBody(body) {
   switch (body.kind) {
     case 'Name':
       return body.name;
+    case 'RattleDeref':
+      return `*${writeBody(body.operand)}`;
+    case 'ArrayLiteral':
+      return `[${body.elements.map(writeBody).join(', ')}]`;
     case 'RattleBorrow':
       return borrowPrefix(body.mode) + writeBody(body.target);
     case 'Boolean':
@@ -906,10 +942,8 @@ function writeBody(body) {
       return `${writeBody(body.array)}[${writeBody(body.index)}]`;
     case 'RattleProjection':
       return `${body.object ? writeBody(body.object) : 'self'}.${body.name}`;
-    case 'RattleInvocation': {
-      const receiver = body.object ? `${writeBody(body.object)}.` : '';
-      return `${receiver}${body.name}${body.macro ? '!' : ''}(${body.arguments.map(writeBody).join(', ')})`;
-    }
+    case 'RattleInvocation':
+      return writeInvocation(body);
     case 'RattleConstruction': {
       const fields = body.fields.map(({ name, value, shorthand }) =>
         shorthand && name === value ? name : `${name}: ${value}`

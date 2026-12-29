@@ -95,10 +95,20 @@ fn call_arguments(
     depth: usize,
 ) -> Result<Vec<Node>, GrammarError> {
     expect(tokens, pos, "(")?;
+    method_values(tokens, pos, scope, depth, ")")
+}
+
+fn method_values(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+    end: &str,
+) -> Result<Vec<Node>, GrammarError> {
     let mut args = Vec::new();
-    while token(tokens, *pos) != ")" {
+    while token(tokens, *pos) != end {
         args.push(method_value(tokens, pos, scope, depth)?);
-        if token(tokens, *pos) != ")" {
+        if token(tokens, *pos) != end {
             expect(tokens, pos, ",")?;
         }
     }
@@ -114,17 +124,31 @@ fn method_value(
     mut depth: usize,
 ) -> Result<Node, GrammarError> {
     let word = token(tokens, *pos);
+    if depth > 64 {
+        return Err(invalid("method nesting limit"));
+    }
+    if word == "*" {
+        *pos += 1;
+        return Ok(
+            Node::new("RattleDeref").with("operand", method_value(tokens, pos, scope, depth + 1)?)
+        );
+    }
     if word == "&" {
-        if depth >= 64 {
-            return Err(invalid("method nesting limit"));
-        }
         let mode = borrow_mode(tokens, pos)?;
         let target = method_value(tokens, pos, scope, depth + 1)?;
         return Ok(Node::new("RattleBorrow")
             .with("mode", mode)
             .with("target", target));
     }
-    let mut node = if matches!(token(tokens, *pos + 1), "(" | ":" | "!") {
+    let mut node = if word == "[" {
+        *pos += 1;
+        Node::new("ArrayLiteral")
+            .with(
+                "elements",
+                method_values(tokens, pos, scope, depth + 1, "]")?,
+            )
+            .with("rattleFixed", true)
+    } else if matches!(token(tokens, *pos + 1), "(" | ":" | "!") {
         if depth >= 64 {
             return Err(invalid("method nesting limit"));
         }
@@ -192,6 +216,9 @@ fn method_value(
 
 fn receiver_place(node: &Node) -> bool {
     match node.kind.as_str() {
+        "RattleDeref" => node.node("operand").is_some_and(|operand| {
+            (operand.is("Name") && operand.str("name") == Some("self")) || receiver_place(operand)
+        }),
         "Index" => node.node("array").is_some_and(receiver_place),
         "RattleProjection" => node.node("object").is_none_or(receiver_place),
         _ => false,
@@ -409,6 +436,20 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     let name = body.str("name").unwrap_or_default();
     match body.kind.as_str() {
         "Name" => output.push_str(name),
+        "RattleDeref" => {
+            output.push('*');
+            write_body(child(body, "operand")?, output)?;
+        }
+        "ArrayLiteral" => {
+            output.push('[');
+            for (i, item) in body.nodes("elements").into_iter().enumerate() {
+                if i > 0 {
+                    output.push_str(", ");
+                }
+                write_body(item, output)?;
+            }
+            output.push(']');
+        }
         "RattleBorrow" => {
             output.push_str(borrow_prefix(body.str("mode").unwrap_or_default())?);
             write_body(child(body, "target")?, output)?;

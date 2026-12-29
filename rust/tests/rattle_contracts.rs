@@ -1453,3 +1453,28 @@ fn tuple_fields_bind_before_dereference_and_casts_in_standalone_routines() {
         );
     }
 }
+
+#[test]
+fn dereferenced_receiver_writes_and_fixed_arrays_in_associated_methods() {
+    let code = "impl Counter {
+    fn increment(&mut self) {
+        *self.count += 1;
+    }
+    fn pair(&self) -> Pair {
+        Pair([*self.count, 0])
+    }
+}
+";
+    let t = Translator::new();
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    for invalid in [
+        code.replace("&mut self", "&self"),
+        code.replace("*self.count +=", "*self.get() +="),
+    ] {
+        assert!(t.to_meta(&invalid, "rattle").is_err());
+    }
+}

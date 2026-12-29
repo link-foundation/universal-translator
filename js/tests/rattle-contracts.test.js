@@ -1201,3 +1201,29 @@ it('Rattle tuple fields bind before dereference and casts in standalone routines
     );
   }
 });
+
+it('keeps dereferenced receiver writes and fixed arrays in associated methods', () => {
+  const code = `impl Counter {
+    fn increment(&mut self) {
+        *self.count += 1;
+    }
+    fn pair(&self) -> Pair {
+        Pair([*self.count, 0])
+    }
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  const [increment, pair] = tree.rattle.structures[0].members;
+  assert.equal(increment.updates[0].target.kind, 'RattleDeref');
+  assert.equal(pair.body.arguments[0].kind, 'ArrayLiteral');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  for (const invalid of [
+    code.replace('&mut self', '&self'),
+    code.replace('*self.count +=', '*self.get() +='),
+  ]) {
+    assert.throws(
+      () => translator.toMeta(invalid, 'rattle'),
+      /mutable receiver/u
+    );
+  }
+});
