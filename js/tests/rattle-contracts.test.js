@@ -251,7 +251,7 @@ it('retains associated ghost types, their definitions and constructor values', (
   );
   for (const invalid of [
     code.replace('ghost value:', 'ghost value ='),
-    code.replace('ghost value =', 'ghost value:'),
+    code.replace('ghost value =', 'ghost value: ='),
     code.replace('ℕ };', 'ℕ }'),
     code.replace('ℕ };', 'ℕ }; ghost value: { ℕ };'),
     code.replace('count: 1', 'count: 1, count: 2'),

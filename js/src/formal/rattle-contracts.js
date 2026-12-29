@@ -753,6 +753,24 @@ function readMethod(code, tokens, cursor, trait) {
   return node;
 }
 
+function readGhost(code, tokens, cursor, trait) {
+  cursor.pos++;
+  const name = identifier(tokens[cursor.pos++]);
+  const typed = trait || tokens[cursor.pos]?.word === ':';
+  expectToken(tokens, cursor, typed ? ':' : '=');
+  const term = proposition(code, tokens[cursor.pos++]);
+  const item = { kind: 'RattleAssociatedGhost', name, term };
+  if (typed && !trait) {
+    item.typed = true;
+  }
+  if (typed && tokens[cursor.pos]?.word === '=') {
+    cursor.pos++;
+    item.defaultTerm = proposition(code, tokens[cursor.pos++]);
+  }
+  expectToken(tokens, cursor, ';');
+  return item;
+}
+
 function readMembers(code, trait) {
   const tokens = topLevel(code);
   const members = [];
@@ -791,16 +809,7 @@ function readMembers(code, trait) {
       Object.assign(item, readWhere(tokens, cursor, isClause));
       expectToken(tokens, cursor, ';');
     } else if (first.word === 'ghost') {
-      cursor.pos++;
-      const name = identifier(tokens[cursor.pos++]);
-      expectToken(tokens, cursor, trait ? ':' : '=');
-      const term = proposition(code, tokens[cursor.pos++]);
-      item = { kind: 'RattleAssociatedGhost', name, term };
-      if (trait && tokens[cursor.pos]?.word === '=') {
-        cursor.pos++;
-        item.defaultTerm = proposition(code, tokens[cursor.pos++]);
-      }
-      expectToken(tokens, cursor, ';');
+      item = readGhost(code, tokens, cursor, trait);
     } else {
       item = readMethod(code, tokens, cursor, trait);
     }
@@ -865,7 +874,7 @@ function writeMember(item, trait) {
   }
   if (item.kind === 'RattleAssociatedGhost') {
     const initial = item.defaultTerm ? ` = { ${item.defaultTerm} }` : '';
-    return `    ghost ${item.name}${trait ? ':' : ' ='} { ${item.term} }${initial};\n`;
+    return `    ghost ${item.name}${trait || item.typed ? ':' : ' ='} { ${item.term} }${initial};\n`;
   }
   if (item.kind !== 'RattleMethod') {
     invalid('unexpected associated member');

@@ -50,7 +50,7 @@ associated_type = "type" name [ type_parameters ] [ ":" trait_bound { "+" trait_
 ghost_member = "ghost" name ":" proposition [ "=" proposition ] ";" ;
 implementation = { attribute } [ "unsafe" ] "impl" [ type_parameters ] field_type [ "for" field_type ] [ "as" name ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header ( method_body | ";" ) } "}" ;
 type_definition = "type" name [ type_parameters ] "=" field_type [ where_clause ] ";" ;
-ghost_definition = "ghost" name "=" proposition ";" ;
+ghost_definition = "ghost" name "=" proposition ";" | ghost_member ;
 method_header = { attribute } [ visibility ] [ "final" ] [ "const" ] [ "async" ] [ "unsafe" ] [ "safe" | "asm" ] "fn" name [ type_parameters ] "(" [ ( ( "&" [ lifetime ] [ "mut" | "pin" ( "mut" | "const" ) ] "self" | "pin" "self" | [ "mut" ] "self" [ ":" field_type ] ) | method_parameter ) { "," method_parameter } [ "," ] ] ")" [ "->" field_type ] [ where_clause ] { contract } ;
 method_parameter = { attribute } [ "mut" ] name ":" field_type ;
 method_statement = field_update | method_local | "return" [ method_value ] ";" | ( "while" method_value | "if" method_value | "loop" ) "{" { method_statement } "}" ;

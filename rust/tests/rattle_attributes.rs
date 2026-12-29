@@ -903,3 +903,29 @@ fn rattle_method_borrowed_places() {
     assert!(out.contains("*position += n;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_impl_ghost_declaration() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl<T: Integer> Model for NonZero<T> {
+  ghost Value = { T };
+  ghost given: { T-Inner → T } = { T-Integer.number };
+  ghost allows: { specs.fs.Ends → Type l };
+}"##,
+    );
+    assert!(out.contains("ghost Value = { T };"), "{out}");
+    assert!(
+        out.contains("ghost given: { T-Inner → T } = { T-Integer.number };"),
+        "{out}"
+    );
+    assert!(
+        out.contains("ghost allows: { specs.fs.Ends → Type l };"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}

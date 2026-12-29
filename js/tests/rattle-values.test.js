@@ -857,3 +857,16 @@ it('respects borrowed places and bare returns in Rattle methods', () => {
   assert.ok(out.includes('*position += n;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps typed ghost members in Rattle implementations', () => {
+  const code =
+    'impl<T: Integer> Model for NonZero<T> {\n  ghost Value = { T };\n  ghost given: { T-Inner → T } = { T-Integer.number };\n  ghost allows: { specs.fs.Ends → Type l };\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('ghost Value = { T };'), out);
+  assert.ok(
+    out.includes('ghost given: { T-Inner → T } = { T-Integer.number };'),
+    out
+  );
+  assert.ok(out.includes('ghost allows: { specs.fs.Ends → Type l };'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -1110,13 +1110,17 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
         } else if first.word == "ghost" {
             let name = identifier(token(&tokens, pos + 1))?;
             pos += 2;
-            expect(&tokens, &mut pos, if is_trait { ":" } else { "=" })?;
+            let typed = is_trait || token(&tokens, pos) == ":";
+            expect(&tokens, &mut pos, if typed { ":" } else { "=" })?;
             let term = proposition(code, tokens.get(pos))?;
             pos += 1;
             let mut ghost = Node::new("RattleAssociatedGhost")
                 .with("name", name)
                 .with("term", term);
-            if is_trait && token(&tokens, pos) == "=" {
+            if typed && !is_trait {
+                ghost.set("typed", true);
+            }
+            if typed && token(&tokens, pos) == "=" {
                 ghost.set("defaultTerm", proposition(code, tokens.get(pos + 1))?);
                 pos += 2;
             }
@@ -1535,7 +1539,11 @@ pub(super) fn write_member(
         return Ok(());
     }
     if node.is("RattleAssociatedGhost") {
-        let op = if is_trait { ":" } else { " =" };
+        let op = if is_trait || node.flag("typed") == Some(true) {
+            ":"
+        } else {
+            " ="
+        };
         write!(
             output,
             "    ghost {name}{op} {{ {} }}",
