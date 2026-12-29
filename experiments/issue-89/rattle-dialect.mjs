@@ -52,19 +52,41 @@ if (!directory) {
 // The compiler accepts Rust-dialect .rs units alongside native .rt modules.
 const library = process.argv.includes('--library');
 const examples = process.argv.includes('--examples');
-const subtree = examples
-  ? 'examples'
-  : process.argv.includes('--programs')
-    ? 'tests/programs'
-    : process.argv.includes('--syntax')
-      ? 'compiler/syntax'
-      : 'tests/dialect';
+const compiler = process.argv.includes('--compiler');
+const subtree = compiler
+  ? 'compiler'
+  : examples
+    ? 'examples'
+    : process.argv.includes('--programs')
+      ? 'tests/programs'
+      : process.argv.includes('--syntax')
+        ? 'compiler/syntax'
+        : 'tests/dialect';
 const extensions = process.argv.includes('--include-rs')
   ? /\.(?:rt|rs)$/u
   : /\.rt$/u;
 // The upstream tree also links to licensed samples outside tests/dialect.
 // Only follow a link when its resolved target is the same path in a known
 // vendor tree. A missing sparse checkout must fail the audit.
+function checkVendorLink(file, target) {
+  const root = realpathSync(
+    join(directory, examples || compiler ? '..' : '../..', 'third_party')
+  );
+  const [vendor] = relative(root, target).split(sep);
+  if (
+    !vendor ||
+    vendor === '..' ||
+    (subtree === 'tests/dialect' &&
+      !['rust', 'downcast-rs'].includes(vendor)) ||
+    ((subtree === 'compiler/syntax' ||
+      (compiler && file.split(sep)[0] === 'syntax')) &&
+      !['rust', 'rust-analyzer'].includes(vendor)) ||
+    target !== join(root, vendor, subtree, file)
+  ) {
+    throw new Error(`Unexpected Rattle link in ${subtree}: ${file}`);
+  }
+}
+
 function isSource(file) {
   if (!extensions.test(file)) {
     return false;
@@ -73,6 +95,14 @@ function isSource(file) {
   const stat = lstatSync(path);
   if (stat.isSymbolicLink()) {
     const target = realpathSync(path);
+    if (
+      compiler &&
+      file.split(sep).join('/') === 'cli/listing/src/front.rt' &&
+      target === join(realpathSync(directory), 'cli/verified/src/front.rt')
+    ) {
+      // The listing command shares its frontend with verified.
+      return false;
+    }
     if (library) {
       const root = join(realpathSync(directory), 'third_party');
       const [vendor] = relative(root, target).split(sep);
@@ -82,29 +112,24 @@ function isSource(file) {
       // Library vendors are inside the audited tree. Count their files once.
       return false;
     }
-    const root = realpathSync(
-      join(directory, examples ? '..' : '../..', 'third_party')
-    );
-    const [vendor] = relative(root, target).split(sep);
-    if (
-      !vendor ||
-      vendor === '..' ||
-      (subtree === 'tests/dialect' &&
-        !['rust', 'downcast-rs'].includes(vendor)) ||
-      (subtree === 'compiler/syntax' &&
-        !['rust', 'rust-analyzer'].includes(vendor)) ||
-      target !== join(root, vendor, subtree, file)
-    ) {
-      throw new Error(`Unexpected Rattle link in ${subtree}: ${file}`);
-    }
+    checkVendorLink(file, target);
     return true;
   }
   return stat.isFile();
 }
 
+// Recheck an individual compiler module with UT_RATTLE_TRACE=1 without
+// launching the translator for the other modules.
+const requested = new Set(
+  process.argv.slice(3).filter((arg) => !arg.startsWith('--'))
+);
 const files = readdirSync(directory, { recursive: true })
+  .filter((file) => !requested.size || requested.has(file))
   .filter(isSource)
   .sort();
+if (requested.size && files.length !== requested.size) {
+  throw new Error('Expected every requested path to be a source module');
+}
 const t = createTranslator();
 const rust = process.env.UT_RUST;
 function translateRust(input) {

@@ -570,3 +570,19 @@ including six links into the Rust and rust-analyzer source trees. The
 328 focused JavaScript tests passed. The matching Rust tests live in
 `rust/tests/rattle_library.rs`. The audit uses both engines when
 `UT_RUST` points to the Rust CLI.
+
+### Compiler modules
+
+Point the same audit at `rattle/compiler` with `--compiler --include-rs`.
+Pass paths relative to that directory to isolate a failure. For example,
+`UT_RATTLE_TRACE=1 bun experiments/issue-89/rattle-dialect.mjs rattle/compiler --compiler --include-rs resolve/src/scope/search.rt`
+limits tracing to one source. A missing selection fails the check. The
+listing and verified commands share one source, counted once. The audit
+checks that vendor links resolve to the corresponding module.
+
+The initial JavaScript run covered 1,437 files in a sparse checkout that
+excluded backend and proving. Of these, 1,367 passed. Six more passed
+after allowing tuple and slice patterns in method parameters and rest
+patterns in closures. The paired tests also reject repeated bindings
+and writes through shared references. The sample measures readback of
+the selected files only. It does not establish full compiler coverage.
