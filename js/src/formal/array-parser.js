@@ -747,6 +747,13 @@ function crystalArray(parser) {
   return node('ArrayLiteral', { elements: [], type });
 }
 
+function rustArrayOptions(syntax, growable) {
+  if (growable) {
+    return { growable: true };
+  }
+  return syntax.preserveBorrows ? { rattleFixed: true } : {};
+}
+
 // Array expressions: literals, indexing and the length operator.
 const withArrayExpressions = (Base) =>
   class ArrayExpressionParser extends Base {
@@ -777,7 +784,7 @@ const withArrayExpressions = (Base) =>
     }
 
     rustArray(growable) {
-      const options = growable ? { growable: true } : {};
+      const options = rustArrayOptions(this.syntax, growable);
       this.skipLineEnds();
       if (this.accept(']')) {
         return node('ArrayLiteral', { elements: [], ...options });

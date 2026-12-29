@@ -182,17 +182,17 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 e043dbe7eae8a56efbc6a5a8df890186a8b2368a56e6c82a48111b72e8e8dfd4
+          sha256 56dfcf82da0d2e4cff107f61e89fa99a0a82d12e53d32f5a24cbd3692469625b
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 98190eae6e7412a7cf4fb362fc62b6ea161eee5e107aaa2788ccd3cbc22d854f
+          sha256 a8022c03cfe2aa1a1aeb257d6e112ad19369133e6045bd06d54430ab203f4ec3
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 948
+            rust/src/formal/parser/arrays.rs function announcement_length 957
       arrayliteral
         implementations
           rust
@@ -204,11 +204,11 @@ modules:
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 883
+            rust/src/formal/parser/arrays.rs function declaration 892
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1100
+            rust/src/formal/parser/arrays.rs function element_assignment 1109
       elementlist
         implementations
           rust
@@ -220,11 +220,11 @@ modules:
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 1042
+            rust/src/formal/parser/arrays.rs function is_element_assignment 1051
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 955
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 964
       perlarrayreference
         implementations
           rust
@@ -232,23 +232,23 @@ modules:
       rattlecasts
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function rattle_casts 860
+            rust/src/formal/parser/arrays.rs function rattle_casts 869
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 1030
+            rust/src/formal/parser/arrays.rs function simple_statement 1039
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 959
+            rust/src/formal/parser/arrays.rs function typed_declaration 968
       unary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function unary 797
+            rust/src/formal/parser/arrays.rs function unary 806
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1124
+            js/src/formal/array-parser.js function withArrays 1131
   'module:js/src/formal/array-returns.js'
     kind module
     files
@@ -278,11 +278,11 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 9db84a389ddedadd06f070b24874dbe7f8375dde57f027c3ab62fcbb0ab1ed46
+          sha256 ef2066ac44b7ddf94d190cac8b9b9735ee81ac081dacc9f3454d36cd36ddc5eb
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 e2d54ed085dd5b2c2b67d1e37eb8897c37ec0075c9880760c333df0cc6100ffc
+          sha256 cea7f0fe206c585f24dbf1e21313c0e0c2adb35650d30dc04b2b24d302dc3902
           reexports
     api
       arraycallargument
@@ -300,7 +300,7 @@ modules:
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 728
+            rust/src/formal/array_spellings.rs function array_prelude 735
       arraystatement
         implementations
           rust
@@ -322,7 +322,7 @@ modules:
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 766
+            js/src/formal/array-spellings.js function groupLengthCast 776
       indexassignment
         implementations
           rust
@@ -334,7 +334,7 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 594
+            js/src/formal/array-spellings.js function withArrays 608
   'module:js/src/formal/arrays.js'
     kind module
     files

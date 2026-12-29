@@ -67,3 +67,7 @@ mkdir -p "$work/sure/src"
 node bin/universal-translator.js translate rattle rattle \
   "$RATTLE_LIBRARY/../tests/dialect/unwrapping/src/sure.rt" --all-or-nothing >"$work/sure/src/lib.rt"
 node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" --interface "$work/std.rti"
+
+# Keep fixed arrays on the stack across call results, indexing and borrowing.
+node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/long_arrays" "$work/long_arrays"
+node scripts/rattle-project.mjs check "$work/long_arrays" --interface "$work/core.rti" --interface "$work/std.rti"

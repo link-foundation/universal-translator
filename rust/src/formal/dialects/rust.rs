@@ -124,13 +124,13 @@ impl ParserDialect for Rust {
         }
         if p.accept("&") {
             let mutable = p.accept("mut");
-            let operand = p.primary()?;
             if p.syntax.preserve_borrows {
+                let operand = p.postfix()?;
                 return Ok(Node::new("RustBorrow")
                     .with("operand", operand)
                     .with_opt("mutable", mutable.then_some(true)));
             }
-            return Ok(operand);
+            return p.primary();
         }
         p.base_primary()
     }
@@ -203,6 +203,12 @@ impl EmitterDialect for Rust {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if e.syntax.preserve_borrows
+            && expression.flag("rattleFixed") == Some(true)
+            && (expression.is("ArrayLiteral") || expression.is("NewArray"))
+        {
+            return borrow_operand(e, expression);
+        }
         if expression.is("RattleUnitLiteral") {
             return Ok("()".to_owned());
         }

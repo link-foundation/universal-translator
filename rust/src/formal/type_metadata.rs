@@ -10,6 +10,12 @@ pub(crate) fn named_type(name: &str, target: &str) -> String {
     {
         return format!("&mut {}", slice.split_whitespace().collect::<String>());
     }
+    if target == "rust" && name.trim_start().starts_with('[') && name.contains(';') {
+        return name
+            .split_whitespace()
+            .collect::<String>()
+            .replace(';', "; ");
+    }
     let mut written = String::new();
     let mut pending_space = false;
     let mut brackets = Vec::new();

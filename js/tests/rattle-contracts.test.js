@@ -1091,3 +1091,14 @@ it('keeps module docs separate from free function docs and ordinary comments por
   assert.equal(plain.rattle, undefined);
   assert.match(translator.fromMeta(plain, 'rust'), /\/\/ License/u);
 });
+
+it('indexes array values returned by Rattle calls', () => {
+  const input =
+    '#![dialect(Rust)]\nfn table() -> [u8; 2] { [3, 7] }\nfn main() { let changed = &mut table(); changed[0] = 9; println!("{}", table()[1]); }\n';
+  const output = translator.translate(input, 'rattle', 'rattle');
+  assert.ok(output.includes('return [3, 7];'), output);
+  assert.ok(output.includes('let changed = &mut table();'), output);
+  assert.ok(output.includes('table()[1]'), output);
+  assert.ok(output.includes('fn table() -> [u8; 2]'), output);
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+});

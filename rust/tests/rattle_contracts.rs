@@ -1289,3 +1289,21 @@ fn module_and_free_function_docs() {
             .contains("// License")
     );
 }
+
+#[test]
+fn indexes_array_returned_by_call() {
+    let input = "#![dialect(Rust)]\nfn table() -> [u8; 2] { [3, 7] }\nfn main() { let changed = &mut table(); changed[0] = 9; println!(\"{}\", table()[1]); }\n";
+    let t = Translator::new();
+    let output = t
+        .translate_with(input, "rattle", "rattle", Options::default())
+        .unwrap();
+    assert!(output.contains("return [3, 7];"), "{output}");
+    assert!(output.contains("let changed = &mut table();"), "{output}");
+    assert!(output.contains("table()[1]"), "{output}");
+    assert!(output.contains("fn table() -> [u8; 2]"), "{output}");
+    assert_eq!(
+        t.translate_with(&output, "rattle", "rattle", Options::default())
+            .unwrap(),
+        output
+    );
+}

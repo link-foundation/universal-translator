@@ -466,7 +466,12 @@ impl Parser {
                         self.current().line,
                     ));
                 }
-                return Ok(new_array(length, first).with_opt("growable", growable.then_some(true)));
+                return Ok(new_array(length, first)
+                    .with_opt("growable", growable.then_some(true))
+                    .with_opt(
+                        "rattleFixed",
+                        (!growable && self.syntax.preserve_borrows).then_some(true),
+                    ));
             }
             elements.push(first);
             if self.accept(",") {
@@ -477,7 +482,11 @@ impl Parser {
         }
         Ok(Node::new("ArrayLiteral")
             .with("elements", elements)
-            .with_opt("growable", growable.then_some(true)))
+            .with_opt("growable", growable.then_some(true))
+            .with_opt(
+                "rattleFixed",
+                (!growable && self.syntax.preserve_borrows).then_some(true),
+            ))
     }
 
     fn named_constructor(&mut self, word: &str) -> Parsed<Option<Node>> {

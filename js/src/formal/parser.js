@@ -1182,6 +1182,18 @@ class BaseParser extends FunctionParser {
     );
   }
 
+  indexFollows(kind) {
+    if (this.syntax.preserveBorrows) {
+      return [
+        'Call',
+        'Index',
+        'RattleGenericCall',
+        'RattleMethodCall',
+      ].includes(kind);
+    }
+    return this.syntax.id === 'cpp' && ['Call', 'Index'].includes(kind);
+  }
+
   postfix() {
     const start = this.position;
     let expression = this.primary();
@@ -1194,11 +1206,7 @@ class BaseParser extends FunctionParser {
       if (this.syntax.blocks === 'braces' && this.is('.', offset)) {
         this.position += offset;
       }
-      if (
-        this.syntax.id === 'cpp' &&
-        ['Call', 'Index'].includes(expression.kind) &&
-        this.accept('[')
-      ) {
+      if (this.indexFollows(expression.kind) && this.accept('[')) {
         expression = node('Index', {
           array: expression,
           index: this.expression(),

@@ -206,6 +206,9 @@ export function namedType(type, target) {
   const name = type
     .slice('source:'.length)
     .replace(/\s*([<>,[\]*.:])\s*/g, '$1');
+  if (target === 'rust' && name.startsWith('[') && name.includes(';')) {
+    return name.replaceAll(/\s*;\s*/gu, '; ');
+  }
   if (target === 'rust' && /^&(?:\s*mut)?\[/u.test(name)) {
     return name.replace(/^&\s*mut\[/u, '&mut [');
   }

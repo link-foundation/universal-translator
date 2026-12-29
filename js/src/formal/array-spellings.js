@@ -532,6 +532,9 @@ function arrayDeclaration(emitter, statement) {
     case 'c':
       return cArrayDeclaration(emitter, statement, type);
     case 'rust':
+      if (value.rattleFixed && emitter.syntax.preserveBorrows) {
+        return `let ${mutable ? 'mut ' : ''}${name} = ${emitter.expression(value)};`;
+      }
       return `let ${mutable ? 'mut ' : ''}${name}: ${emitter.type(type)} = ${emitter.expression(value)};`;
     default:
       break;
@@ -591,6 +594,17 @@ function computedElement(writer, array, index) {
     : `${target}${open}${offset}${close}`;
 }
 
+function isArrayDeclaration(statement) {
+  return (
+    statement.kind === 'Declaration' &&
+    (statement.fileBuffer ||
+      statement.type === 'array' ||
+      statement.type === realArray ||
+      statement.value?.kind === 'ArrayLiteral' ||
+      statement.value?.kind === 'NewArray')
+  );
+}
+
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
     returnStatement(statement) {
@@ -638,6 +652,9 @@ export const withArrays = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (expression.rattleFixed && this.syntax.preserveBorrows) {
+        return super.expression(expression, parent);
+      }
       switch (expression.kind) {
         case 'ArrayLiteral':
           return this.arrayLiteral(expression.elements, expression.type);
@@ -710,14 +727,7 @@ export const withArrays = (Base) =>
       if (statement.kind === 'IndexAssignment') {
         return this.line(this.indexAssignment(statement));
       }
-      if (
-        statement.kind === 'Declaration' &&
-        (statement.fileBuffer ||
-          statement.type === 'array' ||
-          statement.type === realArray ||
-          statement.value?.kind === 'ArrayLiteral' ||
-          statement.value?.kind === 'NewArray')
-      ) {
+      if (isArrayDeclaration(statement)) {
         const empty = emptyGrowingArray(this, statement);
         return this.line(empty ?? this.arrayDeclaration(statement));
       }

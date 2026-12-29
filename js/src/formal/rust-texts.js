@@ -163,6 +163,12 @@ function genericCall(emitter, { target, typeArguments, arguments: values }) {
 }
 
 function rattleExpression(emitter, expression) {
+  if (
+    expression.rattleFixed &&
+    ['ArrayLiteral', 'NewArray'].includes(expression.kind)
+  ) {
+    return borrowOperand(emitter, expression);
+  }
   if (expression.kind === 'RattleGenericCall') {
     return genericCall(emitter, expression);
   }
@@ -407,7 +413,9 @@ export const withBorrows = (Base) =>
       }
       if (this.accept('&')) {
         const mutable = this.accept('mut');
-        const operand = this.primary();
+        const operand = this.syntax.preserveBorrows
+          ? this.postfix()
+          : this.primary();
         if (this.syntax.preserveBorrows) {
           return node('RustBorrow', {
             operand,

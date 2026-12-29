@@ -1818,10 +1818,12 @@ impl Parser {
             if self.syntax.blocks == Blocks::Braces && self.is_at(".", offset) {
                 self.position += offset;
             }
-            if self.syntax.id == "cpp"
-                && (expression.is("Call") || expression.is("Index"))
-                && self.accept("[")
-            {
+            let indexable = match expression.kind.as_str() {
+                "Call" | "Index" => self.syntax.id == "cpp" || self.syntax.preserve_borrows,
+                "RattleGenericCall" | "RattleMethodCall" => self.syntax.preserve_borrows,
+                _ => false,
+            };
+            if indexable && self.accept("[") {
                 expression = Node::new("Index")
                     .with("array", expression)
                     .with("index", self.expression()?);
