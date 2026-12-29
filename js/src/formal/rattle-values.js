@@ -42,7 +42,7 @@ function infix(tokens, index) {
     return;
   }
   const next = tokens[index + 1];
-  if (current.end === next?.start) {
+  if (next && current.end === next.start) {
     const pair = current.word + next.word;
     if (symbols.has(pair)) {
       return symbols.get(pair);
@@ -301,7 +301,7 @@ export function methodStatement(
   return { kind: 'RattleUpdate', target, operator, value };
 }
 
-function methodLocal(tokens, cursor, { scope, writable }) {
+function methodLocal(tokens, cursor, { scope, writable }, depth = 0) {
   expectToken(tokens, cursor, 'let');
   const mutable = tokens[cursor.pos]?.word === 'mut';
   if (mutable) {
@@ -311,10 +311,10 @@ function methodLocal(tokens, cursor, { scope, writable }) {
   const local = { kind: 'RattleLocal', name, mutable };
   if (tokens[cursor.pos]?.word === ':') {
     cursor.pos++;
-    local.annotation = readType(tokens, cursor);
+    local.annotation = readType(tokens, cursor, depth);
   }
   expectToken(tokens, cursor, '=');
-  local.value = methodValue(tokens, cursor, scope);
+  local.value = methodValue(tokens, cursor, scope, depth);
   expectToken(tokens, cursor, ';');
   // A shadowing initializer must resolve against the previous scope.
   if (name !== '_') {
@@ -501,12 +501,23 @@ function methodArray(tokens, cursor, scope, depth) {
   return { kind: 'ArrayLiteral', elements, ...options };
 }
 
-function unsafeBlock(tokens, cursor, scope, depth) {
-  cursor.pos++;
+export function valueBlock(tokens, cursor, scope, depth) {
+  if (depth > 64) {
+    invalid('method nesting limit');
+  }
+  const unsafe = tokens[cursor.pos].word === 'unsafe';
+  if (unsafe) {
+    cursor.pos++;
+  }
   expectToken(tokens, cursor, '{');
+  const inner = { scope: new Set(scope), writable: new Map() };
   const statements = [];
   while (tokens[cursor.pos]?.word !== '}') {
-    const expression = methodValue(tokens, cursor, scope, depth + 1);
+    if (tokens[cursor.pos]?.word === 'let') {
+      statements.push(methodLocal(tokens, cursor, inner, depth + 1));
+      continue;
+    }
+    const expression = methodValue(tokens, cursor, inner.scope, depth + 1);
     const yields = tokens[cursor.pos]?.word === '}';
     if (!yields) {
       expectToken(tokens, cursor, ';');
@@ -516,7 +527,7 @@ function unsafeBlock(tokens, cursor, scope, depth) {
   cursor.pos++;
   return {
     kind: 'RattleBlock',
-    unsafe: true,
+    ...(unsafe && { unsafe }),
     body: { kind: 'Block', statements },
   };
 }
@@ -535,8 +546,8 @@ function methodAtom(tokens, cursor, scope, depth) {
       ? elements[0]
       : { kind: 'RattleTuple', elements };
   }
-  if (word === 'unsafe') {
-    return unsafeBlock(tokens, cursor, scope, depth);
+  if (word === 'unsafe' || word === '{') {
+    return valueBlock(tokens, cursor, scope, depth);
   }
   if (word === 'if') {
     return choice(tokens, cursor, scope, depth + 1);

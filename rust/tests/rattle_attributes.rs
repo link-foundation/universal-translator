@@ -448,3 +448,21 @@ enum Size { Large = { let n: u8 = 3; n as isize }, }"##,
     assert!(out.contains("let n: u8 = 3;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn array_lengths_and_const_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"const PAIR: [u8; { let _: &dyn Base = &A(1) as &dyn Both; 2 }] = [1, 2];
+fn check() { let n = given::<{ let _: &dyn Base = &A(1) as &dyn Both; 5 }>(); }"##,
+    );
+    assert!(out.contains("[u8; {"), "{out}");
+    assert!(out.contains("let _: &dyn Base ="), "{out}");
+    assert!(out.contains("given::<{"), "{out}");
+    assert!(out.contains("5 }>"), "{out}");
+    assert_eq!(translate(&out), out);
+}

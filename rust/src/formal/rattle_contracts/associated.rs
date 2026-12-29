@@ -368,6 +368,48 @@ fn method_array(
         .with(flag, true))
 }
 
+pub(super) fn value_block(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    if depth > 64 {
+        return Err(invalid("method nesting limit"));
+    }
+    let mut block = Node::new("RattleBlock");
+    if token(tokens, *pos) == "unsafe" {
+        *pos += 1;
+        block.set("unsafe", true);
+    }
+    expect(tokens, pos, "{")?;
+    let mut inner = scope.clone();
+    let mut writable = HashMap::new();
+    let mut statements = Vec::new();
+    while token(tokens, *pos) != "}" {
+        if token(tokens, *pos) == "let" {
+            statements.push(method_local(
+                tokens,
+                pos,
+                &mut inner,
+                &mut writable,
+                depth + 1,
+            )?);
+            continue;
+        }
+        let expression = method_value(tokens, pos, &inner, depth + 1)?;
+        let kind = if token(tokens, *pos) == "}" {
+            "RattleYield"
+        } else {
+            expect(tokens, pos, ";")?;
+            "Evaluate"
+        };
+        statements.push(Node::new(kind).with("expression", expression));
+    }
+    *pos += 1;
+    Ok(block.with("body", Node::new("Block").with("statements", statements)))
+}
+
 fn operand(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -405,24 +447,8 @@ fn operand(
             1 if token(tokens, *pos - 2) != "," => elements.remove(0),
             _ => Node::new("RattleTuple").with("elements", elements),
         }
-    } else if word == "unsafe" {
-        *pos += 1;
-        expect(tokens, pos, "{")?;
-        let mut statements = Vec::new();
-        while token(tokens, *pos) != "}" {
-            let expression = method_value(tokens, pos, scope, depth + 1)?;
-            let kind = if token(tokens, *pos) == "}" {
-                "RattleYield"
-            } else {
-                expect(tokens, pos, ";")?;
-                "Evaluate"
-            };
-            statements.push(Node::new(kind).with("expression", expression));
-        }
-        *pos += 1;
-        Node::new("RattleBlock")
-            .with("unsafe", true)
-            .with("body", Node::new("Block").with("statements", statements))
+    } else if matches!(word, "unsafe" | "{") {
+        value_block(tokens, pos, scope, depth)?
     } else if word == "if" {
         choice(tokens, pos, scope, depth + 1)?
     } else if word == "["
@@ -639,6 +665,7 @@ fn method_local<'a>(
     pos: &mut usize,
     scope: &mut HashSet<&'a str>,
     writable: &mut HashMap<&'a str, Permissions>,
+    depth: usize,
 ) -> Result<Node, GrammarError> {
     expect(tokens, pos, "let")?;
     let mutable = token(tokens, *pos) == "mut";
@@ -652,10 +679,10 @@ fn method_local<'a>(
         .with("mutable", mutable);
     if token(tokens, *pos) == ":" {
         *pos += 1;
-        local.set("annotation", read_type(tokens, pos, 0)?);
+        local.set("annotation", read_type(tokens, pos, depth)?);
     }
     expect(tokens, pos, "=")?;
-    local.set("value", method_value(tokens, pos, scope, 0)?);
+    local.set("value", method_value(tokens, pos, scope, depth)?);
     expect(tokens, pos, ";")?;
     if name != "_" {
         scope.insert(name);
@@ -691,7 +718,7 @@ fn method_step<'a>(
 ) -> Result<Option<Node>, GrammarError> {
     let word = token(tokens, *pos);
     let kind = match word {
-        "let" => return method_local(tokens, pos, scope, writable).map(Some),
+        "let" => return method_local(tokens, pos, scope, writable, depth).map(Some),
         "return" => {
             *pos += 1;
             let value = method_value(tokens, pos, scope, 0)?;
@@ -1124,9 +1151,10 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
             }
             output.push_str("{ ");
             for statement in child(body, "body")?.nodes("statements") {
-                write_body(child(statement, "expression")?, output)?;
-                if !statement.is("RattleYield") {
-                    output.push(';');
+                if statement.is("RattleYield") {
+                    write_body(child(statement, "expression")?, output)?;
+                } else {
+                    write_step(statement, output, 0)?;
                 }
                 output.push(' ');
             }

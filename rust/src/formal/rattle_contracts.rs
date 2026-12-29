@@ -69,6 +69,7 @@ fn invalid(reason: &str) -> GrammarError {
 }
 
 struct Token<'a> {
+    group: Option<&'a str>,
     word: &'a str,
     integer_suffix: Option<&'static str>,
     character: Option<char>,
@@ -105,6 +106,7 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
                     [.., Token { word: "prove", .. }, Token { word: "!", .. }]
                 );
             tokens.push(Token {
+                group: None,
                 word,
                 integer_suffix: None,
                 character: None,
@@ -125,7 +127,9 @@ fn top_level(source: &str, body: bool) -> Result<Vec<Token<'_>>, GrammarError> {
             }
             depth -= 1;
             if depth == 0 {
-                tokens.last_mut().unwrap().end = m.end();
+                let block = tokens.last_mut().unwrap();
+                block.end = m.end();
+                block.group = Some(&source[block.start..block.end]);
             }
         }
     }

@@ -122,7 +122,10 @@ function topLevel(source, body = false) {
         invalid('unexpected closing brace');
       }
       if (!--depth) {
-        tokens.at(-1).end = start + 1;
+        const block = tokens.at(-1);
+        block.end = start + 1;
+        block.contents = () =>
+          topLevel(source.slice(block.start, block.end), true);
       }
     }
   }

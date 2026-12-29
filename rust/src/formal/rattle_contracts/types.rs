@@ -267,12 +267,26 @@ pub(super) fn character_text(value: &str) -> Result<String, GrammarError> {
     ))
 }
 
+// The item scanner groups braces, whereas the expression reader supplies
+// individual tokens. Consume just the block, leaving the closing angle.
+fn const_block(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node, GrammarError> {
+    if let Some(code) = tokens[*pos].group {
+        *pos += 1;
+        let inner = super::top_level(code, true)?;
+        return super::associated::value_block(&inner, &mut 0, &HashSet::new(), depth + 1);
+    }
+    super::associated::value_block(tokens, pos, &HashSet::new(), depth + 1)
+}
+
 fn generic_argument(
     tokens: &[Token<'_>],
     i: &mut usize,
     depth: usize,
 ) -> Result<Node, GrammarError> {
     let word = token(tokens, *i);
+    if word == "{" {
+        return const_block(tokens, i, depth);
+    }
     if word == "'" {
         return lifetime(tokens, i);
     }
@@ -356,6 +370,8 @@ pub(super) fn read_type(
             super::expect(tokens, pos, "usize")?;
             array.set("size", value);
             array.set("sizeCast", true);
+        } else if size == "{" {
+            array.set("sizeExpression", const_block(tokens, pos, depth)?);
         } else if !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit()) {
             *pos += 1;
             array.set("size", size);
@@ -471,6 +487,11 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
             .flag("value")
             .map(|v| v.to_string())
             .ok_or_else(|| invalid("expected boolean const argument")),
+        "RattleBlock" => {
+            let mut text = String::new();
+            super::associated::write_body(node, &mut text)?;
+            Ok(text)
+        }
         "RattleInteger" => node
             .str("value")
             .filter(|v| integer_literal(v.strip_prefix('-').unwrap_or(v)))
@@ -935,6 +956,7 @@ fn type_tokens<'a>(
                 // A decoded delimiter such as '>' must never change the nesting level.
                 let character = single_character(&token.value)?;
                 tokens.push(Token {
+                    group: None,
                     word: "''",
                     integer_suffix: None,
                     character: Some(character),
@@ -956,6 +978,7 @@ fn type_tokens<'a>(
             _ => 0,
         };
         let push = |word| Token {
+            group: None,
             word,
             integer_suffix: token.rust_integer_suffix,
             character: None,
@@ -977,6 +1000,7 @@ pub(crate) fn projected_value(p: &mut crate::formal::parser::Parser) -> Result<N
     let (mut tokens, width) = type_tokens(p, "::")?;
     for word in [":", ":", p.peek(width + 1).value.as_str()] {
         tokens.push(Token {
+            group: None,
             word,
             integer_suffix: None,
             character: None,

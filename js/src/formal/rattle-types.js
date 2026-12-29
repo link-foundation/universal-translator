@@ -1,5 +1,5 @@
 // Shared types for fields, generic routines, traits and implementations.
-import { methodValue, writeBody } from './rattle-values.js';
+import { valueBlock, methodValue, writeBody } from './rattle-values.js';
 import { rustCharacter } from './lexer.js';
 import { escapeQuoted } from './runtime-operations.js';
 
@@ -103,6 +103,17 @@ export function readFloat(tokens, cursor) {
   return value;
 }
 
+// The item scanner groups balanced braces. In a call the expression
+// lexer has already split the same constant into individual tokens.
+function constBlock(tokens, cursor, depth) {
+  const block = tokens[cursor.pos];
+  if (!block.contents) {
+    return valueBlock(tokens, cursor, new Set(), depth + 1);
+  }
+  cursor.pos++;
+  return valueBlock(block.contents(), { pos: 0 }, new Set(), depth + 1);
+}
+
 function readArrayType(tokens, cursor, nested, depth) {
   cursor.pos++;
   const element = nested();
@@ -111,6 +122,11 @@ function readArrayType(tokens, cursor, nested, depth) {
     return { kind: 'RattleSliceType', element };
   }
   expectToken(tokens, cursor, ';');
+  if (tokens[cursor.pos]?.word === '{') {
+    const sizeExpression = constBlock(tokens, cursor, depth);
+    expectToken(tokens, cursor, ']');
+    return { kind: 'RattleArrayType', element, sizeExpression };
+  }
   const float = readFloat(tokens, cursor);
   if (float) {
     expectToken(tokens, cursor, 'as');
@@ -460,6 +476,9 @@ export function constLiteral(word) {
 }
 
 function genericArgument(tokens, cursor, depth = 0) {
+  if (tokens[cursor.pos]?.word === '{') {
+    return constBlock(tokens, cursor, depth);
+  }
   if (tokens[cursor.pos]?.word === "'") {
     return lifetime(tokens, cursor);
   }
@@ -628,6 +647,9 @@ function arrayTypeText(type) {
 }
 
 export function typeText(type) {
+  if (type.kind === 'RattleBlock') {
+    return writeBody(type);
+  }
   if (type.kind === 'Text' && type.rustCharacter) {
     return characterText(type.value);
   }

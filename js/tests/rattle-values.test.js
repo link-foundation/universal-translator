@@ -619,3 +619,14 @@ it('retains impls in anonymous constant blocks and typed enum initializers', () 
   assert.ok(out.includes('let n: u8 = 3;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains trait upcasts in array lengths and generic constants', () => {
+  const code =
+    'const PAIR: [u8; { let _: &dyn Base = &A(1) as &dyn Both; 2 }] = [1, 2];\nfn check() { let n = given::<{ let _: &dyn Base = &A(1) as &dyn Both; 5 }>(); }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('[u8; {'), out);
+  assert.ok(out.includes('let _: &dyn Base ='), out);
+  assert.ok(out.includes('given::<{'), out);
+  assert.ok(out.includes('5 }>'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
