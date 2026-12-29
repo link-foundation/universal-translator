@@ -606,3 +606,22 @@ fn show() { let y = Tag::<-2i32, false>(4); }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn character_const_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Mark<const C: char>;
+type Both<'a> = (&'a str, &'a str);
+struct Type(Mark<'É'>);
+fn main() { let f = |x: Both<'_>| x; let y = Mark::<'>'>; let z = Mark::<'\n'>; }"#,
+    );
+    for part in ["Mark<'\\u{c9}'>", "Mark::<'\\u{3e}'>", "Mark::<'\\u{a}'>"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

@@ -1,4 +1,32 @@
 modules:
+  'module:js/src/formal/sqlite-lookup.js'
+    kind module
+    files
+      javascript
+        js/src/formal/sqlite-lookup.js
+          sha256 510a966d2611fa2ce24510f58b626aa1ab2c158764e9c88a065404e226d89edd
+          reexports
+      rust
+        rust/src/formal/sqlite_lookup.rs
+          sha256 64655db886fa946d3337e7e5ba929c7b032a0fdc04dad5566c57698caac731a2
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/sqlite_lookup.rs function read 58
+      readlookup
+        implementations
+          javascript
+            js/src/formal/sqlite-lookup.js function readLookup 48
+      write
+        implementations
+          rust
+            rust/src/formal/sqlite_lookup.rs function write 17
+      writelookup
+        implementations
+          javascript
+            js/src/formal/sqlite-lookup.js function writeLookup 11
   'module:js/src/formal/sqlite-recurrence.js'
     kind module
     files

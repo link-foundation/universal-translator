@@ -1035,12 +1035,7 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
         }),
         "Text" if body.flag("rustCharacter") == Some(true) => {
             let value = body.str("value").unwrap_or_default();
-            let ch = value
-                .chars()
-                .next()
-                .filter(|ch| ch.len_utf8() == value.len())
-                .ok_or_else(|| invalid("invalid character literal"))?;
-            write!(output, "'\\u{{{:x}}}'", u32::from(ch)).unwrap();
+            output.push_str(&super::types::character_text(value)?);
         }
         "Text" => {
             output.push('"');

@@ -209,15 +209,43 @@ pub(super) fn integer_literal(word: &str) -> bool {
         && (suffix.is_empty() || super::integer_type(suffix))
 }
 
+fn single_character(value: &str) -> Result<char, GrammarError> {
+    value
+        .chars()
+        .next()
+        .filter(|ch| ch.len_utf8() == value.len())
+        .ok_or_else(|| invalid("invalid character literal"))
+}
+
+pub(super) fn character_text(value: &str) -> Result<String, GrammarError> {
+    Ok(format!(
+        "'\\u{{{:x}}}'",
+        u32::from(single_character(value)?)
+    ))
+}
+
 fn generic_argument(
     tokens: &[Token<'_>],
     i: &mut usize,
     depth: usize,
 ) -> Result<Node, GrammarError> {
     let word = token(tokens, *i);
+    if word == "'" {
+        return lifetime(tokens, i);
+    }
     if matches!(word, "true" | "false") {
         *i += 1;
         return Ok(Node::new("Boolean").with("value", word == "true"));
+    }
+    if let Some(ch) = tokens.get(*i).and_then(|t| t.character) {
+        *i += 1;
+        return Ok(crate::meta::text(ch.to_string()).with("rustCharacter", true));
+    }
+    if let Some(raw) = word.strip_prefix('\'').and_then(|w| w.strip_suffix('\'')) {
+        let ch = crate::formal::lexer::rust_character(raw)
+            .ok_or_else(|| invalid("invalid character literal"))?;
+        *i += 1;
+        return Ok(crate::meta::text(ch.to_string()).with("rustCharacter", true));
     }
     let negative = word == "-";
     let digits = token(tokens, *i + usize::from(negative));
@@ -382,6 +410,9 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
             .filter(|v| integer_literal(v.strip_prefix('-').unwrap_or(v)))
             .map(str::to_owned)
             .ok_or_else(|| invalid("expected integer const argument")),
+        "Text" if node.flag("rustCharacter") == Some(true) => {
+            character_text(node.str("value").unwrap_or_default())
+        }
         "RattleLifetime" => lifetime_text(node),
         "RattleCallableType" => {
             let name = node
@@ -804,6 +835,19 @@ fn type_tokens<'a>(
         width += 1;
         match token.kind {
             TokenType::Newline => continue,
+            TokenType::Text if token.quote == Some('\'') => {
+                // A decoded delimiter such as '>' must never change the nesting level.
+                let character = single_character(&token.value)?;
+                tokens.push(Token {
+                    word: "''",
+                    integer_suffix: None,
+                    character: Some(character),
+                    start: 0,
+                    end: 0,
+                    leading: Vec::new(),
+                });
+                continue;
+            }
             TokenType::Name | TokenType::Symbol | TokenType::Number => (),
             _ => return Err(invalid("expected type argument")),
         }
@@ -817,11 +861,12 @@ fn type_tokens<'a>(
         let push = |word| Token {
             word,
             integer_suffix: token.rust_integer_suffix,
+            character: None,
             start: 0,
             end: 0,
             leading: Vec::new(),
         };
-        if matches!(word, "::" | ">>" | "&&" | "->") {
+        if word.starts_with('\'') || matches!(word, "::" | ">>" | "&&" | "->") {
             tokens.push(push(&word[..1]));
             tokens.push(push(&word[1..]));
         } else {
@@ -837,6 +882,7 @@ pub(crate) fn projected_value(p: &mut crate::formal::parser::Parser) -> Result<N
         tokens.push(Token {
             word,
             integer_suffix: None,
+            character: None,
             start: 0,
             end: 0,
             leading: Vec::new(),

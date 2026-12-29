@@ -1,4 +1,6 @@
 // Shared types for fields, generic routines, traits and implementations.
+import { rustCharacter } from './lexer.js';
+
 export function invalid(reason) {
   throw new Error(`Rattle contract: ${reason}`);
 }
@@ -273,7 +275,22 @@ function projectedType(tokens, cursor, nested) {
   };
 }
 
+export function characterText(value) {
+  if ([...value].length !== 1) {
+    invalid('invalid character literal');
+  }
+  return `'\\u{${value.codePointAt(0).toString(16)}}'`;
+}
+
 export function constLiteral(word) {
+  if (word?.startsWith("'") && word.endsWith("'") && word.length > 1) {
+    const value = rustCharacter(word.slice(1, -1));
+    if (value === undefined) {
+      invalid('invalid character literal');
+    }
+    return { kind: 'Text', value, rustCharacter: true };
+  }
+
   if (
     /^(?:[0-9][0-9_]*|0x_*[0-9a-fA-F][0-9a-fA-F_]*|0b_*[01][01_]*|0o_*[0-7][0-7_]*)(?:[iu](?:8|16|32|64|128|size))?$/u.test(
       word
@@ -288,6 +305,9 @@ export function constLiteral(word) {
 }
 
 function genericArgument(tokens, cursor, depth = 0) {
+  if (tokens[cursor.pos]?.word === "'") {
+    return lifetime(tokens, cursor);
+  }
   const negative = tokens[cursor.pos]?.word === '-';
   const literal = constLiteral(tokens[cursor.pos + Number(negative)]?.word);
   if (!literal) {
@@ -450,6 +470,9 @@ function arrayTypeText(type) {
 }
 
 export function typeText(type) {
+  if (type.kind === 'Text' && type.rustCharacter) {
+    return characterText(type.value);
+  }
   if (type.kind === 'Boolean' && typeof type.value === 'boolean') {
     return String(type.value);
   }
@@ -747,6 +770,28 @@ function typeEnd(parser, end, tokens) {
   return end === 'binding' ? parser.is('=') || parser.is(';') : parser.is(end);
 }
 
+function typeLiteral({ type, value, rustSuffix, quote }, tokens) {
+  if (type === 'text' && quote === "'") {
+    tokens.push({ word: characterText(value) });
+    return true;
+  }
+  if (type === 'name' && value.startsWith("'")) {
+    tokens.push({ word: "'" }, { word: value.slice(1) });
+    return true;
+  }
+  if (type === 'newline') {
+    return true;
+  }
+  if (!['symbol', 'name', 'number'].includes(type)) {
+    invalid('expected type argument');
+  }
+  if (type === 'number' && rustSuffix) {
+    tokens.push({ word: value + rustSuffix });
+    return true;
+  }
+  return false;
+}
+
 // The expression lexer combines shifts and paths. Split those operators
 // only inside explicit type lists and closure signatures.
 function typeTokens(parser, end) {
@@ -755,18 +800,12 @@ function typeTokens(parser, end) {
   // A turbofish ends at its own closing bracket, even for a function
   // item with no following argument list.
   while (depth > 0 || !typeEnd(parser, end, tokens)) {
-    const { type, value, rustSuffix } = parser.next();
-    if (type === 'newline') {
+    const token = parser.next();
+    if (typeLiteral(token, tokens)) {
       continue;
     }
-    if (!['symbol', 'name', 'number'].includes(type)) {
-      invalid('expected type argument');
-    }
+    const { value } = token;
     // A result arrow has no effect on generic nesting.
-    if (type === 'number' && rustSuffix) {
-      tokens.push({ word: value + rustSuffix });
-      continue;
-    }
     if (value === '->') {
       tokens.push({ word: '-' }, { word: '>' });
       continue;

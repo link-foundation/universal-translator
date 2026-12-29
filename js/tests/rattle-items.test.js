@@ -1290,3 +1290,19 @@ fn show() { let y = Tag::<-2i32, false>(4); }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains characters as scalar const arguments even when they look like delimiters', () => {
+  const code = `struct Mark<const C: char>;
+type Both<'a> = (&'a str, &'a str);
+struct Type(Mark<'É'>);
+fn main() { let f = |x: Both<'_>| x; let y = Mark::<'>'>; let z = Mark::<'\\n'>; }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    "Mark<'\\u{c9}'>",
+    "Mark::<'\\u{3e}'>",
+    "Mark::<'\\u{a}'>",
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
