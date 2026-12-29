@@ -122,6 +122,30 @@ function nativeClosure(word, next) {
   );
 }
 
+// The compact choice reader handles single values and let bindings.
+// A call or a nested guard can precede the value in a full branch.
+function branchStatements(tokens) {
+  let depth = 0;
+  if (!tokens.some(({ word }) => word === 'else')) {
+    return false;
+  }
+  for (const [i, { word }] of tokens.entries()) {
+    if (word === '{') {
+      depth++;
+    } else if (word === '}') {
+      depth--;
+    } else if (
+      depth &&
+      word === ';' &&
+      tokens[i + 1]?.word !== '}' &&
+      (tokens[i - 1]?.word === ')' || tokens[i + 1]?.word === 'if')
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function nativeBranch(word, next, after) {
   return (
     (word === '}' && next === '}' && after === 'else') ||
@@ -215,6 +239,7 @@ function nativeMethodBlock(tokens, source, body) {
   const code = source.slice(body.start + 1, body.end - 1);
   if (
     !unsafeStatements(tokens) &&
+    !branchStatements(tokens) &&
     !tokens.some(
       ({ word }, i) =>
         (word === '?' && tokens[i + 1]?.word === ';') ||

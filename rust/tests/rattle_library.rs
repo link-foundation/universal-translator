@@ -1433,3 +1433,31 @@ pub fn build() -> Jobs { main(4) }"##,
         &["fn main(n: usize) -> Jobs", "main(4)"],
     );
 }
+
+#[test]
+fn keeps_calls_before_the_final_value_of_a_conditional_branch() {
+    stable(
+        r##"impl Encoder {
+ fn word(&mut self, n: u64) -> Source {
+  if n < 10 { Imm(n) } else { self.emit(n); Reg(n) }
+ }
+}"##,
+        &["self.emit(n);", "Reg(n)"],
+    );
+}
+
+#[test]
+fn preserves_nested_statements_inside_returning_branches() {
+    stable(
+        r##"impl Slots {
+ fn next(self, bit: u32, end: &mut End) -> u32 {
+  if bit < 32 {
+   let n = self.start + bit;
+   if n == end.idx { end.idx += 1; }
+   n
+  } else { 0 }
+ }
+}"##,
+        &["end.idx += 1;"],
+    );
+}

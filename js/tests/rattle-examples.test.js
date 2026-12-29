@@ -1028,3 +1028,29 @@ pub fn build() -> Jobs { main(4) }`,
     ['fn main(n: usize) -> Jobs', 'main(4)']
   );
 });
+
+it('keeps calls before the final value of a conditional branch', () => {
+  stable(
+    `impl Encoder {
+ fn word(&mut self, n: u64) -> Source {
+  if n < 10 { Imm(n) } else { self.emit(n); Reg(n) }
+ }
+}`,
+    ['self.emit(n);', 'Reg(n)']
+  );
+});
+
+it('preserves nested statements inside returning branches', () => {
+  stable(
+    `impl Slots {
+ fn next(self, bit: u32, end: &mut End) -> u32 {
+  if bit < 32 {
+   let n = self.start + bit;
+   if n == end.idx { end.idx += 1; }
+   n
+  } else { 0 }
+ }
+}`,
+    ['end.idx += 1;']
+  );
+});

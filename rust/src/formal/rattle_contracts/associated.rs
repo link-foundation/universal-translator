@@ -813,6 +813,28 @@ fn native_method_block(code: &str) -> Result<Node, GrammarError> {
         .ok_or_else(|| invalid("missing method block"))
 }
 
+// Full branches can execute calls and nested guards before yielding a value.
+fn branch_statements(tokens: &[Token<'_>]) -> bool {
+    if !tokens.iter().any(|t| t.word == "else") {
+        return false;
+    }
+    let mut depth = 0;
+    for (i, t) in tokens.iter().enumerate() {
+        match t.word {
+            "{" => depth += 1,
+            "}" => depth -= 1,
+            ";" if depth > 0
+                && token(tokens, i + 1) != "}"
+                && (token(tokens, i - 1) == ")" || token(tokens, i + 1) == "if") =>
+            {
+                return true;
+            }
+            _ => (),
+        }
+    }
+    false
+}
+
 fn native_expression(code: &str, kinds: &[&str]) -> Result<Node, GrammarError> {
     use crate::formal::{
         languages::language_syntax,
@@ -1099,6 +1121,7 @@ fn method_body(
         })
         || tokens.windows(2).any(|pair| nested_record(code, pair))
         || unsafe_statements(&tokens)
+        || branch_statements(&tokens)
         || super::native_sequence(code, &tokens)
     {
         method.set("body", native_method_block(&source[body.start..body.end])?);
