@@ -259,6 +259,9 @@ function nativeMethodBlock(tokens, source, body) {
 }
 
 function unitValue(node) {
+  if (node.kind === 'RattleProjection' && node.name === 'await') {
+    return true;
+  }
   if (node.kind === 'RattleChoice') {
     return unitValue(node.then) && unitValue(node.otherwise);
   }

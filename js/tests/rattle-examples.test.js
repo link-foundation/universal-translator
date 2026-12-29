@@ -1054,3 +1054,9 @@ it('preserves nested statements inside returning branches', () => {
     ['end.idx += 1;']
   );
 });
+
+it('accepts a trailing await for an async unit method', () => {
+  stable(`impl Sink { async fn flush(&self) { self.0.flush().await } }`, [
+    'self.0.flush().await',
+  ]);
+});

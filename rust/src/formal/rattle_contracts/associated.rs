@@ -976,6 +976,7 @@ fn unsafe_statements(tokens: &[Token<'_>]) -> bool {
 
 fn unit_value(value: &Node) -> bool {
     match value.kind.as_str() {
+        "RattleProjection" => value.str("name") == Some("await"),
         "RattleChoice" => {
             value.node("then").is_some_and(unit_value)
                 && value.node("otherwise").is_some_and(unit_value)

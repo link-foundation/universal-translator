@@ -1461,3 +1461,11 @@ fn preserves_nested_statements_inside_returning_branches() {
         &["end.idx += 1;"],
     );
 }
+
+#[test]
+fn accepts_a_trailing_await_for_an_async_unit_method() {
+    stable(
+        r##"impl Sink { async fn flush(&self) { self.0.flush().await } }"##,
+        &["self.0.flush().await"],
+    );
+}
