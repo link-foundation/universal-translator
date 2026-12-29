@@ -59,7 +59,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.18.1 Track external package availability
 
-- [ ] Install the standalone Meta Language 1.0 npm release once upstream publishes it. Upstream publication is tracked in [Meta Language issue 230](https://github.com/link-foundation/meta-language/issues/230).
+- [ ] Install the standalone Meta Language 1.0 npm release once upstream publishes it. [Meta Language issue 230](https://github.com/link-foundation/meta-language/issues/230) closed on 2026-12-29. The [registry check](../dev/log/issues/89/pulls/91/follow-up.md#standalone-meta-language) still returned npm E404 for that version.
 
 ## UT-16.22 Maintain issue evidence and verification
 

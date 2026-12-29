@@ -1304,3 +1304,15 @@ requires runtime exception support. JavaScript readback passed for this
 example in 42 targets including WAT, JVM, English and Russian. The paired
 regressions also check octal initializers, a changed handler that returns
 the updated copy, and refusal of unsupported effects.
+
+## Standalone Meta Language
+
+[Upstream issue 230](https://github.com/link-foundation/meta-language/issues/230)
+closed on 2026-12-29. The source package on the default branch now reports
+[3.4.0](https://github.com/link-foundation/meta-language/releases/tag/v3.4.0).
+On the same date, `npm view meta-language@1.0.0 version` returned E404.
+The [registry record](https://registry.npmjs.org/meta-language) available
+to this checkout listed only 0.46.0 and had a June 28 modification date.
+That response may be stale. Keep the standalone installation check open
+until the exact package can be installed and tested against the bundled
+grammar.
