@@ -36,6 +36,8 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
         && (CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
             || TYPED_INTEGER.is_match(source))
+        // The query reader owns collect::<Vec<_>>() in standalone projections.
+        && crate::meta::scalar_selections::read(source, language, None).is_none()
 }
 
 pub(super) fn annotation(name: &str) -> Option<String> {

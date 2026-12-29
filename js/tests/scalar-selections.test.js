@@ -17,6 +17,9 @@ for (const to of ['blood', 'crystal', 'elixir', 'kova', 'rattle']) {
       const check = (code) =>
         checkEquivalence(translator, { source, from, to, translation: code })
           .equivalent;
+      if (to === 'rattle') {
+        expect(translator.toMeta(translation, to).rattle).toBe(undefined);
+      }
       expect(check(translation)).toBe(true);
       expect(check(translation.replace(`"${key}"`, '"other"'))).toBe(false);
       const variable = from === 'sql' ? 'row' : 'person';

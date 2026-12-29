@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 046ad8cdac4e7bfaa772f693b605980d9bcd56105b0614bdbc1361fb92535abd
+          sha256 2eb70823c87b89acca5c12ea28581b72dbd5609715450706d5facd5e823e8bea
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 ec87c246f1b06927194a50b643643557f7edfddfdbcd5da4da30808b9af207fc
+          sha256 63483dce24a9d8725121f1428a522ce245750d1def13946e5465d9e4586beb1a
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 906b8a371c32eea940c4af9a1f5fbf45e678df7b59f620d8d75506a254330cb1
@@ -183,19 +183,19 @@ modules:
       annotation
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function annotation 41
+            rust/src/formal/rattle_contracts.rs function annotation 43
       casttype
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function cast_type 192
+            rust/src/formal/rattle_contracts.rs function cast_type 194
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 42
+            js/src/formal/rattle-contracts.js function hasContracts 43
       identifier
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function identifier 460
+            rust/src/formal/rattle_contracts.rs function identifier 462
       method
         implementations
           rust
@@ -207,33 +207,33 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 840
+            rust/src/formal/rattle_contracts.rs function read 842
             rust/src/formal/rattle_contracts/associated.rs function read 391
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1275
+            js/src/formal/rattle-contracts.js function readContracts 1278
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 979
+            rust/src/formal/rattle_contracts.rs function require 981
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1367
+            js/src/formal/rattle-contracts.js function requireContracts 1370
       tupleindex
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function tuple_index 51
+            rust/src/formal/rattle_contracts.rs function tuple_index 53
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1054
+            rust/src/formal/rattle_contracts.rs function write 1056
             rust/src/formal/rattle_contracts/associated.rs function write 605
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1388
+            js/src/formal/rattle-contracts.js function writeContracts 1391
       writemember
         implementations
           rust

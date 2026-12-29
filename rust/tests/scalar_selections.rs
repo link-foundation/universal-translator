@@ -25,6 +25,15 @@ fn scalar_selections_preserve_fields_and_timing() {
                 .unwrap()
                 .equivalent
             };
+            if id == "rattle" {
+                assert!(
+                    translator
+                        .to_meta(&code, id)
+                        .unwrap()
+                        .node("rattle")
+                        .is_none()
+                );
+            }
             assert!(check(&code), "{id}: {code}");
             assert!(!check(&code.replace(&format!("\"{key}\""), "\"other\"")));
         }

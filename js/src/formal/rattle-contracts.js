@@ -20,6 +20,7 @@ import {
   readBounds,
   writeBounds,
 } from './rattle-types.js';
+import { readScalarSelection } from '../meta/scalar-selections.js';
 import { rustString } from './lexer.js';
 import { escapeQuoted, runtimeOperationSource } from './runtime-operations.js';
 import {
@@ -45,7 +46,9 @@ export const hasContracts = (source, language) =>
     typedInteger.test(source) ||
     /(?:^|\n)\s*\/[/*][!/*]|::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
-    ));
+    )) &&
+  // The query reader owns collect::<Vec<_>>() in standalone projections.
+  !readScalarSelection(source, language);
 
 const startsProof = (word, tokens) =>
   word === '{' &&
