@@ -3626,10 +3626,11 @@ ontology:
     locals nodes
   RattleBinding:
     is node
-    carries name width mutable
+    carries name width mutable fieldType
     name word
     width word
     mutable truth
+    fieldType node
   RattleProof:
     is node
     carries after term

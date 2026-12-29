@@ -348,6 +348,12 @@ impl Emitter {
             return written;
         }
         if let Some(name) = meta.strip_prefix("source:") {
+            if self.syntax.id == "rattle"
+                && (name.contains('\'') || name.matches('&').nth(1).is_some())
+                && let Some(written) = super::rattle_contracts::annotation(name)
+            {
+                return written;
+            }
             return super::type_metadata::named_type(name, self.id());
         }
         if let Some(written) = self.array_type_name(meta) {

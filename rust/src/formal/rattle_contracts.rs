@@ -34,6 +34,16 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
     language == "rattle" && (CONTRACT.is_match(source) || TYPED_INTEGER.is_match(source))
 }
 
+pub(super) fn annotation(name: &str) -> Option<String> {
+    let tokens = top_level(name, false).ok()?;
+    let mut pos = 0;
+    let ty = read_type(&tokens, &mut pos, 0).ok()?;
+    if pos != tokens.len() {
+        return None;
+    }
+    type_text(&ty).ok()
+}
+
 fn invalid(reason: &str) -> GrammarError {
     GrammarError::new(format!("Rattle contract: {reason}"))
 }
@@ -276,7 +286,7 @@ fn routine(
 // counter. Keep let bindings in order, including shadowed names.
 fn local_slots<'a, 'b>(
     tokens: &'b [Token<'a>],
-) -> impl Iterator<Item = (&'b Token<'a>, &'b Token<'a>, &'a str, bool)> {
+) -> impl Iterator<Item = (&'b Token<'a>, usize, &'a str, bool)> {
     let word = move |i| tokens.get(i).map_or("", |t: &Token<'_>| t.word);
     tokens.iter().enumerate().filter_map(move |(i, token)| {
         if token.word != "let" {
@@ -290,7 +300,7 @@ fn local_slots<'a, 'b>(
             ":" if integer_type(ty.word) && word(index + 3) == "=" => ty.word,
             _ => "other",
         };
-        Some((name, ty, width, index == i + 2))
+        Some((name, index + 2, width, index == i + 2))
     })
 }
 
@@ -300,7 +310,7 @@ fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
     let mut result = String::new();
     let mut cursor = 0;
     for local in node.nodes("locals") {
-        let (name, ty, width, mutable) = slots
+        let (name, type_index, width, mutable) = slots
             .next()
             .ok_or_else(|| invalid("local binding count changed during emission"))?;
         if Some(name.word) != local.str("name") {
@@ -311,6 +321,13 @@ fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
             result.push_str("mut ");
             cursor = name.start;
         }
+        if width == "infer"
+            && let Some(ty) = local.node("fieldType")
+        {
+            result.push_str(&code[cursor..name.end]);
+            write!(result, ": {}", type_text(ty)?).unwrap();
+            cursor = name.end;
+        }
         let original = local.str("width").unwrap_or_default();
         if width == "i64" && original != "other" {
             result.push_str(&code[cursor..name.end]);
@@ -320,7 +337,7 @@ fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
                 }
                 write!(result, ": {original}").unwrap();
             }
-            cursor = ty.end;
+            cursor = tokens[type_index].end;
         }
     }
     if slots.next().is_some() {
@@ -348,13 +365,20 @@ fn read_proofs(
     }
     let tokens = top_level(code, true)?;
     let locals: Vec<_> = local_slots(&tokens)
-        .map(|(name, _, width, mutable)| {
-            Node::new("RattleBinding")
+        .map(|(name, mut pos, width, mutable)| {
+            let mut binding = Node::new("RattleBinding")
                 .with("name", name.word)
                 .with("width", width)
-                .with_opt("mutable", mutable.then_some(true))
+                .with_opt("mutable", mutable.then_some(true));
+            if token(&tokens, pos - 1) == ":" && matches!(token(&tokens, pos), "&" | "[") {
+                binding.set("fieldType", read_type(&tokens, &mut pos, 0)?);
+                if token(&tokens, pos) != "=" {
+                    return Err(invalid("expected ="));
+                }
+            }
+            Ok(binding)
         })
-        .collect();
+        .collect::<Result<Vec<_>, GrammarError>>()?;
     if !locals.is_empty() {
         declaration.set("locals", locals);
     }

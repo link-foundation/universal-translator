@@ -248,9 +248,28 @@ function localSlots(tokens) {
     ) {
       width = type.word;
     }
-    slots.push({ name, type, width, mutable: index === i + 2 });
+    slots.push({
+      name,
+      type,
+      typeIndex: index + 2,
+      width,
+      mutable: index === i + 2,
+    });
   }
   return slots;
+}
+
+function localAnnotation(tokens, pos) {
+  if (
+    tokens[pos - 1]?.word !== ':' ||
+    !['&', '['].includes(tokens[pos]?.word)
+  ) {
+    return {};
+  }
+  const cursor = { pos };
+  const fieldType = readType(tokens, cursor);
+  expectToken(tokens, cursor, '=');
+  return { fieldType };
 }
 
 function writeLocals(code, locals) {
@@ -268,6 +287,10 @@ function writeLocals(code, locals) {
     if (local.mutable && !slots[index].mutable) {
       result += `${code.slice(cursor, name.start)}mut `;
       cursor = name.start;
+    }
+    if (width === 'infer' && local.fieldType) {
+      result += `${code.slice(cursor, name.end)}: ${typeText(local.fieldType)}`;
+      cursor = name.end;
     }
     if (width === 'i64' && local.width !== 'other') {
       if (local.width !== 'infer' && !integerType.test(local.width)) {
@@ -295,8 +318,9 @@ function readProofs(source, body, declaration, erase) {
   const tokens = topLevel(code, true);
   const locals = localSlots(tokens);
   if (locals.length) {
-    declaration.locals = locals.map(({ name, width, mutable }) => ({
+    declaration.locals = locals.map(({ name, width, mutable, typeIndex }) => ({
       kind: 'RattleBinding',
+      ...localAnnotation(tokens, typeIndex),
       name: name.word,
       width,
       ...(mutable && { mutable }),

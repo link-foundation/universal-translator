@@ -1151,3 +1151,19 @@ impl<'a, T: Copy + 'a> Window<'a, 'a, T> {
     /duplicate type parameter/u
   );
 });
+
+it('preserves free function lifetimes and coercions to mutable slices', () => {
+  const input = `fn nothing<'a, T>() -> &'a [T] { &[] }
+fn take<'a>(slice: &mut &'a mut [u8]) -> &'a mut [u8] { std::mem::replace(slice, &mut []) }
+fn main() { let mut bytes = [1, 2]; let mut slice: &mut [u8] = &mut bytes; let length = take(&mut slice).len(); let other = nothing::<u8>().len(); }
+`;
+  const output = translator.translate(input, 'rattle', 'rattle');
+  for (const text of [
+    "&mut &'a mut [u8]",
+    ': &mut [u8] = &mut bytes;',
+    'nothing::<u8>()',
+  ]) {
+    assert.ok(output.includes(text), output);
+  }
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+});

@@ -189,7 +189,7 @@ class BaseEmitter {
       return callable;
     }
     if (meta?.startsWith('source:')) {
-      return namedType(meta, this.id);
+      return namedType(meta, this.id, this.syntax.id === 'rattle');
     }
     const types = this.syntax.types ?? {};
     if (meta === 'text' && this.id === 'cpp') {

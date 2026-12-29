@@ -381,3 +381,21 @@ definition. They retain nested square and round groups and the optional
 terminator of a braced group. The contract suites check that a nonportable
 call such as `assert!(true)` cannot leak into Go, while verified runtime
 helpers and ordinary `println!` still use their portable operations.
+
+### Lifetimes and coercions in free functions
+
+Translating the pinned [empty slices](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/empty_slices/src/main.rt)
+example exposed three independent errors. The lexer treated a lifetime as
+the start of a character literal. The writer rejected explicit type arguments
+on a resolved local function. Finally the local binding lost the annotation
+that coerces a mutable array reference to a mutable slice. Inferring the
+array type here would change the type of the reference passed to `take`.
+
+Both readers now reuse the recursive declaration grammar for nested
+references. The local binding carries the slice type in Meta. The paired
+contract tests check the signature, explicit type argument and coercion on
+two translations. The manual compiler check includes this example,
+`long_arrays`, `boxed_lookup` and `borrowed_cow`. The dialect survey
+found 31 stable JavaScript translations among 75 regular upstream source
+files. This measures readback stability only. The remaining failures include
+method bodies, patterns, function pointers and closures.

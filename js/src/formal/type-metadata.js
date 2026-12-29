@@ -1,3 +1,5 @@
+import { sourceTokens } from './rattle-macros.js';
+import { readType, typeText } from './rattle-types.js';
 // Keep application-defined types and declaration annotations through the
 // shared representation. Framework-specific rewrites can inspect the same
 // annotation expressions as calls in the body.
@@ -202,7 +204,18 @@ function valueType(spelling) {
   return `source:${words}`;
 }
 
-export function namedType(type, target) {
+export function namedType(type, target, rattle = false) {
+  if (rattle && (type.includes("'") || /&.*&/u.test(type))) {
+    const tokens = Array.from(
+      sourceTokens(type.slice('source:'.length)),
+      ([word]) => ({ word })
+    );
+    const cursor = { pos: 0 };
+    const written = typeText(readType(tokens, cursor));
+    if (cursor.pos === tokens.length) {
+      return written;
+    }
+  }
   const name = type
     .slice('source:'.length)
     .replace(/\s*([<>,[\]*.:])\s*/g, '$1');

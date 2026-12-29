@@ -1380,3 +1380,27 @@ fn rattle_lifetimes_and_tuples() {
     );
     assert!(t.to_meta("struct A<'b, 'b>(&'b (u8,));", "rattle").is_err());
 }
+
+#[test]
+fn free_function_lifetimes_and_slice_coercions() {
+    let t = Translator::new();
+    let input="fn nothing<'a, T>() -> &'a [T] { &[] }
+fn take<'a>(slice: &mut &'a mut [u8]) -> &'a mut [u8] { std::mem::replace(slice, &mut []) }
+fn main() { let mut bytes = [1, 2]; let mut slice: &mut [u8] = &mut bytes; let length = take(&mut slice).len(); let other = nothing::<u8>().len(); }
+";
+    let output = t
+        .translate_with(input, "rattle", "rattle", Options::default())
+        .unwrap();
+    for text in [
+        "&mut &'a mut [u8]",
+        ": &mut [u8] = &mut bytes;",
+        "nothing::<u8>()",
+    ] {
+        assert!(output.contains(text), "{output}");
+    }
+    assert_eq!(
+        t.translate_with(&output, "rattle", "rattle", Options::default())
+            .unwrap(),
+        output
+    );
+}

@@ -153,7 +153,10 @@ function borrowOperand(emitter, value) {
 
 function genericCall(emitter, { target, typeArguments, arguments: values }) {
   const method = target.kind === 'Method';
-  if ((!method && target.kind !== 'Name') || !typeArguments?.length) {
+  if (
+    (!method && !['Name', 'FunctionReference'].includes(target.kind)) ||
+    !typeArguments?.length
+  ) {
     throw new Error('Invalid Rattle generic call');
   }
   const receiver = method ? `${emitter.expression(target.receiver, 10)}.` : '';

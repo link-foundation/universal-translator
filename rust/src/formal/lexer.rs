@@ -1124,7 +1124,32 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
+    fn rattle_lifetime(&mut self) -> bool {
+        if !self.syntax.preserve_borrows
+            || self.at(0) != Some('\'')
+            || !self
+                .at(1)
+                .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        {
+            return false;
+        }
+        let len = 1 + self.source[self.index + 1..]
+            .iter()
+            .take_while(|c| c.is_ascii_alphanumeric() || **c == '_')
+            .count();
+        if self.at(len) == Some('\'') {
+            return false;
+        }
+        let name = self.slice(self.index, self.index + len);
+        self.push(TokenType::Name, &name);
+        self.index += len;
+        true
+    }
+
     fn text(&mut self) -> Result<bool, GrammarError> {
+        if self.rattle_lifetime() {
+            return Ok(true);
+        }
         if self.syntax.id == "zig" && self.starts_with("@\"", self.index) {
             let (raw, end) = read_quoted(
                 &self.source,

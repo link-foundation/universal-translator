@@ -239,7 +239,7 @@ impl EmitterDialect for Rust {
             let target = field(expression, "target")?;
             let receiver = if target.is("Method") {
                 format!("{}.", e.expression_in(field(target, "receiver")?, 10.0)?)
-            } else if target.is("Name") {
+            } else if target.is("Name") || target.is("FunctionReference") {
                 String::new()
             } else {
                 return Err(crate::meta::GrammarError::new(
