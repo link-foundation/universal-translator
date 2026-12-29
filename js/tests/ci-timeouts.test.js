@@ -284,6 +284,7 @@ describe('CI timeout policy', () => {
       'language-parity': 15,
       'rosetta-inventory': 9,
       translation: 45,
+      'rattle-proof': 20,
       'native-translation': 100,
       'rosetta-conformance': 45,
       'rosetta-native': 100,
