@@ -1344,3 +1344,15 @@ it('trims the final array argument before encoding a PPM image', () => {
     );
   }
 });
+
+it('keeps independent machine buffers and parameters local to each procedure', () => {
+  const source =
+    'function build(n) { const buffer = []; while(n > 0) { buffer.push(n); n -= 1; } return buffer; } function size(buffer) { return buffer.length; } const buffer = build(3); let k = 4; while (k > 0) { buffer.push(k); k -= 1; } const count = size(buffer); console.log(count);';
+  const input = translator.toMeta(source, 'javascript');
+  for (const target of ['llvm', 'wat']) {
+    const output = translator.translate(source, 'javascript', target);
+    expect(
+      meaningDifference(input, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+});

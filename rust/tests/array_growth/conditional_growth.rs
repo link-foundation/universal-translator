@@ -77,3 +77,19 @@ fn trims_final_array_argument_before_encoding_a_ppm_image() {
         assert!(error.to_string().contains("array-growth"));
     }
 }
+
+#[test]
+fn machine_buffers_and_parameters_are_local_to_each_procedure() {
+    let translator = Translator::new();
+    let source = "function build(n) { const buffer = []; while(n > 0) { buffer.push(n); n -= 1; } return buffer; } function size(buffer) { return buffer.length; } const buffer = build(3); let k = 4; while (k > 0) { buffer.push(k); k -= 1; } const count = size(buffer); console.log(count);";
+    let input = translator.to_meta(source, "javascript").unwrap();
+    for target in ["llvm", "wat"] {
+        let output = translator
+            .translate(source, "javascript", target, Default::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&input, &translator.to_meta(&output, target).unwrap()),
+            None
+        );
+    }
+}

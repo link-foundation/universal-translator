@@ -2,6 +2,7 @@
 // independent used length, and copy only when the next store would overflow.
 import { arrayOperation } from '../meta/bound-operations.js';
 import { node, rewrite, sameMeaning, walk } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
 import { ownedResult } from './c-array-growth.js';
 import { namesOf } from './real-printing.js';
 
@@ -81,15 +82,26 @@ function shadows(item, array) {
   );
 }
 
-function local(program, array, producers) {
+// A parameter or local in another procedure is a different binding.
+// Keep the function header in scope so same-procedure aliases still fail.
+function mapScopes(program, transform) {
+  return inheritOrigin(
+    {
+      ...program,
+      functions: program.functions.map((fn) => transform(fn)),
+      ...(program.main && { main: transform(program.main) }),
+    },
+    program
+  );
+}
+
+function local(scope, array, producers) {
   let declarations = 0;
-  const bodies = [program.main, ...program.functions.map((fn) => fn.body)];
-  let references = bodies.some((body) => body && finalArgument(body, array))
-    ? -1
-    : 0;
+  const body = scope.kind === 'Block' ? scope : scope.body;
+  let references = body && finalArgument(body, array) ? -1 : 0;
   let appends = 0;
   let safe = true;
-  walk(program, (item) => {
+  walk(scope, (item) => {
     if (item.name === array) {
       if (item.kind === 'Name') {
         references++;
@@ -180,33 +192,34 @@ function lower(program, names) {
 }
 
 export function lowerMachineGrowth(program) {
-  const arrays = new Map();
-  walk(program, (item) => {
-    if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
-      arrays.set(item.array.name, item.array.type === 'array<text>');
-    }
-  });
-  if (!arrays.size) {
-    return program;
-  }
   const producers = ownedProducers(program);
   const reserved = namesOf(program, (name) => name.toLowerCase());
   let suffix = 0;
-  for (const [array, text] of arrays) {
-    if (local(program, array, producers)) {
-      let names;
-      do {
-        names = bindings(array, ++suffix, text);
-      } while (
-        [names.used, names.next, names.index].some((name) => reserved.has(name))
-      );
-      program = lower(program, names);
+  return mapScopes(program, (scope) => {
+    const arrays = new Map();
+    walk(scope, (item) => {
+      if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+        arrays.set(item.array.name, item.array.type === 'array<text>');
+      }
+    });
+    for (const [array, text] of arrays) {
+      if (local(scope, array, producers)) {
+        let names;
+        do {
+          names = bindings(array, ++suffix, text);
+        } while (
+          [names.used, names.next, names.index].some((name) =>
+            reserved.has(name)
+          )
+        );
+        scope = lower(scope, names);
+      }
     }
-  }
-  return program;
+    return scope;
+  });
 }
 
-function recover(program, names) {
+function recover(program, names, producers) {
   const { array, used } = names;
   let restored = false;
   const trim = operation('trim', names);
@@ -258,13 +271,13 @@ function recover(program, names) {
   // Validate every instruction, including all uses of the temporary names.
   const remaining = namesOf(original, (name) => name.toLowerCase());
   return ![used, names.next, names.index].some((name) => remaining.has(name)) &&
-    local(original, array, ownedProducers(original)) &&
+    local(original, array, producers) &&
     sameMeaning(program, lower(original, names))
     ? original
     : program;
 }
 
-export function readMachineGrowth(program) {
+function readScope(program, producers) {
   const buffers = [];
   const textBuffers = new Set();
   walk(program, (item) => {
@@ -287,5 +300,19 @@ export function readMachineGrowth(program) {
   for (const names of buffers) {
     names.text = textBuffers.has(names.next);
   }
-  return buffers.reduce(recover, program);
+  return buffers.reduce(
+    (scope, names) => recover(scope, names, producers),
+    program
+  );
+}
+
+export function readMachineGrowth(program) {
+  const producers = ownedProducers(program);
+  const restored = mapScopes(program, (scope) => readScope(scope, producers));
+  // Removing growth assignments can reveal a fresh array return that
+  // another procedure grows further, regardless of declaration order.
+  const recovered = ownedProducers(restored);
+  return recovered.size > producers.size
+    ? mapScopes(restored, (scope) => readScope(scope, recovered))
+    : restored;
 }

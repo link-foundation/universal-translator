@@ -1,7 +1,7 @@
 //! A machine array has a fixed capacity. Give an unaliased local buffer an
 //! independent used length and copy only when the next store would overflow.
 use super::{c_array_growth::returns_owned_array, real_printing::names_of};
-use crate::meta::{Node, bound_operations::array_operation, rewrite, same_meaning, walk};
+use crate::meta::{Node, Value, bound_operations::array_operation, rewrite, same_meaning, walk};
 use std::collections::HashSet;
 
 fn owned_producers(program: &Node) -> HashSet<String> {
@@ -63,18 +63,28 @@ fn exposes_length(statement: &Node, array: &str) -> bool {
             }))
 }
 
+// A parameter or local in another procedure is a different binding.
+// Keep the function header in scope so same-procedure aliases still fail.
+fn map_scopes(mut program: Node, mut transform: impl FnMut(Node) -> Node) -> Node {
+    let mut apply = |node: &mut Node| {
+        *node = transform(std::mem::replace(node, Node::new("Block")));
+    };
+    if let Some(Value::List(functions)) = program.fields.get_mut("functions") {
+        for item in functions {
+            if let Value::Node(function) = item {
+                apply(function);
+            }
+        }
+    }
+    if let Some(Value::Node(main)) = program.fields.get_mut("main") {
+        apply(main);
+    }
+    program
+}
+
 fn local(program: &Node, array: &str, producers: &HashSet<String>) -> bool {
     let (mut declarations, mut appends) = (0, 0);
-    let transferred = program
-        .node("main")
-        .into_iter()
-        .chain(
-            program
-                .nodes("functions")
-                .into_iter()
-                .filter_map(|f| f.node("body")),
-        )
-        .any(|body| final_argument(body, array));
+    let transferred = final_argument(program.node("body").unwrap_or(program), array);
     let mut references = if transferred { -1 } else { 0 };
     let mut safe = true;
     walk(program, |item| {
@@ -231,7 +241,7 @@ impl Buffer {
         })
     }
 
-    fn recover(&self, program: Node) -> Node {
+    fn recover(&self, program: Node, producers: &HashSet<String>) -> Node {
         let mut restored = false;
         let trim = self.op("trim");
         let candidate = rewrite(program.clone(), |item| {
@@ -287,7 +297,7 @@ impl Buffer {
         });
         // Validate every instruction and every use of the temporary names.
         if self.available(&names_of(&original, str::to_lowercase))
-            && local(&original, &self.array, &owned_producers(&original))
+            && local(&original, &self.array, producers)
             && same_meaning(&program, &self.lower(original.clone()))
         {
             original
@@ -297,39 +307,38 @@ impl Buffer {
     }
 }
 
-pub(crate) fn lower(mut program: Node) -> Node {
-    let mut arrays = Vec::new();
-    walk(&program, |item| {
-        if item.is("ArrayAppend")
-            && let Some(n) = item.node("array").filter(|n| n.is("Name"))
-            && let Some(name) = n.str("name")
-        {
-            arrays.push((name.to_owned(), n.str("type") == Some("array<text>")));
-        }
-    });
-    if arrays.is_empty() {
-        return program;
-    }
+pub(crate) fn lower(program: Node) -> Node {
     let producers = owned_producers(&program);
     let reserved = names_of(&program, str::to_lowercase);
     let mut suffix = 0;
-    for (array, text) in arrays {
-        if local(&program, &array, &producers) {
-            loop {
-                suffix += 1;
-                let mut buffer = Buffer::new(&array, &suffix.to_string());
-                buffer.text = text;
-                if buffer.available(&reserved) {
-                    program = buffer.lower(program);
-                    break;
+    map_scopes(program, |mut program| {
+        let mut arrays = Vec::new();
+        walk(&program, |item| {
+            if item.is("ArrayAppend")
+                && let Some(n) = item.node("array").filter(|n| n.is("Name"))
+                && let Some(name) = n.str("name")
+            {
+                arrays.push((name.to_owned(), n.str("type") == Some("array<text>")));
+            }
+        });
+        for (array, text) in arrays {
+            if local(&program, &array, &producers) {
+                loop {
+                    suffix += 1;
+                    let mut buffer = Buffer::new(&array, &suffix.to_string());
+                    buffer.text = text;
+                    if buffer.available(&reserved) {
+                        program = buffer.lower(program);
+                        break;
+                    }
                 }
             }
         }
-    }
-    program
+        program
+    })
 }
 
-pub(crate) fn read(mut program: Node) -> Node {
+fn read_scope(mut program: Node, producers: &HashSet<String>) -> Node {
     let mut buffers = Vec::new();
     let mut text_buffers = HashSet::new();
     walk(&program, |item| {
@@ -356,7 +365,20 @@ pub(crate) fn read(mut program: Node) -> Node {
     });
     for mut buffer in buffers {
         buffer.text = text_buffers.contains(&buffer.next);
-        program = buffer.recover(program);
+        program = buffer.recover(program, producers);
     }
     program
+}
+
+pub(crate) fn read(program: Node) -> Node {
+    let producers = owned_producers(&program);
+    let restored = map_scopes(program, |scope| read_scope(scope, &producers));
+    // Removing growth assignments can reveal a fresh array return that
+    // another procedure grows further, regardless of declaration order.
+    let recovered = owned_producers(&restored);
+    if recovered.len() > producers.len() {
+        map_scopes(restored, |scope| read_scope(scope, &recovered))
+    } else {
+        restored
+    }
 }
