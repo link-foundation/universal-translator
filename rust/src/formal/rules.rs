@@ -541,9 +541,13 @@ fn entry_point(source: Node, from: Option<&str>) -> Node {
     }
     // `return 0;` at the end of C's main is the default exit status.
     // An explicit Rattle exit status makes even a zero return significant.
-    let status = entry
-        .str("returnType")
-        .filter(|ty| language == Some("rattle") && matches!(*ty, "integer" | "source:ExitCode"));
+    let status = entry.str("returnType").filter(|ty| {
+        language == Some("rattle")
+            && matches!(
+                *ty,
+                "integer" | "source:ExitCode" | "source:std::process::ExitCode"
+            )
+    });
     if status.is_none() && is_exit_success(statements.last()) {
         statements.pop();
     }

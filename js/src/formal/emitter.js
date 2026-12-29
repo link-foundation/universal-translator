@@ -132,6 +132,12 @@ export { commentLines } from './emitter-syntax.js';
 
 // Render typed meta programs with the spellings from languages.js and the tables below.
 
+const rattleStatuses = new Map([
+  ['integer', 'u8'],
+  ['source:ExitCode', 'ExitCode'],
+  ['source:std::process::ExitCode', 'std::process::ExitCode'],
+]);
+
 const callableExpressions = {
   FunctionReference: writeFunctionReference,
   Invoke: writeInvocation,
@@ -1195,12 +1201,8 @@ class BaseEmitter {
       return;
     }
     const status = this.syntax.id === 'rattle' && program.main.returnType;
-    const result = status === 'source:ExitCode' ? 'ExitCode' : 'u8';
-    this.openBlock(
-      status === 'integer' || status === 'source:ExitCode'
-        ? `${header} -> ${result}`
-        : header
-    );
+    const result = rattleStatuses.get(status);
+    this.openBlock(result ? `${header} -> ${result}` : header);
     this.body(program.main);
     this.closeBlock();
     // Julia calls its main function itself.

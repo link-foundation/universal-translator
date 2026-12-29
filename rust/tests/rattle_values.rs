@@ -1319,3 +1319,23 @@ impl Store {
     assert!(out.contains("add(2);"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn qualified_rattle_main_return() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn main() -> std::process::ExitCode {
+    std::process::ExitCode::from(3u8)
+}"##,
+    );
+    assert!(
+        out.contains("fn main() -> std::process::ExitCode {"),
+        "{out}"
+    );
+    assert!(out.contains("std::process::ExitCode::from(3u8)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

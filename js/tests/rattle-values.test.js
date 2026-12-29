@@ -294,3 +294,12 @@ it('retains multi-statement closures in Rattle methods', () => {
   assert.ok(out.includes('add(2);'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps a qualified standard library exit status without an import', () => {
+  const code =
+    'fn main() -> std::process::ExitCode {\n    std::process::ExitCode::from(3u8)\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('fn main() -> std::process::ExitCode {'), out);
+  assert.ok(out.includes('std::process::ExitCode::from(3u8)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
