@@ -1086,3 +1086,12 @@ it('distinguishes negative trait implementations from never types', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('round-trips arithmetic on constants in Rattle array lengths', () => {
+  const code =
+    'static TAGS: [u8; 255 + WINDOW] = [0; 255 + WINDOW]; struct Words([u32; KINDS * WORDS]);';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('[u8; 255 + WINDOW]'), out);
+  assert.ok(out.includes('[u32; KINDS * WORDS]'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

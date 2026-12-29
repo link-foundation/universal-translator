@@ -376,13 +376,22 @@ pub(super) fn read_type(
             array.set("sizeCast", true);
         } else if size == "{" {
             array.set("sizeExpression", const_block(tokens, pos, depth)?);
-        } else if !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit()) {
-            *pos += 1;
-            array.set("size", size);
         } else {
             let start = *pos;
-            let name = qualified_name(tokens, pos)?;
-            if token(tokens, *pos) == "(" {
+            let literal = !size.is_empty() && size.bytes().all(|b| b.is_ascii_digit());
+            let name = if literal {
+                *pos += 1;
+                size.to_string()
+            } else {
+                qualified_name(tokens, pos)?
+            };
+            let next = token(tokens, *pos);
+            if (!literal && next == "(")
+                || matches!(
+                    next,
+                    "+" | "-" | "*" | "/" | "%" | "|" | "&" | "^" | "<" | ">"
+                )
+            {
                 *pos = start;
                 array.set(
                     "sizeExpression",
@@ -391,7 +400,7 @@ pub(super) fn read_type(
             } else {
                 array.set("size", name);
             }
-            if token(tokens, *pos) == "." {
+            if !literal && token(tokens, *pos) == "." {
                 array.set("sizeMethod", identifier(token(tokens, *pos + 1))?);
                 *pos += 2;
                 super::expect(tokens, pos, "(")?;

@@ -169,7 +169,11 @@ function readArrayType(tokens, cursor, nested, depth) {
   const size = literal
     ? tokens[cursor.pos++].word
     : qualifiedName(tokens, cursor);
-  if (!literal && tokens[cursor.pos]?.word === '(') {
+  const next = tokens[cursor.pos]?.word;
+  if (
+    (!literal && next === '(') ||
+    ['+', '-', '*', '/', '%', '|', '&', '^', '<', '>'].includes(next)
+  ) {
     cursor.pos = start;
     const sizeExpression = methodValue(tokens, cursor, new Set(), depth);
     expectToken(tokens, cursor, ']');

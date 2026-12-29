@@ -1249,3 +1249,18 @@ fn negative_trait_implementation() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn constant_size_arithmetic() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"static TAGS: [u8; 255 + WINDOW] = [0; 255 + WINDOW]; struct Words([u32; KINDS * WORDS]);"##,
+    );
+    assert!(out.contains("[u8; 255 + WINDOW]"), "{out}");
+    assert!(out.contains("[u32; KINDS * WORDS]"), "{out}");
+    assert_eq!(translate(&out), out);
+}
