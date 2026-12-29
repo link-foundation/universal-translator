@@ -519,6 +519,15 @@ function localPermissions(local, writable, receiver) {
   const { mutable, annotation, value } = local;
   const access = permissions(mutable, annotation ?? value);
   const root = !annotation && (referenceRoot(value) ?? lookupRoot(value));
+  // A builder called on a fresh constructor has no external receiver
+  // binding. Its owned result keeps the mutability of the local.
+  if (
+    root?.kind === 'RattleInvocation' &&
+    !root.object &&
+    root.name.endsWith('::new')
+  ) {
+    return access;
+  }
   if (root) {
     access.through = Boolean(
       writablePlace(root, writable, receiver, true, value)

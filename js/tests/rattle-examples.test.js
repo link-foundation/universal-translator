@@ -1300,3 +1300,13 @@ fn number(n: usize) -> Index { n as Index }`,
     ['n as Index']
   );
 });
+
+it('keeps mutable owned values returned by builder methods', () => {
+  stable(
+    `impl Report { fn record(&self) { let mut result = Failure::new(self.span).counted_from(self.start); result.bodies = self.bodies.clone(); } }`,
+    [
+      'let mut result = Failure::new(self.span).counted_from(self.start);',
+      'result.bodies = self.bodies.clone();',
+    ]
+  );
+});

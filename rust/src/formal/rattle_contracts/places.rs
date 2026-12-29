@@ -93,6 +93,13 @@ pub(super) fn local_permissions(
     }
     let value = local.node("value");
     if let Some(root) = value.and_then(|v| reference_root(v).or_else(|| lookup_root(v))) {
+        // A builder called on a fresh constructor has no receiver binding.
+        if root.is("RattleInvocation")
+            && root.node("object").is_none()
+            && root.str("name").is_some_and(|name| name.ends_with("::new"))
+        {
+            return permissions(mutable, value);
+        }
         return Permissions {
             binding: mutable,
             fields: None,

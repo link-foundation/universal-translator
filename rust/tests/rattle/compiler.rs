@@ -276,3 +276,14 @@ fn unresolved_imports_do_not_allow_arbitrary_casts() {
         assert!(t.to_meta(&source, "rattle").is_err(), "{clause}");
     }
 }
+
+#[test]
+fn keeps_mutable_owned_values_returned_by_builder_methods() {
+    stable(
+        r##"impl Report { fn record(&self) { let mut result = Failure::new(self.span).counted_from(self.start); result.bodies = self.bodies.clone(); } }"##,
+        &[
+            "let mut result = Failure::new(self.span).counted_from(self.start);",
+            "result.bodies = self.bodies.clone();",
+        ],
+    );
+}
