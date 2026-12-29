@@ -1110,3 +1110,11 @@ it('keeps Rattle fixed arrays distinct from adjacent vector declarations', () =>
   assert.ok(output.includes('let a = [1, 2];'), output);
   assert.ok(output.includes('= vec![3, 4];'), output);
 });
+
+it('keeps boolean defaults and overrides on Rattle trait methods', () => {
+  const input =
+    'trait Flag { fn on(&self) -> bool { false } }\nstruct Yes;\nimpl Flag for Yes { fn on(&self) -> bool { true } }\n';
+  const output = translator.translate(input, 'rattle', 'rattle');
+  assert.match(output, /bool \{\s+false\s+\}[\s\S]+bool \{\s+true\s+\}/u);
+  assert.equal(translator.translate(output, 'rattle', 'rattle'), output);
+});

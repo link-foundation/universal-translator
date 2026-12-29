@@ -32,7 +32,7 @@ method_header = { attribute } [ "pub" ] "fn" name [ type_parameters ] "(" [ ( [ 
 method_parameter = name ":" field_type ;
 method_body = "{" { field_update } [ name "{" [ initializer { "," initializer } [ "," ] ] "}" | method_value ] "}" ;
 field_update = method_value [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) method_value ] ";" ;
-method_value = "&" [ "mut" | "pin" ( "mut" | "const" ) ] method_value | ( "self" | ( "Self" | name ) [ { "::" name } call_arguments ] | capacity ) { "[" method_value "]" | "." ( capacity | name [ call_arguments ] ) } ;
+method_value = "&" [ "mut" | "pin" ( "mut" | "const" ) ] method_value | ( "true" | "false" | "self" | ( "Self" | name ) [ { "::" name } call_arguments ] | capacity ) { "[" method_value "]" | "." ( capacity | name [ call_arguments ] ) } ;
 call_arguments = "(" [ method_value { "," method_value } [ "," ] ] ")" ;
 initializer = name [ ":" ( capacity | name ) ] ;
 ghost_import = "ghost" proposition ";" ;

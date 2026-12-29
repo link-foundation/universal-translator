@@ -613,6 +613,9 @@ function methodAtom(tokens, cursor, scope, depth) {
   if (/^[0-9]+$/u.test(word)) {
     return { kind: 'RattleInteger', value: word };
   }
+  if (['true', 'false'].includes(word)) {
+    return { kind: 'Boolean', value: word === 'true' };
+  }
   if (word === 'Self' || scope.has(word)) {
     return { kind: 'Name', name: word };
   }
@@ -854,6 +857,8 @@ function writeBody(body) {
       return body.name;
     case 'RattleBorrow':
       return borrowPrefix(body.mode) + writeBody(body.target);
+    case 'Boolean':
+      return body.value ? 'true' : 'false';
     case 'RattleInteger':
       return body.value;
     case 'Index':

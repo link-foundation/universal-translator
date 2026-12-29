@@ -139,6 +139,8 @@ fn method_value(
         *pos += 1;
         if integer(word) {
             Node::new("RattleInteger").with("value", word)
+        } else if matches!(word, "true" | "false") {
+            Node::new("Boolean").with("value", word == "true")
         } else if word == "Self" || scope.contains(word) {
             Node::new("Name").with("name", word)
         } else {
@@ -402,6 +404,11 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             output.push_str(borrow_prefix(body.str("mode").unwrap_or_default())?);
             write_body(child(body, "target")?, output)?;
         }
+        "Boolean" => output.push_str(if body.flag("value") == Some(true) {
+            "true"
+        } else {
+            "false"
+        }),
         "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
         "Index" => {
             write_body(child(body, "array")?, output)?;

@@ -1317,3 +1317,19 @@ fn fixed_array_and_vector() {
     assert!(output.contains("let a = [1, 2];"), "{output}");
     assert!(output.contains("= vec![3, 4];"), "{output}");
 }
+
+#[test]
+fn boolean_trait_default_and_override() {
+    let input = "trait Flag { fn on(&self) -> bool { false } }\nstruct Yes;\nimpl Flag for Yes { fn on(&self) -> bool { true } }\n";
+    let t = Translator::new();
+    let output = t
+        .translate_with(input, "rattle", "rattle", Options::default())
+        .unwrap();
+    assert!(output.contains("bool {\n        false\n"), "{output}");
+    assert!(output.contains("bool {\n        true\n"), "{output}");
+    assert_eq!(
+        t.translate_with(&output, "rattle", "rattle", Options::default())
+            .unwrap(),
+        output
+    );
+}
