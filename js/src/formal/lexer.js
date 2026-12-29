@@ -159,14 +159,18 @@ export function rustCharacter(raw) {
 
 // A Rust line continuation drops the following ASCII indentation, including
 // blank lines. Consume escapes in order so an escaped backslash stays literal.
-export function rustString(raw, line) {
+export function rustString(raw, line, bytes = false) {
   return raw.replace(
     /\\(?:\n[ \t\n]*|x[\da-fA-F]{2}|u\{[\da-fA-F_]*\}|.)/gsu,
     (escape) => {
       if (escape[1] === '\n') {
         return '';
       }
-      const value = rustCharacter(escape);
+      if (bytes && escape[1] === 'x' && escape.length === 4) {
+        return String.fromCharCode(parseInt(escape.slice(2), 16));
+      }
+      const value =
+        bytes && escape[1] === 'u' ? undefined : rustCharacter(escape);
       if (value === undefined) {
         throw new SyntaxError('Invalid Rust text escape', line);
       }
@@ -759,6 +763,17 @@ class Lexer {
     if (!['rust', 'rattle'].includes(this.syntax.id)) {
       return false;
     }
+    if (character === 'b' && this.syntax.id === 'rattle') {
+      const quote = this.source[this.index + 1];
+      if (quote === '"' || quote === "'") {
+        this.index++;
+        return this.rustText(false, true);
+      }
+      if (quote === 'r' && /^br#*"/u.test(this.source.slice(this.index))) {
+        this.index++;
+        return this.rustText(true, true);
+      }
+    }
     if (character === 'r' || character === '"') {
       return this.rustText(character === 'r');
     }
@@ -789,7 +804,8 @@ class Lexer {
     return true;
   }
 
-  rustText(verbatim) {
+  rustText(verbatim, bytes = false) {
+    const quote = verbatim ? '"' : this.source[this.index];
     let raw;
     let end;
     if (verbatim) {
@@ -809,16 +825,22 @@ class Lexer {
       raw = this.source.slice(start, stop);
       end = stop + closing.length;
     } else {
-      ({ raw, end } = readQuoted(this.source, this.index, '"', this.line, {
-        multiline: true,
+      ({ raw, end } = readQuoted(this.source, this.index, quote, this.line, {
+        multiline: quote === '"',
       }));
     }
     raw = raw.replaceAll('\r\n', '\n');
     if (raw.includes('\r')) {
       throw new SyntaxError('Bare carriage return in Rust text', this.line);
     }
-    const value = verbatim ? raw : rustString(raw, this.line);
-    this.push('text', value, { quote: '"', decoded: true });
+    if (bytes && /\P{ASCII}/u.test(raw)) {
+      throw new SyntaxError('Non-ASCII Rust byte literal', this.line);
+    }
+    const value = verbatim ? raw : rustString(raw, this.line, bytes);
+    if (quote === "'" && (value.length !== 1 || /[\n\t]/u.test(raw))) {
+      throw new SyntaxError('Invalid Rust byte literal', this.line);
+    }
+    this.push(bytes ? 'bytes' : 'text', value, { quote, decoded: true });
     this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;

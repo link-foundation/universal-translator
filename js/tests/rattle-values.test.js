@@ -203,3 +203,26 @@ it('reads Rattle iterator and match method bodies as structural blocks', () => {
   assert.ok(out.includes('Choice::Some(n) => *n'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains Rattle byte slices, raw byte text and all octet values', () => {
+  const code =
+    'fn test() {\n    let bytes = b"m\\x00\\xff";\n    let last = b\'\\xff\';\n    let raw = br#"a\\b"#;\n    assert!(bytes.starts_with(b"m"));\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('b"m\\x00\\xff"'), out);
+  assert.ok(out.includes("b'\\xff'"), out);
+  assert.ok(out.includes('b"a\\\\b"'), out);
+  assert.ok(out.includes('starts_with(b"m")'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('rejects non-ASCII and multi-byte Rattle byte literals', () => {
+  for (const literal of ['b"é"', "b'ab'", 'br#"é"#', 'b"\\u{41}"', 'b"\\x0"']) {
+    assert.throws(() =>
+      translator.translate(
+        `fn test() { let x = ${literal}; }`,
+        'rattle',
+        'rattle'
+      )
+    );
+  }
+});

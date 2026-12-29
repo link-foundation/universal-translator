@@ -1479,6 +1479,8 @@ catalog-mappings:
       means RattlePatternName
     discarded_value
       means RattleDiscard
+    byte_literal
+      means RattleBytes
     unit_literal
       means RattleUnitLiteral
     borrow_name

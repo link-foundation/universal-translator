@@ -1123,3 +1123,48 @@ impl Choice {
     assert!(out.contains("Choice::Some(n) => *n"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_byte_literals() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn test() {
+    let bytes = b"m\x00\xff";
+    let last = b'\xff';
+    let raw = br#"a\b"#;
+    assert!(bytes.starts_with(b"m"));
+}"##,
+    );
+    assert!(out.contains("b\"m\\x00\\xff\""), "{out}");
+    assert!(out.contains("b'\\xff'"), "{out}");
+    assert!(out.contains("b\"a\\\\b\""), "{out}");
+    assert!(out.contains("starts_with(b\"m\")"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn malformed_rattle_byte_literals() {
+    let t = Translator::new();
+    for literal in [
+        r#"b"é""#,
+        "b'ab'",
+        r##"br#"é"#"##,
+        r#"b"\u{41}""#,
+        r#"b"\x0""#,
+    ] {
+        assert!(
+            t.translate_with(
+                &format!("fn test() {{ let x = {literal}; }}"),
+                "rattle",
+                "rattle",
+                Options::default()
+            )
+            .is_err(),
+            "{literal}"
+        );
+    }
+}

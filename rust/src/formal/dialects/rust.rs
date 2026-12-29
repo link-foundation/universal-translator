@@ -6,6 +6,7 @@ use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::rust_texts::{BuiltTexts, MAIN_SCOPE, built_texts};
 use crate::meta::{Node, walk};
+use std::fmt::Write;
 
 pub(crate) struct Rust;
 
@@ -171,6 +172,35 @@ fn tuple_text(items: &[String]) -> String {
     format!("({}{suffix})", items.join(", "))
 }
 
+// Hex pairs encode octets, including values outside ASCII and embedded NULs.
+fn byte_literal(expr: &Node) -> Result<String> {
+    let invalid = || crate::meta::GrammarError::new("Invalid Rattle byte literal");
+    let single = expr.flag("single") == Some(true);
+    let value = expr.str("value").ok_or_else(invalid)?;
+    if !value.len().is_multiple_of(2)
+        || (single && value.len() != 2)
+        || !value.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return Err(invalid());
+    }
+    let quote = if single { '\'' } else { '"' };
+    let mut out = format!("b{quote}");
+    for i in (0..value.len()).step_by(2) {
+        let byte = u8::from_str_radix(&value[i..i + 2], 16).map_err(|_| invalid())?;
+        let c = char::from(byte);
+        if c == quote || c == '\\' {
+            out.push('\\');
+            out.push(c);
+        } else if (32..127).contains(&byte) {
+            out.push(c);
+        } else {
+            write!(out, "\\x{byte:02x}").unwrap();
+        }
+    }
+    out.push(quote);
+    Ok(out)
+}
+
 fn borrowed_operand(p: &mut Parser) -> Parsed {
     let raw = p.is("raw") && matches!(p.value(1), "mut" | "const");
     if raw {
@@ -189,6 +219,16 @@ fn borrowed_operand(p: &mut Parser) -> Parsed {
 impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.kind(0) == crate::formal::lexer::TokenType::Bytes {
+            let token = p.next()?;
+            let mut hex = String::new();
+            for c in token.value.chars() {
+                write!(hex, "{:02x}", u32::from(c)).unwrap();
+            }
+            return Ok(Node::new("RattleBytes")
+                .with("value", hex)
+                .with("single", token.quote == Some('\'')));
+        }
         if p.syntax.preserve_borrows && p.accept("(") {
             p.skip_newlines();
             if p.accept(")") {
@@ -494,6 +534,9 @@ impl EmitterDialect for Rust {
                 .map(|item| e.expression(item))
                 .collect::<Result<Vec<_>>>()?;
             return Ok(tuple_text(&items));
+        }
+        if expression.is("RattleBytes") {
+            return byte_literal(expression);
         }
         if expression.is("RattleUnitLiteral") {
             return Ok("()".to_owned());

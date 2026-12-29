@@ -32,6 +32,7 @@ pub enum TokenType {
     Directive,
     Text,
     InlineText,
+    Bytes,
     Regex,
     Number,
     Name,
@@ -49,6 +50,7 @@ impl TokenType {
             TokenType::Directive => "directive",
             TokenType::Text => "text",
             TokenType::InlineText => "inlineText",
+            TokenType::Bytes => "bytes",
             TokenType::Regex => "regex",
             TokenType::Number => "number",
             TokenType::Name => "name",
@@ -139,6 +141,10 @@ pub(crate) fn bash_delimiter_end(
 /// Decode escapes in order so an escaped backslash before a newline remains
 /// literal. A continuation skips ASCII indentation and blank lines.
 pub(super) fn rust_string(raw: &str) -> Option<String> {
+    rust_escapes(raw, false)
+}
+
+fn rust_escapes(raw: &str, bytes: bool) -> Option<String> {
     let mut chars = raw.chars().peekable();
     let mut value = String::new();
     while let Some(c) = chars.next() {
@@ -164,7 +170,16 @@ pub(super) fn rust_string(raw: &str) -> Option<String> {
             },
             _ => {}
         }
-        value.push(rust_character(&escape)?);
+        if bytes && next == 'x' {
+            if escape.len() != 4 || !escape[2..].bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            value.push(char::from(u8::from_str_radix(&escape[2..], 16).ok()?));
+        } else if bytes && next == 'u' {
+            return None;
+        } else {
+            value.push(rust_character(&escape)?);
+        }
     }
     Some(value)
 }
@@ -1075,7 +1090,12 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
-    fn rust_text(&mut self, verbatim: bool) -> Result<bool, GrammarError> {
+    fn rust_text(&mut self, verbatim: bool, bytes: bool) -> Result<bool, GrammarError> {
+        let quote = if verbatim {
+            '"'
+        } else {
+            self.source[self.index]
+        };
         let (raw, end) = if verbatim {
             let hashes = self.source[self.index + 1..]
                 .iter()
@@ -1097,7 +1117,15 @@ impl<'a> Lexer<'a> {
                 .ok_or_else(|| GrammarError::syntax("Unterminated Rust raw string", self.line))?;
             (self.slice(start, start + width), start + width + hashes + 1)
         } else {
-            read_quoted(&self.source, self.index, '"', self.line, false, false, true)?
+            read_quoted(
+                &self.source,
+                self.index,
+                quote,
+                self.line,
+                false,
+                false,
+                quote == '"',
+            )?
         };
         let raw = raw.replace("\r\n", "\n");
         if raw.contains('\r') {
@@ -1107,16 +1135,26 @@ impl<'a> Lexer<'a> {
             ));
         }
         let lines = raw.matches('\n').count();
+        if bytes && (!raw.is_ascii() || quote == '\'' && raw.contains(['\n', '\t'])) {
+            return Err(GrammarError::syntax("Invalid Rust byte literal", self.line));
+        }
         let value = if verbatim {
             raw
         } else {
-            rust_string(&raw)
+            rust_escapes(&raw, bytes)
                 .ok_or_else(|| GrammarError::syntax("Invalid Rust text escape", self.line))?
         };
+        if bytes && quote == '\'' && value.chars().count() != 1 {
+            return Err(GrammarError::syntax("Invalid Rust byte literal", self.line));
+        }
         self.push_text(
-            TokenType::Text,
+            if bytes {
+                TokenType::Bytes
+            } else {
+                TokenType::Text
+            },
             &value,
-            Some('"'),
+            Some(quote),
             InterpolationStyle::Plain,
         );
         self.tokens.last_mut().expect("pushed").decoded = true;
@@ -1192,8 +1230,18 @@ impl<'a> Lexer<'a> {
         let Some(character) = self.at(0) else {
             return Ok(false);
         };
+        if self.syntax.id == "rattle"
+            && character == 'b'
+            && matches!(self.at(1), Some('r' | '"' | '\''))
+        {
+            self.index += 1;
+            if self.rust_text(self.at(0) == Some('r'), true)? {
+                return Ok(true);
+            }
+            self.index -= 1;
+        }
         if matches!(self.syntax.id, "rust" | "rattle") && matches!(character, 'r' | '"') {
-            return self.rust_text(character == 'r');
+            return self.rust_text(character == 'r', false);
         }
         if matches!(self.syntax.id, "rust" | "rattle") && character == '\'' {
             let (raw, end) = read_quoted(

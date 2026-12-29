@@ -97,7 +97,7 @@ single_and = "&" ;
 bit_and = shifted { single_and shifted } ;
 shifted = sum { ( "<<" | ">>" ) sum } ;
 cast_product = cast_value { ( "*" | "/" | "%" ) cast_value } ;
-cast_value = { "-" | "!" } ( record_value | matches_value | match_value | if_value | block_value | closure_value | macro_value | generic_call | projected_value | qualified_value | slice_literal | slice_range | dereference | slice_call | unit_literal | tuple_value | borrow_name | typed_integer | character | atom ) { try_suffix | method_call | "." ( capacity | name ) | "[" expression "]" } { function_cast | pointer_cast | numeric_cast } ;
+cast_value = { "-" | "!" } ( record_value | matches_value | match_value | if_value | block_value | closure_value | macro_value | generic_call | projected_value | qualified_value | slice_literal | slice_range | dereference | slice_call | byte_literal | unit_literal | tuple_value | borrow_name | typed_integer | character | atom ) { try_suffix | method_call | "." ( capacity | name ) | "[" expression "]" } { function_cast | pointer_cast | numeric_cast } ;
 record_value = name { "::" name } [ generic_suffix ] "{" { record_field "," } [ record_field | ".." expression ] "}" ;
 record_field = name [ ":" expression ] ;
 let_condition = "let" match_pattern "=" comparison [ "&&" ( let_condition | expression ) ] ;
@@ -122,6 +122,7 @@ tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [
 pattern_name = [ "mut" ] name ;
 tuple_value = "(" expression "," [ expression { "," expression } [ "," ] ] ")" ;
 discarded_value = "let" "_" "=" expression ";" ;
+byte_literal = "b" ( character | string | "r" { "#" } string { "#" } ) ;
 unit_literal = "(" ")" ;
 float_literal = capacity ( "." capacity [ ( "e" | "E" ) [ "-" | "+" ] capacity ] [ "f32" | "f64" ] | ( "e" | "E" ) [ "-" | "+" ] capacity [ "f32" | "f64" ] | "f32" | "f64" ) ;
 radix_integer = ( "0x" | "0b" | "0o" ) ( capacity | name ) ;

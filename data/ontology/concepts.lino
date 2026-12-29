@@ -3375,6 +3375,12 @@ ontology:
     is node
     carries tokens
     tokens words
+  RattleBytes:
+    is expression
+    carries value single
+    value word
+    single truth
+    surface rattle
   RattleUnitLiteral:
     is expression
     surface rattle

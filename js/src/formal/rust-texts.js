@@ -405,7 +405,35 @@ function rattleAggregate(emitter, expression, parent) {
   }
 }
 
+// Each pair of hex digits is an octet. Keep the scalar and array forms
+// distinct even for single-element arrays.
+function byteLiteral({ value, single }) {
+  if (
+    typeof value !== 'string' ||
+    !/^(?:[0-9a-fA-F]{2})*$/u.test(value) ||
+    (single && value.length !== 2)
+  ) {
+    invalid('invalid byte literal');
+  }
+  const quote = single ? "'" : '"';
+  let out = `b${quote}`;
+  for (let i = 0; i < value.length; i += 2) {
+    const pair = value.slice(i, i + 2);
+    const code = parseInt(pair, 16);
+    const char = String.fromCharCode(code);
+    if (char === quote || char === '\\') {
+      out += `\\${char}`;
+    } else {
+      out += code >= 32 && code < 127 ? char : `\\x${pair.toLowerCase()}`;
+    }
+  }
+  return out + quote;
+}
+
 function rattleExpression(emitter, expression, parent) {
+  if (expression.kind === 'RattleBytes') {
+    return byteLiteral(expression);
+  }
   const aggregate = rattleAggregate(emitter, expression, parent);
   if (aggregate !== undefined) {
     return aggregate;
@@ -704,6 +732,13 @@ export const withBorrows = (Base) =>
     }
 
     primary() {
+      if (this.peek().type === 'bytes') {
+        const { value, quote } = this.next();
+        const hex = Array.from(value, (c) =>
+          c.charCodeAt(0).toString(16).padStart(2, '0')
+        ).join('');
+        return node('RattleBytes', { value: hex, single: quote === "'" });
+      }
       if (this.syntax.preserveBorrows && this.accept('(')) {
         this.skipLineEnds();
         if (this.accept(')')) {
