@@ -37,6 +37,34 @@ impl Parser {
         self.state::<Results>().scope.replace(Scope::default())
     }
 
+    pub(super) fn rattle_entry_type(&mut self) -> Parsed<Option<String>> {
+        let line = self.current().line;
+        let ty = self.type_expression()?;
+        let compact = ty.as_deref().unwrap_or_default().replace(' ', "");
+        if matches!(
+            compact.as_str(),
+            "source:ExitCode" | "source:std::process::ExitCode"
+        ) {
+            return Ok(Some(compact));
+        }
+        if let Some(path) = compact.strip_prefix("source:") {
+            let name = path.strip_prefix("std::").unwrap_or(path);
+            if ["io::Result<", "result::Result<", "Result<"]
+                .iter()
+                .any(|prefix| {
+                    name.strip_prefix(*prefix)
+                        .is_some_and(|rest| rest.len() > 1 && rest.ends_with('>'))
+                })
+            {
+                return Ok(ty);
+            }
+        }
+        Err(GrammarError::syntax(
+            "Rattle main must return u8, ExitCode or Result",
+            line,
+        ))
+    }
+
     pub(super) fn result_type(&mut self) -> Parsed<Option<String>> {
         let integer = if self.syntax.id == "go" { "int" } else { "i64" };
         if !matches!(self.syntax.id, "go" | "rust")

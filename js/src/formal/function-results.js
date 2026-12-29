@@ -21,18 +21,20 @@ function reject(parser) {
 export function resultType(parser, functionName) {
   const { id } = parser.syntax;
   if (id === 'rattle' && functionName === 'main' && !parser.is('u8')) {
-    if (parser.accept('std')) {
-      for (const part of ['::', 'process', '::', 'ExitCode']) {
-        parser.expect(part);
-      }
-      return 'source:std::process::ExitCode';
+    const line = parser.peek().line;
+    const result = parser.typeExpression();
+    const compact = result?.replaceAll(' ', '');
+    if (
+      ['source:ExitCode', 'source:std::process::ExitCode'].includes(compact)
+    ) {
+      return compact;
     }
-    if (parser.accept('ExitCode')) {
-      return 'source:ExitCode';
+    if (/^source:(?:std::)?(?:(?:io|result)::)?Result<.+>$/u.test(compact)) {
+      return result;
     }
     throw new SyntaxError(
-      'Rattle main must return u8 or ExitCode',
-      parser.peek().line
+      'Rattle main must return u8, ExitCode or Result',
+      line
     );
   }
   const integer = id === 'go' ? 'int' : 'i64';

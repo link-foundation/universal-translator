@@ -964,3 +964,21 @@ it('reads record arguments and native token trees inside methods', () => {
   assert.ok(out.includes('horner!(n; 1, 2)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves fallible entry point types and propagates IO errors', () => {
+  const code =
+    'use std::io; fn main() -> io::Result<()> { write_file()?; Ok(()) }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('fn main() -> io::Result<()>'), out);
+  assert.ok(out.includes('write_file()?;'), out);
+  assert.ok(out.includes('Ok(())'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('keeps unit values in fallible main without requiring any attributes', () => {
+  const code = 'fn main() -> Result<(), Error> { Ok(()) }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('fn main() -> Result<(), Error>'), out);
+  assert.ok(out.includes('Ok(())'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -1856,12 +1856,10 @@ impl Emitter {
             ))
         } else if self.syntax.id == "rattle" && main.str("returnType") == Some("integer") {
             Some("fn main() -> u8".to_owned())
-        } else if self.syntax.id == "rattle" && main.str("returnType") == Some("source:ExitCode") {
-            Some("fn main() -> ExitCode".to_owned())
         } else if self.syntax.id == "rattle"
-            && main.str("returnType") == Some("source:std::process::ExitCode")
+            && let Some(ty) = main.str("returnType").filter(|s| s.starts_with("source:"))
         {
-            Some("fn main() -> std::process::ExitCode".to_owned())
+            Some(format!("fn main() -> {}", self.type_name(ty)))
         } else {
             self.main_header().map(str::to_owned)
         };

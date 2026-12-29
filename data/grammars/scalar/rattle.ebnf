@@ -75,7 +75,7 @@ configuration_value = "cfg" "!" "(" attribute_value [ "," ] ")" ;
 attribute = "#" "[" name { "::" name } [ macro_arguments | "=" string ] "]" ;
 contract = clause proposition ;
 proposition = "{" ( proposition | string | antt )+ "}" ;
-routine = { attribute } [ visibility ] [ "final" ] [ "const" ] [ "async" ] [ "unsafe" ] [ "safe" | "asm" ] "fn" ( "main" "(" ")" [ "->" ( "u8" | [ "std" "::" "process" "::" ] "ExitCode" ) ] { contract } block | name [ type_parameters ] "(" [ parameter { "," parameter } ] ")" [ "->" field_type ] [ where_clause ] { contract } ( ";" | "{" { statement } [ [ "return" ] expression [ ";" ] ] "}" ) ) ;
+routine = { attribute } [ visibility ] [ "final" ] [ "const" ] [ "async" ] [ "unsafe" ] [ "safe" | "asm" ] "fn" ( "main" "(" ")" [ "->" ( "u8" | [ "std" "::" "process" "::" ] "ExitCode" | [ "std" "::" ] [ ( "io" | "result" ) "::" ] "Result" "<" field_type [ "," field_type ] ">" ) ] { contract } block | name [ type_parameters ] "(" [ parameter { "," parameter } ] ")" [ "->" field_type ] [ where_clause ] { contract } ( ";" | "{" { statement } [ [ "return" ] expression [ ";" ] ] "}" ) ) ;
 parameter = method_parameter ;
 binding = [ "let" [ "mut" ] ] name [ ":" field_type ] ("=" | "+=" | "-=") expression ";" ;
 output = ("println!" | "print!") "(" string [ "," expression ] ")" ";" ;

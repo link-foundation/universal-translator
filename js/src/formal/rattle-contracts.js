@@ -69,6 +69,8 @@ const typedNumber =
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
   (source.includes('|') ||
+    source.includes('?') ||
+    source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
     /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|\bmatch\b|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
@@ -1139,6 +1141,9 @@ function readCratePrefix(tokens, erase) {
 
 function genericPath(tokens, i) {
   const { word } = tokens[i];
+  if (word === 'Result') {
+    return tokens[i + 1]?.word === '<';
+  }
   return (
     tokens[i + 1]?.word === ':' &&
     ((word === ':' && tokens[i + 2]?.word === '<') ||
@@ -1190,7 +1195,7 @@ function hasNativeCalls(source) {
   return tokens.some(
     ({ word }, i) =>
       (/^\d/u.test(word) && typedNumber.test(word)) ||
-      word === 'match' ||
+      ['match', '?'].includes(word) ||
       (word === 'let' && tokens[i + 1]?.word === '(') ||
       nativeSequence(source, tokens, i) ||
       blockValueStart(tokens, i) ||

@@ -1086,3 +1086,30 @@ fn method_record_and_macro_arguments() {
     assert!(out.contains("horner!(n; 1, 2)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn fallible_entry_types() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r##"use std::io; fn main() -> io::Result<()> { write_file()?; Ok(()) }"##);
+    assert!(out.contains("fn main() -> io::Result<()>"), "{out}");
+    assert!(out.contains("write_file()?;"), "{out}");
+    assert!(out.contains("Ok(())"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn unit_result_without_dialect() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(r##"fn main() -> Result<(), Error> { Ok(()) }"##);
+    assert!(out.contains("fn main() -> Result<(), Error>"), "{out}");
+    assert!(out.contains("Ok(())"), "{out}");
+    assert_eq!(translate(&out), out);
+}

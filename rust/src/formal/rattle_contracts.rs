@@ -44,7 +44,7 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
         Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
-        && (source.contains('|') || CONTRACT.is_match(source)
+        && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
             || TYPED_NUMBER.is_match(source))
         // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -1069,7 +1069,10 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
     Ok(tokens
         .iter()
         .any(|t| t.word.starts_with(|c: char| c.is_ascii_digit()) && TYPED_NUMBER.is_match(t.word))
-        || tokens.iter().any(|t| t.word == "match")
+        || tokens.iter().any(|t| matches!(t.word, "match" | "?"))
+        || tokens
+            .windows(2)
+            .any(|p| p[0].word == "Result" && p[1].word == "<")
         || tokens.windows(4).any(|parts| {
             parts[0].word == "'"
                 && parts[2].word == ":"

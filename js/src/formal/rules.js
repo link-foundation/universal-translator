@@ -346,9 +346,7 @@ function entryBody(id, entry, leftovers) {
   // An explicit Rattle exit status makes even a zero return significant.
   const status =
     id === 'rattle' &&
-    ['integer', 'source:ExitCode', 'source:std::process::ExitCode'].includes(
-      entry.returnType
-    );
+    (entry.returnType === 'integer' || entry.returnType?.startsWith('source:'));
   if (!status && isExitSuccess(statements.at(-1))) {
     statements.pop();
   }

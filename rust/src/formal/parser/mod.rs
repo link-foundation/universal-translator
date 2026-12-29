@@ -762,26 +762,7 @@ impl Parser {
         {
             return_type = if self.syntax.id == "rattle" && function_name == "main" && !self.is("u8")
             {
-                let qualified = self.accept("std");
-                if qualified {
-                    self.expect("::")?;
-                    self.expect("process")?;
-                    self.expect("::")?;
-                }
-                self.expect("ExitCode").map_err(|_| {
-                    GrammarError::syntax(
-                        "Rattle main must return u8 or ExitCode",
-                        self.current().line,
-                    )
-                })?;
-                Some(
-                    if qualified {
-                        "source:std::process::ExitCode"
-                    } else {
-                        "source:ExitCode"
-                    }
-                    .to_owned(),
-                )
+                self.rattle_entry_type()?
             } else {
                 self.result_type()?
             };
