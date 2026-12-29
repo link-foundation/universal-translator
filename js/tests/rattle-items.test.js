@@ -381,3 +381,25 @@ fn size(n: Option<u8>) -> u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains the native Rattle length type and explicit signed conversions', () => {
+  const code = `#![dialect(Rust)]
+fn count(items: &[u8]) -> usize {
+    match *items {
+        [_, ref middle @ .., _] if middle.len() > 1 => middle.len(),
+        _ => items.len(),
+    }
+}
+fn signed(items: &[u8]) -> i64 {
+    items.len() as i64
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'if middle.len() > 1 => middle.len(),',
+    '_ => items.len() }',
+    'items.len() as i64',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

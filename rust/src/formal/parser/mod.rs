@@ -1892,7 +1892,7 @@ impl Parser {
                 if self.syntax.preserve_borrows
                     && separator == "."
                     && self.is("(")
-                    && (member == "clone" || self.is_at("&", 1))
+                    && (matches!(member.as_str(), "clone" | "len") || self.is_at("&", 1))
                 {
                     expression = Node::new("RattleMethodCall")
                         .with("receiver", expression)

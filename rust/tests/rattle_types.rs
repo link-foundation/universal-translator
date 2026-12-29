@@ -796,3 +796,32 @@ fn size(n: Option<u8>) -> u8 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_native_lengths() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn count(items: &[u8]) -> usize {
+    match *items {
+        [_, ref middle @ .., _] if middle.len() > 1 => middle.len(),
+        _ => items.len(),
+    }
+}
+fn signed(items: &[u8]) -> i64 {
+    items.len() as i64
+}"#,
+    );
+    for part in [
+        "if middle.len() > 1 => middle.len(),",
+        "_ => items.len() }",
+        "items.len() as i64",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
