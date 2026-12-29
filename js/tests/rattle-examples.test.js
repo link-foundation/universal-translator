@@ -347,3 +347,20 @@ it('retains record and rest closure patterns', () => {
     ['|(first, ..)|', '|Entry { id, .. }|']
   );
 });
+
+it('read import as a Rattle receiver', () => {
+  stable(
+    `pub fn name_of(import: &Import) -> &str { import.function().name().as_str() }`,
+    ['import.function().name().as_str()']
+  );
+});
+
+it('keep borrowed records and record valued closures inside methods', () => {
+  stable(
+    `impl Mapper {
+  fn spawn(&mut self, x: u32) { stack::run(&mut Searching { value: x }, x); }
+  fn start(&self, x: u32) -> Option<Listings> { self.ready().then(|| Listings { value: x }) }
+}`,
+    ['&mut Searching', '|| Listings']
+  );
+});

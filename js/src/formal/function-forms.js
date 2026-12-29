@@ -580,6 +580,22 @@ export function conditionalValue(parser, start, branch) {
   });
 }
 
+// Names such as import and package can be ordinary Rust receivers.
+export function importKeyword(language, name) {
+  if (['rust', 'rattle'].includes(language)) {
+    return name === 'use';
+  }
+  return [
+    'import',
+    'using',
+    'package',
+    'use',
+    'require',
+    'require_once',
+    'require_relative',
+  ].includes(name);
+}
+
 // Keep absolute dotted imports in the same metadata as single modules.
 // Validate the whole statement before letting the generic import reader
 // collect it, since that reader treats everything up to the newline as text.

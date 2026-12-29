@@ -135,9 +135,11 @@ function bindingOrRecord(tokens, i, next, after) {
       (after === ':' && tokens[i + 3]?.word === ':')
     );
   }
+  const previous = tokens[i - 1]?.word;
   return (
-    (['(', '=', ',', '&'].includes(tokens[i].word) ||
-      (tokens[i].word === ':' && tokens[i - 1]?.word === ':')) &&
+    (['(', '=', ',', '&', '|'].includes(tokens[i].word) ||
+      (tokens[i].word === 'mut' && previous === '&') ||
+      (tokens[i].word === ':' && previous === ':')) &&
     /^[A-Z]/u.test(next) &&
     after === '{'
   );

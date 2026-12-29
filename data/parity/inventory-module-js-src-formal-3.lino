@@ -1111,7 +1111,7 @@ modules:
     files
       javascript
         js/src/formal/function-forms.js
-          sha256 29c41bfb7358b4205c11bf76f543a9d454b23bd70c00c14b594d2081e1757303
+          sha256 547ae2f2047560df941e43ecd74f7352fa56c7d537b129b61adbd005da834ae1
           reexports
       rust
         rust/src/formal/parser/arrows.rs
@@ -1154,7 +1154,7 @@ modules:
       gospecificationend
         implementations
           javascript
-            js/src/formal/function-forms.js function goSpecificationEnd 704
+            js/src/formal/function-forms.js function goSpecificationEnd 720
           rust
             rust/src/formal/parser/forms.rs function go_specification_end 108
       hasconditionalreturn
@@ -1167,6 +1167,10 @@ modules:
             js/src/formal/function-forms.js function hintType 31
           rust
             rust/src/formal/parser/forms.rs function hint_type 11
+      importkeyword
+        implementations
+          javascript
+            js/src/formal/function-forms.js function importKeyword 584
       isannotatedassignment
         implementations
           rust
@@ -1178,7 +1182,7 @@ modules:
       isfromimport
         implementations
           javascript
-            js/src/formal/function-forms.js function isFromImport 586
+            js/src/formal/function-forms.js function isFromImport 602
           rust
             rust/src/formal/parser/forms.rs function is_from_import 185
       isstaticmethodstart
@@ -1220,7 +1224,7 @@ modules:
       scalarliteraltype
         implementations
           javascript
-            js/src/formal/function-forms.js function scalarLiteralType 763
+            js/src/formal/function-forms.js function scalarLiteralType 779
       startslistdeclaration
         implementations
           rust

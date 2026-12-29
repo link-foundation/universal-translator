@@ -646,3 +646,22 @@ fn retains_record_and_rest_closure_patterns() {
         &["|(first, ..)|", "|Entry { id, .. }|"],
     );
 }
+
+#[test]
+fn read_import_as_a_rattle_receiver() {
+    stable(
+        r##"pub fn name_of(import: &Import) -> &str { import.function().name().as_str() }"##,
+        &["import.function().name().as_str()"],
+    );
+}
+
+#[test]
+fn keep_borrowed_records_and_record_valued_closures_inside_methods() {
+    stable(
+        r##"impl Mapper {
+  fn spawn(&mut self, x: u32) { stack::run(&mut Searching { value: x }, x); }
+  fn start(&self, x: u32) -> Option<Listings> { self.ready().then(|| Listings { value: x }) }
+}"##,
+        &["&mut Searching", "|| Listings"],
+    );
+}

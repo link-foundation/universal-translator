@@ -27,7 +27,11 @@ import {
   withLoops,
 } from './loop-parser.js';
 import { readLoopControl } from './loop-control.js';
-import { isFromImport, withFunctionForms } from './function-forms.js';
+import {
+  importKeyword,
+  isFromImport,
+  withFunctionForms,
+} from './function-forms.js';
 import {
   arithmeticOperator,
   binaryLevels,
@@ -392,15 +396,7 @@ class BaseParser extends FunctionParser {
       return this.peek(1).type === 'name' && this.is(';', 2);
     }
     return (
-      [
-        'import',
-        'using',
-        'package',
-        'use',
-        'require',
-        'require_once',
-        'require_relative',
-      ].includes(token.value) &&
+      importKeyword(this.syntax.id, token.value) &&
       !this.assignmentFollows() &&
       ![':=', ',', '['].some((symbol) => this.is(symbol, 1))
     );

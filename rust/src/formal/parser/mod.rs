@@ -242,6 +242,7 @@ impl Parser {
                     && self.peek(3).line == token.line
             }
             "mod" => self.peek(1).kind == TokenType::Name && self.is_at(";", 2),
+            other if matches!(self.syntax.id, "rust" | "rattle") && other != "use" => false,
             other => {
                 [
                     "import",

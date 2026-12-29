@@ -1035,7 +1035,8 @@ fn method_body(
             ) || (matches!(p[0].word, "|" | "async") && super::CLAUSES.contains(&p[1].word))
         })
         || tokens.windows(3).enumerate().any(|(i, p)| {
-            (matches!(p[0].word, "(" | "=" | "," | "&")
+            (matches!(p[0].word, "(" | "=" | "," | "&" | "|")
+                || (p[0].word == "mut" && i > 0 && tokens[i - 1].word == "&")
                 || (p[0].word == ":" && i > 0 && tokens[i - 1].word == ":"))
                 && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
                 && p[2].word == "{"
