@@ -342,7 +342,7 @@ class BaseEmitter {
       return `${callee}(${written.join(', ')})`;
     }
     const member = callee.startsWith('.');
-    const receiver = member ? `${this.expression(values[0], 9)}` : '';
+    const receiver = member ? `${this.expression(values[0], 10)}` : '';
     const arguments0 = member ? values.slice(1) : values;
     const types = typeArguments
       ? `<${namedType(`source:${typeArguments}`, this.id)}>`

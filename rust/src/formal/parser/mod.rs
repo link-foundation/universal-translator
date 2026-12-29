@@ -1859,6 +1859,10 @@ impl Parser {
                 self.syntax.id == "cpp" && matches!(expression.kind.as_str(), "Call" | "Index")
             };
             if indexable && self.accept("[") {
+                if self.syntax.preserve_borrows {
+                    expression = self.rattle_index(expression)?;
+                    continue;
+                }
                 expression = Node::new("Index")
                     .with("array", expression)
                     .with("index", self.expression()?);

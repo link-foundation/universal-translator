@@ -1032,5 +1032,7 @@ export function computedArray(kind) {
     'RattleGenericCall',
     'RattleMethodCall',
     'RattleProjection',
+    'RattleDeref',
+    'RustBorrow',
   ].includes(kind);
 }

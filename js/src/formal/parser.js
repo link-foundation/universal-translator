@@ -16,7 +16,7 @@ import { checkRestBody, restParameter } from './variadic.js';
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { dialects } from './dialects/index.js';
-import { withArrays } from './array-parser.js';
+import { rattleIndex, withArrays } from './array-parser.js';
 import {
   assignmentSymbols,
   controlBody,
@@ -1226,6 +1226,15 @@ class BaseParser extends FunctionParser {
     );
   }
 
+  computedIndex(array) {
+    if (this.syntax.preserveBorrows) {
+      return rattleIndex(this, array);
+    }
+    const index = this.expression();
+    this.expect(']');
+    return node('Index', { array, index });
+  }
+
   indexFollows(kind) {
     if (this.syntax.preserveBorrows) {
       return computedArray(kind);
@@ -1246,11 +1255,7 @@ class BaseParser extends FunctionParser {
         this.position += offset;
       }
       if (this.indexFollows(expression.kind) && this.accept('[')) {
-        expression = node('Index', {
-          array: expression,
-          index: this.expression(),
-        });
-        this.expect(']');
+        expression = this.computedIndex(expression);
         continue;
       }
       const projection = tupleProjection(this, expression);

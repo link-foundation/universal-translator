@@ -146,7 +146,7 @@ function sliceExpression(emitter, { array, start, end, inclusive }) {
   }
   const lower = start ? emitter.expression(start) : '';
   const upper = end ? emitter.expression(end) : '';
-  return `${emitter.expression(array, 9)}[${lower}${inclusive ? '..=' : '..'}${upper}]`;
+  return `${emitter.expression(array, 10)}[${lower}${inclusive ? '..=' : '..'}${upper}]`;
 }
 
 // A borrowed array is a fixed array literal. Writing vec! here changes
@@ -271,9 +271,7 @@ function tupleField(emitter, { object, name: field }) {
     throw new Error('Invalid Rattle tuple field');
   }
   const value = emitter.expression(object, 10);
-  return ['RattleDeref', 'RustBorrow'].includes(object.kind)
-    ? `(${value}).${field}`
-    : `${value}.${field}`;
+  return `${value}.${field}`;
 }
 
 function rattleMethodCall(emitter, expression) {
@@ -319,10 +317,10 @@ function rattleExpression(emitter, expression, parent) {
   ) {
     return borrowOperand(emitter, expression);
   }
-  return rattleCallOrValue(emitter, expression);
+  return rattleCallOrValue(emitter, expression, parent);
 }
 
-function rattleCallOrValue(emitter, expression) {
+function rattleCallOrValue(emitter, expression, parent) {
   if (expression.kind === 'RattleGenericCall') {
     return genericCall(emitter, expression);
   }
@@ -351,7 +349,8 @@ function rattleCallOrValue(emitter, expression) {
     return tupleField(emitter, expression);
   }
   if (expression.kind === 'RattleDeref') {
-    return `*${emitter.expression(expression.operand, 9)}`;
+    const value = `*${emitter.expression(expression.operand, 9)}`;
+    return parent >= 10 ? `(${value})` : value;
   }
   if (expression.kind === 'RattleQualifiedValue') {
     return projectedText(emitter, expression);
@@ -442,9 +441,11 @@ export const withOwnedTexts = (Base) =>
       if (expression.rustCharacter) {
         return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
       }
-      return expression.kind === 'RustBorrow'
-        ? `&${expression.mutable ? 'mut ' : ''}${borrowOperand(this, expression.operand)}`
-        : super.expression(expression, parent);
+      if (expression.kind === 'RustBorrow') {
+        const value = `&${expression.mutable ? 'mut ' : ''}${borrowOperand(this, expression.operand)}`;
+        return parent >= 10 ? `(${value})` : value;
+      }
+      return super.expression(expression, parent);
     }
 
     // `-> String` for a function that returns a built text.

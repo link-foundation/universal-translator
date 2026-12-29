@@ -273,7 +273,7 @@ impl Parser {
         Ok(expression)
     }
 
-    fn rattle_index(&mut self, array: Node) -> Parsed {
+    pub(super) fn rattle_index(&mut self, array: Node) -> Parsed {
         let start = if self.is("..") || self.is("..=") {
             None
         } else {

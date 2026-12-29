@@ -246,7 +246,7 @@ fn slice_expression(e: &mut Emitter, slice: &Node) -> Result<String> {
             "Inclusive Rattle slice needs an upper bound",
         ));
     }
-    let array = e.expression_in(field(slice, "array")?, 9.0)?;
+    let array = e.expression_in(field(slice, "array")?, 10.0)?;
     let mut bound = |key: &str| slice.node(key).map(|item| e.expression(item)).transpose();
     let start = bound("start")?.unwrap_or_default();
     let end = bound("end")?.unwrap_or_default();
@@ -388,15 +388,15 @@ impl EmitterDialect for Rust {
             }
             let object = field(expression, "object")?;
             let value = e.expression_in(object, 10.0)?;
-            return if object.is("RattleDeref") || object.is("RustBorrow") {
-                Ok(format!("({value}).{name}"))
-            } else {
-                Ok(format!("{value}.{name}"))
-            };
+            return Ok(format!("{value}.{name}"));
         }
         if expression.is("RattleDeref") {
             let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
-            return Ok(format!("*{operand}"));
+            return Ok(if parent >= 10.0 {
+                format!("(*{operand})")
+            } else {
+                format!("*{operand}")
+            });
         }
         if expression.is("RattleGenericCall") {
             let target = field(expression, "target")?;
@@ -480,7 +480,11 @@ impl EmitterDialect for Rust {
             } else {
                 ""
             };
-            return Ok(format!("&{qualifier}{operand}"));
+            return Ok(if parent >= 10.0 {
+                format!("(&{qualifier}{operand})")
+            } else {
+                format!("&{qualifier}{operand}")
+            });
         }
         // A text parameter is a `&str`, so a built text is passed as `&text`:
         // to a function of the program, and to an operation of the common

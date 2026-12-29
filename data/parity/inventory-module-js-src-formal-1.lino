@@ -182,11 +182,11 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 09f9f7efb3214240e65d1085b3defa7849c5fe5972692a8ae96db048eb63104d
+          sha256 1f5627fdaa98f027a368791bf5c69d486ce43e399519679285cae138079ebf71
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 5437610b4caf145b14fdde3104c408fa45bc27e48a39ca0c9129bf6039ce08d4
+          sha256 b9f0d1a8b5c01c630801b55b379fa44a7c8bdcc94e6b04de654244fb4cc2e553
           reexports
     api
       announcementlength
@@ -233,6 +233,12 @@ modules:
         implementations
           rust
             rust/src/formal/parser/arrays.rs function rattle_casts 872
+      rattleindex
+        implementations
+          javascript
+            js/src/formal/array-parser.js function rattleIndex 599
+          rust
+            rust/src/formal/parser/arrays.rs function rattle_index 276
       simplestatement
         implementations
           rust
@@ -340,12 +346,12 @@ modules:
     files
       javascript
         js/src/formal/arrays.js
-          sha256 bfd004065bfa51db3ace3978baa486e6874fe357bf4cf611c46dcebb8af7389a
+          sha256 9e7cd9221443c1de511a9151b9adb3ae20da0d582c2eed046003de20a78ac9bf
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 bbc2ac642c01acf454d6164b7a2597eafcc87dda0f7486b182cf7eb4ccacc174
+          sha256 2e1dbb8851b5c5c47df213e81b82359a6d924d1ebc2499be021f65e4b4ef9caa
           reexports
     api
       arraybase
@@ -1477,23 +1483,3 @@ modules:
         implementations
           javascript
             js/src/formal/cpp-streams.js function lowerCppStreams 57
-  'module:js/src/formal/cpp-string-views.js'
-    kind module
-    files
-      javascript
-        js/src/formal/cpp-string-views.js
-          sha256 9d877456ced38e23e4f2ee98a3b49dec3d0299120c2730b230b399c57ca972c9
-          reexports
-      rust
-        rust/src/formal/cpp_string_views.rs
-          sha256 d1b476e918b4359eb9119308a5d01a380f2afaaf0d5dee34b207706300929326
-          reexports
-    api
-      lower
-        implementations
-          rust
-            rust/src/formal/cpp_string_views.rs function lower 192
-      lowercppstringviews
-        implementations
-          javascript
-            js/src/formal/cpp-string-views.js function lowerCppStringViews 198

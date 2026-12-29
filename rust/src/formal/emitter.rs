@@ -678,7 +678,7 @@ impl Emitter {
                         values
                             .first()
                             .ok_or_else(|| GrammarError::new("A method call needs a receiver"))?,
-                        9.0,
+                        10.0,
                     )?
                 } else {
                     String::new()

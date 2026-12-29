@@ -1097,6 +1097,12 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
 pub(super) fn computed_array(kind: &str) -> bool {
     matches!(
         kind,
-        "Call" | "Index" | "RattleGenericCall" | "RattleMethodCall" | "RattleProjection"
+        "Call"
+            | "Index"
+            | "RattleGenericCall"
+            | "RattleMethodCall"
+            | "RattleProjection"
+            | "RattleDeref"
+            | "RustBorrow"
     )
 }

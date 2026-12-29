@@ -217,3 +217,19 @@ fn read(_item: u8) -> u8 { _item }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('groups Rattle borrow and dereference receivers before postfix operations', () => {
+  const code = `#![dialect(Rust)]
+fn borrowed(value: u8) -> bool { (&value).is_pointer() }
+fn deref(value: &u8) -> u8 { (*value).wrapping_add(1) }
+fn get(value: &[u8; 2]) -> u8 { (*value)[1] }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '(&value).is_pointer()',
+    '(*value).wrapping_add(1)',
+    '(*value)[1]',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -574,3 +574,26 @@ fn read(_item: u8) -> u8 { _item }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_reference_receivers() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn borrowed(value: u8) -> bool { (&value).is_pointer() }
+fn deref(value: &u8) -> u8 { (*value).wrapping_add(1) }
+fn get(value: &[u8; 2]) -> u8 { (*value)[1] }"#,
+    );
+    for part in [
+        "(&value).is_pointer()",
+        "(*value).wrapping_add(1)",
+        "(*value)[1]",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

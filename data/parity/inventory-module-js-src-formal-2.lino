@@ -1,4 +1,24 @@
 modules:
+  'module:js/src/formal/cpp-string-views.js'
+    kind module
+    files
+      javascript
+        js/src/formal/cpp-string-views.js
+          sha256 9d877456ced38e23e4f2ee98a3b49dec3d0299120c2730b230b399c57ca972c9
+          reexports
+      rust
+        rust/src/formal/cpp_string_views.rs
+          sha256 d1b476e918b4359eb9119308a5d01a380f2afaaf0d5dee34b207706300929326
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/cpp_string_views.rs function lower 192
+      lowercppstringviews
+        implementations
+          javascript
+            js/src/formal/cpp-string-views.js function lowerCppStringViews 198
   'module:js/src/formal/cpp-strings.js'
     kind module
     files
