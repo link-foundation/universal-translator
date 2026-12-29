@@ -559,7 +559,13 @@ fn type_tokens<'a>(
     let mut tokens = Vec::new();
     let mut width = 0;
     let mut depth = 0i32;
-    while !p.is_at(end, width) || depth > 0 {
+    while depth > 0
+        || if end == ">" {
+            tokens.is_empty()
+        } else {
+            !p.is_at(end, width)
+        }
+    {
         let token = p.peek(width);
         width += 1;
         match token.kind {
@@ -623,7 +629,7 @@ pub(crate) fn projected_value(p: &mut crate::formal::parser::Parser) -> Result<N
 
 pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {
     p.expect("::")?;
-    let (tokens, width) = type_tokens(p, "(")?;
+    let (tokens, width) = type_tokens(p, ">")?;
     let mut pos = 0;
     let types = type_list(&tokens, &mut pos, |i| read_type(&tokens, i, 0))?;
     if types.is_empty() || pos != tokens.len() {

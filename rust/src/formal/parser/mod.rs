@@ -1914,8 +1914,10 @@ impl Parser {
                 let types = super::rattle_contracts::call_types(self)?;
                 expression = Node::new("RattleGenericCall")
                     .with("target", expression)
-                    .with("typeArguments", types)
-                    .with("arguments", self.call_arguments()?);
+                    .with("typeArguments", types);
+                if self.is("(") {
+                    expression.set("arguments", self.call_arguments()?);
+                }
                 continue;
             }
             let type_arguments = self.cpp_template_arguments(&expression);

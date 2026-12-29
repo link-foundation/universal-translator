@@ -502,3 +502,27 @@ fn both() -> u8 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_generic_function_items() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn width<T>() -> usize {core::mem::size_of::<T>()}
+fn first() -> usize {
+    let (small, large) = (width::<u8>, width::<u32>);
+    small() + large()
+}"#,
+    );
+    for part in [
+        "let (small, large) = (width::<u8>, width::<u32>);",
+        "core::mem::size_of::<T>()",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

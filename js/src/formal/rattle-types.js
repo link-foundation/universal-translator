@@ -470,7 +470,9 @@ export function expectToken(tokens, cursor, word) {
 function typeTokens(parser, end) {
   const tokens = [];
   let depth = 0;
-  while (!parser.is(end) || depth > 0) {
+  // A turbofish ends at its own closing bracket, even for a function
+  // item with no following argument list.
+  while (depth > 0 || (end === '>' ? tokens.length === 0 : !parser.is(end))) {
     const { type, value } = parser.next();
     if (type === 'newline') {
       continue;
@@ -519,7 +521,7 @@ export function projectedValue(parser) {
 
 export function callTypes(parser) {
   parser.expect('::');
-  const tokens = typeTokens(parser, '(');
+  const tokens = typeTokens(parser, '>');
   const cursor = { pos: 0 };
   const types = typeList(tokens, cursor, () => readType(tokens, cursor));
   if (!types.length || cursor.pos !== tokens.length) {

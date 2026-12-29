@@ -163,3 +163,20 @@ fn both() -> u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes generic Rattle function items from calls with no arguments', () => {
+  const code = `#![dialect(Rust)]
+fn width<T>() -> usize {core::mem::size_of::<T>()}
+fn first() -> usize {
+    let (small, large) = (width::<u8>, width::<u32>);
+    small() + large()
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let (small, large) = (width::<u8>, width::<u32>);',
+    'core::mem::size_of::<T>()',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

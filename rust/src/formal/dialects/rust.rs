@@ -420,16 +420,16 @@ impl EmitterDialect for Rust {
                     "Invalid Rattle generic call",
                 ));
             }
+            let path = format!("{receiver}{name}::<{}>", types.join(", "));
+            if expression.get("arguments").is_none() {
+                return Ok(path);
+            }
             let args = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|arg| e.expression(arg))
                 .collect::<Result<Vec<_>>>()?;
-            return Ok(format!(
-                "{receiver}{name}::<{}>({})",
-                types.join(", "),
-                args.join(", ")
-            ));
+            return Ok(format!("{path}({})", args.join(", ")));
         }
         if expression.is("RattleQualifiedValue") {
             return projected_text(e, expression);

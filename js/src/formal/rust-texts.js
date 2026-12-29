@@ -171,8 +171,12 @@ function genericCall(emitter, { target, typeArguments, arguments: values }) {
   }
   const receiver = method ? `${emitter.expression(target.receiver, 10)}.` : '';
   const types = typeArguments.map(typeText).join(', ');
+  const path = `${receiver}${target.name}::<${types}>`;
+  if (!values) {
+    return path;
+  }
   const args = values.map((value) => emitter.expression(value)).join(', ');
-  return `${receiver}${target.name}::<${types}>(${args})`;
+  return `${path}(${args})`;
 }
 
 function typedNumber(expression) {

@@ -91,14 +91,14 @@ closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "
 closure_parameter = [ "mut" ] name [ ":" field_type ] ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;
 native_for = "for" [ "&" ] ( pattern_name | "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" ) "in" expression [ ( ".." | "..=" ) expression ] block ;
-tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" "=" expression ";" ;
+tuple_binding = "let" "(" pattern_name "," [ pattern_name { "," pattern_name } [ "," ] ] ")" [ ":" field_type ] "=" expression ";" ;
 pattern_name = [ "mut" ] name ;
 tuple_value = "(" expression "," [ expression { "," expression } [ "," ] ] ")" ;
 discarded_value = "let" "_" "=" expression ";" ;
 unit_literal = "(" ")" ;
 typed_integer = capacity ( "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "isize" | "usize" ) ;
 borrow_name = "&" [ "mut" ] ( closure_value | name [ "(" [ expression { "," expression } ] ")" ] ) ;
-generic_call = name { "::" name } "::" "<" field_type { "," field_type } [ "," ] ">" "(" [ expression { "," expression } [ "," ] ] ")" ;
+generic_call = name { "::" name } "::" "<" field_type { "," field_type } [ "," ] ">" [ "(" [ expression { "," expression } [ "," ] ] ")" ] ;
 method_call = "." ( generic_call | name "(" [ expression { "," expression } [ "," ] ] ")" ) ;
 deref_store = dereference ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) expression ";" ;
 dereference = "*" ( slice_call | name ) ;
