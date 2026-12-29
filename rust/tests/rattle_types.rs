@@ -1357,3 +1357,27 @@ fn borrowed_vector_storage() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn raw_pointer_casts() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Address { ptr: *const u8 }
+impl Address {
+    fn check(&mut self) -> bool { self as *mut Address as usize == self.ptr as usize }
+}
+fn addr(x: &u8) -> usize { x as *const u8 as usize }"#,
+    );
+    for part in [
+        "ptr: *const u8",
+        "self as *mut Address as usize == self.ptr as usize",
+        "x as *const u8",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

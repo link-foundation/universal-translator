@@ -13,11 +13,14 @@ export function castExpression(parser) {
     return value;
   }
   while (parser.accept('as')) {
-    if (parser.is('fn')) {
-      value = node('RattleFunctionCast', {
-        operand: value,
-        annotation: typeAnnotation(parser, 'cast'),
-      });
+    if (parser.is('fn') || parser.is('*')) {
+      value = node(
+        parser.is('*') ? 'RattlePointerCast' : 'RattleFunctionCast',
+        {
+          operand: value,
+          annotation: typeAnnotation(parser, 'cast'),
+        }
+      );
       continue;
     }
     const castType = parser.expectName();

@@ -276,9 +276,16 @@ function tupleBinding(
   return `let ${target}${suffix}${initial}${fallback};`;
 }
 
-function functionCast(emitter, expression) {
+function pointerCast(emitter, expression) {
   const { annotation, operand } = expression;
-  if (annotation?.kind !== 'RattleCallableType' || annotation.name !== 'fn') {
+  if (expression.kind === 'RattlePointerCast') {
+    if (annotation?.kind !== 'RattlePointerType') {
+      throw new Error('Invalid Rattle pointer cast');
+    }
+  } else if (
+    annotation?.kind !== 'RattleCallableType' ||
+    annotation.name !== 'fn'
+  ) {
     throw new Error('Invalid Rattle function pointer cast');
   }
   return `(${emitter.expression(operand, 9)} as ${typeText(annotation)})`;
@@ -417,8 +424,8 @@ function rattleCallOrValue(emitter, expression, parent) {
   if (expression.kind === 'RattleSlice') {
     return sliceExpression(emitter, expression);
   }
-  if (expression.kind === 'RattleFunctionCast') {
-    return functionCast(emitter, expression);
+  if (['RattleFunctionCast', 'RattlePointerCast'].includes(expression.kind)) {
+    return pointerCast(emitter, expression);
   }
   if (expression.kind === 'RattleNumericCast') {
     return numericCast(emitter, expression);

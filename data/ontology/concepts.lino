@@ -3543,6 +3543,17 @@ ontology:
     end expression
     inclusive truth
     surface rattle
+  RattlePointerType:
+    is node
+    carries mode element
+    mode word
+    element node
+  RattlePointerCast:
+    is expression
+    carries annotation operand
+    annotation node
+    operand expression
+    surface rattle
   RattleFunctionCast:
     is expression
     carries annotation operand

@@ -162,6 +162,16 @@ pub(super) fn read_type(
     if token(tokens, *pos) == "<" {
         return projected_type(tokens, pos, depth + 1);
     }
+    if token(tokens, *pos) == "*" {
+        let mode = token(tokens, *pos + 1);
+        if !matches!(mode, "const" | "mut") {
+            return Err(invalid("expected pointer qualifier"));
+        }
+        *pos += 2;
+        return Ok(Node::new("RattlePointerType")
+            .with("mode", mode)
+            .with("element", read_type(tokens, pos, depth + 1)?));
+    }
     if token(tokens, *pos) == "&" {
         *pos += 1;
         let region = if token(tokens, *pos) == "'" {
@@ -302,12 +312,19 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
             let comma = if elements.len() == 1 { "," } else { "" };
             Ok(format!("({}{comma})", elements.join(", ")))
         }
-        "RattleArrayType" | "RattleSliceType" | "RattleReferenceType" => {
+        "RattlePointerType" | "RattleArrayType" | "RattleSliceType" | "RattleReferenceType" => {
             let element = type_text(
                 node.node("element")
                     .ok_or_else(|| invalid("missing element type"))?,
             )?;
             Ok(match node.kind.as_str() {
+                "RattlePointerType" => {
+                    let mode = node.str("mode").unwrap_or_default();
+                    if !matches!(mode, "const" | "mut") {
+                        return Err(invalid("expected pointer qualifier"));
+                    }
+                    format!("*{mode} {element}")
+                }
                 "RattleReferenceType" => {
                     let prefix = borrow_prefix(node.str("mode").unwrap_or_default())?;
                     if let Some(region) = node.node("lifetime") {

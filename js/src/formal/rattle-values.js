@@ -123,6 +123,14 @@ function methodBinary(tokens, cursor, scope, depth, min) {
       invalid('method nesting limit');
     }
     cursor.pos++;
+    if (tokens[cursor.pos]?.word === '*') {
+      left = {
+        kind: 'RattlePointerCast',
+        operand: left,
+        annotation: readType(tokens, cursor),
+      };
+      continue;
+    }
     const castType = tokens[cursor.pos++]?.word;
     const type = rattleCastType(castType);
     if (!type) {
@@ -150,7 +158,7 @@ function childText(node, min) {
   if (node.kind === 'RattleRange' || node.kind === 'RattleClosure') {
     return `(${text})`;
   }
-  if (node.kind === 'RattleNumericCast') {
+  if (['RattlePointerCast', 'RattleNumericCast'].includes(node.kind)) {
     return min > 10 ? `(${text})` : text;
   }
   const rank =
@@ -207,7 +215,8 @@ function binaryText(node) {
     last = last.right;
   }
   const groupCast =
-    op.symbol.startsWith('<') && last.kind === 'RattleNumericCast';
+    op.symbol.startsWith('<') &&
+    ['RattlePointerCast', 'RattleNumericCast'].includes(last.kind);
   const left = childText(
     node.left,
     groupCast ? 11 : op.rank === 2 ? 3 : op.rank
@@ -469,9 +478,6 @@ function writeInvocation(body) {
 }
 
 export function writeBody(body) {
-  if (body.kind === 'RattleRange') {
-    return writeSlice(body);
-  }
   if (body.kind === 'Binary') {
     return binaryText(body);
   }
@@ -479,6 +485,8 @@ export function writeBody(body) {
     return `if ${writeBody(body.test)} { ${writeBody(body.then)} } else { ${writeBody(body.otherwise)} }`;
   }
   switch (body.kind) {
+    case 'RattlePointerCast':
+      return `${childText(body.operand, 10)} as ${typeText(body.annotation)}`;
     case 'RattleNumericCast':
       return `${childText(body.operand, 10)} as ${body.castType}`;
     case 'RattleClosure':
@@ -549,6 +557,7 @@ function writeAtom(body) {
       return writeText(body);
     case 'RattleInteger':
       return body.value;
+    case 'RattleRange':
     case 'RattleSlice':
       return writeSlice(body);
     default:

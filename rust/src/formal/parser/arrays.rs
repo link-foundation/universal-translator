@@ -877,9 +877,14 @@ impl Parser {
     // conversions used by the array adapter transparent.
     pub(super) fn rattle_casts(&mut self, mut value: Node) -> Parsed {
         while self.accept("as") {
-            if self.is("fn") {
+            if self.is("fn") || self.is("*") {
+                let kind = if self.is("*") {
+                    "RattlePointerCast"
+                } else {
+                    "RattleFunctionCast"
+                };
                 let annotation = crate::formal::rattle_contracts::type_annotation(self, "cast")?;
-                value = Node::new("RattleFunctionCast")
+                value = Node::new(kind)
                     .with("operand", value)
                     .with("annotation", annotation);
                 continue;

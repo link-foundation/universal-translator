@@ -191,6 +191,13 @@ function typeArgument(tokens, cursor, depth) {
   };
 }
 
+export function pointerMode(mode) {
+  if (!['const', 'mut'].includes(mode)) {
+    invalid('expected pointer qualifier');
+  }
+  return mode;
+}
+
 export function readType(tokens, cursor, depth = 0) {
   if (depth >= 64) {
     invalid('type nesting limit');
@@ -199,6 +206,11 @@ export function readType(tokens, cursor, depth = 0) {
   const word = tokens[cursor.pos]?.word;
   if (word === '<') {
     return projectedType(tokens, cursor, nested);
+  }
+  if (word === '*') {
+    cursor.pos++;
+    const mode = pointerMode(tokens[cursor.pos++]?.word);
+    return { kind: 'RattlePointerType', mode, element: nested() };
   }
   if (word === '&') {
     return referenceType(tokens, cursor, nested);
@@ -299,6 +311,9 @@ export function typeText(type) {
     ].includes(type.kind)
   ) {
     return associatedTypeText(type);
+  }
+  if (type.kind === 'RattlePointerType') {
+    return `*${pointerMode(type.mode)} ${typeText(type.element)}`;
   }
   if (type.kind === 'RattleReferenceType') {
     const prefix = borrowPrefix(type.mode);

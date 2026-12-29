@@ -814,3 +814,20 @@ it('distinguishes borrowed vectors from fixed array arguments', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains raw pointer types and pointer casts in Rattle routines and methods', () => {
+  const code = `struct Address { ptr: *const u8 }
+impl Address {
+    fn check(&mut self) -> bool { self as *mut Address as usize == self.ptr as usize }
+}
+fn addr(x: &u8) -> usize { x as *const u8 as usize }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'ptr: *const u8',
+    'self as *mut Address as usize == self.ptr as usize',
+    'x as *const u8',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

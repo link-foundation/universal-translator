@@ -1499,6 +1499,10 @@ catalog-mappings:
       means RattleNumericCast
     function_cast
       means RattleFunctionCast
+    pointer_cast
+      means RattlePointerCast
+    pointer_type
+      means RattlePointerType
     comment
       means Comment
     inline_module

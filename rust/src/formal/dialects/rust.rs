@@ -540,9 +540,15 @@ impl EmitterDialect for Rust {
         if expression.is("RattleSlice") {
             return slice_expression(e, expression);
         }
-        if expression.is("RattleFunctionCast") {
+        if expression.is("RattleFunctionCast") || expression.is("RattlePointerCast") {
             let annotation = field(expression, "annotation")?;
-            if !annotation.is("RattleCallableType") || annotation.str("name") != Some("fn") {
+            if expression.is("RattlePointerCast") {
+                if !annotation.is("RattlePointerType") {
+                    return Err(crate::meta::GrammarError::new(
+                        "Invalid Rattle pointer cast",
+                    ));
+                }
+            } else if !annotation.is("RattleCallableType") || annotation.str("name") != Some("fn") {
                 return Err(crate::meta::GrammarError::new(
                     "Invalid Rattle function pointer cast",
                 ));
