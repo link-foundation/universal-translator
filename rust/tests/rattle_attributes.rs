@@ -617,3 +617,17 @@ fn rattle_final_safe_modifiers() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_string_from_readback() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub fn quoted(text: &str) -> String { let mut quoted = String::from('"'); quoted.push_str(text); quoted.push('"'); quoted }"##,
+    );
+    assert!(out.contains("String::from("), "{out}");
+    assert_eq!(translate(&out), out);
+}

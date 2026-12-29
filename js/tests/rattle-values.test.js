@@ -716,3 +716,11 @@ it('keeps final method and safe function modifiers in their declared order', () 
   assert.ok(out.includes('pub safe fn alloc(size: usize) -> usize;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('does not wrap native text constructors again on readback', () => {
+  const code =
+    "pub fn quoted(text: &str) -> String { let mut quoted = String::from('\"'); quoted.push_str(text); quoted.push('\"'); quoted }";
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('String::from('), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

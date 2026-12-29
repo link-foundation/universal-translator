@@ -47,6 +47,7 @@ impl BuiltTexts {
             "Name" => value
                 .str("name")
                 .is_some_and(|identifier| self.is_variable(scope, identifier)),
+            "Call" if value.str("type") == Some("source:String") => true,
             "Call" => value.str("callee").is_some_and(|callee| {
                 matches!(callee, "format!" | "std::format!" | "alloc::format!")
                     || self.returns(callee)

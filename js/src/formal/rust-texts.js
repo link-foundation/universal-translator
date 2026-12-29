@@ -113,6 +113,14 @@ export function builtTexts(program) {
   return { variables, returning, parameters };
 }
 
+function returnsBuiltText(value, returning) {
+  return (
+    value.type === 'source:String' ||
+    ['format!', 'std::format!', 'alloc::format!'].includes(value.callee) ||
+    returning.has(value.callee)
+  );
+}
+
 function isBuiltText(value, variables, returning) {
   switch (value?.kind) {
     case 'Interpolation':
@@ -129,10 +137,7 @@ function isBuiltText(value, variables, returning) {
     case 'Name':
       return Boolean(variables?.has(value.name));
     case 'Call':
-      return (
-        ['format!', 'std::format!', 'alloc::format!'].includes(value.callee) ||
-        returning.has(value.callee)
-      );
+      return returnsBuiltText(value, returning);
     default:
       return false;
   }
