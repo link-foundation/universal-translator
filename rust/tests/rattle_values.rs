@@ -374,3 +374,53 @@ fn array_float_width() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn scoped_method_loops() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Reader { pos: u32 }
+impl Reader {
+ fn read(&mut self) -> u32 {
+    let mut value = 0;
+    while self.pos < 2 { self.pos += 1; value += 2; }
+    loop {
+        let byte = self.next();
+        value |= ((byte & 0x7f) as u32) << self.pos;
+        if byte < 0x80 { return value; }
+        self.pos += 7;
+    }
+ }
+}"#,
+    );
+    for part in [
+        "while self.pos < 2 {",
+        "value += 2;",
+        "loop {",
+        "value |= ((byte & 0x7f) as u32) << self.pos;",
+        "if byte < 0x80 {",
+        "return value;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn scoped_method_updates_reject_immutable_or_out_of_scope_locals() {
+    let t = Translator::new();
+    for body in [
+        "let mut x = 0; while x < 5 { let x = 1; x += 1; }",
+        "while self.pos < 2 { let mut x = 0; } x += 1;",
+    ] {
+        let code = format!("impl State {{ fn work(&mut self) {{ {body} }} }}");
+        assert!(
+            t.translate_with(&code, "rattle", "rattle", Options::default())
+                .is_err()
+        );
+    }
+}

@@ -1489,6 +1489,8 @@ catalog-mappings:
       means RattleDeref
     float_literal
       means RattleFloat
+    radix_integer
+      means RattleInteger
     typed_integer
       means Number
     generic_call
@@ -1617,6 +1619,8 @@ catalog-mappings:
       means RattleMethod
     method_parameter
       means RattleParameter
+    method_statement
+      means statement
     method_local
       means RattleLocal
     field_update

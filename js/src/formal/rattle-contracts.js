@@ -23,7 +23,8 @@ import {
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   methodValue,
-  methodLocal,
+  methodStep,
+  methodStatement,
   writeMethodStatement,
   writeBody,
   readStorage,
@@ -715,47 +716,6 @@ function constructorFields(code, body, scope) {
   return fields;
 }
 
-function receiverPlace(node) {
-  if (node.kind === 'RattleDeref') {
-    const { operand } = node;
-    return operand.kind === 'Name'
-      ? operand.name === 'self'
-      : receiverPlace(operand);
-  }
-  if (node.kind === 'Index') {
-    return receiverPlace(node.array);
-  }
-  return (
-    node.kind === 'RattleProjection' &&
-    (!node.object || receiverPlace(node.object))
-  );
-}
-
-function methodStatement(tokens, cursor, scope, receiver, target) {
-  if (
-    tokens[cursor.pos]?.word === ';' &&
-    ['RattleInvocation', 'RattleGenericCall', 'Invoke', 'RattleBlock'].includes(
-      target.kind
-    )
-  ) {
-    cursor.pos++;
-    return { kind: 'Evaluate', expression: target };
-  }
-  if (!receiver.endsWith('mut self') || !receiverPlace(target)) {
-    invalid('field update requires a mutable receiver place');
-  }
-  let operator = tokens[cursor.pos++]?.word;
-  if (['+', '-', '*', '/', '%'].includes(operator)) {
-    expectToken(tokens, cursor, '=');
-    operator += '=';
-  } else if (operator !== '=') {
-    invalid('expected assignment');
-  }
-  const value = methodValue(tokens, cursor, scope);
-  expectToken(tokens, cursor, ';');
-  return { kind: 'RattleUpdate', target, operator, value };
-}
-
 function traceMethod(method, tokens) {
   if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
     console.error(
@@ -769,26 +729,35 @@ function traceMethod(method, tokens) {
   }
 }
 
+function methodTokens(code) {
+  // Keep field initializers grouped, but expose branch delimiters to the expression reader.
+  let tokens = topLevel(code);
+  if (
+    tokens.some(({ word }) => ['if', 'unsafe', 'while', 'loop'].includes(word))
+  ) {
+    tokens = topLevel(code, true);
+  }
+  return tokens;
+}
+
 function methodBody(source, body, method) {
   if (body?.word !== '{') {
     invalid('expected method body');
   }
   const code = source.slice(body.start + 1, body.end - 1);
-  // Keep field initializers grouped, but expose branch delimiters to the expression reader.
-  let tokens = topLevel(code);
-  if (tokens.some(({ word }) => word === 'if' || word === 'unsafe')) {
-    tokens = topLevel(code, true);
-  }
+  const tokens = methodTokens(code);
   traceMethod(method, tokens);
   const scope = new Set(method.parameters.map((p) => p.name));
   if (method.receiver) {
     scope.add('self');
   }
   const cursor = { pos: 0 };
+  const state = { scope, writable: new Set(), receiver: method.receiver };
   method.updates = [];
   while (cursor.pos < tokens.length) {
-    if (tokens[cursor.pos].word === 'let') {
-      method.updates.push(methodLocal(tokens, cursor, scope));
+    const step = methodStep(tokens, cursor, state, 0);
+    if (step) {
+      method.updates.push(step);
       continue;
     }
     if (
@@ -818,11 +787,12 @@ function methodBody(source, body, method) {
       }
       return expression;
     }
-    method.updates.push(
-      methodStatement(tokens, cursor, scope, method.receiver, expression)
-    );
+    method.updates.push(methodStatement(tokens, cursor, state, expression));
   }
-  if (method.result) {
+  if (
+    method.result &&
+    !['Return', 'RattleLoop'].includes(method.updates.at(-1)?.kind)
+  ) {
     invalid('missing method result');
   }
   return { kind: 'RattleUnit' };
@@ -1003,7 +973,9 @@ function writeMethod(item, trait) {
   if (!item.body && trait) {
     return `${text};\n`;
   }
-  const statements = (item.updates ?? []).map(writeMethodStatement);
+  const statements = (item.updates ?? []).map((step) =>
+    writeMethodStatement(step, 8)
+  );
   if (item.body.kind !== 'RattleUnit') {
     statements.push(writeBody(item.body));
   }

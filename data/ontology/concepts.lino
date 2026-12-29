@@ -3671,6 +3671,10 @@ ontology:
     carries name fieldType
     name word
     fieldType node
+  RattleLoop:
+    is node
+    carries body
+    body block
   RattleUnit:
     is node
   RattleLocal:

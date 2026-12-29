@@ -1132,3 +1132,44 @@ it('keeps Rattle comparison literals at their array element precision', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('round trips scoped Rattle method loops, mutable locals and early returns', () => {
+  const code = `struct Reader { pos: u32 }
+impl Reader {
+ fn read(&mut self) -> u32 {
+    let mut value = 0;
+    while self.pos < 2 { self.pos += 1; value += 2; }
+    loop {
+        let byte = self.next();
+        value |= ((byte & 0x7f) as u32) << self.pos;
+        if byte < 0x80 { return value; }
+        self.pos += 7;
+    }
+ }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'while self.pos < 2 {',
+    'value += 2;',
+    'loop {',
+    'value |= ((byte & 0x7f) as u32) << self.pos;',
+    'if byte < 0x80 {',
+    'return value;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('respects method block scope when a local shadows a mutable binding', () => {
+  for (const body of [
+    'let mut x = 0; while x < 5 { let x = 1; x += 1; }',
+    'while self.pos < 2 { let mut x = 0; } x += 1;',
+  ]) {
+    const code = `impl State { fn work(&mut self) { ${body} } }`;
+    assert.throws(
+      () => translator.toMeta(code, 'rattle'),
+      /mutable receiver|unknown method value/u
+    );
+  }
+});

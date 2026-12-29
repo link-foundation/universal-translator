@@ -179,7 +179,54 @@ function childText(node, min) {
   return rank < min ? `(${text})` : text;
 }
 
-export function methodLocal(tokens, cursor, scope) {
+function receiverPlace(node) {
+  if (node.kind === 'RattleDeref') {
+    const { operand } = node;
+    return operand.kind === 'Name'
+      ? operand.name === 'self'
+      : receiverPlace(operand);
+  }
+  if (node.kind === 'Index') {
+    return receiverPlace(node.array);
+  }
+  return (
+    node.kind === 'RattleProjection' &&
+    (!node.object || receiverPlace(node.object))
+  );
+}
+
+export function methodStatement(
+  tokens,
+  cursor,
+  { scope, writable, receiver },
+  target
+) {
+  if (
+    tokens[cursor.pos]?.word === ';' &&
+    ['RattleInvocation', 'RattleGenericCall', 'Invoke', 'RattleBlock'].includes(
+      target.kind
+    )
+  ) {
+    cursor.pos++;
+    return { kind: 'Evaluate', expression: target };
+  }
+  const local = target.kind === 'Name' && writable.has(target.name);
+  if (!local && (!receiver.endsWith('mut self') || !receiverPlace(target))) {
+    invalid('field update requires a mutable receiver place');
+  }
+  let operator = tokens[cursor.pos++]?.word;
+  if (['+', '-', '*', '/', '%', '&', '|', '^'].includes(operator)) {
+    expectToken(tokens, cursor, '=');
+    operator += '=';
+  } else if (operator !== '=') {
+    invalid('expected assignment');
+  }
+  const value = methodValue(tokens, cursor, scope);
+  expectToken(tokens, cursor, ';');
+  return { kind: 'RattleUpdate', target, operator, value };
+}
+
+function methodLocal(tokens, cursor, { scope, writable }) {
   expectToken(tokens, cursor, 'let');
   const mutable = tokens[cursor.pos]?.word === 'mut';
   if (mutable) {
@@ -197,11 +244,103 @@ export function methodLocal(tokens, cursor, scope) {
   // A shadowing initializer must resolve against the previous scope.
   if (name !== '_') {
     scope.add(name);
+    if (mutable) {
+      writable.add(name);
+    } else {
+      writable.delete(name);
+    }
   }
   return local;
 }
 
-export function writeMethodStatement(item) {
+// Keep an if/else value in the expression reader. A guard without
+// an else arm can precede other statements, including the tail value.
+function guard(tokens, pos) {
+  let braces = 0;
+  for (; pos < tokens.length; pos++) {
+    const token = tokens[pos];
+    if (token.word === '{') {
+      braces++;
+    } else if (token.word === '}' && --braces === 0) {
+      return tokens[pos + 1]?.word !== 'else';
+    }
+  }
+  return false;
+}
+
+function methodBlock(tokens, cursor, state, depth) {
+  if (depth > 64) {
+    invalid('method nesting limit');
+  }
+  expectToken(tokens, cursor, '{');
+  const inner = {
+    ...state,
+    scope: new Set(state.scope),
+    writable: new Set(state.writable),
+  };
+  const statements = [];
+  while (tokens[cursor.pos]?.word !== '}') {
+    const step = methodStep(tokens, cursor, inner, depth);
+    statements.push(
+      step ??
+        methodStatement(
+          tokens,
+          cursor,
+          inner,
+          methodValue(tokens, cursor, inner.scope)
+        )
+    );
+  }
+  cursor.pos++;
+  return { kind: 'Block', statements };
+}
+
+export function methodStep(tokens, cursor, state, depth) {
+  const word = tokens[cursor.pos]?.word;
+  if (word === 'let') {
+    return methodLocal(tokens, cursor, state);
+  }
+  if (word === 'return') {
+    cursor.pos++;
+    const value = methodValue(tokens, cursor, state.scope);
+    expectToken(tokens, cursor, ';');
+    return { kind: 'Return', value };
+  }
+  const block = () => methodBlock(tokens, cursor, state, depth + 1);
+  if (word === 'loop') {
+    cursor.pos++;
+    return { kind: 'RattleLoop', body: block() };
+  }
+  if (word === 'while' || (word === 'if' && guard(tokens, cursor.pos))) {
+    cursor.pos++;
+    const condition = methodValue(tokens, cursor, state.scope);
+    return word === 'while'
+      ? { kind: 'While', condition, body: block() }
+      : { kind: 'If', condition, then: block() };
+  }
+  return undefined;
+}
+
+function writeControl(item, indent) {
+  const block = item.kind === 'If' ? item.then : item.body;
+  const keyword = item.kind === 'RattleLoop' ? 'loop' : item.kind.toLowerCase();
+  const head = item.condition
+    ? `${keyword} ${writeBody(item.condition)}`
+    : keyword;
+  const pad = ' '.repeat(indent);
+  const lines = block.statements.map(
+    (step) => `\n${pad}    ${writeMethodStatement(step, indent + 4)}`
+  );
+  return `${head} {${lines.join('')}\n${pad}}`;
+}
+
+export function writeMethodStatement(item, indent) {
+  if (['While', 'If', 'RattleLoop'].includes(item.kind)) {
+    return writeControl(item, indent);
+  }
+  if (item.kind === 'Return') {
+    return `return ${writeBody(item.value)};`;
+  }
   if (item.kind === 'Evaluate') {
     return `${writeBody(item.expression)};`;
   }
@@ -383,7 +522,11 @@ function methodPath(tokens, cursor, scope, depth) {
 }
 
 function methodLiteral(word, scope) {
-  if (/^[0-9][0-9_]*(?:[iu](?:8|16|32|64|128|size))?$/u.test(word)) {
+  if (
+    /^(?:[0-9][0-9_]*|0x_*[0-9a-fA-F][0-9a-fA-F_]*|0b_*[01][01_]*|0o_*[0-7][0-7_]*)(?:[iu](?:8|16|32|64|128|size))?$/u.test(
+      word
+    )
+  ) {
     return { kind: 'RattleInteger', value: word };
   }
   if (['true', 'false'].includes(word)) {

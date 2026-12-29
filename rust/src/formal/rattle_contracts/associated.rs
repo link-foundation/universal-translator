@@ -49,8 +49,20 @@ fn integer(word: &str) -> bool {
 }
 
 fn method_integer(word: &str) -> bool {
-    let suffix = word.trim_start_matches(|c: char| c.is_ascii_digit() || c == '_');
+    let (digits, base) = if let Some(digits) = word.strip_prefix("0x") {
+        (digits, 16)
+    } else if let Some(digits) = word.strip_prefix("0b") {
+        (digits, 2)
+    } else if let Some(digits) = word.strip_prefix("0o") {
+        (digits, 8)
+    } else {
+        (word, 10)
+    };
+    let suffix = digits.trim_start_matches(|c: char| c.is_digit(base) || c == '_');
     word.starts_with(|c: char| c.is_ascii_digit())
+        && digits[..digits.len() - suffix.len()]
+            .bytes()
+            .any(|b| b != b'_')
         && (suffix.is_empty() || super::integer_type(suffix))
 }
 
@@ -528,6 +540,7 @@ fn method_statement(
     pos: &mut usize,
     scope: &HashSet<&str>,
     receiver: &str,
+    writable: &HashSet<&str>,
     target: Node,
 ) -> Result<Node, GrammarError> {
     if token(tokens, *pos) == ";"
@@ -539,13 +552,17 @@ fn method_statement(
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
     }
-    if !receiver.ends_with("mut self") || !receiver_place(&target) {
+    let local = target.is("Name")
+        && target
+            .str("name")
+            .is_some_and(|name| writable.contains(name));
+    if !local && (!receiver.ends_with("mut self") || !receiver_place(&target)) {
         return Err(invalid("field update requires a mutable receiver place"));
     }
     let op = token(tokens, *pos);
     *pos += 1;
     let operator = match op {
-        "+" | "-" | "*" | "/" | "%" => {
+        "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" => {
             expect(tokens, pos, "=")?;
             format!("{op}=")
         }
@@ -564,6 +581,7 @@ fn method_local<'a>(
     tokens: &[Token<'a>],
     pos: &mut usize,
     scope: &mut HashSet<&'a str>,
+    writable: &mut HashSet<&'a str>,
 ) -> Result<Node, GrammarError> {
     expect(tokens, pos, "let")?;
     let mutable = token(tokens, *pos) == "mut";
@@ -584,8 +602,83 @@ fn method_local<'a>(
     expect(tokens, pos, ";")?;
     if name != "_" {
         scope.insert(name);
+        if mutable {
+            writable.insert(name);
+        } else {
+            writable.remove(name);
+        }
     }
     Ok(local)
+}
+
+fn guard(tokens: &[Token<'_>], pos: usize) -> bool {
+    let mut braces = 0;
+    for (i, part) in tokens.iter().enumerate().skip(pos) {
+        match part.word {
+            "{" => braces += 1,
+            "}" => {
+                braces -= 1;
+                if braces == 0 {
+                    return token(tokens, i + 1) != "else";
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+fn method_step<'a>(
+    tokens: &[Token<'a>],
+    pos: &mut usize,
+    scope: &mut HashSet<&'a str>,
+    writable: &mut HashSet<&'a str>,
+    receiver: &str,
+    depth: usize,
+) -> Result<Option<Node>, GrammarError> {
+    let word = token(tokens, *pos);
+    let kind = match word {
+        "let" => return method_local(tokens, pos, scope, writable).map(Some),
+        "return" => {
+            *pos += 1;
+            let value = method_value(tokens, pos, scope, 0)?;
+            expect(tokens, pos, ";")?;
+            return Ok(Some(Node::new("Return").with("value", value)));
+        }
+        "loop" => "RattleLoop",
+        "while" => "While",
+        "if" if guard(tokens, *pos) => "If",
+        _ => return Ok(None),
+    };
+    if depth >= 64 {
+        return Err(invalid("method nesting limit"));
+    }
+    *pos += 1;
+    let mut step = Node::new(kind);
+    if word != "loop" {
+        step.set("condition", method_value(tokens, pos, scope, 0)?);
+    }
+    expect(tokens, pos, "{")?;
+    let mut inner = scope.clone();
+    let mut mutable = writable.clone();
+    let mut statements = Vec::new();
+    while token(tokens, *pos) != "}" {
+        let next = if let Some(next) =
+            method_step(tokens, pos, &mut inner, &mut mutable, receiver, depth + 1)?
+        {
+            next
+        } else {
+            let expr = method_value(tokens, pos, &inner, 0)?;
+            method_statement(tokens, pos, &inner, receiver, &mutable, expr)?
+        };
+        statements.push(next);
+    }
+    *pos += 1;
+    step.set(
+        if word == "if" { "then" } else { "body" },
+        Node::new("Block").with("statements", statements),
+    );
+    Ok(Some(step))
 }
 
 fn method_body(
@@ -598,7 +691,10 @@ fn method_body(
         .ok_or_else(|| invalid("expected method body"))?;
     let code = &source[body.start + 1..body.end - 1];
     let mut tokens = top_level(code, false)?;
-    if tokens.iter().any(|t| matches!(t.word, "if" | "unsafe")) {
+    if tokens
+        .iter()
+        .any(|t| matches!(t.word, "if" | "unsafe" | "while" | "loop"))
+    {
         tokens = top_level(code, true)?;
     }
     if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
@@ -618,16 +714,22 @@ fn method_body(
         scope.insert("self");
     }
     let mut pos = 0;
-    let mut updates = Vec::new();
+    let mut updates: Vec<Node> = Vec::new();
+    let mut writable = HashSet::new();
     let value = loop {
         if pos == tokens.len() {
-            if method.node("result").is_some() {
+            if method.node("result").is_some()
+                && !updates
+                    .last()
+                    .is_some_and(|last| last.is("Return") || last.is("RattleLoop"))
+            {
                 return Err(invalid("missing method result"));
             }
             break Node::new("RattleUnit");
         }
-        if token(&tokens, pos) == "let" {
-            updates.push(method_local(&tokens, &mut pos, &mut scope)?);
+        if let Some(step) = method_step(&tokens, &mut pos, &mut scope, &mut writable, receiver, 0)?
+        {
+            updates.push(step);
             continue;
         }
         if let [name, fields] = &tokens[pos..]
@@ -657,7 +759,9 @@ fn method_body(
             }
             break expr;
         }
-        updates.push(method_statement(&tokens, &mut pos, &scope, receiver, expr)?);
+        updates.push(method_statement(
+            &tokens, &mut pos, &scope, receiver, &writable, expr,
+        )?);
     };
     method.set("updates", updates);
     method.set("body", value);
@@ -1056,6 +1160,55 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     Ok(())
 }
 
+fn write_step(update: &Node, output: &mut String, indent: usize) -> Result<(), GrammarError> {
+    match update.kind.as_str() {
+        "RattleLoop" | "While" | "If" => {
+            if update.is("RattleLoop") {
+                output.push_str("loop");
+            } else {
+                output.push_str(if update.is("If") { "if " } else { "while " });
+                write_body(child(update, "condition")?, output)?;
+            }
+            output.push_str(" {");
+            let block = child(update, if update.is("If") { "then" } else { "body" })?;
+            for step in block.nodes("statements") {
+                write!(output, "\n{:width$}", "", width = indent + 4).unwrap();
+                write_step(step, output, indent + 4)?;
+            }
+            write!(output, "\n{:indent$}}}", "").unwrap();
+            return Ok(());
+        }
+        "Return" => {
+            output.push_str("return ");
+            write_body(child(update, "value")?, output)?;
+            output.push(';');
+            return Ok(());
+        }
+        _ => {}
+    }
+    if update.is("RattleLocal") {
+        output.push_str("let ");
+        if update.flag("mutable") == Some(true) {
+            output.push_str("mut ");
+        }
+        output.push_str(identifier(update.str("name").unwrap_or_default())?);
+        if let Some(annotation) = update.node("annotation") {
+            write!(output, ": {}", type_text(annotation)?).unwrap();
+        }
+        output.push_str(" = ");
+        write_body(child(update, "value")?, output)?;
+    } else if update.is("Evaluate") {
+        write_body(child(update, "expression")?, output)?;
+    } else {
+        write_body(child(update, "target")?, output)?;
+        write!(output, " {} ", update.str("operator").unwrap_or_default()).unwrap();
+        write_body(child(update, "value")?, output)?;
+    }
+    output.push(';');
+
+    Ok(())
+}
+
 pub(super) fn write_member(
     node: &Node,
     is_trait: bool,
@@ -1138,25 +1291,7 @@ pub(super) fn write_member(
         output.push('{');
         for update in node.nodes("updates") {
             output.push_str("\n        ");
-            if update.is("RattleLocal") {
-                output.push_str("let ");
-                if update.flag("mutable") == Some(true) {
-                    output.push_str("mut ");
-                }
-                output.push_str(identifier(update.str("name").unwrap_or_default())?);
-                if let Some(annotation) = update.node("annotation") {
-                    write!(output, ": {}", type_text(annotation)?).unwrap();
-                }
-                output.push_str(" = ");
-                write_body(child(update, "value")?, output)?;
-            } else if update.is("Evaluate") {
-                write_body(child(update, "expression")?, output)?;
-            } else {
-                write_body(child(update, "target")?, output)?;
-                write!(output, " {} ", update.str("operator").unwrap_or_default()).unwrap();
-                write_body(child(update, "value")?, output)?;
-            }
-            output.push(';');
+            write_step(update, output, 8)?;
         }
         if !body.is("RattleUnit") {
             output.push_str("\n        ");
