@@ -1115,3 +1115,12 @@ it('preserves character and named alias casts in Rattle methods and blocks', () 
   assert.ok(out.includes('at as Address'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads nested Rattle static records', () => {
+  const code =
+    'static SHARED: Shared = Shared { next_id: 1, spares: Spares { first: 0 as *mut Link } };';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('spares: Spares'), out);
+  assert.ok(out.includes('as *mut Link'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

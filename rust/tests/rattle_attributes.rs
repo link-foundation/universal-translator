@@ -1296,3 +1296,18 @@ fn character_and_alias_casts() {
     assert!(out.contains("at as Address"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn nested_static_record() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"static SHARED: Shared = Shared { next_id: 1, spares: Spares { first: 0 as *mut Link } };"##,
+    );
+    assert!(out.contains("spares: Spares"), "{out}");
+    assert!(out.contains("as *mut Link"), "{out}");
+    assert_eq!(translate(&out), out);
+}

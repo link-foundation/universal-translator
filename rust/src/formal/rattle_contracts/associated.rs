@@ -919,6 +919,15 @@ pub(super) fn constant_value(
             native_expression(code, &["ArrayLiteral", "NewArray"])?.with("rattleNative", true)
         );
     }
+    if allow_constructor
+        && tokens
+            .get(*pos..*pos + 2)
+            .is_some_and(|pair| nested_record(source, pair))
+    {
+        let code = &source[tokens[*pos].start..tokens[*pos + 1].end];
+        *pos += 2;
+        return native_expression(code, &["RattleRecord"]);
+    }
     if allow_constructor {
         result_value(source, tokens, pos, &HashSet::new())
     } else {
@@ -931,7 +940,8 @@ pub(super) fn write_constant(
     depth: usize,
     output: &mut String,
 ) -> Result<(), GrammarError> {
-    if (value.is("RattleBlock") && value.flag("unsafe") != Some(true))
+    if value.is("RattleRecord")
+        || (value.is("RattleBlock") && value.flag("unsafe") != Some(true))
         || (value.flag("rattleNative") == Some(true)
             && matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
     {

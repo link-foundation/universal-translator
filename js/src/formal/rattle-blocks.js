@@ -238,6 +238,11 @@ export function constantValue(source, tokens, cursor, constructorFields) {
       };
     }
   }
+  if (constructorFields && nestedRecord(source, tokens, cursor.pos)) {
+    const end = tokens[cursor.pos + 1].end;
+    cursor.pos += 2;
+    return parseNative(source, { start: block.start, end }, ['RattleRecord']);
+  }
   return constructorFields
     ? resultValue(source, tokens, cursor, new Set(), constructorFields)
     : methodValue(tokens, cursor, new Set());
@@ -245,6 +250,7 @@ export function constantValue(source, tokens, cursor, constructorFields) {
 
 export function writeConstant(value, depth) {
   if (
+    value.kind === 'RattleRecord' ||
     (value.kind === 'RattleBlock' && !value.unsafe) ||
     (value.rattleNative && ['ArrayLiteral', 'NewArray'].includes(value.kind))
   ) {
