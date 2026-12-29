@@ -206,3 +206,35 @@ itUnless(sandboxed, noPosixShell)(
     expect(new Set(all).size).toBe(all.length);
   }
 );
+
+itUnless(sandboxed, noPosixShell)(
+  'prints the first nonempty Rust diagnostic for a failed dialect translation',
+  () => {
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+      set -eu
+      dir=$(mktemp -d)
+      trap 'rm -rf "$dir"' EXIT
+      printf 'fn main() {}\n' > "$dir/input.rt"
+      cat > "$dir/translator" <<'MOCK'
+#!/bin/sh
+echo >&2
+echo "translation failed" >&2
+exit 1
+MOCK
+      chmod +x "$dir/translator"
+      UT_RUST="$dir/translator" "$1" experiments/issue-89/rattle-dialect.mjs "$dir"
+    `,
+        'check',
+        process.execPath,
+      ],
+      { encoding: 'utf8', timeout: 15000 }
+    );
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('input.rt translation failed');
+    expect(result.stdout).toContain('Stable translations 0 of 1');
+  }
+);

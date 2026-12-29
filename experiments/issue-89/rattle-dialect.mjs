@@ -83,7 +83,11 @@ for (const path of files) {
     passed++;
     console.log(path, 'ok');
   } catch (error) {
-    console.log(path, (error.stderr || error.message).split('\n')[0]);
+    const reason = error.stderr?.toString().trim() || error.message;
+    console.log(path, reason.split(/\r?\n/u)[0]);
+    if (process.env.UT_RATTLE_TRACE === '1') {
+      console.error(reason);
+    }
   }
 }
 console.log(
