@@ -359,13 +359,17 @@ it('preserves Rust bitwise precedence between comparisons and shifts', () => {
     }
     const out = t.fromMeta(tree, id);
     assert.equal(t.translate(out, id, id), out);
+    const source = 'fn main() { println!("{}", 1 | 2); }';
     assert.throws(
-      () =>
-        t.fromMeta(
-          t.toMeta('fn main() { println!("{}", 1 | 2); }', id),
-          'python'
-        ),
+      () => t.fromMeta(t.toMeta(source, id), 'python'),
       /integer-bitwise/u
     );
+    // Direct Rust translation also has a separate Python module writer.
+    const direct = () => t.translate(source, id, 'python');
+    if (id === 'rust') {
+      assert.match(direct(), /1 \| 2/u);
+    } else {
+      assert.throws(direct, /integer-bitwise/u);
+    }
   }
 });

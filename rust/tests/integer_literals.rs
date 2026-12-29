@@ -309,14 +309,18 @@ fn bitwise_precedence_between_comparisons_and_shifts() {
             t.translate_with(&out, id, id, Default::default()).unwrap(),
             out
         );
-        assert!(
-            t.translate_with(
-                r#"fn main() { println!("{}", 1 | 2); }"#,
-                id,
-                "python",
-                Default::default()
-            )
-            .is_err()
-        );
+        let source = r#"fn main() { println!("{}", 1 | 2); }"#;
+        let meta = t.to_meta(source, id).unwrap();
+        let err = t
+            .from_meta(&meta, "python", Some(id), Mode::default())
+            .unwrap_err();
+        assert!(err.to_string().contains("integer-bitwise"), "{err}");
+        // Direct Rust translation also has a separate Python module writer.
+        let direct = t.translate_with(source, id, "python", Default::default());
+        if id == "rust" {
+            assert!(direct.unwrap().contains("1 | 2"));
+        } else {
+            assert!(direct.unwrap_err().to_string().contains("integer-bitwise"));
+        }
     }
 }
