@@ -356,7 +356,7 @@ export function readStorage(
   expectToken(tokens, cursor, ':');
   const fieldType = readType(tokens, cursor);
   const item = { kind: 'RattleStorage', attributes, mode, name, fieldType };
-  if (!trait || tokens[cursor.pos]?.word === '=') {
+  if ((!trait && mode === 'const') || tokens[cursor.pos]?.word === '=') {
     expectToken(tokens, cursor, '=');
     item.value = constantValue(source, tokens, cursor, constructorFields);
   }
@@ -368,7 +368,7 @@ export function writeStorage(item, trait) {
   if (
     !['const', 'static', 'static mut'].includes(item.mode) ||
     (trait && item.mode !== 'const') ||
-    (!trait && !item.value)
+    (!trait && item.mode === 'const' && !item.value)
   ) {
     invalid('invalid storage declaration');
   }

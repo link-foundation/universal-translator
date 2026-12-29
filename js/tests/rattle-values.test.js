@@ -870,3 +870,16 @@ it('keeps typed ghost members in Rattle implementations', () => {
   assert.ok(out.includes('ghost allows: { specs.fs.Ends → Type l };'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps thread-local static declarations without fabricating an initializer', () => {
+  const code =
+    '#[thread_local] static TOP: Top; #[thread_local(uses(heap::ENDING))] static LATE: ThreadLocal<Late>;';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('#[thread_local] static TOP: Top;'), out);
+  assert.ok(out.includes('static LATE: ThreadLocal<Late>;'), out);
+  assert.throws(
+    () => translator.toMeta('const N: usize;', 'rattle'),
+    /expected =/u
+  );
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

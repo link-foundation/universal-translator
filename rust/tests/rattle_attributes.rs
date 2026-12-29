@@ -929,3 +929,19 @@ fn rattle_impl_ghost_declaration() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn thread_local_static_declarations() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#[thread_local] static TOP: Top; #[thread_local(uses(heap::ENDING))] static LATE: ThreadLocal<Late>;"##,
+    );
+    assert!(out.contains("#[thread_local] static TOP: Top;"), "{out}");
+    assert!(out.contains("static LATE: ThreadLocal<Late>;"), "{out}");
+    assert!(t.to_meta("const N: usize;", "rattle").is_err());
+    assert_eq!(translate(&out), out);
+}

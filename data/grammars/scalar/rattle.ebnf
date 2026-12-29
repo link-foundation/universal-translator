@@ -15,7 +15,7 @@ use_name = "crate" | "self" | "super" | "Self" | name ;
 structure = { attribute } [ visibility ] "struct" name [ type_parameters ] ( [ where_clause ] ";" | "(" [ tuple_field { "," tuple_field } [ "," ] ] ")" [ where_clause ] ";" | [ where_clause ] "{" [ data_field { "," data_field } [ "," ] ] "}" ) ;
 enumeration = { attribute } [ visibility ] "enum" name [ type_parameters ] [ where_clause ] "{" [ variant { "," variant } [ "," ] ] "}" ;
 variant = { attribute } name [ "(" [ tuple_field { "," tuple_field } [ "," ] ] ")" | "{" [ data_field { "," data_field } [ "," ] ] "}" ] [ "=" ( block | method_value ) ] ;
-storage = { attribute } [ visibility ] ( [ "safe" ] "static" [ "mut" ] | "const" ) name ":" field_type "=" ( constructed_value | block | method_value ) ";" ;
+storage = { attribute } [ visibility ] ( [ "safe" ] "static" [ "mut" ] name ":" field_type [ "=" ( constructed_value | block | method_value ) ] | "const" name ":" field_type "=" ( constructed_value | block | method_value ) ) ";" ;
 associated_constant = { attribute } "const" name ":" field_type [ "=" ( constructed_value | block | method_value ) ] ";" ;
 constant_definition = { attribute } [ visibility ] "const" name ":" field_type "=" ( constructed_value | block | method_value ) ";" ;
 type_alias = { attribute } [ visibility ] "type" name [ type_parameters ] [ where_clause ] "=" field_type ";" ;

@@ -1692,7 +1692,7 @@ pub(super) fn read_storage(
         .with("mode", mode)
         .with("name", name)
         .with("fieldType", read_type(tokens, pos, 0)?);
-    if !is_trait || token(tokens, *pos) == "=" {
+    if (!is_trait && mode == "const") || token(tokens, *pos) == "=" {
         expect(tokens, pos, "=")?;
         let value = constant_value(source, tokens, pos, true)?;
         item.set("value", value);
@@ -1709,7 +1709,7 @@ pub(super) fn write_storage(
     let mode = node.str("mode").unwrap_or_default();
     if !matches!(mode, "const" | "static" | "static mut")
         || (is_trait && mode != "const")
-        || (!is_trait && node.node("value").is_none())
+        || (!is_trait && mode == "const" && node.node("value").is_none())
     {
         return Err(invalid("invalid storage declaration"));
     }
