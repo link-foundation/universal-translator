@@ -342,6 +342,29 @@ fn checked_header(text: &str, tokens: &[Token<'_>], node: &Node) -> Result<Strin
     Ok(header)
 }
 
+// A call from outside its body can identify a library helper named main.
+fn library_main(tokens: &[Token<'_>], close: usize, body: usize) -> Result<bool, GrammarError> {
+    if token(tokens, close + 1) != "-"
+        || matches!(
+            token(tokens, close + 3),
+            "u8" | "ExitCode" | "Result" | "std"
+        )
+    {
+        return Ok(false);
+    }
+    for (i, item) in tokens.iter().enumerate() {
+        if i != body
+            && let Some(group) = item.group
+            && top_level(group, true)?.windows(3).any(|w| {
+                w[1].word == "main" && w[2].word == "(" && !matches!(w[0].word, "fn" | "." | ":")
+            })
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 fn routine(
     source: &str,
     tokens: &[Token<'_>],
@@ -387,12 +410,11 @@ fn routine(
     }
     read_where(tokens, &mut index, &mut declaration)?;
     let conditions = conditions(source, tokens, &mut index)?;
-    if word(index) == ";" {
+    let helper = name == "main" && library_main(tokens, close, index)?;
+    if word(index) == ";" || helper {
         let mut reader = pos;
         let mut item = associated::method(source, tokens, &mut reader, false, tokens)?;
-        if item.str("receiver").is_some_and(|s| !s.is_empty())
-            || item.flag("declared") != Some(true)
-        {
+        if item.str("receiver").is_some_and(|s| !s.is_empty()) || reader != index + 1 {
             return Err(invalid("invalid function declaration"));
         }
         item.set("attributes", source[start..tokens[pos].start].trim());
@@ -1530,7 +1552,7 @@ pub(crate) fn read(
         }
         let (mut declaration, params_end, header_end, index) =
             routine(source, &tokens, pos, start)?;
-        if declaration.flag("declared") == Some(true) {
+        if declaration.kind == "RattleMethod" {
             let docs = item_docs(&mut contracts, &mut declaration, &tokens[first], first == 0);
             erase(docs, tokens[index].end);
             if !routines.is_empty() {

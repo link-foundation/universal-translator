@@ -562,6 +562,30 @@ function externCrate(source, tokens, pos, start) {
   return { node: { kind: 'Import', text }, index };
 }
 
+// A library may call its own builder named main. Only a call outside
+// its body distinguishes that helper from a malformed entry point.
+export function libraryMain(name, tokens, close, body) {
+  if (
+    name !== 'main' ||
+    tokens[close + 1]?.word !== '-' ||
+    ['u8', 'ExitCode', 'Result', 'std'].includes(tokens[close + 3]?.word)
+  ) {
+    return false;
+  }
+  return tokens.some(
+    (token, i) =>
+      i !== body &&
+      token
+        .contents?.()
+        .some(
+          ({ word }, j, group) =>
+            word === 'main' &&
+            group[j + 1]?.word === '(' &&
+            !['fn', '.', ':'].includes(group[j - 1]?.word)
+        )
+  );
+}
+
 export function routineGroups(routines) {
   // Mutually exclusive cfg branches may define the same routine.
   // Match each emitted definition to its own declaration in source order.

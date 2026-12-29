@@ -999,3 +999,32 @@ it('retains borrowed vectors in contracts', () => {
     ['& Vec<i64>']
   );
 });
+
+it('keeps entry validation for recursion, qualified calls and quoted names', () => {
+  for (const body of ['other::main()', 'task.main()', '"main()"']) {
+    assert.throws(
+      () =>
+        translator.toMeta(
+          `fn f() { ${body}; } fn main() -> i64 { main() }`,
+          'rattle'
+        ),
+      /main must return u8/u
+    );
+  }
+});
+
+it('preserves module calls to a helper named main', () => {
+  stable(
+    `pub fn build() -> Job { main() }
+fn main() -> Job { Job::new() }`,
+    ['fn main() -> Job', 'main()']
+  );
+});
+
+it('keeps a builder named main with inputs', () => {
+  stable(
+    `fn main(n: usize) -> Jobs { Jobs::new(n) }
+pub fn build() -> Jobs { main(4) }`,
+    ['fn main(n: usize) -> Jobs', 'main(4)']
+  );
+});

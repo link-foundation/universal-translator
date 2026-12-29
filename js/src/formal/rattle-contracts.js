@@ -60,6 +60,7 @@ import {
   externItem,
   writeExtern,
   routineGroups,
+  libraryMain,
   orderedItems,
   nativeSequence,
   structuredPattern,
@@ -278,10 +279,11 @@ function routine(source, tokens, pos, start) {
     conditions.push(result.clause);
     index = result.index + 1;
   }
-  if (tokens[index]?.word === ';') {
+  const helper = libraryMain(name, tokens, close, index);
+  if (tokens[index]?.word === ';' || helper) {
     const reader = { pos };
     const declaration = readMethod(source, tokens, reader, false);
-    if (declaration.receiver || !declaration.declared) {
+    if (declaration.receiver || reader.pos !== index + 1) {
       invalid('invalid function declaration');
     }
     declaration.attributes = attributes;
@@ -1226,7 +1228,7 @@ function hasNativeCalls(source) {
   );
 }
 
-// A library can consist entirely of modules and re-exports. Retain the
+// Libraries can consist entirely of modules and re-exports. Preserve the
 // absence of main without treating generated runtime imports as contracts.
 function needsNativeWriter(tokens, routines, parts, definitions) {
   if (parts.length || (!tokens.length && !definitions.length)) {
@@ -1277,7 +1279,7 @@ function readRoutine(source, tokens, pos, first, erase, prelude) {
     pos,
     start
   );
-  if (declaration.declared) {
+  if (declaration.kind === 'RattleMethod') {
     erase(itemDocs(declaration, prelude, first), tokens[index].end);
     return { declaration, index };
   }
@@ -1370,7 +1372,7 @@ export function readContracts(source, syntax) {
       erase,
       crateDocs
     );
-    if (declaration.declared) {
+    if (declaration.kind === 'RattleMethod') {
       structures.push(scopedItem(declaration, routines));
     } else {
       routines.push(declaration);

@@ -1407,3 +1407,29 @@ fn retains_borrowed_vectors_in_contracts() {
         &["& Vec<i64>"],
     );
 }
+
+#[test]
+fn validates_recursive_main_despite_qualified_calls_and_quoted_names() {
+    for body in ["other::main()", "task.main()", "\"main()\""] {
+        let code = format!("fn f() {{ {body}; }} fn main() -> i64 {{ main() }}");
+        assert!(Translator::new().to_meta(&code, "rattle").is_err());
+    }
+}
+
+#[test]
+fn preserves_module_calls_to_a_helper_named_main() {
+    stable(
+        r##"pub fn build() -> Job { main() }
+fn main() -> Job { Job::new() }"##,
+        &["fn main() -> Job", "main()"],
+    );
+}
+
+#[test]
+fn keeps_a_builder_named_main_with_inputs() {
+    stable(
+        r##"fn main(n: usize) -> Jobs { Jobs::new(n) }
+pub fn build() -> Jobs { main(4) }"##,
+        &["fn main(n: usize) -> Jobs", "main(4)"],
+    );
+}
