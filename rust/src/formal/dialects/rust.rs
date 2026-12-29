@@ -103,7 +103,11 @@ fn appended<'a>(value: &'a Node, identifier: &str) -> Option<&'a Node> {
 // A singleton needs the trailing comma to distinguish it from grouping.
 fn projected_text(e: &mut Emitter, value: &Node) -> Result<String> {
     use crate::formal::rattle_contracts::{identifier, type_text};
-    let mut path = type_text(field(value, "projection")?)?;
+    let mut path = if value.flag("absolute") == Some(true) {
+        String::new()
+    } else {
+        type_text(field(value, "projection")?)?
+    };
     for member in value.texts("members") {
         path.push_str("::");
         path.push_str(identifier(&member)?);
@@ -276,8 +280,8 @@ impl ParserDialect for Rust {
         if p.syntax.preserve_borrows && p.accept("*") {
             return Ok(Node::new("RattleDeref").with("operand", p.postfix()?));
         }
-        if p.syntax.preserve_borrows && p.is("<") {
-            if !p.is_at("[", 1) || !p.is_at("]", 3) || !p.is_at("(", 7) {
+        if p.syntax.preserve_borrows && (p.is("<") || p.is("::")) {
+            if p.is("::") || !p.is_at("[", 1) || !p.is_at("]", 3) || !p.is_at("(", 7) {
                 return crate::formal::rattle_contracts::projected_value(p);
             }
             p.position += 1;

@@ -960,3 +960,24 @@ fn preserve_comments_across_operator_precedence_levels() {
         &["// add", "+ y *", "// double", "// keep this separate"],
     );
 }
+
+#[test]
+fn retain_absolute_paths_to_external_calls_and_constants() {
+    stable(
+        r##"pub(super) fn bound(core: u8) -> u8 {
+    let hi = ::core::u8::MAX;
+    ::core::cmp::min(core, hi)
+}"##,
+        &["::core::u8::MAX", "::core::cmp::min(core, hi)"],
+    );
+}
+
+#[test]
+fn distinguish_path_punctuation_from_string_values() {
+    stable(
+        r##"pub(super) fn names() -> (&'static str, &'static str) {
+    ("::", "<")
+}"##,
+        &["\"::\"", "\"<\""],
+    );
+}

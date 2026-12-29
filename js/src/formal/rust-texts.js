@@ -158,7 +158,12 @@ const call = (callee, values) => node('Call', { callee, arguments: values });
 // Only a direct <[T]>::method(...) uses the dedicated slice call node.
 // References and nested element types use the general qualified path.
 function directSliceCall(parser) {
-  return parser.is('[', 1) && parser.is(']', 3) && parser.is('(', 7);
+  return (
+    parser.is('<') &&
+    parser.is('[', 1) &&
+    parser.is(']', 3) &&
+    parser.is('(', 7)
+  );
 }
 
 function sliceExpression(emitter, { array, start, end, inclusive }) {
@@ -268,7 +273,8 @@ function tupleText(items) {
 
 function projectedText(emitter, value) {
   const parts = value.members.map((word) => rattleIdentifier({ word }));
-  const path = [typeText(value.projection), ...parts].join('::');
+  const root = value.absolute ? '' : typeText(value.projection);
+  const path = [root, ...parts].join('::');
   if (!value.arguments) {
     return path;
   }
@@ -912,7 +918,10 @@ export const withBorrows = (Base) =>
       if (this.syntax.preserveBorrows && this.accept('*')) {
         return node('RattleDeref', { operand: this.postfix() });
       }
-      if (this.syntax.preserveBorrows && this.is('<')) {
+      if (
+        this.syntax.preserveBorrows &&
+        ['<', '::'].some((word) => this.is(word))
+      ) {
         if (!directSliceCall(this)) {
           return projectedValue(this);
         }

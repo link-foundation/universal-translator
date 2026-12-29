@@ -1194,7 +1194,7 @@ function typeTokens(parser, end) {
   return tokens;
 }
 
-export function projectedValue(parser) {
+function readProjection(parser) {
   const tokens = typeTokens(parser, '::');
   parser.expect('::');
   tokens.push({ word: ':' }, { word: ':' }, { word: parser.expectName() });
@@ -1206,12 +1206,20 @@ export function projectedValue(parser) {
   ) {
     invalid('expected qualified value');
   }
-  const members = [];
-  while (parser.accept('::')) {
+  return projection;
+}
+
+export function projectedValue(parser) {
+  const root = parser.accept('::')
+    ? { absolute: true }
+    : { projection: readProjection(parser) };
+  const members = root.absolute ? [parser.expectName()] : [];
+  while (parser.is('::') && parser.peek(1).type === 'name') {
+    parser.next();
     members.push(parser.expectName());
   }
   const args = parser.accept('(') ? { arguments: parser.elementList(')') } : {};
-  return { kind: 'RattleQualifiedValue', projection, members, ...args };
+  return { kind: 'RattleQualifiedValue', ...root, members, ...args };
 }
 
 export function methodTypes(tokens, cursor) {

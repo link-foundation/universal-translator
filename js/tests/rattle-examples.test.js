@@ -624,3 +624,22 @@ it('preserve comments across operator precedence levels', () => {
     ['// add', '+ y *', '// double', '// keep this separate']
   );
 });
+
+it('retain absolute paths to external calls and constants', () => {
+  stable(
+    `pub(super) fn bound(core: u8) -> u8 {
+    let hi = ::core::u8::MAX;
+    ::core::cmp::min(core, hi)
+}`,
+    ['::core::u8::MAX', '::core::cmp::min(core, hi)']
+  );
+});
+
+it('distinguish path punctuation from string values', () => {
+  stable(
+    `pub(super) fn names() -> (&'static str, &'static str) {
+    ("::", "<")
+}`,
+    ['"::"', '"<"']
+  );
+});
