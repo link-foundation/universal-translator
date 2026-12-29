@@ -1292,3 +1292,30 @@ fn rattle_labelled_values() {
     assert!(out.contains("continue 'outer;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn retains_block_closures_in_methods() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct Store { items: Vec<u8> }
+impl Store {
+    fn append(&mut self) {
+        let mut add = |value| {
+            self.items.push(value);
+            println!("{value}");
+        };
+        add(1);
+        add(2);
+    }
+}"##,
+    );
+    assert!(out.contains("let mut add = |value| {"), "{out}");
+    assert!(out.contains("self.items.push(value);"), "{out}");
+    assert!(out.contains("println!(\"{value}\");"), "{out}");
+    assert!(out.contains("add(2);"), "{out}");
+    assert_eq!(translate(&out), out);
+}

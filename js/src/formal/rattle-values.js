@@ -246,7 +246,12 @@ export function nativeMethodBlock(tokens, source, body) {
   if (
     !tokens.some(
       ({ word }, i) =>
-        word === 'for' || word === 'match' || nativeSequence(code, tokens, i)
+        word === 'for' ||
+        word === 'match' ||
+        (word === '|' &&
+          (tokens[i + 1]?.word === '{' ||
+            (tokens[i + 1]?.word === '-' && tokens[i + 2]?.word === '>'))) ||
+        nativeSequence(code, tokens, i)
     )
   ) {
     return undefined;

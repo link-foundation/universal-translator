@@ -283,3 +283,14 @@ it('preserves Rattle labelled blocks, loop targets and break values', () => {
   assert.ok(out.includes("continue 'outer;"), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains multi-statement closures in Rattle methods', () => {
+  const code =
+    'struct Store { items: Vec<u8> }\nimpl Store {\n    fn append(&mut self) {\n        let mut add = |value| {\n            self.items.push(value);\n            println!("{value}");\n        };\n        add(1);\n        add(2);\n    }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('let mut add = |value| {'), out);
+  assert.ok(out.includes('self.items.push(value);'), out);
+  assert.ok(out.includes('println!("{value}");'), out);
+  assert.ok(out.includes('add(2);'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

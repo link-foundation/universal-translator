@@ -789,6 +789,12 @@ fn method_body(
     if tokens
         .iter()
         .any(|token| matches!(token.word, "for" | "match"))
+        || tokens
+            .windows(2)
+            .any(|p| p[0].word == "|" && p[1].word == "{")
+        || tokens
+            .windows(3)
+            .any(|p| p[0].word == "|" && p[1].word == "-" && p[2].word == ">")
         || super::native_sequence(code, &tokens)
     {
         method.set("body", native_method_block(&source[body.start..body.end])?);
