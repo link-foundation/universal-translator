@@ -11,7 +11,9 @@ trap 'rm -rf "$work"' EXIT
 for crate in block claims counter even limit metrics model pair relay score source status identity; do
   source_dir="examples/rattle/$crate"
   node scripts/rattle-project.mjs translate "$source_dir" "$work/$crate"
-  if [[ $crate != identity && $crate != limit ]]; then
+  if [[ $crate == claims ]]; then
+    node scripts/rattle-project.mjs verify "$work/$crate"
+  elif [[ $crate != identity && $crate != limit ]]; then
     node scripts/rattle-project.mjs check "$work/$crate"
   fi
 done

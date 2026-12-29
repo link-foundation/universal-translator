@@ -128,17 +128,17 @@ with the pinned compiler, run the following from the repository root.
 
 ```sh
 work=$(mktemp -d)
-mkdir -p "$work/claims/src"
-node bin/universal-translator.js translate rattle rattle examples/rattle/claims/src/lib.rt --all-or-nothing > "$work/claims/src/lib.rt"
-bash scripts/with-rattle.sh node scripts/rattle-project.mjs check "$work/claims"
+node scripts/rattle-project.mjs translate examples/rattle/claims "$work/claims"
+bash scripts/with-rattle.sh node scripts/rattle-project.mjs verify "$work/claims"
 ```
 
 Each standalone `prove! { … };` becomes a `RattleProof` on its routine.
 Its `term` is the AnTT proposition. Its `after` field records the sequence
 of statement terminators and block boundaries since the preceding proof,
 starting at the function's opening brace. The writer checks those boundaries
-before inserting the claim. The compiler's interface and MIR stages accept
-this example. It still requires proof answers for verification.
+before inserting the claim. The project command carries the
+[proof answers](claims/proofs/Lib.antt) into the translated crate.
+Verification checks the two local claims and the return paths.
 
 ### Struct invariants
 
