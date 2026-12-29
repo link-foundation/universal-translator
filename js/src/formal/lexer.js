@@ -356,6 +356,7 @@ class Lexer {
     this.symbols = [
       ...(syntax.symbols ?? []),
       ...(power ? [power] : []),
+      ...(['rust', 'rattle'].includes(syntax.id) ? ['^'] : []),
       ...symbols,
     ];
     this.readers = [

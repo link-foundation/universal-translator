@@ -561,7 +561,7 @@ modules:
     files
       javascript
         js/src/formal/emitter-syntax.js
-          sha256 531e90a40b170844945312d0faf1dcd61c8fe9113227cc35875e12001ad0dcd2
+          sha256 717845f21b4a0c3a46cfa6d2bb73c661746f8fc981f51232bbd9f507b8258bd9
           reexports
             precedence
             binaryPrecedence
@@ -581,7 +581,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 0d252100591aec4a2550273c10f971479b67b4075574732b9c353da86688c041
+          sha256 b3f966d315dccc8e436851b9a4c598859cd95708626ea9a1c8430003b1ecfd8b
           reexports
         rust/src/formal/prelude.rs
           sha256 6828b93e658d4e046d1f189d8a04772e77a2cddcb1c176862d88a1b56827ba5a
@@ -596,47 +596,47 @@ modules:
       assignment
         implementations
           rust
-            rust/src/formal/emitter.rs function assignment 1218
+            rust/src/formal/emitter.rs function assignment 1221
       baseassignment
         implementations
           rust
-            rust/src/formal/emitter.rs function base_assignment 1223
+            rust/src/formal/emitter.rs function base_assignment 1226
       basebinary
         implementations
           rust
-            rust/src/formal/emitter.rs function base_binary 714
+            rust/src/formal/emitter.rs function base_binary 717
       basebody
         implementations
           rust
-            rust/src/formal/emitter.rs function base_body 958
+            rust/src/formal/emitter.rs function base_body 961
       basecondition
         implementations
           rust
-            rust/src/formal/emitter.rs function base_condition 905
+            rust/src/formal/emitter.rs function base_condition 908
       basecountingloop
         implementations
           rust
-            rust/src/formal/emitter.rs function base_counting_loop 1336
+            rust/src/formal/emitter.rs function base_counting_loop 1339
       basedeclaration
         implementations
           rust
-            rust/src/formal/emitter.rs function base_declaration 1070
+            rust/src/formal/emitter.rs function base_declaration 1073
       baseexpressionin
         implementations
           rust
-            rust/src/formal/emitter.rs function base_expression_in 440
+            rust/src/formal/emitter.rs function base_expression_in 443
       baseforwarddeclaration
         implementations
           rust
-            rust/src/formal/emitter.rs function base_forward_declaration 1793
+            rust/src/formal/emitter.rs function base_forward_declaration 1796
       basefunctiondefinition
         implementations
           rust
-            rust/src/formal/emitter.rs function base_function_definition 1726
+            rust/src/formal/emitter.rs function base_function_definition 1729
       baseifstatement
         implementations
           rust
-            rust/src/formal/emitter.rs function base_if_statement 1263
+            rust/src/formal/emitter.rs function base_if_statement 1266
       baseinterpolation
         implementations
           rust
@@ -644,7 +644,7 @@ modules:
       basemain
         implementations
           rust
-            rust/src/formal/emitter.rs function base_main 1813
+            rust/src/formal/emitter.rs function base_main 1816
       baseprelude
         implementations
           rust
@@ -656,7 +656,7 @@ modules:
       baseprogram
         implementations
           rust
-            rust/src/formal/emitter.rs function base_program 1851
+            rust/src/formal/emitter.rs function base_program 1854
       basequote
         implementations
           rust
@@ -664,77 +664,77 @@ modules:
       basereturnstatement
         implementations
           rust
-            rust/src/formal/emitter.rs function base_return_statement 852
+            rust/src/formal/emitter.rs function base_return_statement 855
       basesignature
         implementations
           rust
-            rust/src/formal/emitter.rs function base_signature 1569
+            rust/src/formal/emitter.rs function base_signature 1572
       basestatement
         implementations
           rust
-            rust/src/formal/emitter.rs function base_statement 978
+            rust/src/formal/emitter.rs function base_statement 981
       baseterminator
         implementations
           rust
-            rust/src/formal/emitter.rs function base_terminator 293
+            rust/src/formal/emitter.rs function base_terminator 296
       baseunary
         implementations
           rust
-            rust/src/formal/emitter.rs function base_unary 401
+            rust/src/formal/emitter.rs function base_unary 404
       basevariable
         implementations
           rust
-            rust/src/formal/emitter.rs function base_variable 320
+            rust/src/formal/emitter.rs function base_variable 323
       basewhilestatement
         implementations
           rust
-            rust/src/formal/emitter.rs function base_while_statement 1313
+            rust/src/formal/emitter.rs function base_while_statement 1316
       binary
         implementations
           rust
-            rust/src/formal/emitter.rs function binary 709
+            rust/src/formal/emitter.rs function binary 712
       binaryprecedence
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function binaryPrecedence 27
+            js/src/formal/emitter-syntax.js function binaryPrecedence 30
       blank
         implementations
           rust
-            rust/src/formal/emitter.rs function blank 892
+            rust/src/formal/emitter.rs function blank 895
       body
         implementations
           rust
-            rust/src/formal/emitter.rs function body 953
+            rust/src/formal/emitter.rs function body 956
       closeblock
         implementations
           rust
-            rust/src/formal/emitter.rs function close_block 943
+            rust/src/formal/emitter.rs function close_block 946
       comment
         implementations
           rust
-            rust/src/formal/emitter.rs function comment 866
+            rust/src/formal/emitter.rs function comment 869
       commentlines
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function commentLines 145
+            js/src/formal/emitter-syntax.js function commentLines 151
           rust
-            rust/src/formal/emitter.rs function comment_lines 198
+            rust/src/formal/emitter.rs function comment_lines 201
       comments
         implementations
           rust
-            rust/src/formal/emitter.rs function comments 1722
+            rust/src/formal/emitter.rs function comments 1725
       commentwith
         implementations
           rust
-            rust/src/formal/emitter.rs function comment_with 872
+            rust/src/formal/emitter.rs function comment_with 875
       comparisonparent
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function comparisonParent 46
+            js/src/formal/emitter-syntax.js function comparisonParent 49
       compoundoperator
         implementations
           rust
-            rust/src/formal/emitter.rs function compound_operator 46
+            rust/src/formal/emitter.rs function compound_operator 49
       concatenation
         implementations
           rust
@@ -742,23 +742,23 @@ modules:
       condition
         implementations
           rust
-            rust/src/formal/emitter.rs function condition 900
+            rust/src/formal/emitter.rs function condition 903
       conditionparentheses
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator conditionParentheses 75
+            js/src/formal/emitter-syntax.js VariableDeclarator conditionParentheses 81
       countingloop
         implementations
           rust
-            rust/src/formal/emitter.rs function counting_loop 1331
+            rust/src/formal/emitter.rs function counting_loop 1334
       currentstate
         implementations
           rust
-            rust/src/formal/emitter.rs function current_state 269
+            rust/src/formal/emitter.rs function current_state 272
       declaration
         implementations
           rust
-            rust/src/formal/emitter.rs function declaration 1065
+            rust/src/formal/emitter.rs function declaration 1068
       declarers
         implementations
           javascript
@@ -766,21 +766,21 @@ modules:
       elseifheader
         implementations
           rust
-            rust/src/formal/emitter.rs function else_if_header 1292
+            rust/src/formal/emitter.rs function else_if_header 1295
       embedding
         implementations
           rust
-            rust/src/formal/emitter.rs function embedding 70
+            rust/src/formal/emitter.rs function embedding 73
       embeddings
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 200
+            js/src/formal/emitter-syntax.js VariableDeclarator embeddings 206
       emitprogram
         implementations
           javascript
             js/src/formal/emitter.js function emitProgram 1291
           rust
-            rust/src/formal/emitter.rs function emit_program 1960
+            rust/src/formal/emitter.rs function emit_program 1963
       emitrusttextarrayconstant
         implementations
           javascript
@@ -796,19 +796,19 @@ modules:
       expression
         implementations
           rust
-            rust/src/formal/emitter.rs function expression 430
+            rust/src/formal/emitter.rs function expression 433
       expressionin
         implementations
           rust
-            rust/src/formal/emitter.rs function expression_in 434
+            rust/src/formal/emitter.rs function expression_in 437
       field
         implementations
           rust
-            rust/src/formal/emitter.rs function field 233
+            rust/src/formal/emitter.rs function field 236
       foreachloop
         implementations
           rust
-            rust/src/formal/emitter.rs function for_each_loop 1518
+            rust/src/formal/emitter.rs function for_each_loop 1521
       formatarguments
         implementations
           javascript
@@ -818,27 +818,27 @@ modules:
       forwarddeclaration
         implementations
           rust
-            rust/src/formal/emitter.rs function forward_declaration 1788
+            rust/src/formal/emitter.rs function forward_declaration 1791
       functiondefinition
         implementations
           rust
-            rust/src/formal/emitter.rs function function_definition 1708
+            rust/src/formal/emitter.rs function function_definition 1711
       id
         implementations
           rust
-            rust/src/formal/emitter.rs function id 275
+            rust/src/formal/emitter.rs function id 278
       ifstatement
         implementations
           rust
-            rust/src/formal/emitter.rs function if_statement 1258
+            rust/src/formal/emitter.rs function if_statement 1261
       importsafterlibrary
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator importsAfterLibrary 123
+            js/src/formal/emitter-syntax.js VariableDeclarator importsAfterLibrary 129
       importsbeforelibrary
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator importsBeforeLibrary 110
+            js/src/formal/emitter-syntax.js VariableDeclarator importsBeforeLibrary 116
       interpolation
         implementations
           rust
@@ -854,37 +854,37 @@ modules:
       joinjavatext
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function joinJavaText 185
+            js/src/formal/emitter-syntax.js function joinJavaText 191
       line
         implementations
           rust
-            rust/src/formal/emitter.rs function line 279
+            rust/src/formal/emitter.rs function line 282
       main
         implementations
           rust
-            rust/src/formal/emitter.rs function main 1808
+            rust/src/formal/emitter.rs function main 1811
       mainheader
         implementations
           rust
-            rust/src/formal/emitter.rs function main_header 1769
+            rust/src/formal/emitter.rs function main_header 1772
       mergetexts
         implementations
           javascript
             js/src/formal/statement-spellings.js function mergeTexts 6
           rust
-            rust/src/formal/emitter.rs function merge_texts 85
+            rust/src/formal/emitter.rs function merge_texts 88
       new
         implementations
           rust
-            rust/src/formal/emitter.rs function new 239
+            rust/src/formal/emitter.rs function new 242
       openblock
         implementations
           rust
-            rust/src/formal/emitter.rs function open_block 931
+            rust/src/formal/emitter.rs function open_block 934
       operatorspelling
         implementations
           javascript
-            js/src/formal/emitter-syntax.js function operatorSpelling 34
+            js/src/formal/emitter-syntax.js function operatorSpelling 37
       precedence
         implementations
           javascript
@@ -906,7 +906,7 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/emitter.rs function program 1846
+            rust/src/formal/emitter.rs function program 1849
       quote
         implementations
           rust
@@ -918,11 +918,11 @@ modules:
       returnstatement
         implementations
           rust
-            rust/src/formal/emitter.rs function return_statement 847
+            rust/src/formal/emitter.rs function return_statement 850
       signature
         implementations
           rust
-            rust/src/formal/emitter.rs function signature 1564
+            rust/src/formal/emitter.rs function signature 1567
       signatures
         implementations
           javascript
@@ -930,23 +930,23 @@ modules:
       spacedafter
         implementations
           rust
-            rust/src/formal/emitter.rs function spaced_after 1956
+            rust/src/formal/emitter.rs function spaced_after 1959
       state
         implementations
           rust
-            rust/src/formal/emitter.rs function state 265
+            rust/src/formal/emitter.rs function state 268
       statement
         implementations
           rust
-            rust/src/formal/emitter.rs function statement 972
+            rust/src/formal/emitter.rs function statement 975
       symbols
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator symbols 55
+            js/src/formal/emitter-syntax.js VariableDeclarator symbols 58
       terminator
         implementations
           rust
-            rust/src/formal/emitter.rs function terminator 288
+            rust/src/formal/emitter.rs function terminator 291
       textexpression
         implementations
           rust
@@ -954,23 +954,23 @@ modules:
       typename
         implementations
           rust
-            rust/src/formal/emitter.rs function type_name 327
+            rust/src/formal/emitter.rs function type_name 330
       unary
         implementations
           rust
-            rust/src/formal/emitter.rs function unary 396
+            rust/src/formal/emitter.rs function unary 399
       variable
         implementations
           rust
-            rust/src/formal/emitter.rs function variable 315
+            rust/src/formal/emitter.rs function variable 318
       whilestatement
         implementations
           rust
-            rust/src/formal/emitter.rs function while_statement 1308
+            rust/src/formal/emitter.rs function while_statement 1311
       withoutterminator
         implementations
           javascript
-            js/src/formal/emitter-syntax.js VariableDeclarator withoutTerminator 91
+            js/src/formal/emitter-syntax.js VariableDeclarator withoutTerminator 97
   'module:js/src/formal/evaluation-parser.js'
     kind module
     files

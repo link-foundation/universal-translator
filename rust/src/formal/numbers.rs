@@ -56,6 +56,9 @@ pub(crate) fn gml_precedence(operator: &str) -> Option<f64> {
 
 pub(crate) fn symbol(operator: &str) -> &str {
     match operator {
+        "bitOr" => "|",
+        "bitXor" => "^",
+        "bitAnd" => "&",
         "stream" | "bitShiftLeft" => "<<",
         "rightShift" | "bitShiftRight" => ">>",
         "add" => "+",

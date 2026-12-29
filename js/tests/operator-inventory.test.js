@@ -344,3 +344,28 @@ it('keeps integer shifts separate from C++ streams and groups the shift count', 
     assert.throws(() => translator.fromMeta(tree, 'cpp'), /integer-shift/u);
   }
 });
+
+it('preserves Rust bitwise precedence between comparisons and shifts', () => {
+  const t = createTranslator();
+  const src = 'fn main() { println!("{}", 1 | 2 ^ 3 & 4 << 1 == 3); }';
+  for (const id of ['rust', 'rattle']) {
+    const tree = t.toMeta(src, id);
+    const expr = tree.main.statements[0].value;
+    assert.equal(expr.operator, 'equal');
+    let part = expr.left;
+    for (const op of ['bitOr', 'bitXor', 'bitAnd', 'bitShiftLeft']) {
+      assert.equal(part.operator, op);
+      part = part.right;
+    }
+    const out = t.fromMeta(tree, id);
+    assert.equal(t.translate(out, id, id), out);
+    assert.throws(
+      () =>
+        t.fromMeta(
+          t.toMeta('fn main() { println!("{}", 1 | 2); }', id),
+          'python'
+        ),
+      /integer-bitwise/u
+    );
+  }
+});

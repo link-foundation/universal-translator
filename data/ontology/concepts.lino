@@ -1634,6 +1634,21 @@ ontology:
     is binary-operator
     operands text text
     yields text
+  bitOr:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
+  bitXor:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
+  bitAnd:
+    is binary-operator
+    operands integer integer
+    yields integer
+    surface rust rattle
   bitShiftLeft:
     is binary-operator
     operands integer integer
@@ -2808,6 +2823,9 @@ ontology:
     is capability
     means Declaration
     with cppTemplateType enabled
+  integer-bitwise:
+    is capability
+    means bitOr bitXor bitAnd
   integer-shift:
     is capability
     means bitShiftLeft bitShiftRight

@@ -288,3 +288,35 @@ fn fortran_constant_arguments_use_integer_kind_eight() {
     assert!(written.contains("echo(0_8 - 100_8)"));
     assert!(written.contains("echo(mod(14_8 * 25173_8 + 13849_8, 65536_8))"));
 }
+
+#[test]
+fn bitwise_precedence_between_comparisons_and_shifts() {
+    let t = Translator::new();
+    let src = r#"fn main() { println!("{}", 1 | 2 ^ 3 & 4 << 1 == 3); }"#;
+    for id in ["rust", "rattle"] {
+        let tree = t.to_meta(src, id).unwrap();
+        let expr = tree.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap();
+        assert_eq!(expr.str("operator"), Some("equal"));
+        let mut part = expr.node("left").unwrap();
+        for op in ["bitOr", "bitXor", "bitAnd", "bitShiftLeft"] {
+            assert_eq!(part.str("operator"), Some(op));
+            part = part.node("right").unwrap();
+        }
+        let out = t.translate_with(src, id, id, Default::default()).unwrap();
+        assert_eq!(
+            t.translate_with(&out, id, id, Default::default()).unwrap(),
+            out
+        );
+        assert!(
+            t.translate_with(
+                r#"fn main() { println!("{}", 1 | 2); }"#,
+                id,
+                "python",
+                Default::default()
+            )
+            .is_err()
+        );
+    }
+}

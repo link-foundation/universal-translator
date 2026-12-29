@@ -164,9 +164,14 @@ impl Parser {
             );
         }
         if matches!(syntax.id, "rust" | "rattle") {
-            levels.insert(
-                ADDITIVE,
-                vec![("bitShiftLeft", vec!["<<"]), ("bitShiftRight", vec![">>"])],
+            levels.splice(
+                ADDITIVE..ADDITIVE,
+                [
+                    vec![("bitOr", vec!["|"])],
+                    vec![("bitXor", vec!["^"])],
+                    vec![("bitAnd", vec!["&"])],
+                    vec![("bitShiftLeft", vec!["<<"]), ("bitShiftRight", vec![">>"])],
+                ],
             );
         }
         if syntax.id == "gml" {

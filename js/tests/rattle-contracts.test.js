@@ -224,7 +224,7 @@ it('keeps verified runtime cfg attributes out of proof metadata', () => {
   assert.notEqual(changed, output);
   assert.throws(
     () => translator.toMeta(changed, 'rattle'),
-    /Unexpected character/u
+    /Unexpected "extern" after statement/u
   );
 });
 

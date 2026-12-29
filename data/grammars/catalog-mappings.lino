@@ -1407,6 +1407,12 @@ catalog-mappings:
   rattle
     comparison
       means expression
+    bit_or
+      means expression
+    bit_xor
+      means expression
+    bit_and
+      means expression
     shifted
       means expression
     cast_product

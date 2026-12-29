@@ -67,6 +67,9 @@ export function binaryLevels(syntax) {
         : { bitShiftLeft: ['<<'], bitShiftRight: ['>>'] };
     return [
       ...sharedBinaryLevels.slice(0, 4),
+      ...(syntax.id === 'cpp'
+        ? []
+        : [{ bitOr: ['|'] }, { bitXor: ['^'] }, { bitAnd: ['&'] }]),
       shifts,
       ...sharedBinaryLevels.slice(4),
     ];
