@@ -22,10 +22,7 @@ export function castExpression(parser) {
       continue;
     }
     const castType = parser.expectName();
-    if (
-      (castType === 'usize' && parser.is(']')) ||
-      (castType === 'i64' && value.callee?.endsWith('.len'))
-    ) {
+    if (castType === 'i64' && value.callee?.endsWith('.len')) {
       continue;
     }
     const type = rattleCastType(castType);

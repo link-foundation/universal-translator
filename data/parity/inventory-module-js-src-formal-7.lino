@@ -94,11 +94,11 @@ modules:
     files
       javascript
         js/src/formal/question-parser.js
-          sha256 8183f14dc2e5ce8ad788d53ffb1f08a76cb3f5d1f2632e1e82ab4fbb68aef212
+          sha256 b875d98352dfc6277cb3d3d3674ea5c4f788c37230297ad15705d5477d0a8f62
           reexports
       rust
         rust/src/formal/parser/questions.rs
-          sha256 3cabfda27c5e497c162fb291042321282b2876116ba084f102c55c6943928ec3
+          sha256 13a42acec06dfee9b5e076471ccee876d1b7fa6d68a3001536703fb270d38a47
           reexports
     api
       nativestore
@@ -112,7 +112,7 @@ modules:
           javascript
             js/src/formal/question-parser.js function propertyAssignment 28
           rust
-            rust/src/formal/parser/questions.rs function property_assignment 30
+            rust/src/formal/parser/questions.rs function property_assignment 31
       questionsuffix
         implementations
           javascript
@@ -1128,7 +1128,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 46a51441d011e51a6c96aba4802eed65362e035f2316cfcb5018b2246df661c4
+          sha256 5301b1722e174582ee932388899935cba4819bb306dad0eca5714170688e6966
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -1142,11 +1142,11 @@ modules:
       rattlepostfix
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rattlePostfix 43
+            js/src/formal/rust-power-parser.js function rattlePostfix 40
       rustpower
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rustPower 137
+            js/src/formal/rust-power-parser.js function rustPower 134
           rust
             rust/src/formal/parser/rust_power.rs function rust_power 86
       tupleprojection

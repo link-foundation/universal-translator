@@ -81,6 +81,7 @@ dialect_crates=(
   module_paths conditions/modules exports/handlers renaming loose lent_results
   lent_text dyn_ids locations/below locations nested_readers objects/calls
   type_names type_names/constants handlers opened_boxes bounds/of_methods own_supertraits
+  accepted/unused_contents same_room
 )
 # Upstream has both handlers and exports/handlers. Keep the crate's
 # original basename and put every project in a separate parent directory.

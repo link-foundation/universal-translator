@@ -747,15 +747,18 @@ function crystalArray(parser) {
   return node('ArrayLiteral', { elements: [], type });
 }
 
+// Only these two array adapters reinsert their own usize conversion.
+// A fixed repeat, slice or native read needs the original cast in the tree.
+function arrayOperand(value) {
+  return value.kind === 'RattleNumericCast' && value.castType === 'usize'
+    ? value.operand
+    : value;
+}
+
 function rustRepeat(parser, growable, first, length, options) {
   // A numeric literal is also safe in emitters that use a fill loop.
   const validFixedOperands = first.kind === 'Number' && isLiteralLength(length);
-  if (
-    !growable &&
-    parser.syntax.preserveBorrows &&
-    !validFixedOperands &&
-    (isLiteralLength(length) || length.kind === 'Name')
-  ) {
+  if (!growable && parser.syntax.preserveBorrows && !validFixedOperands) {
     // The native expression evaluates its operand once, even for zero elements.
     return node('RattleRepeat', { length, fill: first });
   }
@@ -765,7 +768,11 @@ function rustRepeat(parser, growable, first, length, options) {
       parser.peek().line
     );
   }
-  return node('NewArray', { length, fill: first, ...options });
+  return node('NewArray', {
+    length: growable ? arrayOperand(length) : length,
+    fill: first,
+    ...options,
+  });
 }
 
 function rustArrayOptions(syntax, growable) {
@@ -1116,7 +1123,7 @@ const withArrayStatements = (Base) =>
         this.accept('->');
       }
       this.next();
-      const written = this.expression();
+      const written = arrayOperand(this.expression());
       this.expect(close);
       const index = offset(written, -(this.syntax.arrayBase ?? 0));
       const symbol = this.next().value;

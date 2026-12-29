@@ -770,3 +770,53 @@ fn collect() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn writes_to_computed_field_index() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Page { bytes: [u8; 2] }
+fn store(page: &mut Page) {
+    page.bytes[position()] = 9;
+    page.bytes[page.bytes.len() - 1] += 1;
+}"#,
+    );
+    for part in [
+        "page.bytes[position()] = 9;",
+        "page.bytes[page.bytes.len() - 1] += 1;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_nonliteral_array_lengths() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn init() {
+    let bytes = [0u8; half(6) as usize];
+    let mut items = vec![0u8; half(6) as usize];
+    items[half(2) as usize] = bytes[half(4) as usize];
+    let nested = [0u8; <Option<u16>>::BYTES];
+}"#,
+    );
+    for part in [
+        "[0u8; (half(6) as usize)]",
+        "bytes[(half(4) as usize)]",
+        "items[half(2) as usize]",
+        "[0u8; <Option<u16>>::BYTES]",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

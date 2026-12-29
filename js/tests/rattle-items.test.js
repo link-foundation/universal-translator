@@ -1407,3 +1407,39 @@ fn collect() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains one evaluation of computed indexes on Rattle field writes', () => {
+  const code = `struct Page { bytes: [u8; 2] }
+fn store(page: &mut Page) {
+    page.bytes[position()] = 9;
+    page.bytes[page.bytes.len() - 1] += 1;
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'page.bytes[position()] = 9;',
+    'page.bytes[page.bytes.len() - 1] += 1;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('preserves Rattle array repeats with calls and associated lengths', () => {
+  const code = `#![dialect(Rust)]
+fn init() {
+    let bytes = [0u8; half(6) as usize];
+    let mut items = vec![0u8; half(6) as usize];
+    items[half(2) as usize] = bytes[half(4) as usize];
+    let nested = [0u8; <Option<u16>>::BYTES];
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '[0u8; (half(6) as usize)]',
+    'bytes[(half(4) as usize)]',
+    'items[half(2) as usize]',
+    '[0u8; <Option<u16>>::BYTES]',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

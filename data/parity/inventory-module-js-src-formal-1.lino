@@ -182,79 +182,79 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 5261df80d4c0cb0f75f5497638287f4283be42afc62a593cfb21f3a28af2d49f
+          sha256 bc1f2e902dd59304380d4e343cda9179cdef3400245c4510fbfa6da6b2788008
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 7f1c3e33cdb5b143e1afe64a9ef80618a2e00c16c624fade54eced81526b44ec
+          sha256 4dc9d4dfcadd5b75f5d39b9186a45e995bd883c435b520f4ae776ff8858cd590
           reexports
     api
       announcementlength
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function announcement_length 975
+            rust/src/formal/parser/arrays.rs function announcement_length 989
       arrayliteral
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function array_literal 160
+            rust/src/formal/parser/arrays.rs function array_literal 171
       baseprimary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function base_primary 225
+            rust/src/formal/parser/arrays.rs function base_primary 236
       declaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function declaration 910
+            rust/src/formal/parser/arrays.rs function declaration 924
       elementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_assignment 1127
+            rust/src/formal/parser/arrays.rs function element_assignment 1141
       elementlist
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_list 137
+            rust/src/formal/parser/arrays.rs function element_list 148
       elementlistwith
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function element_list_with 141
+            rust/src/formal/parser/arrays.rs function element_list_with 152
       iselementassignment
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_element_assignment 1069
+            rust/src/formal/parser/arrays.rs function is_element_assignment 1083
       istypeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function is_typed_declaration 982
+            rust/src/formal/parser/arrays.rs function is_typed_declaration 996
       perlarrayreference
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function perl_array_reference 368
+            rust/src/formal/parser/arrays.rs function perl_array_reference 379
       rattlecasts
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function rattle_casts 878
+            rust/src/formal/parser/arrays.rs function rattle_casts 894
       rattleindex
         implementations
           javascript
             js/src/formal/array-parser.js function rattleIndex 599
           rust
-            rust/src/formal/parser/arrays.rs function rattle_index 276
+            rust/src/formal/parser/arrays.rs function rattle_index 287
       simplestatement
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function simple_statement 1057
+            rust/src/formal/parser/arrays.rs function simple_statement 1071
       typeddeclaration
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function typed_declaration 986
+            rust/src/formal/parser/arrays.rs function typed_declaration 1000
       unary
         implementations
           rust
-            rust/src/formal/parser/arrays.rs function unary 815
+            rust/src/formal/parser/arrays.rs function unary 831
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1143
+            js/src/formal/array-parser.js function withArrays 1150
   'module:js/src/formal/array-returns.js'
     kind module
     files

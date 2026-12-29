@@ -16,6 +16,17 @@ const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", 
 /// Type words a C cast may name: (int) value.
 const CAST_TYPES: [&str; 3] = ["int", "long", "size_t"];
 
+// Only the vector constructor and element store reinsert this cast.
+fn array_operand(value: Node) -> Node {
+    if value.is("RattleNumericCast")
+        && value.str("castType") == Some("usize")
+        && let Some(inner) = value.node("operand")
+    {
+        return inner.clone();
+    }
+    value
+}
+
 // The store and its value both evaluate the index. Do not duplicate effects.
 fn update_value(index: &Node, line: usize) -> Parsed {
     let mut safe = true;
@@ -465,7 +476,7 @@ impl Parser {
                 // Numeric literals also work for emitters that need a fill loop.
                 let literal = literal_array_length(&length).is_some();
                 if !growable && (!first.is("Number") || !literal) {
-                    if self.syntax.preserve_borrows && (literal || length.is("Name")) {
+                    if self.syntax.preserve_borrows {
                         return Ok(Node::new("RattleRepeat")
                             .with("fill", first)
                             .with("length", length));
@@ -475,6 +486,11 @@ impl Parser {
                         self.current().line,
                     ));
                 }
+                let length = if growable {
+                    array_operand(length)
+                } else {
+                    length
+                };
                 return Ok(new_array(length, first)
                     .with_opt("growable", growable.then_some(true))
                     .with_opt(
@@ -887,9 +903,7 @@ impl Parser {
                 continue;
             }
             let target = self.expect_name()?;
-            if (target == "usize" && self.is("]"))
-                || (target == "i64" && value.str("callee").is_some_and(|s| s.ends_with(".len")))
-            {
+            if target == "i64" && value.str("callee").is_some_and(|s| s.ends_with(".len")) {
                 continue;
             }
             let Some(ty) = crate::formal::rattle_contracts::cast_type(&target) else {
@@ -1141,7 +1155,7 @@ impl Parser {
         }
         let written = self.expression()?;
         self.expect(close)?;
-        let index = offset(written, -self.syntax.array_base);
+        let index = offset(array_operand(written), -self.syntax.array_base);
         let symbol = self.next_value()?;
         let (assignment, mut value) = match symbol.as_str() {
             "++" => ("+=", update_value(&index, self.current().line)?),

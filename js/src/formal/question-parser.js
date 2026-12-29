@@ -19,7 +19,7 @@ export function questionSuffix(parser, expression) {
 export function nativeStore(parser, expression) {
   return (
     parser.syntax.preserveBorrows &&
-    ['RattleDeref', 'RattleProjection', 'Method', 'Name'].includes(
+    ['RattleDeref', 'RattleProjection', 'Method', 'Name', 'Index'].includes(
       expression.kind
     )
   );

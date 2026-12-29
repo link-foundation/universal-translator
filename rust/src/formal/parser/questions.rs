@@ -23,6 +23,7 @@ impl Parser {
         self.syntax.preserve_borrows
             && (expression.is("RattleDeref")
                 || expression.is("RattleProjection")
+                || expression.is("Index")
                 || expression.is("Method")
                 || expression.is("Name"))
     }

@@ -128,7 +128,7 @@ borrow_name = "&" [ "mut" | "raw" ( "const" | "mut" ) ] ( borrow_name | closure_
 generic_call = name { "::" name } "::" "<" generic_argument { "," generic_argument } [ "," ] ">" [ "(" [ expression { "," expression } [ "," ] ] ")" ] ;
 method_call = "." ( generic_call | name "(" [ expression { "," expression } [ "," ] ] ")" ) ;
 tuple_projection = name "." capacity { "." capacity } ;
-deref_store = ( dereference | tuple_projection | name { "." name } ) ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ";" ;
+deref_store = ( dereference | tuple_projection | name { "." name | "[" expression "]" } ) ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ";" ;
 dereference = "*" { "*" } ( slice_call | name ) ;
 slice_call = "<" "[" name "]" ">" "::" name "(" [ expression { "," expression } ] ")" ;
 try_suffix = "?" ;
