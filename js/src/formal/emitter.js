@@ -393,6 +393,16 @@ class BaseEmitter {
     return this.nativeBinary(expression, parent);
   }
 
+  operatorComments(comments, prefix = '') {
+    if (!comments?.length || !this.syntax.preserveBorrows) {
+      return '';
+    }
+    const lines = comments.flatMap((comment) =>
+      commentLines(this.syntax, this.id, comment.text, comment)
+    );
+    return `${prefix}${lines.join('\n')}\n`;
+  }
+
   nativeBinary(expression, parent) {
     const [level, rightStep] = binaryPrecedence(
       this.syntax,
@@ -411,15 +421,19 @@ class BaseEmitter {
       expression.left,
       comparisonParent(expression.operator, expression.left, tight ? 7 : inner)
     );
-    const left = groupLengthCast(this.id, expression.operator, lhs);
-    const right = this.expression(
-      expression.right,
-      comparisonParent(
-        expression.operator,
+    const left =
+      groupLengthCast(this.id, expression.operator, lhs) +
+      this.operatorComments(expression.beforeOperator, '\n');
+    const right =
+      this.operatorComments(expression.afterOperator) +
+      this.expression(
         expression.right,
-        tight ? 7 : Math.max(inner, level + rightStep)
-      )
-    );
+        comparisonParent(
+          expression.operator,
+          expression.right,
+          tight ? 7 : Math.max(inner, level + rightStep)
+        )
+      );
     let result;
     if (['divide', 'floorDivide'].includes(expression.operator)) {
       const integer = this.syntax.operators.integerDivide;

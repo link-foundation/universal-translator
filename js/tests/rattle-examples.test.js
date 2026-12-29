@@ -594,3 +594,33 @@ it('keep comments on nested conditional values', () => {
     ['// Next\n']
   );
 });
+
+it('retain comments around logical operators', () => {
+  stable(
+    `pub(super) fn check(a: bool, b: bool, c: bool) -> bool {
+    if a
+        // second condition
+        && b || /* alternative */ c {
+        return true;
+    }
+    // fallback
+    false
+}`,
+    ['// second condition', '&& b', '||', '/* alternative */', '// fallback']
+  );
+});
+
+it('preserve comments across operator precedence levels', () => {
+  stable(
+    `pub(super) fn change(x: i32, y: i32) -> i32 {
+    let sum = x
+        // add
+        + y *
+        // double
+        2;
+    // keep this separate
+    sum
+}`,
+    ['// add', '+ y *', '// double', '// keep this separate']
+  );
+});

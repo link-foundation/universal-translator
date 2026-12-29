@@ -922,3 +922,41 @@ fn keep_comments_on_nested_conditional_values() {
         &["// Next\n"],
     );
 }
+
+#[test]
+fn retain_comments_around_logical_operators() {
+    stable(
+        r##"pub(super) fn check(a: bool, b: bool, c: bool) -> bool {
+    if a
+        // second condition
+        && b || /* alternative */ c {
+        return true;
+    }
+    // fallback
+    false
+}"##,
+        &[
+            "// second condition",
+            "&& b",
+            "||",
+            "/* alternative */",
+            "// fallback",
+        ],
+    );
+}
+
+#[test]
+fn preserve_comments_across_operator_precedence_levels() {
+    stable(
+        r##"pub(super) fn change(x: i32, y: i32) -> i32 {
+    let sum = x
+        // add
+        + y *
+        // double
+        2;
+    // keep this separate
+    sum
+}"##,
+        &["// add", "+ y *", "// double", "// keep this separate"],
+    );
+}

@@ -182,7 +182,7 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 58ea6bb85103f2ae3ec2268d37fd9ad362b846aa38653e57d95a1d0abd30c070
+          sha256 ff55bb2ad9bdfd33da52a0d2ca7522a1dea0ca46b7beabc94e03bc08d4a87887
           reexports
       rust
         rust/src/formal/parser/arrays.rs
@@ -225,6 +225,10 @@ modules:
         implementations
           rust
             rust/src/formal/parser/arrays.rs function is_typed_declaration 1026
+      operatorcomments
+        implementations
+          javascript
+            js/src/formal/array-parser.js function operatorComments 778
       perlarrayreference
         implementations
           rust
@@ -242,7 +246,7 @@ modules:
       rustcomments
         implementations
           javascript
-            js/src/formal/array-parser.js function rustComments 778
+            js/src/formal/array-parser.js function rustComments 787
           rust
             rust/src/formal/parser/arrays.rs function rust_comments 466
       simplestatement
@@ -260,7 +264,7 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1166
+            js/src/formal/array-parser.js function withArrays 1175
   'module:js/src/formal/array-returns.js'
     kind module
     files

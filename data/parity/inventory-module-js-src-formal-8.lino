@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 0b423c72a2b2d3f33c0893122fe5971c078e83f9eff86d07e8d367631e13f89a
+          sha256 58e221fb542b9c6dd9a16f57c99c4491e5bbc2cc2315e25b11cb9ac12080ddb3
           reexports
       rust
         rust/src/formal/parser/rust_power.rs
@@ -14,31 +14,35 @@ modules:
       blockoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function blockOperand 205
+            js/src/formal/rust-power-parser.js function blockOperand 219
       castexpression
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function castExpression 10
+            js/src/formal/rust-power-parser.js function castExpression 24
       matchesvalue
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchesValue 175
+            js/src/formal/rust-power-parser.js function matchesValue 189
       matchoperand
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function matchOperand 260
+            js/src/formal/rust-power-parser.js function matchOperand 274
+      operatoroffset
+        implementations
+          javascript
+            js/src/formal/rust-power-parser.js function operatorOffset 9
       rattlepostfix
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rattlePostfix 51
+            js/src/formal/rust-power-parser.js function rattlePostfix 65
       recordstart
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function recordStart 232
+            js/src/formal/rust-power-parser.js function recordStart 246
       rustpower
         implementations
           javascript
-            js/src/formal/rust-power-parser.js function rustPower 145
+            js/src/formal/rust-power-parser.js function rustPower 159
           rust
             rust/src/formal/parser/rust_power.rs function rust_power 86
       tupleprojection

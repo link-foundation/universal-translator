@@ -725,6 +725,22 @@ impl Emitter {
         }
     }
 
+    fn operator_comments(&self, expression: &Node, key: &str) -> String {
+        let mut output = String::new();
+        for comment in expression.nodes(key) {
+            for line in comment_lines(
+                &self.syntax,
+                self.id(),
+                comment.str("text").unwrap_or_default(),
+                comment.flag("block") == Some(true),
+            ) {
+                output.push_str(&line);
+                output.push('\n');
+            }
+        }
+        output
+    }
+
     pub(crate) fn binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
         let dialect = self.dialect;
         dialect.binary(self, expression, parent)
@@ -814,7 +830,15 @@ impl Emitter {
         if self.id() == "rust" && operator == "less" && left.ends_with(" as i64") {
             left = format!("({left})");
         }
-        let right = self.expression_in(right_node, right_level)?;
+        let mut right = self.expression_in(right_node, right_level)?;
+        if self.syntax.preserve_borrows {
+            let before = self.operator_comments(expression, "beforeOperator");
+            if !before.is_empty() {
+                left.push('\n');
+                left.push_str(&before);
+            }
+            right.insert_str(0, &self.operator_comments(expression, "afterOperator"));
+        }
         let result = if matches!(operator, "divide" | "floorDivide") {
             if let Some(integer) = self.syntax.operators.integer_divide {
                 format!("{left} {integer} {right}")

@@ -775,11 +775,20 @@ function rustRepeat(parser, growable, first, length, options) {
   });
 }
 
+export function operatorComments(parser, key) {
+  if (parser.syntax.id === 'rust' || parser.syntax.id === 'rattle') {
+    parser.skipNewlines();
+  }
+  if (parser.syntax.preserveBorrows && parser.peek().type === 'comment') {
+    return { [key]: rustComments(parser) };
+  }
+}
+
 export function rustComments(parser) {
   const leadingComments = [];
   while (parser.syntax.preserveBorrows && parser.peek().type === 'comment') {
     leadingComments.push(parser.item());
-    parser.skipLineEnds();
+    parser.skipNewlines();
   }
   return leadingComments;
 }

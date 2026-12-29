@@ -9,7 +9,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 0230cabdbd6e2bd5ccdda91929699227e4745e43bbc254479c4da3005b5dcdfc
+          sha256 1bca9b6631c43e79e888d90cde110bb83e6d3551fa403eec776ac363a365d162
           reexports
         js/src/formal/source-parser.js
           sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
@@ -19,7 +19,7 @@ modules:
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 82097551f0302934d18ead9be4c6fa2a6a427c1be4d04ad141768643b4d68e21
+          sha256 8bd930f7d061c4f2cadd4571a281dd77e6beab1aa834aedf420fee28be652f41
           reexports
     api
       accept
@@ -71,7 +71,7 @@ modules:
       basepostfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function base_postfix 1940
+            rust/src/formal/parser/mod.rs function base_postfix 1952
       baseprogram
         implementations
           rust
@@ -91,7 +91,7 @@ modules:
       binary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function binary 1752
+            rust/src/formal/parser/mod.rs function binary 1759
       blanklinesbefore
         implementations
           rust
@@ -271,7 +271,7 @@ modules:
       numberliteral
         implementations
           rust
-            rust/src/formal/parser/mod.rs function number_literal 2216
+            rust/src/formal/parser/mod.rs function number_literal 2228
       parameterlist
         implementations
           rust
@@ -279,14 +279,14 @@ modules:
       parseprogram
         implementations
           javascript
-            js/src/formal/parser.js function parseProgram 133
+            js/src/formal/parser.js function parseProgram 134
           rust
             rust/src/formal/parser/concrete.rs function parse_program 71
             rust/src/formal/parser/mod.rs function parse_program 72
       parserfor
         implementations
           javascript
-            js/src/formal/parser.js function parserFor 139
+            js/src/formal/parser.js function parserFor 140
       parsesource
         implementations
           javascript
@@ -298,7 +298,7 @@ modules:
       postfix
         implementations
           rust
-            rust/src/formal/parser/mod.rs function postfix 1886
+            rust/src/formal/parser/mod.rs function postfix 1898
       postfixcall
         implementations
           javascript
@@ -316,7 +316,7 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/parser/mod.rs function primary 2109
+            rust/src/formal/parser/mod.rs function primary 2121
       program
         implementations
           rust

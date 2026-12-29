@@ -1729,10 +1729,12 @@ impl Parser {
 
     /// In Rust and Rattle a line break is whitespace around an operator.
     /// Leave it for the statement reader if no operator follows.
-    fn binary_operator(&mut self, level: usize) -> Option<&'static str> {
+    fn binary_operator(&self, level: usize) -> Option<&'static str> {
         let mut offset = 0;
         if matches!(self.syntax.id, "rust" | "rattle") {
-            while self.kind(offset) == TokenType::Newline {
+            while self.kind(offset) == TokenType::Newline
+                || (self.syntax.preserve_borrows && self.kind(offset) == TokenType::Comment)
+            {
                 offset += 1;
             }
         }
@@ -1741,12 +1743,17 @@ impl Parser {
         {
             return None;
         }
-        let operator = self.levels[level]
+        self.levels[level]
             .iter()
             .find(|(_, surfaces)| surfaces.contains(&token.value.as_str()))
-            .map(|(operator, _)| *operator)?;
-        self.position += offset;
-        Some(operator)
+            .map(|(operator, _)| *operator)
+    }
+
+    fn operator_comments(&mut self) -> Parsed<Vec<Node>> {
+        if matches!(self.syntax.id, "rust" | "rattle") {
+            self.skip_newlines();
+        }
+        self.rust_comments()
     }
 
     pub(crate) fn binary(&mut self, level: usize) -> Parsed {
@@ -1791,6 +1798,7 @@ impl Parser {
                 left = binary(operator, left, right);
                 continue;
             };
+            let before = self.operator_comments()?;
             if self.value(0) == ".." && self.syntax.id != "lua" {
                 return Ok(left);
             }
@@ -1805,11 +1813,15 @@ impl Parser {
             let operator = arithmetic_operator(&self.syntax, self.value(0), operator);
             let slash = operator == "floorDivide" && self.value(0) == "/";
             self.position += 1;
-            if matches!(self.syntax.id, "rust" | "rattle") {
-                self.skip_newlines();
-            }
+            let after = self.operator_comments()?;
             let right = self.binary(level + 1)?;
             left = binary(operator, left, right);
+            if !before.is_empty() {
+                left.set("beforeOperator", before);
+            }
+            if !after.is_empty() {
+                left.set("afterOperator", after);
+            }
             if slash {
                 left.set("slashDivision", true);
             }

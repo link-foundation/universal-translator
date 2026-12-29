@@ -16,7 +16,7 @@ import { checkRestBody, restParameter } from './variadic.js';
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { dialects } from './dialects/index.js';
-import { rattleIndex, withArrays } from './array-parser.js';
+import { operatorComments, rattleIndex, withArrays } from './array-parser.js';
 import {
   assignmentSymbols,
   controlBody,
@@ -40,6 +40,7 @@ import {
 } from './numbers.js';
 import {
   castExpression,
+  operatorOffset,
   rustPower,
   rattlePostfix,
 } from './rust-power-parser.js';
@@ -1114,28 +1115,14 @@ class BaseParser extends FunctionParser {
     return this.binary(this.syntax.id === 'cpp' ? 5 : 4);
   }
 
-  skipOperatorNewlines() {
-    if (this.syntax.id === 'rust' || this.syntax.id === 'rattle') {
-      this.skipNewlines();
-    }
-  }
-
-  // A line break is whitespace on either side of a Rust or Rattle
-  // operator. Leave it for the statement reader if no operator follows.
   binaryOperator(level) {
-    const position = this.position;
-    this.skipOperatorNewlines();
-    const token = this.peek();
-    const operator = Object.entries(this.levels[level]).find(
+    const token = this.peek(operatorOffset(this));
+    return Object.entries(this.levels[level]).find(
       ([, surfaces]) =>
         !quotedZigName(this.syntax, token) &&
         surfaces.includes(token.value) &&
         (token.type === 'symbol' || token.type === 'name')
     );
-    if (!operator) {
-      this.position = position;
-    }
-    return operator;
   }
 
   binary(level) {
@@ -1147,7 +1134,6 @@ class BaseParser extends FunctionParser {
     while (true) {
       recordBinary(this, start, left);
       const operator = this.binaryOperator(level);
-      const token = this.peek();
       if (!operator) {
         // Text joins, such as PHP's "." and a custom standard's words.
         const concatenate = this.syntax.operators.concatenate;
@@ -1159,7 +1145,11 @@ class BaseParser extends FunctionParser {
           });
           continue;
         }
-        if (level === 4 && token.value === '<<' && this.syntax.id !== 'cpp') {
+        if (
+          level === 4 &&
+          this.peek().value === '<<' &&
+          this.syntax.id !== 'cpp'
+        ) {
           this.next();
           const right = this.binary(level + 1);
           left = node('Binary', { operator: 'stream', left, right });
@@ -1167,11 +1157,13 @@ class BaseParser extends FunctionParser {
         }
         return left;
       }
+      const before = operatorComments(this, 'beforeOperator');
+      const token = this.peek();
       if (token.value === '..' && this.syntax.id !== 'lua') {
         return left;
       }
       this.next();
-      this.skipOperatorNewlines();
+      const after = operatorComments(this, 'afterOperator');
       if (token.value === '..') {
         // Lua's ".." joins text, numbers included. It binds looser than +
         // and -, to the right: "a" .. 1 + 2 is "a3".
@@ -1183,6 +1175,8 @@ class BaseParser extends FunctionParser {
       const meaning = arithmeticOperator(this.syntax, token.value, operator[0]);
       left = node('Binary', {
         operator: meaning,
+        ...before,
+        ...after,
         left,
         right,
         ...(meaning === 'floorDivide' && token.value === '/'
