@@ -521,3 +521,13 @@ it('preserves values of conditionally included Rattle tail blocks', () => {
   assert.ok(out.includes('2\n    }\n}'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('distinguishes runtime fields and shadowed macros from Rattle syntax', () => {
+  const code =
+    'struct State { ghost: bool, requires: u8 } macro_rules! matches { () => { 40 }; } fn get(s: State) -> u8 { if s.ghost { matches!() } else { s.requires } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('ghost: bool'), out);
+  assert.ok(out.includes('matches!()'), out);
+  assert.ok(out.includes('s.requires'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

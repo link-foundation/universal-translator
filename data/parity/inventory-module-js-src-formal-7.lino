@@ -179,14 +179,14 @@ modules:
           sha256 cc5447a3f54336d11fff3f1758a20774cd044e27670b2a03f2cf370a803a180e
           reexports
         js/src/formal/rattle-contracts.js
-          sha256 56d25e030b406f788e3435499bd4b25a67e2dede2f3234f7fbd3f265644e7965
+          sha256 cdbb692876b8cf5406e53cf5f5d2150372bb66527a65bf31d8f64de701a3f9be
           reexports
         js/src/formal/rattle-values.js
           sha256 5a37bfa0237e4395ee9df30852cf19085851b72989025264ea79f4f967e1ae12
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 276c6020189a2b00b3f80ab2cc7c4a78fd3081dfa7da9ae92d4f8f7313bf9f7d
+          sha256 3705a9b5ffbb4e5974036d7b9eae01846c33ffe61f615070e44ad15251f4d0bd
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 7b20adbf7ab8e218b40495708dfc771615ee49c0ad49a1531be8f8c69131fbf0
@@ -266,7 +266,7 @@ modules:
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1276
+            js/src/formal/rattle-contracts.js function readContracts 1278
       readinitializers
         implementations
           javascript
@@ -284,7 +284,7 @@ modules:
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1377
+            js/src/formal/rattle-contracts.js function requireContracts 1379
       resultvalue
         implementations
           javascript
@@ -307,7 +307,7 @@ modules:
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1411
+            js/src/formal/rattle-contracts.js function writeContracts 1413
       writemember
         implementations
           rust
@@ -1245,7 +1245,7 @@ modules:
     files
       javascript
         js/src/formal/rust-power-parser.js
-          sha256 6f30d2190ca1f662e85085132645925ba119b51b74ef75d0217a26c2c9928215
+          sha256 a4efd1d7836e00fa1da81cdace4712f9c3f827d5aa955b978fed6012aafba739
           reexports
       rust
         rust/src/formal/parser/rust_power.rs

@@ -1392,6 +1392,15 @@ fn matches_value(p: &mut Parser) -> Parsed {
         ")"
     };
     p.skip_newlines();
+    // A local macro can shadow matches! with a zero-argument rule.
+    if p.accept(end) {
+        let open = match end {
+            ")" => "(",
+            "]" => "[",
+            _ => "{",
+        };
+        return crate::formal::rattle_contracts::macro_invocation(&format!("matches!{open}{end}"));
+    }
     let value = p.expression()?;
     p.skip_newlines();
     p.expect(",")?;

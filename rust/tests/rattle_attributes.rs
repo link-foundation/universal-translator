@@ -286,3 +286,19 @@ fn rattle_attributed_tail_blocks() {
     assert!(out.contains("2\n    }\n}"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_field_and_macro_shadowing() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct State { ghost: bool, requires: u8 } macro_rules! matches { () => { 40 }; } fn get(s: State) -> u8 { if s.ghost { matches!() } else { s.requires } }"##,
+    );
+    assert!(out.contains("ghost: bool"), "{out}");
+    assert!(out.contains("matches!()"), "{out}");
+    assert!(out.contains("s.requires"), "{out}");
+    assert_eq!(translate(&out), out);
+}

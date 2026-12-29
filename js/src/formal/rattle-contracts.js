@@ -480,7 +480,9 @@ function readFields(code, members) {
   while (i < members.length) {
     const start = { pos: i };
     const attrs = memberAttributes(code, members, start);
-    const ghost = members[start.pos]?.word === 'ghost';
+    const ghost =
+      members[start.pos]?.word === 'ghost' &&
+      members[start.pos + 1]?.word !== ':';
     const visibility = ghost ? '' : readVisibility(members, start);
     i = start.pos + Number(ghost);
     const field = identifier(members[i++]);

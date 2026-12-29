@@ -697,9 +697,9 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
     let mut i = 0;
     while i < members.len() {
         let attrs = member_attributes(code, &members, &mut i)?;
-        let keyword = word(i);
+        let ghost = word(i) == "ghost" && word(i + 1) != ":";
         let access = visibility(&members, &mut i)?;
-        if keyword == "ghost" {
+        if ghost {
             i += 1;
         }
         let field = identifier(word(i))?;
@@ -707,7 +707,7 @@ fn named_fields(code: &str) -> Result<Vec<Node>, GrammarError> {
             return Err(invalid("duplicate or malformed struct field"));
         }
         i += 2;
-        let node = if keyword == "ghost" {
+        let node = if ghost {
             let term = proposition(code, members.get(i))?;
             i += 1;
             Node::new("RattleGhostField")

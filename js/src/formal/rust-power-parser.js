@@ -171,6 +171,14 @@ export function matchesValue(parser) {
     parser.expect('(');
   }
   parser.skipLineEnds();
+  // A local macro can shadow matches! with a zero-argument rule.
+  if (parser.accept(end)) {
+    return node('RattleInvocation', {
+      name: 'matches',
+      macro: true,
+      tokens: [end === ')' ? '(' : end === ']' ? '[' : '{', end],
+    });
+  }
   const value = parser.expression();
   parser.skipLineEnds();
   parser.expect(',');

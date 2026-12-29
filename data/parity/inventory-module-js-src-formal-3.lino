@@ -107,7 +107,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 524496fe83fcdf23466ac6c44c2c64c2bbbed58c515d84c7bb574fa8b3aa9132
+          sha256 75fba81748867c938b26056e018624c19258a8482735af2eeedebb726e067c17
           reexports
     api
       binary
