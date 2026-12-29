@@ -85,6 +85,12 @@ for (let index = 0; index < recipes.length; index += 16) {
         ) {
           const { checkManaged } = await import('./managed-native.mjs');
           checkManaged(source, profile, runs, process.env.UT_MACHINE_HOST_DIR);
+        } else if (
+          process.env.X86_SYSROOT &&
+          ['gas', 'nasm'].includes(profile)
+        ) {
+          const { checkX86 } = await import('./x86-native.mjs');
+          checkX86(source, profile, runs, process.env.X86_SYSROOT);
         } else {
           assertBehavior(observeProgram, source, profile, runs);
         }
