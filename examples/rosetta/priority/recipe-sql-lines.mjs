@@ -468,6 +468,24 @@ class Stream {
     });
     scope.set(name, slots);
   }
+  loopBound(expression, scope, initial, limit, body) {
+    // A stable vector can supply its own bound on every iteration.
+    const [op, source] = expression;
+    let vector;
+    let bound = limit;
+    if (this.fileLines && op === 'name' && this.lineCounts.has(limit)) {
+      check(initial === '0');
+      vector = this.lineCounts.get(limit);
+    } else if (this.paths && op === 'length' && source.array[0] === 'name') {
+      const id = source.array[1];
+      check(initial === '0' && !writes(body, id));
+      vector = scope.get(id);
+    } else {
+      bound = this.column('i');
+      this.emit({ key: bound, value: limit });
+    }
+    return { bound, vector };
+  }
   counted(item, parent, depth) {
     const { variable, body, start, last } = item;
     const scope = new Map(parent);
@@ -509,21 +527,13 @@ class Stream {
       }
       return;
     }
-    // A stable vector can supply its own bound on every iteration.
-    const [op, source] = last[1].left;
-    let vector;
-    let bound = limit;
-    if (this.fileLines && op === 'name' && this.lineCounts.has(limit)) {
-      check(initial === '0');
-      vector = this.lineCounts.get(limit);
-    } else if (this.paths && op === 'length' && source.array[0] === 'name') {
-      const id = source.array[1];
-      check(initial === '0' && !writes(body, id));
-      vector = scope.get(id);
-    } else {
-      bound = this.column('i');
-      this.emit({ key: bound, value: limit });
-    }
+    const { bound, vector } = this.loopBound(
+      last[1].left,
+      scope,
+      initial,
+      limit,
+      body
+    );
     const key = this.bind(scope, variable, 'i');
     this.emit({ key, value: initial });
     const loop = this.rows.length;
@@ -609,6 +619,27 @@ class Stream {
     const value = `ut_${kind.replace('-', '_')}(${args.join(', ')})`;
     this.emit({ value, fragment: true });
   }
+  trackLines(item, scope, key) {
+    check(!this.lineCounts.has(key) && !this.lineVectors.has(key));
+    if (
+      item.kind === 'declare' &&
+      item.value[0] === 'call' &&
+      is(item.value[1].callee, 'name', 'scalar-length')
+    ) {
+      this.textLengths.add(key);
+    } else {
+      this.textLengths.delete(key);
+    }
+    if (item.kind === 'declare' && item.value[0] === 'read-file-lines') {
+      this.lineVectors.add(key);
+    }
+    if (item.kind === 'declare' && item.value[0] === 'length') {
+      const array = scope.get(item.value[1].array[1]);
+      if (this.lineVectors.has(array)) {
+        this.lineCounts.set(key, array);
+      }
+    }
+  }
   update(item, scope) {
     check(!item.body.length);
     if (item.kind === 'declare' && item.value[0] === 'array') {
@@ -632,25 +663,7 @@ class Stream {
           key !== this.parameter
       );
       if (this.fileLines) {
-        check(!this.lineCounts.has(key) && !this.lineVectors.has(key));
-        if (
-          item.kind === 'declare' &&
-          item.value[0] === 'call' &&
-          is(item.value[1].callee, 'name', 'scalar-length')
-        ) {
-          this.textLengths.add(key);
-        } else {
-          this.textLengths.delete(key);
-        }
-        if (item.kind === 'declare' && item.value[0] === 'read-file-lines') {
-          this.lineVectors.add(key);
-        }
-        if (item.kind === 'declare' && item.value[0] === 'length') {
-          const array = scope.get(item.value[1].array[1]);
-          if (this.lineVectors.has(array)) {
-            this.lineCounts.set(key, array);
-          }
-        }
+        this.trackLines(item, scope, key);
       }
       if (this.fileLengths) {
         check(!this.fileLengths.has(key));
@@ -1111,6 +1124,27 @@ function pathOutput(main) {
   return `${stream.render('ut_stream')};\n`;
 }
 
+function readsLine(item) {
+  return (
+    item.value?.[0] === 'read-line' ||
+    item.value?.[1]?.arguments?.[1]?.[0]?.[0] === 'read-line'
+  );
+}
+
+function lineOutput(main, functions) {
+  if (!main.some(readsLine)) {
+    return;
+  }
+  if (main.length === 2 && ['for', 'while'].includes(main[1].kind)) {
+    return loopOutput(main[0], main[1], functions);
+  }
+  check(functions.size === 1);
+  if (main.length > 3 && main.at(-2).kind === 'while') {
+    return accumulatedOutput(main, functions);
+  }
+  return straightLine(main, functions);
+}
+
 export function lineScript(main, functions) {
   try {
     if (!functions?.size) {
@@ -1121,23 +1155,7 @@ export function lineScript(main, functions) {
     if (main.length === 2 && main[0].value?.[0] === 'read-file') {
       return fileOutput(main, functions);
     }
-    if (
-      !main.some(
-        (item) =>
-          item.value?.[0] === 'read-line' ||
-          item.value?.[1]?.arguments?.[1]?.[0]?.[0] === 'read-line'
-      )
-    ) {
-      return;
-    }
-    if (main.length === 2 && ['for', 'while'].includes(main[1].kind)) {
-      return loopOutput(main[0], main[1], functions);
-    }
-    check(functions.size === 1);
-    if (main.length > 3 && main.at(-2).kind === 'while') {
-      return accumulatedOutput(main, functions);
-    }
-    return straightLine(main, functions);
+    return lineOutput(main, functions);
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;
