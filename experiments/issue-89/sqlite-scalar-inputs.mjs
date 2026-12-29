@@ -24,25 +24,25 @@ for (const id of inputs.length
         ? source
         : translator.translate(source, 'javascript', from);
     try {
-      const program = translator.toMeta(input, from);
-      const lowered = lowerSqlOutput(
-        boundedGrowth(program, false),
-        'sql',
-        process.env.UT_SQL_TRACE
-          ? (error) => console.error(id, error.stack)
-          : undefined
-      );
+      // The public pipeline also adapts identifiers before planning. An
+      // unadapted tree can fail here even when the translation is valid.
       if (process.env.UT_SQL_TRACE) {
+        const program = translator.toMeta(input, from);
+        const lowered = lowerSqlOutput(
+          boundedGrowth(program, false),
+          'sql',
+          (error) => console.error(id, error.stack)
+        );
         console.error(JSON.stringify(program.functions));
         console.error(JSON.stringify(program.main.statements.slice(0, 2)));
         console.error(JSON.stringify(lowered.main));
-      }
-      if (!planStream(lowered)) {
-        planIntegerFlow(lowered, {
-          onRejection(e) {
-            throw e;
-          },
-        });
+        if (!planStream(lowered)) {
+          planIntegerFlow(lowered, {
+            onRejection(e) {
+              console.error(id, e.stack);
+            },
+          });
+        }
       }
       const result = checkEquivalence(translator, {
         source: input,

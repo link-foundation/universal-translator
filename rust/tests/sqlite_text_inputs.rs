@@ -615,3 +615,63 @@ for (let i = 0; i < size; i++) {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_preserves_binary_search_on_file_lines() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/13402.json"),
+        include_str!("../../examples/rosetta/13269.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let rust = translator
+            .translate(source, "javascript", "rust", Mode::default())
+            .unwrap();
+        for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+            let checked =
+                check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+            assert!(checked.equivalent);
+            assert!(checked.translation.contains("ut_integer_divide("));
+        }
+    }
+}
+
+#[test]
+fn sqlite_requires_shrinking_search_and_guarded_final_probe() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13402.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    for (before, after) in [
+        ("candidateLow = 0", "candidateLow = -1"),
+        ("candidateHigh = size", "candidateHigh = size + 1"),
+        (
+            "candidateHigh = candidateMid;",
+            "candidateHigh = candidateMid + 1;",
+        ),
+        (
+            "candidateLow = candidateMid + 1;",
+            "candidateLow = candidateMid;",
+        ),
+        ("candidateLow < size &&", "candidateLow <= size &&"),
+        ("candidateLow < size &&", "candidateLow < size ||"),
+        (
+            "candidateLow + candidateHigh",
+            "candidateHigh + candidateHigh",
+        ),
+        ("words[candidateMid]", "words[candidateHigh]"),
+        (
+            "} else {\n          candidateHigh",
+            "} else {\n          candidateLow = 0; candidateHigh",
+        ),
+    ] {
+        let invalid = source.replacen(before, after, 1);
+        assert_ne!(invalid, source);
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

@@ -457,6 +457,128 @@ fn scan(
     Some(())
 }
 
+// Only a midpoint inside a shrinking interval can index a file line.
+// The initial high bound is the immutable count (exclusive) or count - 1.
+struct FileSearch<'a> {
+    low: &'a str,
+    high: &'a str,
+    mid: &'a str,
+    count: &'a str,
+    array: String,
+    closed: bool,
+}
+
+impl<'a> FileSearch<'a> {
+    fn read(items: &[&'a Node], i: usize, scope: &Scope) -> Option<Self> {
+        let item = items[i];
+        if i < 2 || !item.is("While") {
+            return None;
+        }
+        let first = items[i - 2];
+        let last = items[i - 1];
+        let guard = item.node("condition")?;
+        let closed = match guard.str("operator")? {
+            "less" => false,
+            "lessOrEqual" => true,
+            _ => return None,
+        };
+        let low = first.str("name")?;
+        let high = last.str("name")?;
+        if !first.is("Declaration")
+            || !last.is("Declaration")
+            || !first.node("value")?.is_number(0.0)
+            || !guard.node("left")?.is_name(low)
+            || !guard.node("right")?.is_name(high)
+        {
+            return None;
+        }
+        let value = last.node("value")?;
+        let limit = if closed { value.node("left")? } else { value };
+        let count = limit.str("name")?;
+        if !limit.is("Name") || (closed && !offset(value, count, "subtract")) {
+            return None;
+        }
+        let array = scope.line_counts.get(count)?.clone();
+        let body = item.node("body")?.nodes("statements");
+        let (&middle, rest) = body.split_first()?;
+        let half = middle.node("value")?;
+        let sum = half.node("left")?;
+        if !middle.is("Declaration")
+            || !matches!(half.str("operator")?, "divide" | "floorDivide")
+            || !half.node("right")?.is_number(2.0)
+            || sum.str("operator")? != "add"
+            || !sum.node("left")?.is_name(low)
+            || !sum.node("right")?.is_name(high)
+        {
+            return None;
+        }
+        let search = Self {
+            low,
+            high,
+            mid: middle.str("name")?,
+            count,
+            array,
+            closed,
+        };
+        search.narrows(rest, 0)?;
+        Some(search)
+    }
+
+    fn narrows(&self, items: &[&Node], depth: usize) -> Option<()> {
+        let (last, rest) = items.split_last()?;
+        if depth > 16 {
+            return None;
+        }
+        for item in rest {
+            let mut changed = false;
+            super::walk(item, |node| {
+                changed |= node.is("Assignment")
+                    && node
+                        .str("name")
+                        .is_some_and(|key| [self.low, self.high, self.mid].contains(&key));
+            });
+            if changed {
+                return None;
+            }
+        }
+        if last.is("If") {
+            self.narrows(&last.node("then")?.nodes("statements"), depth + 1)?;
+            let arm = last.node("otherwise")?;
+            return if arm.is("If") {
+                self.narrows(&[arm], depth + 1)
+            } else {
+                self.narrows(&arm.nodes("statements"), depth + 1)
+            };
+        }
+        let value = last.node("value")?;
+        let shrinks = match last.str("name")? {
+            key if key == self.low => offset(value, self.mid, "add") || value.is_name(self.count),
+            key if key == self.high && self.closed => offset(value, self.mid, "subtract"),
+            key if key == self.high => value.is_name(self.mid),
+            _ => false,
+        };
+        (last.is("Assignment") && shrinks).then_some(())
+    }
+
+    // The insertion point may be one past the last line. Only allow it
+    // in the guarded test immediately following the search.
+    fn probe(&self, guard: &Node, scope: &Scope) -> Option<Scope> {
+        let bound = guard.node("left")?;
+        if guard.str("operator")? != "and"
+            || bound.str("operator")? != "less"
+            || !bound.node("left")?.is_name(self.low)
+            || !bound.node("right")?.is_name(self.count)
+        {
+            return None;
+        }
+        let mut checked = scope.clone();
+        checked
+            .array_bounds
+            .insert(self.low.to_owned(), self.array.clone());
+        Some(checked)
+    }
+}
+
 #[derive(Default)]
 struct Builder<'a> {
     query: Query,
@@ -499,7 +621,14 @@ impl Builder<'_> {
         });
         Some(())
     }
-    fn control(&mut self, item: &Node, mut scope: Scope, depth: usize) -> Option<()> {
+    fn control(
+        &mut self,
+        item: &Node,
+        mut scope: Scope,
+        depth: usize,
+        search: Option<&FileSearch<'_>>,
+        prior: Option<&FileSearch<'_>>,
+    ) -> Option<()> {
         let counted = item.is("CountingLoop");
         let guard = if counted {
             let key = item.str("variable")?;
@@ -545,13 +674,23 @@ impl Builder<'_> {
                 {
                     return None;
                 }
-            } else if scalar(guard, &scope, 0)? != "boolean" {
-                return None;
+            } else {
+                let checked = prior
+                    .filter(|_| item.is("If"))
+                    .and_then(|s| s.probe(guard, &scope));
+                if scalar(guard, checked.as_ref().unwrap_or(&scope), 0)? != "boolean" {
+                    return None;
+                }
             }
             guard.clone()
         };
         let start = self.query.flow.steps.len();
         let mut body_scope = scope.clone();
+        if let Some(s) = search {
+            body_scope
+                .array_bounds
+                .insert(s.mid.to_owned(), s.array.clone());
+        }
         // Only the true arm proves that the indexed line exists.
         if item.is("If")
             && guard.str("operator") == Some("greater")
@@ -583,7 +722,7 @@ impl Builder<'_> {
             self.add(Step::default())?;
             self.query.flow.steps[start].next = jump + 1;
             if arm.is("If") {
-                self.control(arm, scope, depth + 1)?;
+                self.control(arm, scope, depth + 1, None, None)?;
             } else {
                 self.visit(arm, scope, depth + 1)?;
             }
@@ -595,13 +734,15 @@ impl Builder<'_> {
             return Some(());
         }
         if item.is("While") {
-            scan(
-                item,
-                &scope,
-                &self.query.flow.steps,
-                start,
-                &mut self.limits,
-            )?;
+            if search.is_none() {
+                scan(
+                    item,
+                    &scope,
+                    &self.query.flow.steps,
+                    start,
+                    &mut self.limits,
+                )?;
+            }
             self.add(Step::default())?;
             self.query.flow.steps.last_mut()?.next = start;
         }
@@ -650,9 +791,15 @@ impl Builder<'_> {
         if depth > 16 {
             return None;
         }
-        for item in body.nodes("statements") {
+        let items = body.nodes("statements");
+        let mut search = None;
+        for (i, &item) in items.iter().enumerate() {
+            let prior = search;
+            search = FileSearch::read(&items, i, &scope);
             match item.kind.as_str() {
-                "CountingLoop" | "If" | "While" => self.control(item, scope.clone(), depth)?,
+                "CountingLoop" | "If" | "While" => {
+                    self.control(item, scope.clone(), depth, search.as_ref(), prior.as_ref())?
+                }
                 "IndexAssignment" => {
                     let key = item.str("name")?;
                     scope.check_index(key, item.node("index")?)?;

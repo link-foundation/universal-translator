@@ -230,7 +230,7 @@ function eofCondition(expr, line) {
   return text.value === '';
 }
 
-const named = (expr, key) => expr.kind === 'Name' && expr.name === key;
+const named = (expr, key) => expr?.kind === 'Name' && expr.name === key;
 const offset = (expr, key, op) =>
   expr.operator === op &&
   named(expr.left, key) &&
@@ -395,6 +395,123 @@ function checkLimits(limits, steps, parameter) {
   }
 }
 
+// A file search starts at [0, count) or [0, count - 1]. Both bounds
+// are local to this block, the count is immutable, and every path through
+// the loop must either shrink the interval or set low to the line count.
+function narrows(items, search, depth = 0) {
+  if (!items?.length || depth > 16) {
+    return false;
+  }
+  const { low, high, mid } = search;
+  let changed = false;
+  walk(items.slice(0, -1), (item) => {
+    if (item.kind === 'Assignment' && [low, high, mid].includes(item.name)) {
+      changed = true;
+    }
+  });
+  if (changed) {
+    return false;
+  }
+  const last = items.at(-1);
+  if (last.kind === 'If') {
+    const arm = last.otherwise;
+    return (
+      narrows(last.then.statements, search, depth + 1) &&
+      narrows(arm?.kind === 'If' ? [arm] : arm?.statements, search, depth + 1)
+    );
+  }
+  return last.kind === 'Assignment' && movesBound(last, search);
+}
+
+function movesBound(last, { low, high, mid, count, closed }) {
+  if (last.name === low) {
+    return offset(last.value, mid, 'add') || named(last.value, count);
+  }
+  return (
+    last.name === high &&
+    (closed ? offset(last.value, mid, 'subtract') : named(last.value, mid))
+  );
+}
+
+function searchRange(items, i, scope) {
+  const loop = items[i];
+  if (loop.kind !== 'While' || i < 2) {
+    return;
+  }
+  const first = items[i - 2];
+  const last = items[i - 1];
+  const { operator, left, right } = loop.condition;
+  const closed = operator === 'lessOrEqual';
+  if (
+    (!closed && operator !== 'less') ||
+    first.kind !== 'Declaration' ||
+    last.kind !== 'Declaration' ||
+    first.value.kind !== 'Number' ||
+    first.value.value !== 0 ||
+    !named(left, first.name) ||
+    !named(right, last.name)
+  ) {
+    return;
+  }
+  return initialRange(first, last, closed, scope);
+}
+
+function initialRange(first, last, closed, scope) {
+  const limit = closed ? last.value.left : last.value;
+  const count = limit?.name;
+  const array = scope.get(`${count}:count`);
+  if (
+    !array ||
+    limit?.kind !== 'Name' ||
+    (closed && !offset(last.value, count, 'subtract'))
+  ) {
+    return;
+  }
+  return { array, count, low: first.name, high: last.name, closed };
+}
+
+function searchBounds(items, i, scope) {
+  const search = searchRange(items, i, scope);
+  if (!search) {
+    return;
+  }
+  const [middle, ...rest] = items[i].body.statements;
+  search.mid = middle?.name;
+  if (validMiddle(middle, search) && narrows(rest, search)) {
+    return search;
+  }
+}
+
+function validMiddle(item, { low, high }) {
+  if (item?.kind !== 'Declaration') {
+    return false;
+  }
+  const { left, right, operator } = item.value;
+  return (
+    streamDivisions.has(operator) &&
+    right.kind === 'Number' &&
+    right.value === 2 &&
+    left.operator === 'add' &&
+    named(left.left, low) &&
+    named(left.right, high)
+  );
+}
+
+// At the insertion point low may equal count. Only the right operand of
+// a short-circuit test can use it, never the following body or a later row.
+function probeScope(guard, scope, prior) {
+  if (
+    prior &&
+    guard.operator === 'and' &&
+    guard.left.operator === 'less' &&
+    named(guard.left.left, prior.low) &&
+    named(guard.left.right, prior.count)
+  ) {
+    return new Map(scope).set(`${prior.low}:array`, prior.array);
+  }
+  return scope;
+}
+
 function checkedGuard(item, scope, depth, result) {
   const guard = item.condition;
   if (
@@ -468,7 +585,12 @@ function usesFilesystem(body) {
   return found;
 }
 
-function controlGuard(item, scope, depth, { result, declare, counters, add }) {
+function controlGuard(
+  item,
+  scope,
+  depth,
+  { result, declare, counters, add, prior }
+) {
   const { variable: key } = item;
   let guard;
   if (item.kind === 'CountingLoop') {
@@ -478,7 +600,12 @@ function controlGuard(item, scope, depth, { result, declare, counters, add }) {
     add({ key, value: item.start });
     guard = binary('less', name(key), item.end);
   } else {
-    guard = checkedGuard(item, scope, depth, result);
+    guard = checkedGuard(
+      item,
+      item.kind === 'If' ? probeScope(item.condition, scope, prior) : scope,
+      depth,
+      result
+    );
   }
   return guard;
 }
@@ -586,17 +713,17 @@ function query(body, helper, parameter, assigned = new Set()) {
     requireStream(steps.length < flowLimit);
     steps.push({ next: steps.length + 1, ...row });
   }
-  function control(item, scope, depth) {
+  function control(item, scope, depth, search, prior) {
     const { variable: key } = item;
-    const guard = controlGuard(item, scope, depth, {
-      result,
-      declare,
-      counters,
-      add,
-    });
+    const controls = { result, declare, counters, add, prior };
+    const guard = controlGuard(item, scope, depth, controls);
     const start = steps.length;
     add({ guard });
-    visit(item.body ?? item.then, guardedScope(item, guard, scope), depth + 1);
+    const bodyScope = guardedScope(item, guard, scope);
+    if (search) {
+      bodyScope.set(`${search.mid}:array`, search.array);
+    }
+    visit(item.body ?? item.then, bodyScope, depth + 1);
     requireStream(steps.length > start + 1);
     if (item.otherwise) {
       const jump = steps.length;
@@ -609,9 +736,10 @@ function query(body, helper, parameter, assigned = new Set()) {
       return;
     }
     if (item.kind === 'While') {
-      scan(item, steps, start, limits);
-      add({});
-      steps.at(-1).next = start;
+      if (!search) {
+        scan(item, steps, start, limits);
+      }
+      add({ next: start });
     }
     if (item.kind === 'CountingLoop') {
       add({ key, value: binary('add', name(key), number(1)), next: start });
@@ -663,12 +791,14 @@ function query(body, helper, parameter, assigned = new Set()) {
   }
   function visit(block, scope, depth) {
     requireStream(depth <= 16);
-    for (const item of block.statements) {
+    let prior;
+    for (const [i, item] of block.statements.entries()) {
+      const search = searchBounds(block.statements, i, scope);
       switch (item.kind) {
         case 'While':
         case 'If':
         case 'CountingLoop':
-          control(item, new Map(scope), depth);
+          control(item, new Map(scope), depth, search, prior);
           break;
         case 'IndexAssignment':
           checkIndex(item.name, item.index, scope);
@@ -701,6 +831,7 @@ function query(body, helper, parameter, assigned = new Set()) {
         default:
           requireStream(false);
       }
+      prior = search;
     }
   }
   const scope = new Map();
@@ -755,6 +886,9 @@ export function planStream(program) {
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;
+    }
+    if (globalThis.process?.env?.UT_SQL_TRACE) {
+      console.error('SQLite stream planner declined program', error.stack);
     }
     return undefined;
   }
