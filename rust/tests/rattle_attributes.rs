@@ -708,3 +708,28 @@ type Never = !;"##,
     assert!(out.contains("type Never = !;"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_branch_constructors() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl Bucket {
+  fn from_parts(data: usize, table: usize) -> Self {
+    Self { data: unsafe { retype(data) }, table }
+  }
+  fn checked(slots: Slots) -> Bucket {
+    if slots.capacity() == 0 { abort(); }
+    Bucket { slots }
+  }
+}"##,
+    );
+    assert!(out.contains("data: unsafe {"), "{out}");
+    assert!(out.contains("retype(data)"), "{out}");
+    assert!(out.contains("if slots.capacity() == 0 {"), "{out}");
+    assert!(out.contains("Bucket { slots }"), "{out}");
+    assert_eq!(translate(&out), out);
+}

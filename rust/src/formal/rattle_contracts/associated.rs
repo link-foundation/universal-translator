@@ -876,6 +876,15 @@ pub(super) fn write_constant(
     }
 }
 
+// The record expression grammar handles fields with their own blocks
+// and constructors whose braces were expanded for control flow.
+fn nested_record(code: &str, pair: &[Token<'_>]) -> bool {
+    let body = &pair[1];
+    body.word == "{"
+        && pair[0].word.starts_with(|c: char| c.is_ascii_uppercase())
+        && (body.end == body.start + 1 || code[body.start + 1..body.end].contains('{'))
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -924,6 +933,7 @@ fn method_body(
         || tokens
             .windows(3)
             .any(|p| p[0].word == "|" && p[1].word == "-" && p[2].word == ">")
+        || tokens.windows(2).any(|pair| nested_record(code, pair))
         || super::native_sequence(code, &tokens)
     {
         method.set("body", native_method_block(&source[body.start..body.end])?);

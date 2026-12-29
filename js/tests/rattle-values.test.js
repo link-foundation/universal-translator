@@ -759,3 +759,14 @@ it('retains the never type on Rattle declarations, aliases and callbacks', () =>
   assert.ok(out.includes('type Never = !;'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains constructors in branches and unsafe field expressions', () => {
+  const code =
+    'impl Bucket {\n  fn from_parts(data: usize, table: usize) -> Self {\n    Self { data: unsafe { retype(data) }, table }\n  }\n  fn checked(slots: Slots) -> Bucket {\n    if slots.capacity() == 0 { abort(); }\n    Bucket { slots }\n  }\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('data: unsafe {'), out);
+  assert.ok(out.includes('retype(data)'), out);
+  assert.ok(out.includes('if slots.capacity() == 0 {'), out);
+  assert.ok(out.includes('Bucket { slots }'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -30,6 +30,19 @@ export function nativeSequence(source, tokens, i) {
   );
 }
 
+// A control-flow block flattens the method's braces. In that case, and
+// for fields with their own blocks, use the record expression grammar.
+function nestedRecord(code, tokens, i) {
+  const body = tokens[i + 1];
+  if (body?.word !== '{' || !/^[A-Z]/u.test(tokens[i].word)) {
+    return false;
+  }
+  return (
+    body.end === body.start + 1 ||
+    code.slice(body.start + 1, body.end).includes('{')
+  );
+}
+
 function nativeMethodSyntax(tokens, i) {
   const next = tokens[i + 1]?.word;
   const after = tokens[i + 2]?.word;
@@ -59,6 +72,7 @@ function nativeMethodBlock(tokens, source, body) {
         (['|', '=', '+', '-', '*', '/', '%', '&', '^'].includes(word) &&
           tokens[i + 1]?.word === '{') ||
         nativeMethodSyntax(tokens, i) ||
+        nestedRecord(code, tokens, i) ||
         (word === '|' &&
           tokens[i + 1]?.word === '-' &&
           tokens[i + 2]?.word === '>') ||
