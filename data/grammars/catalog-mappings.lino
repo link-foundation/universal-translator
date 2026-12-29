@@ -1447,6 +1447,10 @@ catalog-mappings:
       means RattleProof
     ghost_import
       syntax directive
+    crate_attribute
+      means RattleCrateAttribute
+    attribute_value
+      syntax literal
     attribute
       syntax directive
     contract

@@ -614,3 +614,42 @@ fn plain_declarations_without_proof_clauses() {
         code
     );
 }
+
+#[test]
+fn crate_defaults_precede_imports_and_item_overrides() {
+    let t = Translator::new();
+    let prefix = "#![dialect(Rust)]\n#![total(derives)]\n";
+    let item =
+        "use std::marker::Model;\n#[partial] fn identity(x: i64) -> i64 {\n    return x;\n}\n";
+    let code = format!("{prefix}{item}");
+    let tree = t.to_meta(&code, "rattle").unwrap();
+    let attributes = tree.node("rattle").unwrap().nodes("crateAttributes");
+    assert_eq!(attributes[0].str("name"), Some("dialect"));
+    assert_eq!(attributes[1].texts("arguments"), ["derives"]);
+    assert_eq!(
+        t.translate_with(&code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    let bare = "#![total]\nfn main() {\n}\n";
+    assert_eq!(
+        t.translate_with(bare, "rattle", "rattle", Options::default())
+            .unwrap(),
+        bare
+    );
+    assert!(
+        t.translate_with(bare, "rattle", "rust", Options::default())
+            .is_err()
+    );
+    for invalid in [
+        "#![total(,)]",
+        "#![targets(\\\"x\\\")",
+        "#![dialect(Rust))]",
+        "use std::marker::Model;\n#![total]",
+    ] {
+        assert!(
+            t.to_meta(&format!("{invalid}\nfn main() {{}}"), "rattle")
+                .is_err()
+        );
+    }
+}

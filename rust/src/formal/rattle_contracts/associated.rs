@@ -1,19 +1,11 @@
 //! Trait declarations and implementations with associated ghost definitions.
 use super::{
-    GrammarError, Node, Token, after_attributes, borrow_mode, borrow_prefix, conditions,
+    GrammarError, Node, Token, after_attributes, borrow_mode, borrow_prefix, conditions, expect,
     identifier, invalid, proposition, read_type, token, top_level, type_parameters, type_text,
     write_conditions, write_parameters,
 };
 use std::collections::HashSet;
 use std::fmt::Write;
-
-fn expect(tokens: &[Token<'_>], pos: &mut usize, word: &str) -> Result<(), GrammarError> {
-    if token(tokens, *pos) != word {
-        return Err(invalid(&format!("expected {word}")));
-    }
-    *pos += 1;
-    Ok(())
-}
 
 fn initializers(code: &str, scope: &HashSet<&str>) -> Result<Vec<Node>, GrammarError> {
     let tokens = top_level(code, false)?;

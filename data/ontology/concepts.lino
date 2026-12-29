@@ -3329,10 +3329,16 @@ ontology:
     replacement word
   RattleContracts:
     is node
-    carries ghosts routines structures
+    carries crateAttributes ghosts routines structures
+    crateAttributes nodes
     ghosts nodes
     routines nodes
     structures nodes
+  RattleCrateAttribute:
+    is node
+    carries name arguments
+    name word
+    arguments words
   RattleTrait:
     is node
     carries attributes name parameters members

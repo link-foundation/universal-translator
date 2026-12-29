@@ -39,10 +39,10 @@ with a verdict. Any failed stage stops verification. Neither command runs
 the program. To use an existing installation, put `rattle` on PATH and set
 `RATTLE_LIBRARY` to the matching checkout's `rattle/library`.
 
-The offline grammar checks syntax only. The local compiler accepted the
-example through MIR. A memory-limited proof attempt stopped in the logic
-stage, so the example's proof is still unverified. The native workflow
-runs the verification command only when explicitly selected.
+The offline grammar checks syntax only. The [hosted check](https://github.com/link-foundation/universal-translator/actions/runs/52421558201/job/162158582825)
+verified the translated identity library against its original proof.
+The other seven libraries passed interface and MIR checks. Their contracts
+still need independent proofs.
 
 ## Translate a contract-bearing library
 
@@ -119,6 +119,9 @@ through MIR. A separate proof is needed to establish the postcondition.
 
 In [below](limit/src/lib.rt), the caller provides a logical bound as a
 `ghost limit: { ℕ }` parameter. The executable routine has one argument.
+The crate sets `#![total]`, `#![never_panics]` and the target architecture.
+The reader stores these defaults in order before imports. Individual items
+can override defaults with attributes such as `#[partial]`.
 Its parameter and result remain `u8` after translation. The signature check
 rejects renaming an argument or changing its type under the existing clauses.
 Both readers also distinguish `requires*` and `ensures*` from ordinary

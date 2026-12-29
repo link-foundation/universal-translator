@@ -233,6 +233,8 @@ pub fn identity(x: i64) -> i64
 { x }`;
   const read = (text) => workspace.parse(text, { sourceId: id });
   assert.ok(read(contract).ok, 'native Rattle contracts');
+  assert.ok(read(`#![dialect(Rust)]\n#![total(derives)]\n${contract}`).ok);
+  assert.equal(read(`#![total(,)]\n${contract}`).ok, false);
   assert.ok(
     read(
       'trait Poll<T> { fn poll(&pin mut self, data: &[T]) -> &pin const T; }'

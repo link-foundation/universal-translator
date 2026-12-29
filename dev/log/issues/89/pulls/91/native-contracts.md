@@ -15,8 +15,8 @@ bun test js/tests/rattle-contracts.test.js js/tests/rattle-project.test.js js/te
 
 * [Before](rattle-before.png) and [after](rattle-after.png) show the same input in the playground. Playwright also checked the diagnostic when switching to Rust.
 * The compiler, library and parser are pinned to [Rattle b49407d](https://github.com/ever-guild/rattle/tree/b49407d26f132d3c2dc5433d9f2c59a73d01c19c). Both the original and the re-emitted source passed interface and MIR checks. Returning a boolean in place of the integer failed the compiler check.
-* Verification under bounded x86-64 emulation reached logic after interface and MIR and stopped with signal 5. The [upstream scheduler](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/bazel/proofs.bzl#L43-L52) budgets 3,600–5,000 MB for the proof stages. The local container allows 1.94 GiB. The signal alone does not establish the cause. Run the example's verification command on a suitably sized runner to check the proof.
-* Typed function round trips cover only part of the language. Complete crate translation, all invariant and proof forms, and successful proof checking remain open. No compiler pass substitutes for a proof verdict.
+* Verification under bounded x86-64 emulation reached logic after interface and MIR and stopped with signal 5. The [upstream scheduler](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/bazel/proofs.bzl#L43-L52) budgets 3,600–5,000 MB for the proof stages. The local container allows 1.94 GiB. The signal alone does not establish the cause. The [hosted run](https://github.com/link-foundation/universal-translator/actions/runs/52421558201/job/162158582825) on `0272380dd` completed the same proof stages. Lines 284–290 report seven interface and MIR checks. Line 291 confirms verification of the translated identity library against its original proof.
+* Typed function round trips cover only part of the language. Complete crate translation, all invariant and proof forms, and proofs of the other libraries remain open.
 
 ## C to C++
 
@@ -176,3 +176,17 @@ files produced identical interfaces (1,058 bytes) and MIR (326 bytes)
 with the pinned compiler. The grammar test covers the complete file.
 The JavaScript and Rust tests inspect the field projection, and the
 JavaScript test also round-trips each declaration in isolation.
+
+### Crate defaults
+
+Translating the revised [limit library](../../../../../../examples/rattle/limit/src/lib.rt)
+failed on the first `#`. The reader recognized item attributes but skipped
+the `!` form that sets [defaults for the crate](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/docs/REFERENCE.md#L143).
+Each ordered `RattleCrateAttribute` now stores the name and arguments.
+Both readers reject misplaced defaults. Conversion to a target that would
+drop the contract fails even when the function has no explicit clauses.
+
+Run the identity translation above with `limit` in place of `identity`.
+The pinned compiler accepted both versions through MIR. Their interfaces
+were byte-identical. The source uses a tail expression and the translation
+uses an explicit return. Their MIR files differ (135 and 137 bytes).

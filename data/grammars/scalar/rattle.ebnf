@@ -1,4 +1,4 @@
-program = ( use_declaration | ghost_import | structure | trait_definition | implementation | routine )+ ;
+program = { crate_attribute } ( use_declaration | ghost_import | structure | trait_definition | implementation | routine )+ ;
 use_declaration = [ "pub" ] "use" use_tree ";" ;
 use_tree = [ "::" ] { use_name "::" } ( "*" | use_name [ "as" ( name | "_" ) ] | "{" [ use_tree { "," use_tree } [ "," ] ] "}" ) ;
 use_name = "crate" | "self" | "super" | "Self" | name ;
@@ -18,6 +18,8 @@ field_update = method_value [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) method_
 method_value = "&" [ "mut" | "pin" ( "mut" | "const" ) ] method_value | ( "self" | name | capacity ) { "[" method_value "]" | "." name [ "(" [ method_value { "," method_value } [ "," ] ] ")" ] } ;
 initializer = name [ ":" ( capacity | name ) ] ;
 ghost_import = "ghost" proposition ";" ;
+crate_attribute = "#" "!" "[" name [ "(" attribute_value { "," attribute_value } ")" ] "]" ;
+attribute_value = name | string ;
 attribute = "#" "[" name [ "(" name { "," name } ")" ] "]" ;
 contract = clause proposition ;
 proposition = "{" ( proposition | string | antt )+ "}" ;

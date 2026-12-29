@@ -20,7 +20,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -653,6 +653,43 @@ fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, Gramm
     Ok(pos)
 }
 
+fn expect(tokens: &[Token<'_>], pos: &mut usize, word: &str) -> Result<(), GrammarError> {
+    if token(tokens, *pos) != word {
+        return Err(invalid(&format!("expected {word}")));
+    }
+    *pos += 1;
+    Ok(())
+}
+
+// Inner attributes set defaults across items, including unannotated routines.
+fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, GrammarError> {
+    *pos += 2;
+    expect(tokens, pos, "[")?;
+    let name = identifier(token(tokens, *pos))?;
+    *pos += 1;
+    let mut arguments = Vec::new();
+    if token(tokens, *pos) == "(" {
+        *pos += 1;
+        loop {
+            let value = token(tokens, *pos);
+            if !value.starts_with('"') || value.len() == 1 {
+                identifier(value)?;
+            }
+            arguments.push(value.to_owned());
+            *pos += 1;
+            if token(tokens, *pos) != "," {
+                break;
+            }
+            *pos += 1;
+        }
+        expect(tokens, pos, ")")?;
+    }
+    expect(tokens, pos, "]")?;
+    Ok(Node::new("RattleCrateAttribute")
+        .with("name", name)
+        .with("arguments", arguments))
+}
+
 pub(crate) fn read(
     source: &str,
     syntax: &super::languages::Syntax,
@@ -686,8 +723,17 @@ pub(crate) fn read(
         cursor = end;
     };
     let mut pos = 0;
+    let mut crate_attributes = Vec::new();
+    while word(pos) == "#" && word(pos + 1) == "!" {
+        let start = tokens[pos].start;
+        crate_attributes.push(crate_attribute(&tokens, &mut pos)?);
+        erase(start, tokens[pos - 1].end);
+    }
     while pos < tokens.len() {
         let start = tokens[pos].start;
+        if word(pos) == "#" && word(pos + 1) == "!" {
+            return Err(invalid("crate attributes must precede items"));
+        }
         if word(pos) == "ghost" && word(pos + 1) == "{" {
             ghosts.push(
                 Node::new("RattleImport").with("term", proposition(source, tokens.get(pos + 1))?),
@@ -733,6 +779,7 @@ pub(crate) fn read(
         return Ok(Some((
             code,
             Node::new("RattleContracts")
+                .with("crateAttributes", crate_attributes)
                 .with("ghosts", ghosts)
                 .with("structures", structures)
                 .with("routines", routines),
@@ -775,6 +822,16 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
     static EMPTY_MAIN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\n+fn main\(\) \{\s*\}\s*$").unwrap());
     let mut output = String::new();
+    if let Some(contracts) = meta.node("rattle") {
+        for attr in contracts.nodes("crateAttributes") {
+            write!(output, "#![{}", attr.str("name").unwrap_or_default()).unwrap();
+            let args = attr.texts("arguments");
+            if !args.is_empty() {
+                write!(output, "({})", args.join(", ")).unwrap();
+            }
+            output.push_str("]\n");
+        }
+    }
     if native {
         for item in meta.texts("imports") {
             if item.starts_with("use ") || item.starts_with("pub use ") {

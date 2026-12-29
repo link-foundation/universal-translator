@@ -540,3 +540,38 @@ it('distinguishes shared, mutable and pinned borrows of nested places', () => {
     assert.throws(() => translator.toMeta(bad, 'rattle'), /Rattle contract/u);
   }
 });
+
+it('keeps crate defaults ahead of imports and separate from item overrides', () => {
+  const prefix = '#![dialect(Rust)]\n#![total(derives)]\n';
+  const item =
+    'use std::marker::Model;\n#[partial] fn identity(x: i64) -> i64 {\n    return x;\n}\n';
+  const tree = translator.toMeta(prefix + item, 'rattle');
+  const attrs = tree.rattle.crateAttributes;
+  assert.deepEqual(
+    attrs.map((a) => a.name),
+    ['dialect', 'total']
+  );
+  assert.deepEqual(attrs[1].arguments, ['derives']);
+  assert.equal(translator.fromMeta(tree, 'rattle'), prefix + item);
+  attrs[1].arguments = [];
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    prefix.replace('(derives)', '') + item
+  );
+  const bare = '#![total]\nfn main() {\n}\n';
+  assert.equal(translator.translate(bare, 'rattle', 'rattle'), bare);
+  assert.throws(
+    () => translator.translate(bare, 'rattle', 'rust'),
+    /cannot preserve/u
+  );
+  for (const invalid of [
+    '#![total(,)]',
+    '#![targets("x")',
+    '#![dialect(Rust))]',
+    'use std::marker::Model;\n#![total]',
+  ]) {
+    assert.throws(() =>
+      translator.toMeta(`${invalid}\nfn main() {}`, 'rattle')
+    );
+  }
+});

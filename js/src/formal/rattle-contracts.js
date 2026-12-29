@@ -14,7 +14,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -307,6 +307,9 @@ function writeProofs(code, proofs) {
 }
 
 function afterAttributes(tokens, pos) {
+  if (tokens[pos]?.word === '#' && tokens[pos + 1]?.word === '!') {
+    invalid('crate attributes must precede items');
+  }
   while (tokens[pos]?.word === '#' && tokens[pos + 1]?.word === '[') {
     pos += 2;
     while (tokens[pos] && tokens[pos].word !== ']') {
@@ -940,6 +943,52 @@ function writeItem(node) {
   return invalid('unexpected declaration');
 }
 
+// Inner attributes set the crate defaults even for routines with no clauses.
+// Keep their order ahead of imports and separate from item attributes.
+function readCrateAttribute(tokens, cursor) {
+  cursor.pos += 2;
+  expectToken(tokens, cursor, '[');
+  const name = identifier(tokens[cursor.pos++]);
+  const args = [];
+  if (tokens[cursor.pos]?.word === '(') {
+    cursor.pos++;
+    for (;;) {
+      const value = tokens[cursor.pos++];
+      args.push(
+        value?.word.startsWith('"') && value.word.length > 1
+          ? value.word
+          : identifier(value)
+      );
+      if (tokens[cursor.pos]?.word !== ',') {
+        break;
+      }
+      cursor.pos++;
+    }
+    expectToken(tokens, cursor, ')');
+  }
+  expectToken(tokens, cursor, ']');
+  return { kind: 'RattleCrateAttribute', name, arguments: args };
+}
+
+function writeCrateAttribute({ name, arguments: args }) {
+  const parameters = args.length ? `(${args.join(', ')})` : '';
+  return `#![${name}${parameters}]\n`;
+}
+
+function readCratePrefix(tokens, erase) {
+  const crateAttributes = [];
+  const prefix = { pos: 0 };
+  while (
+    tokens[prefix.pos]?.word === '#' &&
+    tokens[prefix.pos + 1]?.word === '!'
+  ) {
+    const start = tokens[prefix.pos].start;
+    crateAttributes.push(readCrateAttribute(tokens, prefix));
+    erase(start, tokens[prefix.pos - 1].end);
+  }
+  return { crateAttributes, firstItem: prefix.pos };
+}
+
 export function readContracts(source, syntax) {
   if (!hasContracts(source, syntax.id)) {
     return undefined;
@@ -959,7 +1008,8 @@ export function readContracts(source, syntax) {
     );
     cursor = end;
   };
-  for (let pos = 0; pos < tokens.length; pos++) {
+  const { crateAttributes, firstItem } = readCratePrefix(tokens, erase);
+  for (let pos = firstItem; pos < tokens.length; pos++) {
     const start = tokens[pos].start;
     if (isGhostImport(tokens, pos)) {
       ghosts.push({
@@ -1007,7 +1057,13 @@ export function readContracts(source, syntax) {
   }
   return {
     code: parts.join('') + source.slice(cursor),
-    contracts: { kind: 'RattleContracts', ghosts, routines, structures },
+    contracts: {
+      kind: 'RattleContracts',
+      crateAttributes,
+      ghosts,
+      routines,
+      structures,
+    },
   };
 }
 
@@ -1040,9 +1096,12 @@ export function writeContracts(
   );
   const main = remaining.has('main');
   const tokens = topLevel(text);
-  const parts = uses.concat(
-    contracts.ghosts.map(({ term }) => `ghost { ${term} };\n`)
-  );
+  const parts = (contracts.crateAttributes ?? [])
+    .map(writeCrateAttribute)
+    .concat(
+      uses,
+      contracts.ghosts.map(({ term }) => `ghost { ${term} };\n`)
+    );
   for (const node of contracts.structures ?? []) {
     parts.push(writeItem(node));
   }
