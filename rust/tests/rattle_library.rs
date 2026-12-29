@@ -177,3 +177,18 @@ fn native_logic_clause() {
     assert!(out.contains("-> usize\n    logic l\n    ensures"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn native_shadowing_pattern() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub fn test() -> usize { let work = || { let (mut lesser, i) = (0, 1); lesser += i; lesser }; let lesser = work(); lesser }"##,
+    );
+    assert!(out.contains("let lesser = work();"), "{out}");
+    assert!(out.contains("(mut lesser, i)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

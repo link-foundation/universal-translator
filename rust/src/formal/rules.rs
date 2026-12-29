@@ -1084,6 +1084,10 @@ fn mutations(program: &Node) -> (HashSet<String>, HashSet<String>) {
 }
 
 pub fn infer_mutability(program: Node) -> Node {
+    // Rattle preserves explicit binding permissions, including shadowed locals.
+    if program.flag("nativeRattle") == Some(true) {
+        return program;
+    }
     by_function(program, mark_mutability)
 }
 

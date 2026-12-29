@@ -560,7 +560,9 @@ function mutations(program) {
 }
 
 export function inferMutability(program) {
-  return byFunction(program, markMutability);
+  // Rattle declarations already carry their binding permissions. An
+  // assignment inside a closure can name a different local of the same name.
+  return program.nativeRattle ? program : byFunction(program, markMutability);
 }
 
 function markMutability(program) {

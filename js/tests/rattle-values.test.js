@@ -1348,3 +1348,12 @@ it('retains separate logic binders outside Rattle where predicates', () => {
   assert.ok(out.includes('-> usize\n    logic l\n    ensures'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps local Rattle binding permissions separate from shadowing closure patterns', () => {
+  const code =
+    'pub fn test() -> usize { let work = || { let (mut lesser, i) = (0, 1); lesser += i; lesser }; let lesser = work(); lesser }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('let lesser = work();'), out);
+  assert.ok(out.includes('(mut lesser, i)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
