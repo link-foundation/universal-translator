@@ -171,3 +171,21 @@ fn main() {}"##,
     assert!(out.contains("#![formatter::skip::macros(pair)]"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_nested_projections() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn gather<P: Crop>() -> Option<<P as Crop>::Seed> { collect::<Option<<P as Crop>::Seed>>() }"##,
+    );
+    assert!(out.contains("Option<<P as Crop>::Seed>"), "{out}");
+    assert!(
+        out.contains("collect::<Option<<P as Crop>::Seed>>()"),
+        "{out}"
+    );
+    assert_eq!(translate(&out), out);
+}

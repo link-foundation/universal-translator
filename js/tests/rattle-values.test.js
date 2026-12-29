@@ -458,3 +458,12 @@ it('preserves namespaced inner attributes', () => {
   assert.ok(out.includes('#![formatter::skip::macros(pair)]'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps projections inside generic result types and explicit call arguments', () => {
+  const code =
+    'fn gather<P: Crop>() -> Option<<P as Crop>::Seed> { collect::<Option<<P as Crop>::Seed>>() }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('Option<<P as Crop>::Seed>'), out);
+  assert.ok(out.includes('collect::<Option<<P as Crop>::Seed>>()'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

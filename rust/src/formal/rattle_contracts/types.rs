@@ -899,6 +899,7 @@ fn type_tokens<'a>(
         depth += match word {
             "<" | "(" | "[" => 1,
             ">" | ")" | "]" => -1,
+            "<<" => 2,
             ">>" => -2,
             _ => 0,
         };
@@ -910,7 +911,7 @@ fn type_tokens<'a>(
             end: 0,
             leading: Vec::new(),
         };
-        if word.starts_with('\'') || matches!(word, "::" | ">>" | "&&" | "->") {
+        if word.starts_with('\'') || matches!(word, "::" | "<<" | ">>" | "&&" | "->") {
             tokens.push(push(&word[..1]));
             tokens.push(push(&word[1..]));
         } else {

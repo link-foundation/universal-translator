@@ -958,7 +958,7 @@ function typeTokens(parser, end) {
       tokens.push({ word: '-' }, { word: '>' });
       continue;
     }
-    for (const word of ['::', '>>', '&&'].includes(value)
+    for (const word of ['::', '<<', '>>', '&&'].includes(value)
       ? [...value]
       : [value]) {
       if (['<', '(', '['].includes(word)) {

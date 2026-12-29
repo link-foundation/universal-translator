@@ -7,6 +7,7 @@ pub(super) fn type_depth(value: &str) -> i64 {
     match value {
         "<" | "[" => 1,
         ">" | "]" => -1,
+        "<<" => 2,
         ">>" => -2,
         _ => 0,
     }

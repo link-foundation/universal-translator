@@ -18,7 +18,7 @@ const annotatedLanguages = new Set(['java', 'kotlin', 'python']);
 export function typeDepth(value) {
   return ['<', '['].includes(value)
     ? 1
-    : ({ '>': -1, ']': -1, '>>': -2 }[value] ?? 0);
+    : ({ '>': -1, ']': -1, '>>': -2, '<<': 2 }[value] ?? 0);
 }
 
 function cppCallbackHead(parser) {

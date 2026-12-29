@@ -38,41 +38,41 @@ modules:
     files
       javascript
         js/src/formal/annotations.js
-          sha256 82eca8824e6d7384911619567ca07468e840a98979b9adc5d3c6cd274344cdda
+          sha256 c4553dc1f74081f5c0b968966d042a7048ae227bda261d029288a0288ce87a71
           reexports
       rust
         rust/src/formal/parser/annotations.rs
-          sha256 d3e4d1dd52de17762845fac1f5138678fc0267f567a7976d2977785e62e4ecbd
+          sha256 f8b8cb32cc4a2a5c98c79d5b81760a64b77304cb4b93c196a6e2cc87ca5fedc0
           reexports
     api
       annotatedparameters
         implementations
           rust
-            rust/src/formal/parser/annotations.rs function annotated_parameters 228
+            rust/src/formal/parser/annotations.rs function annotated_parameters 229
       annotations
         implementations
           rust
-            rust/src/formal/parser/annotations.rs function annotations 51
+            rust/src/formal/parser/annotations.rs function annotations 52
       prefixparameter
         implementations
           rust
-            rust/src/formal/parser/annotations.rs function prefix_parameter 60
+            rust/src/formal/parser/annotations.rs function prefix_parameter 61
       prototypelength
         implementations
           javascript
             js/src/formal/annotations.js function prototypeLength 85
           rust
-            rust/src/formal/parser/annotations.rs function prototype_length 201
+            rust/src/formal/parser/annotations.rs function prototype_length 202
       pythonparameter
         implementations
           rust
-            rust/src/formal/parser/annotations.rs function python_parameter 257
+            rust/src/formal/parser/annotations.rs function python_parameter 258
       rejectcarrayparametersize
         implementations
           javascript
             js/src/formal/annotations.js function rejectCArrayParameterSize 148
           rust
-            rust/src/formal/parser/annotations.rs function reject_c_array_parameter_size 16
+            rust/src/formal/parser/annotations.rs function reject_c_array_parameter_size 17
       typedepth
         implementations
           javascript
@@ -84,7 +84,7 @@ modules:
           javascript
             js/src/formal/annotations.js function typeHeadLength 48
           rust
-            rust/src/formal/parser/annotations.rs function type_head_length 157
+            rust/src/formal/parser/annotations.rs function type_head_length 158
       withannotations
         implementations
           javascript
