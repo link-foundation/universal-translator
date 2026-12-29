@@ -461,3 +461,31 @@ fn closure_patterns() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn native_for_break() {
+    let t = Translator::new();
+    assert!(
+        t.translate_with(
+            "struct Sample(u32); fn stop() { for x in [1, 2] { let f = |y| { break; }; } }",
+            "rattle",
+            "rattle",
+            Options::default()
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("break requires an enclosing loop")
+    );
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Sample(u32);
+fn stop(items: &mut [u32]) { for digit in items.iter_mut() { if *digit == 1 { continue; } break; } }"#,
+    );
+    for part in ["continue;", "break;"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

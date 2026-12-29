@@ -1196,3 +1196,21 @@ it('keeps reference and tuple patterns on iterator closures', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('checks unlabelled jumps in native Rattle loops', () => {
+  assert.throws(
+    () =>
+      translator.toMeta(
+        'struct Sample(u32); fn stop() { for x in [1, 2] { let f = |y| { break; }; } }',
+        'rattle'
+      ),
+    /break requires an enclosing loop/u
+  );
+  const code = `struct Sample(u32);
+fn stop(items: &mut [u32]) { for digit in items.iter_mut() { if *digit == 1 { continue; } break; } }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['continue;', 'break;']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

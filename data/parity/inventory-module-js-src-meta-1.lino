@@ -1138,63 +1138,63 @@ modules:
     files
       javascript
         js/src/meta/loop-control.js
-          sha256 1341327a8c2553126aeeb31bdf4f94722ce27d7619103ea41966bd2b1d02e6d3
+          sha256 c3077b074b302d3a35dce4a9cdf0956fe72c0ffb1b8edffb2b6279f1b2e9260f
           reexports
       rust
         rust/src/meta/loop_control.rs
-          sha256 b338d4eed442b92c9b34c99a1422dbf7c8da94b4e2eedbd716001f3415ec9976
+          sha256 ec5165bc4294e408953a47d91bc12b8e64271c69f9a62c5a2b424549a42dd418
           reexports
     api
       currentloopcontinue
         implementations
           javascript
-            js/src/meta/loop-control.js function currentLoopContinue 129
+            js/src/meta/loop-control.js function currentLoopContinue 142
           rust
-            rust/src/meta/loop_control.rs function current_loop_continue 134
+            rust/src/meta/loop_control.rs function current_loop_continue 137
       currentloopcontrol
         implementations
           javascript
-            js/src/meta/loop-control.js function currentLoopControl 105
+            js/src/meta/loop-control.js function currentLoopControl 118
           rust
-            rust/src/meta/loop_control.rs function current_loop_control 122
+            rust/src/meta/loop_control.rs function current_loop_control 125
       loopcontrolerror
         implementations
           javascript
-            js/src/meta/loop-control.js function loopControlError 90
+            js/src/meta/loop-control.js function loopControlError 103
           rust
-            rust/src/meta/loop_control.rs function loop_control_error 77
+            rust/src/meta/loop_control.rs function loop_control_error 80
       lowerconditionalrestarts
         implementations
           javascript
-            js/src/meta/loop-control.js function lowerConditionalRestarts 263
+            js/src/meta/loop-control.js function lowerConditionalRestarts 276
           rust
-            rust/src/meta/loop_control.rs function lower_conditional_restarts 271
+            rust/src/meta/loop_control.rs function lower_conditional_restarts 274
       stableloopbound
         implementations
           javascript
-            js/src/meta/loop-control.js function stableLoopBound 16
+            js/src/meta/loop-control.js function stableLoopBound 29
           rust
             rust/src/meta/loop_control.rs function stable_loop_bound 6
       updatebeforecontinue
         implementations
           javascript
-            js/src/meta/loop-control.js function updateBeforeContinue 134
+            js/src/meta/loop-control.js function updateBeforeContinue 147
           rust
-            rust/src/meta/loop_control.rs function update_before_continue 139
+            rust/src/meta/loop_control.rs function update_before_continue 142
       usesconditionalrestart
         implementations
           javascript
-            js/src/meta/loop-control.js function usesConditionalRestart 151
+            js/src/meta/loop-control.js function usesConditionalRestart 164
           rust
-            rust/src/meta/loop_control.rs function uses_conditional_restart 164
+            rust/src/meta/loop_control.rs function uses_conditional_restart 167
       validate
         implementations
           rust
-            rust/src/meta/loop_control.rs function validate 97
+            rust/src/meta/loop_control.rs function validate 100
       validateloopcontrol
         implementations
           javascript
-            js/src/meta/loop-control.js function validateLoopControl 94
+            js/src/meta/loop-control.js function validateLoopControl 107
   'module:js/src/meta/managed-selection.js'
     kind module
     files

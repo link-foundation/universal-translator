@@ -7,8 +7,21 @@ import {
 import { SyntaxError } from '../translation/source-syntax.js';
 import { block, rewrite, walk } from './tree.js';
 
-const loops = new Set(['While', 'CountingLoop', 'ForEach']);
-const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
+const loops = new Set([
+  'While',
+  'CountingLoop',
+  'ForEach',
+  'RattleFor',
+  'RattleLoop',
+]);
+const scopes = new Set([
+  'Function',
+  'Lambda',
+  'Method',
+  'Class',
+  'RattleClosure',
+  'RattleMethod',
+]);
 
 // A range captures its end once. A classic loop retests the condition
 // after each update, so both the counter and the bound must be stable
