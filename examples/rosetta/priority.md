@@ -125,7 +125,7 @@ The JVM inputs check that an array position fits an Int before indexing.
 bun experiments/issue-89/typed-candidates.mjs --wide 8804 9408 --native=c --native=cpp --native=java --native=kotlin
 ```
 
-The 433 Bash inputs include file operations, numeric array results and
+The 438 Bash inputs include file operations, numeric array results and
 functions that return more than one value. Run
 `bun experiments/issue-89/bash-recipes.mjs` to check appends of binary
 data, numbers and text containing spaces and shell metacharacters.
