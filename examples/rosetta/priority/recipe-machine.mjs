@@ -8,7 +8,7 @@ import { proofRadix } from './recipe-proof-radix.mjs';
 import { scopedRows } from './recipe-signatures.mjs';
 import { recipeTree } from './recipe-range.mjs';
 import { resolveEmptyArrays } from './typed-arrays.mjs';
-import { typedCallbacks } from './typed-callbacks.mjs';
+import { expandActions, typedCallbacks } from './typed-callbacks.mjs';
 
 export const arithmetic = {
   add: 'add',
@@ -199,9 +199,11 @@ export function machineProgram(rows, Procedure) {
   const program = proofRadix(rows);
   // Radix helpers have their own parameter names. Resolve shadowing before
   // inferring the types of the helper and its callers together.
-  const resolved = program === rows ? rows : scopedRows(program);
+  const bind =
+    program !== rows || rows.some(([, , a]) => a.name?.[0] === 'literal-name');
+  const resolved = bind ? scopedRows(program) : rows;
   const arrays = resolveEmptyArrays(
-    reserveAppends(entryBody(typedCallbacks(resolved)))
+    reserveAppends(expandActions(entryBody(typedCallbacks(resolved))))
   );
   const expanded = expandSteps(arrays, 'machine');
   const module = {

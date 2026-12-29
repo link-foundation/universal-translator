@@ -30,7 +30,8 @@ import {
   literal,
   infer,
 } from './typed-inference.mjs';
-import { typedCallbacks } from './typed-callbacks.mjs';
+import { scopedRows } from './recipe-signatures.mjs';
+import { expandActions, typedCallbacks } from './typed-callbacks.mjs';
 
 export { infer };
 
@@ -431,6 +432,12 @@ export function entryBody(rows) {
 export function typedSource(rows, language) {
   rows = typedCallbacks(rows);
   rows = entryBody(rows);
+  if (language !== 'fortran') {
+    rows = expandActions(rows);
+    if (rows.some(([, , a]) => a.name?.[0] === 'literal-name')) {
+      rows = scopedRows(rows, 'encoded');
+    }
+  }
   rows = resolveEmptyArrays(
     language === 'fortran' ? rows : reserveAppends(rows)
   );

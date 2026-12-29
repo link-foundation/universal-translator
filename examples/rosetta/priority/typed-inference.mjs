@@ -55,7 +55,10 @@ export const functions = new Set(['function', 'function-without-parameters']);
 export class BindingConflict extends Error {}
 
 export const id = ([key, value]) => {
-  if (key !== 'name' || !/^(?:var|pos)\d+$/u.test(value)) {
+  if (
+    key !== 'name' ||
+    !/^(?:(?:var|pos)\d+|utid(?:x[a-f0-9]+)+var\d+)$/u.test(value)
+  ) {
     throw new BindingConflict('Expected private variable');
   }
   return value;

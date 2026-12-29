@@ -72,6 +72,21 @@ function expandProcedures(rows) {
   return scopedRows(program.flatMap(expand));
 }
 
+// A direct procedure call needs the same argument snapshots as a callback.
+// Resolve the caller's locals first so the parameters cannot capture them.
+export function expandActions(rows) {
+  if (
+    !rows.some(
+      ([, kind, fields]) =>
+        kind === 'evaluate' &&
+        ['call', 'call-without-arguments'].includes(fields.expression[0])
+    )
+  ) {
+    return rows;
+  }
+  return expandProcedures(scopedRows(rows));
+}
+
 export function typedCallbacks(rows) {
   if (!containsReference(rows)) {
     return rows;

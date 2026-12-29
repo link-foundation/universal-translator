@@ -98,12 +98,10 @@ it('moves a sole nonrecursive procedure into the typed entry point', () => {
   const selfCall = [1, ...call.slice(1)];
   assert.throws(
     () => typedSource([fn, selfCall, call], 'java'),
-    /unknown type/u
+    /Recursive or mismatched procedure call/u
   );
-  assert.throws(
-    () => typedSource([fn, print, call, call], 'java'),
-    /unknown type/u
-  );
+  const twice = typedSource([fn, print, call, call], 'java');
+  assert.deepEqual(twice.match(/"started"/gu), ['"started"', '"started"']);
 });
 
 it('reads the independent array function in all typed profiles and javac bytecode', () => {
@@ -498,9 +496,25 @@ it('rejects stale, conflicting and duplicate Fortran evidence', () => {
   assert.throws(() => attach(record, test), /Unexpected Fortran/u);
 });
 
-it('binds closed callbacks and evaluates procedure arguments once in typed inputs', () => {
+it('keeps literal names distinct when a target folds case or restricts its alphabet', () => {
+  const { rows } = JSON.parse(line(controlledFile, 6667));
+  const source = typedSource(rows, 'vb').toLowerCase();
+  for (const token of [
+    'utidx64x6fx67var0',
+    'utidx44x6fx67var1',
+    'utidx44x4fx47var2',
+  ]) {
+    assert.equal(source.split(token).length, 3);
+  }
+  const delta = JSON.parse(line(controlledFile, 7361));
+  assert.match(typedSource(delta.rows, 'c'), /utidx394var0/u);
+});
+
+it('binds callbacks and evaluates direct procedure arguments once in typed inputs', () => {
   const engine = javascriptEngine();
-  for (const id of [245, 796, 1917, 7434, 10163, 22236]) {
+  for (const id of [
+    245, 796, 1917, 5351, 6667, 7361, 7434, 9863, 10163, 22236,
+  ]) {
     const test = contract(id);
     attachTyped(
       new Map([[id, test]]),

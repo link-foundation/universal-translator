@@ -37,7 +37,12 @@ export function scopedRows(rows, recordLiteral) {
     }
     const name = ['name', `var${serial++}`];
     if (term[0] === 'literal-name' && /^\p{L}+$/u.test(term[1])) {
-      recordLiteral?.(name[1], term[1]);
+      if (recordLiteral === 'encoded') {
+        // A single word survives both camel-case and snake-case writers.
+        name[1] = encodeLiteral(term[1]).replaceAll('_', 'x') + name[1];
+      } else {
+        recordLiteral?.(name[1], term[1]);
+      }
       scope.set(term[1], name);
     } else {
       scope.set(id(term), name);

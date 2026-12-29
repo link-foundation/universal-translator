@@ -34,7 +34,7 @@ const seen = new Set(
 for (const { pageid, rows } of entries(controlledFile)) {
   if (
     !profiles.jvm.reviewed.includes(pageid) ||
-    (selected.size ? !selected.has(pageid) : seen.has(pageid))
+    (process.argv.length > 2 ? !selected.delete(pageid) : seen.has(pageid))
   ) {
     continue;
   }
@@ -89,10 +89,18 @@ for (const { pageid, rows } of entries(controlledFile)) {
     assertBehavior(observe, bytes, 'wasm', runs);
     console.log(pageid);
   } catch (error) {
+    if (process.argv.length > 2) {
+      process.exitCode = 1;
+    }
     console.error(
       pageid,
       stage,
       error.message.split('\n').slice(0, 2).join(' ').slice(0, 180)
     );
   }
+}
+if (selected.size) {
+  throw new Error(
+    `Expected reviewed machine inputs for pages ${[...selected].join(', ')}`
+  );
 }
