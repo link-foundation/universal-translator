@@ -113,3 +113,17 @@ fn main() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps method calls on struct literals in constants and method results', () => {
+  const code = `struct Tile { edge: usize }
+impl Tile {
+    const fn area(&self) -> usize { self.edge * self.edge }
+    fn unit() -> usize { Tile { edge: 1 }.area() }
+}
+const SIZE: usize = Tile { edge: 3 }.area();`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['Tile { edge: 1 }.area()', 'Tile { edge: 3 }.area()']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

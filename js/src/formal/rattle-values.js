@@ -603,7 +603,11 @@ function rangeStart(tokens, cursor) {
 }
 
 function methodPostfix(tokens, cursor, scope, depth) {
-  let node = methodAtom(tokens, cursor, scope, depth);
+  const node = methodAtom(tokens, cursor, scope, depth);
+  return postfix(tokens, cursor, scope, depth, node);
+}
+
+function postfix(tokens, cursor, scope, depth, node) {
   let level = depth;
   while (
     !rangeStart(tokens, cursor) &&
@@ -840,6 +844,22 @@ export function readInitializers(tokens, scope) {
   return fields;
 }
 
+// Constructors have a grouped field list. All postfix operations still
+// apply to the resulting value, just as they do after a function call.
+export function resultValue(source, tokens, cursor, scope, constructorFields) {
+  const body = tokens[cursor.pos + 1];
+  if (body?.word !== '{' || body.end <= body.start + 1) {
+    return methodValue(tokens, cursor, scope);
+  }
+  const node = {
+    kind: 'RattleConstruction',
+    name: identifier(tokens[cursor.pos]),
+    fields: constructorFields(source, body, scope),
+  };
+  cursor.pos += 2;
+  return postfix(tokens, cursor, scope, 0, node);
+}
+
 export function readStorage(
   source,
   tokens,
@@ -861,20 +881,13 @@ export function readStorage(
   const item = { kind: 'RattleStorage', attributes, mode, name, fieldType };
   if (!trait || tokens[cursor.pos]?.word === '=') {
     expectToken(tokens, cursor, '=');
-    const scope = new Set();
-    if (
-      tokens[cursor.pos + 1]?.word === '{' &&
-      tokens[cursor.pos + 2]?.word === ';'
-    ) {
-      item.value = {
-        kind: 'RattleConstruction',
-        name: identifier(tokens[cursor.pos]),
-        fields: constructorFields(source, tokens[cursor.pos + 1], scope),
-      };
-      cursor.pos += 2;
-    } else {
-      item.value = methodValue(tokens, cursor, scope);
-    }
+    item.value = resultValue(
+      source,
+      tokens,
+      cursor,
+      new Set(),
+      constructorFields
+    );
   }
   expectToken(tokens, cursor, ';');
   return item;

@@ -27,7 +27,7 @@ import { parseProgram } from './parser.js';
 import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
-  methodValue,
+  resultValue,
   methodState,
   methodStep,
   methodStatement,
@@ -750,18 +750,13 @@ function methodBody(source, body, method) {
       method.updates.push(step);
       continue;
     }
-    if (
-      method.result &&
-      tokens.length === cursor.pos + 2 &&
-      tokens[cursor.pos + 1].word === '{'
-    ) {
-      return {
-        kind: 'RattleConstruction',
-        name: identifier(tokens[cursor.pos]),
-        fields: constructorFields(code, tokens[cursor.pos + 1], scope),
-      };
-    }
-    const expression = methodValue(tokens, cursor, scope);
+    const expression = resultValue(
+      code,
+      tokens,
+      cursor,
+      scope,
+      constructorFields
+    );
     if (cursor.pos === tokens.length) {
       if (
         !method.result &&

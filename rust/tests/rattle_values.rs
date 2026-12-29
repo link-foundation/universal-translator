@@ -967,3 +967,24 @@ fn main() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn calls_on_struct_values() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"struct Tile { edge: usize }
+impl Tile {
+    const fn area(&self) -> usize { self.edge * self.edge }
+    fn unit() -> usize { Tile { edge: 1 }.area() }
+}
+const SIZE: usize = Tile { edge: 3 }.area();"#,
+    );
+    for part in ["Tile { edge: 1 }.area()", "Tile { edge: 3 }.area()"] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

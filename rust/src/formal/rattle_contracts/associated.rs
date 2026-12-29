@@ -365,7 +365,7 @@ fn operand(
     tokens: &[Token<'_>],
     pos: &mut usize,
     scope: &HashSet<&str>,
-    mut depth: usize,
+    depth: usize,
 ) -> Result<Node, GrammarError> {
     let word = token(tokens, *pos);
     if depth > 64 {
@@ -390,7 +390,7 @@ fn operand(
             .with("mode", mode)
             .with("target", target));
     }
-    let mut node = if word == "(" {
+    let node = if word == "(" {
         *pos += 1;
         let mut elements = method_values(tokens, pos, scope, depth + 1, ")")?;
         match elements.len() {
@@ -471,6 +471,16 @@ fn operand(
             return Err(invalid("unknown method value"));
         }
     };
+    postfix(tokens, pos, scope, depth, node)
+}
+
+fn postfix(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    mut depth: usize,
+    mut node: Node,
+) -> Result<Node, GrammarError> {
     while !range_start(tokens, *pos) && matches!(token(tokens, *pos), "." | "[" | "(" | "?") {
         depth += 1;
         if depth > 64 {
@@ -708,6 +718,27 @@ fn method_step<'a>(
     Ok(Some(step))
 }
 
+fn result_value(
+    source: &str,
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+) -> Result<Node, GrammarError> {
+    if let Some(fields) = tokens.get(*pos + 1)
+        && fields.word == "{"
+        && fields.end > fields.start + 1
+    {
+        let name = identifier(tokens[*pos].word)?;
+        let node = Node::new("RattleConstruction").with("name", name).with(
+            "fields",
+            initializers(&source[fields.start + 1..fields.end - 1], scope)?,
+        );
+        *pos += 2;
+        return postfix(tokens, pos, scope, 0, node);
+    }
+    method_value(tokens, pos, scope, 0)
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -767,18 +798,7 @@ fn method_body(
             updates.push(step);
             continue;
         }
-        if let [name, fields] = &tokens[pos..]
-            && fields.word == "{"
-            && method.node("result").is_some()
-        {
-            break Node::new("RattleConstruction")
-                .with("name", identifier(name.word)?)
-                .with(
-                    "fields",
-                    initializers(&code[fields.start + 1..fields.end - 1], &scope)?,
-                );
-        }
-        let expr = method_value(&tokens, &mut pos, &scope, 0)?;
+        let expr = result_value(code, &tokens, &mut pos, &scope)?;
         if pos == tokens.len() {
             if method.node("result").is_none()
                 && !matches!(
@@ -1408,18 +1428,7 @@ pub(super) fn read_storage(
         .with("fieldType", read_type(tokens, pos, 0)?);
     if !is_trait || token(tokens, *pos) == "=" {
         expect(tokens, pos, "=")?;
-        let scope = HashSet::new();
-        let value = if token(tokens, *pos + 1) == "{" && token(tokens, *pos + 2) == ";" {
-            let name = identifier(tokens[*pos].word)?;
-            let fields = &tokens[*pos + 1];
-            *pos += 2;
-            Node::new("RattleConstruction").with("name", name).with(
-                "fields",
-                initializers(&source[fields.start + 1..fields.end - 1], &scope)?,
-            )
-        } else {
-            method_value(tokens, pos, &scope, 0)?
-        };
+        let value = result_value(source, tokens, pos, &HashSet::new())?;
         item.set("value", value);
     }
     expect(tokens, pos, ";")?;

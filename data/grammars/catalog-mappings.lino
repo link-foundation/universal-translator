@@ -1653,6 +1653,8 @@ catalog-mappings:
       syntax collection
     method_body
       means expression
+    constructed_value
+      means RattleConstruction
     initializer
       means RattleInitializer
     returning
