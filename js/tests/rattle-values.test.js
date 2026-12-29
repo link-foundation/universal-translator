@@ -1222,3 +1222,17 @@ it('binds functions declared later in a module as Rattle method arguments', () =
   assert.ok(out.includes('retain(self, valid);'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('diagnoses missing Rattle items after attributes and qualifiers', () => {
+  for (const code of [
+    '#[attr]',
+    'fn main() {} pub unsafe',
+    'impl X { #[cfg(test)] }',
+    'mod m { pub }',
+  ]) {
+    assert.throws(
+      () => translator.translate(code, 'rattle', 'rattle'),
+      /expected item after attributes or qualifiers/u
+    );
+  }
+});

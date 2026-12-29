@@ -312,13 +312,14 @@ function afterQualifiers(tokens, pos) {
   pos += Number(tokens[pos]?.word === 'unsafe');
   const modifier = tokens[pos]?.word;
   const next = tokens[pos + 1]?.word;
-  return (
-    pos +
-    Number(
-      (modifier === 'safe' && ['fn', 'static'].includes(next)) ||
-        (modifier === 'asm' && next === 'fn')
-    )
+  pos += Number(
+    (modifier === 'safe' && ['fn', 'static'].includes(next)) ||
+      (modifier === 'asm' && next === 'fn')
   );
+  if (pos >= tokens.length) {
+    invalid('expected item after attributes or qualifiers');
+  }
+  return pos;
 }
 
 export function memberAttributes(source, tokens, cursor) {

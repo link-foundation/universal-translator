@@ -1458,3 +1458,23 @@ fn main() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn missing_items_after_attributes_or_qualifiers() {
+    let t = Translator::new();
+    for code in [
+        "#[attr]",
+        "fn main() {} pub unsafe",
+        "impl X { #[cfg(test)] }",
+        "mod m { pub }",
+    ] {
+        let err = t
+            .translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("expected item after attributes or qualifiers"),
+            "{err}"
+        );
+    }
+}

@@ -985,6 +985,9 @@ fn after_attributes(tokens: &[Token<'_>], mut pos: usize) -> Result<usize, Gramm
         (word(pos), word(pos + 1)),
         ("safe", "fn" | "static") | ("asm", "fn")
     ));
+    if pos >= tokens.len() {
+        return Err(invalid("expected item after attributes or qualifiers"));
+    }
     Ok(pos)
 }
 
