@@ -1489,10 +1489,14 @@ catalog-mappings:
       syntax declaration
     trait_definition
       means RattleTrait
+    associated_type
+      means RattleAssociatedType
     ghost_member
       means RattleAssociatedGhost
     implementation
       means RattleImpl
+    type_definition
+      means RattleAssociatedType
     ghost_definition
       means RattleAssociatedGhost
     method_header

@@ -166,12 +166,23 @@ function writeBound({ kind, mode, traitType }) {
   return (mode === 'relaxed' ? '?' : '') + typeText(traitType);
 }
 
+export function readBounds(tokens, cursor, parameter) {
+  if (tokens[cursor.pos]?.word === ':') {
+    cursor.pos++;
+    parameter.bounds = [traitBound(tokens, cursor)];
+    while (tokens[cursor.pos]?.word === '+') {
+      cursor.pos++;
+      parameter.bounds.push(traitBound(tokens, cursor));
+    }
+  }
+}
+
+export function writeBounds({ bounds }) {
+  return bounds?.length ? `: ${bounds.map(writeBound).join(' + ')}` : '';
+}
+
 export function writeTypeParameters(params) {
-  return angles(
-    params?.map(({ name, bounds }) =>
-      bounds?.length ? `${name}: ${bounds.map(writeBound).join(' + ')}` : name
-    )
-  );
+  return angles(params?.map((param) => param.name + writeBounds(param)));
 }
 
 export function typeParameters(tokens, cursor) {
@@ -183,14 +194,7 @@ export function typeParameters(tokens, cursor) {
     }
     names.add(name);
     const parameter = { kind: 'RattleTypeParameter', name };
-    if (tokens[cursor.pos]?.word === ':') {
-      cursor.pos++;
-      parameter.bounds = [traitBound(tokens, cursor)];
-      while (tokens[cursor.pos]?.word === '+') {
-        cursor.pos++;
-        parameter.bounds.push(traitBound(tokens, cursor));
-      }
-    }
+    readBounds(tokens, cursor, parameter);
     return parameter;
   });
 }

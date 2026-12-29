@@ -1013,3 +1013,38 @@ it('retains standalone macro items without a synthetic main or foreign syntax', 
     /fmt\.Println\("test!\(3\)"\)/u
   );
 });
+
+it('keeps associated types and supertrait bindings editable on both sides of an implementation', () => {
+  const code = readFileSync('examples/rattle/source/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [, , sourceTrait, reader, , impl] = tree.rattle.structures;
+  const [item] = sourceTrait.members;
+  assert.equal(item.kind, 'RattleAssociatedType');
+  assert.equal(item.bounds[0].traitType.name, 'Byte');
+  assert.equal(item.leadingComments[0].text, '/ The type supplied by read.');
+  const binding = reader.bounds[0].traitType.arguments[0];
+  assert.equal(binding.name, 'Item');
+  assert.equal(impl.members[0].value.name, 'u8');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  binding.value.name = 'u16';
+  impl.members[0].value.name = 'u16';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replaceAll('Item = u8', 'Item = u16')
+  );
+  item.value = impl.members[0].value;
+  assert.throws(() => translator.fromMeta(tree, 'rattle'), /associated type/);
+});
+
+it('rejects misplaced, incomplete or duplicate associated type declarations', () => {
+  for (const code of [
+    'trait Source { type Item = u8; }',
+    'trait Source { type Item: ; }',
+    'trait Source: A + { type Item; }',
+    'trait Source { type Item; type Item; }',
+    'impl Source for Stream { type Item; }',
+    'impl Source for Stream { type Item = u8 }',
+  ]) {
+    assert.throws(() => translator.toMeta(code, 'rattle'), /Rattle contract/);
+  }
+});

@@ -1,8 +1,10 @@
 //! Trait declarations and implementations with associated ghost definitions.
+use super::types::{read_bounds, write_bounds};
 use super::{
-    GrammarError, Node, Token, after_attributes, borrow_mode, borrow_prefix, conditions, expect,
-    identifier, invalid, proposition, qualified_name, read_type, token, top_level, type_parameters,
-    type_text, write_conditions, write_parameters,
+    GrammarError, Node, Token, after_attributes, attach_leading, borrow_mode, borrow_prefix,
+    conditions, expect, identifier, invalid, proposition, qualified_name, read_type, token,
+    top_level, type_parameters, type_text, write_conditions, write_indented_comments,
+    write_parameters,
 };
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -313,7 +315,20 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
     let mut names = HashSet::new();
     let mut pos = 0;
     while pos < tokens.len() {
-        let node = if tokens[pos].word == "ghost" {
+        let first = &tokens[pos];
+        let mut node = if first.word == "type" {
+            let name = identifier(token(&tokens, pos + 1))?;
+            pos += 2;
+            let mut item = Node::new("RattleAssociatedType").with("name", name);
+            if is_trait {
+                read_bounds(&tokens, &mut pos, &mut item)?;
+            } else {
+                expect(&tokens, &mut pos, "=")?;
+                item.set("value", read_type(&tokens, &mut pos, 0)?);
+            }
+            expect(&tokens, &mut pos, ";")?;
+            item
+        } else if first.word == "ghost" {
             let name = identifier(token(&tokens, pos + 1))?;
             pos += 2;
             expect(&tokens, &mut pos, if is_trait { ":" } else { "=" })?;
@@ -326,6 +341,7 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
         } else {
             method(code, &tokens, &mut pos, is_trait)?
         };
+        attach_leading(&mut node, first);
         if !names.insert(node.str("name").unwrap_or_default().to_owned()) {
             return Err(invalid("duplicate associated member"));
         }
@@ -351,7 +367,9 @@ pub(super) fn read(
     };
     node.set("attributes", source[start..tokens[pos].start].trim());
     node.set("parameters", type_parameters(tokens, &mut index)?);
-    if !is_trait {
+    if is_trait {
+        read_bounds(tokens, &mut index, &mut node)?;
+    } else {
         let mut owner = read_type(tokens, &mut index, 0)?;
         if token(tokens, index) == "for" {
             node.set("traitType", owner);
@@ -445,6 +463,17 @@ pub(super) fn write_member(
     output: &mut String,
 ) -> Result<(), GrammarError> {
     let name = node.str("name").unwrap_or_default();
+    if node.is("RattleAssociatedType") {
+        let suffix = match (is_trait, node.node("value")) {
+            (true, None) => write_bounds(node)?,
+            (false, Some(ty)) if node.nodes("bounds").is_empty() => {
+                format!(" = {}", type_text(ty)?)
+            }
+            _ => return Err(invalid("unexpected associated type definition")),
+        };
+        writeln!(output, "    type {name}{suffix};").unwrap();
+        return Ok(());
+    }
     if node.is("RattleAssociatedGhost") {
         let op = if is_trait { ":" } else { " =" };
         writeln!(
@@ -516,6 +545,7 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     if is_trait {
         write!(output, "trait {}", node.str("name").unwrap_or_default()).unwrap();
         write_parameters(node, output)?;
+        output.push_str(&write_bounds(node)?);
     } else if node.is("RattleImpl") {
         output.push_str("impl");
         write_parameters(node, output)?;
@@ -529,6 +559,7 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     }
     output.push_str(" {\n");
     for member in node.nodes("members") {
+        write_indented_comments(member, output, "    ");
         write_member(member, is_trait, output)?;
     }
     output.push_str("}\n");

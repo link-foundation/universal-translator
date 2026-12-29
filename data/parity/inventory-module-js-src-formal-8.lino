@@ -1,4 +1,22 @@
 modules:
+  'module:js/src/formal/stateful-closures.js'
+    kind module
+    files
+      javascript
+        js/src/formal/stateful-closures.js
+          sha256 73381ef750f682116b6ce43e8233a9492f582e2740a30b5d5f2fee2616cdff6a
+          reexports
+      rust
+        rust/src/formal/stateful_closures.rs
+          sha256 f5ccc7be10e238fb763bc423583445d1909eb3b14ae48ece0d565719c19414e3
+          reexports
+    api
+      threadstate
+        implementations
+          javascript
+            js/src/formal/stateful-closures.js function threadState 132
+          rust
+            rust/src/formal/stateful_closures.rs function thread_state 85
   'module:js/src/formal/stepped-range.js'
     kind module
     files

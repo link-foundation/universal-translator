@@ -232,6 +232,12 @@ pub fn identity(x: i64) -> i64
     ensures { result ≡ x }
 { x }`;
   const read = (text) => workspace.parse(text, { sourceId: id });
+  assert.ok(
+    read(
+      'trait Source: Base + Tag { type Item: Byte; } impl Source for Stream { type Item = u8; }'
+    ).ok
+  );
+  assert.equal(read('impl Source for Stream { type Item; }').ok, false);
   assert.ok(read('fn main() -> u8 { convert(i64::MIN, -1) as u8 }').ok);
   assert.ok(
     read(

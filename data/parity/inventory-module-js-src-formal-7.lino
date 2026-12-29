@@ -170,14 +170,14 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 bbb73e12019fc3168032f067a4e258f9e65d0c6025034c8c0d360ce8baa0aba9
+          sha256 58318fa685ebe345282ac68d7a350d67f9997c1f09e172acc3eee78c047ffef2
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 30a23107d040effff9eea83e5cea56ee8f6dcb0f44c8f6abf8096a3f29dd143a
+          sha256 66e4f3c8ad81501b9a197aceca3daaabc26f3dff11e6e250dda9dbd0e0a853e7
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 69070f821738ea17be172859a10c3ad7150b229c4266030220ad518bda231c07
+          sha256 70015e0329484a0758992889d45baae3e39f53a0801e5d5471a38f442790c96d
           reexports
     api
       casttype
@@ -187,7 +187,7 @@ modules:
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 37
+            js/src/formal/rattle-contracts.js function hasContracts 39
       identifier
         implementations
           rust
@@ -195,7 +195,7 @@ modules:
       method
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function method 273
+            rust/src/formal/rattle_contracts/associated.rs function method 275
       present
         implementations
           rust
@@ -203,33 +203,33 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 780
-            rust/src/formal/rattle_contracts/associated.rs function read 337
+            rust/src/formal/rattle_contracts.rs function read 785
+            rust/src/formal/rattle_contracts/associated.rs function read 353
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1119
+            js/src/formal/rattle-contracts.js function readContracts 1151
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 904
+            rust/src/formal/rattle_contracts.rs function require 909
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1210
+            js/src/formal/rattle-contracts.js function requireContracts 1242
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 979
-            rust/src/formal/rattle_contracts/associated.rs function write 511
+            rust/src/formal/rattle_contracts.rs function write 984
+            rust/src/formal/rattle_contracts/associated.rs function write 540
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1231
+            js/src/formal/rattle-contracts.js function writeContracts 1263
       writemember
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function write_member 442
+            rust/src/formal/rattle_contracts/associated.rs function write_member 460
   'module:js/src/formal/rattle-macros.js'
     kind module
     files
@@ -275,11 +275,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-types.js
-          sha256 b1d0a6bb31dd7df458fa2acad280130a2c96f4258a1ffcae6ae63b4f90061a94
+          sha256 385cf5da3205317faf2cce4c5cf85cca5374ce85547b7aaa60911724e65ec6bb
           reexports
       rust
         rust/src/formal/rattle_contracts/types.rs
-          sha256 5f26e017aee0ab17b98e4a2622ba5e813b6fb9ba4fb9ad0f135d3042d8121a92
+          sha256 b38ba215ff1e3ce8ebc3cc4fcd7fa48d20edfde903aa5c06f9b0cfdacbe11789
           reexports
     api
       borrowmode
@@ -295,7 +295,7 @@ modules:
       expecttoken
         implementations
           javascript
-            js/src/formal/rattle-types.js function expectToken 198
+            js/src/formal/rattle-types.js function expectToken 202
       identifier
         implementations
           javascript
@@ -314,6 +314,12 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-types.js function readBorrow 38
+      readbounds
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readBounds 169
+          rust
+            rust/src/formal/rattle_contracts/types.rs function read_bounds 175
       readtype
         implementations
           javascript
@@ -323,23 +329,29 @@ modules:
       typeparameters
         implementations
           javascript
-            js/src/formal/rattle-types.js function typeParameters 177
+            js/src/formal/rattle-types.js function typeParameters 188
           rust
-            rust/src/formal/rattle_contracts/types.rs function type_parameters 175
+            rust/src/formal/rattle_contracts/types.rs function type_parameters 208
       typetext
         implementations
           javascript
             js/src/formal/rattle-types.js function typeText 119
           rust
             rust/src/formal/rattle_contracts/types.rs function type_text 132
+      writebounds
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeBounds 180
+          rust
+            rust/src/formal/rattle_contracts/types.rs function write_bounds 238
       writeparameters
         implementations
           rust
-            rust/src/formal/rattle_contracts/types.rs function write_parameters 229
+            rust/src/formal/rattle_contracts/types.rs function write_parameters 251
       writetypeparameters
         implementations
           javascript
-            js/src/formal/rattle-types.js function writeTypeParameters 169
+            js/src/formal/rattle-types.js function writeTypeParameters 184
   'module:js/src/formal/real-printing.js'
     kind module
     files
@@ -1469,21 +1481,3 @@ modules:
         implementations
           javascript
             js/src/formal/standard-error.js function writeStandardError 386
-  'module:js/src/formal/stateful-closures.js'
-    kind module
-    files
-      javascript
-        js/src/formal/stateful-closures.js
-          sha256 73381ef750f682116b6ce43e8233a9492f582e2740a30b5d5f2fee2616cdff6a
-          reexports
-      rust
-        rust/src/formal/stateful_closures.rs
-          sha256 f5ccc7be10e238fb763bc423583445d1909eb3b14ae48ece0d565719c19414e3
-          reexports
-    api
-      threadstate
-        implementations
-          javascript
-            js/src/formal/stateful-closures.js function threadState 132
-          rust
-            rust/src/formal/stateful_closures.rs function thread_state 85

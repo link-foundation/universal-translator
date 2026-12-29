@@ -3444,7 +3444,8 @@ ontology:
     arguments words
   RattleTrait:
     is node
-    carries attributes name parameters members leadingComments
+    carries attributes name parameters bounds members leadingComments
+    bounds nodes
     leadingComments nodes
     attributes word
     name word
@@ -3459,9 +3460,17 @@ ontology:
     owner node
     traitType node
     members nodes
+  RattleAssociatedType:
+    is node
+    carries name bounds value leadingComments
+    name word
+    bounds nodes
+    value node
+    leadingComments nodes
   RattleAssociatedGhost:
     is node
-    carries name term
+    carries name term leadingComments
+    leadingComments nodes
     name word
     term word
   RattleMethod:

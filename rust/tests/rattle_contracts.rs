@@ -1182,3 +1182,51 @@ macros::println!{ "x" };"#;
             .contains(r#"fmt.Println("test!(3)")"#)
     );
 }
+
+#[test]
+fn associated_types_and_supertrait_bindings() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/source/src/lib.rt");
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("structures");
+    let item = items[2].nodes("members")[0];
+    assert!(item.is("RattleAssociatedType"));
+    assert_eq!(
+        item.nodes("bounds")[0]
+            .node("traitType")
+            .unwrap()
+            .str("name"),
+        Some("Byte")
+    );
+    assert_eq!(
+        item.nodes("leadingComments")[0].str("text"),
+        Some("/ The type supplied by read.")
+    );
+    let binding = items[3].nodes("bounds")[0]
+        .node("traitType")
+        .unwrap()
+        .nodes("arguments")[0];
+    assert_eq!(binding.str("name"), Some("Item"));
+    assert_eq!(
+        items[5].nodes("members")[0]
+            .node("value")
+            .unwrap()
+            .str("name"),
+        Some("u8")
+    );
+    assert_eq!(
+        t.from_meta_with(&tree, "rattle", Some("rattle"), Options::default())
+            .unwrap(),
+        code
+    );
+    for invalid in [
+        "trait Source { type Item = u8; }",
+        "trait Source { type Item: ; }",
+        "trait Source: A + { type Item; }",
+        "trait Source { type Item; type Item; }",
+        "impl Source for Stream { type Item; }",
+        "impl Source for Stream { type Item = u8 }",
+    ] {
+        assert!(t.to_meta(invalid, "rattle").is_err(), "{invalid}");
+    }
+}

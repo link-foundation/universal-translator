@@ -689,7 +689,12 @@ fn attach_leading(node: &mut Node, token: &Token<'_>) -> usize {
 }
 
 fn write_leading(node: &Node, output: &mut String) {
+    write_indented_comments(node, output, "");
+}
+
+fn write_indented_comments(node: &Node, output: &mut String, indent: &str) {
     for comment in node.nodes("leadingComments") {
+        output.push_str(indent);
         let text = comment.str("text").unwrap_or_default();
         if comment.flag("block") == Some(true) {
             writeln!(output, "/*{text}*/").unwrap();

@@ -1,0 +1,22 @@
+pub trait Byte {
+}
+impl Byte for u8 {
+}
+pub trait Source {
+    /// The type supplied by read.
+    type Item: Byte;
+    fn read(&self) -> Self::Item;
+}
+pub trait Reader: Source<Item = u8> {
+}
+pub struct Stream {
+    value: u8,
+}
+impl Source for Stream {
+    type Item = u8;
+    fn read(&self) -> Self::Item {
+        self.value
+    }
+}
+impl Reader for Stream {
+}

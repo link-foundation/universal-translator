@@ -17,6 +17,8 @@ import {
   qualifiedName,
   typeParameters,
   writeTypeParameters,
+  readBounds,
+  writeBounds,
 } from './rattle-types.js';
 import { runtimeOperationSource } from './runtime-operations.js';
 import {
@@ -781,7 +783,21 @@ function readMembers(code, trait) {
   const cursor = { pos: 0 };
   while (cursor.pos < tokens.length) {
     let item;
-    if (tokens[cursor.pos].word === 'ghost') {
+    const first = tokens[cursor.pos];
+    if (first.word === 'type') {
+      cursor.pos++;
+      item = {
+        kind: 'RattleAssociatedType',
+        name: identifier(tokens[cursor.pos++]),
+      };
+      if (trait) {
+        readBounds(tokens, cursor, item);
+      } else {
+        expectToken(tokens, cursor, '=');
+        item.value = readType(tokens, cursor);
+      }
+      expectToken(tokens, cursor, ';');
+    } else if (first.word === 'ghost') {
       cursor.pos++;
       const name = identifier(tokens[cursor.pos++]);
       expectToken(tokens, cursor, trait ? ':' : '=');
@@ -794,6 +810,7 @@ function readMembers(code, trait) {
     if (names.has(item.name)) {
       invalid('duplicate associated member');
     }
+    attachLeading(item, first);
     names.add(item.name);
     members.push(item);
   }
@@ -813,7 +830,9 @@ function readAssociated(source, tokens, pos, start) {
       }
     : { kind: 'RattleImpl', attributes };
   node.parameters = typeParameters(tokens, cursor);
-  if (!trait) {
+  if (trait) {
+    readBounds(tokens, cursor, node);
+  } else {
     node.owner = readType(tokens, cursor);
     if (tokens[cursor.pos]?.word === 'for') {
       cursor.pos++;
@@ -857,12 +876,23 @@ function writeBody(body) {
 }
 
 function writeMember(item, trait) {
+  if (item.kind === 'RattleAssociatedType') {
+    if (trait ? item.value : !item.value || item.bounds?.length) {
+      invalid('unexpected associated type definition');
+    }
+    const suffix = trait ? writeBounds(item) : ` = ${typeText(item.value)}`;
+    return `    type ${item.name}${suffix};\n`;
+  }
   if (item.kind === 'RattleAssociatedGhost') {
     return `    ghost ${item.name}${trait ? ':' : ' ='} { ${item.term} };\n`;
   }
   if (item.kind !== 'RattleMethod') {
     invalid('unexpected associated member');
   }
+  return writeMethod(item, trait);
+}
+
+function writeMethod(item, trait) {
   const prefix = item.attributes ? `${item.attributes} ` : '';
   const inputs = item.receiver ? [item.receiver] : [];
   for (const p of item.parameters ?? []) {
@@ -897,10 +927,10 @@ function writeAssociated(node) {
   const params = writeTypeParameters(node.parameters);
   const target = node.traitType ? `${typeText(node.traitType)} for ` : '';
   const header = trait
-    ? `trait ${node.name}${params}`
+    ? `trait ${node.name}${params}${writeBounds(node)}`
     : `impl${params} ${target}${typeText(node.owner)}`;
   const body = node.members
-    .map((member) => writeMember(member, trait))
+    .map((member) => writeLeading(member, '    ') + writeMember(member, trait))
     .join('');
   return `${prefix}${header} {\n${body}}\n`;
 }
@@ -1025,9 +1055,11 @@ function attachLeading(node, { start, leading }) {
   return leading[0].start;
 }
 
-function writeLeading({ leadingComments = [] }) {
+function writeLeading({ leadingComments = [] }, indent = '') {
   return leadingComments
-    .map(({ text, block }) => (block ? `/*${text}*/\n` : `//${text}\n`))
+    .map(
+      ({ text, block }) => indent + (block ? `/*${text}*/\n` : `//${text}\n`)
+    )
     .join('');
 }
 
