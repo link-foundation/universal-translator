@@ -637,6 +637,44 @@ itUnless(sandboxed, notLinux)(
 );
 
 itUnless(sandboxed, noPosixShell)(
+  'requires Rattle to reject the translated source with the original errors',
+  () => {
+    const root = mkdtempSync(join(tmpdir(), 'rattle-diagnostics-'));
+    try {
+      const check = (message, status) =>
+        runWithStubs(
+          'scripts/check-rattle-diagnostics.sh',
+          {
+            node: 'echo translated',
+            rattle: `
+          echo "$*" >> "$CALLS"
+          grep -q translated "\${!#}" || exit 42
+          echo 'error: ${message}' >&2
+          exit ${status}`,
+          },
+          {
+            args: [root, 'rattle'],
+            home: {
+              'library/place': '',
+              'tests/dialect/dyn_impls/shapes/bare.rs': '',
+              'tests/dialect/dyn_impls/shapes/bare.stderr': 'error: invalid',
+            },
+            env: (home) => ({ RATTLE_LIBRARY: join(home, 'library') }),
+          }
+        );
+      const result = check('invalid', 1);
+      expect(result.status).toBe(0);
+      expect(result.calls).toContain('/shapes.rtc');
+      expect(check('invalid', 0).status).not.toBe(0);
+      expect(check('different', 1).status).not.toBe(0);
+      expect(check('invalid', 2).status).not.toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
   'passes Rattle codegen layouts as .rtc files to dependent libraries',
   () => {
     const result = runWithStubs(
@@ -645,6 +683,7 @@ itUnless(sandboxed, noPosixShell)(
         node: 'echo "$*" >>"$CALLS"',
         rattle: `set -eu
 echo "$*" >>"$CALLS"
+if [[ "$1" == object ]]; then echo "error: invalid" >&2; exit 1; fi
 while (( $# )); do
   case "$1" in
     --codegen-output) [[ "$2" == *.rtc ]] || exit 21; touch "$2" ;;
@@ -655,7 +694,18 @@ while (( $# )); do
   shift
 done`,
       },
-      { env: { RATTLE: 'rattle', RATTLE_QEMU: '', RATTLE_LIBRARY: '/library' } }
+      {
+        home: {
+          'library/place': '',
+          'tests/dialect/printed_address/refused.rt': '',
+          'tests/dialect/printed_address/refused.stderr': 'error: invalid',
+        },
+        env: (home) => ({
+          RATTLE: 'rattle',
+          RATTLE_QEMU: '',
+          RATTLE_LIBRARY: join(home, 'library'),
+        }),
+      }
     );
     expect(result.status).toBe(0);
     expect(result.calls).toMatch(/--codegen-interface .*\/core\.rtc/u);
@@ -691,7 +741,7 @@ done`,
       'narrowed',
       'tuple_keys',
     ]) {
-      expect(result.calls).toContain('/' + project + ' --interface');
+      expect(result.calls).toContain(`/${project} --interface`);
     }
     for (const [consumer, producer] of [
       ['users', 'makers'],

@@ -177,3 +177,5 @@ for name in "${dialect_crates[@]}"; do
       --output "$work/$producer.rti" --codegen-output "$work/$producer.rtc" "$output/src/$library"
   fi
 done
+
+bash scripts/check-rattle-diagnostics.sh "$work" "${compiler[@]}"
