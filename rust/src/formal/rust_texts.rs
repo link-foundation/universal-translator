@@ -216,6 +216,9 @@ fn formatted_text(current: &Node) -> Option<Node> {
 }
 
 fn owned_text(current: Node) -> Node {
+    if current.str("type") == Some("source:String") {
+        return current;
+    }
     let callee = current.str("callee").unwrap_or_default();
     let values = current.nodes("arguments");
     match (callee, values.as_slice()) {

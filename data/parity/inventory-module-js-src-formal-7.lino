@@ -1094,14 +1094,14 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 b1f683ca36d43bc7a015583079e9020488249a68d20493fae901e8a28c76e5bf
+          sha256 344ef9867d2d7e5801da018d2d34d75434a7cd676059931bbab82873e60dfdfc
           reexports
       rust
         rust/src/formal/dialects/rust.rs
           sha256 30391b9fd16e27e9cb90817fcdec4897005a5183e037735288dd05b4c47f981f
           reexports
         rust/src/formal/rust_texts.rs
-          sha256 7801337f01e5a58b0acb077aae0707656bd1db73eb4f32a74cd68b9ef8d3fae5
+          sha256 b1fed34340384b5469e53b3708033425d84526537edc770d05a5a8e99f776314
           reexports
     api
       arraytext
@@ -1145,9 +1145,9 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 705
+            js/src/formal/rust-texts.js function lowerVectorClones 708
           rust
-            rust/src/formal/rust_texts.rs function lower_vector_clones 374
+            rust/src/formal/rust_texts.rs function lower_vector_clones 377
       mainscope
         implementations
           javascript
@@ -1163,9 +1163,9 @@ modules:
       recognizeownedtexts
         implementations
           javascript
-            js/src/formal/rust-texts.js function recognizeOwnedTexts 631
+            js/src/formal/rust-texts.js function recognizeOwnedTexts 634
           rust
-            rust/src/formal/rust_texts.rs function recognize_owned_texts 271
+            rust/src/formal/rust_texts.rs function recognize_owned_texts 274
       returns
         implementations
           rust

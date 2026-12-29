@@ -95,3 +95,13 @@ fn main() -> ExitCode { ExitCode::from(0u8) }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves native owned strings returned by Rattle closures', () => {
+  const code = `#![dialect(Rust)]
+fn work() { let name = NAME.get_or_init(|| String::from("three")); let other = || String::new(); }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['|| String::from("three")', '|| String::new()']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

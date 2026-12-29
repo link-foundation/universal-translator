@@ -399,3 +399,20 @@ fn main() -> ExitCode { ExitCode::from(0u8) }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_closure_owned_strings() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn work() { let name = NAME.get_or_init(|| String::from("three")); let other = || String::new(); }"#,
+    );
+    for part in ["|| String::from(\"three\")", "|| String::new()"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

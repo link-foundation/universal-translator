@@ -610,6 +610,9 @@ function formattedText(current) {
 }
 
 function ownedText(current) {
+  if (current.type === 'source:String') {
+    return current;
+  }
   const { callee, arguments: values } = current;
   if (callee === 'format!') {
     return formattedText(current);
