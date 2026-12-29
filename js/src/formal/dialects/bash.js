@@ -180,6 +180,14 @@ function restore(expression, values) {
         },
         expression
       );
+    case 'ArrayLiteral':
+      return inheritOrigin(
+        {
+          ...expression,
+          elements: expression.elements.map((part) => restore(part, values)),
+        },
+        expression
+      );
     case 'Interpolation':
       return inheritOrigin(
         {

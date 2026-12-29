@@ -259,3 +259,21 @@ it('passes each Bash text array as a count and separately quoted words', () => {
     translator.toMeta(written.replace("2 'end'", "99 'end'"), 'bash')
   );
 });
+
+it('restores saved call results inside a Bash array literal', () => {
+  const source = `inc() {
+    local n=$1
+    REPLY=$((n + 1)); return
+}
+inc 1
+REPLY_1="$REPLY"
+inc 2
+REPLY_2="$REPLY"
+numbers=("$REPLY_1" "$REPLY_2")
+echo "\${numbers[0]}"
+echo "\${numbers[1]}"
+`;
+  const js = translator.translate(source, 'bash', 'javascript');
+  assert.ok(js.includes('const numbers = [inc(1), inc(2)];'), js);
+  assert.doesNotMatch(js, /REPLY/u);
+});

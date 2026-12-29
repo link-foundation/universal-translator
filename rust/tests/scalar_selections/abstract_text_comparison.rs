@@ -102,3 +102,24 @@ fn bash_keeps_text_commands_in_the_selected_elif_test() {
         "{bash}"
     );
 }
+
+#[test]
+fn bash_restores_saved_call_results_in_array_literals() {
+    let source = r#"inc() {
+    local n=$1
+    REPLY=$((n + 1)); return
+}
+inc 1
+REPLY_1="$REPLY"
+inc 2
+REPLY_2="$REPLY"
+numbers=("$REPLY_1" "$REPLY_2")
+echo "${numbers[0]}"
+echo "${numbers[1]}"
+"#;
+    let js = Translator::new()
+        .translate(source, "bash", "javascript", Mode::default())
+        .unwrap();
+    assert!(js.contains("const numbers = [inc(1), inc(2)];"), "{js}");
+    assert!(!js.contains("REPLY"), "{js}");
+}

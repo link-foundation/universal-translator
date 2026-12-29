@@ -113,11 +113,11 @@ fn restore(expression: &Node, values: &mut Replies) -> Node {
                 restored.set("operand", restore(operand, values));
             }
         }
-        "Call" | "Interpolation" => {
-            let key = if expression.is("Call") {
-                "arguments"
-            } else {
-                "parts"
+        "Call" | "Interpolation" | "ArrayLiteral" => {
+            let key = match expression.kind.as_str() {
+                "Call" => "arguments",
+                "ArrayLiteral" => "elements",
+                _ => "parts",
             };
             let parts: Vec<Node> = expression
                 .nodes(key)
