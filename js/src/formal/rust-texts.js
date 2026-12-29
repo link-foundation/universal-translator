@@ -227,6 +227,8 @@ function nativeBinding(emitter, statement) {
   switch (statement.kind) {
     case 'RattleTupleBinding':
       return tupleBinding(emitter, statement);
+    case 'RattleYield':
+      return emitter.expression(statement.expression);
     case 'RattleDiscard':
       return `let _ = ${emitter.expression(statement.value)};`;
     case 'RattleStore':
@@ -278,6 +280,13 @@ function receiverNumber(expression, parent) {
 function rattleExpression(emitter, expression, parent) {
   if (expression.kind === 'Index' && expression.rattleIndex) {
     return `${emitter.expression(expression.array, 10)}[${emitter.expression(expression.index)}]`;
+  }
+  if (expression.kind === 'RattleIfValue') {
+    const test = emitter.expression(expression.test);
+    const then = closureBlock(emitter, expression.then);
+    const otherwise = closureValue(emitter, expression.otherwise);
+    const value = `if ${test} ${then} else ${otherwise}`;
+    return parent > 0 ? `(${value})` : value;
   }
   if (expression.kind === 'RattleClosure') {
     return writeClosure(emitter, expression, parent);

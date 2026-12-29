@@ -148,6 +148,9 @@ impl ParserDialect for Scalar {
     // Rattle combines scalar tail expressions with Rust borrowing syntax.
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.syntax.id == "rattle" {
+            if p.syntax.preserve_borrows && p.accept("if") {
+                return if_value(p);
+            }
             if p.syntax.preserve_borrows && ["move", "||", "|"].iter().any(|word| p.is(word)) {
                 return read_closure(p);
             }
@@ -1103,6 +1106,44 @@ fn native_for(p: &mut Parser) -> Parsed {
         result.set("limit", p.expression()?);
     }
     Ok(result.with("body", p.block()?))
+}
+
+// A branch yields its last unterminated expression to the caller.
+// An explicit return exits the surrounding function instead.
+fn value_branch(p: &mut Parser) -> Parsed {
+    let mut body = p.block()?;
+    let last = p.tokens[..p.position - 1]
+        .iter()
+        .rev()
+        .find(|t| t.kind != crate::formal::lexer::TokenType::Newline);
+    if last.is_none_or(|t| t.value != ";")
+        && let Some(Value::List(statements)) = body.fields.get_mut("statements")
+        && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {
+            item.as_node()
+                .is_some_and(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"))
+        })
+        && tail.is("Evaluate")
+    {
+        tail.kind = "RattleYield".to_owned();
+    }
+    Ok(body)
+}
+
+fn if_value(p: &mut Parser) -> Parsed {
+    let test = p.expression()?;
+    let then = value_branch(p)?;
+    p.skip_newlines();
+    p.expect("else")?;
+    p.skip_newlines();
+    let otherwise = if p.accept("if") {
+        if_value(p)?
+    } else {
+        value_branch(p)?
+    };
+    Ok(Node::new("RattleIfValue")
+        .with("test", test)
+        .with("then", then)
+        .with("otherwise", otherwise))
 }
 
 fn read_closure(p: &mut Parser) -> Parsed {

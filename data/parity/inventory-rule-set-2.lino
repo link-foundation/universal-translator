@@ -4,7 +4,7 @@ modules:
     files
       shared
         data/ontology/definitions.lino
-          sha256 9d964670e79b033f314d857d5ead0691866f125e8a18c617b0929cb1978e49fd
+          sha256 3d086e3cf9d2ce3a9ea37fbdcd10b2bfd26d6a234eae7ada305616cb27e02668
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files

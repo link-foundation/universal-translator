@@ -285,6 +285,11 @@ impl EmitterDialect for Rust {
             e.line(&format!("let _ = {value};"));
             return Ok(());
         }
+        if statement.is("RattleYield") {
+            let expression = e.expression(field(statement, "expression")?)?;
+            e.line(&expression);
+            return Ok(());
+        }
         if statement.is("RattleStore") {
             let target = e.expression(field(statement, "target")?)?;
             let value = e.expression(field(statement, "value")?)?;
@@ -300,6 +305,17 @@ impl EmitterDialect for Rust {
             let array = e.expression_in(field(expression, "array")?, 10.0)?;
             let index = e.expression(field(expression, "index")?)?;
             return Ok(format!("{array}[{index}]"));
+        }
+        if expression.is("RattleIfValue") {
+            let test = e.expression(field(expression, "test")?)?;
+            let then = closure_value(e, field(expression, "then")?)?;
+            let otherwise = closure_value(e, field(expression, "otherwise")?)?;
+            let value = format!("if {test} {then} else {otherwise}");
+            return Ok(if parent > 0.0 {
+                format!("({value})")
+            } else {
+                value
+            });
         }
         if expression.is("RattleClosure") {
             return write_closure(e, expression, parent);

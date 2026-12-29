@@ -434,3 +434,29 @@ const LAMBDA: char = '\u{3bb}';"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_conditional_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn pick(stop: bool) -> u8 {
+    consume(if stop { return 0 } else if ready() { let n = get(); n + 1 } else { 16 })
+}"#,
+    );
+    for part in [
+        "consume(if stop {",
+        "return 0;",
+        "} else if ready() {",
+        "let n = get();",
+        "n + 1\n",
+        "16\n",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

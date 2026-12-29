@@ -1421,6 +1421,12 @@ catalog-mappings:
       means expression
     evaluated_call
       means Evaluate
+    if_value
+      means RattleIfValue
+    value_branch
+      means Block
+    branch_result
+      means RattleYield
     closure_value
       means RattleClosure
     closure_parameter

@@ -989,6 +989,9 @@ export const scalarReader = (Base) =>
       return super.statement();
     }
     primary() {
+      if (this.syntax.preserveBorrows && this.accept('if')) {
+        return ifValue(this);
+      }
       if (
         this.syntax.preserveBorrows &&
         ['move', '||', '|'].some((word) => this.is(word))
@@ -1085,6 +1088,33 @@ function implicitResult(body) {
       tail
     );
   }
+}
+
+// A branch yields its last unterminated expression to the caller.
+// An explicit return exits the surrounding function instead.
+function valueBranch(parser) {
+  const body = parser.block();
+  let end = parser.position - 2;
+  while (parser.tokens[end]?.type === 'newline') {
+    end--;
+  }
+  const tail = body.statements.findLast(
+    (item) => !['Comment', 'Blank'].includes(item.kind)
+  );
+  if (parser.tokens[end]?.value !== ';' && tail?.kind === 'Evaluate') {
+    tail.kind = 'RattleYield';
+  }
+  return body;
+}
+
+function ifValue(parser) {
+  const test = parser.expression();
+  const then = valueBranch(parser);
+  parser.skipLineEnds();
+  parser.expect('else');
+  parser.skipLineEnds();
+  const otherwise = parser.accept('if') ? ifValue(parser) : valueBranch(parser);
+  return node('RattleIfValue', { test, then, otherwise });
 }
 
 // A closure expression owns its body, including a possible assignment.

@@ -3382,6 +3382,18 @@ ontology:
     carries elements
     elements expressions
     surface rattle
+  RattleIfValue:
+    is expression
+    carries test then otherwise
+    test expression
+    then node
+    otherwise node
+    surface rattle
+  RattleYield:
+    is statement
+    carries expression
+    expression expression
+    surface rattle
   RattleClosure:
     is expression
     carries move parameters result body

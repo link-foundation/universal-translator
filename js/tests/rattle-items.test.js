@@ -116,3 +116,22 @@ const LAMBDA: char = '\\u{3bb}';`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps branch values distinct from early returns inside Rattle calls', () => {
+  const code = `#![dialect(Rust)]
+fn pick(stop: bool) -> u8 {
+    consume(if stop { return 0 } else if ready() { let n = get(); n + 1 } else { 16 })
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'consume(if stop {',
+    'return 0;',
+    '} else if ready() {',
+    'let n = get();',
+    'n + 1\n',
+    '16\n',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
