@@ -349,7 +349,9 @@ fn method_array(
     let flag = if growable { "growable" } else { "rattleFixed" };
     let mut elements = Vec::new();
     while token(tokens, *pos) != "]" {
-        let item = method_value(tokens, pos, scope, depth)?;
+        let start = *pos;
+        let mut item = method_value(tokens, pos, scope, depth)?;
+        attach_leading(&mut item, &tokens[start]);
         if elements.is_empty() && token(tokens, *pos) == ";" {
             *pos += 1;
             let length = method_value(tokens, pos, scope, depth)?;
@@ -366,9 +368,14 @@ fn method_array(
         *pos += 1;
     }
     expect(tokens, pos, "]")?;
-    Ok(Node::new("ArrayLiteral")
+    let mut array = Node::new("ArrayLiteral")
         .with("elements", elements)
-        .with(flag, true))
+        .with(flag, true);
+    let closing = &tokens[*pos - 1].leading;
+    if !closing.is_empty() {
+        array.set("closingComments", super::comment_nodes(closing));
+    }
+    Ok(array)
 }
 
 pub(super) fn value_block(
@@ -1528,25 +1535,7 @@ pub(super) fn write_body(body: &Node, output: &mut String) -> Result<(), Grammar
             write_body(child(body, "length")?, output)?;
             output.push(']');
         }
-        "RattleTuple" | "ArrayLiteral" => {
-            if body.flag("growable") == Some(true) {
-                output.push_str("vec!");
-            }
-            let tuple = body.is("RattleTuple");
-            output.push(if tuple { '(' } else { '[' });
-            let elements = body.nodes("elements");
-            let singleton = tuple && elements.len() == 1;
-            for (i, item) in elements.into_iter().enumerate() {
-                if i > 0 {
-                    output.push_str(", ");
-                }
-                write_body(item, output)?;
-            }
-            if singleton {
-                output.push(',');
-            }
-            output.push(if tuple { ')' } else { ']' });
-        }
+        "RattleTuple" | "ArrayLiteral" => super::write_elements(body, output)?,
         "RattleBorrow" => {
             output.push_str(borrow_prefix(body.str("mode").unwrap_or_default())?);
             write_child(child(body, "target")?, output, 11)?;

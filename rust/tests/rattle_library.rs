@@ -80,3 +80,29 @@ enum Shapes {
     assert!(out.contains("/// Key\n        key:"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn macro_and_array_comments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"macro_rules! dimension {
+    // Select first
+    () => { 1 };
+    /* Keep selector. */
+    ($i:expr) => { $i };
+}
+const TAB: &[u8; 3] = &[
+    1, // two
+    2, 3, // three
+];"##,
+    );
+    assert!(out.contains("// Select first\n    ()"), "{out}");
+    assert!(out.contains("/* Keep selector. */\n    ($i:expr)"), "{out}");
+    assert!(out.contains("1, // two\n"), "{out}");
+    assert!(out.contains("3, // three\n"), "{out}");
+    assert_eq!(translate(&out), out);
+}

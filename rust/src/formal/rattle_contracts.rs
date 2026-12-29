@@ -1056,7 +1056,12 @@ fn attach_comments(node: &mut Node, leading: &[(usize, &str)], fallback: usize) 
     let Some(&(start, _)) = leading.first() else {
         return fallback;
     };
-    let comments = leading
+    node.set("leadingComments", comment_nodes(leading));
+    start
+}
+
+fn comment_nodes(leading: &[(usize, &str)]) -> Vec<Node> {
+    leading
         .iter()
         .map(|&(_, word)| {
             if word.starts_with("/*") {
@@ -1067,9 +1072,38 @@ fn attach_comments(node: &mut Node, leading: &[(usize, &str)], fallback: usize) 
                 Node::new("Comment").with("text", &word[2..])
             }
         })
-        .collect::<Vec<_>>();
-    node.set("leadingComments", comments);
-    start
+        .collect()
+}
+
+fn write_elements(body: &Node, output: &mut String) -> Result<(), GrammarError> {
+    if body.flag("growable") == Some(true) {
+        output.push_str("vec!");
+    }
+    let tuple = body.is("RattleTuple");
+    output.push(if tuple { '(' } else { '[' });
+    let elements = body.nodes("elements");
+    for (i, &item) in elements.iter().enumerate() {
+        if i > 0 {
+            output.push_str(", ");
+        }
+        if !item.nodes("leadingComments").is_empty() {
+            write_leading(item, output);
+            output.push_str("    ");
+        }
+        associated::write_body(item, output)?;
+    }
+    if tuple && elements.len() == 1 {
+        output.push(',');
+    }
+    let closing = body.nodes("closingComments");
+    if !closing.is_empty() {
+        if !elements.is_empty() {
+            output.push_str(", ");
+        }
+        write_comments(closing, output, "");
+    }
+    output.push(if tuple { ')' } else { ']' });
+    Ok(())
 }
 
 fn write_leading(node: &Node, output: &mut String) {
@@ -1077,7 +1111,11 @@ fn write_leading(node: &Node, output: &mut String) {
 }
 
 fn write_indented_comments(node: &Node, output: &mut String, indent: &str) {
-    for comment in node.nodes("leadingComments") {
+    write_comments(node.nodes("leadingComments"), output, indent);
+}
+
+fn write_comments(comments: Vec<&Node>, output: &mut String, indent: &str) {
+    for comment in comments {
         output.push_str(indent);
         let text = comment.str("text").unwrap_or_default();
         if comment.flag("block") == Some(true) {

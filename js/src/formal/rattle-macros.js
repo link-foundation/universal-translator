@@ -11,13 +11,16 @@ export function attachLeading(node, { start, leading }) {
   if (!leading.length) {
     return start;
   }
-  node.leadingComments = leading.map(({ word }) =>
+  node.leadingComments = commentNodes(leading);
+  return leading[0].start;
+}
+
+export const commentNodes = (entries) =>
+  entries.map(({ word }) =>
     word.startsWith('/*')
       ? { kind: 'Comment', text: word.slice(2, -2), block: true }
       : { kind: 'Comment', text: word.slice(2) }
   );
-  return leading[0].start;
-}
 
 export function writeLeading({ leadingComments = [] }, indent = '') {
   return leadingComments
@@ -328,8 +331,16 @@ function rules(source) {
   const tokens = lex(source);
   const cursor = { pos: 0 };
   const arms = [];
-  skip(tokens, cursor);
   while (cursor.pos < tokens.length) {
+    const start = cursor.pos;
+    skip(tokens, cursor);
+    if (cursor.pos === tokens.length) {
+      break;
+    }
+    const leading = tokens
+      .slice(start, cursor.pos)
+      .filter((word) => word.startsWith('/'))
+      .map((word) => ({ word }));
     let derive;
     if (tokens[cursor.pos] === 'derive') {
       cursor.pos++;
@@ -353,11 +364,11 @@ function rules(source) {
       matcher,
       expansion,
     });
+    attachLeading(arms.at(-1), { leading });
     skip(tokens, cursor);
     if (cursor.pos < tokens.length && tokens[cursor.pos++] !== ';') {
       invalid();
     }
-    skip(tokens, cursor);
   }
   if (!arms.length) {
     invalid();
@@ -498,7 +509,7 @@ export function writeMacro(node) {
       if (derive && !derive.startsWith('derive(')) {
         invalid();
       }
-      return `    ${derive}${treeText(arm.matcher)} => ${treeText(arm.expansion)};\n`;
+      return `${writeLeading(arm, '    ')}    ${derive}${treeText(arm.matcher)} => ${treeText(arm.expansion)};\n`;
     })
     .join('');
   return `${prefix}macro_rules! ${node.name} {\n${body}}\n`;

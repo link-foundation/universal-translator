@@ -1,7 +1,7 @@
 // Values in associated methods share the executable operator vocabulary.
 // Native calls, references and typed receiver projections keep their own nodes.
 import { rattleCastType, rattleCastKind } from './type-metadata.js';
-import { attachLeading, writeLeading } from './rattle-macros.js';
+import { attachLeading, commentNodes, writeLeading } from './rattle-macros.js';
 import { binaryLevels } from './numbers.js';
 import { rustString, tokenize } from './lexer.js';
 import { languageSyntax } from './languages.js';
@@ -573,7 +573,9 @@ function methodArray(tokens, cursor, scope, depth) {
   const read = () => methodValue(tokens, cursor, scope, depth);
   const elements = [];
   while (tokens[cursor.pos]?.word !== ']') {
+    const first = tokens[cursor.pos];
     const item = read();
+    attachLeading(item, first);
     if (!elements.length && tokens[cursor.pos]?.word === ';') {
       cursor.pos++;
       const length = read();
@@ -586,7 +588,11 @@ function methodArray(tokens, cursor, scope, depth) {
     }
     cursor.pos++;
   }
+  const end = tokens[cursor.pos];
   expectToken(tokens, cursor, ']');
+  if (end.leading?.length) {
+    options.closingComments = commentNodes(end.leading);
+  }
   return { kind: 'ArrayLiteral', elements, ...options };
 }
 
@@ -953,11 +959,30 @@ export function writeBody(body) {
   }
 }
 
+function arrayRows({ elements, closingComments }) {
+  let rows = '';
+  for (const element of elements) {
+    if (rows) {
+      rows += ', ';
+    }
+    const notes = writeLeading(element);
+    if (notes) {
+      rows += `${notes}    `;
+    }
+    rows += writeBody(element);
+  }
+  if (closingComments?.length) {
+    rows +=
+      (rows ? ', ' : '') + writeLeading({ leadingComments: closingComments });
+  }
+  return rows;
+}
+
 function writeArray(body) {
   const items =
     body.kind === 'NewArray'
       ? `${writeBody(body.fill)}; ${writeBody(body.length)}`
-      : body.elements.map(writeBody).join(', ');
+      : arrayRows(body);
   return `${body.growable ? 'vec!' : ''}[${items}]`;
 }
 

@@ -304,9 +304,20 @@ fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
     let tokens = lex(source);
     let mut pos = 0;
     let mut arms = Vec::new();
-    skip(&tokens, &mut pos);
     while pos < tokens.len() {
+        let start = pos;
+        skip(&tokens, &mut pos);
+        if pos == tokens.len() {
+            break;
+        }
+        let leading: Vec<_> = tokens[start..pos]
+            .iter()
+            .enumerate()
+            .filter(|(_, word)| word.starts_with('/'))
+            .map(|(i, word)| (start + i, word.as_str()))
+            .collect();
         let mut arm = Node::new("RattleMacroRule");
+        super::attach_comments(&mut arm, &leading, pos);
         if word(&tokens, pos) == "derive" {
             pos += 1;
             skip(&tokens, &mut pos);
@@ -333,7 +344,6 @@ fn rules(source: &str) -> Result<Vec<Node>, GrammarError> {
             return Err(malformed());
         }
         pos += 1;
-        skip(&tokens, &mut pos);
     }
     if arms.is_empty() {
         return Err(malformed());
@@ -449,6 +459,7 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     }
     writeln!(output, "macro_rules! {name} {{").unwrap();
     for arm in node.nodes("arms") {
+        super::write_indented_comments(arm, output, "    ");
         let derive = if arm.fields.contains_key("derive") {
             let args = tree_text(arm, "derive")?;
             if !args.starts_with('(') {

@@ -1300,3 +1300,14 @@ it('keeps field documentation in named and tuple structs and variants', () => {
   assert.ok(out.includes('/// Key\n        key:'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves macro matcher notes and the boundaries of documented array rows', () => {
+  const code =
+    'macro_rules! dimension {\n    // Select first\n    () => { 1 };\n    /* Keep selector. */\n    ($i:expr) => { $i };\n}\nconst TAB: &[u8; 3] = &[\n    1, // two\n    2, 3, // three\n];';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('// Select first\n    ()'), out);
+  assert.ok(out.includes('/* Keep selector. */\n    ($i:expr)'), out);
+  assert.ok(out.includes('1, // two\n'), out);
+  assert.ok(out.includes('3, // three\n'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
