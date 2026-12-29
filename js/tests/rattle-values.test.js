@@ -153,3 +153,17 @@ mod exports {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves empty macro arguments after an intervening comment', () => {
+  const code = `macro_rules! check { () => { fn value() -> u8 { 3 } }; }
+fn main() {
+    check! /* It writes an item. */
+    ();
+    assert!(value() == 3);
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['check!();', 'It writes an item.']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -629,6 +629,53 @@ fn crystal_tokens(tokens: &[Token]) -> Vec<Token> {
     out
 }
 
+// A comment or newline before macro arguments cannot terminate the call.
+// Retain the comment on the statement, outside the macro's input tree.
+fn rattle_macro_calls(tokens: Vec<Token>) -> Vec<Token> {
+    let mut output = Vec::with_capacity(tokens.len());
+    let mut comments = Vec::new();
+    let mut depth = 0usize;
+    let mut input = tokens.into_iter().peekable();
+    while let Some(t) = input.next() {
+        if t.kind == TokenType::End
+            || depth == 0
+                && (t.kind == TokenType::Newline || t.kind == TokenType::Symbol && t.value == "}")
+        {
+            output.append(&mut comments);
+        }
+        if t.kind == TokenType::Symbol {
+            match t.value.as_str() {
+                "(" | "[" => depth += 1,
+                ")" | "]" => depth = depth.saturating_sub(1),
+                ";" if depth == 0 => {
+                    output.push(t);
+                    output.append(&mut comments);
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        let is_macro = t.kind == TokenType::Name && t.value.ends_with('!');
+        output.push(t);
+        if is_macro {
+            let mut gap = Vec::new();
+            while let Some(token) =
+                input.next_if(|t| matches!(t.kind, TokenType::Newline | TokenType::Comment))
+            {
+                gap.push(token);
+            }
+            if input.peek().is_some_and(|t| {
+                t.kind == TokenType::Symbol && matches!(t.value.as_str(), "(" | "[" | "{")
+            }) {
+                comments.extend(gap.into_iter().filter(|t| t.kind == TokenType::Comment));
+            } else {
+                output.append(&mut gap);
+            }
+        }
+    }
+    output
+}
+
 pub(in crate::formal) fn normalize(tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
@@ -638,6 +685,7 @@ pub(in crate::formal) fn normalize(tokens: Vec<Token>, id: &str) -> Parsed<Vec<T
             )?)?);
         }
         "crystal" => return Ok(crystal_tokens(&tokens)),
+        "rattle" => return Ok(rattle_macro_calls(tokens)),
         "kova" | "blood" => {}
         _ => return Ok(tokens),
     }

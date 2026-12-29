@@ -1,4 +1,40 @@
 modules:
+  'module:js/src/formal/sqlite-indexed-array.js'
+    kind module
+    files
+      javascript
+        js/src/formal/sqlite-indexed-array.js
+          sha256 87abd088784a400ba7797981fc7b86cd9e3c65f03bf21dd91363317ac5b033c2
+          reexports
+      rust
+        rust/src/formal/sqlite_indexed_array.rs
+          sha256 a8859cc183b1640c76ef70c653828d75af89392b712f9b9dcf116813e724599b
+          reexports
+    api
+      expand
+        implementations
+          rust
+            rust/src/formal/sqlite_indexed_array.rs function expand 15
+      layout
+        implementations
+          rust
+            rust/src/formal/sqlite_indexed_array.rs function layout 28
+      read
+        implementations
+          rust
+            rust/src/formal/sqlite_indexed_array.rs function read 69
+      readindexedarray
+        implementations
+          javascript
+            js/src/formal/sqlite-indexed-array.js function readIndexedArray 38
+      write
+        implementations
+          rust
+            rust/src/formal/sqlite_indexed_array.rs function write 144
+      writeindexedarray
+        implementations
+          javascript
+            js/src/formal/sqlite-indexed-array.js function writeIndexedArray 84
   'module:js/src/formal/sqlite-lookup.js'
     kind module
     files

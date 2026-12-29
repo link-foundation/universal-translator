@@ -11,6 +11,61 @@ const close = new Map([
   ['{', '}'],
 ]);
 
+// Join macro names to their argument trees in the parsing view only.
+// Keep intervening comments on the statement, outside the macro input.
+function argumentStart(tokens, i) {
+  const name = tokens[i];
+  if (name.type !== 'name' || !name.value.endsWith('!')) {
+    return i + 1;
+  }
+  let open = i + 1;
+  while (['newline', 'comment'].includes(tokens[open]?.type)) {
+    open++;
+  }
+  const next = tokens[open];
+  return next?.type === 'symbol' && close.has(next.value) ? open : i + 1;
+}
+
+function statementBoundary(t, depth) {
+  return (
+    t.type === 'end' ||
+    (depth === 0 &&
+      (t.type === 'newline' ||
+        (t.type === 'symbol' && [';', '}'].includes(t.value))))
+  );
+}
+
+export function rattleMacroCalls(tokens) {
+  const out = [];
+  const comments = [];
+  let depth = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const flush = comments.length && statementBoundary(t, depth);
+    if (flush && t.value !== ';') {
+      out.push(...comments);
+      comments.length = 0;
+    }
+    out.push(t);
+    if (flush && comments.length) {
+      out.push(...comments);
+      comments.length = 0;
+    }
+    if (t.type === 'symbol') {
+      depth += Number(['(', '['].includes(t.value));
+      depth = Math.max(0, depth - Number([')', ']'].includes(t.value)));
+    }
+    const open = argumentStart(tokens, i);
+    while (i + 1 < open) {
+      const trivia = tokens[++i];
+      if (trivia.type === 'comment') {
+        comments.push(trivia);
+      }
+    }
+  }
+  return out;
+}
+
 function invalid() {
   throw new Error('Rattle contract: invalid macro rule or token tree');
 }

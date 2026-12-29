@@ -1,3 +1,4 @@
+import { rattleMacroCalls } from '../rattle-macros.js';
 import {
   closureParameters,
   readPattern,
@@ -319,6 +320,9 @@ function crystalTokens(tokens) {
   return out;
 }
 function surfaceTokens(tokens, id, inner) {
+  if (id === 'rattle') {
+    return rattleMacroCalls(tokens);
+  }
   if (inner && ['blood', 'kova'].includes(id)) {
     tokens = interpolationCalls(tokens, id);
   }

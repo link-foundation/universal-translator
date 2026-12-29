@@ -1026,3 +1026,24 @@ mod exports {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn multiline_empty_macro_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"macro_rules! check { () => { fn value() -> u8 { 3 } }; }
+fn main() {
+    check! /* It writes an item. */
+    ();
+    assert!(value() == 3);
+}"#,
+    );
+    for part in ["check!();", "It writes an item."] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

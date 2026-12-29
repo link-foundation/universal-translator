@@ -300,7 +300,7 @@ modules:
     files
       javascript
         js/src/formal/rattle-macros.js
-          sha256 f849eb1c81344c10f67f73e15f1a10b6fbb8dedbd7d3a0df5e76c3e83c641d0c
+          sha256 1d0bb937291da4771b40808fea4be6d1f2e4c1b79843430098763618b087b0c4
           reexports
       rust
         rust/src/formal/rattle_contracts/macros.rs
@@ -314,7 +314,11 @@ modules:
       nativemacro
         implementations
           javascript
-            js/src/formal/rattle-macros.js function nativeMacro 133
+            js/src/formal/rattle-macros.js function nativeMacro 188
+      rattlemacrocalls
+        implementations
+          javascript
+            js/src/formal/rattle-macros.js function rattleMacroCalls 38
       read
         implementations
           rust
@@ -322,7 +326,7 @@ modules:
       readmacro
         implementations
           javascript
-            js/src/formal/rattle-macros.js function readMacro 89
+            js/src/formal/rattle-macros.js function readMacro 144
       sourcetokens
         implementations
           javascript
@@ -334,7 +338,7 @@ modules:
       writemacro
         implementations
           javascript
-            js/src/formal/rattle-macros.js function writeMacro 209
+            js/src/formal/rattle-macros.js function writeMacro 264
   'module:js/src/formal/rattle-types.js'
     kind module
     files
@@ -1462,39 +1466,3 @@ modules:
         implementations
           javascript
             js/src/formal/sqlite-flow.js function writeIntegerFlow 20
-  'module:js/src/formal/sqlite-indexed-array.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-indexed-array.js
-          sha256 87abd088784a400ba7797981fc7b86cd9e3c65f03bf21dd91363317ac5b033c2
-          reexports
-      rust
-        rust/src/formal/sqlite_indexed_array.rs
-          sha256 a8859cc183b1640c76ef70c653828d75af89392b712f9b9dcf116813e724599b
-          reexports
-    api
-      expand
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function expand 15
-      layout
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function layout 28
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function read 69
-      readindexedarray
-        implementations
-          javascript
-            js/src/formal/sqlite-indexed-array.js function readIndexedArray 38
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_indexed_array.rs function write 144
-      writeindexedarray
-        implementations
-          javascript
-            js/src/formal/sqlite-indexed-array.js function writeIndexedArray 84
