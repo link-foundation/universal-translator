@@ -766,3 +766,33 @@ fn unwrap(x: u8, triple: (u8, &u8, u8)) -> u8 {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_let_guards() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn update(items: &mut [u8]) {
+    if let [ref mut first, ref rest @ ..] = *items {
+        *first += 1;
+    }
+}
+fn size(n: Option<u8>) -> u8 {
+    match n {
+        Some(x) if let Some(y) = Some(x) && y == 2 => x,
+        _ => 0,
+    }
+}"#,
+    );
+    for part in [
+        "if let [ref mut first, ref rest @ ..] = *items {",
+        "Some(x) if let Some(y) = Some(x) && y == 2 => x",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

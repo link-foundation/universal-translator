@@ -152,6 +152,22 @@ impl ParserDialect for Scalar {
     // Rattle combines scalar tail expressions with Rust borrowing syntax.
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.syntax.id == "rattle" {
+            if p.syntax.preserve_borrows
+                && p.is("let")
+                && p.position > 0
+                && matches!(
+                    p.tokens[p.position - 1].value.as_str(),
+                    "if" | "while" | "&&"
+                )
+            {
+                p.position += 1;
+                let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
+                p.expect("=")?;
+                // Leave && to the condition so the binding scopes the next test.
+                return Ok(Node::new("RattleLet")
+                    .with("pattern", pattern)
+                    .with("value", p.binary(2)?));
+            }
             if p.syntax.preserve_borrows && p.accept("match") {
                 return match_value(p);
             }

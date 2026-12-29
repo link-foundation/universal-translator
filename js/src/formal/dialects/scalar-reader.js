@@ -997,6 +997,17 @@ export const scalarReader = (Base) =>
       return super.statement();
     }
     primary() {
+      if (
+        this.syntax.preserveBorrows &&
+        this.is('let') &&
+        ['if', 'while', '&&'].includes(this.peek(-1)?.value)
+      ) {
+        this.next();
+        const pattern = readPattern(this);
+        this.expect('=');
+        // Leave && to the condition so the binding scopes the next test.
+        return node('RattleLet', { pattern, value: this.binary(2) });
+      }
       if (this.syntax.preserveBorrows && this.accept('match')) {
         return matchValue(this);
       }

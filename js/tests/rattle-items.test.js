@@ -358,3 +358,26 @@ fn unwrap(x: u8, triple: (u8, &u8, u8)) -> u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle conditional patterns and chained guards', () => {
+  const code = `#![dialect(Rust)]
+fn update(items: &mut [u8]) {
+    if let [ref mut first, ref rest @ ..] = *items {
+        *first += 1;
+    }
+}
+fn size(n: Option<u8>) -> u8 {
+    match n {
+        Some(x) if let Some(y) = Some(x) && y == 2 => x,
+        _ => 0,
+    }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'if let [ref mut first, ref rest @ ..] = *items {',
+    'Some(x) if let Some(y) = Some(x) && y == 2 => x',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

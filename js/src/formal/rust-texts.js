@@ -311,6 +311,9 @@ function matchText(emitter, expression, parent) {
 }
 
 function rattleExpression(emitter, expression, parent) {
+  if (expression.kind === 'RattleLet') {
+    return `let ${patternText(expression.pattern)} = ${emitter.expression(expression.value, 3)}`;
+  }
   if (expression.kind === 'RattleMatch') {
     return matchText(emitter, expression, parent);
   }
