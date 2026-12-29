@@ -564,6 +564,11 @@ pub(super) fn read(
             owner = read_type(tokens, &mut index, 0)?;
         }
         node.set("owner", owner);
+        if token(tokens, index) == "as" {
+            index += 1;
+            node.set("alias", identifier(token(tokens, index))?);
+            index += 1;
+        }
     }
     read_where(tokens, &mut index, &mut node)?;
     let body = tokens
@@ -858,6 +863,9 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
         }
         let owner = node.node("owner").ok_or_else(|| invalid("missing owner"))?;
         write!(output, " {}", type_text(owner)?).unwrap();
+        if let Some(alias) = node.str("alias") {
+            write!(output, " as {}", identifier(alias)?).unwrap();
+        }
     } else {
         return Err(invalid("unexpected declaration"));
     }

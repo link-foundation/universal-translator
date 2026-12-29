@@ -948,6 +948,10 @@ function readAssociated(source, tokens, pos, start) {
       node.traitType = node.owner;
       node.owner = readType(tokens, cursor);
     }
+    if (tokens[cursor.pos]?.word === 'as') {
+      cursor.pos++;
+      node.alias = identifier(tokens[cursor.pos++]);
+    }
   }
   Object.assign(node, readWhere(tokens, cursor, isClause));
   const body = tokens[cursor.pos];
@@ -1013,9 +1017,10 @@ function writeAssociated(node) {
   const prefix = node.attributes ? `${node.attributes} ` : '';
   const params = writeTypeParameters(node.parameters);
   const target = node.traitType ? `${typeText(node.traitType)} for ` : '';
+  const alias = node.alias ? ` as ${identifier({ word: node.alias })}` : '';
   const header = trait
     ? `trait ${node.name}${params}${writeBounds(node)}`
-    : `impl${params} ${target}${typeText(node.owner)}`;
+    : `impl${params} ${target}${typeText(node.owner)}${alias}`;
   const body = node.members
     .map((member) => writeLeading(member, '    ') + writeMember(member, trait))
     .join('');

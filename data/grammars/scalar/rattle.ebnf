@@ -40,7 +40,7 @@ data_field = "ghost" name ":" proposition | [ "pub" ] name ":" field_type ;
 trait_definition = { attribute } [ "pub" ] "trait" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] "{" { associated_type | associated_constant | ghost_member | method_header ( ";" | method_body ) } "}" ;
 associated_type = "type" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] ";" ;
 ghost_member = "ghost" name ":" proposition ";" ;
-implementation = { attribute } "impl" [ type_parameters ] field_type [ "for" field_type ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header method_body } "}" ;
+implementation = { attribute } "impl" [ type_parameters ] field_type [ "for" field_type ] [ "as" name ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header method_body } "}" ;
 type_definition = "type" name [ type_parameters ] "=" field_type [ where_clause ] ";" ;
 ghost_definition = "ghost" name "=" proposition ";" ;
 method_header = { attribute } [ "pub" ] "fn" name [ type_parameters ] "(" [ ( [ "&" [ "mut" | "pin" ( "mut" | "const" ) ] ] "self" | method_parameter ) { "," method_parameter } [ "," ] ] ")" [ "->" field_type ] [ where_clause ] { contract } ;

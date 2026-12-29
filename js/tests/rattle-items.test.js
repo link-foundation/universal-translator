@@ -286,3 +286,17 @@ fn empty() -> Label { Label(String::new()) }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains Rattle implementation names after the owner type', () => {
+  const code = `#![dialect(Rust)]
+trait Source { type Item; }
+impl<T> Source for [T; 0] as Empty { type Item = T; }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'impl<T> Source for [T; 0] as Empty {',
+    'type Item = T;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

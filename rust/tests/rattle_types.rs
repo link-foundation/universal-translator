@@ -678,3 +678,21 @@ fn empty() -> Label { Label(String::new()) }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_named_impl() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+trait Source { type Item; }
+impl<T> Source for [T; 0] as Empty { type Item = T; }"#,
+    );
+    for part in ["impl<T> Source for [T; 0] as Empty {", "type Item = T;"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}
