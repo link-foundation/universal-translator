@@ -482,18 +482,38 @@ export function orderedImports(tokens) {
     if (['macro_rules', 'macro_use', 'extern'].includes(token.word)) {
       return true;
     }
-    if (['#', '(', '{', 'struct', 'fn', 'type'].includes(token.word)) {
+    if (
+      (i > 0 && token.leading.length) ||
+      ['#', '(', '{', 'struct', 'fn', 'type', 'const', 'static'].includes(
+        token.word
+      )
+    ) {
       prelude = false;
     }
     if (
-      token.word === 'mod' &&
-      tokens[i + 1]?.word !== 'common_library' &&
-      (!prelude || (i > 0 && token.leading.length))
+      !prelude &&
+      (token.word === 'use' ||
+        (token.word === 'mod' && tokens[i + 1]?.word !== 'common_library'))
     ) {
       return true;
     }
   }
   return false;
+}
+
+export function importComments(tokens, erase) {
+  const prelude = {};
+  const pos = tokens[0]?.word === 'pub' ? 1 : 0;
+  const word = tokens[pos]?.word;
+  // External modules are emitted with imports. Inline modules already own
+  // their documentation and erase the entire declaration in readStructure.
+  if (
+    tokens[0]?.leading.length &&
+    (word === 'use' || (word === 'mod' && tokens[pos + 2]?.word === ';'))
+  ) {
+    erase(attachLeading(prelude, tokens[0]), tokens[0].start);
+  }
+  return prelude;
 }
 
 export function scopedItem(node, routines) {

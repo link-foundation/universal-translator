@@ -1092,8 +1092,14 @@ fn mixed_module_order_and_comment_only_library() {
         rest = rest.split_once(item).unwrap_or_else(|| panic!("{out}")).1;
     }
     assert_eq!(translate(&out), out);
-    let docs = "// License\n//! No code.\n";
-    assert_eq!(translate(docs), docs);
+    for code in [
+        "// License\n//! No code.\n",
+        "// License only\n",
+        "struct Row;\n// End of file\n",
+        "mod a;\n/// Public.\npub mod b;\nmod c;\n",
+    ] {
+        assert_eq!(translate(code), code);
+    }
 }
 
 #[test]

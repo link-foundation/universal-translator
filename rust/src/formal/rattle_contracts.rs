@@ -46,7 +46,10 @@ pub(crate) fn present(source: &str, language: &str) -> bool {
     language == "rattle"
         && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
             || TUPLE_FIELD.is_match(source)
-            || TYPED_NUMBER.is_match(source))
+            || TYPED_NUMBER.is_match(source)
+            || (source.trim_start().starts_with('/') && TOKEN.find_iter(source).all(|m| {
+                m.as_str().starts_with("//") || m.as_str().starts_with("/*")
+            })))
         // The query reader owns collect::<Vec<_>>() in standalone projections.
         && crate::meta::scalar_selections::read(source, language, None).is_none()
 }
@@ -1342,17 +1345,6 @@ pub(crate) fn read(
     let word = |index| tokens.get(index).map_or("", |t: &Token<'_>| t.word);
     let mut ghosts = Vec::new();
     let mut structures = Vec::new();
-    let mut prelude = true;
-    let scoped = tokens.iter().enumerate().any(|(i, t)| {
-        match t.word {
-            "macro_rules" | "macro_use" | "extern" => return true,
-            "#" | "(" | "{" | "struct" | "fn" | "type" => prelude = false,
-            _ => {}
-        }
-        t.word == "mod"
-            && word(i + 1) != "common_library"
-            && (!prelude || (i > 0 && !t.leading.is_empty()))
-    });
     let mut routines = Vec::new();
     let mut code = String::new();
     let mut cursor = 0;
@@ -1367,13 +1359,25 @@ pub(crate) fn read(
     };
     let mut pos = 0;
     let mut contracts = Node::new("RattleContracts");
-    if tokens.is_empty() && helpers.definitions.is_empty() {
-        let leading: Vec<_> = TOKEN
-            .find_iter(source)
-            .map(|m| (m.start(), m.as_str()))
-            .collect();
-        erase(attach_comments(&mut contracts, &leading, 0), source.len());
+    let mut crate_attributes = Vec::new();
+    while word(pos) == "#" && word(pos + 1) == "!" {
+        let first = &tokens[pos];
+        let mut attr = types::crate_attribute(&tokens, &mut pos)?;
+        erase(attach_leading(&mut attr, first), tokens[pos - 1].end);
+        crate_attributes.push(attr);
     }
+    let mut prelude = true;
+    let scoped = tokens.iter().enumerate().skip(pos).any(|(i, t)| {
+        match t.word {
+            "macro_rules" | "macro_use" | "extern" => return true,
+            "#" | "(" | "{" | "struct" | "fn" | "type" | "const" | "static" => prelude = false,
+            _ => {}
+        }
+        if i > pos && !t.leading.is_empty() {
+            prelude = false;
+        }
+        !prelude && (t.word == "use" || (t.word == "mod" && word(i + 1) != "common_library"))
+    });
     // The import writer handles external modules. Inline modules retain
     // their leading comments on the individual structure instead.
     let head = usize::from(word(0) == "pub");
@@ -1383,13 +1387,6 @@ pub(crate) fn read(
         && (word(head) == "use" || (word(head) == "mod" && word(head + 2) == ";"))
     {
         erase(attach_leading(&mut contracts, first), first.start);
-    }
-    let mut crate_attributes = Vec::new();
-    while word(pos) == "#" && word(pos + 1) == "!" {
-        let first = &tokens[pos];
-        let mut attr = types::crate_attribute(&tokens, &mut pos)?;
-        erase(attach_leading(&mut attr, first), tokens[pos - 1].end);
-        crate_attributes.push(attr);
     }
     while pos < tokens.len() {
         let start = tokens[pos].start;
@@ -1481,11 +1478,24 @@ pub(crate) fn read(
             (pair[0].word == "mod" && pair[1].word != "common_library")
                 || (pair[0].word == "pub" && pair[1].word == "use")
         });
-    if !ghosts.is_empty()
+    if (tokens.is_empty() && helpers.definitions.is_empty())
+        || !ghosts.is_empty()
         || cursor > 0
         || module_root
         || has_native_calls(source, &helpers.definitions)?
     {
+        if helpers.definitions.is_empty() {
+            let start = tokens.last().map_or(0, |last| last.end);
+            let tail: Vec<_> = TOKEN
+                .find_iter(&source[start..])
+                .map(|m| (m.start(), m.as_str()))
+                .collect();
+            if !tail.is_empty() {
+                contracts.set("closingComments", comment_nodes(&tail));
+                code.push_str(&source[cursor..start]);
+                cursor = source.len();
+            }
+        }
         code.push_str(&source[cursor..]);
         return Ok(Some((
             code,
@@ -1708,5 +1718,6 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
     if !main {
         remove_empty_main(&mut output);
     }
+    write_comments(contracts.nodes("closingComments"), &mut output, "");
     Ok(output)
 }

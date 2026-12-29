@@ -5,6 +5,34 @@ const tokenPattern =
 
 export const sourceTokens = (source) => source.matchAll(tokenPattern);
 
+export function commentFile(source) {
+  if (!source.trimStart().startsWith('/')) {
+    return false;
+  }
+  for (const [word] of sourceTokens(source)) {
+    if (!word.startsWith('//') && !word.startsWith('/*')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function closingComments(source, tokens, definitions, prelude, erase) {
+  // Verified runtime definitions were removed from the token stream.
+  // Their source must remain available to the executable reader.
+  if (definitions.length) {
+    return;
+  }
+  const start = tokens.at(-1)?.end ?? 0;
+  const comments = Array.from(sourceTokens(source.slice(start)), ([word]) => ({
+    word,
+  }));
+  if (comments.length) {
+    prelude.closingComments = commentNodes(comments);
+    erase(start, source.length);
+  }
+}
+
 // Take comments with declarations that are removed from executable input.
 // Preserve spaces and the extra slash or bang that distinguishes doc comments.
 export function attachLeading(node, { start, leading }) {

@@ -7,6 +7,8 @@ import {
   bracedTerm,
   readMacro,
   sourceTokens,
+  commentFile,
+  closingComments,
   attachLeading,
   writeLeading,
   writeMacro,
@@ -50,6 +52,7 @@ import {
   writeStorage,
   scopedItem,
   orderedImports,
+  importComments,
   documentedItem,
   localItem,
   externItem,
@@ -75,7 +78,8 @@ const typedNumber =
   /\b[0-9][0-9xobA-Fa-f_]*(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))\b/u;
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  (source.includes('|') ||
+  (commentFile(source) ||
+    source.includes('|') ||
     source.includes('?') ||
     source.includes('Result') ||
     tupleField.test(source) ||
@@ -1211,8 +1215,8 @@ function hasNativeCalls(source) {
 
 // A library can consist entirely of modules and re-exports. Retain the
 // absence of main without treating generated runtime imports as contracts.
-function needsNativeWriter(tokens, routines, parts) {
-  if (parts.length) {
+function needsNativeWriter(tokens, routines, parts, definitions) {
+  if (parts.length || (!tokens.length && !definitions.length)) {
     return true;
   }
   return (
@@ -1223,21 +1227,6 @@ function needsNativeWriter(tokens, routines, parts) {
         (word === 'pub' && tokens[i + 1]?.word === 'use')
     )
   );
-}
-
-function importComments(tokens, erase) {
-  const prelude = {};
-  const pos = tokens[0]?.word === 'pub' ? 1 : 0;
-  const word = tokens[pos]?.word;
-  // External modules are emitted with imports. Inline modules already own
-  // their documentation and erase the entire declaration in readStructure.
-  if (
-    tokens[0]?.leading.length &&
-    (word === 'use' || (word === 'mod' && tokens[pos + 2]?.word === ';'))
-  ) {
-    erase(attachLeading(prelude, tokens[0]), tokens[0].start);
-  }
-  return prelude;
 }
 
 function itemDocs(declaration, prelude, { leading, start }) {
@@ -1312,7 +1301,6 @@ export function readContracts(source, syntax) {
   const routines = [];
   const ghosts = [];
   const structures = [];
-  const scoped = orderedImports(tokens);
   const parts = [];
   let cursor = 0;
   const erase = (start, end) => {
@@ -1323,14 +1311,8 @@ export function readContracts(source, syntax) {
     cursor = end;
   };
   const { crateAttributes, firstItem } = readCratePrefix(tokens, erase);
+  const scoped = orderedImports(tokens.slice(firstItem));
   const prelude = scoped ? {} : importComments(tokens, erase);
-  if (!tokens.length && !definitions.length) {
-    const leading = Array.from(
-      sourceTokens(source),
-      ({ 0: word, index: start }) => ({ word, start })
-    );
-    erase(attachLeading(prelude, { start: 0, leading }), source.length);
-  }
   for (let pos = firstItem; pos < tokens.length; pos++) {
     const first = tokens[pos];
     const { start } = first;
@@ -1383,11 +1365,12 @@ export function readContracts(source, syntax) {
     pos = index;
   }
   if (
-    !needsNativeWriter(tokens, routines, parts) &&
+    !needsNativeWriter(tokens, routines, parts, definitions) &&
     !hasNativeCalls(executable)
   ) {
     return undefined;
   }
+  closingComments(source, tokens, definitions, prelude, erase);
   return {
     code: parts.join('') + source.slice(cursor),
     contracts: {
@@ -1489,7 +1472,10 @@ export function writeContracts(
   }
   order.finish();
   const result = parts.join('') + text.slice(cursor);
-  return main ? result : removeEmptyMain(result);
+  return (
+    (main ? result : removeEmptyMain(result)) +
+    writeLeading({ leadingComments: contracts.closingComments })
+  );
 }
 
 function removeEmptyMain(code) {

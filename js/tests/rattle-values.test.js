@@ -967,8 +967,14 @@ it('keeps mixed modules, routines and documented items in source order', () => {
     /mod steps;\s+mod plain;\s+fn main\(\)[^]*\/\/\/ Later\nstruct Later;/u
   );
   assert.equal(translate(out), out);
-  const docs = '// License\n//! No code.\n';
-  assert.equal(translate(docs), docs);
+  for (const code of [
+    '// License\n//! No code.\n',
+    '// License only\n',
+    'struct Row;\n// End of file\n',
+    'mod a;\n/// Public.\npub mod b;\nmod c;\n',
+  ]) {
+    assert.equal(translate(code), code);
+  }
 });
 
 it('reads record arguments and native token trees inside methods', () => {
