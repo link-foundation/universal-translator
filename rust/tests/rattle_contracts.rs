@@ -1033,10 +1033,18 @@ fn free_function_type_parameters_keep_associated_bindings_and_scope() {
     let other = t
         .to_meta(&format!("{src} fn other(x: T) -> T {{ x }}"), "rattle")
         .unwrap();
+    // A native source hint permits opaque type names from the source.
+    // Without it, T must be declared on the function that uses it.
     assert!(
-        t.from_meta_with(&other, "rattle", Some("rattle"), Options::default())
-            .is_err()
+        t.from_meta_with(&other, "rattle", None, Options::default())
+            .unwrap_err()
+            .to_string()
+            .contains("non-scalar-or-array-program")
     );
+    let native = t
+        .from_meta_with(&other, "rattle", Some("rattle"), Options::default())
+        .unwrap();
+    assert!(native.contains("fn other(x: T) -> T"), "{native}");
 }
 
 #[test]

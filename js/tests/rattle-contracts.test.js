@@ -863,14 +863,16 @@ it('keeps associated types and crate documentation on generic free functions', (
     () => translator.fromMeta(tree, 'rattle'),
     /signature changed/u
   );
+  const other = translator.toMeta(
+    `${input} fn other(x: T) -> T { x }`,
+    'rattle'
+  );
   assert.throws(
-    () =>
-      translator.fromMeta(
-        translator.toMeta(`${input} fn other(x: T) -> T { x }`, 'rattle'),
-        'rattle'
-      ),
+    () => translator.fromMeta(other, 'rattle'),
     /non-scalar-or-array-program/u
   );
+  const native = translator.fromMeta(other, 'rattle', { from: 'rattle' });
+  assert.ok(native.includes('fn other(x: T) -> T'), native);
 });
 
 it('retains reads and writes through qualified Rattle slice functions', () => {
