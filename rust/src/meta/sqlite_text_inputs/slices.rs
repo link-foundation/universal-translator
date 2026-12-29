@@ -10,7 +10,7 @@ impl Tables {
             return None;
         }
         let prefix = format!("utinputspan{}", self.inputs.len() + self.plain.len());
-        let view = self.slice_range(item.node("value")?, &prefix, statements)?;
+        let view = self.slice_range(item.node("value")?, &prefix, statements, false)?;
         self.inputs.insert(item.str("name")?.to_owned(), view);
         Some(())
     }
@@ -21,9 +21,26 @@ impl Tables {
         slice: &Node,
         prefix: &str,
         statements: &mut Vec<Node>,
+        immediate: bool,
     ) -> Option<Source> {
         let [input, start, end]: [&Node; 3] = slice.nodes("arguments").try_into().ok()?;
-        let data = self.source(input)?;
+        // A comparison finishes before another write can change the slot.
+        // Captured slices must continue to borrow immutable storage only.
+        let local;
+        let data = if immediate
+            && let Some(key) = input.str("name")
+            && self.indexed.iter().any(|k| k == key)
+        {
+            let length = self.lengths.get(key)?;
+            local = Source {
+                slot: format!("{length}slot"),
+                size: name(length),
+                bounds: None,
+            };
+            &local
+        } else {
+            self.source(input)?
+        };
         if data.bounds.is_some() {
             return None;
         }
@@ -75,12 +92,12 @@ impl Tables {
             return Some(test.clone());
         }
         let [slice, word]: [&Node; 2] = test.node("left")?.nodes("arguments").try_into().ok()?;
-        if !slice.is("TextSlice") || !word.is("Name") {
+        if !slice.is("TextSlice") || !(word.is("Name") || word.is("Text")) {
             return None;
         }
         let prefix = format!("utinputcmp{}", self.comparisons);
         self.comparisons += 1;
-        let data = self.slice_range(slice, &prefix, statements)?;
+        let data = self.slice_range(slice, &prefix, statements, true)?;
         let (lo, _) = data.bounds?;
         let other = self.source(word)?;
         let i = format!("{prefix}i");

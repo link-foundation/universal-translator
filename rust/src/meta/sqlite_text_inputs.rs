@@ -208,6 +208,15 @@ impl Info {
                         {
                             info.emptiness.insert(key.to_owned());
                         }
+                        if let [slice, word] = args.as_slice()
+                            && slice.is("TextSlice")
+                            && word.is("Text")
+                        {
+                            let s = literal(word, 128)?;
+                            if !info.constants.iter().any(|value| value == s) {
+                                info.constants.push(s.to_owned());
+                            }
+                        }
                         for arg in v.nodes("arguments") {
                             if arg.is("Text")
                                 && let Some(s) = literal(arg, 2)
@@ -227,12 +236,9 @@ impl Info {
                         } else {
                             source
                         };
-                        if !v.is("TextSlice")
-                            && source.is("Name")
-                            && accumulators.contains(source.str("name")?)
-                        {
+                        if source.is("Name") && accumulators.contains(source.str("name")?) {
                             let key = source.str("name")?;
-                            if v.is("TextItem") && !info.indexed.iter().any(|k| k == key) {
+                            if !v.is("TextLength") && !info.indexed.iter().any(|k| k == key) {
                                 info.indexed.push(key.to_owned());
                             }
                             let id = info.lengths.len();

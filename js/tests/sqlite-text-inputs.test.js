@@ -57,6 +57,22 @@ it('requires a pure first-match helper and full pairs for SQLite lookup', () => 
   }
 });
 
+it('compares a filtered prefix to a literal before the next append', () => {
+  const { sources } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/9399.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const checked = checkEquivalence(translator, {
+    source: sources.python,
+    from: 'python',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent);
+  assert.match(checked.translation, /v_utinputcmp/u);
+});
+
 it('rejects mutable views of a scalar slice', () => {
   const input = sourceFor(13563)
     .replace('const word =', 'let word =')

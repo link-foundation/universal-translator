@@ -158,7 +158,11 @@ function inspect(fn) {
   const comparisons = new Set();
   const parameters = new Set(names);
   let lookup;
-  function inspectEmpty([left, right]) {
+  function inspectOperands([left, right]) {
+    if (left.kind === 'TextSlice' && right.kind === 'Text') {
+      check(right.value.length <= 128 && sqliteWritesUnescaped(right.value));
+      constants.add(right.value);
+    }
     if (
       accumulators.has(left.name) &&
       right.kind === 'Text' &&
@@ -181,7 +185,7 @@ function inspect(fn) {
       comparisons.add(v.value.value);
     }
     if (v.kind === 'TextCompare') {
-      inspectEmpty(v.arguments);
+      inspectOperands(v.arguments);
       for (const arg of v.arguments) {
         if (
           arg.kind === 'Text' &&
@@ -201,12 +205,8 @@ function inspect(fn) {
       const input = v.arguments[0];
       const source =
         input.kind === 'Name' ? (aliases.get(input.name) ?? input) : input;
-      if (
-        v.kind !== 'TextSlice' &&
-        source.kind === 'Name' &&
-        accumulators.has(source.name)
-      ) {
-        if (v.kind === 'TextItem') {
+      if (source.kind === 'Name' && accumulators.has(source.name)) {
+        if (v.kind !== 'TextLength') {
           indexed.add(source.name);
         }
         if (!lengths.has(source.name)) {
@@ -609,12 +609,21 @@ function sliceCondition(info, source) {
     const [slice, word] = test.left.arguments;
     check(
       slice.kind === 'TextSlice' &&
-        word.kind === 'Name' &&
-        info.inputs.has(word.name)
+        (word.kind === 'Text' ||
+          (word.kind === 'Name' && info.inputs.has(word.name)))
     );
     const other = source(word);
     const prefix = `utinputcmp${comparisons++}`;
-    const data = sliceRange(slice, source, statements, prefix);
+    // Read an accumulator only for this comparison. Stored slices cannot
+    // borrow the mutable slot across subsequent appends.
+    const immediate = (value) => {
+      if (!info.indexed.has(value.name)) {
+        return source(value);
+      }
+      const length = info.lengths.get(value.name);
+      return { slot: `${length}slot`, size: name(length) };
+    };
+    const data = sliceRange(slice, immediate, statements, prefix);
     const i = `${prefix}i`;
     const index = other.start ? bin('add', other.start, name(i)) : name(i);
     statements.push(

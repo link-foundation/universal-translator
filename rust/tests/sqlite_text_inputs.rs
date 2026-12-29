@@ -64,6 +64,22 @@ fn sqlite_preserves_closed_unicode_inputs() {
 }
 
 #[test]
+fn sqlite_compares_a_filtered_prefix_to_a_literal() {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/9399.json")).unwrap();
+    let source = task["sources"]["python"].as_str().unwrap();
+    let checked = check_equivalence(
+        &Translator::new(),
+        (source, "python"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    assert!(checked.translation.contains("v_utinputcmp"));
+}
+
+#[test]
 fn sqlite_rejects_mutable_views_of_a_scalar_slice() {
     let translator = Translator::new();
     let task: serde_json::Value =
