@@ -7,7 +7,7 @@ program main
     integer(8) :: index
     integer(8) :: number
 
-    numbers = [17, 4, 93, 28, 65, 3, 80]
+    numbers = [17_8, 4_8, 93_8, 28_8, 65_8, 3_8, 80_8]
     greatest = numbers(1)
     do index = 0, size(numbers, kind=8) - 1
         number = numbers(index + 1)

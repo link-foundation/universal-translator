@@ -9,7 +9,7 @@ program main
     integer(8) :: swap
     integer(8) :: position
 
-    numbers = [5, 3, 8, 1, 9, 2, 7]
+    numbers = [5_8, 3_8, 8_8, 1_8, 9_8, 2_8, 7_8]
     count_ = size(numbers, kind=8)
     do pass = 0, count_ - 1 - 1
         do index = 0, count_ - 1 - pass - 1

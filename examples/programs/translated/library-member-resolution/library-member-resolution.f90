@@ -6,7 +6,7 @@ program main
 
     ! Find an absolute value and count the elements of an array and a string.
     signed_value = -4
-    items = [1, 2, 3]
+    items = [1_8, 2_8, 3_8]
     text = 'a😀'
     print '(*(g0))', abs(signed_value)
     print '(*(g0))', size(items, kind=8)

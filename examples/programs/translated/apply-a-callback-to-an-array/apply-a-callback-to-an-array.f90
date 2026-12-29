@@ -40,7 +40,7 @@ contains
         integer(8) :: index
         integer(8) :: value_
 
-        values = [1, 2, 3]
+        values = [1_8, 2_8, 3_8]
         do index = 0, size(values, kind=8) - 1
             value_ = values(index + 1)
             call print_line(ut_fn_apply(callback, value_))

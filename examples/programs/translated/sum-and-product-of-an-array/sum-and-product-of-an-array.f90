@@ -7,7 +7,7 @@ program main
     integer(8) :: product_
     integer(8) :: index
 
-    numbers = [1, 2, 3, 4, 5]
+    numbers = [1_8, 2_8, 3_8, 4_8, 5_8]
     total = 0
     product_ = 1
     do index = 0, size(numbers, kind=8) - 1
