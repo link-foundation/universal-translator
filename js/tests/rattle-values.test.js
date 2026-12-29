@@ -1029,3 +1029,23 @@ it('tracks mutable roots of projected calls in method writes', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps tail calls in both branches of a unit method', () => {
+  const code =
+    'impl T { fn select(&mut self, flag: bool) { if flag { self.move_first() } else { self.pass_first() } } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(
+    out.includes('if flag { self.move_first() } else { self.pass_first() }'),
+    out
+  );
+  assert.throws(
+    () =>
+      translator.translate(
+        'impl T { fn select(&mut self, flag: bool) { if flag { self.move_first() } else { 1 } } }',
+        'rattle',
+        'rattle'
+      ),
+    /expected unit method body/
+  );
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

@@ -124,6 +124,19 @@ function nativeMethodBlock(tokens, source, body) {
   return parseNative(source, body).body;
 }
 
+function unitValue(node) {
+  if (node.kind === 'RattleChoice') {
+    return unitValue(node.then) && unitValue(node.otherwise);
+  }
+  return [
+    'RattleInvocation',
+    'RattleGenericCall',
+    'Invoke',
+    'RattleUnitLiteral',
+    'RattleBlock',
+  ].includes(node.kind);
+}
+
 export function methodBody(source, body, method, topLevel, constructorFields) {
   if (body?.word !== '{') {
     invalid('expected method body');
@@ -152,16 +165,7 @@ export function methodBody(source, body, method, topLevel, constructorFields) {
       constructorFields
     );
     if (cursor.pos === tokens.length) {
-      if (
-        !method.result &&
-        ![
-          'RattleInvocation',
-          'RattleGenericCall',
-          'Invoke',
-          'RattleUnitLiteral',
-          'RattleBlock',
-        ].includes(expression.kind)
-      ) {
+      if (!method.result && !unitValue(expression)) {
         invalid('expected unit method body');
       }
       return expression;

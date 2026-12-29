@@ -943,6 +943,18 @@ fn unsafe_statements(tokens: &[Token<'_>]) -> bool {
     tokens.iter().any(|t| t.word == "unsafe")
 }
 
+fn unit_value(value: &Node) -> bool {
+    match value.kind.as_str() {
+        "RattleChoice" => {
+            value.node("then").is_some_and(unit_value)
+                && value.node("otherwise").is_some_and(unit_value)
+        }
+        "RattleInvocation" | "RattleGenericCall" | "Invoke" | "RattleUnitLiteral"
+        | "RattleBlock" => true,
+        _ => false,
+    }
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -1045,16 +1057,7 @@ fn method_body(
         }
         let expr = result_value(code, &tokens, &mut pos, &scope)?;
         if pos == tokens.len() {
-            if method.node("result").is_none()
-                && !matches!(
-                    expr.kind.as_str(),
-                    "RattleInvocation"
-                        | "RattleGenericCall"
-                        | "Invoke"
-                        | "RattleUnitLiteral"
-                        | "RattleBlock"
-                )
-            {
+            if method.node("result").is_none() && !unit_value(&expr) {
                 return Err(invalid("expected unit method body"));
             }
             break expr;

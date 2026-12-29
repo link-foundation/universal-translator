@@ -1176,3 +1176,21 @@ fn projected_mutable_call_root() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn unit_method_choice() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl T { fn select(&mut self, flag: bool) { if flag { self.move_first() } else { self.pass_first() } } }"##,
+    );
+    assert!(
+        out.contains("if flag { self.move_first() } else { self.pass_first() }"),
+        "{out}"
+    );
+    assert!(t.translate_with("impl T { fn select(&mut self, flag: bool) { if flag { self.move_first() } else { 1 } } }", "rattle", "rattle", Options::default()).is_err());
+    assert_eq!(translate(&out), out);
+}
