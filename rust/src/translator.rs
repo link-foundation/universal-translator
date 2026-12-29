@@ -651,7 +651,7 @@ impl Translator {
         let transformed = if let Some(handle) = object_syntax.handle.as_deref() {
             let objects =
                 crate::formal::machine_objects::lower_for(transformed, handle, &settings.to)?;
-            if object_syntax.closures {
+            if object_syntax.closures && meta.node("rattle").is_none() {
                 crate::formal::machine_closures::lower_formal(objects, handle, &settings.to)
             } else {
                 objects

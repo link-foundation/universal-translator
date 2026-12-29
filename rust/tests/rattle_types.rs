@@ -481,3 +481,24 @@ fn both() -> (usize, usize) { (1, 2) }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_typed_tuple_binding() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn inc(x: u8) -> u8 {x + 1}
+fn both() -> u8 {
+    let (value, pointer): (u8, fn(u8) -> u8) = (1, inc);
+    pointer(value)
+}"#,
+    );
+    for part in ["let (value, pointer): (u8, fn(u8) -> u8) = (1, inc);"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

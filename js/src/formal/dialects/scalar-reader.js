@@ -1,6 +1,6 @@
 import {
   closureParameters,
-  closureResult,
+  typeAnnotation,
   closureWrites,
 } from '../rattle-types.js';
 import { nameCounters } from './kova-counters.js';
@@ -964,10 +964,13 @@ export const scalarReader = (Base) =>
       if (this.syntax.preserveBorrows && this.is('let') && this.is('(', 1)) {
         this.position += 2;
         const bindings = tupleBindings(this);
+        const annotation = this.accept(':')
+          ? typeAnnotation(this, '=')
+          : undefined;
         this.expect('=');
         const value = this.expression();
         this.expect(';');
-        return node('RattleTupleBinding', { bindings, value });
+        return node('RattleTupleBinding', { bindings, annotation, value });
       }
       if (
         this.syntax.preserveBorrows &&
@@ -1176,7 +1179,7 @@ function nativeFor(parser) {
 function readClosure(parser) {
   const move = Boolean(parser.accept('move'));
   const parameters = closureParameters(parser);
-  const result = parser.accept('->') ? closureResult(parser) : undefined;
+  const result = parser.accept('->') ? typeAnnotation(parser, '{') : undefined;
   parser.skipLineEnds();
   // Native closures have no portable return slot to restore ownership later.
   const body = rewrite(closureBody(parser), (item) => {

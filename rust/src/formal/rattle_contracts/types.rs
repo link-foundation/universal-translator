@@ -559,7 +559,7 @@ fn type_tokens<'a>(
     let mut tokens = Vec::new();
     let mut width = 0;
     let mut depth = 0i32;
-    while !p.is_at(end, width) || (matches!(end, "::" | "(") && depth > 0) {
+    while !p.is_at(end, width) || depth > 0 {
         let token = p.peek(width);
         width += 1;
         match token.kind {
@@ -580,7 +580,7 @@ fn type_tokens<'a>(
             end: 0,
             leading: Vec::new(),
         };
-        if matches!(word, "::" | ">>" | "&&") {
+        if matches!(word, "::" | ">>" | "&&" | "->") {
             tokens.push(push(&word[..1]));
             tokens.push(push(&word[1..]));
         } else {
@@ -671,12 +671,15 @@ pub(crate) fn closure_parameters(
     Ok(parameters)
 }
 
-pub(crate) fn closure_result(p: &mut crate::formal::parser::Parser) -> Result<Node, GrammarError> {
-    let (tokens, width) = type_tokens(p, "{")?;
+pub(crate) fn type_annotation(
+    p: &mut crate::formal::parser::Parser,
+    end: &str,
+) -> Result<Node, GrammarError> {
+    let (tokens, width) = type_tokens(p, end)?;
     let mut pos = 0;
     let result = read_type(&tokens, &mut pos, 0)?;
     if pos != tokens.len() {
-        return Err(invalid("expected closure result type"));
+        return Err(invalid("expected a single type annotation"));
     }
     p.position += width;
     Ok(result)

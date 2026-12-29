@@ -7,7 +7,7 @@ use types::{
     write_parameters, write_where,
 };
 pub(super) use types::{
-    call_types, closure_parameters, closure_result, closure_write, projected_value, type_text,
+    call_types, closure_parameters, closure_write, projected_value, type_annotation, type_text,
 };
 
 use crate::meta::{GrammarError, Node};

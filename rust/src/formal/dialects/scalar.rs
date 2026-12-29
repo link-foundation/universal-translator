@@ -123,12 +123,17 @@ impl ParserDialect for Scalar {
         if p.syntax.preserve_borrows && p.is("let") && p.is_at("(", 1) {
             p.position += 2;
             let bindings = tuple_bindings(p)?;
+            let mut binding = Node::new("RattleTupleBinding").with("bindings", bindings);
+            if p.accept(":") {
+                binding.set(
+                    "annotation",
+                    crate::formal::rattle_contracts::type_annotation(p, "=")?,
+                );
+            }
             p.expect("=")?;
             let value = p.expression()?;
             p.expect(";")?;
-            return Ok(Node::new("RattleTupleBinding")
-                .with("bindings", bindings)
-                .with("value", value));
+            return Ok(binding.with("value", value));
         }
         if p.syntax.preserve_borrows && p.is("let") && p.is_at("_", 1) && p.is_at("=", 2) {
             p.position += 3;
@@ -1147,11 +1152,11 @@ fn if_value(p: &mut Parser) -> Parsed {
 }
 
 fn read_closure(p: &mut Parser) -> Parsed {
-    use crate::formal::rattle_contracts::{closure_parameters, closure_result, closure_write};
+    use crate::formal::rattle_contracts::{closure_parameters, closure_write, type_annotation};
     let moved = p.accept("move");
     let parameters = closure_parameters(p)?;
     let result = if p.accept("->") {
-        Some(closure_result(p)?)
+        Some(type_annotation(p, "{")?)
     } else {
         None
     };

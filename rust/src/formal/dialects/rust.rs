@@ -277,7 +277,12 @@ impl EmitterDialect for Rust {
         if statement.is("RattleTupleBinding") {
             let names = binding_names(statement);
             let value = e.expression(field(statement, "value")?)?;
-            e.line(&format!("let {} = {value};", tuple_text(&names)));
+            let mut pattern = tuple_text(&names);
+            if let Some(annotation) = statement.node("annotation") {
+                pattern.push_str(": ");
+                pattern.push_str(&crate::formal::rattle_contracts::type_text(annotation)?);
+            }
+            e.line(&format!("let {pattern} = {value};"));
             return Ok(());
         }
         if statement.is("RattleDiscard") {
@@ -301,6 +306,9 @@ impl EmitterDialect for Rust {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if e.syntax.id == "rattle" && expression.is("FunctionReference") {
+            return Ok(expression.str("name").unwrap_or_default().to_owned());
+        }
         if expression.is("Index") && expression.flag("rattleIndex") == Some(true) {
             let array = e.expression_in(field(expression, "array")?, 10.0)?;
             let index = e.expression(field(expression, "index")?)?;

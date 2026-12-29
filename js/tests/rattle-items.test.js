@@ -149,3 +149,17 @@ fn both() -> (usize, usize) { (1, 2) }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains callable annotations in Rattle tuple bindings', () => {
+  const code = `#![dialect(Rust)]
+fn inc(x: u8) -> u8 {x + 1}
+fn both() -> u8 {
+    let (value, pointer): (u8, fn(u8) -> u8) = (1, inc);
+    pointer(value)
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['let (value, pointer): (u8, fn(u8) -> u8) = (1, inc);']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

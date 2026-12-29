@@ -470,13 +470,18 @@ export function expectToken(tokens, cursor, word) {
 function typeTokens(parser, end) {
   const tokens = [];
   let depth = 0;
-  while (!parser.is(end) || (['::', '('].includes(end) && depth > 0)) {
+  while (!parser.is(end) || depth > 0) {
     const { type, value } = parser.next();
     if (type === 'newline') {
       continue;
     }
     if (!['symbol', 'name', 'number'].includes(type)) {
       invalid('expected type argument');
+    }
+    // A result arrow has no effect on generic nesting.
+    if (value === '->') {
+      tokens.push({ word: '-' }, { word: '>' });
+      continue;
     }
     for (const word of ['::', '>>', '&&'].includes(value)
       ? [...value]
@@ -565,12 +570,12 @@ export function closureParameters(parser) {
   return parameters;
 }
 
-export function closureResult(parser) {
-  const tokens = typeTokens(parser, '{');
+export function typeAnnotation(parser, end) {
+  const tokens = typeTokens(parser, end);
   const cursor = { pos: 0 };
   const result = readType(tokens, cursor);
   if (cursor.pos !== tokens.length) {
-    invalid('expected closure result type');
+    invalid('expected a single type annotation');
   }
   return result;
 }

@@ -1129,6 +1129,17 @@ function lowerValues(program, target) {
   return lowerNamedActions(lowerRegex(program, target), target);
 }
 
+function lowerObjects(program, settings, meta) {
+  const { handle, closures } = objectSyntax(settings.target);
+  const objects = handle
+    ? lowerMachineObjects(program, handle, settings.to)
+    : program;
+  // Native Rattle function items coerce to pointers at the binding or call site.
+  return closures && !meta.rattle
+    ? lowerMachineClosures(objects, handle, settings.to)
+    : objects;
+}
+
 function buildTranslator(settings, wrapReader = (read) => read) {
   const {
     understanding = understandingRules,
@@ -1212,12 +1223,8 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const { handle, closures } = objectSyntax(settings.target);
-    const objects = handle
-      ? lowerMachineObjects(rounded, handle, settings.to)
-      : rounded;
     const sequenced = sequenceProgram(
-      closures ? lowerMachineClosures(objects, handle, settings.to) : objects,
+      lowerObjects(rounded, settings, meta),
       settings
     );
     const adapted = lowerConditionalRestarts(

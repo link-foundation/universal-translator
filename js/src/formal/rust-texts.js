@@ -242,8 +242,9 @@ function bindingNames(bindings) {
   return bindings.map((item) => (item.mutable ? 'mut ' : '') + item.name);
 }
 
-function tupleBinding(emitter, { bindings, value }) {
-  return `let ${tupleText(bindingNames(bindings))} = ${emitter.expression(value)};`;
+function tupleBinding(emitter, { bindings, annotation, value }) {
+  const suffix = annotation ? `: ${typeText(annotation)}` : '';
+  return `let ${tupleText(bindingNames(bindings))}${suffix} = ${emitter.expression(value)};`;
 }
 
 function numericCast(emitter, expression) {
@@ -278,6 +279,12 @@ function receiverNumber(expression, parent) {
 }
 
 function rattleExpression(emitter, expression, parent) {
+  if (
+    emitter.syntax.id === 'rattle' &&
+    expression.kind === 'FunctionReference'
+  ) {
+    return expression.name;
+  }
   if (expression.kind === 'Index' && expression.rattleIndex) {
     return `${emitter.expression(expression.array, 10)}[${emitter.expression(expression.index)}]`;
   }
