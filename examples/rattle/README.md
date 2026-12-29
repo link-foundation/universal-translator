@@ -189,3 +189,12 @@ argument to implementors of that trait. Translate the complete library with
 `node bin/universal-translator.js translate rattle rattle examples/rattle/relay/src/lib.rt --all-or-nothing`.
 The result retains the method's own type parameters and the bounds in
 their original order.
+
+### Positional fields
+
+[Pair](pair/src/lib.rt) uses a unit marker and a tuple struct. The first
+field is public and the second is private. Its constructor calls
+`Self(left, right)`. The methods read `self.0` and assign to `self.1`.
+Run `bun --smol experiments/issue-89/rattle-grammar.mjs examples/rattle/*/src/lib.rt`
+to check the composed grammar on the source and output of each library
+and translate each source with the strict JavaScript reader.

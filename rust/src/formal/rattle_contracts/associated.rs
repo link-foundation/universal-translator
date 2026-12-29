@@ -1,8 +1,8 @@
 //! Trait declarations and implementations with associated ghost definitions.
 use super::{
     GrammarError, Node, Token, after_attributes, borrow_mode, borrow_prefix, conditions, expect,
-    identifier, invalid, proposition, read_type, token, top_level, type_parameters, type_text,
-    write_conditions, write_parameters,
+    identifier, invalid, proposition, qualified_name, read_type, token, top_level, type_parameters,
+    type_text, write_conditions, write_parameters,
 };
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -86,6 +86,24 @@ fn method_inputs(
     Ok((receiver, parameters))
 }
 
+fn call_arguments(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    scope: &HashSet<&str>,
+    depth: usize,
+) -> Result<Vec<Node>, GrammarError> {
+    expect(tokens, pos, "(")?;
+    let mut args = Vec::new();
+    while token(tokens, *pos) != ")" {
+        args.push(method_value(tokens, pos, scope, depth)?);
+        if token(tokens, *pos) != ")" {
+            expect(tokens, pos, ",")?;
+        }
+    }
+    *pos += 1;
+    Ok(args)
+}
+
 // Parse postfix operations in execution order. Keep integer text lossless.
 fn method_value(
     tokens: &[Token<'_>],
@@ -104,14 +122,24 @@ fn method_value(
             .with("mode", mode)
             .with("target", target));
     }
-    let mut node = if integer(word) {
-        Node::new("RattleInteger").with("value", word)
-    } else if scope.contains(word) {
-        Node::new("Name").with("name", word)
+    let mut node = if matches!(token(tokens, *pos + 1), "(" | ":") {
+        if depth >= 64 {
+            return Err(invalid("method nesting limit"));
+        }
+        let name = qualified_name(tokens, pos)?;
+        Node::new("RattleInvocation")
+            .with("name", name)
+            .with("arguments", call_arguments(tokens, pos, scope, depth + 1)?)
     } else {
-        return Err(invalid("unknown method value"));
+        *pos += 1;
+        if integer(word) {
+            Node::new("RattleInteger").with("value", word)
+        } else if word == "Self" || scope.contains(word) {
+            Node::new("Name").with("name", word)
+        } else {
+            return Err(invalid("unknown method value"));
+        }
     };
-    *pos += 1;
     while matches!(token(tokens, *pos), "." | "[") {
         depth += 1;
         if depth > 64 {
@@ -125,23 +153,17 @@ fn method_value(
             expect(tokens, pos, "]")?;
             continue;
         }
-        let name = identifier(token(tokens, *pos))?;
+        let name = token(tokens, *pos);
         *pos += 1;
         if token(tokens, *pos) == "(" {
-            *pos += 1;
-            let mut args = Vec::new();
-            while token(tokens, *pos) != ")" {
-                args.push(method_value(tokens, pos, scope, depth)?);
-                if token(tokens, *pos) != ")" {
-                    expect(tokens, pos, ",")?;
-                }
-            }
-            *pos += 1;
             node = Node::new("RattleInvocation")
                 .with("object", node)
-                .with("name", name)
-                .with("arguments", args);
+                .with("name", identifier(name)?)
+                .with("arguments", call_arguments(tokens, pos, scope, depth)?);
         } else {
+            if !integer(name) || (name.len() > 1 && name.starts_with('0')) {
+                identifier(name)?;
+            }
             let mut projection = Node::new("RattleProjection").with("name", name);
             if !node.is_name("self") {
                 projection.set("object", node);
@@ -375,8 +397,11 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             write!(output, ".{name}").unwrap();
         }
         "RattleInvocation" => {
-            write_body(child(body, "object")?, output)?;
-            write!(output, ".{name}(").unwrap();
+            if let Some(object) = body.node("object") {
+                write_body(object, output)?;
+                output.push('.');
+            }
+            write!(output, "{name}(").unwrap();
             for (i, arg) in body.nodes("arguments").into_iter().enumerate() {
                 if i > 0 {
                     output.push_str(", ");

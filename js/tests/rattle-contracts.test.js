@@ -660,3 +660,59 @@ impl<T: a::View<u8> + ?Sized> Slot<T> {
     );
   }
 });
+
+it('distinguishes unit, tuple and named structs, including positional updates', () => {
+  const code = readFileSync('examples/rattle/pair/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [unit, tuple, impl] = tree.rattle.structures;
+  assert.equal(unit.shape, 'unit');
+  assert.equal(tuple.shape, 'tuple');
+  assert.deepEqual(
+    tuple.fields.map((f) => [f.name, f.visibility, f.spelling]),
+    [
+      ['0', 'pub', 'u8'],
+      ['1', '', 'u8'],
+    ]
+  );
+  const [create, first] = impl.members;
+  assert.equal(create.body.name, 'Self');
+  assert.deepEqual(
+    create.body.arguments.map((arg) => arg.name),
+    ['left', 'right']
+  );
+  assert.equal(first.body.name, '0');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  first.body.name = '1';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('self.0', 'self.1')
+  );
+  tuple.fields.reverse();
+  assert.throws(() => translator.fromMeta(tree, 'rattle'), /positional field/u);
+});
+
+it('preserves zero-field forms, nested tuple types and qualified constructors', () => {
+  const code = `struct Unit;
+struct Empty();
+struct Named {
+}
+pub struct Shelf<T>(pub Box<T>);
+impl<T> Shelf<T> {
+    pub fn new(value: T) -> Self {
+        Self(Box::new(value))
+    }
+}
+`;
+  assert.equal(translator.translate(code, 'rattle', 'rattle'), code);
+  for (const bad of [
+    'struct Broken(u8)',
+    'struct Broken(pub);',
+    'struct Broken(u8 u8);',
+    'struct Broken(u8,,);',
+    'impl Pair { fn get(&self) -> u8 { self.00 } }',
+    'impl Pair { fn get(&self) -> u8 { self.0() } }',
+    'impl Pair { fn get(&self) -> Self { Self(unknown) } }',
+  ]) {
+    assert.throws(() => translator.toMeta(bad, 'rattle'), /Rattle contract/u);
+  }
+});

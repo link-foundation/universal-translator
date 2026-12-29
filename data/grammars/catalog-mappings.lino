@@ -1415,6 +1415,8 @@ catalog-mappings:
       syntax directive
     structure
       means RattleStruct
+    tuple_field
+      means RattleField
     type_parameters
       syntax declaration
     type_parameter
@@ -1445,6 +1447,8 @@ catalog-mappings:
       means RattleUpdate
     method_value
       means expression
+    call_arguments
+      syntax collection
     method_body
       means expression
     initializer

@@ -3412,7 +3412,8 @@ ontology:
     shorthand boolean
   RattleStruct:
     is node
-    carries name attributes parameters fields
+    carries name attributes parameters fields shape
+    shape word
     name word
     attributes word
     parameters nodes

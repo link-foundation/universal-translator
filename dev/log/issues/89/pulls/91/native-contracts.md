@@ -224,3 +224,23 @@ qualified and relaxed bounds and malformed lists.
 For Relay, the JavaScript translation matches the source byte for byte.
 The pinned Rattle compiler emitted the same interface (1,341 bytes) and
 MIR (382 bytes) for each. The library has no attached proof.
+
+### Positional fields
+
+The compiler's mixed dialect example uses both unit and tuple structs.
+Translating [Pair](../../../../../../examples/rattle/pair/src/lib.rt)
+with the strict Rattle command reproduced “expected function”. The reader
+expected a brace-delimited body after every struct name. In both engines
+the tree now distinguishes a unit struct from a tuple with no elements
+and a named struct with no fields. Positional fields carry their index,
+type and visibility. Calls retain argument order and projections can
+appear on either side of a method assignment.
+
+The composed grammar also rejected the constructor's return type at
+line 4, column 40 because the keyword list reserves `Self`. It now
+recognizes that type explicitly. The grammar experiment accepted all
+13 local library roots before and after strict JavaScript translation.
+Pair produced the same compiler interface (1,159 bytes) and MIR
+(479 bytes) before and after translation. The paired regression suites
+cover missing commas and semicolons, malformed projections and nested
+constructor calls.

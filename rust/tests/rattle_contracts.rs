@@ -757,3 +757,52 @@ impl<T: a::View<u8> + ?Sized> Slot<T> {
         );
     }
 }
+
+#[test]
+fn tuple_structs_and_positional_fields() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/pair/src/lib.rt");
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("structures");
+    assert_eq!(items[0].str("shape"), Some("unit"));
+    assert_eq!(items[1].str("shape"), Some("tuple"));
+    let fields = items[1].nodes("fields");
+    assert_eq!(fields[0].str("visibility"), Some("pub"));
+    assert_eq!(fields[1].str("name"), Some("1"));
+    let methods = items[2].nodes("members");
+    let constructor = methods[0].node("body").unwrap();
+    assert_eq!(constructor.str("name"), Some("Self"));
+    assert_eq!(constructor.nodes("arguments")[1].str("name"), Some("right"));
+    assert_eq!(methods[1].node("body").unwrap().str("name"), Some("0"));
+    for example in [
+        code,
+        "struct Unit;
+struct Empty();
+struct Named {
+}
+pub struct Shelf<T>(pub Box<T>);
+impl<T> Shelf<T> {
+    pub fn new(value: T) -> Self {
+        Self(Box::new(value))
+    }
+}
+",
+    ] {
+        assert_eq!(
+            t.translate_with(example, "rattle", "rattle", Options::default())
+                .unwrap(),
+            example
+        );
+    }
+    for bad in [
+        "struct Broken(u8)",
+        "struct Broken(pub);",
+        "struct Broken(u8 u8);",
+        "struct Broken(u8,,);",
+        "impl Pair { fn get(&self) -> u8 { self.00 } }",
+        "impl Pair { fn get(&self) -> u8 { self.0() } }",
+        "impl Pair { fn get(&self) -> Self { Self(unknown) } }",
+    ] {
+        assert!(t.to_meta(bad, "rattle").is_err(), "{bad}");
+    }
+}

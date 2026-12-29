@@ -412,6 +412,14 @@ function readType(tokens, cursor, depth = 0) {
   if (tokens[cursor.pos]?.word === '[') {
     return readArrayType(tokens, cursor, nested);
   }
+  return {
+    kind: 'RattleNamedType',
+    name: qualifiedName(tokens, cursor),
+    arguments: typeList(tokens, cursor, nested),
+  };
+}
+
+function qualifiedName(tokens, cursor) {
   let name = identifier(tokens[cursor.pos++]);
   while (tokens[cursor.pos]?.word === ':') {
     if (tokens[++cursor.pos]?.word !== ':') {
@@ -420,11 +428,7 @@ function readType(tokens, cursor, depth = 0) {
     cursor.pos++;
     name += `::${identifier(tokens[cursor.pos++])}`;
   }
-  return {
-    kind: 'RattleNamedType',
-    name,
-    arguments: typeList(tokens, cursor, nested),
-  };
+  return name;
 }
 
 function typeText(type) {
@@ -492,12 +496,30 @@ function readFields(code, members) {
   return fields;
 }
 
-function writeStructure({ name, attributes, fields, parameters }) {
+function writeTupleField(field, index) {
+  if (field.kind !== 'RattleField' || field.name !== String(index)) {
+    invalid('unexpected positional field');
+  }
+  const prefix = field.visibility ? `${field.visibility} ` : '';
+  return (
+    prefix + (field.fieldType ? typeText(field.fieldType) : field.spelling)
+  );
+}
+
+function writeStructure({ name, attributes, fields, parameters, shape }) {
   const suffix = writeTypeParameters(parameters);
-  const parts = [
-    attributes ? `${attributes} ` : '',
-    `struct ${name}${suffix} {\n`,
-  ];
+  const prefix = attributes ? `${attributes} ` : '';
+  const head = `${prefix}struct ${name}${suffix}`;
+  if (shape === 'tuple') {
+    return `${head}(${fields.map(writeTupleField).join(', ')});\n`;
+  }
+  if (shape === 'unit' && !fields.length) {
+    return `${head};\n`;
+  }
+  if (shape !== undefined) {
+    invalid('unexpected struct shape');
+  }
+  const parts = [`${head} {\n`];
   for (const field of fields) {
     if (field.kind === 'RattleGhostField') {
       parts.push(`    ghost ${field.name}: { ${field.term} },\n`);
@@ -573,6 +595,23 @@ function typeParameters(tokens, cursor) {
   });
 }
 
+function tupleFields(tokens, cursor) {
+  cursor.pos++;
+  const fields = [];
+  while (tokens[cursor.pos]?.word !== ')') {
+    const keyword = tokens[cursor.pos]?.word;
+    if (keyword === 'pub') {
+      cursor.pos++;
+    }
+    fields.push(runtimeField(tokens, cursor, String(fields.length), keyword));
+    if (tokens[cursor.pos]?.word !== ')') {
+      expectToken(tokens, cursor, ',');
+    }
+  }
+  cursor.pos++;
+  return fields;
+}
+
 function readStruct(source, tokens, pos, start) {
   if (tokens[pos]?.word !== 'struct') {
     return undefined;
@@ -580,23 +619,31 @@ function readStruct(source, tokens, pos, start) {
   const cursor = { pos: pos + 2 };
   const parameters = typeParameters(tokens, cursor);
   const body = tokens[cursor.pos];
-  if (body?.word !== '{') {
+  if (!['{', '(', ';'].includes(body?.word)) {
     return undefined;
   }
-  const code = source.slice(body.start + 1, body.end - 1);
-  const members = topLevel(code);
   const name = identifier(tokens[pos + 1]);
   const attributes = source.slice(start, tokens[pos].start).trim();
-  return {
-    index: cursor.pos,
-    node: {
-      kind: 'RattleStruct',
-      name,
-      attributes,
-      parameters,
-      fields: readFields(code, members),
-    },
+  const node = {
+    kind: 'RattleStruct',
+    name,
+    attributes,
+    parameters,
+    fields: [],
   };
+  if (body.word === '{') {
+    const code = source.slice(body.start + 1, body.end - 1);
+    node.fields = readFields(code, topLevel(code));
+  } else if (body.word === '(') {
+    node.shape = 'tuple';
+    node.fields = tupleFields(tokens, cursor);
+    if (tokens[cursor.pos]?.word !== ';') {
+      invalid('expected semicolon after tuple struct');
+    }
+  } else {
+    node.shape = 'unit';
+  }
+  return { index: cursor.pos, node };
 }
 
 // Ghost declarations in a trait give types, whereas the corresponding
@@ -684,11 +731,24 @@ function invocationArgs(tokens, cursor, read) {
   return args;
 }
 
-function methodAtom(word, scope) {
+function methodAtom(tokens, cursor, scope, depth) {
+  const word = tokens[cursor.pos]?.word;
+  if (['(', ':'].includes(tokens[cursor.pos + 1]?.word)) {
+    if (depth >= 64) {
+      invalid('method nesting limit');
+    }
+    const name = qualifiedName(tokens, cursor);
+    expectToken(tokens, cursor, '(');
+    const args = invocationArgs(tokens, cursor, () =>
+      methodValue(tokens, cursor, scope, depth + 1)
+    );
+    return { kind: 'RattleInvocation', name, arguments: args };
+  }
+  cursor.pos++;
   if (/^[0-9]+$/u.test(word)) {
     return { kind: 'RattleInteger', value: word };
   }
-  if (scope.has(word)) {
+  if (word === 'Self' || scope.has(word)) {
     return { kind: 'Name', name: word };
   }
   return invalid('unknown method value');
@@ -705,7 +765,7 @@ function methodValue(tokens, cursor, scope, depth = 0) {
     const target = methodValue(tokens, cursor, scope, depth + 1);
     return { kind: 'RattleBorrow', mode, target };
   }
-  let node = methodAtom(tokens[cursor.pos++]?.word, scope);
+  let node = methodAtom(tokens, cursor, scope, depth);
   let level = depth;
   while (['.', '['].includes(tokens[cursor.pos]?.word)) {
     if (++level > 64) {
@@ -717,12 +777,16 @@ function methodValue(tokens, cursor, scope, depth = 0) {
       expectToken(tokens, cursor, ']');
       continue;
     }
-    const name = identifier(tokens[cursor.pos++]);
+    const field = tokens[cursor.pos++];
     if (tokens[cursor.pos]?.word === '(') {
+      const name = identifier(field);
       cursor.pos++;
       const args = invocationArgs(tokens, cursor, nested);
       node = { kind: 'RattleInvocation', object: node, name, arguments: args };
     } else {
+      const name = /^(?:0|[1-9][0-9]*)$/u.test(field?.word)
+        ? field.word
+        : identifier(field);
       const implicit = node.kind === 'Name' && node.name === 'self';
       node = {
         kind: 'RattleProjection',
@@ -914,8 +978,10 @@ function writeBody(body) {
       return `${writeBody(body.array)}[${writeBody(body.index)}]`;
     case 'RattleProjection':
       return `${body.object ? writeBody(body.object) : 'self'}.${body.name}`;
-    case 'RattleInvocation':
-      return `${writeBody(body.object)}.${body.name}(${body.arguments.map(writeBody).join(', ')})`;
+    case 'RattleInvocation': {
+      const receiver = body.object ? `${writeBody(body.object)}.` : '';
+      return `${receiver}${body.name}(${body.arguments.map(writeBody).join(', ')})`;
+    }
     case 'RattleConstruction': {
       const fields = body.fields.map(({ name, value, shorthand }) =>
         shorthand && name === value ? name : `${name}: ${value}`
