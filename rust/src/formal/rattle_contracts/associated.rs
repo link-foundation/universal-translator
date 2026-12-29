@@ -946,10 +946,14 @@ fn method_body(
         .iter()
         .any(|token| matches!(token.word, "for" | "match" | "fn"))
         || tokens.iter().enumerate().any(|(i, t)| {
-            t.word == "let"
-                && (matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
-                    || matches!(token(&tokens, i + 2), "(" | "{" | "@")
-                    || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
+            (super::macros::native(&tokens, i)
+                && t.word != "cfg"
+                && (t.word == "matches"
+                    || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
+                || t.word == "let"
+                    && (matches!(token(&tokens, i + 1), "(" | "[" | "&" | "ref")
+                        || matches!(token(&tokens, i + 2), "(" | "{" | "@")
+                        || (token(&tokens, i + 2) == ":" && token(&tokens, i + 3) == ":"))
         })
         || tokens.windows(2).any(|p| {
             matches!(
@@ -957,13 +961,12 @@ fn method_body(
                 ("|" | "=" | "+" | "-" | "*" | "/" | "%" | "&" | "^", "{")
                     | ("?", ";")
                     | ("<", "dyn")
-                    | ("matches", "!")
                     | ("&", "raw" | "|")
                     | ("move", "|")
             )
         })
         || tokens.windows(3).any(|p| {
-            matches!(p[0].word, "(" | "=")
+            matches!(p[0].word, "(" | "=" | "," | "&")
                 && p[1].word.starts_with(|c: char| c.is_ascii_uppercase())
                 && p[2].word == "{"
         })

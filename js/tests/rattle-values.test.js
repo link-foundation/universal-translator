@@ -953,3 +953,14 @@ it('keeps main before later routines so compiler diagnostics stay in source orde
   );
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('reads record arguments and native token trees inside methods', () => {
+  const code =
+    'struct T; impl T { fn put(&self, n: u8) { emit(self, Row { n }); self.put_ref(&Row { n }); self.sink(bytes!(n: 8)); self.sink(horner!(n; 1, 2)); } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('emit(self, Row { n })'), out);
+  assert.ok(out.includes('self.put_ref(&Row { n })'), out);
+  assert.ok(out.includes('bytes!(n: 8)'), out);
+  assert.ok(out.includes('horner!(n; 1, 2)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

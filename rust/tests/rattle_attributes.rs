@@ -1069,3 +1069,20 @@ fn diagnostic_order_after_main() {
     );
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn method_record_and_macro_arguments() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"struct T; impl T { fn put(&self, n: u8) { emit(self, Row { n }); self.put_ref(&Row { n }); self.sink(bytes!(n: 8)); self.sink(horner!(n; 1, 2)); } }"##,
+    );
+    assert!(out.contains("emit(self, Row { n })"), "{out}");
+    assert!(out.contains("self.put_ref(&Row { n })"), "{out}");
+    assert!(out.contains("bytes!(n: 8)"), "{out}");
+    assert!(out.contains("horner!(n; 1, 2)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

@@ -1,4 +1,5 @@
 // Bridge native method blocks to the statement parser and emitter.
+import { nativeMacro } from './rattle-macros.js';
 import { tokenize } from './lexer.js';
 import { parserFor } from './parser.js';
 import { languageSyntax } from './languages.js';
@@ -46,9 +47,19 @@ function nestedRecord(code, tokens, i) {
 function nativeArgument(word, next, after) {
   return (
     (word === '>' && next === ':' && after === ':') ||
-    (word === 'matches' && next === '!') ||
     (word === '&' && ['raw', '|'].includes(next)) ||
     (word === 'move' && next === '|')
+  );
+}
+
+// cfg predicates and simple zero- or one-value calls have editable
+// method nodes. A larger token tree may contain arbitrary punctuation.
+function methodMacro(tokens, i) {
+  return (
+    nativeMacro(tokens, i) &&
+    tokens[i].word !== 'cfg' &&
+    (tokens[i].word === 'matches' ||
+      (tokens[i + 3]?.word !== ')' && tokens[i + 4]?.word !== ')'))
   );
 }
 
@@ -63,13 +74,16 @@ function nativeMethodSyntax(tokens, i) {
     );
   }
   if (
+    methodMacro(tokens, i) ||
     nativeArgument(tokens[i].word, next, after) ||
     (tokens[i].word === '<' && next === 'dyn')
   ) {
     return true;
   }
   return (
-    ['(', '='].includes(tokens[i].word) && /^[A-Z]/u.test(next) && after === '{'
+    ['(', '=', ',', '&'].includes(tokens[i].word) &&
+    /^[A-Z]/u.test(next) &&
+    after === '{'
   );
 }
 
