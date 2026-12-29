@@ -85,9 +85,33 @@ export function sharedWords(items, name, terms) {
   return onlyWordReads(items, name);
 }
 
+function onlyComparisons(term, name) {
+  if (!term || typeof term !== 'object') {
+    return true;
+  }
+  const matches = (t) => t?.[0] === 'name' && t[1] === name;
+  if (['equal', 'not-equal'].includes(term[0])) {
+    return [term[1].left, term[1].right].every(
+      (operand) => matches(operand) || onlyComparisons(operand, name)
+    );
+  }
+  return (
+    !matches(term) &&
+    Object.values(term).every((child) => onlyComparisons(child, name))
+  );
+}
+
 // Each call sees a slice of the word table. Deduplicate identical lists
 // without changing their order or dropping duplicate elements in a list.
 export function wordInput(flow, items, name, terms) {
+  // Keep a batch of comparison operands distinct from a table of words.
+  // A scalar key is addressed by the call cursor, never a user subscript.
+  if (
+    terms.every(([type]) => type === 'text') &&
+    onlyComparisons(items, name)
+  ) {
+    return { read: (_select, cursor) => ({ keys: terms, cursor }) };
+  }
   const lists = terms.map(([kind, value]) => {
     if (
       kind === 'new-array' &&
@@ -139,7 +163,7 @@ export function wordInput(flow, items, name, terms) {
   };
 }
 
-function onlyWordReads(items, name) {
+export function onlyWordReads(items, name) {
   function readsOnly(term) {
     if (!term || typeof term !== 'object') {
       return true;

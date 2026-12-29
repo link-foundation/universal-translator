@@ -91,3 +91,41 @@ it('takes an early text return before projecting a vector into rows', () => {
     ]);
   }
 });
+
+it('compares batched text keys with table entries without conflating absent keys or duplicates', () => {
+  const text = (s) => ['text', s];
+  const parameters = ['params', [limit]];
+  const values = ['ab', '', 'π', 'ab'];
+  const value = ['array', { elements: ['items', values.map(text)] }];
+  const i = ['name', 'i'];
+  const left = ['element', { array, index: i }];
+  const queries = Array.from(
+    { length: 32 },
+    (_, j) => ['π', 'ab', 'a', ''][j % 4]
+  );
+  const sql = sqlSource([
+    [0, 'function', { name: callee, parameters }],
+    [1, 'declare', { name: array, value }],
+    [
+      1,
+      'for',
+      {
+        variable: i,
+        start: number(0),
+        last: ['subtract', { left: ['length', { array }], right: number(1) }],
+      },
+    ],
+    [2, 'if', { condition: ['equal', { left, right: limit }] }],
+    [3, 'return-value', { value: i }],
+    [1, 'return-value', { value: number(-1) }],
+    ...queries.map((query) => [
+      0,
+      'print-line',
+      { value: ['call', { callee, arguments: ['items', [text(query)]] }] },
+    ]),
+  ]);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const stdout = '2\n0\n-1\n1\n'.repeat(8);
+  assertBehavior(fixtureObserver(), sql, 'sql', [{ stdout }]);
+  assertBehavior(fixtureObserver(), js, 'javascript', [{ stdout }]);
+});

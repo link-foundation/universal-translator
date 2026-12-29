@@ -268,10 +268,16 @@ function wordEquality(flow, scope, { left, right }, operator, sub) {
     return;
   }
   const operands = [left, right];
-  const lists = operands.map(
-    ([kind, arg]) =>
-      kind === 'element' && arg.array[0] === 'name' && scope.get(arg.array[1])
-  );
+  const lists = operands.map(([kind, arg]) => {
+    if (kind === 'name') {
+      const key = scope.get(arg);
+      return key?.keys && { words: key.keys, cursor: key.cursor };
+    }
+    if (kind === 'element' && arg.array[0] === 'name') {
+      const table = scope.get(arg.array[1]);
+      return table?.words ? table : { words: flow.immutableWords.get(table) };
+    }
+  });
   if (!lists.every((list) => list?.words)) {
     return;
   }
@@ -283,7 +289,7 @@ function wordEquality(flow, scope, { left, right }, operator, sub) {
       }
       return ids.get(word);
     });
-    const index = sub(operands[i][1].index);
+    const index = list.cursor ?? sub(operands[i][1].index);
     return flow.element(
       { array: flow.column(codes), offset: list.offset },
       index

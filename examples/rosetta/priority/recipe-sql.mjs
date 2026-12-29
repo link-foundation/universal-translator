@@ -21,6 +21,7 @@ import {
   assigns,
   compactRead,
   modifiesTable,
+  onlyWordReads,
   planQuery,
   sharedWords,
   wordInput,
@@ -84,6 +85,7 @@ class Flow {
   active = new Set();
   strings = new Set();
   words = new Map();
+  immutableWords = new Map();
   packedWords = new Map();
   domains = new Map();
   flags = new Map();
@@ -460,6 +462,23 @@ class Flow {
     }
   }
 
+  constantTable(item, rest, constants) {
+    const name = item.name[1];
+    if (
+      !item.value[1].elements[1].every(([type]) =>
+        ['number', 'text'].includes(type)
+      ) ||
+      modifiesTable(rest, name)
+    ) {
+      return;
+    }
+    this.write(item, constants, (v) => this.expression(v, constants));
+    const key = constants.get(name);
+    if (this.words.has(key) && onlyWordReads(rest, name)) {
+      this.immutableWords.set(key, this.words.get(key));
+    }
+  }
+
   // Hoist constant tables. A compact plan can allocate a fresh vector
   // at each call when its length is provably positive. SQLite printf
   // always writes a final element, so a possible empty vector still
@@ -471,17 +490,12 @@ class Flow {
         continue;
       }
       const [kind, value] = item.value;
-      if (
-        kind === 'array' &&
-        value.elements[1].every(([type]) =>
-          ['number', 'text'].includes(type)
-        ) &&
-        !modifiesTable(
+      if (kind === 'array') {
+        this.constantTable(
+          item,
           items.filter((row) => row !== item),
-          item.name[1]
-        )
-      ) {
-        this.write(item, constants, (v) => this.expression(v, constants));
+          constants
+        );
       }
       if (kind === 'new-array' && value.fill[0] === 'number') {
         const widths = vectorWidths(value.length, items, inputs);
