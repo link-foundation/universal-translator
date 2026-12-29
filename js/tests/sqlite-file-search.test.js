@@ -1,6 +1,8 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { createTranslator } from '../src/index.js';
+import rotations from '../../examples/rosetta/12469.json' with { type: 'json' };
+import alternate from '../../examples/rosetta/13292.json' with { type: 'json' };
 import task from '../../examples/rosetta/13402.json' with { type: 'json' };
 
 const translator = createTranslator();
@@ -57,6 +59,24 @@ it('requires an unconditional pair stride under an immutable scalar length', () 
     ['pos = pos + 2', 'count = count + 2; pos = pos + 2'],
   ]) {
     const invalid = input.replace(before, after);
+    assert.throws(() => sql(invalid));
+  }
+});
+
+it('proves a stable inline length and progress or exit in every branch', () => {
+  for (const { source: input } of [rotations, alternate]) {
+    assert.match(sql(input), /ut_integer_divide/u);
+  }
+  for (const [task, before, after] of [
+    [rotations, 'offset = n;', 'offset = 1;'],
+    [rotations, 'offset++;', 'offset = 1; offset++;'],
+    [rotations, 'offset++;', 'valid = 1;'],
+    [alternate, 'i += 2;', 'word += "a"; i += 2;'],
+  ]) {
+    const invalid = task.source
+      .replace('const word =', 'let word =')
+      .replace(before, after);
+    assert.ok(invalid.includes(after));
     assert.throws(() => sql(invalid));
   }
 });

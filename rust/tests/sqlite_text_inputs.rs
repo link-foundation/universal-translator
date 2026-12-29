@@ -622,6 +622,8 @@ fn sqlite_preserves_binary_search_on_file_lines() {
     for fixture in [
         include_str!("../../examples/rosetta/13402.json"),
         include_str!("../../examples/rosetta/13269.json"),
+        include_str!("../../examples/rosetta/12469.json"),
+        include_str!("../../examples/rosetta/13292.json"),
     ] {
         let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
         let source = task["source"].as_str().unwrap();
@@ -712,6 +714,31 @@ fn sqlite_stride_needs_a_stable_scalar_bound_and_a_unique_back_edge_update() {
         assert!(
             translator
                 .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_rejects_unstable_inline_lengths_and_nonprogressing_branches() {
+    let t = Translator::new();
+    let rotate = include_str!("../../examples/rosetta/12469.json");
+    let alternate = include_str!("../../examples/rosetta/13292.json");
+    for (task, before, after) in [
+        (rotate, "offset = n;", "offset = 1;"),
+        (rotate, "offset++;", "offset = 1; offset++;"),
+        (rotate, "offset++;", "valid = 1;"),
+        (alternate, "i += 2;", r#"word += "a"; i += 2;"#),
+    ] {
+        let data: serde_json::Value = serde_json::from_str(task).unwrap();
+        let input = data["source"]
+            .as_str()
+            .unwrap()
+            .replace("const word =", "let word =");
+        let invalid = input.replacen(before, after, 1);
+        assert_ne!(invalid, input);
+        assert!(
+            t.translate(&invalid, "javascript", "sql", Mode::default())
                 .is_err()
         );
     }

@@ -390,50 +390,82 @@ struct CursorLimit {
     base: Option<String>,
 }
 
-// A pair of scalars per pass, with a unique initial position, fixed
-// length and a single unconditional write at the end of the body.
+// A saved length is stable if no assignment changes it. An inline
+// length needs the same guarantee for the text being measured.
+fn scalar_bound(expr: &Node, steps: &[Step], assigned: &BTreeSet<String>) -> Option<()> {
+    if expr.is("Name") {
+        let key = expr.str("name")?;
+        let init = steps.iter().find(|s| s.key.as_deref() == Some(key))?;
+        return (!assigned.contains(key) && init.value.as_ref()?.is("TextLength")).then_some(());
+    }
+    let text = *expr.nodes("arguments").first()?;
+    (expr.is("TextLength") && text.is("Name") && !assigned.contains(text.str("name")?))
+        .then_some(())
+}
+
+// Count terminal writes to exclude resets elsewhere in the loop. The
+// stream builder has already checked the nesting limit of every arm.
+fn stride_writes(last: &Node, key: &str, end: &Node) -> Option<usize> {
+    if last.is("If") {
+        let yes = stride_writes(last.node("then")?.nodes("statements").last()?, key, end)?;
+        let arm = last.node("otherwise")?;
+        let no = if arm.is("If") {
+            stride_writes(arm, key, end)?
+        } else {
+            stride_writes(arm.nodes("statements").last()?, key, end)?
+        };
+        return Some(yes + no);
+    }
+    if !last.is("Assignment") || last.str("name")? != key {
+        return None;
+    }
+    let value = last.node("value")?;
+    if end.is("Name") && value.is_name(end.str("name")?) {
+        return Some(1);
+    }
+    let by = value.node("right")?;
+    (value.str("operator")? == "add"
+        && value.node("left")?.is_name(key)
+        && (by.is_number(1.0) || by.is_number(2.0)))
+    .then_some(1)
+}
+
 fn stride_scan(
     item: &Node,
     steps: &[Step],
     start: usize,
     assigned: &BTreeSet<String>,
 ) -> Option<()> {
-    let guard = item.node("condition")?;
+    let condition = item.node("condition")?;
+    let guard = if condition.str("operator") == Some("and") {
+        condition.node("left")?
+    } else {
+        condition
+    };
     let left = guard.node("left")?;
     let right = guard.node("right")?;
     let key = left.str("name")?;
-    let bound = right.str("name")?;
     if guard.str("operator")? != "less"
         || !left.is("Name")
-        || !right.is("Name")
-        || assigned.contains(bound)
         || !steps
             .iter()
             .any(|s| s.value.as_ref().is_some_and(|v| v.is("ReadFileLines")))
     {
         return None;
     }
-    let length = steps.iter().find(|s| s.key.as_deref() == Some(bound))?;
+    scalar_bound(right, steps, assigned)?;
     let mut writes = steps
         .iter()
         .enumerate()
         .filter(|(_, s)| s.key.as_deref() == Some(key));
     let (first, init) = writes.next()?;
-    let (last, _) = writes.next()?;
+    let initial = init.value.as_ref()?;
     let body = item.node("body")?.nodes("statements");
-    let step = body.last()?;
-    let value = step.node("value")?;
-    (length.value.as_ref()?.is("TextLength")
-        && writes.next().is_none()
-        && first + 1 == start
-        && init.value.as_ref()?.is_number(0.0)
-        && last + 1 == steps.len()
-        && step.is("Assignment")
-        && step.str("name")? == key
-        && value.str("operator")? == "add"
-        && value.node("left")?.is_name(key)
-        && value.node("right")?.is_number(2.0))
-    .then_some(())
+    let count = stride_writes(body.last()?, key, right)?;
+    (first + 1 == start
+        && (initial.is_number(0.0) || initial.is_number(1.0))
+        && writes.count() == count)
+        .then_some(())
 }
 
 // Each pass must consume another input or advance the bounded cursor.

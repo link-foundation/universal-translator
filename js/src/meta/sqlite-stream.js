@@ -336,40 +336,69 @@ function interactiveScan(guard, steps, start) {
   return line && exitsOnEof(guard, writes, steps, start);
 }
 
-// Two scalar positions per pass. Require the unique initialization next
-// to the guard and one unconditional update on every path back to it.
+// A direct length must refer to stable text. A saved length can also
+// outlive changes to that text, provided the saved value never changes.
+function scalarBound(expr, steps, assigned) {
+  if (expr.kind === 'Name') {
+    const init = steps.find((step) => step.key === expr.name);
+    return !assigned.has(expr.name) && init?.value?.kind === 'TextLength';
+  }
+  if (expr.kind !== 'TextLength') {
+    return false;
+  }
+  const [text] = expr.arguments;
+  return text.kind === 'Name' && !assigned.has(text.name);
+}
+
+// Count the final writes on all back edges. Matching this count against
+// the whole body excludes a hidden reset, even inside another loop.
+function strideWrites(last, key, end) {
+  const kind = last?.kind;
+  if (kind === 'If') {
+    const arm = last.otherwise;
+    const yes = strideWrites(last.then.statements.at(-1), key, end);
+    const no = strideWrites(
+      arm?.kind === 'If' ? arm : arm?.statements.at(-1),
+      key,
+      end
+    );
+    return yes && no ? yes + no : 0;
+  }
+  if (kind !== 'Assignment' || last.name !== key) {
+    return 0;
+  }
+  const { value } = last;
+  if (end.kind === 'Name' && named(value, end.name)) {
+    return 1;
+  }
+  return Number(
+    value.operator === 'add' &&
+      named(value.left, key) &&
+      value.right.kind === 'Number' &&
+      [1, 2].includes(value.right.value)
+  );
+}
+
 function strideScan(item, steps, start, assigned) {
-  const { left, right, operator } = item.condition;
+  const guard = item.condition;
+  const { left, right, operator } =
+    guard.operator === 'and' ? guard.left : guard;
   if (
     operator !== 'less' ||
     left.kind !== 'Name' ||
-    right.kind !== 'Name' ||
-    assigned.has(right.name) ||
+    !scalarBound(right, steps, assigned) ||
     !steps.some((s) => s.value?.kind === 'ReadFileLines')
   ) {
     return false;
   }
-  const length = steps.find((s) => s.key === right.name);
   const positions = steps.filter((s) => s.key === left.name);
+  const writes = strideWrites(item.body.statements.at(-1), left.name, right);
   return (
-    length?.value?.kind === 'TextLength' &&
-    positions.length === 2 &&
+    writes > 0 &&
+    positions.length === writes + 1 &&
     positions[0] === steps[start - 1] &&
     positions[0].value.kind === 'Number' &&
-    positions[0].value.value === 0 &&
-    positions[1] === steps.at(-1) &&
-    strideUpdate(item.body.statements.at(-1), left.name)
-  );
-}
-
-function strideUpdate(step, key) {
-  return (
-    step?.kind === 'Assignment' &&
-    step.name === key &&
-    step.value.operator === 'add' &&
-    named(step.value.left, key) &&
-    step.value.right.kind === 'Number' &&
-    step.value.right.value === 2
+    [0, 1].includes(positions[0].value.value)
   );
 }
 
