@@ -142,21 +142,66 @@ function callableType(name, tokens, cursor, nested) {
   return type;
 }
 
+function projectedType(tokens, cursor, nested) {
+  cursor.pos++;
+  const receiver = nested();
+  expectToken(tokens, cursor, 'as');
+  const traitType = nested();
+  if (traitType.kind !== 'RattleNamedType') {
+    invalid('expected trait name');
+  }
+  for (const word of ['>', ':', ':']) {
+    expectToken(tokens, cursor, word);
+  }
+  const name = identifier(tokens[cursor.pos++]);
+  return { kind: 'RattleProjectedType', receiver, traitType, name };
+}
+
+function typeArgument(tokens, cursor, depth) {
+  if (tokens[cursor.pos]?.word === "'") {
+    return lifetime(tokens, cursor);
+  }
+  const separator = tokens[cursor.pos + 1]?.word;
+  if (separator === ':' && tokens[cursor.pos + 2]?.word !== ':') {
+    const name = identifier(tokens[cursor.pos]);
+    cursor.pos += 2;
+    return {
+      kind: 'RattleTypeConstraint',
+      name,
+      bounds: boundList(tokens, cursor, depth),
+    };
+  }
+  if (separator !== '=') {
+    return readType(tokens, cursor, depth);
+  }
+  const name = identifier(tokens[cursor.pos]);
+  cursor.pos += 2;
+  return {
+    kind: 'RattleTypeBinding',
+    name,
+    value: readType(tokens, cursor, depth),
+  };
+}
+
 export function readType(tokens, cursor, depth = 0) {
   if (depth >= 64) {
     invalid('type nesting limit');
   }
   const nested = () => readType(tokens, cursor, depth + 1);
-  if (tokens[cursor.pos]?.word === '&') {
+  const word = tokens[cursor.pos]?.word;
+  if (word === '<') {
+    return projectedType(tokens, cursor, nested);
+  }
+  if (word === '&') {
     return referenceType(tokens, cursor, nested);
   }
-  if (tokens[cursor.pos]?.word === '(') {
+  if (word === '(') {
     return tupleType(tokens, cursor, nested);
   }
-  if (tokens[cursor.pos]?.word === '[') {
+  if (word === '[') {
     return readArrayType(tokens, cursor, nested);
   }
-  if (['dyn', 'impl'].includes(tokens[cursor.pos]?.word)) {
+  if (['dyn', 'impl'].includes(word)) {
     const mode = tokens[cursor.pos++].word;
     return {
       kind: 'RattleBoundedType',
@@ -174,17 +219,9 @@ export function readType(tokens, cursor, depth = 0) {
   return {
     kind: 'RattleNamedType',
     name,
-    arguments: typeList(tokens, cursor, () => {
-      if (tokens[cursor.pos]?.word === "'") {
-        return lifetime(tokens, cursor);
-      }
-      if (tokens[cursor.pos + 1]?.word !== '=') {
-        return nested();
-      }
-      const name = identifier(tokens[cursor.pos]);
-      cursor.pos += 2;
-      return { kind: 'RattleTypeBinding', name, value: nested() };
-    }),
+    arguments: typeList(tokens, cursor, () =>
+      typeArgument(tokens, cursor, depth + 1)
+    ),
   };
 }
 
@@ -216,6 +253,17 @@ function callableText(type) {
   return `${type.name}(${args})${result}`;
 }
 
+function associatedTypeText(type) {
+  const name = identifier({ word: type.name });
+  if (type.kind === 'RattleTypeConstraint') {
+    return name + writeBounds(type);
+  }
+  if (type.kind === 'RattleProjectedType') {
+    return `<${typeText(type.receiver)} as ${typeText(type.traitType)}>::${name}`;
+  }
+  return `${name} = ${typeText(type.value)}`;
+}
+
 export function typeText(type) {
   if (type.kind === 'RattleCallableType') {
     return callableText(type);
@@ -233,8 +281,14 @@ export function typeText(type) {
     const items = type.elements.map(typeText);
     return `(${items.join(', ')}${items.length === 1 ? ',' : ''})`;
   }
-  if (type.kind === 'RattleTypeBinding') {
-    return `${type.name} = ${typeText(type.value)}`;
+  if (
+    [
+      'RattleTypeBinding',
+      'RattleProjectedType',
+      'RattleTypeConstraint',
+    ].includes(type.kind)
+  ) {
+    return associatedTypeText(type);
   }
   if (type.kind === 'RattleReferenceType') {
     const prefix = borrowPrefix(type.mode);
@@ -325,7 +379,8 @@ export function writeTypeParameters(params) {
     params?.map(
       (param) =>
         (param.kind === 'RattleLifetime' ? lifetimeText(param) : param.name) +
-        writeBounds(param)
+        writeBounds(param) +
+        (param.defaultType ? ` = ${typeText(param.defaultType)}` : '')
     )
   );
 }
@@ -349,6 +404,13 @@ export function typeParameters(tokens, cursor) {
     }
     names.add(name);
     readBounds(tokens, cursor, parameter);
+    if (
+      parameter.kind === 'RattleTypeParameter' &&
+      tokens[cursor.pos]?.word === '='
+    ) {
+      cursor.pos++;
+      parameter.defaultType = readType(tokens, cursor);
+    }
     return parameter;
   });
 }

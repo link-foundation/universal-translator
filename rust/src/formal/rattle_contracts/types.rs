@@ -122,6 +122,29 @@ fn callable_type(
     Ok(ty)
 }
 
+fn projected_type(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    *pos += 1;
+    let receiver = read_type(tokens, pos, depth)?;
+    super::expect(tokens, pos, "as")?;
+    let trait_type = read_type(tokens, pos, depth)?;
+    if !trait_type.is("RattleNamedType") {
+        return Err(invalid("expected trait name"));
+    }
+    for word in [">", ":", ":"] {
+        super::expect(tokens, pos, word)?;
+    }
+    let name = identifier(token(tokens, *pos))?;
+    *pos += 1;
+    Ok(Node::new("RattleProjectedType")
+        .with("receiver", receiver)
+        .with("traitType", trait_type)
+        .with("name", name))
+}
+
 pub(super) fn read_type(
     tokens: &[Token<'_>],
     pos: &mut usize,
@@ -129,6 +152,9 @@ pub(super) fn read_type(
 ) -> Result<Node, GrammarError> {
     if depth >= 64 {
         return Err(invalid("type nesting limit"));
+    }
+    if token(tokens, *pos) == "<" {
+        return projected_type(tokens, pos, depth + 1);
     }
     if token(tokens, *pos) == "&" {
         *pos += 1;
@@ -183,6 +209,13 @@ pub(super) fn read_type(
     let arguments = type_list(tokens, pos, |i| {
         if token(tokens, *i) == "'" {
             return lifetime(tokens, i);
+        }
+        if token(tokens, *i + 1) == ":" && token(tokens, *i + 2) != ":" {
+            let name = identifier(token(tokens, *i))?;
+            *i += 2;
+            return Ok(Node::new("RattleTypeConstraint")
+                .with("name", name)
+                .with("bounds", bound_list(tokens, i, depth + 1)?));
         }
         if token(tokens, *i + 1) != "=" {
             return read_type(tokens, i, depth + 1);
@@ -281,6 +314,22 @@ pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
                 _ => format!("[{element}; {}]", node.str("size").unwrap_or_default()),
             })
         }
+        "RattleTypeConstraint" => {
+            let name = identifier(node.str("name").unwrap_or_default())?;
+            Ok(format!("{name}{}", write_bounds(node)?))
+        }
+        "RattleProjectedType" => {
+            let name = identifier(node.str("name").unwrap_or_default())?;
+            let receiver = type_text(
+                node.node("receiver")
+                    .ok_or_else(|| invalid("missing projected type"))?,
+            )?;
+            let ty = type_text(
+                node.node("traitType")
+                    .ok_or_else(|| invalid("missing trait type"))?,
+            )?;
+            Ok(format!("<{receiver} as {ty}>::{name}"))
+        }
         "RattleTypeBinding" => {
             let name = node
                 .str("name")
@@ -376,6 +425,10 @@ pub(super) fn type_parameters(
             return Err(invalid("duplicate type parameter"));
         }
         read_bounds(tokens, i, &mut parameter)?;
+        if !region && token(tokens, *i) == "=" {
+            *i += 1;
+            parameter.set("defaultType", read_type(tokens, i, 0)?);
+        }
         Ok(parameter)
     })
 }
@@ -422,7 +475,11 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
         } else {
             param.str("name").unwrap_or_default().to_owned()
         };
-        params.push(format!("{name}{}", write_bounds(param)?));
+        let mut output = format!("{name}{}", write_bounds(param)?);
+        if let Some(default) = param.node("defaultType") {
+            write!(output, " = {}", type_text(default)?).unwrap();
+        }
+        params.push(output);
     }
     if !params.is_empty() {
         write!(output, "<{}>", params.join(", ")).unwrap();

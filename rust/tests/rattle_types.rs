@@ -77,3 +77,28 @@ fn reorder(x: u8, y: u8) -> u8 {
         );
     }
 }
+
+#[test]
+fn projected_defaults_and_nested_associated_type_bounds() {
+    let t = Translator::new();
+    let code = "pub struct Peek<S: Source, T = <S as Source>::Item>(S, T);
+trait Nested: Source<Item: Source<Item: Clone + Weigh>> {
+}
+";
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    for bad in ["<S Source>::Item", "<S as Source>Item", "<S as [u8]>::Item"] {
+        assert!(
+            t.translate_with(
+                &code.replace("<S as Source>::Item", bad),
+                "rattle",
+                "rattle",
+                Options::default()
+            )
+            .is_err()
+        );
+    }
+}

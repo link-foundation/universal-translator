@@ -1310,3 +1310,29 @@ fn reorder(x: u8, y: u8) -> u8 {
     translator.toMeta(code.replace('y, (x,)', 'y, ,'), 'rattle')
   );
 });
+
+it('retains projected defaults and nested associated type bounds', () => {
+  const code = `pub struct Peek<S: Source, T = <S as Source>::Item>(S, T);
+trait Nested: Source<Item: Source<Item: Clone + Weigh>> {
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  const projected = tree.rattle.structures[0].parameters[1].defaultType;
+  assert.equal(projected.kind, 'RattleProjectedType');
+  assert.equal(projected.receiver.name, 'S');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  projected.name = 'Output';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('::Item', '::Output')
+  );
+  for (const bad of [
+    '<S Source>::Item',
+    '<S as Source>Item',
+    '<S as [u8]>::Item',
+  ]) {
+    assert.throws(() =>
+      translator.toMeta(code.replace('<S as Source>::Item', bad), 'rattle')
+    );
+  }
+});

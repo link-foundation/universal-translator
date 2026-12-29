@@ -1505,6 +1505,10 @@ catalog-mappings:
       means RattleNamedType
     type_argument
       syntax declaration
+    type_constraint
+      means RattleTypeConstraint
+    projected_type
+      means RattleProjectedType
     type_binding
       means RattleTypeBinding
     capacity

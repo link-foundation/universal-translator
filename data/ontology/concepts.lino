@@ -3588,9 +3588,21 @@ ontology:
     fields nodes
   RattleTypeParameter:
     is node
+    carries name bounds defaultType
+    name word
+    bounds nodes
+    defaultType node
+  RattleTypeConstraint:
+    is node
     carries name bounds
     name word
     bounds nodes
+  RattleProjectedType:
+    is node
+    carries receiver traitType name
+    receiver node
+    traitType node
+    name word
   RattleTraitBound:
     is node
     carries mode traitType
