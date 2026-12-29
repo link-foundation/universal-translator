@@ -645,27 +645,14 @@ fn body_of(
                 .with("newline", true)
         });
     }
+    let mut guard_id = 0;
     let rewritten = rewrite(track_words(block(items), words)?, |v| {
+        if v.is("Block") {
+            return guarded_branches(v, &mut guard_id);
+        }
         let array = v.node("array").and_then(|a| a.str("name"));
-        // Test the right operand only when the left guard holds.
-        if v.is("While")
-            && let Some(test) = v
-                .node("condition")
-                .filter(|t| t.str("operator") == Some("and"))
-            && let (Some(left), Some(right), Some(body)) = (
-                test.node("left").cloned(),
-                test.node("right"),
-                v.node("body"),
-            )
-        {
-            let guard = Node::new("If")
-                .with("condition", right.clone())
-                .with("then", body.clone())
-                .with(
-                    "otherwise",
-                    block(vec![Node::new("LoopControl").with("action", "break")]),
-                );
-            return v.with("condition", left).with("body", block(vec![guard]));
+        if v.is("While") {
+            return guarded_loop(v);
         }
         if v.is("Length") && array == Some(key) {
             return name(SIZE);
@@ -760,6 +747,65 @@ fn body_of(
     Some(rewritten.node_list("statements"))
 }
 
+// Evaluate each bound before the following indexed operand. A fresh flag
+// avoids copying either arm, which may itself contain local declarations.
+fn guarded_branches(body: Node, next: &mut usize) -> Node {
+    let mut items = Vec::new();
+    for s in body.node_list("statements") {
+        if s.is("If")
+            && s.node("otherwise").is_some()
+            && let Some(condition) = s
+                .node("condition")
+                .filter(|v| v.str("operator") == Some("and"))
+            && let (Some(left), Some(right)) = (condition.node("left"), condition.node("right"))
+        {
+            let id = format!("utarrayguard{next}");
+            *next += 1;
+            let set = Node::new("Assignment")
+                .with("name", id.as_str())
+                .with("operator", "=")
+                .with("value", number(1.0));
+            let inner = Node::new("If")
+                .with("condition", right.clone())
+                .with("then", block(vec![set]));
+            items.push(declare(&id, "integer", number(0.0)).with("mutable", true));
+            items.push(
+                Node::new("If")
+                    .with("condition", left.clone())
+                    .with("then", block(vec![inner])),
+            );
+            items.push(s.with("condition", binary("equal", name(&id), number(1.0))));
+        } else {
+            items.push(s);
+        }
+    }
+    block(items)
+}
+
+fn guarded_loop(mut item: Node) -> Node {
+    while let Some(test) = item
+        .node("condition")
+        .filter(|v| v.str("operator") == Some("and"))
+        && let (Some(left), Some(right), Some(body)) = (
+            test.node("left").cloned(),
+            test.node("right"),
+            item.node("body"),
+        )
+    {
+        let guard = Node::new("If")
+            .with("condition", right.clone())
+            .with("then", body.clone())
+            .with(
+                "otherwise",
+                block(vec![Node::new("LoopControl").with("action", "break")]),
+            );
+        item = item
+            .with("condition", left)
+            .with("body", block(vec![guard]));
+    }
+    item
+}
+
 fn supported(function: &Node) -> bool {
     function.is("Function")
         && function
@@ -852,10 +898,18 @@ fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
 
 // Collect one or more closed calls. Lengths belong to each individual
 // literal and are only constant for read-only inputs.
-fn closed_calls<'a>(main: &'a Node, function: &Node, output: &str) -> Option<Vec<Vec<&'a Node>>> {
+fn closed_calls<'a>(
+    main: &'a Node,
+    function: &Node,
+    output: &str,
+    max_params: usize,
+) -> Option<Vec<Vec<&'a Node>>> {
     let items = super::sqlite_recurrence::executable_statements(main);
     let arity = function.nodes("parameters").len();
-    if !(1..=64).contains(&items.len()) || function.str("returnType")? != output || arity > 5 {
+    if !(1..=64).contains(&items.len())
+        || function.str("returnType")? != output
+        || arity > max_params
+    {
         return None;
     }
     items
@@ -946,7 +1000,7 @@ fn finish_array_calls(items: Vec<Node>, params: &[&Node]) -> Option<(Vec<Node>, 
 
 fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
     let mut nonempty = BTreeSet::new();
-    let calls = closed_calls(main, function, "text")?;
+    let calls = closed_calls(main, function, "text", 5)?;
     let params = function.nodes("parameters");
     let mut columns = vec![Vec::new(); params.len()];
     let mut names = BTreeSet::new();
@@ -1232,7 +1286,7 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     if helpers.is_empty()
         && let [key] = params.as_slice()
         && key.str("type") == Some("text")
-        && let Some(calls) = closed_calls(main, function, "integer")
+        && let Some(calls) = closed_calls(main, function, "integer", 5)
         && let Some(lookup) = Words::lookup(function, key.str("name")?, &calls, DATA, SCALARS, ROW)
     {
         return Some(vec![
@@ -1246,12 +1300,23 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
         ]);
     }
     if params.iter().any(|p| p.str("type") == Some("array<text>")) {
+        if helpers.is_empty() && params.iter().any(|p| p.str("type") == Some("text")) {
+            let calls = closed_calls(main, function, "text", 16)?;
+            let (main, function) =
+                super::sqlite_word_inputs::shared_delimiters(main, function, &calls)?;
+            return specialize(
+                &program
+                    .clone()
+                    .with("main", main)
+                    .with("functions", vec![function]),
+            );
+        }
         if helpers.is_empty()
             && let Some(statements) = bind_arrays(main, function)
         {
             return Some(statements);
         }
-        closed_calls(main, function, "text")?;
+        closed_calls(main, function, "text", 5)?;
         let (words, encoded, lowered) = Words::encode_batch(main, function)?;
         let mut nonempty = BTreeSet::new();
         words.mark_nonempty(&mut nonempty);

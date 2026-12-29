@@ -541,7 +541,34 @@ function bodyOf(fn, key, helpers, args, knownWords) {
   } else {
     finishOutput(items, last.value);
   }
-  return rewrite(trackText(items, knownWords), (v) => {
+  let guard = 0;
+  const guarded = (s) => {
+    if (s.kind !== 'If' || !s.otherwise || s.condition.operator !== 'and') {
+      return [s];
+    }
+    // Branch before the indexed operand, keeping a single copy of each
+    // arm even when either one declares locals or contains nested tests.
+    const id = `utarrayguard${guard++}`;
+    return [
+      { ...declare(id, 'integer', number(0)), mutable: true },
+      node('If', {
+        condition: s.condition.left,
+        then: block([
+          node('If', {
+            condition: s.condition.right,
+            then: block([
+              node('Assignment', { name: id, operator: '=', value: number(1) }),
+            ]),
+          }),
+        ]),
+      }),
+      { ...s, condition: binary('equal', name(id), number(1)) },
+    ];
+  };
+  return rewrite(block(trackText(items, knownWords)), (v) => {
+    if (v.kind === 'Block') {
+      return block(v.statements.flatMap(guarded));
+    }
     if (v.kind === 'Length' && v.array.name === key) {
       return name(size);
     }
@@ -549,7 +576,7 @@ function bodyOf(fn, key, helpers, args, knownWords) {
       return { ...v, operator: 'divide' };
     }
     return floorDivision(v) ?? shortCircuit(v);
-  });
+  }).statements;
 }
 
 // Subtract the divisor-signed remainder before truncating. This works
@@ -577,7 +604,8 @@ function shortCircuit(v) {
       then: v.body,
       otherwise: block([node('LoopControl', { action: 'break' })]),
     });
-    return { ...v, condition: left, body: block([test]) };
+    const loop = { ...v, condition: left, body: block([test]) };
+    return left.operator === 'and' ? shortCircuit(loop) : loop;
   }
   if (v.kind === 'If' && v.condition.operator === 'or') {
     return shortCircuitOr(v);
@@ -740,12 +768,12 @@ function literalVector(arg, type) {
   );
 }
 
-function closedCalls(main, fn, output = 'text') {
+function closedCalls(main, fn, output = 'text', maxParams = 5) {
   const calls = main.statements.filter(
     (s) => !['Blank', 'Comment'].includes(s.kind)
   );
   if (
-    fn.parameters.length > 5 ||
+    fn.parameters.length > maxParams ||
     !calls.length ||
     calls.length > 64 ||
     fn.returnType !== output ||
@@ -1109,6 +1137,68 @@ function validHelpers(program, fields, helpers, fn) {
   );
 }
 
+// A shared delimiter needs no per-call column.
+// Only substitute short literal arguments in closed, read-only bindings.
+function sharedDelimiters(main, fn) {
+  const calls = closedCalls(main, fn, 'text', 16);
+  if (
+    !calls ||
+    new Set(fn.parameters.map((p) => p.name)).size !== fn.parameters.length
+  ) {
+    return;
+  }
+  const constants = new Map();
+  const keep = [];
+  for (const [i, p] of fn.parameters.entries()) {
+    if (p.type !== 'text') {
+      keep.push(i);
+      continue;
+    }
+    const first = calls[0][i];
+    if (
+      first.kind !== 'Text' ||
+      [...first.value].length !== 1 ||
+      !calls.every(
+        (args) => args[i].kind === 'Text' && args[i].value === first.value
+      )
+    ) {
+      return;
+    }
+    constants.set(p.name, first);
+  }
+  let valid = true;
+  walk(fn.body, (v) => {
+    if (
+      v.kind !== 'Name' &&
+      (constants.has(v.name) || constants.has(v.variable))
+    ) {
+      valid = false;
+    }
+  });
+  if (!valid) {
+    return;
+  }
+  const body = rewrite(
+    fn.body,
+    (v) => (v.kind === 'Name' && constants.get(v.name)) || v
+  );
+  const statements = main.statements.map((s) =>
+    s.kind === 'Print'
+      ? {
+          ...s,
+          value: {
+            ...s.value,
+            arguments: keep.map((i) => s.value.arguments[i]),
+          },
+        }
+      : s
+  );
+  return {
+    fn: { ...fn, body, parameters: keep.map((i) => fn.parameters[i]) },
+    main: { ...main, statements },
+  };
+}
+
 export function specializeArrayInputs(program, fields) {
   const id = program.main.statements.map(printedCall).find(Boolean)?.callee;
   const helpers = new Map(program.functions.map((f) => [f.name, f]));
@@ -1132,6 +1222,15 @@ export function specializeArrayInputs(program, fields) {
     return;
   }
   if (fn.parameters.some((p) => p.type === 'array<text>')) {
+    if (!helpers.size && fn.parameters.some((p) => p.type === 'text')) {
+      const folded = sharedDelimiters(program.main, fn);
+      if (folded) {
+        return specializeArrayInputs(
+          { ...program, main: folded.main, functions: [folded.fn] },
+          fields
+        );
+      }
+    }
     const statements = !helpers.size && bindArrays(program.main, fn);
     if (statements) {
       return {

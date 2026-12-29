@@ -31,6 +31,35 @@ fn sqlite_shares_increasing_prefixes_only_after_proving_each_original_bound() {
 }
 
 #[test]
+fn sqlite_specializes_shared_csv_delimiters_across_distinct_word_arrays() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/18312.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(checked.translation.contains("json_extract(v_utarraydata,"));
+    }
+    for changed in [
+        source.replace("cells[j] === cr", "cells[j] === \"!\""),
+        source.replacen("\"\\r\"));", "\"!\"));", 1),
+        source.replace("const n =", "cr = \"!\"; const n ="),
+    ] {
+        assert_ne!(changed, source);
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_isolates_writable_arrays_and_preserves_empty_rows() {
     let translator = Translator::new();
     let task: serde_json::Value =

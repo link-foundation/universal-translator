@@ -696,11 +696,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 93c7fb027c019cd3d5f75396e92b45316559d66147e2bce544f92cad3cb45e62
+          sha256 ada30e49f7e7d3feb28fae6895f6e23638a5a257beb50dac13bd307a7790626e
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 dc13ba3b88e2bc7ebc11fffe09fba8fb900cc9b676368be19948cb6ec28299a1
+          sha256 b2477ce9dcb2a67bbb49edc09a0d84c1a0cd0859257f5d65525584c369a2960f
           reexports
     api
       appendhelper
@@ -716,11 +716,11 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_array_inputs.rs function specialize 1204
+            rust/src/meta/sqlite_array_inputs.rs function specialize 1258
       specializearrayinputs
         implementations
           javascript
-            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1112
+            js/src/meta/sqlite-array-inputs.js function specializeArrayInputs 1202
       substitute
         implementations
           javascript
@@ -1448,42 +1448,46 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 67b7d48d946b0a7956dbbd584a527ceedeb79e7cb4e4d0852da7135a34e29280
+          sha256 fc403577fe7754282f6867cacba7c8731783f68584a43d9c67e196aae3938a8e
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 19ca3d47b590a83e653d75c2695b7ef777c543ac6138d1d18cd0474c1dfffac0
+          sha256 777a0e22c36a608b222cc80d825510e1d65b4a38599a2254d5eca5f64b93888b
           reexports
     api
       encodebatch
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function encode_batch 137
+            rust/src/meta/sqlite_word_inputs.rs function encode_batch 161
       lookup
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function lookup 256
+            rust/src/meta/sqlite_word_inputs.rs function lookup 347
       marknonempty
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 192
+            rust/src/meta/sqlite_word_inputs.rs function mark_nonempty 216
       parse
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function parse 424
+            rust/src/meta/sqlite_word_inputs.rs function parse 515
       project
         implementations
           rust
-            rust/src/meta/sqlite_word_inputs.rs function project 198
+            rust/src/meta/sqlite_word_inputs.rs function project 222
+      shareddelimiters
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function shared_delimiters 268
       wordinputs
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordInputs 138
+            js/src/meta/sqlite-word-inputs.js function wordInputs 152
       wordlookup
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordLookup 186
+            js/src/meta/sqlite-word-inputs.js function wordLookup 200
       wordtraversal
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordTraversal 348
+            js/src/meta/sqlite-word-inputs.js function wordTraversal 362

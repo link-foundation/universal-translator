@@ -1,6 +1,7 @@
 // Assign one code per distinct word across all parameters and calls. Only
 // equality uses the code itself. Indexing still goes through the existing
 // per-call vector so a bad subscript cannot reach a neighbouring call.
+import { sqliteWritesUnescaped } from './sql-values.js';
 import { arrayArity } from './sqlite-vector.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -15,22 +16,28 @@ const table = (id, type, elements) =>
     mutable: false,
   });
 const lookup = (v) => v.kind === 'Index' && v.array.name === words;
-function compare(v) {
+function compare(v, codes) {
   if (
     v.kind === 'Binary' &&
     ['equal', 'notEqual'].includes(v.operator) &&
     v.left.kind === 'TextCompare' &&
     v.right.kind === 'Number' &&
     v.right.value === 0 &&
-    v.left.arguments.every(lookup)
+    v.left.arguments.some(lookup) &&
+    v.left.arguments.every(
+      (arg) => lookup(arg) || (codes && arg.kind === 'Text')
+    )
   ) {
     const [a, b] = v.left.arguments;
-    return { ...v, left: a.index, right: b.index };
+    const code = (arg) =>
+      lookup(arg) ? arg.index : number(codes.get(arg.value) ?? -1);
+    return { ...v, left: code(a), right: code(b) };
   }
   return v;
 }
 
-function project(statements, names, values) {
+function project(statements, names, codes) {
+  const values = [...codes.keys()].filter(sqliteWritesUnescaped);
   let measured = false;
   const body = rewrite(statements, (v) => {
     if (v.kind === 'Index' && names.has(v.array.name)) {
@@ -40,7 +47,7 @@ function project(statements, names, values) {
       measured = true;
       return at(lengths, v.arguments[0].index);
     }
-    return compare(v);
+    return compare(v, codes);
   });
   const prefix = [table(words, 'array<text>', values.map(text))];
   if (measured) {
@@ -119,6 +126,7 @@ function lowerFlags(body) {
 }
 
 function wordEncoder(codes, reject) {
+  let printed = 0;
   return function encode(v) {
     if (v.kind !== 'Text') {
       reject();
@@ -129,7 +137,13 @@ function wordEncoder(codes, reject) {
         reject();
         return v;
       }
-      codes.set(v.value, codes.size);
+      // A shell-escaped control can be compared by its code. Give it an
+      // out-of-range index so any attempted projection fails the existing
+      // vector bounds proof on a direct read.
+      codes.set(
+        v.value,
+        !sqliteWritesUnescaped(v.value) ? arrayArity + codes.size : printed++
+      );
     }
     return { ...number(codes.get(v.value)), type: 'integer' };
   };
@@ -176,7 +190,7 @@ export function wordInputs(main, fn) {
     main: encoded,
     fn: { ...fn, parameters, body },
     nonempty: codes.has('') ? new Set() : names,
-    project: (statements) => project(statements, names, [...codes.keys()]),
+    project: (statements) => project(statements, names, codes),
   };
 }
 

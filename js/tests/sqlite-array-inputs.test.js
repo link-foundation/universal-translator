@@ -1,4 +1,5 @@
 import { translationOnly } from './translation-only.js';
+import csv from '../../examples/rosetta/18312.json' with { type: 'json' };
 import formatted from '../../examples/rosetta/13979.json' with { type: 'json' };
 import zodiac from '../../examples/rosetta/11571.json' with { type: 'json' };
 import allocation from '../../examples/rosetta/9712.json' with { type: 'json' };
@@ -68,6 +69,18 @@ it('shares increasing SQLite prefixes only after proving each original bound', (
     source.replace('van_eck(2)', 'van_eck(12)'),
     source.replaceAll('term', 'utarrayrow'),
   ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});
+
+it('specializes shared CSV delimiters across distinct SQLite word arrays', () => {
+  checkRows(csv);
+  for (const changed of [
+    csv.source.replace('cells[j] === cr', 'cells[j] === "!"'),
+    csv.source.replace('"\\r"));', '"!"));'),
+    csv.source.replace('const n =', 'cr = "!"; const n ='),
+  ]) {
+    assert.notEqual(changed, csv.source);
     assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
   }
 });

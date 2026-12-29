@@ -1,6 +1,6 @@
 //! Give every distinct word one code across the whole call batch. Keep
 //! per-call bounds on code vectors before indexing the immutable dictionary.
-use super::sql_values::text_value;
+use super::sql_values::{text_value, writes_unescaped};
 use super::{Node, binary, block, name, number, rewrite, rewrite_opt, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,7 +31,7 @@ fn lookup(v: &Node) -> Option<&Node> {
     None
 }
 
-fn comparison(v: &Node) -> Option<Node> {
+fn comparison(v: &Node, words: Option<&Words>) -> Option<Node> {
     if !v.is("Binary")
         || !matches!(v.str("operator")?, "equal" | "notEqual")
         || !v.node("left")?.is("TextCompare")
@@ -42,11 +42,23 @@ fn comparison(v: &Node) -> Option<Node> {
     }
     let args = v.node("left")?.nodes("arguments");
     let [a, b] = args.as_slice() else { return None };
-    Some(
-        v.clone()
-            .with("left", lookup(a)?.clone())
-            .with("right", lookup(b)?.clone()),
-    )
+    if lookup(a).is_none() && lookup(b).is_none() {
+        return None;
+    }
+    let code = |arg: &Node| {
+        if let Some(index) = lookup(arg) {
+            return Some(index.clone());
+        }
+        let words = words?;
+        let s = arg.str("value").filter(|_| arg.is("Text"))?;
+        let rank = words
+            .values
+            .iter()
+            .position(|x| x == s)
+            .map_or(-1.0, |i| words.code(i) as f64);
+        Some(number(rank))
+    };
+    Some(v.clone().with("left", code(a)?).with("right", code(b)?))
 }
 
 // A flag becomes 0 or 1 only when every read is a direct branch test.
@@ -116,6 +128,18 @@ pub(super) struct Words {
 }
 
 impl Words {
+    // Controls can participate in equality tests but cannot be emitted by
+    // the shell. Keep them out of the printable table so a direct read fails
+    // the same checked bounds as any other invalid index.
+    fn code(&self, i: usize) -> usize {
+        if !writes_unescaped(&self.values[i]) {
+            return super::sqlite_vector::ARRAY_ARITY + i;
+        }
+        self.values[..i]
+            .iter()
+            .filter(|v| writes_unescaped(v))
+            .count()
+    }
     fn encode(&mut self, v: &Node) -> Option<Node> {
         if !v.is("Text") {
             return None;
@@ -131,7 +155,7 @@ impl Words {
             self.values.push(s.to_owned());
             i
         };
-        Some(number(code as f64).with("type", "integer"))
+        Some(number(self.code(code) as f64).with("type", "integer"))
     }
 
     pub(super) fn encode_batch(main: &Node, function: &Node) -> Option<(Self, Node, Node)> {
@@ -212,12 +236,16 @@ impl Words {
                 measured = true;
                 return at(LENGTHS, index.clone());
             }
-            comparison(&v).unwrap_or(v)
+            comparison(&v, Some(self)).unwrap_or(v)
         });
         let mut result = vec![table(
             WORDS,
             "array<text>",
-            self.values.iter().map(|s| text(s.as_str())).collect(),
+            self.values
+                .iter()
+                .filter(|s| writes_unescaped(s))
+                .map(|s| text(s.as_str()))
+                .collect(),
         )];
         if measured {
             result.push(table(
@@ -225,6 +253,7 @@ impl Words {
                 "array",
                 self.values
                     .iter()
+                    .filter(|s| writes_unescaped(s))
                     .map(|s| number(s.chars().count() as f64))
                     .collect(),
             ));
@@ -232,6 +261,68 @@ impl Words {
         result.extend(body.node_list("statements"));
         result
     }
+}
+
+// Fold only single, read-only scalar delimiters that are identical in
+// every call. Remove the corresponding parameters and arguments together.
+pub(super) fn shared_delimiters(
+    main: &Node,
+    function: &Node,
+    calls: &[Vec<&Node>],
+) -> Option<(Node, Node)> {
+    let mut names = BTreeSet::new();
+    let mut constants = BTreeMap::new();
+    let mut keep = vec![];
+    let mut params = vec![];
+    for (i, p) in function.nodes("parameters").into_iter().enumerate() {
+        let id = p.str("name")?;
+        if !names.insert(id) {
+            return None;
+        }
+        if p.str("type")? != "text" {
+            keep.push(i);
+            params.push(p.clone());
+            continue;
+        }
+        let first = calls.first()?[i];
+        let value = first.str("value")?;
+        if value.chars().count() != 1
+            || !calls
+                .iter()
+                .all(|args| args[i].is("Text") && args[i].str("value") == Some(value))
+        {
+            return None;
+        }
+        constants.insert(id, first);
+    }
+    let body = rewrite_opt(function.node("body")?.clone(), |v| {
+        if let Some(c) = v.str("name").and_then(|id| constants.get(id)) {
+            return v.is("Name").then(|| (**c).clone());
+        }
+        if v.str("variable")
+            .is_some_and(|id| constants.contains_key(id))
+        {
+            return None;
+        }
+        Some(v)
+    })?;
+    let main = rewrite_opt(main.clone(), |v| {
+        if !v.is("Print") {
+            return Some(v);
+        }
+        let call = v.node("value")?;
+        let args = call.nodes("arguments");
+        let remaining = keep.iter().map(|i| args[*i].clone()).collect::<Vec<_>>();
+        let value = call.clone().with("arguments", remaining);
+        Some(v.with("value", value))
+    })?;
+    Some((
+        main,
+        function
+            .clone()
+            .with("parameters", params)
+            .with("body", body),
+    ))
 }
 
 pub(super) struct Lookup {
@@ -306,7 +397,7 @@ impl Words {
                     return at(WORDS, at(data, index.clone()));
                 }
             }
-            comparison(&v).unwrap_or(v)
+            comparison(&v, None).unwrap_or(v)
         });
         if mentions(&body, &[WORDS, key, id]) {
             return None;
