@@ -1,6 +1,8 @@
 //! Specialize closed text calls using checked SQLite vector operations.
 //! Scalar ranks preserve Unicode order. Rank zero is the empty character
 //! returned by indexing at the end of an input.
+mod slices;
+
 use super::sql_values::{text_value, writes_unescaped};
 use super::sqlite_word_inputs::{WordTraversal, optional_letters, reuse_input_sizes};
 use super::{
@@ -275,6 +277,7 @@ impl Info {
 }
 
 struct Source {
+    bounds: Option<(Node, Node)>,
     slot: String,
     size: Node,
 }
@@ -428,7 +431,14 @@ impl Tables {
                     .outer
                     .push(counted(&j, number(0.0), size.clone(), vec![read]));
             }
-            tables.literals.insert(s.clone(), Source { slot, size });
+            tables.literals.insert(
+                s.clone(),
+                Source {
+                    slot,
+                    size,
+                    bounds: None,
+                },
+            );
         }
         // The flow checker proves that all reads and appends fit this vector.
         for key in &info.indexed {
@@ -532,6 +542,7 @@ impl Tables {
         self.inputs.insert(
             param.to_owned(),
             Source {
+                bounds: None,
                 slot,
                 size: name(size),
             },
@@ -757,7 +768,11 @@ impl Tables {
                 (self.source(source)?, start.clone(), end.clone())
             } else {
                 let source = self.source(&value)?;
-                (source, number(0.0), source.size.clone())
+                let (start, end) = source
+                    .bounds
+                    .clone()
+                    .unwrap_or_else(|| (number(0.0), source.size.clone()));
+                (source, start, end)
             };
             let suffix = if self.slices == 0 {
                 String::new()
@@ -784,76 +799,6 @@ impl Tables {
             value = name(key);
         }
         Some(value)
-    }
-
-    fn condition(&mut self, test: &Node, statements: &mut Vec<Node>) -> Option<Node> {
-        if test.is("Binary") && matches!(test.str("operator")?, "and" | "or") {
-            // Do not evaluate a guarded index until the left operand allows it.
-            let left = self.condition(test.node("left")?, statements)?;
-            let key = format!("utinputguard{}", self.comparisons);
-            self.comparisons += 1;
-            let mut right = Vec::new();
-            let value = self.condition(test.node("right")?, &mut right)?;
-            let yes = vec![assign(&key, number(1.0))];
-            right.push(branch(value, yes.clone(), None));
-            statements.push(declare(&key, "integer", number(0.0)).with("mutable", true));
-            statements.push(if test.str("operator")? == "and" {
-                branch(left, right, None)
-            } else {
-                branch(left, yes, Some(right))
-            });
-            return Some(binary("equal", name(key), number(1.0)));
-        }
-        if !test.is("Binary") || !test.node("left")?.is("TextCompare") {
-            return Some(test.clone());
-        }
-        let [slice, word]: [&Node; 2] = test.node("left")?.nodes("arguments").try_into().ok()?;
-        if !slice.is("TextSlice") || !word.is("Name") {
-            return None;
-        }
-        let [input, start, end]: [&Node; 3] = slice.nodes("arguments").try_into().ok()?;
-        let prefix = format!("utinputcmp{}", self.comparisons);
-        self.comparisons += 1;
-        let data = self.source(input)?;
-        let other = self.source(word)?;
-        let lo = format!("{prefix}lo");
-        let hi = format!("{prefix}hi");
-        let i = format!("{prefix}i");
-
-        // Clamp the slice before comparing widths. Only equal-width ranges
-        // need a scan, so neither side can read beyond its own input.
-        statements.push(declare(&lo, "integer", start.clone()).with("mutable", true));
-        statements.push(branch(
-            binary("less", name(&lo), number(0.0)),
-            vec![assign(&lo, number(0.0))],
-            None,
-        ));
-        statements.push(declare(&hi, "integer", end.clone()).with("mutable", true));
-        statements.push(branch(
-            binary("greater", name(&hi), data.size.clone()),
-            vec![assign(&hi, data.size.clone())],
-            None,
-        ));
-        statements.push(branch(
-            binary("less", name(&hi), name(&lo)),
-            vec![assign(&hi, name(&lo))],
-            None,
-        ));
-        statements.push(declare(&prefix, "integer", number(1.0)).with("mutable", true));
-        let mismatch = binary(
-            "notEqual",
-            at(&data.slot, binary("add", name(&lo), name(&i))),
-            at(&other.slot, name(&i)),
-        );
-        let stop = branch(mismatch, vec![assign(&prefix, number(1.0)), jump(1)], None);
-        let scan = counted(&i, number(0.0), other.size.clone(), vec![stop]);
-        let width = binary("subtract", name(&hi), name(&lo));
-        statements.push(branch(
-            binary("equal", width, other.size.clone()),
-            vec![assign(&prefix, number(0.0)), scan],
-            None,
-        ));
-        Some(binary(test.str("operator")?, name(prefix), number(0.0)))
     }
 
     // Track the Unicode length only for append-only strings. Rank zero
@@ -913,6 +858,13 @@ impl Tables {
     fn lower(&mut self, body: Vec<Node>, depth: usize) -> Option<Vec<Node>> {
         let mut statements = Vec::new();
         for item in body {
+            if item.is("Declaration") && item.node("value")?.is("TextSlice") {
+                self.capture(&item, &mut statements)?;
+                continue;
+            }
+            if item.is("Assignment") && self.inputs.contains_key(item.str("name")?) {
+                return None;
+            }
             if item.is("WordCursor") {
                 statements.extend(self.word_setup.get(item.str("variable")?)?.iter().cloned());
                 continue;
@@ -1085,7 +1037,9 @@ impl Tables {
                 if matches!(
                     v.kind.as_str(),
                     "ScalarRank" | "TextCompare" | "TextSlice" | "Return"
-                ) || (v.is("Name") && v.str("name").is_some_and(|key| info.inputs.contains(key)))
+                ) || (v.is("Name")
+                    && v.str("name")
+                        .is_some_and(|key| self.inputs.contains_key(key)))
                 {
                     valid = false;
                 }

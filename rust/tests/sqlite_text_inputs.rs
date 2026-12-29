@@ -39,6 +39,7 @@ fn sqlite_preserves_closed_unicode_inputs() {
         include_str!("../../examples/rosetta/12639.json"),
         include_str!("../../examples/rosetta/12643.json"),
         include_str!("../../examples/rosetta/12990.json"),
+        include_str!("../../examples/rosetta/13563.json"),
         include_str!("../../examples/rosetta/13607.json"),
         include_str!("../../examples/rosetta/13614.json"),
         include_str!("../../examples/rosetta/13641.json"),
@@ -58,6 +59,23 @@ fn sqlite_preserves_closed_unicode_inputs() {
             assert!(checked.translation.contains("ORDER BY ut_tick"));
         }
     }
+}
+
+#[test]
+fn sqlite_rejects_mutable_views_of_a_scalar_slice() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/13563.json")).unwrap();
+    let input = task["source"]
+        .as_str()
+        .unwrap()
+        .replace("const word =", "let word =")
+        .replace("let previous =", r#"word = ""; let previous ="#);
+    assert!(
+        translator
+            .translate(&input, "javascript", "sql", Mode::default())
+            .is_err()
+    );
 }
 
 #[test]

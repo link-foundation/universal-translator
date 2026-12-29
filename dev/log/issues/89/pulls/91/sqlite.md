@@ -408,3 +408,27 @@ SQLite matched the expected output from both source languages through
 the JavaScript engine and from the independent script. The JavaScript
 engine read back all 131 profiles. The translation-only SQL recipe
 check passed all 238 reviewed inputs.
+
+### Distinct palindromes (13563)
+
+The search saves a substring, then compares it with every earlier window
+of the same width. The old lowering expected the right operand to start at
+index zero in a complete input. The independent writer also lost the
+nonempty flag when appending the saved word, so it rejected the assignment.
+
+Both engines now snapshot the two clamped endpoints when the immutable
+slice is declared. The scan and the output loop use that offset and length
+even if the original indices change. A mutable slice or a reused word buffer
+cannot serve as a stable view. The independent writer updates the presence
+flag for each scalar it actually appends.
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 13563
+bun experiments/issue-89/sql-survey.mjs 13563
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 13563
+```
+
+Native SQLite matched the fixture for both source languages through the
+JavaScript engine and for the independent query. All 131 generated and
+independent readbacks passed in that engine. The paired SQLite text input
+tests cover the accepted program and a mutable counterexample.

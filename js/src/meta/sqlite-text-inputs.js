@@ -544,6 +544,29 @@ function compare(v, letter, info) {
   return bin(v.operator, left, right);
 }
 
+// Snapshot both endpoints before later statements can change the bounds.
+// An empty or reversed span must never read a neighboring packed input.
+function sliceRange(slice, source, statements, prefix) {
+  const [input, start, end] = slice.arguments;
+  const data = source(input);
+  check(data.slot && !data.start);
+  const lo = `${prefix}lo`;
+  const hi = `${prefix}hi`;
+  statements.push(
+    { ...declare(lo, 'integer', start), mutable: true },
+    branch(bin('less', name(lo), number(0)), [assign(lo, number(0))]),
+    { ...declare(hi, 'integer', end), mutable: true },
+    branch(bin('greater', name(hi), data.size), [assign(hi, data.size)]),
+    branch(bin('less', name(hi), name(lo)), [assign(hi, name(lo))])
+  );
+  return {
+    slot: data.slot,
+    start: name(lo),
+    end: name(hi),
+    size: bin('subtract', name(hi), name(lo)),
+  };
+}
+
 function sliceCondition(info, source) {
   let comparisons = 0;
   return function condition(test, statements) {
@@ -571,30 +594,21 @@ function sliceCondition(info, source) {
         word.kind === 'Name' &&
         info.inputs.has(word.name)
     );
-    const [input, start, end] = slice.arguments;
-    const data = source(input);
     const other = source(word);
     const prefix = `utinputcmp${comparisons++}`;
-    const lo = `${prefix}lo`,
-      hi = `${prefix}hi`,
-      i = `${prefix}i`;
-    // Clamp the slice bounds before testing width. Compare only equal-sized
-    // ranges, so neither operand can read outside its own input row.
+    const data = sliceRange(slice, source, statements, prefix);
+    const i = `${prefix}i`;
+    const index = other.start ? bin('add', other.start, name(i)) : name(i);
     statements.push(
-      { ...declare(lo, 'integer', start), mutable: true },
-      branch(bin('less', name(lo), number(0)), [assign(lo, number(0))]),
-      { ...declare(hi, 'integer', end), mutable: true },
-      branch(bin('greater', name(hi), data.size), [assign(hi, data.size)]),
-      branch(bin('less', name(hi), name(lo)), [assign(hi, name(lo))]),
       { ...declare(prefix, 'integer', number(1)), mutable: true },
-      branch(bin('equal', bin('subtract', name(hi), name(lo)), other.size), [
+      branch(bin('equal', data.size, other.size), [
         assign(prefix, number(0)),
         loop(i, number(0), other.size, [
           branch(
             bin(
               'notEqual',
-              at(data.slot, bin('add', name(lo), name(i))),
-              at(other.slot, name(i))
+              at(data.slot, bin('add', data.start, name(i))),
+              at(other.slot, index)
             ),
             [assign(prefix, number(1)), jump(1)]
           ),
@@ -700,11 +714,40 @@ function capturesInput(item, info) {
   );
 }
 
+function scalarState(item, { info, letter, setups, source, refs }) {
+  if (item.value.kind === 'TextSlice') {
+    const statements = [];
+    // A word cursor reuses its storage on the next pass.
+    check(!item.mutable && !setups.size);
+    const view = sliceRange(
+      item.value,
+      source,
+      statements,
+      `utinputspan${refs.size}`
+    );
+    refs.set(item.name, view);
+    info.inputs.add(item.name);
+    return statements;
+  }
+  // A stored comparison exposes the sign, not the distance between ranks.
+  const [left, right] = item.value.arguments.map(letter);
+  const key = item.name;
+  return [
+    {
+      ...declare(key, 'integer', bin('subtract', left, right)),
+      mutable: true,
+    },
+    branch(bin('less', name(key), number(0)), [assign(key, number(-1))]),
+    branch(bin('greater', name(key), number(0)), [assign(key, number(1))]),
+  ];
+}
+
 // Boolean locals need a fresh value on every pass through the input loop.
-function localState(item, info, letter, setups, output, source) {
+function localState(item, { info, letter, setups, output, source, refs }) {
   if (item.kind === 'WordCursor') {
     return check(setups.get(item.variable));
   }
+  check(item.kind !== 'Assignment' || !info.inputs.has(item.name));
   if (capturesInput(item, info)) {
     const result = output(item.value);
     const part = result.pop().value;
@@ -714,18 +757,11 @@ function localState(item, info, letter, setups, output, source) {
     );
     return result;
   }
-  if (item.kind === 'Declaration' && item.value.kind === 'TextCompare') {
-    // A stored comparison exposes the sign, not the distance between ranks.
-    const [left, right] = item.value.arguments.map(letter);
-    const key = item.name;
-    return [
-      {
-        ...declare(key, 'integer', bin('subtract', left, right)),
-        mutable: true,
-      },
-      branch(bin('less', name(key), number(0)), [assign(key, number(-1))]),
-      branch(bin('greater', name(key), number(0)), [assign(key, number(1))]),
-    ];
+  if (
+    item.kind === 'Declaration' &&
+    ['TextCompare', 'TextSlice'].includes(item.value.kind)
+  ) {
+    return scalarState(item, { info, letter, setups, source, refs });
   }
   if (
     item.kind === 'Declaration' &&
@@ -847,7 +883,11 @@ function copySlice(value, counter, source, statements, suffix) {
   const [v, start, end] =
     value.kind === 'TextSlice'
       ? value.arguments
-      : [value, number(0), source(value).size];
+      : [
+          value,
+          source(value).start ?? number(0),
+          source(value).end ?? source(value).size,
+        ];
 
   const key = `utinputout${suffix}`,
     i = `utinputi${suffix}`;
@@ -940,10 +980,11 @@ function specialize(fn, rows) {
 
   const setups = words?.setup ?? new Map();
   const condition = sliceCondition(info, source);
+  const context = { info, letter, setups, output, source, refs };
   function lower(body, depth) {
     const statements = [];
     for (const item of body) {
-      const state = localState(item, info, letter, setups, output, source);
+      const state = localState(item, context);
       if (state) {
         statements.push(...state);
       } else if (item.kind === 'Return') {
