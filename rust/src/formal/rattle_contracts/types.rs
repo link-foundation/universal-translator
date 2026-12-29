@@ -1,0 +1,253 @@
+//! Shared types for fields, generic routines, traits and implementations.
+use super::{GrammarError, Node, Token, identifier, invalid, token};
+use std::collections::HashSet;
+use std::fmt::Write;
+
+fn type_list(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    mut read: impl FnMut(&mut usize) -> Result<Node, GrammarError>,
+) -> Result<Vec<Node>, GrammarError> {
+    let mut items = Vec::new();
+    if token(tokens, *pos) != "<" {
+        return Ok(items);
+    }
+    *pos += 1;
+    loop {
+        items.push(read(pos)?);
+        let delimiter = token(tokens, *pos);
+        *pos += 1;
+        match delimiter {
+            ">" => return Ok(items),
+            "," if token(tokens, *pos) == ">" => {
+                *pos += 1;
+                return Ok(items);
+            }
+            "," => (),
+            _ => return Err(invalid("expected comma or closing angle bracket")),
+        }
+    }
+}
+
+// Keep pinning distinct from mutability for types, receivers and borrows.
+pub(super) fn borrow_mode(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+) -> Result<&'static str, GrammarError> {
+    *pos += 1; // &
+    match token(tokens, *pos) {
+        "pin" => {
+            *pos += 2;
+            match token(tokens, *pos - 1) {
+                "mut" => Ok("&pin mut"),
+                "const" => Ok("&pin const"),
+                _ => Err(invalid("expected pin mut or pin const")),
+            }
+        }
+        "mut" => {
+            *pos += 1;
+            Ok("&mut")
+        }
+        _ => Ok("&"),
+    }
+}
+
+pub(super) fn borrow_prefix(mode: &str) -> Result<&'static str, GrammarError> {
+    match mode {
+        "&" => Ok("&"),
+        "&mut" => Ok("&mut "),
+        "&pin mut" => Ok("&pin mut "),
+        "&pin const" => Ok("&pin const "),
+        _ => Err(invalid("unknown borrow mode")),
+    }
+}
+
+pub(super) fn read_type(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+    depth: usize,
+) -> Result<Node, GrammarError> {
+    if depth >= 64 {
+        return Err(invalid("type nesting limit"));
+    }
+    if token(tokens, *pos) == "&" {
+        let mode = borrow_mode(tokens, pos)?;
+        return Ok(Node::new("RattleReferenceType")
+            .with("mode", mode)
+            .with("element", read_type(tokens, pos, depth + 1)?));
+    }
+    if token(tokens, *pos) == "[" {
+        *pos += 1;
+        let element = read_type(tokens, pos, depth + 1)?;
+        if token(tokens, *pos) == "]" {
+            *pos += 1;
+            return Ok(Node::new("RattleSliceType").with("element", element));
+        }
+        let size = token(tokens, *pos + 1);
+        if token(tokens, *pos) != ";"
+            || size.is_empty()
+            || !size.bytes().all(|b| b.is_ascii_digit())
+            || token(tokens, *pos + 2) != "]"
+        {
+            return Err(invalid("expected fixed array length"));
+        }
+        *pos += 3;
+        return Ok(Node::new("RattleArrayType")
+            .with("element", element)
+            .with("size", size));
+    }
+    let name = qualified_name(tokens, pos)?;
+    let arguments = type_list(tokens, pos, |i| {
+        if token(tokens, *i + 1) != "=" {
+            return read_type(tokens, i, depth + 1);
+        }
+        let name = identifier(token(tokens, *i))?;
+        *i += 2;
+        Ok(Node::new("RattleTypeBinding")
+            .with("name", name)
+            .with("value", read_type(tokens, i, depth + 1)?))
+    })?;
+    Ok(Node::new("RattleNamedType")
+        .with("name", name)
+        .with("arguments", arguments))
+}
+
+pub(super) fn qualified_name(
+    tokens: &[Token<'_>],
+    pos: &mut usize,
+) -> Result<String, GrammarError> {
+    let mut name = identifier(token(tokens, *pos))?.to_owned();
+    *pos += 1;
+    while token(tokens, *pos) == ":" {
+        if token(tokens, *pos + 1) != ":" {
+            return Err(invalid("expected qualified type"));
+        }
+        name.push_str("::");
+        name.push_str(identifier(token(tokens, *pos + 2))?);
+        *pos += 3;
+    }
+    Ok(name)
+}
+
+pub(super) fn type_text(node: &Node) -> Result<String, GrammarError> {
+    match node.kind.as_str() {
+        "RattleArrayType" | "RattleSliceType" | "RattleReferenceType" => {
+            let element = type_text(
+                node.node("element")
+                    .ok_or_else(|| invalid("missing element type"))?,
+            )?;
+            Ok(match node.kind.as_str() {
+                "RattleReferenceType" => format!(
+                    "{}{element}",
+                    borrow_prefix(node.str("mode").unwrap_or_default())?
+                ),
+                "RattleSliceType" => format!("[{element}]"),
+                _ => format!("[{element}; {}]", node.str("size").unwrap_or_default()),
+            })
+        }
+        "RattleTypeBinding" => {
+            let name = node
+                .str("name")
+                .ok_or_else(|| invalid("missing associated type"))?;
+            let value = type_text(
+                node.node("value")
+                    .ok_or_else(|| invalid("missing associated type value"))?,
+            )?;
+            Ok(format!("{name} = {value}"))
+        }
+        "RattleNamedType" => {
+            let args = node
+                .nodes("arguments")
+                .into_iter()
+                .map(type_text)
+                .collect::<Result<Vec<_>, _>>()?;
+            let name = node.str("name").unwrap_or_default();
+            Ok(if args.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{name}<{}>", args.join(", "))
+            })
+        }
+        _ => Err(invalid("unexpected field type")),
+    }
+}
+
+pub(super) fn type_parameters(
+    tokens: &[Token<'_>],
+    index: &mut usize,
+) -> Result<Vec<Node>, GrammarError> {
+    let mut seen = HashSet::new();
+    type_list(tokens, index, |i| {
+        let name = identifier(token(tokens, *i))?;
+        if !seen.insert(name) {
+            return Err(invalid("duplicate type parameter"));
+        }
+        *i += 1;
+        let mut parameter = Node::new("RattleTypeParameter").with("name", name);
+        if token(tokens, *i) == ":" {
+            let mut bounds = Vec::new();
+            loop {
+                *i += 1;
+                let mode = if token(tokens, *i) == "?" {
+                    *i += 1;
+                    "relaxed"
+                } else {
+                    "required"
+                };
+                let ty = read_type(tokens, i, 0)?;
+                if !ty.is("RattleNamedType") {
+                    return Err(invalid("expected trait name"));
+                }
+                bounds.push(
+                    Node::new("RattleTraitBound")
+                        .with("mode", mode)
+                        .with("traitType", ty),
+                );
+                if token(tokens, *i) != "+" {
+                    break;
+                }
+            }
+            parameter.set("bounds", bounds);
+        }
+        Ok(parameter)
+    })
+}
+
+fn write_bound(bound: &Node) -> Result<String, GrammarError> {
+    let ty = bound
+        .node("traitType")
+        .filter(|t| t.is("RattleNamedType"))
+        .ok_or_else(|| invalid("expected trait bound"))?;
+    let prefix = match (bound.kind.as_str(), bound.str("mode")) {
+        ("RattleTraitBound", Some("relaxed")) => "?",
+        ("RattleTraitBound", Some("required")) => "",
+        _ => return Err(invalid("expected trait bound")),
+    };
+    Ok(format!("{prefix}{}", type_text(ty)?))
+}
+
+pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    let key = if node.is("RattleMethod") || node.is("RattleRoutine") {
+        "typeParameters"
+    } else {
+        "parameters"
+    };
+    let mut params = Vec::new();
+    for param in node.nodes(key) {
+        let name = param.str("name").unwrap_or_default();
+        let bounds = param
+            .nodes("bounds")
+            .into_iter()
+            .map(write_bound)
+            .collect::<Result<Vec<_>, _>>()?;
+        params.push(if bounds.is_empty() {
+            name.to_owned()
+        } else {
+            format!("{name}: {}", bounds.join(" + "))
+        });
+    }
+    if !params.is_empty() {
+        write!(output, "<{}>", params.join(", ")).unwrap();
+    }
+    Ok(())
+}

@@ -170,11 +170,11 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 ff862a86fd3082c5d8fa6ffcc0922150bd878f981f3e608596fb54ef9f09ee74
+          sha256 bbb73e12019fc3168032f067a4e258f9e65d0c6025034c8c0d360ce8baa0aba9
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 cc72b5ed4160fc0b4d7f6d764df38b9f20ac478b4b35e6cb26a04313761b4cc9
+          sha256 30a23107d040effff9eea83e5cea56ee8f6dcb0f44c8f6abf8096a3f29dd143a
           reexports
         rust/src/formal/rattle_contracts/associated.rs
           sha256 69070f821738ea17be172859a10c3ad7150b229c4266030220ad518bda231c07
@@ -183,15 +183,15 @@ modules:
       casttype
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function cast_type 164
+            rust/src/formal/rattle_contracts.rs function cast_type 169
       hascontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function hasContracts 25
+            js/src/formal/rattle-contracts.js function hasContracts 37
       identifier
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function identifier 418
+            rust/src/formal/rattle_contracts.rs function identifier 423
       method
         implementations
           rust
@@ -199,33 +199,33 @@ modules:
       present
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function present 22
+            rust/src/formal/rattle_contracts.rs function present 27
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 1011
+            rust/src/formal/rattle_contracts.rs function read 780
             rust/src/formal/rattle_contracts/associated.rs function read 337
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 1309
+            js/src/formal/rattle-contracts.js function readContracts 1119
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 1135
+            rust/src/formal/rattle_contracts.rs function require 904
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 1400
+            js/src/formal/rattle-contracts.js function requireContracts 1210
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 1210
+            rust/src/formal/rattle_contracts.rs function write 979
             rust/src/formal/rattle_contracts/associated.rs function write 511
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 1421
+            js/src/formal/rattle-contracts.js function writeContracts 1231
       writemember
         implementations
           rust
@@ -270,6 +270,76 @@ modules:
         implementations
           javascript
             js/src/formal/rattle-macros.js function writeMacro 209
+  'module:js/src/formal/rattle-types.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rattle-types.js
+          sha256 b1d0a6bb31dd7df458fa2acad280130a2c96f4258a1ffcae6ae63b4f90061a94
+          reexports
+      rust
+        rust/src/formal/rattle_contracts/types.rs
+          sha256 5f26e017aee0ab17b98e4a2622ba5e813b6fb9ba4fb9ad0f135d3042d8121a92
+          reexports
+    api
+      borrowmode
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function borrow_mode 33
+      borrowprefix
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function borrowPrefix 55
+          rust
+            rust/src/formal/rattle_contracts/types.rs function borrow_prefix 55
+      expecttoken
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function expectToken 198
+      identifier
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function identifier 6
+      invalid
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function invalid 2
+      qualifiedname
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function qualifiedName 107
+          rust
+            rust/src/formal/rattle_contracts/types.rs function qualified_name 115
+      readborrow
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readBorrow 38
+      readtype
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function readType 81
+          rust
+            rust/src/formal/rattle_contracts/types.rs function read_type 65
+      typeparameters
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function typeParameters 177
+          rust
+            rust/src/formal/rattle_contracts/types.rs function type_parameters 175
+      typetext
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function typeText 119
+          rust
+            rust/src/formal/rattle_contracts/types.rs function type_text 132
+      writeparameters
+        implementations
+          rust
+            rust/src/formal/rattle_contracts/types.rs function write_parameters 229
+      writetypeparameters
+        implementations
+          javascript
+            js/src/formal/rattle-types.js function writeTypeParameters 169
   'module:js/src/formal/real-printing.js'
     kind module
     files
