@@ -2,7 +2,8 @@
 mod associated;
 mod macros;
 pub(super) use macros::{
-    macro_invocation, macro_text, macro_values, outer_attributes, read_local, write_local,
+    closure_clause, macro_invocation, macro_text, macro_values, outer_attributes, read_local,
+    write_local,
 };
 mod types;
 use types::{
@@ -158,6 +159,19 @@ fn is_clause(tokens: &[Token<'_>], index: usize) -> bool {
             && name.len() >= 2
             && name.starts_with(['"', '\''])
             && name.as_bytes().first() == name.as_bytes().last())
+}
+
+pub(super) fn closure_conditions(
+    p: &mut crate::formal::parser::Parser,
+) -> Result<Vec<Node>, GrammarError> {
+    let mut clauses = Vec::new();
+    while p.kind(0) == crate::formal::lexer::TokenType::RattleClause {
+        let code = p.next_value()?;
+        let tokens = top_level(&code, false)?;
+        clauses.extend(conditions(&code, &tokens, &mut 0)?);
+        p.skip_newlines();
+    }
+    Ok(clauses)
 }
 
 fn conditions(
@@ -1370,11 +1384,11 @@ pub(crate) fn require(meta: &Node, target: &str) -> Result<(), GrammarError> {
     Ok(())
 }
 
-fn write_conditions(conditions: &[&Node], indent: &str, output: &mut String) {
+pub(super) fn write_conditions(conditions: &[&Node], separator: &str, output: &mut String) {
     for clause in conditions {
         write!(
             output,
-            "\n{indent}{}",
+            "{separator}{}",
             clause.str("keyword").unwrap_or_default()
         )
         .unwrap();
@@ -1530,7 +1544,7 @@ pub(crate) fn write(text: String, meta: &Node, native: bool) -> Result<String, G
         output.push_str(&header);
         write_where(node, "", false, &mut output)?;
         let conditions = node.nodes("conditions");
-        write_conditions(&conditions, "    ", &mut output);
+        write_conditions(&conditions, "\n    ", &mut output);
         output.push(
             if conditions.is_empty() && node.nodes("predicates").is_empty() {
                 ' '

@@ -1506,6 +1506,7 @@ fn read_closure(p: &mut Parser) -> Parsed {
         None
     };
     p.skip_newlines();
+    let conditions = crate::formal::rattle_contracts::closure_conditions(p)?;
     let body = if p.is("{") {
         let mut body = p.block()?;
         let last = p.tokens[..p.position - 1]
@@ -1520,6 +1521,7 @@ fn read_closure(p: &mut Parser) -> Parsed {
         p.expression()?
     };
     Ok(Node::new("RattleClosure")
+        .with_opt("conditions", (!conditions.is_empty()).then_some(conditions))
         .with("move", moved)
         .with("parameters", parameters)
         .with_opt("result", result)

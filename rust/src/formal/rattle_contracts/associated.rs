@@ -1552,7 +1552,7 @@ pub(super) fn write_member(
         node.node("body").is_none() && clauses.is_empty(),
         output,
     )?;
-    write_conditions(&clauses, "        ", output);
+    write_conditions(&clauses, "\n        ", output);
     if let Some(body) = node.node("body") {
         output.push_str(
             if clauses.is_empty() && node.nodes("predicates").is_empty() {

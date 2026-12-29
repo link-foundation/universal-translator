@@ -462,3 +462,70 @@ export function writeMacro(node) {
     .join('');
   return `${prefix}macro_rules! ${node.name} {\n${body}}\n`;
 }
+
+export const clauses = new Set([
+  'requires',
+  'ensures',
+  'total_if',
+  'always',
+  'panics_only_if',
+  'canceled',
+  'spec',
+  'ghost',
+]);
+
+export function clauseText({ keyword, starred, binder, term }) {
+  const label = binder ? ` ${binder}` : '';
+  const colon = keyword === 'ghost' ? ':' : '';
+  return `${keyword}${starred ? '*' : ''}${label}${colon} { ${term} }`;
+}
+
+// A clause can follow the parameter bars, an explicit return type or
+// another clause. Ordinary calls such as |x| ensures(x) stay executable.
+function closureHeader(tokens) {
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const { value, type: kind } = tokens[i];
+    if (kind === 'newline') {
+      continue;
+    }
+    if (kind === 'rattleClause' || ['|', '||'].includes(value)) {
+      return true;
+    }
+    if (['{', '}', ';', '='].includes(value)) {
+      return false;
+    }
+  }
+  return false;
+}
+
+function startsClause(word, source) {
+  return clauses.has(word) || (word === 'for' && /^for\s+"/u.test(source));
+}
+
+export function closureClause(word, tokens, source) {
+  if (!startsClause(word, source) || !closureHeader(tokens)) {
+    return undefined;
+  }
+  let depth = 0;
+  let end;
+  for (const { 0: part, index } of sourceTokens(source)) {
+    if (part.startsWith('//') || part.startsWith('/*')) {
+      continue;
+    }
+    // The body must still follow. In |x| requires * { x } the entire
+    // product is the body, even though its prefix looks like a clause.
+    if (end) {
+      return part === '{' || clauses.has(part) || part === 'for'
+        ? source.slice(0, end)
+        : undefined;
+    }
+    if (part === '{') {
+      depth++;
+    } else if (!depth && !/^(?:\w+|\*|:|".*")$/u.test(part)) {
+      break;
+    } else if (part === '}' && --depth === 0) {
+      end = index + 1;
+    }
+  }
+  return undefined;
+}

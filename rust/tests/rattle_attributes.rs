@@ -816,3 +816,30 @@ fn stop(input: bool) {
     assert!(out.contains("false => return"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_closure_proof_terms() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn extend(elements: Vec<u32>) {
+    replace(move |values: Vec<u32>| -> Vec<u32>
+        requires { values ≡ elements }
+        ensures grows { (result ≡ values ++ elements) ⊎ (result ≡ values) }
+        ensures* { (x : {Type 0}) → x ≡ x }
+        { with_copies(values, elements) });
+    inspect(|flag| ensures(flag));
+}"##,
+    );
+    assert!(out.contains("requires { values ≡ elements }"), "{out}");
+    assert!(
+        out.contains("ensures grows { (result ≡ values ++ elements) ⊎ (result ≡ values) }"),
+        "{out}"
+    );
+    assert!(out.contains("ensures* { (x : {Type 0}) → x ≡ x }"), "{out}");
+    assert!(out.contains("ensures(flag)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

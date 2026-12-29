@@ -117,7 +117,7 @@ block_value = [ lifetime ":" [ "loop" ] | "unsafe" | "const" | "async" [ "move" 
 if_value = "if" ( let_condition | expression ) value_branch "else" ( value_branch | if_value ) ;
 value_branch = "{" { statement } [ branch_result ] "}" ;
 branch_result = expression ;
-closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "," ] ] "|" ( [ "->" field_type ] block | expression [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ] ) ;
+closure_value = [ "move" ] "|" [ closure_parameter { "," closure_parameter } [ "," ] ] "|" ( [ "->" field_type ] { contract } block | expression [ ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" ) expression ] ) ;
 closure_parameter = closure_pattern [ ":" field_type ] ;
 closure_pattern = { "&" | "mut" | "ref" } ( name | "(" [ closure_pattern { "," closure_pattern } [ "," ] ] ")" ) ;
 evaluated_call = name "(" [ expression { "," expression } ] ")" ";" ;

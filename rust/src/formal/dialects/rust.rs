@@ -943,6 +943,11 @@ fn closure_value(e: &mut Emitter, body: &Node) -> Result<String> {
 
 fn write_closure(e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
     let mut text = crate::formal::rattle_contracts::closure_signature(expression)?;
+    crate::formal::rattle_contracts::write_conditions(
+        &expression.nodes("conditions"),
+        " ",
+        &mut text,
+    );
     text.push(' ');
     text.push_str(&closure_value(e, field(expression, "body")?)?);
     Ok(if parent > 0.0 {

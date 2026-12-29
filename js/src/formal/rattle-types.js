@@ -1021,6 +1021,9 @@ export function expectToken(tokens, cursor, word) {
 }
 
 function typeEnd(parser, end, tokens) {
+  if (end === '{' && parser.peek().type === 'rattleClause') {
+    return true;
+  }
   if (end === '>') {
     return tokens.length > 0;
   }

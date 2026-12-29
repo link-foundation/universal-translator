@@ -1,4 +1,4 @@
-import { readLocalItem } from '../rattle-contracts.js';
+import { closureConditions, readLocalItem } from '../rattle-contracts.js';
 import {
   blockOperand,
   matchesValue,
@@ -1470,9 +1470,11 @@ function readClosure(parser) {
   const parameters = closureParameters(parser);
   const result = parser.accept('->') ? typeAnnotation(parser, '{') : undefined;
   parser.skipLineEnds();
+  const conditions = closureConditions(parser);
   const body = closureBody(parser);
   return node('RattleClosure', {
     move,
+    ...(conditions.length && { conditions }),
     parameters,
     ...(result && { result }),
     body,

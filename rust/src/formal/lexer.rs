@@ -36,6 +36,7 @@ pub enum TokenType {
     CString,
     MacroTree,
     LocalItem,
+    RattleClause,
     Attribute,
     Regex,
     Number,
@@ -58,6 +59,7 @@ impl TokenType {
             TokenType::CString => "cString",
             TokenType::MacroTree => "macroTree",
             TokenType::LocalItem => "localItem",
+            TokenType::RattleClause => "rattleClause",
             TokenType::Attribute => "attribute",
             TokenType::Regex => "regex",
             TokenType::Number => "number",
@@ -1641,6 +1643,19 @@ impl<'a> Lexer<'a> {
         } else {
             value
         };
+        if self.syntax.id == "rattle"
+            && self.syntax.preserve_borrows
+            && let Some(clause) = super::rattle_contracts::closure_clause(
+                &value,
+                &self.tokens,
+                &self.source[self.index..],
+            )
+        {
+            self.push(TokenType::RattleClause, &clause);
+            self.line += clause.matches('\n').count();
+            self.index += clause.chars().count();
+            return true;
+        }
         self.push(TokenType::Name, &value);
         // Where the name stands, so identifiers can be renamed in place.
         self.tokens.last_mut().expect("pushed").span = Some((self.index, self.index + length));

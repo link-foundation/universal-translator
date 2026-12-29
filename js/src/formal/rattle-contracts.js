@@ -2,6 +2,8 @@
 // their binders and propositions apart from the code sent to the scalar reader.
 import {
   nativeMacro,
+  clauses,
+  clauseText,
   readMacro,
   sourceTokens,
   writeMacro,
@@ -61,16 +63,6 @@ import {
   rustIntegerType as integerType,
 } from './type-metadata.js';
 
-const clauses = new Set([
-  'requires',
-  'ensures',
-  'total_if',
-  'always',
-  'panics_only_if',
-  'canceled',
-  'spec',
-  'ghost',
-]);
 const tupleField = /\.\s*\d/u;
 const typedNumber =
   /\b[0-9][0-9xobA-Fa-f_]*(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))\b/u;
@@ -175,10 +167,14 @@ function readClause(source, tokens, pos) {
   };
 }
 
-function clauseText({ keyword, starred, binder, term }) {
-  const label = binder ? ` ${binder}` : '';
-  const colon = keyword === 'ghost' ? ':' : '';
-  return `${keyword}${starred ? '*' : ''}${label}${colon} { ${term} }`;
+export function closureConditions(parser) {
+  const conditions = [];
+  while (parser.peek().type === 'rattleClause') {
+    const code = parser.next().value;
+    conditions.push(readClause(code, topLevel(code), 0).clause);
+    parser.skipLineEnds();
+  }
+  return conditions;
 }
 
 // The scalar emitter uses i64 and f64. Retain the declared widths

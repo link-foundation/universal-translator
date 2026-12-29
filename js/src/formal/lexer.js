@@ -2,7 +2,7 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
-import { macroValues } from './rattle-macros.js';
+import { closureClause, macroValues } from './rattle-macros.js';
 import { powerSymbol } from './power.js';
 import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
@@ -1271,6 +1271,15 @@ class Lexer {
       name[0].endsWith('!') && this.source[this.index + name[0].length] === '='
         ? name[0].slice(0, -1)
         : name[0];
+    if (this.syntax.id === 'rattle' && this.syntax.preserveBorrows) {
+      const clause = closureClause(value, this.tokens, this.rest());
+      if (clause) {
+        this.push('rattleClause', clause);
+        this.index += clause.length;
+        this.line += clause.split('\n').length - 1;
+        return true;
+      }
+    }
     this.push(
       'name',
       this.syntax.id === 'sql' ? asciiLowercase(value) : value,

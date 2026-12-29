@@ -3453,7 +3453,8 @@ ontology:
     surface rattle
   RattleClosure:
     is expression
-    carries move parameters result body
+    carries move parameters result conditions body
+    conditions nodes
     move truth
     parameters nodes
     result node

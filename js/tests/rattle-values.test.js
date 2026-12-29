@@ -810,3 +810,19 @@ it('preserves early returns and jumps in native match arms', () => {
   assert.ok(out.includes('false => return'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps named and nested AnTT contracts on Rattle closures', () => {
+  const code =
+    'fn extend(elements: Vec<u32>) {\n    replace(move |values: Vec<u32>| -> Vec<u32>\n        requires { values ≡ elements }\n        ensures grows { (result ≡ values ++ elements) ⊎ (result ≡ values) }\n        ensures* { (x : {Type 0}) → x ≡ x }\n        { with_copies(values, elements) });\n    inspect(|flag| ensures(flag));\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('requires { values ≡ elements }'), out);
+  assert.ok(
+    out.includes(
+      'ensures grows { (result ≡ values ++ elements) ⊎ (result ≡ values) }'
+    ),
+    out
+  );
+  assert.ok(out.includes('ensures* { (x : {Type 0}) → x ≡ x }'), out);
+  assert.ok(out.includes('ensures(flag)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

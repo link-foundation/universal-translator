@@ -995,6 +995,7 @@ fn type_tokens<'a>(
         || match end {
             ">" => tokens.is_empty(),
             "binding" => !matches!(p.value(width), "=" | ";"),
+            "{" => p.kind(width) != TokenType::RattleClause && !p.is_at(end, width),
             "cast" => !matches!(
                 p.peek(width).value.as_str(),
                 ";" | "," | ")" | "]" | "}" | "{" | "as" | "==" | "!="

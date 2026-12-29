@@ -496,3 +496,51 @@ pub(super) fn interleave(
     }
     Ok(())
 }
+
+// AnTT terms have their own alphabet. Retain a balanced clause before
+// the expression lexer reaches its contents, respecting quoted braces.
+pub(crate) fn closure_clause(word: &str, tokens: &[Lexeme], rest: &[char]) -> Option<String> {
+    if !super::CLAUSES.contains(&word) && word != "for" {
+        return None;
+    }
+    let boundary = tokens.iter().rev().find(|t| {
+        t.kind == TokenType::RattleClause
+            || matches!(t.value.as_str(), "|" | "||" | "{" | "}" | ";" | "=")
+    })?;
+    if boundary.kind != TokenType::RattleClause && !matches!(boundary.value.as_str(), "|" | "||") {
+        return None;
+    }
+    let code: String = rest.iter().collect();
+    if word == "for" && !code[3..].trim_start().starts_with('"') {
+        return None;
+    }
+    let mut depth = 0;
+    let mut end = None;
+    for token in TOKEN.find_iter(&code) {
+        let part = token.as_str();
+        if part.starts_with("//") || part.starts_with("/*") {
+            continue;
+        }
+        // A product such as |x| requires * { x } has no following body.
+        if let Some(limit) = end {
+            return (part == "{" || part == "for" || super::CLAUSES.contains(&part))
+                .then(|| code[..limit].to_owned());
+        }
+        if part == "{" {
+            depth += 1;
+        } else if depth == 0 {
+            if !(matches!(part, "*" | ":")
+                || part.starts_with('"')
+                || part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+            {
+                return None;
+            }
+        } else if part == "}" {
+            depth -= 1;
+            if depth == 0 {
+                end = Some(token.end());
+            }
+        }
+    }
+    None
+}

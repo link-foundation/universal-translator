@@ -7,6 +7,7 @@
 
 import { byteValue, byteLiteral } from './rattle-values.js';
 import {
+  clauseText,
   macroInvocation,
   macroText,
   outerAttributes,
@@ -1068,6 +1069,10 @@ function closureValue(emitter, body) {
 }
 
 function writeClosure(emitter, expression, parent) {
-  const text = `${closureSignature(expression)} ${closureValue(emitter, expression.body)}`;
+  const text = [
+    closureSignature(expression),
+    ...(expression.conditions ?? []).map(clauseText),
+    closureValue(emitter, expression.body),
+  ].join(' ');
   return parent ? `(${text})` : text;
 }
