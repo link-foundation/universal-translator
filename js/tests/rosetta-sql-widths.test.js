@@ -21,3 +21,18 @@ it('declines to infer a difference after the count changes', () => {
   const items = [declaration, assignment];
   assert.equal(vectorWidths(count, items, inputs), undefined);
 });
+
+it('checks later rebindings after lowered statements without a body', () => {
+  const inputs = new Map([['offsets', { lengths: [4] }]]);
+  const leaf = { kind: 'print-line', value: right };
+  assert.deepEqual(vectorWidths(count, [declaration, leaf], inputs), [3]);
+  const write = { kind: 'assign', name: count, value: right };
+  assert.equal(
+    vectorWidths(
+      count,
+      [declaration, leaf, { kind: 'if', body: [write] }],
+      inputs
+    ),
+    undefined
+  );
+});

@@ -77,7 +77,7 @@ function projectedArray(loop, result, operator) {
   }
 }
 
-function rebinds(items, name) {
+function rebinds(items = [], name) {
   return items.some(
     (item) =>
       (item.kind !== 'set-element' && named(item.name, name)) ||
