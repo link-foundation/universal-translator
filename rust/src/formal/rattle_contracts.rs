@@ -38,7 +38,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains('|') || CONTRACT.is_match(source)
@@ -288,11 +288,18 @@ fn routine(
     let params_start = index;
     let (close, inputs) = types::routine_parameters(source, tokens, params_start)?;
     index = close + 1;
+    let mut brackets = 0;
     while index < tokens.len()
+        && (brackets != 0 || word(index) != ";")
         && !matches!(word(index), "{" | "where")
         && !types::word_pair(tokens, index, "logic")
         && !is_clause(tokens, index)
     {
+        match word(index) {
+            "[" => brackets += 1,
+            "]" => brackets -= 1,
+            _ => (),
+        }
         index += 1;
     }
     let header_end = tokens
@@ -305,6 +312,17 @@ fn routine(
     let mut declaration = Node::new("RattleRoutine");
     read_where(tokens, &mut index, &mut declaration)?;
     let conditions = conditions(source, tokens, &mut index)?;
+    if word(index) == ";" {
+        let mut reader = pos;
+        let mut item = associated::method(source, tokens, &mut reader, false)?;
+        if item.str("receiver").is_some_and(|s| !s.is_empty())
+            || item.flag("declared") != Some(true)
+        {
+            return Err(invalid("invalid function declaration"));
+        }
+        item.set("attributes", source[start..tokens[pos].start].trim());
+        return Ok((item, params_end, header_end, reader - 1));
+    }
     if word(index) != "{" {
         return Err(invalid(&format!("expected body for {name}")));
     }
@@ -1268,6 +1286,16 @@ pub(crate) fn read(
         }
         let (mut declaration, params_end, header_end, index) =
             routine(source, &tokens, pos, start)?;
+        if declaration.flag("declared") == Some(true) {
+            let docs = item_docs(&mut contracts, &mut declaration, &tokens[first], first == 0);
+            erase(docs, tokens[index].end);
+            if scoped && !routines.is_empty() {
+                declaration.set("afterRoutines", routines.len() as f64);
+            }
+            structures.push(declaration);
+            pos = index + 1;
+            continue;
+        }
         let leading = &tokens[first].leading;
         let inner = |&(_, word): &(usize, &str)| word.starts_with("//!") || word.starts_with("/*!");
         if leading

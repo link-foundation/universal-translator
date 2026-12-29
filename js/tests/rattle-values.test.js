@@ -697,3 +697,13 @@ it('tracks ghost names separately from runtime methods', () => {
   assert.ok(out.includes('fn hash(&self)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves compiler supplied method and intrinsic declarations', () => {
+  const code =
+    '#[intrinsic = "size_of"] pub fn size_of<T>() -> usize; unsafe impl Drop for Unit { const fn drop(&mut self); fn finish(self) spec defaults { tt }; }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('size_of<T>() -> usize;'), out);
+  assert.ok(out.includes('const fn drop(&mut self);'), out);
+  assert.ok(out.includes('spec defaults { tt };'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

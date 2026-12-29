@@ -78,7 +78,7 @@ export const hasContracts = (source, language) =>
   (source.includes('|') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|\bmatch\b|'\w+\s*:\s*(?:loop\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -219,6 +219,27 @@ function checkedHeader(text, tokens, node) {
   return header;
 }
 
+// Array return types may contain their own semicolon.
+function signatureEnd(tokens, index) {
+  let brackets = 0;
+  while (
+    tokens[index] &&
+    (brackets || tokens[index].word !== ';') &&
+    !['{', 'where'].includes(tokens[index].word) &&
+    !wordPair(tokens, index, 'logic') &&
+    !isClause(tokens, index)
+  ) {
+    if (tokens[index].word === '[') {
+      brackets++;
+    }
+    if (tokens[index].word === ']') {
+      brackets--;
+    }
+    index++;
+  }
+  return index;
+}
+
 function routine(source, tokens, pos, start) {
   const name = identifier(tokens[pos + 1]);
   const conditions = [];
@@ -227,15 +248,7 @@ function routine(source, tokens, pos, start) {
   const generics = typeParameters(source, tokens, cursor);
   const paramsEnd = tokens[cursor.pos - 1].end;
   const { close, inputs } = routineParameters(source, tokens, cursor.pos);
-  let index = close + 1;
-  while (
-    tokens[index] &&
-    !['{', 'where'].includes(tokens[index].word) &&
-    !wordPair(tokens, index, 'logic') &&
-    !isClause(tokens, index)
-  ) {
-    index++;
-  }
+  let index = signatureEnd(tokens, close + 1);
   const headerEnd = tokens[index]?.start;
   const types = numericSlots(tokens.slice(cursor.pos, index)).map(
     ({ word }) => word
@@ -249,6 +262,15 @@ function routine(source, tokens, pos, start) {
     const result = readClause(source, tokens, index);
     conditions.push(result.clause);
     index = result.index + 1;
+  }
+  if (tokens[index]?.word === ';') {
+    const reader = { pos };
+    const declaration = readMethod(source, tokens, reader, false);
+    if (declaration.receiver || !declaration.declared) {
+      invalid('invalid function declaration');
+    }
+    declaration.attributes = attributes;
+    return { declaration, index: reader.pos - 1 };
   }
   if (tokens[index]?.word !== '{') {
     invalid(`expected body for ${name}`);
@@ -734,7 +756,10 @@ function readMethod(code, tokens, cursor, trait) {
     ...(result && { result }),
     conditions,
   };
-  if (trait && tokens[cursor.pos]?.word === ';') {
+  if (tokens[cursor.pos]?.word === ';') {
+    if (!trait) {
+      node.declared = true;
+    }
     cursor.pos++;
   } else {
     node.body = methodBody(
@@ -865,10 +890,10 @@ function writeMember(item, trait) {
   if (item.kind !== 'RattleMethod') {
     invalid('unexpected associated member');
   }
-  return writeMethod(item, trait);
+  return writeMethod(item, trait || item.declared);
 }
 
-function writeMethod(item, trait) {
+function writeMethod(item, canDeclare) {
   const prefix = item.attributes ? `${item.attributes} ` : '';
   const inputs = item.receiver ? [item.receiver] : [];
   if (item.receiverType) {
@@ -888,7 +913,7 @@ function writeMethod(item, trait) {
   for (const clause of item.conditions) {
     text += `\n        ${clauseText(clause)}`;
   }
-  if (!item.body && trait) {
+  if (!item.body && canDeclare) {
     return `${text};\n`;
   }
   if (item.body.kind === 'Block') {
@@ -1225,6 +1250,20 @@ function itemDocs(declaration, prelude, { leading, start }) {
   return leading[0]?.start ?? start;
 }
 
+function isRoutine(tokens, pos, start) {
+  const word = tokens[pos]?.word;
+  if (word !== 'fn') {
+    if (
+      start !== tokens[pos]?.start &&
+      !['struct', 'use', 'mod'].includes(word)
+    ) {
+      invalid('expected function');
+    }
+    return false;
+  }
+  return true;
+}
+
 function readRoutine(source, tokens, pos, first, erase, prelude) {
   const { start } = first;
   const { declaration, paramsEnd, headerEnd, index } = routine(
@@ -1233,6 +1272,10 @@ function readRoutine(source, tokens, pos, first, erase, prelude) {
     pos,
     start
   );
+  if (declaration.declared) {
+    erase(itemDocs(declaration, prelude, first), tokens[index].end);
+    return { declaration, index };
+  }
   if (first.leading.some(({ word }) => /^\/(?:\/[!/]|\*[!*])/u.test(word))) {
     erase(itemDocs(declaration, prelude, first), start);
   }
@@ -1313,14 +1356,7 @@ export function readContracts(source, syntax) {
       erase(docs, tokens[pos].end);
       continue;
     }
-    const word = tokens[pos]?.word;
-    if (word !== 'fn') {
-      if (
-        start !== tokens[pos]?.start &&
-        !['struct', 'use', 'mod'].includes(word)
-      ) {
-        invalid('expected function');
-      }
+    if (!isRoutine(tokens, pos, start)) {
       continue;
     }
     const { declaration, index } = readRoutine(
@@ -1331,7 +1367,11 @@ export function readContracts(source, syntax) {
       erase,
       crateDocs
     );
-    routines.push(declaration);
+    if (declaration.declared) {
+      structures.push(scopedItem(declaration, scoped, routines));
+    } else {
+      routines.push(declaration);
+    }
     pos = index;
   }
   if (

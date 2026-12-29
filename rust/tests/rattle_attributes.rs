@@ -580,3 +580,19 @@ fn rattle_ghost_names() {
     assert!(out.contains("fn hash(&self)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_compiler_declarations() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"#[intrinsic = "size_of"] pub fn size_of<T>() -> usize; unsafe impl Drop for Unit { const fn drop(&mut self); fn finish(self) spec defaults { tt }; }"##,
+    );
+    assert!(out.contains("size_of<T>() -> usize;"), "{out}");
+    assert!(out.contains("const fn drop(&mut self);"), "{out}");
+    assert!(out.contains("spec defaults { tt };"), "{out}");
+    assert_eq!(translate(&out), out);
+}

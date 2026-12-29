@@ -1019,8 +1019,10 @@ pub(super) fn method(
     }
     read_where(tokens, pos, &mut node)?;
     node.set("conditions", conditions(code, tokens, pos)?);
-    if !is_trait || token(tokens, *pos) != ";" {
+    if token(tokens, *pos) != ";" {
         method_body(code, tokens.get(*pos), &mut node)?;
+    } else if !is_trait {
+        node.set("declared", true);
     }
     *pos += 1;
     Ok(node)
@@ -1559,7 +1561,7 @@ pub(super) fn write_member(
             write_body(body, output)?;
         }
         output.push_str("\n    }\n");
-    } else if is_trait {
+    } else if is_trait || node.flag("declared") == Some(true) {
         output.push_str(";\n");
     } else {
         return Err(invalid("missing method body"));

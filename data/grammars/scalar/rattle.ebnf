@@ -47,7 +47,7 @@ data_field = { attribute } ( "ghost" name ":" proposition | [ visibility ] name 
 trait_definition = { attribute } [ visibility ] [ "unsafe" ] "trait" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] "{" { associated_type | associated_constant | ghost_member | method_header ( ";" | method_body ) } "}" ;
 associated_type = "type" name [ type_parameters ] [ ":" trait_bound { "+" trait_bound } ] [ where_clause ] ";" ;
 ghost_member = "ghost" name ":" proposition [ "=" proposition ] ";" ;
-implementation = { attribute } [ "unsafe" ] "impl" [ type_parameters ] field_type [ "for" field_type ] [ "as" name ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header method_body } "}" ;
+implementation = { attribute } [ "unsafe" ] "impl" [ type_parameters ] field_type [ "for" field_type ] [ "as" name ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header ( method_body | ";" ) } "}" ;
 type_definition = "type" name [ type_parameters ] "=" field_type [ where_clause ] ";" ;
 ghost_definition = "ghost" name "=" proposition ";" ;
 method_header = { attribute } [ visibility ] [ "async" | "const" ] [ "unsafe" ] "fn" name [ type_parameters ] "(" [ ( ( "&" [ lifetime ] [ "mut" | "pin" ( "mut" | "const" ) ] "self" | "pin" "self" | [ "mut" ] "self" [ ":" field_type ] ) | method_parameter ) { "," method_parameter } [ "," ] ] ")" [ "->" field_type ] [ where_clause ] { contract } ;
@@ -74,7 +74,7 @@ configuration_value = "cfg" "!" "(" attribute_value [ "," ] ")" ;
 attribute = "#" "[" name { "::" name } [ macro_arguments | "=" string ] "]" ;
 contract = clause proposition ;
 proposition = "{" ( proposition | string | antt )+ "}" ;
-routine = { attribute } [ visibility ] [ "async" | "const" ] [ "unsafe" ] "fn" ( "main" "(" ")" [ "->" ( "u8" | [ "std" "::" "process" "::" ] "ExitCode" ) ] { contract } block | name [ type_parameters ] "(" [ parameter { "," parameter } ] ")" [ "->" field_type ] [ where_clause ] { contract } "{" { statement } [ [ "return" ] expression [ ";" ] ] "}" ) ;
+routine = { attribute } [ visibility ] [ "async" | "const" ] [ "unsafe" ] "fn" ( "main" "(" ")" [ "->" ( "u8" | [ "std" "::" "process" "::" ] "ExitCode" ) ] { contract } block | name [ type_parameters ] "(" [ parameter { "," parameter } ] ")" [ "->" field_type ] [ where_clause ] { contract } ( ";" | "{" { statement } [ [ "return" ] expression [ ";" ] ] "}" ) ) ;
 parameter = method_parameter ;
 binding = [ "let" [ "mut" ] ] name [ ":" field_type ] ("=" | "+=" | "-=") expression ";" ;
 output = ("println!" | "print!") "(" string [ "," expression ] ")" ";" ;

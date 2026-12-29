@@ -3689,7 +3689,8 @@ ontology:
     term word
   RattleMethod:
     is node
-    carries attributes name typeParameters receiver receiverType parameters result conditions updates body predicates leadingComments
+    carries attributes name typeParameters receiver receiverType parameters result conditions updates body predicates leadingComments declared
+    declared truth
     receiverType node
     predicates nodes
     leadingComments nodes
