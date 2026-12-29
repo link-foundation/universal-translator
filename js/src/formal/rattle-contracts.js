@@ -60,6 +60,7 @@ import {
   routineGroups,
   orderedItems,
   nativeSequence,
+  qualifiedBorrow,
   writeMethodBlock,
 } from './rattle-blocks.js';
 import {
@@ -84,7 +85,7 @@ export const hasContracts = (source, language) =>
     source.includes('Result') ||
     tupleField.test(source) ||
     typedNumber.test(source) ||
-    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[[(])|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|\bmatch\b|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+    /(?:^|\n)\s*\/[/*][!/*]|[=([,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[[(])|\bfn\s+[^{};]+;|!\s*[([{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|(?:[=([,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
       source
     )) &&
   // The query reader owns collect::<Vec<_>>() in standalone projections.
@@ -572,20 +573,22 @@ function writeStructure(node) {
   const parts = [`${head}${writeWhere(node)}${beforeBody(node)}{\n`];
   for (const field of fields) {
     parts.push(writeLeading(field, '    '));
-    if (field.kind === 'RattleGhostField') {
-      parts.push(
-        `    ${memberPrefix(field)}ghost ${field.name}: ${bracedTerm(field.term)},\n`
-      );
-    } else if (field.kind === 'RattleField') {
-      const prefix = memberPrefix(field);
-      parts.push(
-        `    ${prefix}${field.name}: ${field.fieldType ? typeText(field.fieldType) : field.spelling},\n`
-      );
-    } else {
-      invalid('unexpected struct field');
-    }
+    parts.push(`    ${recordField(field)},\n`);
   }
   return `${parts.join('')}}\n`;
+}
+
+function recordField(field) {
+  const prefix = memberPrefix(field);
+  if (field.kind === 'RattleGhostField') {
+    return `${prefix}ghost ${field.name}: ${bracedTerm(field.term)}`;
+  }
+  if (field.kind !== 'RattleField') {
+    invalid('unexpected struct field');
+  }
+  return `${prefix + field.name}: ${
+    field.fieldType ? typeText(field.fieldType) : field.spelling
+  }`;
 }
 
 function isGhostImport(tokens, pos) {
@@ -652,12 +655,10 @@ function writeVariant(variant) {
   }
   if (shape === 'record') {
     const entries = fields.map((field) => {
-      if (field.kind !== 'RattleField' || field.visibility) {
+      if (field.visibility) {
         invalid('unexpected variant field');
       }
-      return `${memberPrefix(field)}${field.name}: ${
-        field.fieldType ? typeText(field.fieldType) : field.spelling
-      }`;
+      return recordField(field);
     });
     return `${start}${fieldList(fields, entries, '    ', true)}${value},\n`;
   }
@@ -832,6 +833,14 @@ function readMembers(code, trait, moduleTokens) {
       }
       Object.assign(item, readWhere(tokens, cursor, isClause));
       expectToken(tokens, cursor, ';');
+    } else if (isGhostImport(tokens, cursor.pos)) {
+      const term = proposition(code, tokens[cursor.pos + 1]);
+      cursor.pos += 2;
+      expectToken(tokens, cursor, ';');
+      item = { kind: 'RattleImport', term };
+      attachLeading(item, first);
+      members.push(item);
+      continue;
     } else if (first.word === 'ghost') {
       item = readGhost(code, tokens, cursor, trait);
     } else {
@@ -893,6 +902,9 @@ function writeMember(item, trait) {
     }
     const suffix = trait ? writeBounds(item) : ` = ${typeText(item.value)}`;
     return `    type ${item.name}${writeTypeParameters(item.parameters)}${suffix}${writeWhere(item, '    ', true)};\n`;
+  }
+  if (item.kind === 'RattleImport') {
+    return `    ghost ${bracedTerm(item.term)};\n`;
   }
   if (item.kind === 'RattleAssociatedGhost') {
     const initial = item.defaultTerm
@@ -1203,6 +1215,7 @@ function hasNativeCalls(source) {
       ['match', '?'].includes(word) ||
       (word === 'let' && tokens[i + 1]?.word === '(') ||
       nativeSequence(source, tokens, i) ||
+      qualifiedBorrow(tokens, i) ||
       blockValueStart(tokens, i) ||
       tupleProjection(tokens, i) ||
       tupleAnnotation(tokens, i) ||

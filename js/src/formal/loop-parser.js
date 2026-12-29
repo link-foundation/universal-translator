@@ -849,6 +849,17 @@ const withRanges = (Base) =>
       );
     }
 
+    assignmentValue(written) {
+      if (stepOperators[written]) {
+        return { operator: stepOperators[written], value: number(1) };
+      }
+      if (this.syntax.preserveBorrows) {
+        this.skipLineEnds();
+      }
+      const operator = written === this.syntax.assignment ? '=' : written;
+      return { operator, value: this.expression() };
+    }
+
     forUpdate(allowPrefix = false) {
       const prefix = this.peek().value;
       if (allowPrefix && (prefix === '++' || prefix === '--')) {

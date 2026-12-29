@@ -34,6 +34,15 @@ export function nativeSequence(source, tokens, i) {
   );
 }
 
+export function qualifiedBorrow(tokens, i) {
+  const { word } = tokens[i];
+  return (
+    word === '&' &&
+    ['pin', 'raw'].includes(tokens[i + 1]?.word) &&
+    ['mut', 'const'].includes(tokens[i + 2]?.word)
+  );
+}
+
 function nativeLiteral(source, word, end) {
   return (
     (word === 'b' && ['"', "'"].includes(source[end])) ||

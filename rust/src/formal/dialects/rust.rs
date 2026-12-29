@@ -230,18 +230,18 @@ pub(crate) fn byte_literal(expr: &Node) -> Result<String> {
 }
 
 fn borrowed_operand(p: &mut Parser) -> Parsed {
-    let raw = p.is("raw") && matches!(p.value(1), "mut" | "const");
-    if raw {
-        p.position += 1;
-    }
+    let qualified = matches!(p.value(1), "mut" | "const");
+    let raw = qualified && p.accept("raw");
+    let pinned = qualified && !raw && p.accept("pin");
     let mutable = p.accept("mut");
-    if raw && !mutable {
+    if (raw || pinned) && !mutable {
         p.expect("const")?;
     }
     Ok(Node::new("RustBorrow")
         .with("operand", p.unary()?)
         .with_opt("mutable", mutable.then_some(true))
-        .with_opt("raw", raw.then_some(true)))
+        .with_opt("raw", raw.then_some(true))
+        .with_opt("pinned", pinned.then_some(true)))
 }
 
 impl ParserDialect for Rust {
@@ -812,13 +812,16 @@ impl EmitterDialect for Rust {
         if expression.is("RustBorrow") {
             let operand = borrow_operand(e, field(expression, "operand")?)?;
             let qualifier = match (
+                expression.flag("pinned") == Some(true),
                 expression.flag("raw") == Some(true),
                 expression.flag("mutable") == Some(true),
             ) {
-                (true, true) => "raw mut ",
-                (true, false) => "raw const ",
-                (false, true) => "mut ",
-                (false, false) => "",
+                (true, _, true) => "pin mut ",
+                (true, _, false) => "pin const ",
+                (_, true, true) => "raw mut ",
+                (_, true, false) => "raw const ",
+                (_, _, true) => "mut ",
+                (_, _, false) => "",
             };
             return Ok(if parent >= 10.0 {
                 format!("(&{qualifier}{operand})")

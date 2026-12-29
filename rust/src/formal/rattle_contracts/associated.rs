@@ -1233,6 +1233,11 @@ fn members(
             read_where(&tokens, &mut pos, &mut item)?;
             expect(&tokens, &mut pos, ";")?;
             item
+        } else if first.word == "ghost" && token(&tokens, pos + 1) == "{" {
+            let term = proposition(code, tokens.get(pos + 1))?;
+            pos += 2;
+            expect(&tokens, &mut pos, ";")?;
+            Node::new("RattleImport").with("term", term)
         } else if first.word == "ghost" {
             let name = identifier(token(&tokens, pos + 1))?;
             pos += 2;
@@ -1256,10 +1261,12 @@ fn members(
             method(code, &tokens, &mut pos, is_trait, module_tokens)?
         };
         attach_leading(&mut node, first);
-        if !names.insert((
-            node.is("RattleAssociatedGhost"),
-            node.str("name").unwrap_or_default().to_owned(),
-        )) {
+        if !node.is("RattleImport")
+            && !names.insert((
+                node.is("RattleAssociatedGhost"),
+                node.str("name").unwrap_or_default().to_owned(),
+            ))
+        {
             return Err(invalid("duplicate associated member"));
         }
         items.push(node);
@@ -1779,6 +1786,11 @@ pub(super) fn write_member(
         output.push_str(&suffix);
         write_where(node, "    ", true, output)?;
         output.push_str(";\n");
+        return Ok(());
+    }
+    if node.is("RattleImport") {
+        let term = braced_term(node.str("term").unwrap_or_default());
+        writeln!(output, "    ghost {term};").unwrap();
         return Ok(());
     }
     if node.is("RattleAssociatedGhost") {

@@ -41,7 +41,7 @@ static TYPED_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[\[(])|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"(?:^|\n)\s*/[/*][!/*]|[=(\[,]\s*\{|(?:->|:)\s*\(|::\s*<|>\s*::|\bfn\s+[A-Za-z_]\w*\s*(?:<|\(\s*[\[(])|\bfn\s+[^{};]+;|!\s*[(\[{]|\br#[A-Za-z_]|&\s*(?:pin|raw)\s+(?:mut|const)\b|\bmatch\b|(?:[=(\[,]|\breturn)\s*if\b|'\w+\s*:\s*(?:(?:loop|while|for)\b|\{)|\blet\s*\(|\]\s*\[|\b[bc](?:r#*)?["']|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub|final|safe|asm|async|unsafe|macro_rules|extern|mod|struct|enum|type|static|const|trait|impl|where|prove|ghost|logic\s+\w+|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle"
         && (source.contains(['|', '?']) || source.contains("Result") || CONTRACT.is_match(source)
@@ -817,6 +817,12 @@ fn write_field_prefix(field: &Node, output: &mut String) {
 
 fn write_field(field: &Node, name: Option<&str>, output: &mut String) -> Result<(), GrammarError> {
     write_field_prefix(field, output);
+    if field.is("RattleGhostField") {
+        let key = name.ok_or_else(|| invalid("expected named ghost field"))?;
+        let term = braced_term(field.str("term").unwrap_or_default());
+        write!(output, "ghost {key}: {term}").unwrap();
+        return Ok(());
+    }
     if let Some(key) = name {
         write!(output, "{key}: ").unwrap();
     }
@@ -846,7 +852,7 @@ fn write_field_list(
         output.push(' ');
     }
     for (i, &field) in fields.iter().enumerate() {
-        if !field.is("RattleField")
+        if !(field.is("RattleField") || (record && field.is("RattleGhostField")))
             || (variant && field.str("visibility").is_some_and(|s| !s.is_empty()))
             || (!record && field.str("name") != Some(i.to_string().as_str()))
         {
@@ -956,24 +962,12 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
     for field in fields {
         write_indented_comments(field, output, "    ");
         let name = field.str("name").unwrap_or_default();
-        match field.kind.as_str() {
-            "RattleGhostField" => {
-                output.push_str("    ");
-                write_field_prefix(field, output);
-                writeln!(
-                    output,
-                    "ghost {name}: {},",
-                    braced_term(field.str("term").unwrap_or_default())
-                )
-                .unwrap();
-            }
-            "RattleField" => {
-                output.push_str("    ");
-                write_field(field, Some(name), output)?;
-                output.push_str(",\n");
-            }
-            _ => return Err(invalid("unexpected struct field")),
+        if !matches!(field.kind.as_str(), "RattleField" | "RattleGhostField") {
+            return Err(invalid("unexpected struct field"));
         }
+        output.push_str("    ");
+        write_field(field, Some(name), output)?;
+        output.push_str(",\n");
     }
     output.push_str("}\n");
     Ok(())
@@ -1185,6 +1179,11 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
             .windows(2)
             .any(|p| p[0].word == "let" && p[1].word == "(")
         || native_sequence(source, &tokens)
+        || tokens.windows(3).any(|p| {
+            p[0].word == "&"
+                && matches!(p[1].word, "pin" | "raw")
+                && matches!(p[2].word, "mut" | "const")
+        })
         || tokens
             .windows(2)
             .any(|p| p[1].word == "if" && matches!(p[0].word, "=" | "(" | "[" | "," | "return"))

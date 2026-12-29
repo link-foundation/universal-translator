@@ -1461,6 +1461,9 @@ impl Parser {
     pub(crate) fn assignment(&mut self) -> Parsed {
         let variable = self.next_value()?;
         let written = self.next_value()?;
+        if self.syntax.preserve_borrows && step_operator(&written).is_none() {
+            self.skip_newlines();
+        }
         let (operator, value) = match step_operator(&written) {
             Some(operator) => (operator.to_owned(), number(1.0)),
             None if Some(written.as_str()) == self.syntax.assignment => {

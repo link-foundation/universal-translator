@@ -811,23 +811,25 @@ export const withOwnedTexts = (Base) =>
 
 // The expression lexer combines &&. In prefix position that is two borrows.
 function borrowedOperand(parser) {
-  const raw =
-    parser.is('raw') && (parser.is('mut', 1) || parser.is('const', 1));
-  if (raw) {
-    parser.next();
-  }
+  const qualified = parser.is('mut', 1) || parser.is('const', 1);
+  const raw = qualified && parser.accept('raw');
+  const pinned = qualified && !raw && parser.accept('pin');
   const mutable = parser.accept('mut');
-  if (raw && !mutable) {
+  if ((raw || pinned) && !mutable) {
     parser.expect('const');
   }
   return node('RustBorrow', {
     operand: parser.unary(),
     ...(mutable && { mutable: true }),
     ...(raw && { raw: true }),
+    ...(pinned && { pinned: true }),
   });
 }
 
-function borrowQualifier({ raw, mutable }) {
+function borrowQualifier({ raw, pinned, mutable }) {
+  if (pinned) {
+    return mutable ? 'pin mut ' : 'pin const ';
+  }
   if (raw) {
     return mutable ? 'raw mut ' : 'raw const ';
   }

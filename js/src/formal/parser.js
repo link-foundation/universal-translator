@@ -999,10 +999,7 @@ class BaseParser extends FunctionParser {
   assignment() {
     const variable = this.next().value;
     const written = this.next().value;
-    const operator =
-      stepOperators[written] ??
-      (written === this.syntax.assignment ? '=' : written);
-    const value = stepOperators[written] ? number(1) : this.expression();
+    const { operator, value } = this.assignmentValue(written);
     this.endStatement();
     if (this.syntax.id === 'd' && written === '~=') {
       if (value.kind !== 'ArrayLiteral' || value.elements.length !== 1) {

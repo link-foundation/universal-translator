@@ -392,3 +392,57 @@ fn nested_else_if() {
         &["if x", "self.start()", "if y", "self.end()", "else"],
     );
 }
+
+#[test]
+fn pinned_borrows() {
+    stable(
+        r##"pub fn tick(mut value: Task) {
+    let mut done = false;
+    done =
+        poll(&pin mut value);
+    show(&pin const value, done);
+}"##,
+        &["poll(&pin mut value)", "show(&pin const value, done)"],
+    );
+}
+
+#[test]
+fn associated_imports() {
+    stable(
+        r##"impl<const N: u8> Shelf<N> {
+    ghost { from Room N use capacity, left };
+    ghost { use Room N as current };
+    fn spare(used: u8) -> u8
+        requires { used ≤ capacity }
+        ensures { result ≡ left used }
+    { N - used }
+}"##,
+        &[
+            "ghost { from Room N use capacity, left };",
+            "ghost { use Room N as current };",
+            "requires { used ≤ capacity }",
+        ],
+    );
+}
+
+#[test]
+fn variant_obligations() {
+    stable(
+        r##"pub enum Small<K: Key> {
+    Known { value: K, ghost small: { K-Key.key_of value < 10 } },
+    Other,
+}"##,
+        &[
+            "Known { value: K, ghost small: { K-Key.key_of value < 10 } }",
+            "Other,",
+        ],
+    );
+}
+
+#[test]
+fn standalone_pinned_borrow() {
+    stable(
+        r##"fn tick(mut task: Task) { poll(&pin mut task); }"##,
+        &["poll(&pin mut task)"],
+    );
+}
