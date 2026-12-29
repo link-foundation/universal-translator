@@ -238,6 +238,7 @@ pub fn identity(x: i64) -> i64
     ).ok
   );
   assert.equal(read('impl Source for Stream { type Item; }').ok, false);
+  assert.ok(read('fn one() -> u8 { Ok::<u8, u8>(1).unwrap() }').ok);
   assert.ok(read('fn main() -> u8 { convert(i64::MIN, -1) as u8 }').ok);
   assert.ok(
     read(

@@ -3372,6 +3372,13 @@ ontology:
     carries operand
     operand expression
     surface rattle
+  RattleGenericCall:
+    is expression
+    carries target typeArguments arguments
+    target node
+    typeArguments nodes
+    arguments expressions
+    surface rattle
   RattleSliceCall:
     is expression
     carries elementType method arguments

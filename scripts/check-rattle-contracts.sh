@@ -61,3 +61,9 @@ library_interface heap core access os
 library_interface std core access alloc global heap os
 node scripts/rattle-project.mjs check "$work/macros" --interface "$work/core.rti" \
   --interface "$work/std.rti" --interface "$work/writers.rti"
+
+# Exercise explicit type arguments in a library with checked postconditions.
+mkdir -p "$work/sure/src"
+node bin/universal-translator.js translate rattle rattle \
+  "$RATTLE_LIBRARY/../tests/dialect/unwrapping/src/sure.rt" --all-or-nothing >"$work/sure/src/lib.rt"
+node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" --interface "$work/std.rti"

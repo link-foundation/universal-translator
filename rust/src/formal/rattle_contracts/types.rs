@@ -129,7 +129,7 @@ pub(super) fn qualified_name(
     Ok(name)
 }
 
-pub(super) fn type_text(node: &Node) -> Result<String, GrammarError> {
+pub(crate) fn type_text(node: &Node) -> Result<String, GrammarError> {
     match node.kind.as_str() {
         "RattleArrayType" | "RattleSliceType" | "RattleReferenceType" => {
             let element = type_text(
@@ -263,4 +263,42 @@ pub(super) fn write_parameters(node: &Node, output: &mut String) -> Result<(), G
         write!(output, "<{}>", params.join(", ")).unwrap();
     }
     Ok(())
+}
+
+// Interpret compound lexer symbols as type punctuation only between
+// a turbofish and the opening parenthesis of its argument list.
+pub(crate) fn call_types(p: &mut crate::formal::parser::Parser) -> Result<Vec<Node>, GrammarError> {
+    use crate::formal::lexer::TokenType;
+    p.expect("::")?;
+    let mut tokens = Vec::new();
+    let mut width = 0;
+    while !p.is_at("(", width) {
+        let token = p.peek(width);
+        width += 1;
+        match token.kind {
+            TokenType::Newline => continue,
+            TokenType::Name | TokenType::Symbol | TokenType::Number => (),
+            _ => return Err(invalid("expected call type argument")),
+        }
+        let word = token.value.as_str();
+        let push = |word| Token {
+            word,
+            start: 0,
+            end: 0,
+            leading: Vec::new(),
+        };
+        if matches!(word, "::" | ">>" | "&&") {
+            tokens.push(push(&word[..1]));
+            tokens.push(push(&word[1..]));
+        } else {
+            tokens.push(push(word));
+        }
+    }
+    let mut pos = 0;
+    let types = type_list(&tokens, &mut pos, |i| read_type(&tokens, i, 0))?;
+    if types.is_empty() || pos != tokens.len() {
+        return Err(invalid("expected call type arguments"));
+    }
+    p.position += width;
+    Ok(types)
 }

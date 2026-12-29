@@ -38,7 +38,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[([{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -1078,6 +1078,17 @@ function readCratePrefix(tokens, erase) {
   return { crateAttributes, firstItem: prefix.pos };
 }
 
+function qualifiedSlice(tokens, i) {
+  return (
+    tokens[i].word === '<' &&
+    tokens[i + 1]?.word === '[' &&
+    tokens[i + 3]?.word === ']' &&
+    tokens[i + 4]?.word === '>' &&
+    tokens[i + 5]?.word === ':' &&
+    tokens[i + 6]?.word === ':'
+  );
+}
+
 // Qualified slice calls and macro calls can occur without attributes or imports.
 // Ignore examples in comments and strings when choosing the native writer.
 function hasNativeCalls(source) {
@@ -1088,12 +1099,10 @@ function hasNativeCalls(source) {
   return tokens.some(
     ({ word }, i) =>
       nativeMacro(tokens, i) ||
-      (word === '<' &&
-        tokens[i + 1]?.word === '[' &&
-        tokens[i + 3]?.word === ']' &&
-        tokens[i + 4]?.word === '>' &&
-        tokens[i + 5]?.word === ':' &&
-        tokens[i + 6]?.word === ':')
+      (word === ':' &&
+        tokens[i + 1]?.word === ':' &&
+        tokens[i + 2]?.word === '<') ||
+      qualifiedSlice(tokens, i)
   );
 }
 

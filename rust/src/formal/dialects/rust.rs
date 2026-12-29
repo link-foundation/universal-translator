@@ -210,6 +210,39 @@ impl EmitterDialect for Rust {
             let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
             return Ok(format!("*{operand}"));
         }
+        if expression.is("RattleGenericCall") {
+            let target = field(expression, "target")?;
+            let receiver = if target.is("Method") {
+                format!("{}.", e.expression_in(field(target, "receiver")?, 10.0)?)
+            } else if target.is("Name") {
+                String::new()
+            } else {
+                return Err(crate::meta::GrammarError::new(
+                    "Invalid Rattle generic call",
+                ));
+            };
+            let name = target.str("name").unwrap_or_default();
+            let types = expression
+                .nodes("typeArguments")
+                .into_iter()
+                .map(crate::formal::rattle_contracts::type_text)
+                .collect::<Result<Vec<_>>>()?;
+            if types.is_empty() || name.is_empty() {
+                return Err(crate::meta::GrammarError::new(
+                    "Invalid Rattle generic call",
+                ));
+            }
+            let args = expression
+                .nodes("arguments")
+                .into_iter()
+                .map(|arg| e.expression(arg))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(format!(
+                "{receiver}{name}::<{}>({})",
+                types.join(", "),
+                args.join(", ")
+            ));
+        }
         if expression.is("RattleSliceCall") || expression.is("RattleMethodCall") {
             use crate::formal::rattle_contracts::identifier;
             let method = identifier(expression.str("method").unwrap_or_default())?;

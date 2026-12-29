@@ -10,6 +10,7 @@ import { inheritOrigin } from '../translation/source-origins.js';
 import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
+import { typeText } from './rattle-types.js';
 import { rattleCastType } from './type-metadata.js';
 
 // The scope of the statements outside every function.
@@ -150,7 +151,21 @@ function borrowOperand(emitter, value) {
   return emitter.expression(value, 9);
 }
 
+function genericCall(emitter, { target, typeArguments, arguments: values }) {
+  const method = target.kind === 'Method';
+  if ((!method && target.kind !== 'Name') || !typeArguments?.length) {
+    throw new Error('Invalid Rattle generic call');
+  }
+  const receiver = method ? `${emitter.expression(target.receiver, 10)}.` : '';
+  const types = typeArguments.map(typeText).join(', ');
+  const args = values.map((value) => emitter.expression(value)).join(', ');
+  return `${receiver}${target.name}::<${types}>(${args})`;
+}
+
 function rattleExpression(emitter, expression) {
+  if (expression.kind === 'RattleGenericCall') {
+    return genericCall(emitter, expression);
+  }
   if (expression.kind === 'RattleSlice') {
     return sliceExpression(emitter, expression);
   }

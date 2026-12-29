@@ -1849,7 +1849,12 @@ impl Parser {
                         .with("arguments", self.call_arguments()?);
                     continue;
                 }
-                if !expression.is("Name") {
+                if !expression.is("Name")
+                    || (self.syntax.preserve_borrows
+                        && separator == "."
+                        && self.is("::")
+                        && self.is_at("<", 1))
+                {
                     expression = Node::new("Method")
                         .with("receiver", expression)
                         .with("name", member);
@@ -1863,6 +1868,14 @@ impl Parser {
                 && self.is_at("(", 1)
             {
                 self.accept("->");
+            }
+            if self.syntax.preserve_borrows && self.is("::") && self.is_at("<", 1) {
+                let types = super::rattle_contracts::call_types(self)?;
+                expression = Node::new("RattleGenericCall")
+                    .with("target", expression)
+                    .with("typeArguments", types)
+                    .with("arguments", self.call_arguments()?);
+                continue;
             }
             let type_arguments = self.cpp_template_arguments(&expression);
             let pointer_argument = type_arguments

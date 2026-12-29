@@ -1048,3 +1048,35 @@ it('rejects misplaced, incomplete or duplicate associated type declarations', ()
     assert.throws(() => translator.toMeta(code, 'rattle'), /Rattle contract/);
   }
 });
+
+it('preserves nested explicit type arguments on Rattle functions and methods', () => {
+  const code = (value) => `pub fn one(items: u8) -> u8
+    ensures { result ≡ 1 }
+{
+    return ${value};
+}
+`;
+  for (const value of [
+    'Ok::<u8, u8>(1).unwrap()',
+    'a::make::<a::Pair<u8, Vec<u8>>>(items)',
+    'items.get::<&[u8], [u8; 3]>(2)',
+  ]) {
+    assert.equal(
+      translator.translate(code(value), 'rattle', 'rattle'),
+      code(value)
+    );
+  }
+  const tree = translator.toMeta(code('convert::<u8>(items)'), 'rattle');
+  const call = tree.functions[0].body.statements[0].value;
+  assert.equal(call.kind, 'RattleGenericCall');
+  call.typeArguments[0].name = 'u16';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code('convert::<u16>(items)')
+  );
+  for (const args of ['<>', '<u8>>', '<"u8">', '<u8, ,u16>', '<u8']) {
+    assert.throws(() =>
+      translator.toMeta(code(`convert::${args}(items)`), 'rattle')
+    );
+  }
+});

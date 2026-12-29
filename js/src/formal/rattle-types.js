@@ -204,3 +204,30 @@ export function expectToken(tokens, cursor, word) {
     invalid(`expected ${word}`);
   }
 }
+
+// The expression lexer combines shifts and paths. Split those operators
+// only inside the explicit type list before a call.
+export function callTypes(parser) {
+  parser.expect('::');
+  const tokens = [];
+  while (!parser.is('(')) {
+    const { type, value } = parser.next();
+    if (type === 'newline') {
+      continue;
+    }
+    if (!['symbol', 'name', 'number'].includes(type)) {
+      invalid('expected call type argument');
+    }
+    for (const word of ['::', '>>', '&&'].includes(value)
+      ? [...value]
+      : [value]) {
+      tokens.push({ word });
+    }
+  }
+  const cursor = { pos: 0 };
+  const types = typeList(tokens, cursor, () => readType(tokens, cursor));
+  if (!types.length || cursor.pos !== tokens.length) {
+    invalid('expected call type arguments');
+  }
+  return types;
+}

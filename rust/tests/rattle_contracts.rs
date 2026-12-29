@@ -1230,3 +1230,33 @@ fn associated_types_and_supertrait_bindings() {
         assert!(t.to_meta(invalid, "rattle").is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn explicit_call_type_arguments() {
+    let t = Translator::new();
+    let code = |value: &str| {
+        format!(
+            "pub fn one(items: u8) -> u8\n    ensures {{ result ≡ 1 }}\n{{\n    return {value};\n}}\n"
+        )
+    };
+    for value in [
+        "Ok::<u8, u8>(1).unwrap()",
+        "a::make::<a::Pair<u8, Vec<u8>>>(items)",
+        "items.get::<&[u8], [u8; 3]>(2)",
+    ] {
+        let text = code(value);
+        let tree = t.to_meta(&text, "rattle").unwrap();
+        assert_eq!(
+            t.from_meta_with(&tree, "rattle", Some("rattle"), Options::default())
+                .unwrap(),
+            text
+        );
+    }
+    for args in ["<>", "<u8>>", "<\"u8\">", "<u8, ,u16>", "<u8"] {
+        assert!(
+            t.to_meta(&code(&format!("convert::{args}(items)")), "rattle")
+                .is_err(),
+            "{args}"
+        );
+    }
+}

@@ -3,9 +3,9 @@ mod associated;
 mod macros;
 mod types;
 use types::{
-    borrow_mode, borrow_prefix, qualified_name, read_type, type_parameters, type_text,
-    write_parameters,
+    borrow_mode, borrow_prefix, qualified_name, read_type, type_parameters, write_parameters,
 };
+pub(super) use types::{call_types, type_text};
 
 use crate::meta::{GrammarError, Node};
 use regex::Regex;
@@ -26,7 +26,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"::\s*<|<\s*\[\s*[A-Za-z_]\w*\s*\]\s*>\s*::|\bfn\s+[A-Za-z_]\w*\s*<|!\s*[(\[{]|\bfor\s+["']|#\s*!?\s*\[|\b(?:pub\s+(?:fn|use)|macro_rules|mod|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -715,6 +715,9 @@ fn has_native_calls(source: &str, definitions: &[(usize, usize)]) -> Result<bool
             .any(|&(start, end)| t.start >= start && t.start < end)
     });
     Ok((0..tokens.len()).any(|i| macros::native(&tokens, i))
+        || tokens
+            .windows(3)
+            .any(|part| part[0].word == ":" && part[1].word == ":" && part[2].word == "<")
         || tokens.windows(7).any(|part| {
             part[0].word == "<"
                 && part[1].word == "["

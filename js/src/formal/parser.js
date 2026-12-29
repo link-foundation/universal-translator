@@ -66,6 +66,7 @@ import {
   recordCppBinding,
   withCppValueScope,
 } from './cpp-library.js';
+import { callTypes } from './rattle-types.js';
 import {
   isNamespaceOrClass,
   readClass,
@@ -1168,6 +1169,10 @@ class BaseParser extends FunctionParser {
     return right;
   }
 
+  genericCallFollows() {
+    return this.syntax.preserveBorrows && this.is('::') && this.is('<', 1);
+  }
+
   memberFollows() {
     return (
       ((this.is('.') && this.syntax.operators.concatenate !== '.') ||
@@ -1212,6 +1217,14 @@ class BaseParser extends FunctionParser {
       ) {
         this.accept('->');
       }
+      if (this.genericCallFollows()) {
+        expression = node('RattleGenericCall', {
+          target: expression,
+          typeArguments: callTypes(this),
+          arguments: this.callArguments(),
+        });
+        continue;
+      }
       const typeArguments = cppTemplateArguments(this, expression);
       if (this.is('(')) {
         expression = postfixCall(this, expression, typeArguments);
@@ -1248,7 +1261,10 @@ class BaseParser extends FunctionParser {
         arguments: this.callArguments(),
       });
     }
-    if (expression.kind !== 'Name') {
+    if (
+      expression.kind !== 'Name' ||
+      (separator === '.' && this.genericCallFollows())
+    ) {
       return node('Method', { receiver: expression, name: member });
     }
     return name(`${calleeName(expression)}${separator}${member}`);
