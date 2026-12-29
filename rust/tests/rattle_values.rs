@@ -68,3 +68,24 @@ fn scoped_block_values() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn explicit_receiver() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"trait Run { unsafe fn run(self: Box<Self>, next: u8); }
+struct Job;
+impl Run for Job { unsafe fn run(self: Box<Self>, next: u8) {} }"#,
+    );
+    for part in [
+        "unsafe fn run(self: Box<Self>, next: u8);",
+        "unsafe fn run(self: Box<Self>, next: u8) {",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

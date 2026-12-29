@@ -45,7 +45,7 @@ ghost_member = "ghost" name ":" proposition ";" ;
 implementation = { attribute } [ "unsafe" ] "impl" [ type_parameters ] field_type [ "for" field_type ] [ "as" name ] [ where_clause ] "{" { type_definition | constant_definition | ghost_definition | method_header method_body } "}" ;
 type_definition = "type" name [ type_parameters ] "=" field_type [ where_clause ] ";" ;
 ghost_definition = "ghost" name "=" proposition ";" ;
-method_header = { attribute } [ "pub" ] [ "unsafe" ] "fn" name [ type_parameters ] "(" [ ( [ "&" [ lifetime ] [ "mut" | "pin" ( "mut" | "const" ) ] ] "self" | method_parameter ) { "," method_parameter } [ "," ] ] ")" [ "->" field_type ] [ where_clause ] { contract } ;
+method_header = { attribute } [ "pub" ] [ "unsafe" ] "fn" name [ type_parameters ] "(" [ ( [ "&" [ lifetime ] [ "mut" | "pin" ( "mut" | "const" ) ] ] "self" [ ":" field_type ] | method_parameter ) { "," method_parameter } [ "," ] ] ")" [ "->" field_type ] [ where_clause ] { contract } ;
 method_parameter = name ":" field_type ;
 method_body = "{" { field_update | method_local } [ name "{" [ initializer { "," initializer } [ "," ] ] "}" | method_value ] "}" ;
 method_local = "let" [ "mut" ] name [ ":" field_type ] "=" method_value ";" ;

@@ -16,6 +16,7 @@ import {
   writeTypeParameters,
   readWhere,
   writeWhere,
+  methodInputs,
   readBounds,
   writeBounds,
 } from './rattle-types.js';
@@ -696,52 +697,6 @@ function constructorFields(code, body, scope) {
   return fields;
 }
 
-function methodReceiver(tokens, cursor) {
-  if (tokens[cursor.pos]?.word === 'self') {
-    cursor.pos++;
-    return 'self';
-  }
-  if (tokens[cursor.pos]?.word === '&') {
-    const type = readType(tokens, cursor);
-    const { element } = type;
-    if (
-      element.kind !== 'RattleNamedType' ||
-      element.name !== 'self' ||
-      element.arguments.length
-    ) {
-      invalid('expected self');
-    }
-    return typeText(type);
-  }
-  return '';
-}
-
-function methodInputs(tokens, cursor) {
-  const receiver = methodReceiver(tokens, cursor);
-  const parameters = [];
-  const names = new Set();
-  while (tokens[cursor.pos]?.word !== ')') {
-    if (receiver || parameters.length) {
-      expectToken(tokens, cursor, ',');
-      if (tokens[cursor.pos]?.word === ')') {
-        break;
-      }
-    }
-    const name = identifier(tokens[cursor.pos++]);
-    if (name === 'self' || names.has(name)) {
-      invalid('invalid method parameter');
-    }
-    names.add(name);
-    expectToken(tokens, cursor, ':');
-    parameters.push({
-      kind: 'RattleParameter',
-      name,
-      fieldType: readType(tokens, cursor),
-    });
-  }
-  return { receiver, parameters };
-}
-
 function receiverPlace(node) {
   if (node.kind === 'RattleDeref') {
     const { operand } = node;
@@ -1002,6 +957,9 @@ function writeMember(item, trait) {
 function writeMethod(item, trait) {
   const prefix = item.attributes ? `${item.attributes} ` : '';
   const inputs = item.receiver ? [item.receiver] : [];
+  if (item.receiverType) {
+    inputs[0] += `: ${typeText(item.receiverType)}`;
+  }
   for (const p of item.parameters ?? []) {
     inputs.push(`${p.name}: ${typeText(p.fieldType)}`);
   }

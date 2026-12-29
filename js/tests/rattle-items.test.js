@@ -934,3 +934,17 @@ it('preserves unsafe blocks and plain index blocks with a tail value', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle typed self parameters on method declarations and implementations', () => {
+  const code = `trait Run { unsafe fn run(self: Box<Self>, next: u8); }
+struct Job;
+impl Run for Job { unsafe fn run(self: Box<Self>, next: u8) {} }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'unsafe fn run(self: Box<Self>, next: u8);',
+    'unsafe fn run(self: Box<Self>, next: u8) {',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

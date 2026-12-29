@@ -153,6 +153,57 @@ function callableType(name, tokens, cursor, nested) {
   return type;
 }
 
+function methodReceiver(tokens, cursor) {
+  if (tokens[cursor.pos]?.word === 'self') {
+    cursor.pos++;
+    return 'self';
+  }
+  if (tokens[cursor.pos]?.word === '&') {
+    const type = readType(tokens, cursor);
+    const { element } = type;
+    if (
+      element.kind !== 'RattleNamedType' ||
+      element.name !== 'self' ||
+      element.arguments.length
+    ) {
+      invalid('expected self');
+    }
+    return typeText(type);
+  }
+  return '';
+}
+
+export function methodInputs(tokens, cursor) {
+  const receiver = methodReceiver(tokens, cursor);
+  const inputs = { receiver, parameters: [] };
+  if (receiver === 'self' && tokens[cursor.pos]?.word === ':') {
+    cursor.pos++;
+    inputs.receiverType = readType(tokens, cursor);
+  }
+  const { parameters } = inputs;
+  const names = new Set();
+  while (tokens[cursor.pos]?.word !== ')') {
+    if (receiver || parameters.length) {
+      expectToken(tokens, cursor, ',');
+      if (tokens[cursor.pos]?.word === ')') {
+        break;
+      }
+    }
+    const name = identifier(tokens[cursor.pos++]);
+    if (name === 'self' || names.has(name)) {
+      invalid('invalid method parameter');
+    }
+    names.add(name);
+    expectToken(tokens, cursor, ':');
+    parameters.push({
+      kind: 'RattleParameter',
+      name,
+      fieldType: readType(tokens, cursor),
+    });
+  }
+  return inputs;
+}
+
 function projectedType(tokens, cursor, nested) {
   cursor.pos++;
   const receiver = nested();

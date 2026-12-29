@@ -57,7 +57,8 @@ fn method_integer(word: &str) -> bool {
 fn method_inputs(
     tokens: &[Token<'_>],
     pos: &mut usize,
-) -> Result<(String, Vec<Node>), GrammarError> {
+    method: &mut Node,
+) -> Result<(), GrammarError> {
     let receiver = match token(tokens, *pos) {
         "self" => {
             *pos += 1;
@@ -76,6 +77,10 @@ fn method_inputs(
         }
         _ => String::new(),
     };
+    if receiver == "self" && token(tokens, *pos) == ":" {
+        *pos += 1;
+        method.set("receiverType", read_type(tokens, pos, 0)?);
+    }
     let mut parameters = Vec::new();
     let mut names = HashSet::new();
     while token(tokens, *pos) != ")" {
@@ -97,7 +102,9 @@ fn method_inputs(
                 .with("fieldType", read_type(tokens, pos, 0)?),
         );
     }
-    Ok((receiver, parameters))
+    method.set("receiver", receiver);
+    method.set("parameters", parameters);
+    Ok(())
 }
 
 fn call_arguments(
@@ -643,13 +650,11 @@ pub(super) fn method(
     *pos += 1;
     let generics = type_parameters(tokens, pos)?;
     expect(tokens, pos, "(")?;
-    let (receiver, parameters) = method_inputs(tokens, pos)?;
-    expect(tokens, pos, ")")?;
     let mut node = Node::new("RattleMethod")
         .with("attributes", attrs)
-        .with("name", name)
-        .with("receiver", receiver)
-        .with("parameters", parameters);
+        .with("name", name);
+    method_inputs(tokens, pos, &mut node)?;
+    expect(tokens, pos, ")")?;
     if !generics.is_empty() {
         node.set("typeParameters", generics);
     }
@@ -1051,7 +1056,11 @@ pub(super) fn write_member(
     }
     let mut inputs = Vec::new();
     if let Some(receiver) = node.str("receiver").filter(|v| !v.is_empty()) {
-        inputs.push(receiver.to_owned());
+        inputs.push(if let Some(ty) = node.node("receiverType") {
+            format!("{receiver}: {}", type_text(ty)?)
+        } else {
+            receiver.to_owned()
+        });
     }
     for p in node.nodes("parameters") {
         inputs.push(format!(
