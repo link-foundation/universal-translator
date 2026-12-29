@@ -335,7 +335,7 @@ class Flow {
     if (scalars) {
       scalars.prepare();
       items = streamTextArray(items, inputs) ?? items;
-      this.characters = mutableCharacters(this, items, params, body, quote);
+      this.characters = mutableCharacters(this, items, params, body, lists);
       this.indexed = indexedText(this, items, filledArray);
     }
     const constants = this.batchTables(items, projection, inputs);
@@ -1064,7 +1064,7 @@ class Flow {
     }
     const { name, value } = item;
     const code =
-      value[0] === 'text' ? String(value[1].codePointAt(0)) : term(value);
+      value[0] === 'text' ? String(value[1].codePointAt(0) ?? -1) : term(value);
     if (item.kind === 'declare') {
       const key = this.bind(code);
       scope.set(name[1], key);

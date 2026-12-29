@@ -1,3 +1,5 @@
+import { quote } from './recipe-sql-render.mjs';
+
 // A mutable scalar may start as a literal or a copy and receive another
 // character inside a branch. Infer its alphabet from *all* writes, including
 // branches skipped at runtime. Unknown sources and cyclic copies stay opaque.
@@ -17,19 +19,22 @@ function definitions(items, writes = new Map()) {
   return writes;
 }
 
-function characters(writes, inputs) {
+function characters(writes, inputs, words) {
   const known = new Map();
   function source([kind, value]) {
     if (kind === 'name') {
       return lookup(value);
     }
-    if (kind === 'text' && Array.from(value).length === 1) {
+    if (kind === 'text' && Array.from(value).length <= 1) {
       return new Set(value);
     }
     if (kind === 'call' && value.callee[1] === 'scalar-at') {
       const [type, key] = value.arguments[1][0];
       if (type === 'text') {
         return new Set(key);
+      }
+      if (type === 'element' && key.array[0] === 'name') {
+        return words.get(key.array[1]);
       }
       if (type === 'name') {
         const table = writes.get(key);
@@ -78,13 +83,31 @@ function characters(writes, inputs) {
 
 // Only change the representation of temporaries used for scalar tests,
 // copies and appends. A direct return, for example, must stay text.
-function compatible(items, bindings, names) {
+function compatible(items, bindings, names, lookup) {
+  function characterComparison(node) {
+    return (
+      [
+        'equal',
+        'not-equal',
+        'greater',
+        'less',
+        'greater-or-equal',
+        'less-or-equal',
+      ].includes(node[0]) &&
+      [node[1].left, node[1].right].every(
+        ([kind, key]) => kind === 'name' && lookup(key)
+      )
+    );
+  }
   function safe(node) {
     if (!node || typeof node !== 'object') {
       return true;
     }
     if (node[0] === 'name') {
       return !names.has(node[1]);
+    }
+    if (characterComparison(node)) {
+      return true;
     }
     if (['equal', 'not-equal'].includes(node[0])) {
       const { left, right } = node[1];
@@ -99,7 +122,7 @@ function compatible(items, bindings, names) {
         left[0] === 'name' &&
         names.has(left[1]) &&
         right[0] === 'text' &&
-        Array.from(right[1]).length === 1
+        Array.from(right[1]).length <= 1
       ) {
         return true;
       }
@@ -175,17 +198,24 @@ function guardedAppends(flow, writes) {
   return appended;
 }
 
-export function mutableCharacters(flow, items, params, body, quote) {
+export function mutableCharacters(flow, items, params, body, lists) {
   const inputs = new Map();
+  const words = new Map();
   params.forEach(([, name], i) => {
     const terms = body.map((row) => row.value[1].arguments[1][i]);
+    if (lists[i]) {
+      words.set(
+        name,
+        new Set(lists[i].flat().flatMap(([, text]) => Array.from(text)))
+      );
+    }
     if (terms.every(([kind]) => kind === 'text')) {
       inputs.set(name, new Set(terms.flatMap(([, text]) => Array.from(text))));
     }
   });
   const writes = definitions(items);
   const appended = guardedAppends(flow, writes);
-  const lookup = characters(writes, inputs);
+  const lookup = characters(writes, inputs, words);
   const bindings = new Map();
   const names = new Set();
   const all = new Set();
@@ -207,7 +237,11 @@ export function mutableCharacters(flow, items, params, body, quote) {
       }
     }
   }
-  if (bindings.size && compatible(items, bindings, names)) {
+  const valid = bindings.size && compatible(items, bindings, names, lookup);
+  if (process.env.UT_SQL_TRACE && words.size && bindings.size) {
+    console.error('SQLite word character candidates', [...names], { valid });
+  }
+  if (valid) {
     return {
       bindings,
       ranges: characterTables(flow, all, quote),

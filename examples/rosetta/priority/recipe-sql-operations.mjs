@@ -298,15 +298,28 @@ function wordEquality(flow, scope, { left, right }, operator, sub) {
   return `(${a} ${operator} ${b})`;
 }
 
-export function textComparison(flow, scope, kind, args, operator, sub) {
+function literalComparison(flow, kind, args, operator, sub) {
   if (literalTest(kind, args)) {
-    const flag = flow.flags.get(sub(args.left));
+    const key = sub(args.left);
+    // An unselected scalar sorts before Unicode and lies outside every
+    // projection interval, so appending it contributes no character.
+    if (args.right[1] === '' && flow.characters?.keys.has(key)) {
+      return `(${key} ${operator} -1)`;
+    }
+    const flag = flow.flags.get(key);
     if (flag?.prefix === args.right[1]) {
       return `(${flag.key} ${operator} 0)`;
     }
     if (flag?.marker === args.right[1]) {
       return `(${flag.key} ${operator} 2)`;
     }
+  }
+}
+
+export function textComparison(flow, scope, kind, args, operator, sub) {
+  const comparison = literalComparison(flow, kind, args, operator, sub);
+  if (comparison) {
+    return comparison;
   }
   if (
     flow.scalars &&

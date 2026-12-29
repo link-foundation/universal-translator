@@ -1,3 +1,4 @@
+import { scalarTables } from './recipe-sql-operations.mjs';
 import { render } from './recipe-sql-render.mjs';
 import { batchFunction } from './recipe-sql-terms.mjs';
 
@@ -25,10 +26,19 @@ export function planQuery(Flow, functions, tested, body) {
       throw error;
     }
     const batch = new Flow(functions, tested, 64);
+    const fn = batch.batchFunction(body, 1024);
+    // A numeric retry would drop scalar views for indexed words.
+    const indexed = fn && scalarTables(batch, fn.body).literals;
     if (
-      !batch.batchFunction(body, 1024) ||
+      !fn ||
       body.some(({ value }) =>
-        value[1].arguments[1].some(([kind]) => kind === 'text')
+        value[1].arguments[1].some(
+          ([kind, arg]) =>
+            kind === 'text' ||
+            (indexed &&
+              kind === 'array' &&
+              arg.elements[1].some(([type]) => type === 'text'))
+        )
       )
     ) {
       try {

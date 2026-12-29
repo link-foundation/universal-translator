@@ -181,3 +181,33 @@ it('includes later substitutions when a character starts in a named alphabet', (
   ];
   verify(rows, 'Θ\nb\n');
 });
+
+it('orders a missing scalar before all word characters and appends only a selected letter', () => {
+  const at = ['element', { array: input, index: number(0) }];
+  const word = name('word');
+  const rows = [
+    [0, 'function', { name: name('pick'), parameters: ['params', [input]] }],
+    [1, 'declare', { name: output, value: text('') }],
+    [1, 'declare', { name: letter, value: text('') }],
+    [1, 'declare', { name: copied, value: text('') }],
+    [
+      1,
+      'if',
+      { condition: binary('greater', call('scalar-length', at), number(0)) },
+    ],
+    [2, 'declare', { name: word, value: call('scalar-at', at, number(0)) }],
+    [2, 'if', { condition: binary('greater', word, letter) }],
+    [3, 'assign', { name: copied, value: word }],
+    [2, 'assign', { name: letter, value: copied }],
+    [1, 'if', { condition: binary('equal', letter, text('')) }],
+    [2, 'assign', { name: output, value: binary('add', output, text('!')) }],
+    [1, 'assign', { name: output, value: binary('add', output, letter) }],
+    [1, 'return-value', { value: output }],
+    ...['', '🐈x', 'ab'].map((s) => [
+      0,
+      'print-line',
+      { value: call('pick', ['array', { elements: ['items', [text(s)]] }]) },
+    ]),
+  ];
+  verify(rows, '!\n🐈\na\n');
+});

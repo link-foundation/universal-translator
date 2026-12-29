@@ -329,3 +329,17 @@ from JavaScript and Rust inputs, including an altered alphabet with a
 duplicate and an emoji, a different fallback and an incomplete key. The
 translation-only check passed across 131 profiles. The paired Rust tests
 are in `rust/tests/sqlite_text_inputs.rs`.
+
+### Selecting characters from word lists (13607 and 13614)
+
+The independent SQL source used to reject the assignment of a character
+to a variable initialized with the empty string. The renderer now checks
+all the writes to each candidate and uses -1 for the empty value. It sorts
+before every Unicode scalar and appends nothing. The input alphabet comes
+from the validated, read-only word lists, including empty lists. Retrying a
+large query must preserve those character tables.
+
+`bun experiments/issue-89/sql-survey.mjs 13607 13614` verified both native
+SQLite output and JavaScript readback. The translation-only survey passed
+for all 234 reviewed SQL recipes. Regenerating the inventory changed only
+the two corresponding digests.
