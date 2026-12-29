@@ -482,3 +482,25 @@ The native SQLite scripts and JavaScript readbacks passed the 24 cases.
 C, C++, Java and Swift passed the same observations. The JavaScript engine
 read back both sources across 131 profiles. The independent SQL check now
 covers 241 translations.
+
+## Names, predicates and descending reads
+
+Translating pages 6667, 5351 and 9863 to SQL previously stopped at
+`non-query-program`. The first failure involved names that SQLite treats
+as identical when only their case differs. Recursive queries also changed
+the identifier separator when reading names back. Both translators now
+encode ambiguous names and recognize the encoding in recursive columns.
+
+On page 5351, evaluating both predicate arguments eagerly printed an
+extra line. The SQL translation guards each right-hand call according to
+the left result. The paired `sqlite-boolean-calls` tests change the branch
+and check the new sequence of effects. Page 9863 reads once per iteration
+and prints via a local procedure. The stream translation accepts a single
+unconditional decrement and a single use of the printed argument. The
+`sqlite-flow` tests reject resets, increments and duplicate effects.
+
+Run `bun experiments/issue-89/sqlite-scalar-inputs.mjs 6667 5351 9863`
+to check the JavaScript and Rust inputs against SQLite. Python and Go
+inputs also passed for 5351 and 9863. Run
+`UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 6667 5351 9863`
+to check the independent and generated sources without executing them.
