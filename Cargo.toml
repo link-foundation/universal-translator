@@ -35,6 +35,7 @@ include = [
     "/examples/rosetta/10176.json",
     "/examples/rosetta/1018.json",
     "/examples/rosetta/10192.json",
+    "/examples/rosetta/10230.json",
     "/examples/rosetta/10551.json",
     "/examples/rosetta/10608.json",
     "/examples/rosetta/10666.json",
@@ -103,6 +104,7 @@ include = [
     "/examples/rosetta/1778.json",
     "/examples/rosetta/18063.json",
     "/examples/rosetta/18433.json",
+    "/examples/rosetta/18523.json",
     "/examples/rosetta/18610.json",
     "/examples/rosetta/18741.json",
     "/examples/rosetta/18956.json",
@@ -144,6 +146,7 @@ include = [
     "/examples/rosetta/552.json",
     "/examples/rosetta/564.json",
     "/examples/rosetta/5859.json",
+    "/examples/rosetta/5919.json",
     "/examples/rosetta/6102.json",
     "/examples/rosetta/6114.json",
     "/examples/rosetta/6116.json",
@@ -732,6 +735,10 @@ path = "rust/tests/c_macros.rs"
 [[test]]
 name = "rattle_contracts"
 path = "rust/tests/rattle_contracts.rs"
+
+[[test]]
+name = "rattle_library"
+path = "rust/tests/rattle_library.rs"
 
 [[test]]
 name = "rattle_types"
