@@ -696,11 +696,11 @@ modules:
     files
       javascript
         js/src/meta/sqlite-array-inputs.js
-          sha256 10da560d27cfe7cdc29158163ab2744a620b4f9f231c6b15fee93ce4e6a1ca20
+          sha256 bacdaf9c1ac136b3da658c47a3a21228e86074f10535792b05dcf8086dba5aa1
           reexports
       rust
         rust/src/meta/sqlite_array_inputs.rs
-          sha256 23f387244009731465e74f0e7f2b975f42012f223f745a35f3d9d899cfc3ea47
+          sha256 e3fb9bc7a497385e868f7562e5597fb231e393ed583713366a105f1a8722f9bf
           reexports
     api
       appendhelper
@@ -1444,17 +1444,21 @@ modules:
     files
       javascript
         js/src/meta/sqlite-word-inputs.js
-          sha256 65ed9f3ee07a59d6152a5b2a3f29eb4fadb040359da87702aa6915942e494a00
+          sha256 73455de956183e1c335078c6cc9798ab37a514d5d8170deef087d6a9084a90b0
           reexports
       rust
         rust/src/meta/sqlite_word_inputs.rs
-          sha256 eb2d3d6c589efed6f3e7e5941196177db66993a22b0deb9d102a7575b4ef2eaa
+          sha256 e53d7cf2613f390c2ad3776564f6eaac3bb777e8a80983e893a2543a1617e29d
           reexports
     api
       encodebatch
         implementations
           rust
             rust/src/meta/sqlite_word_inputs.rs function encode_batch 136
+      lookup
+        implementations
+          rust
+            rust/src/meta/sqlite_word_inputs.rs function lookup 255
       marknonempty
         implementations
           rust
@@ -1466,4 +1470,8 @@ modules:
       wordinputs
         implementations
           javascript
-            js/src/meta/sqlite-word-inputs.js function wordInputs 120
+            js/src/meta/sqlite-word-inputs.js function wordInputs 137
+      wordlookup
+        implementations
+          javascript
+            js/src/meta/sqlite-word-inputs.js function wordLookup 185

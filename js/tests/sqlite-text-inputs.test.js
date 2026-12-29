@@ -157,3 +157,24 @@ it('keeps SQLite text helpers private and rejects conditional exits', () => {
     );
   }
 });
+
+it('compares literal word keys against a constant text table inside a loop', () => {
+  const source = sourceFor(18523);
+  const rust = translator.translate(source, 'javascript', 'rust');
+  for (const [from, input] of [
+    ['javascript', source],
+    ['rust', rust],
+  ]) {
+    const checked = checkEquivalence(translator, {
+      source: input,
+      from,
+      to: 'sql',
+    });
+    assert.ok(checked.equivalent);
+    assert.match(checked.translation, /json_extract\(v_utarrayscalars,/u);
+    assert.match(checked.translation, /ORDER BY ut_tick/u);
+  }
+  // Ordinal ranks of dictionary entries do not order strings.
+  const ordered = source.replace('names[i] === query', 'names[i] < query');
+  assert.throws(() => translator.translate(ordered, 'javascript', 'sql'));
+});

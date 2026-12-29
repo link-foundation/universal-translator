@@ -767,3 +767,31 @@ fn sqlite_requires_a_single_reverse_step_through_zero() {
         );
     }
 }
+
+#[test]
+fn sqlite_compares_literal_word_keys_with_constant_text_tables() {
+    let translator = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/18523.json")).unwrap();
+    let source = task["source"].as_str().unwrap();
+    let rust = translator
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    for input in [(source, "javascript"), (rust.as_str(), "rust")] {
+        let checked =
+            check_equivalence(&translator, input, (None, "sql"), Options::default()).unwrap();
+        assert!(checked.equivalent);
+        assert!(
+            checked
+                .translation
+                .contains("json_extract(v_utarrayscalars,")
+        );
+        assert!(checked.translation.contains("ORDER BY ut_tick"));
+    }
+    let ordered = source.replace("names[i] === query", "names[i] < query");
+    assert!(
+        translator
+            .translate(&ordered, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

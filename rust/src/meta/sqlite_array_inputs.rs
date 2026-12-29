@@ -882,10 +882,10 @@ fn dispatch(main: &Node, functions: &[&Node]) -> Option<Vec<Node>> {
 
 // Collect one or more closed calls. Lengths belong to each individual
 // literal and are only constant for read-only inputs.
-fn closed_calls<'a>(main: &'a Node, function: &Node) -> Option<Vec<Vec<&'a Node>>> {
+fn closed_calls<'a>(main: &'a Node, function: &Node, output: &str) -> Option<Vec<Vec<&'a Node>>> {
     let items = super::sqlite_recurrence::executable_statements(main);
     let arity = function.nodes("parameters").len();
-    if !(1..=64).contains(&items.len()) || function.str("returnType")? != "text" || arity > 5 {
+    if !(1..=64).contains(&items.len()) || function.str("returnType")? != output || arity > 5 {
         return None;
     }
     items
@@ -956,7 +956,7 @@ fn scalar_lookups(items: Vec<Node>, bindings: &mut Vec<Node>) -> Vec<Node> {
 }
 
 fn bind_arrays(main: &Node, function: &Node) -> Option<Vec<Node>> {
-    let calls = closed_calls(main, function)?;
+    let calls = closed_calls(main, function, "text")?;
     let params = function.nodes("parameters");
     let mut columns = vec![Vec::new(); params.len()];
     let mut names = BTreeSet::new();
@@ -1151,11 +1151,27 @@ pub(super) fn specialize(program: &Node) -> Option<Vec<Node>> {
     {
         return None;
     }
+    if helpers.is_empty()
+        && let [key] = params.as_slice()
+        && key.str("type") == Some("text")
+        && let Some(calls) = closed_calls(main, function, "integer")
+        && let Some(lookup) = Words::lookup(function, key.str("name")?, &calls, DATA, SCALARS, ROW)
+    {
+        return Some(vec![
+            vector(DATA, lookup.entries),
+            vector(SCALARS, lookup.keys),
+            counted(
+                ROW,
+                number(calls.len() as f64),
+                lower_text_exits(lookup.body)?,
+            ),
+        ]);
+    }
     if helpers.is_empty() && params.iter().any(|p| p.str("type") == Some("array<text>")) {
         if let Some(statements) = bind_arrays(main, function) {
             return Some(statements);
         }
-        closed_calls(main, function)?;
+        closed_calls(main, function, "text")?;
         let (words, encoded, lowered) = Words::encode_batch(main, function)?;
         let statements = columns(program, &encoded, &lowered, &helpers, Some(&words))?;
         return Some(words.project(statements));

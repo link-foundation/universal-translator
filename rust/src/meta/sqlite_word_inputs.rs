@@ -232,3 +232,89 @@ impl Words {
         result
     }
 }
+
+pub(super) struct Lookup {
+    pub(super) entries: Vec<Node>,
+    pub(super) keys: Vec<Node>,
+    pub(super) body: Vec<Node>,
+}
+
+fn mentions(body: &Node, names: &[&str]) -> bool {
+    let mut found = false;
+    walk(body, |v| {
+        found |= ["name", "variable"]
+            .iter()
+            .any(|k| v.str(k).is_some_and(|id| names.contains(&id)));
+    });
+    found
+}
+
+// Only equality may consume a dictionary lookup. Any other use must
+// retain the original string, including order comparisons and output.
+impl Words {
+    pub(super) fn lookup(
+        function: &Node,
+        key: &str,
+        calls: &[Vec<&Node>],
+        data: &str,
+        scalars: &str,
+        row: &str,
+    ) -> Option<Lookup> {
+        let original = function.node("body")?;
+        let mut items = original.node_list("statements").into_iter();
+        let table = items.next()?;
+        let id = table.str("name")?;
+        let array = table.node("value")?;
+        let values = array.nodes("elements");
+        let reserved = [WORDS, data, scalars, row, "utreturned"];
+        if !table.is("Declaration")
+            || table.str("type")? != "array<text>"
+            || !array.is("ArrayLiteral")
+            || !(1..=64).contains(&values.len())
+            || key == id
+            || reserved.contains(&key)
+            || mentions(original, &reserved)
+        {
+            return None;
+        }
+        let mut words = Self {
+            names: BTreeSet::new(),
+            values: vec![],
+        };
+        let entries = values
+            .iter()
+            .map(|v| words.encode(v))
+            .collect::<Option<Vec<_>>>()?;
+        let keys = calls
+            .iter()
+            .map(|args| words.encode(args.first()?))
+            .collect::<Option<Vec<_>>>()?;
+        let body = rewrite(block(items.collect()), |v| {
+            if v.is("Name") && v.str("name") == Some(key) {
+                return at(WORDS, at(scalars, name(row)));
+            }
+            if v.node("array")
+                .is_some_and(|a| a.is("Name") && a.str("name") == Some(id))
+            {
+                if v.is("Length") {
+                    return number(entries.len() as f64);
+                }
+                if v.is("Index")
+                    && let Some(index) = v.node("index")
+                {
+                    return at(WORDS, at(data, index.clone()));
+                }
+            }
+            comparison(&v).unwrap_or(v)
+        });
+        if mentions(&body, &[WORDS, key, id]) {
+            return None;
+        }
+        let body = body.node_list("statements");
+        body.last()?.is("Return").then_some(Lookup {
+            entries,
+            keys,
+            body,
+        })
+    }
+}

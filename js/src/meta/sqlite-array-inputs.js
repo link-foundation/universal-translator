@@ -4,7 +4,7 @@ import { integerCallInputs } from './sql-recurrence.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { inlineArrayUpdates } from './sqlite-array-updates.js';
 import { textExits } from './sqlite-helper.js';
-import { wordInputs } from './sqlite-word-inputs.js';
+import { wordInputs, wordLookup } from './sqlite-word-inputs.js';
 import { textTables } from './sqlite-text-tables.js';
 import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
@@ -763,7 +763,7 @@ function literalVector(arg, type) {
   );
 }
 
-function closedCalls(main, fn) {
+function closedCalls(main, fn, output = 'text') {
   const calls = main.statements.filter(
     (s) => !['Blank', 'Comment'].includes(s.kind)
   );
@@ -771,7 +771,7 @@ function closedCalls(main, fn) {
     fn.parameters.length > 5 ||
     !calls.length ||
     calls.length > 64 ||
-    fn.returnType !== 'text' ||
+    fn.returnType !== output ||
     !calls.every(
       (s) =>
         s.kind === 'Print' &&
@@ -1068,10 +1068,33 @@ export function specializeArrayInputs(program, fields) {
   return specializeColumns(program, fn, helpers);
 }
 
+function specializeLookup(program, fn, helpers) {
+  if (
+    !helpers.size &&
+    fn.parameters.length === 1 &&
+    fn.parameters[0].type === 'text'
+  ) {
+    const calls = closedCalls(program.main, fn, 'integer');
+    const lookup = calls && wordLookup(fn, calls, { data, scalars, row });
+    if (lookup) {
+      const statements = [
+        vector(data, lookup.entries),
+        vector(scalars, lookup.keys),
+        loop(row, number(calls.length), textExits(lookup.body)),
+      ];
+      return {
+        ...program,
+        functions: [],
+        main: { ...program.main, statements },
+      };
+    }
+  }
+}
+
 function specializeColumns(program, fn, helpers, knownWords) {
   const params = signature(fn);
   if (!params) {
-    return prefixInputs(program);
+    return specializeLookup(program, fn, helpers) ?? prefixInputs(program);
   }
   const { key, index } = params;
   const table = inputs(program.main, fn, index);

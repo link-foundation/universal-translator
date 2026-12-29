@@ -117,6 +117,23 @@ function lowerFlags(body) {
   return valid && !uses ? lowered : undefined;
 }
 
+function wordEncoder(codes, reject) {
+  return function encode(v) {
+    if (v.kind !== 'Text') {
+      reject();
+      return v;
+    }
+    if (!codes.has(v.value)) {
+      if (codes.size === 64) {
+        reject();
+        return v;
+      }
+      codes.set(v.value, codes.size);
+    }
+    return { ...number(codes.get(v.value)), type: 'integer' };
+  };
+}
+
 export function wordInputs(main, fn) {
   const names = new Set(
     fn.parameters.filter((p) => p.type === 'array<text>').map((p) => p.name)
@@ -128,20 +145,9 @@ export function wordInputs(main, fn) {
       valid = false;
     }
   });
-  function encode(v) {
-    if (v.kind !== 'Text') {
-      valid = false;
-      return v;
-    }
-    if (!codes.has(v.value)) {
-      if (codes.size === 64) {
-        valid = false;
-        return v;
-      }
-      codes.set(v.value, codes.size);
-    }
-    return { ...number(codes.get(v.value)), type: 'integer' };
-  }
+  const encode = wordEncoder(codes, () => {
+    valid = false;
+  });
   const encoded = rewrite(main, (v) => {
     if (v.kind !== 'Call') {
       return v;
@@ -171,4 +177,55 @@ export function wordInputs(main, fn) {
     nonempty: codes.has('') ? new Set() : names,
     project: (statements) => project(statements, names, [...codes.keys()]),
   };
+}
+
+// A query and the entries of a constant table can share one dictionary.
+// Only equality may consume an encoded string. Reject any remaining lookup,
+// including ordering, direct output, aliases and writes to the source names.
+export function wordLookup(fn, calls, { data, scalars, row }) {
+  const [table, ...items] = fn.body.statements;
+  if (
+    table?.kind !== 'Declaration' ||
+    table.type !== 'array<text>' ||
+    table.value.kind !== 'ArrayLiteral' ||
+    !table.value.elements.length ||
+    table.value.elements.length > 64 ||
+    items.at(-1)?.kind !== 'Return'
+  ) {
+    return;
+  }
+  const key = fn.parameters[0].name;
+  const reserved = new Set([words, data, scalars, row, 'utreturned']);
+  let valid = !reserved.has(key) && key !== table.name;
+  walk(fn.body, (v) => {
+    if (reserved.has(v.name) || reserved.has(v.variable)) {
+      valid = false;
+    }
+  });
+  const encode = wordEncoder(new Map(), () => {
+    valid = false;
+  });
+  const entries = table.value.elements.map(encode);
+  const keys = calls.map(([arg]) => encode(arg));
+  const body = rewrite(items, (v) => {
+    if (v.kind === 'Name' && v.name === key) {
+      return at(words, at(scalars, name(row)));
+    }
+    if (v.array?.kind === 'Name' && v.array.name === table.name) {
+      if (v.kind === 'Length') {
+        return number(entries.length);
+      }
+      if (v.kind === 'Index') {
+        return at(words, at(data, v.index));
+      }
+    }
+    return compare(v);
+  });
+  const blocked = new Set([words, key, table.name]);
+  walk(body, (v) => {
+    if (blocked.has(v.name) || blocked.has(v.variable)) {
+      valid = false;
+    }
+  });
+  return valid ? { entries, keys, body } : undefined;
 }
