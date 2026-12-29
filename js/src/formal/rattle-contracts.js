@@ -14,7 +14,7 @@ const clauses = new Set([
 ]);
 export const hasContracts = (source, language) =>
   language === 'rattle' &&
-  /\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
+  /\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
     source
   );
 
@@ -522,7 +522,7 @@ function typeParameters(tokens, cursor) {
   });
 }
 
-function readInvariant(source, tokens, pos, start) {
+function readStruct(source, tokens, pos, start) {
   if (tokens[pos]?.word !== 'struct') {
     return undefined;
   }
@@ -534,9 +534,6 @@ function readInvariant(source, tokens, pos, start) {
   }
   const code = source.slice(body.start + 1, body.end - 1);
   const members = topLevel(code);
-  if (!members.some(({ word }) => word === 'ghost')) {
-    return undefined;
-  }
   const name = identifier(tokens[pos + 1]);
   const attributes = source.slice(start, tokens[pos].start).trim();
   return {
@@ -927,15 +924,10 @@ function writeAssociated(node) {
 
 function readStructure(source, tokens, pos, start) {
   const word = tokens[pos]?.word;
-  if (
-    (word === 'trait' || word === 'impl') &&
-    /\bfor\s+["']|#\s*\[\s*total\b|\b(?:ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b/u.test(
-      source
-    )
-  ) {
+  if (word === 'trait' || word === 'impl') {
     return readAssociated(source, tokens, pos, start);
   }
-  return readInvariant(source, tokens, pos, start);
+  return readStruct(source, tokens, pos, start);
 }
 
 function writeItem(node) {

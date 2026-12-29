@@ -20,7 +20,7 @@ const CLAUSES: &[&str] = &[
 
 pub(crate) fn present(source: &str, language: &str) -> bool {
     static CONTRACT: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
+        Regex::new(r#"\bfor\s+["']|#\s*\[|\b(?:pub\s+fn|struct|trait|impl|prove|ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
     });
     language == "rattle" && CONTRACT.is_match(source)
 }
@@ -542,9 +542,6 @@ fn structure(
     };
     let code = &source[body.start + 1..body.end - 1];
     let members = top_level(code, false)?;
-    if !members.iter().any(|t| t.word == "ghost") {
-        return Ok(None);
-    }
     let name = identifier(tokens[pos + 1].word)?;
     let word = |i| members.get(i).map_or("", |t: &Token<'_>| t.word);
     let mut names = HashSet::new();
@@ -706,9 +703,7 @@ pub(crate) fn read(
         pos = after_attributes(&tokens, pos)?;
         let item = match word(pos) {
             "struct" => structure(source, &tokens, pos, start)?,
-            "trait" | "impl" if associated::has_obligations(source) => {
-                Some(associated::read(source, &tokens, pos, start)?)
-            }
+            "trait" | "impl" => Some(associated::read(source, &tokens, pos, start)?),
             _ => None,
         };
         if let Some((node, index)) = item {

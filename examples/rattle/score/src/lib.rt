@@ -1,0 +1,11 @@
+pub trait Score {
+    fn score(&self) -> u8;
+}
+pub struct Card {
+    rank: u8,
+}
+impl Score for Card {
+    fn score(&self) -> u8 {
+        self.rank
+    }
+}

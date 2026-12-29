@@ -265,6 +265,23 @@ it('retains associated ghost types, their definitions and constructor values', (
   }
 });
 
+it('reads plain Rattle types and methods without requiring proof clauses', () => {
+  const code = readFileSync('examples/rattle/score/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [trait, card, impl] = tree.rattle.structures;
+  assert.equal(trait.members[0].name, 'score');
+  assert.equal(card.fields[0].name, 'rank');
+  assert.equal(impl.members[0].body.name, 'rank');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  for (const item of [trait, card, impl]) {
+    tree.rattle.structures = [item];
+    const single = translator.fromMeta(tree, 'rattle');
+    assert.deepEqual(translator.toMeta(single, 'rattle').rattle.structures, [
+      item,
+    ]);
+  }
+});
+
 it('preserves Rattle trait signatures and projections on generic implementations', () => {
   const code = `trait Score {
     ghost value: { Self → ℕ };

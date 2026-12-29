@@ -162,3 +162,17 @@ also use references to indexed elements. The translation tests check
 these places and distinguish `&pin mut` from `&pin const` in both engines.
 Pinned projections require the library's `pin_ref` language item, which
 the standalone compiler reported missing. They have syntax coverage only.
+
+### Ordinary declarations
+
+The compiler accepted [the scoring trait](../../../../../../examples/rattle/score/src/lib.rt)
+before the translator could read it. Running
+`node bin/universal-translator.js translate rattle rattle examples/rattle/score/src/lib.rt --all-or-nothing`
+stopped at `trait` on line 1. The declaration reader was enabled by
+proof keywords elsewhere in the file. It also required a ghost field
+inside a struct. Both engines now recognize these declarations directly
+after excluding verified runtime helpers. The original and translated
+files produced identical interfaces (1,058 bytes) and MIR (326 bytes)
+with the pinned compiler. The grammar test covers the complete file.
+The JavaScript and Rust tests inspect the field projection, and the
+JavaScript test also round-trips each declaration in isolation.

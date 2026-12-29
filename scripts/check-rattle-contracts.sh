@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 
 # Only freestanding libraries can be checked without a compiled core library.
 # Replace just the source. Verify the result against the original AnTT proof.
-for crate in block claims counter even limit model identity; do
+for crate in block claims counter even limit model score identity; do
   source_dir="examples/rattle/$crate"
   cp -R "$source_dir" "$work/$crate"
   node bin/universal-translator.js translate rattle rattle "$source_dir/src/lib.rt" \

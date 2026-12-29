@@ -24,7 +24,7 @@ bash scripts/with-rattle.sh node scripts/rattle-project.mjs verify examples/ratt
 
 To check the translator's output, run
 `bash scripts/with-rattle.sh bash scripts/check-rattle-contracts.sh`.
-This translates seven freestanding libraries into a temporary directory,
+This translates eight freestanding libraries into a temporary directory,
 checks their interfaces and MIR, and verifies the translated identity
 function against its original proof. Select the manual `rattle` mode in
 the release workflow to request the same check on a hosted runner.

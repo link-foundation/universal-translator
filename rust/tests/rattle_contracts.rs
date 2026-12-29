@@ -592,3 +592,25 @@ fn shared_mutable_and_pinned_borrows() {
         assert!(t.to_meta(&bad, "rattle").is_err());
     }
 }
+
+#[test]
+fn plain_declarations_without_proof_clauses() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/score/src/lib.rt");
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("structures");
+    assert_eq!(items[0].nodes("members")[0].str("name"), Some("score"));
+    assert_eq!(items[1].nodes("fields")[0].str("name"), Some("rank"));
+    assert_eq!(
+        items[2].nodes("members")[0]
+            .node("body")
+            .unwrap()
+            .str("name"),
+        Some("rank")
+    );
+    assert_eq!(
+        t.from_meta(&tree, "rattle", None, universal_translator::Mode::default())
+            .unwrap(),
+        code
+    );
+}

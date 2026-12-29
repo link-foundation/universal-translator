@@ -4,18 +4,8 @@ use super::{
     identifier, invalid, proposition, read_type, token, top_level, type_parameters, type_text,
     write_conditions, write_parameters,
 };
-use regex::Regex;
 use std::collections::HashSet;
 use std::fmt::Write;
-use std::sync::LazyLock;
-
-// Leave ordinary generated impl blocks with the executable reader.
-pub(super) fn has_obligations(source: &str) -> bool {
-    static OBLIGATION: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"\bfor\s+["']|#\s*\[\s*total\b|\b(?:ghost|requires|ensures|total_if|always|panics_only_if|canceled|spec)\b"#).unwrap()
-    });
-    OBLIGATION.is_match(source)
-}
 
 fn expect(tokens: &[Token<'_>], pos: &mut usize, word: &str) -> Result<(), GrammarError> {
     if token(tokens, *pos) != word {
