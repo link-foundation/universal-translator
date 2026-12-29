@@ -170,14 +170,14 @@ modules:
     files
       javascript
         js/src/formal/rattle-contracts.js
-          sha256 0777c5a108fde5d83c3f81f5ef2ad77a95c9dd8123ded4696c14956e1eaab1a8
+          sha256 2cfa42a6ecf5d8ca28810a2f911830299042551960f89c8d713d23578a15e948
           reexports
       rust
         rust/src/formal/rattle_contracts.rs
-          sha256 db8e2c5a81a1c7170f5263c3e82d87a597a984fcc30e7202a29c8a399bdaa346
+          sha256 a66b35e41c4bdb1d7b6ae0c368d6b62b29cfce828936dc1f8682222f0eb12209
           reexports
         rust/src/formal/rattle_contracts/associated.rs
-          sha256 89b632d8b5f5373f325f383ae0d2fc65a7f8452d368bf5bc046596decfbd7330
+          sha256 967df52826ae2343f71c1d0aa8e8283e7e32ae714148755a5b52ec06b242074a
           reexports
     api
       hascontracts
@@ -187,7 +187,7 @@ modules:
       hasobligations
         implementations
           rust
-            rust/src/formal/rattle_contracts/associated.rs function has_obligations 12
+            rust/src/formal/rattle_contracts/associated.rs function has_obligations 13
       present
         implementations
           rust
@@ -195,29 +195,29 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function read 613
-            rust/src/formal/rattle_contracts/associated.rs function read 316
+            rust/src/formal/rattle_contracts.rs function read 659
+            rust/src/formal/rattle_contracts/associated.rs function read 326
       readcontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function readContracts 897
+            js/src/formal/rattle-contracts.js function readContracts 951
       require
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function require 703
+            rust/src/formal/rattle_contracts.rs function require 749
       requirecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function requireContracts 968
+            js/src/formal/rattle-contracts.js function requireContracts 1022
       write
         implementations
           rust
-            rust/src/formal/rattle_contracts.rs function write 733
-            rust/src/formal/rattle_contracts/associated.rs function write 472
+            rust/src/formal/rattle_contracts.rs function write 779
+            rust/src/formal/rattle_contracts/associated.rs function write 486
       writecontracts
         implementations
           javascript
-            js/src/formal/rattle-contracts.js function writeContracts 979
+            js/src/formal/rattle-contracts.js function writeContracts 1033
   'module:js/src/formal/real-printing.js'
     kind module
     files

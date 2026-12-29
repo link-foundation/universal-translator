@@ -407,13 +407,53 @@ fn type_list(
     }
 }
 
+// Keep pinning distinct from mutability for types, receivers and borrows.
+fn borrow_mode(tokens: &[Token<'_>], pos: &mut usize) -> Result<&'static str, GrammarError> {
+    *pos += 1; // &
+    match token(tokens, *pos) {
+        "pin" => {
+            *pos += 2;
+            match token(tokens, *pos - 1) {
+                "mut" => Ok("&pin mut"),
+                "const" => Ok("&pin const"),
+                _ => Err(invalid("expected pin mut or pin const")),
+            }
+        }
+        "mut" => {
+            *pos += 1;
+            Ok("&mut")
+        }
+        _ => Ok("&"),
+    }
+}
+
+fn borrow_prefix(mode: &str) -> Result<&'static str, GrammarError> {
+    match mode {
+        "&" => Ok("&"),
+        "&mut" => Ok("&mut "),
+        "&pin mut" => Ok("&pin mut "),
+        "&pin const" => Ok("&pin const "),
+        _ => Err(invalid("unknown borrow mode")),
+    }
+}
+
 fn read_type(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node, GrammarError> {
     if depth >= 64 {
         return Err(invalid("type nesting limit"));
     }
+    if token(tokens, *pos) == "&" {
+        let mode = borrow_mode(tokens, pos)?;
+        return Ok(Node::new("RattleReferenceType")
+            .with("mode", mode)
+            .with("element", read_type(tokens, pos, depth + 1)?));
+    }
     if token(tokens, *pos) == "[" {
         *pos += 1;
         let element = read_type(tokens, pos, depth + 1)?;
+        if token(tokens, *pos) == "]" {
+            *pos += 1;
+            return Ok(Node::new("RattleSliceType").with("element", element));
+        }
         let size = token(tokens, *pos + 1);
         if token(tokens, *pos) != ";"
             || size.is_empty()
@@ -445,14 +485,20 @@ fn read_type(tokens: &[Token<'_>], pos: &mut usize, depth: usize) -> Result<Node
 
 fn type_text(node: &Node) -> Result<String, GrammarError> {
     match node.kind.as_str() {
-        "RattleArrayType" => Ok(format!(
-            "[{}; {}]",
-            type_text(
+        "RattleArrayType" | "RattleSliceType" | "RattleReferenceType" => {
+            let element = type_text(
                 node.node("element")
-                    .ok_or_else(|| invalid("missing array element"))?
-            )?,
-            node.str("size").unwrap_or_default()
-        )),
+                    .ok_or_else(|| invalid("missing element type"))?,
+            )?;
+            Ok(match node.kind.as_str() {
+                "RattleReferenceType" => format!(
+                    "{}{element}",
+                    borrow_prefix(node.str("mode").unwrap_or_default())?
+                ),
+                "RattleSliceType" => format!("[{element}]"),
+                _ => format!("[{element}; {}]", node.str("size").unwrap_or_default()),
+            })
+        }
         "RattleNamedType" => {
             let args = node
                 .nodes("arguments")

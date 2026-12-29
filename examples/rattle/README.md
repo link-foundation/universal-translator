@@ -136,8 +136,9 @@ library for slice types and the corresponding AnTT specification for
 through `&mut self` and returns the field. The constructor uses shorthand
 initialization. The unit method `reset` sets the count to zero without a
 tail expression. The method `identity` takes `self` by value and returns it,
-preserving ownership of the linear counter. Check the translated crate
-from the repository root.
+preserving ownership of the linear counter. The two getters distinguish a
+shared borrow of the field from a mutable borrow. Check the translated
+crate from the repository root.
 
 ```sh
 out=$(mktemp -d)

@@ -235,6 +235,11 @@ pub fn identity(x: i64) -> i64
   assert.ok(read(contract).ok, 'native Rattle contracts');
   assert.ok(
     read(
+      'trait Poll<T> { fn poll(&pin mut self, data: &[T]) -> &pin const T; }'
+    ).ok
+  );
+  assert.ok(
+    read(
       `use std::marker::Model;\npub use crate::{Score as Points, sub::{self, *}};\n${contract}`
     ).ok
   );

@@ -3414,6 +3414,20 @@ ontology:
     is node
     carries name
     name word
+  RattleReferenceType:
+    is node
+    carries mode element
+    mode word
+    element node
+  RattleSliceType:
+    is node
+    carries element
+    element node
+  RattleBorrow:
+    is node
+    carries mode target
+    mode word
+    target node
   RattleNamedType:
     is node
     carries name arguments

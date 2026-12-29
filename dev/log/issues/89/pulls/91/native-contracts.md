@@ -152,3 +152,13 @@ counter crate including `reset(&mut self)` and `identity(self)`. Before the
 change the translator required a return arrow even for unit methods. The
 paired tests also cover statement calls and indexed writes in the stack
 syntax fixture. These checks stop before proof verification.
+
+The standalone compiler accepted both `get(&self) -> &u8` and
+`get_mut(&mut self) -> &mut u8` on the same counter. The translator
+previously stopped at the return type with “expected identifier”. With
+the getters the compiler returned matching 1,511-byte interfaces and
+776-byte MIR files. The [Rattle dialect tests](https://github.com/ever-guild/rattle/blob/b49407d26f132d3c2dc5433d9f2c59a73d01c19c/rattle/tests/dialect/sizes/src/main.rt#L43-L51)
+also use references to indexed elements. The translation tests check
+these places and distinguish `&pin mut` from `&pin const` in both engines.
+Pinned projections require the library's `pin_ref` language item, which
+the standalone compiler reported missing. They have syntax coverage only.

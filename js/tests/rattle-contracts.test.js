@@ -489,3 +489,37 @@ it('preserves unit methods, consuming receivers and ordered indexed writes', () 
     );
   }
 });
+
+it('distinguishes shared, mutable and pinned borrows of nested places', () => {
+  const counter = readFileSync('examples/rattle/counter/src/lib.rt', 'utf8');
+  const code = counter
+    .replaceAll('&mut', '&pin mut')
+    .replaceAll('&self', '&pin const self')
+    .replaceAll('&u8', '&pin const u8');
+  const slices = counter
+    .replace('get(&self) -> &u8', 'get(&self, data: &[u8]) -> &u8')
+    .replace('&self.count', '&data[0]');
+  for (const input of [counter, code, slices]) {
+    const tree = translator.toMeta(input, 'rattle');
+    const [, , , , get, mutable] = tree.rattle.structures[1].members;
+    assert.equal(get.result.kind, 'RattleReferenceType');
+    assert.equal(get.result.element.name, 'u8');
+    assert.equal(get.body.kind, 'RattleBorrow');
+    assert.equal(get.body.mode, input === code ? '&pin const' : '&');
+    assert.equal(mutable.result.mode, input === code ? '&pin mut' : '&mut');
+    assert.equal(mutable.body.target.name, 'count');
+    if (input === slices) {
+      assert.equal(get.parameters[0].fieldType.element.kind, 'RattleSliceType');
+      assert.equal(get.body.target.array.name, 'data');
+    }
+    assert.equal(translator.fromMeta(tree, 'rattle'), input);
+  }
+  for (const bad of [
+    code.replace('&pin mut self', '&pin self'),
+    slices.replace('&[u8]', '&[u8'),
+    counter.replace('&self.count', '&unknown.count'),
+    counter.replace('&mut self.count', `${'&'.repeat(65)}self.count`),
+  ]) {
+    assert.throws(() => translator.toMeta(bad, 'rattle'), /Rattle contract/u);
+  }
+});

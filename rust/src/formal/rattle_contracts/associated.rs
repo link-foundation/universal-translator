@@ -1,7 +1,8 @@
 //! Trait declarations and implementations with associated ghost definitions.
 use super::{
-    GrammarError, Node, Token, after_attributes, conditions, identifier, invalid, proposition,
-    read_type, token, top_level, type_parameters, type_text, write_conditions, write_parameters,
+    GrammarError, Node, Token, after_attributes, borrow_mode, borrow_prefix, conditions,
+    identifier, invalid, proposition, read_type, token, top_level, type_parameters, type_text,
+    write_conditions, write_parameters,
 };
 use regex::Regex;
 use std::collections::HashSet;
@@ -66,20 +67,19 @@ fn integer(word: &str) -> bool {
 fn method_inputs(
     tokens: &[Token<'_>],
     pos: &mut usize,
-) -> Result<(&'static str, Vec<Node>), GrammarError> {
-    let mut receiver = "";
-    if token(tokens, *pos) == "self" {
-        *pos += 1;
-        receiver = "self";
-    } else if token(tokens, *pos) == "&" {
-        *pos += 1;
-        receiver = "&self";
-        if token(tokens, *pos) == "mut" {
+) -> Result<(String, Vec<Node>), GrammarError> {
+    let receiver = match token(tokens, *pos) {
+        "self" => {
             *pos += 1;
-            receiver = "&mut self";
+            "self".to_owned()
         }
-        expect(tokens, pos, "self")?;
-    }
+        "&" => {
+            let mode = borrow_mode(tokens, pos)?;
+            expect(tokens, pos, "self")?;
+            format!("{}self", borrow_prefix(mode)?)
+        }
+        _ => String::new(),
+    };
     let mut parameters = Vec::new();
     let mut names = HashSet::new();
     while token(tokens, *pos) != ")" {
@@ -112,6 +112,16 @@ fn method_value(
     mut depth: usize,
 ) -> Result<Node, GrammarError> {
     let word = token(tokens, *pos);
+    if word == "&" {
+        if depth >= 64 {
+            return Err(invalid("method nesting limit"));
+        }
+        let mode = borrow_mode(tokens, pos)?;
+        let target = method_value(tokens, pos, scope, depth + 1)?;
+        return Ok(Node::new("RattleBorrow")
+            .with("mode", mode)
+            .with("target", target));
+    }
     let mut node = if integer(word) {
         Node::new("RattleInteger").with("value", word)
     } else if scope.contains(word) {
@@ -179,7 +189,7 @@ fn method_statement(
         *pos += 1;
         return Ok(Node::new("Evaluate").with("expression", target));
     }
-    if receiver != "&mut self" || !receiver_place(&target) {
+    if !matches!(receiver, "&mut self" | "&pin mut self") || !receiver_place(&target) {
         return Err(invalid("field update requires a mutable receiver place"));
     }
     let op = token(tokens, *pos);
@@ -359,6 +369,10 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
     let name = body.str("name").unwrap_or_default();
     match body.kind.as_str() {
         "Name" => output.push_str(name),
+        "RattleBorrow" => {
+            output.push_str(borrow_prefix(body.str("mode").unwrap_or_default())?);
+            write_body(child(body, "target")?, output)?;
+        }
         "RattleInteger" => output.push_str(body.str("value").unwrap_or_default()),
         "Index" => {
             write_body(child(body, "array")?, output)?;

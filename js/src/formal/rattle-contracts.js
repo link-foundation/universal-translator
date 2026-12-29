@@ -348,24 +348,62 @@ function typeList(tokens, cursor, read) {
   }
 }
 
+// Pinning changes what can be moved through the reference. Use the same
+// modes for receiver declarations, nested types and executable borrows.
+function readBorrow(tokens, cursor) {
+  expectToken(tokens, cursor, '&');
+  if (tokens[cursor.pos]?.word === 'pin') {
+    cursor.pos++;
+    const mode = tokens[cursor.pos++]?.word;
+    if (mode !== 'mut' && mode !== 'const') {
+      invalid('expected pin mut or pin const');
+    }
+    return `&pin ${mode}`;
+  }
+  if (tokens[cursor.pos]?.word === 'mut') {
+    cursor.pos++;
+    return '&mut';
+  }
+  return '&';
+}
+
+function borrowPrefix(mode) {
+  if (!['&', '&mut', '&pin mut', '&pin const'].includes(mode)) {
+    invalid('unknown borrow mode');
+  }
+  return mode === '&' ? mode : `${mode} `;
+}
+
+function readArrayType(tokens, cursor, nested) {
+  cursor.pos++;
+  const element = nested();
+  if (tokens[cursor.pos]?.word === ']') {
+    cursor.pos++;
+    return { kind: 'RattleSliceType', element };
+  }
+  const separator = tokens[cursor.pos++]?.word;
+  const size = tokens[cursor.pos++]?.word;
+  if (
+    separator !== ';' ||
+    !/^[0-9]+$/u.test(size) ||
+    tokens[cursor.pos++]?.word !== ']'
+  ) {
+    invalid('expected fixed array length');
+  }
+  return { kind: 'RattleArrayType', element, size };
+}
+
 function readType(tokens, cursor, depth = 0) {
   if (depth >= 64) {
     invalid('type nesting limit');
   }
   const nested = () => readType(tokens, cursor, depth + 1);
+  if (tokens[cursor.pos]?.word === '&') {
+    const mode = readBorrow(tokens, cursor);
+    return { kind: 'RattleReferenceType', mode, element: nested() };
+  }
   if (tokens[cursor.pos]?.word === '[') {
-    cursor.pos++;
-    const element = nested();
-    const separator = tokens[cursor.pos++]?.word;
-    const size = tokens[cursor.pos++]?.word;
-    if (
-      separator !== ';' ||
-      !/^[0-9]+$/u.test(size) ||
-      tokens[cursor.pos++]?.word !== ']'
-    ) {
-      invalid('expected fixed array length');
-    }
-    return { kind: 'RattleArrayType', element, size };
+    return readArrayType(tokens, cursor, nested);
   }
   let name = identifier(tokens[cursor.pos++]);
   while (tokens[cursor.pos]?.word === ':') {
@@ -383,6 +421,12 @@ function readType(tokens, cursor, depth = 0) {
 }
 
 function typeText(type) {
+  if (type.kind === 'RattleReferenceType') {
+    return borrowPrefix(type.mode) + typeText(type.element);
+  }
+  if (type.kind === 'RattleSliceType') {
+    return `[${typeText(type.element)}]`;
+  }
   if (type.kind === 'RattleArrayType') {
     return `[${typeText(type.element)}; ${type.size}]`;
   }
@@ -553,12 +597,7 @@ function methodInputs(tokens, cursor) {
     receiver = 'self';
     cursor.pos++;
   } else if (tokens[cursor.pos]?.word === '&') {
-    cursor.pos++;
-    receiver = '&self';
-    if (tokens[cursor.pos]?.word === 'mut') {
-      cursor.pos++;
-      receiver = '&mut self';
-    }
+    receiver = `${borrowPrefix(readBorrow(tokens, cursor))}self`;
     expectToken(tokens, cursor, 'self');
   }
   const parameters = [];
@@ -597,18 +636,28 @@ function invocationArgs(tokens, cursor, read) {
   return args;
 }
 
+function methodAtom(word, scope) {
+  if (/^[0-9]+$/u.test(word)) {
+    return { kind: 'RattleInteger', value: word };
+  }
+  if (scope.has(word)) {
+    return { kind: 'Name', name: word };
+  }
+  return invalid('unknown method value');
+}
+
 // Keep the evaluated order of dereferences, indexing and calls in the tree.
 // Integer spelling matters for widths that exceed JavaScript's safe range.
 function methodValue(tokens, cursor, scope, depth = 0) {
-  const word = tokens[cursor.pos++]?.word;
-  let node;
-  if (/^[0-9]+$/u.test(word)) {
-    node = { kind: 'RattleInteger', value: word };
-  } else if (scope.has(word)) {
-    node = { kind: 'Name', name: word };
-  } else {
-    invalid('unknown method value');
+  if (tokens[cursor.pos]?.word === '&') {
+    if (depth >= 64) {
+      invalid('method nesting limit');
+    }
+    const mode = readBorrow(tokens, cursor);
+    const target = methodValue(tokens, cursor, scope, depth + 1);
+    return { kind: 'RattleBorrow', mode, target };
   }
+  let node = methodAtom(tokens[cursor.pos++]?.word, scope);
   let level = depth;
   while (['.', '['].includes(tokens[cursor.pos]?.word)) {
     if (++level > 64) {
@@ -652,7 +701,10 @@ function methodStatement(tokens, cursor, scope, receiver, target) {
     cursor.pos++;
     return { kind: 'Evaluate', expression: target };
   }
-  if (receiver !== '&mut self' || !receiverPlace(target)) {
+  if (
+    !['&mut self', '&pin mut self'].includes(receiver) ||
+    !receiverPlace(target)
+  ) {
     invalid('field update requires a mutable receiver place');
   }
   let operator = tokens[cursor.pos++]?.word;
@@ -804,6 +856,8 @@ function writeBody(body) {
   switch (body.kind) {
     case 'Name':
       return body.name;
+    case 'RattleBorrow':
+      return borrowPrefix(body.mode) + writeBody(body.target);
     case 'RattleInteger':
       return body.value;
     case 'Index':

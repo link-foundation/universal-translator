@@ -530,3 +530,65 @@ fn unit_consuming_and_indexed_methods() {
         assert!(t.to_meta(&bad, "rattle").is_err());
     }
 }
+
+#[test]
+fn shared_mutable_and_pinned_borrows() {
+    let t = Translator::new();
+    let counter = include_str!("../../examples/rattle/counter/src/lib.rt");
+    let pinned = counter
+        .replace("&mut", "&pin mut")
+        .replace("&self", "&pin const self")
+        .replace("&u8", "&pin const u8");
+    let slices = counter
+        .replace("get(&self) -> &u8", "get(&self, data: &[u8]) -> &u8")
+        .replace("&self.count", "&data[0]");
+    for (input, shared, mutable) in [
+        (counter, "&", "&mut"),
+        (pinned.as_str(), "&pin const", "&pin mut"),
+        (slices.as_str(), "&", "&mut"),
+    ] {
+        let tree = t.to_meta(input, "rattle").unwrap();
+        let methods = tree.node("rattle").unwrap().nodes("structures")[1].nodes("members");
+        let result = methods[4].node("result").unwrap();
+        assert!(result.is("RattleReferenceType"));
+        assert_eq!(result.node("element").unwrap().str("name"), Some("u8"));
+        let body = methods[4].node("body").unwrap();
+        assert!(body.is("RattleBorrow"));
+        assert_eq!(body.str("mode"), Some(shared));
+        assert_eq!(
+            methods[5].node("result").unwrap().str("mode"),
+            Some(mutable)
+        );
+        if input == slices {
+            assert!(
+                methods[4].nodes("parameters")[0]
+                    .node("fieldType")
+                    .unwrap()
+                    .node("element")
+                    .unwrap()
+                    .is("RattleSliceType")
+            );
+            assert_eq!(
+                body.node("target")
+                    .unwrap()
+                    .node("array")
+                    .unwrap()
+                    .str("name"),
+                Some("data")
+            );
+        }
+        assert_eq!(
+            t.from_meta_with(&tree, "rattle", Some("rattle"), Options::default())
+                .unwrap(),
+            input
+        );
+    }
+    for bad in [
+        pinned.replace("&pin mut self", "&pin self"),
+        slices.replace("&[u8]", "&[u8"),
+        counter.replace("&self.count", "&unknown.count"),
+        counter.replace("&mut self.count", &format!("{}self.count", "&".repeat(65))),
+    ] {
+        assert!(t.to_meta(&bad, "rattle").is_err());
+    }
+}

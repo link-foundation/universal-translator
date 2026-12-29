@@ -26,4 +26,10 @@ impl Counter {
     {
         self
     }
+    pub fn get(&self) -> &u8 {
+        &self.count
+    }
+    pub fn get_mut(&mut self) -> &mut u8 {
+        &mut self.count
+    }
 }
