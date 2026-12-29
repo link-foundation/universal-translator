@@ -39,14 +39,16 @@ export function castExpression(parser) {
   return value;
 }
 
-// In a field chain like pair.0.1 the last two indices can form one
-// decimal token. Only split it after an explicit field separator.
-export function tupleProjection(parser, object) {
-  if (
-    !parser.syntax.preserveBorrows ||
-    !parser.is('.') ||
-    parser.peek(1).type !== 'number'
-  ) {
+export function rattlePostfix(parser, object) {
+  if (!parser.syntax.preserveBorrows) {
+    return undefined;
+  }
+  if (parser.accept('?')) {
+    return node('RattleTry', { operand: object });
+  }
+  // In a field chain like pair.0.1 the last two indices can form one
+  // decimal token. Only split it after an explicit field separator.
+  if (!parser.is('.') || parser.peek(1).type !== 'number') {
     return undefined;
   }
   parser.next();

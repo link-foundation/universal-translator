@@ -319,10 +319,15 @@ fn operand(
             return Err(invalid("unknown method value"));
         }
     };
-    while !range_start(tokens, *pos) && matches!(token(tokens, *pos), "." | "[" | "(") {
+    while !range_start(tokens, *pos) && matches!(token(tokens, *pos), "." | "[" | "(" | "?") {
         depth += 1;
         if depth > 64 {
             return Err(invalid("method nesting limit"));
+        }
+        if token(tokens, *pos) == "?" {
+            *pos += 1;
+            node = Node::new("RattleTry").with("operand", node);
+            continue;
         }
         if token(tokens, *pos) == "(" {
             node = Node::new("Invoke")
@@ -690,6 +695,10 @@ fn write_body(body: &Node, output: &mut String) -> Result<(), GrammarError> {
             output.push_str(" }");
         }
         "Name" => output.push_str(name),
+        "RattleTry" => {
+            write_child(child(body, "operand")?, output, 12)?;
+            output.push('?');
+        }
         "RattleDeref" => {
             output.push('*');
             write_child(child(body, "operand")?, output, 11)?;

@@ -1479,6 +1479,8 @@ catalog-mappings:
       means RattleQualifiedValue
     slice_call
       means RattleSliceCall
+    try_suffix
+      means RattleTry
     range_value
       means RattleRange
     slice_range

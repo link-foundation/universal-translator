@@ -297,13 +297,17 @@ function methodPostfix(tokens, cursor, scope, depth) {
   let level = depth;
   while (
     !rangeStart(tokens, cursor) &&
-    ['.', '[', '('].includes(tokens[cursor.pos]?.word)
+    ['.', '[', '(', '?'].includes(tokens[cursor.pos]?.word)
   ) {
     if (++level > 64) {
       invalid('method nesting limit');
     }
     const nested = () => methodValue(tokens, cursor, scope, level);
     const op = tokens[cursor.pos++].word;
+    if (op === '?') {
+      node = { kind: 'RattleTry', operand: node };
+      continue;
+    }
     if (op === '(') {
       node = {
         kind: 'Invoke',
@@ -367,6 +371,8 @@ export function writeBody(body) {
       return (
         (body.operator === 'negate' ? '-' : '!') + childText(body.operand, 11)
       );
+    case 'RattleTry':
+      return `${childText(body.operand, 12)}?`;
     case 'RattleUnitLiteral':
       return '()';
     case 'RattleTuple':

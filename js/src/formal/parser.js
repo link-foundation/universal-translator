@@ -37,7 +37,7 @@ import {
 import {
   castExpression,
   rustPower,
-  tupleProjection,
+  rattlePostfix,
 } from './rust-power-parser.js';
 import { leftPower, powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
@@ -1287,9 +1287,9 @@ class BaseParser extends FunctionParser {
         expression = this.computedIndex(expression);
         continue;
       }
-      const projection = tupleProjection(this, expression);
-      if (projection) {
-        expression = projection;
+      const postfix = rattlePostfix(this, expression);
+      if (postfix) {
+        expression = postfix;
         continue;
       }
       if (this.memberFollows()) {

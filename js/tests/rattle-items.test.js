@@ -652,3 +652,22 @@ impl Steps for u8 {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle try suffixes in methods and range bounds', () => {
+  const code = `#![dialect(Rust)]
+struct Values { item: Option<u8> }
+impl Values {
+ fn first(&self) -> Option<u8> {
+  let n = self.item?;
+  Some(n)
+ }
+}
+fn span(end: Option<u8>) -> Option<(u8, impl Iterator<Item = u8>)> {
+ Some((end?, 0..end?))
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['self.item?', 'end?', '0..end?']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

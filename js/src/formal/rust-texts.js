@@ -336,6 +336,9 @@ function matchText(emitter, expression, parent) {
 }
 
 function rattleAggregate(emitter, expression, parent) {
+  if (expression.kind === 'RattleTry') {
+    return `${emitter.expression(expression.operand, 10)}?`;
+  }
   if (expression.kind === 'RattleRange') {
     const range = sliceExpression(emitter, expression);
     return parent ? `(${range})` : range;

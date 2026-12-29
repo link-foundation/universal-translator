@@ -1897,6 +1897,10 @@ impl Parser {
                 self.expect("]")?;
                 continue;
             }
+            if self.syntax.preserve_borrows && self.accept("?") {
+                expression = Node::new("RattleTry").with("operand", expression);
+                continue;
+            }
             if self.syntax.preserve_borrows && self.is(".") && self.kind(1) == TokenType::Number {
                 expression = self.tuple_projection(expression)?;
                 continue;

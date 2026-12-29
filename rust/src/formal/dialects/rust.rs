@@ -508,6 +508,12 @@ impl EmitterDialect for Rust {
             let ty = identifier(expression.str("elementType").unwrap_or_default())?;
             return Ok(format!("<[{ty}]>::{method}({})", args.join(", ")));
         }
+        if expression.is("RattleTry") {
+            return Ok(format!(
+                "{}?",
+                e.expression_in(field(expression, "operand")?, 10.0)?
+            ));
+        }
         if expression.is("RattleRange") {
             let bounds = slice_expression(e, expression)?;
             return Ok(if parent > 0.0 {

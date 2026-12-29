@@ -3516,6 +3516,11 @@ ontology:
     target expression
     value expression
     surface rattle
+  RattleTry:
+    is expression
+    carries operand
+    operand expression
+    surface rattle
   RattleRange:
     is expression
     carries start end inclusive
