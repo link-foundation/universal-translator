@@ -211,3 +211,32 @@ it('orders a missing scalar before all word characters and appends only a select
   ];
   verify(rows, '!\n🐈\na\n');
 });
+
+it('groups ordered SQL fragments and preserves empty batch outputs', () => {
+  const rows = [
+    [0, 'function', { name: name('format'), parameters: ['params', [input]] }],
+    [1, 'declare', { name: output, value: text('') }],
+    [
+      1,
+      'if',
+      { condition: binary('greater', call('scalar-length', input), number(0)) },
+    ],
+    [
+      2,
+      'assign',
+      {
+        name: output,
+        value: binary('add', output, call('scalar-at', input, number(0))),
+      },
+    ],
+    [2, 'assign', { name: output, value: binary('add', output, text('!')) }],
+    [1, 'return-value', { value: output }],
+    ...[1, 0, 2, 0, 1, 2, 0, 3].map((n) => [
+      0,
+      'print-line',
+      { value: call('format', text('ω'.repeat(n))) },
+    ]),
+  ];
+  const sql = verify(rows, 'ω!\n\nω!\n\nω!\nω!\n\nω!\n');
+  assert.match(sql, /group_concat\(ut_row, '' ORDER BY ut_tick\)/u);
+});

@@ -31,6 +31,73 @@ export function filledArray(length, fill) {
   return `printf('[%s%d]', replace(hex(zeroblob(${length} - 1)), '00', printf('%d,', ${fill})), ${fill})`;
 }
 
+// A packed call that builds one line per input can return fragments to
+// the final aggregate. Prove that each iteration visits initialization
+// and output exactly once and that no statement reads a partial line.
+function lineAccumulator(steps, columns) {
+  const end = steps.length - 2;
+  const key = steps[end]?.output;
+  if (
+    !columns.includes(key) ||
+    columns.length >= 64 ||
+    steps.length * (columns.length + 1) > 4096
+  ) {
+    return;
+  }
+  const loop = steps.at(-1).next;
+  const start = steps.findIndex((row) => row.key === key);
+  if (
+    !steps[loop]?.test ||
+    steps[loop].next !== steps.length ||
+    start <= loop ||
+    steps[start].value !== "''"
+  ) {
+    return;
+  }
+  return steps.every((row, index) =>
+    lineStep(row, index, { key, start, end, loop })
+  )
+    ? key
+    : undefined;
+}
+
+function lineStep(row, index, { key, start, end, loop }) {
+  const prefix = `printf('%s%s', ${key}, `;
+  const mentions = (expr) => expr?.match(/v_cell\d+/gu)?.includes(key);
+  if (mentions(row.test)) {
+    return false;
+  }
+  if (index === loop) {
+    return true;
+  }
+  if (index === end || index === start) {
+    return row.next === index + 1;
+  }
+  if (row.output) {
+    return false;
+  }
+  if (row.key === key) {
+    return (
+      row.next === index + 1 &&
+      row.value.startsWith(prefix) &&
+      !mentions(row.value.slice(prefix.length))
+    );
+  }
+  if (mentions(row.value) || /^(?:'|printf\('%s)/u.test(row.value)) {
+    return false;
+  }
+  return visitsLine(row.next, index, loop, start, end);
+}
+
+function visitsLine(next, index, loop, start, end) {
+  if (index < loop || index > end) {
+    return next <= loop;
+  }
+  return index < start
+    ? next > loop && next <= start
+    : next > start && next <= end;
+}
+
 export function render(steps, columns, textTables) {
   // Match the shared integer-flow budget in both SQLite readers.
   if (steps.length * columns.length > 4096) {
@@ -67,25 +134,41 @@ export function render(steps, columns, textTables) {
   if (!columns.length && steps.every((row) => row.output)) {
     return steps.map((row) => `SELECT ${row.output};`).join('\n');
   }
+  return recursiveQuery(steps, columns, lineAccumulator(steps, columns));
+}
+
+function recursiveQuery(steps, columns, accumulator) {
+  const fields = accumulator ? ['ut_line', ...columns] : columns;
   const lines = [
-    `WITH RECURSIVE ut_run(${['ut_tick', 'ut_pc', 'ut_row', ...columns].join(', ')}) AS (`,
-    `  VALUES (0, 0, NULL${', 0'.repeat(columns.length)})`,
+    `WITH RECURSIVE ut_run(${['ut_tick', 'ut_pc', 'ut_row', ...fields].join(', ')}) AS (`,
+    `  VALUES (0, 0, NULL${', 0'.repeat(fields.length)})`,
   ];
   for (const [i, row] of steps.entries()) {
     const next = row.test
       ? `CASE WHEN ${row.test} THEN ${i + 1} ELSE ${row.next} END`
       : row.next;
-    const state = columns.map((key) => (key === row.key ? row.value : key));
+    const append = accumulator && row.key === accumulator && row.value !== "''";
+    const result = append ? row.value : (row.output ?? 'NULL');
+    const state = columns.map((key) =>
+      !append && key === row.key ? row.value : key
+    );
+    if (accumulator) {
+      state.unshift(
+        !append && row.key === accumulator ? 'ut_line + 1' : 'ut_line'
+      );
+    }
     lines.push(
       '  UNION ALL',
-      `  SELECT ut_tick + 1, ${[next, row.output ?? 'NULL', ...state].join(', ')}`,
+      `  SELECT ut_tick + 1, ${[next, result, ...state].join(', ')}`,
       `  FROM ut_run WHERE ut_pc = ${i}`
     );
   }
   return [
     ...lines,
     ')',
-    'SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick;',
+    accumulator
+      ? "SELECT group_concat(ut_row, '' ORDER BY ut_tick) FROM ut_run WHERE ut_row IS NOT NULL GROUP BY ut_line ORDER BY ut_line;"
+      : 'SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick;',
   ].join('\n');
 }
 

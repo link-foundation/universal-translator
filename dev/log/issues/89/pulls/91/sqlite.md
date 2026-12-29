@@ -360,3 +360,31 @@ The JavaScript engine passed SQLite execution from both JavaScript and
 Rust source and read back generated and independent inputs across 131
 profiles for each task. The Rust engine has matching tests in
 `rust/tests/sqlite_text_inputs.rs`.
+
+### Long append-only lines (11612, 13690 and 18653)
+
+A recursive query used to carry every growing output prefix through
+every intermediate row. The storage check rejected these three tasks
+even when most rows changed only counters. A line that is initialized
+empty, appended to and printed exactly once can instead emit each suffix
+in its own row. The final aggregate orders fragments by execution tick
+and lines by input iteration. The print contributes an empty fragment
+so an iteration with no appends still prints a blank line.
+
+Both translators check the data flow and account for fragment storage
+within the existing limits. The independent SQL writer checks the
+packed loop boundaries and rejects this optimization when a branch
+could skip the initialization or output, or a statement observes a
+partial line. The grouped-output tests change the separator and order
+to check that the reader rejects both changes.
+
+```sh
+bun experiments/issue-89/sqlite-scalar-inputs.mjs 11612 13690 18653
+bun experiments/issue-89/sql-survey.mjs 11612 13690 18653
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 11612 13690 18653
+```
+
+All 50 changed independent programs passed SQLite execution and
+JavaScript readback. The JavaScript translator also read back generated
+and independent inputs for all 131 profiles of each new task. The SQL
+recipe check passed for all 237 reviewed inputs.
