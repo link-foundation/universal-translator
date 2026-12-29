@@ -71,5 +71,13 @@ node scripts/rattle-project.mjs check "$work/sure" --interface "$work/core.rti" 
 # Check array storage, borrows, associated types and method bodies with the pinned compiler.
 for name in long_arrays boxed_lookup borrowed_cow empty_slices open_number mixed shared_witness own_index default_methods two_step_projection inner_bounds repeated_parts generic_threads threads local_structs projected_members shared_statics; do
   node scripts/rattle-project.mjs translate "$RATTLE_LIBRARY/../tests/dialect/$name" "$work/$name"
-  node scripts/rattle-project.mjs check "$work/$name" --interface "$work/core.rti" --interface "$work/std.rti"
+  dependencies=(--interface "$work/core.rti" --interface "$work/std.rti")
+  # Upstream marks crates whose constants need dependency layouts with const_eval.
+  if grep -Eq '^[[:space:]]*const_eval[[:space:]]*=[[:space:]]*True' "$RATTLE_LIBRARY/../tests/dialect/$name/BUILD.bazel"; then
+    dependencies+=(--codegen-interface "$work/core.rtc" --codegen-interface "$work/std.rtc")
+  fi
+  if [[ "$name" == local_structs ]]; then
+    dependencies+=(--interface "$work/access.rti" --codegen-interface "$work/access.rtc")
+  fi
+  node scripts/rattle-project.mjs check "$work/$name" "${dependencies[@]}"
 done

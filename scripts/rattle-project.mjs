@@ -95,7 +95,12 @@ function runCompiler(step, args) {
   });
 }
 
-function checkCrate(project, name, dir, { verify, run, root, interfaces }) {
+function checkCrate(
+  project,
+  name,
+  dir,
+  { verify, run, root, interfaces, layouts }
+) {
   const binary = existsSync(join(project, 'src/main.rt'));
   const source = join(project, binary ? 'src/main.rt' : 'src/lib.rt');
   if (
@@ -120,7 +125,11 @@ function checkCrate(project, name, dir, { verify, run, root, interfaces }) {
     }
     return output;
   };
-  const sources = [...flags('--interface', interfaces), source];
+  const sources = [
+    ...flags('--interface', interfaces),
+    ...flags('--codegen-interface', layouts),
+    source,
+  ];
   compile('interface', sources);
   compile('mir', sources);
   if (!verify) {
@@ -184,19 +193,28 @@ export function checkRattleProject(
   verify = false,
   run = runCompiler,
   root = process.env.RATTLE_LIBRARY,
-  interfaces = []
+  dependencies = {}
 ) {
+  const { interfaces = [], layouts = [] } = Array.isArray(dependencies)
+    ? { interfaces: dependencies }
+    : dependencies;
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(name)) {
     throw new Error('Expected a Rattle crate name');
   }
-  if (verify && interfaces.length) {
+  if (verify && (interfaces.length || layouts.length)) {
     throw new Error(
       'Verification requires dependency contracts in addition to interfaces'
     );
   }
   const dir = mkdtempSync(join(tmpdir(), 'ut-rattle-'));
   try {
-    checkCrate(resolve(path), name, dir, { verify, run, root, interfaces });
+    checkCrate(resolve(path), name, dir, {
+      verify,
+      run,
+      root,
+      interfaces,
+      layouts,
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -209,8 +227,13 @@ if (
   const [, , mode, path, ...extra] = process.argv;
   const name = extra[0]?.startsWith('--') ? undefined : extra.shift();
   const interfaces = [];
-  while (mode === 'check' && extra[0] === '--interface' && extra[1]) {
-    interfaces.push(extra[1]);
+  const layouts = [];
+  const inputs = new Map([
+    ['--interface', interfaces],
+    ['--codegen-interface', layouts],
+  ]);
+  while (mode === 'check' && inputs.has(extra[0]) && extra[1]) {
+    inputs.get(extra[0]).push(extra[1]);
     extra.splice(0, 2);
   }
   if (mode === 'translate' && path && name && !extra.length) {
@@ -226,7 +249,7 @@ if (
       mode === 'verify',
       runCompiler,
       process.env.RATTLE_LIBRARY,
-      interfaces
+      { interfaces, layouts }
     );
     console.log(
       mode === 'verify'
@@ -235,7 +258,7 @@ if (
     );
   } else {
     throw new Error(
-      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
+      'Usage: rattle-project.mjs check CRATE_DIRECTORY [NAME] [--interface FILE]... [--codegen-interface FILE]... or verify CRATE_DIRECTORY [NAME] or translate CRATE_DIRECTORY OUTPUT_DIRECTORY'
     );
   }
 }

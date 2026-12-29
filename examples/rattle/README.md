@@ -70,6 +70,11 @@ in `core.interface`, run
 node scripts/rattle-project.mjs check "$work/quotient" --interface core.interface
 ```
 
+For constants that depend on a type's layout or call another crate's
+constant function, pass the matching layout file with `--codegen-interface`.
+Repeat the option for each dependency, as in the pinned compiler's
+`const_eval` rules. Both compiler stages receive these files.
+
 This checks the interface and MIR only. Verifying such a crate also
 requires its dependencies’ contracts.
 

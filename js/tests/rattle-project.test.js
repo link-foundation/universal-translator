@@ -123,6 +123,31 @@ describe('native Rattle project checks', () => {
       expect(() => check(true)).toThrow('dependency contracts');
     });
   });
+  it('provides constant evaluation layouts to interface and MIR checks', () => {
+    fixture(({ root, file, run, steps }) => {
+      const source = file('src/main.rt');
+      const interfaces = [file('std.rti')];
+      const layouts = [file('std.rtc'), file('access.rtc')];
+      const check = (verify, deps) =>
+        checkRattleProject(root, 'app', verify, run, undefined, {
+          interfaces: deps,
+          layouts,
+        });
+      check(false, interfaces);
+      for (const stage of ['interface', 'mir']) {
+        expect(steps[stage].slice(-7)).toEqual([
+          '--interface',
+          interfaces[0],
+          '--codegen-interface',
+          layouts[0],
+          '--codegen-interface',
+          layouts[1],
+          source,
+        ]);
+      }
+      expect(() => check(true, [])).toThrow('dependency contracts');
+    });
+  });
   it('checks exactly one root and requires compiler output', () => {
     fixture(({ check, file, steps }) => {
       expect(() => check(false)).toThrow('exactly one');
