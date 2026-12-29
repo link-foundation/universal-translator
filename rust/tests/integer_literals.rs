@@ -131,6 +131,17 @@ fn nested_radix_operations_require_exact_adapters() {
         "julia",
         "zig",
         "php",
+        "bash",
+        "lean",
+        "agda",
+        "rocq",
+        "arm64",
+        "nasm",
+        "gas",
+        "cil",
+        "jvm",
+        "llvm",
+        "wat",
     ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())
@@ -141,6 +152,21 @@ fn nested_radix_operations_require_exact_adapters() {
             "{target}"
         );
     }
+    let collision = "function utIntegerParse(first, second) { return first + second; }";
+    let occupied = translator
+        .to_meta(&format!("{collision}\n{source}"), "javascript")
+        .unwrap();
+    let bash = translator
+        .from_meta(&occupied, "bash", Some("javascript"), Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&occupied, &translator.to_meta(&bash, "bash").unwrap()),
+        None
+    );
+    let changed = bash.replace("abcdefghijklmnopqrstuvwxyz", "bacdefghijklmnopqrstuvwxyz");
+    assert!(
+        meaning_difference(&occupied, &translator.to_meta(&changed, "bash").unwrap()).is_some()
+    );
     let labelled = source.clone()
         + "\nconst n = 255;\nconst label = `hex ${ut_format_integer_radix(n, 16)}`;\nconsole.log(label);";
     let combined = translator.to_meta(&labelled, "javascript").unwrap();

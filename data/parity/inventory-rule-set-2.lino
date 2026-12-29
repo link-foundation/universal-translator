@@ -89,6 +89,12 @@ modules:
       shared
         data/runtime/closure-lists.json
           sha256 fdb8aa8f009cd2b6324ba15a1d508380c12d9e4c49cd280b93ed3c242b95cf56
+  'rule-set:data/runtime/integer-radix.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/integer-radix.json
+          sha256 722b2a9fff195ad0415a22e1e37d83a02ed2b3cb24f465aafb8a5ca926c0c51a
   'rule-set:data/runtime/jvm-typed.json'
     kind rule-set
     files

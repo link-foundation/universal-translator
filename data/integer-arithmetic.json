@@ -1,6 +1,19 @@
 {
   "floorDivision": ["python", "ruby", "crystal", "lua", "r"],
   "floorModulo": ["python", "ruby", "crystal", "lua", "r", "perl"],
+  "radixTargets": [
+    "bash",
+    "lean",
+    "rocq",
+    "agda",
+    "nasm",
+    "gas",
+    "arm64",
+    "cil",
+    "jvm",
+    "llvm",
+    "wat"
+  ],
   "integerPower": [
     "c",
     "cpp",

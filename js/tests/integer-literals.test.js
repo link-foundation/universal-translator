@@ -109,12 +109,38 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'julia',
     'zig',
     'php',
+    'bash',
+    'lean',
+    'agda',
+    'rocq',
+    'arm64',
+    'nasm',
+    'gas',
+    'cil',
+    'jvm',
+    'llvm',
+    'wat',
   ]) {
     const written = translator.fromMeta(meta, target, { from: 'javascript' });
     expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
       undefined
     );
   }
+  const collision =
+    'function utIntegerParse(first, second) { return first + second; }';
+  const occupied = translator.toMeta(`${collision}\n${source}`, 'javascript');
+  const bash = translator.fromMeta(occupied, 'bash', { from: 'javascript' });
+  expect(meaningDifference(occupied, translator.toMeta(bash, 'bash'))).toBe(
+    undefined
+  );
+  const changedDigits = bash.replaceAll(
+    'abcdefghijklmnopqrstuvwxyz',
+    'bacdefghijklmnopqrstuvwxyz'
+  );
+  expect(
+    meaningDifference(occupied, translator.toMeta(changedDigits, 'bash')) !==
+      undefined
+  ).toBe(true);
   // Zig character constants in a later helper must not hide the text builder.
   const labelled = `${
     source

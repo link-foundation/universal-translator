@@ -1,20 +1,20 @@
 // Rounding modes are semantic operations; helpers lower them to native ones.
 import { planActions } from './sqlite-actions.js';
+import radix from '../../../data/runtime/integer-radix.json' with { type: 'json' };
 import data from '../../../data/integer-arithmetic.json' with { type: 'json' };
 import { node, number, rewrite, walk, sameMeaning } from './tree.js';
 
-const helperBodies = Object.entries(data.helpers).map(
-  ([operator, template]) => [
-    operator,
-    [
-      template.body,
-      // Legacy helpers spell the local "result", which Nim reserves.
-      rewrite(template.body, (item) =>
-        item.name === 'quotient' ? { ...item, name: 'result' } : item
-      ),
-    ],
-  ]
-);
+const helpers = { ...data.helpers, ...radix };
+const helperBodies = Object.entries(helpers).map(([operator, template]) => [
+  operator,
+  [
+    template.body,
+    // Legacy helpers spell the local "result", which Nim reserves.
+    rewrite(template.body, (item) =>
+      item.name === 'quotient' ? { ...item, name: 'result' } : item
+    ),
+  ],
+]);
 
 export const floorDivision = (id) => data.floorDivision.includes(id);
 export const floorModulo = (id) => data.floorModulo.includes(id);
@@ -119,7 +119,7 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
     if (names.has(operator)) {
       return names.get(operator);
     }
-    const template = data.helpers[operator];
+    const template = helpers[operator];
     let callee = template.name;
     for (let suffix = 2; used.has(callee); suffix += 1) {
       callee = `${template.name}-${suffix}`;
@@ -133,6 +133,16 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
   };
   const lower = (tree, normalizeZero) =>
     rewrite(tree, (current) => {
+      if (
+        Object.hasOwn(radix, current.kind) &&
+        data.radixTargets.includes(id)
+      ) {
+        return node('Call', {
+          callee: helper(current.kind),
+          arguments: current.arguments,
+          type: radix[current.kind].returnType,
+        });
+      }
       if (
         normalizeZero &&
         current.kind === 'Binary' &&
@@ -172,6 +182,18 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
     : lowered;
 }
 
+function matchesHelper(item, operator, bodies) {
+  const expected = helpers[operator];
+  return (
+    item.returnType === expected.returnType &&
+    (!Object.hasOwn(radix, operator) ||
+      item.parameters.every(
+        (p, i) => p.type === expected.parameters[i].type
+      )) &&
+    bodies.some((body) => sameMeaning(item.body, body))
+  );
+}
+
 // Recognize the full algorithm, not its name. Reject rebinding and escaping.
 export function raiseIntegerArithmetic(program) {
   let current = program;
@@ -184,13 +206,12 @@ export function raiseIntegerArithmetic(program) {
         !item.name.startsWith('ut-integer-') ||
         item.documentation ||
         item.parameters.length !== 2 ||
-        item.parameters.some((p, i) => p.name !== ['first', 'second'][i]) ||
-        item.returnType !== 'integer'
+        item.parameters.some((p, i) => p.name !== ['first', 'second'][i])
       ) {
         continue;
       }
       for (const [operator, bodies] of helperBodies) {
-        if (bodies.some((body) => sameMeaning(item.body, body))) {
+        if (matchesHelper(item, operator, bodies)) {
           candidates.set(item.name, operator);
         }
       }
@@ -245,15 +266,24 @@ export function raiseIntegerArithmetic(program) {
         ...current,
         functions: current.functions.filter((f) => !candidates.has(f.name)),
       },
-      (item) =>
-        item.kind === 'Call' && candidates.has(item.callee)
-          ? node('Binary', {
-              operator: candidates.get(item.callee),
-              left: item.arguments[0],
-              right: item.arguments[1],
-              type: 'integer',
-            })
-          : item
+      (item) => {
+        if (item.kind !== 'Call' || !candidates.has(item.callee)) {
+          return item;
+        }
+        const operator = candidates.get(item.callee);
+        if (Object.hasOwn(radix, operator)) {
+          return node(operator, {
+            arguments: item.arguments,
+            type: radix[operator].returnType,
+          });
+        }
+        return node('Binary', {
+          operator,
+          left: item.arguments[0],
+          right: item.arguments[1],
+          type: 'integer',
+        });
+      }
     );
   }
 }

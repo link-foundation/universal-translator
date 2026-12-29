@@ -5,8 +5,19 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 static DATA: LazyLock<Json> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../data/integer-arithmetic.json"))
-        .expect("integer arithmetic data")
+    let mut data: Json =
+        serde_json::from_str(include_str!("../../../data/integer-arithmetic.json"))
+            .expect("integer arithmetic data");
+    let radix: Json =
+        serde_json::from_str(include_str!("../../../data/runtime/integer-radix.json"))
+            .expect("integer radix helpers");
+    if let Json::Object(helpers) = radix {
+        data["helpers"]
+            .as_object_mut()
+            .expect("helpers")
+            .extend(helpers);
+    }
+    data
 });
 
 static HELPER_BODIES: LazyLock<Vec<(String, Node, Node)>> = LazyLock::new(|| {
@@ -112,6 +123,13 @@ pub(crate) fn normalize_source_integer_zero(program: Node, from: &str, to: &str)
     }
 }
 
+fn radix_return_type(kind: &str) -> Option<&'static str> {
+    match kind {
+        "FormatIntegerRadix" | "ParseIntegerRadix" => DATA["helpers"][kind]["returnType"].as_str(),
+        _ => None,
+    }
+}
+
 fn native(operator: &str, id: &str, kind: Option<&str>) -> bool {
     match operator {
         "power" => kind != Some("integer") || !profile("integerPower", id),
@@ -156,6 +174,14 @@ impl Lower<'_> {
 
     fn lower(&mut self, program: Node, normalize_zero: bool) -> Node {
         rewrite(program, |current| {
+            if let Some(result) = radix_return_type(&current.kind)
+                && profile("radixTargets", self.language)
+            {
+                return Node::new("Call")
+                    .with("callee", self.helper(&current.kind))
+                    .with("arguments", current.node_list("arguments"))
+                    .with("type", result);
+            }
             let operator = current.str("operator").unwrap_or_default();
             if normalize_zero && current.is("Binary") && C_ZERO_OPERATORS.contains(&operator) {
                 return normalize_integer_zero(current);
@@ -252,13 +278,19 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
                     .iter()
                     .zip(["first", "second"])
                     .any(|(p, n)| p.str("name") != Some(n))
-                || item.str("returnType") != Some("integer")
             {
                 continue;
             }
             if let Some(candidate) = item.node("body") {
                 for (operator, body, legacy) in HELPER_BODIES.iter() {
-                    if same_meaning(candidate, body) || same_meaning(candidate, legacy) {
+                    let expected = &DATA["helpers"][operator];
+                    if item.str("returnType") == expected["returnType"].as_str()
+                        && (radix_return_type(operator).is_none()
+                            || params.iter().enumerate().all(|(i, p)| {
+                                p.str("type") == expected["parameters"][i]["type"].as_str()
+                            }))
+                        && (same_meaning(candidate, body) || same_meaning(candidate, legacy))
+                    {
                         candidates.insert(name.to_owned(), operator.clone());
                     }
                 }
@@ -316,6 +348,11 @@ pub(crate) fn raise(mut program: Node, _: &Settings) -> Node {
                 return current;
             };
             let args = current.node_list("arguments");
+            if let Some(result) = radix_return_type(operator) {
+                return Node::new(operator)
+                    .with("arguments", args)
+                    .with("type", result);
+            }
             binary(operator, args[0].clone(), args[1].clone()).with("type", "integer")
         });
     }
