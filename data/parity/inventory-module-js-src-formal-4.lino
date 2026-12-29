@@ -440,11 +440,11 @@ modules:
     files
       javascript
         js/src/formal/function-scope.js
-          sha256 d21cb4324607f4e6756acc1912d9afab114e9d29d2f684ca2f70a2b878fb34e1
+          sha256 7f1bfa06841338a750c4dd5a07906b8dc5c4310e76af20af9da04650bbd3c713
           reexports
       rust
         rust/src/formal/function_scope.rs
-          sha256 a0d5b2fc227ef4880489c112e10d13cc45d107d4ae677e79a1da75558e269919
+          sha256 4302b7880c5b877e21868aa503fa5bcdad6f6d151f85193e73ee6657033183e7
           reexports
     api
       adapt
@@ -493,6 +493,12 @@ modules:
         implementations
           rust
             rust/src/formal/function_scope.rs function separate 226
+      separatetypedlocals
+        implementations
+          javascript
+            js/src/formal/function-scope.js function separateTypedLocals 417
+          rust
+            rust/src/formal/function_scope.rs function separate_typed_locals 618
   'module:js/src/formal/gml-output.js'
     kind module
     files

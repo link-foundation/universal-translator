@@ -2,8 +2,8 @@ import { splitVersion } from './versions.js';
 // An implicit assignment first seen in a branch can define a variable
 // read after that branch. Keep each initializer in place and use the JS
 // function scope only for bindings which cross a block boundary.
-import { mapOrigins } from '../translation/source-origins.js';
-import { neutralName } from '../meta/names.js';
+import { inheritOrigin, mapOrigins } from '../translation/source-origins.js';
+import { declaredNames, neutralName } from '../meta/names.js';
 import { captureRangeBounds as captureBounds } from '../meta/counting-loops.js';
 import { inferTypes } from '../meta/types.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
@@ -410,4 +410,118 @@ export function declareOnFirstAssignment(program, { from } = {}) {
       (program.mainParameters ?? []).map(({ name }) => name)
     ),
   };
+}
+
+// Flat targets allocate one slot per name per procedure. Distinguish lexical
+// declarations with incompatible storage after type inference, before lowering.
+export function separateTypedLocals(program, { from } = {}) {
+  const { id, version } = splitVersion(from ?? '');
+  if (
+    version === 'es5' ||
+    ![
+      'rust',
+      'javascript',
+      'typescript',
+      'go',
+      'c',
+      'cpp',
+      'objc',
+      'csharp',
+      'java',
+      'dart',
+      'd',
+      'swift',
+      'kotlin',
+      'zig',
+    ].includes(id)
+  ) {
+    return program;
+  }
+  let reserved;
+  const separate = (body) => {
+    const types = new Map();
+    const conflicts = new Set();
+    const otherBindings = new Set();
+    walk(body, (item) => {
+      if (item.kind === 'Declaration' && !item.functionScoped && item.type) {
+        const first = types.get(item.name);
+        if (first && first !== item.type) {
+          conflicts.add(item.name);
+        }
+        types.set(item.name, item.type);
+      } else if (['Catch', 'Declaration'].includes(item.kind)) {
+        otherBindings.add(item.name);
+      }
+      if (item.variable) {
+        otherBindings.add(item.variable);
+      }
+      for (const parameter of item.parameters ?? []) {
+        otherBindings.add(parameter.name ?? parameter);
+      }
+    });
+    for (const bound of otherBindings) {
+      conflicts.delete(bound);
+    }
+    if (!conflicts.size) {
+      return body;
+    }
+    reserved ??= declaredNames(program);
+    walk(body, (item) => {
+      for (const id of [item.name, item.callee]) {
+        if (typeof id === 'string') {
+          reserved.add(id);
+        }
+      }
+    });
+    const seen = new Set();
+    const visit = (item, scope) => {
+      if (Array.isArray(item)) {
+        return item.map((value) => visit(value, scope));
+      }
+      if (!item?.kind) {
+        return item;
+      }
+      const inner = item.kind === 'Block' ? new Map(scope) : scope;
+      const copy = { ...item };
+      // Follow the same field order as the Rust tree, including sibling branches.
+      for (const key of Object.keys(item).sort()) {
+        if (typeof item[key] === 'object') {
+          copy[key] = visit(item[key], inner);
+        }
+      }
+      // Initializers can refer to the previous binding in Rust.
+      if (item.kind === 'Declaration' && conflicts.has(item.name)) {
+        if (seen.has(item.name)) {
+          const base = `${item.name}-local`;
+          let fresh = base;
+          let suffix = 2;
+          while (reserved.has(fresh)) {
+            fresh = base + suffix++;
+          }
+          reserved.add(fresh);
+          scope.set(item.name, fresh);
+          copy.name = fresh;
+        }
+        seen.add(item.name);
+      } else if (
+        [
+          'Name',
+          'Assignment',
+          'AssignmentExpression',
+          'IndexAssignment',
+        ].includes(item.kind) &&
+        scope.has(item.name)
+      ) {
+        copy.name = scope.get(item.name);
+      }
+      return inheritOrigin(copy, item);
+    };
+    return visit(body, new Map());
+  };
+  const functions = mapOrigins(program.functions, (fn) => ({
+    ...fn,
+    body: separate(fn.body),
+  }));
+  const main = separate(program.main);
+  return reserved ? { ...program, functions, main } : program;
 }

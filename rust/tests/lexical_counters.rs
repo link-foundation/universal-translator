@@ -615,3 +615,34 @@ for (let j = 0; j < 2; j++) {
     assert!(out.translation.contains("const value: i64"));
     assert!(out.translation.contains("var value: i64"));
 }
+
+#[test]
+fn disjoint_rust_locals_with_different_types_use_separate_storage() {
+    let source = r#"fn main() {
+    let gray_local = 7;
+    let mut n = 2;
+    while n > 0 {
+        let gray = n;
+        println!("{}", gray);
+        n -= 1;
+    }
+    let mut gray = vec![3, 4];
+    gray[0] = gray[1] + gray_local;
+    println!("{}", gray[0]);
+}"#;
+    let translator = Translator::new();
+    for target in ["fortran", "llvm", "wat", "javascript"] {
+        let out = check_equivalence(
+            &translator,
+            (source, "rust"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{target} {:?}", out.differences);
+        assert!(
+            out.translation.contains("gray_local2") || out.translation.contains("grayLocal2"),
+            "{target}"
+        );
+    }
+}

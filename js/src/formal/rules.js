@@ -22,6 +22,7 @@ import { lowerSocketParameters, raiseArgumentCalls } from './io.js';
 import {
   declareOnFirstAssignment,
   captureRangeBounds,
+  separateTypedLocals,
 } from './function-scope.js';
 import { block, layout, node, rewrite, walk } from '../meta/tree.js';
 import { raiseCountingLoops } from '../meta/counting-loops.js';
@@ -968,6 +969,7 @@ export const meaningRules = [
   raiseBufferedGmlLines,
   normalizeObjectiveCConditions,
   normalizeIntegerConditions,
+  separateTypedLocals,
   argumentPassing,
 ];
 

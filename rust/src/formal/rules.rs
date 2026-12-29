@@ -159,6 +159,10 @@ pub fn meaning_rules() -> Vec<Rule> {
                 program
             }
         }),
+        rule(
+            "separateTypedLocals",
+            super::function_scope::separate_typed_locals,
+        ),
         rule("argumentPassing", argument_passing::infer),
     ]
 }
