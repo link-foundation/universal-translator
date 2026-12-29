@@ -1,5 +1,6 @@
 //! Shared types for fields, generic routines, traits and implementations.
 use super::{GrammarError, Node, Token, identifier, invalid, token};
+use crate::formal::parser::Parser;
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -718,4 +719,146 @@ pub(crate) fn type_annotation(
     }
     p.position += width;
     Ok(result)
+}
+
+// Keep destructuring distinct from runtime calls and expression operators.
+fn pattern_list(
+    p: &mut Parser,
+    depth: usize,
+    mode: &str,
+    close: &str,
+    name: Option<String>,
+) -> Result<Node, GrammarError> {
+    let mut patterns = Vec::new();
+    let mut comma = false;
+    p.skip_newlines();
+    while !p.is(close) {
+        patterns.push(read_pattern(p, depth + 1)?);
+        p.skip_newlines();
+        comma = p.accept(",");
+        if !comma {
+            break;
+        }
+        p.skip_newlines();
+    }
+    p.expect(close)?;
+    let mode = if mode == "tuple" && patterns.len() == 1 && !comma {
+        "group"
+    } else {
+        mode
+    };
+    Ok(Node::new("RattlePattern")
+        .with("mode", mode)
+        .with_opt("name", name)
+        .with("patterns", patterns))
+}
+
+fn integer_pattern(name: &str) -> Result<&str, GrammarError> {
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(invalid("expected integer pattern"));
+    }
+    Ok(name)
+}
+
+fn simple_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
+    if p.accept("[") {
+        return pattern_list(p, depth, "slice", "]", None);
+    }
+    if p.accept("(") {
+        return pattern_list(p, depth, "tuple", ")", None);
+    }
+    if p.accept("..") {
+        return Ok(Node::new("RattlePattern").with("mode", "rest"));
+    }
+    if p.kind(0) == crate::formal::lexer::TokenType::Number {
+        let name = p.next_value()?;
+        integer_pattern(&name)?;
+        let mode = if p.accept("..") { "from" } else { "number" };
+        return Ok(Node::new("RattlePattern")
+            .with("mode", mode)
+            .with("name", name));
+    }
+    let mut name = p.expect_name()?;
+    while p.accept("::") {
+        name.push_str("::");
+        name.push_str(&p.expect_name()?);
+    }
+    if p.accept("(") {
+        return pattern_list(p, depth, "variant", ")", Some(name));
+    }
+    Ok(Node::new("RattlePattern")
+        .with("mode", "name")
+        .with("name", name))
+}
+
+fn single_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
+    if depth >= 64 {
+        return Err(invalid("pattern nesting limit"));
+    }
+    if matches!(p.value(0), "ref" | "mut" | "&") {
+        return Ok(Node::new("RattlePattern")
+            .with("mode", p.next_value()?)
+            .with("patterns", vec![single_pattern(p, depth + 1)?]));
+    }
+    let first = simple_pattern(p, depth)?;
+    if !p.accept("@") {
+        return Ok(first);
+    }
+    if first.str("mode") != Some("name") {
+        return Err(invalid("expected pattern binding"));
+    }
+    Ok(Node::new("RattlePattern")
+        .with("mode", "bind")
+        .with("name", first.str("name").unwrap_or_default())
+        .with("patterns", vec![single_pattern(p, depth + 1)?]))
+}
+
+pub(crate) fn read_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
+    let first = single_pattern(p, depth)?;
+    if !p.is("|") {
+        return Ok(first);
+    }
+    let mut patterns = vec![first];
+    while p.accept("|") {
+        patterns.push(single_pattern(p, depth)?);
+    }
+    Ok(Node::new("RattlePattern")
+        .with("mode", "or")
+        .with("patterns", patterns))
+}
+
+fn pattern_name(name: &str) -> Result<&str, GrammarError> {
+    for segment in name.split("::") {
+        identifier(segment)?;
+    }
+    Ok(name)
+}
+
+pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
+    if !pattern.is("RattlePattern") {
+        return Err(invalid("expected pattern"));
+    }
+    let mode = pattern.str("mode").unwrap_or_default();
+    let name = pattern.str("name").unwrap_or_default();
+    let children = pattern
+        .nodes("patterns")
+        .into_iter()
+        .map(pattern_text)
+        .collect::<Result<Vec<_>, _>>()?;
+    let items = children.join(", ");
+    Ok(match mode {
+        "or" => children.join(" | "),
+        "rest" => "..".to_owned(),
+        "slice" => format!("[{items}]"),
+        "tuple" if children.len() == 1 => format!("({items},)"),
+        "tuple" | "group" => format!("({items})"),
+        "variant" => format!("{}({items})", pattern_name(name)?),
+        "name" => pattern_name(name)?.to_owned(),
+        "number" => integer_pattern(name)?.to_owned(),
+        "from" => format!("{}..", integer_pattern(name)?),
+        "bind" => format!("{} @ {items}", pattern_name(name)?),
+        "&" => format!("&{items}"),
+        "ref" | "mut" => format!("{mode} {items}"),
+        _ => return Err(invalid("unknown pattern")),
+    })
 }

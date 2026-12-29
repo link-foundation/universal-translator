@@ -696,3 +696,46 @@ impl<T> Source for [T; 0] as Empty { type Item = T; }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_pattern_matches() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn select(items: &[Option<u8>]) -> u8 {
+    match items {
+        [] | [None, ..] => 0,
+        [Some(first), ..] if *first > 0 => *first,
+        _ => { 1 },
+    }
+}
+fn size(pair: (u8, u8)) -> usize {
+    match pair {
+        (0, _) | (_, 0) => 3,
+        _ => 0,
+    }
+}"#,
+    );
+    for part in [
+        "match items {",
+        "[] | [None, ..] => 0",
+        "[Some(first), ..] if *first > 0 => *first",
+        "(0, _) | (_, 0) => 3",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn invalid_rattle_matches() {
+    let t = Translator::new();
+    for arm in ["[a b] => 1", "0 @ _ => 1", "Some(x) => 0 _ => 1", "_ = 0"] {
+        let source = format!("#![dialect(Rust)]\nfn f(n: u8) -> u8 {{ match n {{ {arm} }} }}");
+        assert!(t.to_meta(&source, "rattle").is_err(), "{arm}");
+    }
+}

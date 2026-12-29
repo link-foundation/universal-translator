@@ -614,3 +614,146 @@ export function typeAnnotation(parser, end) {
   }
   return result;
 }
+
+// Keep pattern bindings separate from expressions. In particular, a
+// constructor in a pattern does not call a function or consume an argument.
+function patternList(parser, depth, mode, close, name) {
+  const patterns = [];
+  let comma = false;
+  parser.skipLineEnds();
+  while (!parser.is(close)) {
+    patterns.push(readPattern(parser, depth + 1));
+    parser.skipLineEnds();
+    comma = parser.accept(',');
+    if (!comma) {
+      break;
+    }
+    parser.skipLineEnds();
+  }
+  parser.expect(close);
+  if (mode === 'tuple' && patterns.length === 1 && !comma) {
+    return { kind: 'RattlePattern', mode: 'group', patterns };
+  }
+  return { kind: 'RattlePattern', mode, ...(name && { name }), patterns };
+}
+
+function simplePattern(parser, depth) {
+  if (parser.accept('[')) {
+    return patternList(parser, depth, 'slice', ']');
+  }
+  if (parser.accept('(')) {
+    return patternList(parser, depth, 'tuple', ')');
+  }
+  if (parser.accept('..')) {
+    return { kind: 'RattlePattern', mode: 'rest' };
+  }
+  if (parser.peek().type === 'number') {
+    const name = parser.next().value;
+    if (!/^[0-9]+$/u.test(name)) {
+      invalid('expected integer pattern');
+    }
+    const mode = parser.accept('..') ? 'from' : 'number';
+    return { kind: 'RattlePattern', mode, name };
+  }
+  let name = parser.expectName();
+  while (parser.accept('::')) {
+    name += `::${parser.expectName()}`;
+  }
+  if (parser.accept('(')) {
+    return patternList(parser, depth, 'variant', ')', name);
+  }
+  return { kind: 'RattlePattern', mode: 'name', name };
+}
+
+function singlePattern(parser, depth) {
+  if (depth >= 64) {
+    invalid('pattern nesting limit');
+  }
+  if (['ref', 'mut', '&'].includes(parser.peek().value)) {
+    const mode = parser.next().value;
+    return {
+      kind: 'RattlePattern',
+      mode,
+      patterns: [singlePattern(parser, depth + 1)],
+    };
+  }
+  const first = simplePattern(parser, depth);
+  if (!parser.accept('@')) {
+    return first;
+  }
+  if (first.mode !== 'name') {
+    invalid('expected pattern binding');
+  }
+  return {
+    kind: 'RattlePattern',
+    mode: 'bind',
+    name: first.name,
+    patterns: [singlePattern(parser, depth + 1)],
+  };
+}
+
+export function readPattern(parser, depth = 0) {
+  const first = singlePattern(parser, depth);
+  if (!parser.is('|')) {
+    return first;
+  }
+  const patterns = [first];
+  while (parser.accept('|')) {
+    patterns.push(singlePattern(parser, depth));
+  }
+  return { kind: 'RattlePattern', mode: 'or', patterns };
+}
+
+function patternName(name) {
+  if (!/^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*$/u.test(name ?? '')) {
+    invalid('expected pattern path');
+  }
+  return name;
+}
+
+export function patternText(pattern) {
+  const { mode, name, patterns = [] } = pattern;
+  if (pattern.kind !== 'RattlePattern') {
+    invalid('expected pattern');
+  }
+  const children = patterns.map(patternText);
+  const items = children.join(', ');
+  switch (mode) {
+    case 'or':
+      return children.join(' | ');
+    case 'rest':
+      return '..';
+    case 'slice':
+      return `[${items}]`;
+    case 'tuple':
+      return `(${items}${children.length === 1 ? ',' : ''})`;
+    case 'group':
+      return `(${items})`;
+    case 'variant':
+      return `${patternName(name)}(${items})`;
+    default:
+      return bindingText(mode, name, items);
+  }
+}
+
+function bindingText(mode, name, items) {
+  switch (mode) {
+    case 'name':
+      return patternName(name);
+    case 'number':
+    case 'from':
+      if (!/^[0-9]+$/u.test(name)) {
+        invalid('expected integer pattern');
+      }
+      return name + (mode === 'from' ? '..' : '');
+    case 'bind':
+      return `${patternName(name)} @ ${items}`;
+    case '&':
+      return `&${items}`;
+    case 'ref':
+    case 'mut':
+      return `${mode} ${items}`;
+    default:
+      invalid('unknown pattern');
+  }
+}

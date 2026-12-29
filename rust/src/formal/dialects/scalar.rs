@@ -153,6 +153,9 @@ impl ParserDialect for Scalar {
     // Rattle combines scalar tail expressions with Rust borrowing syntax.
     fn primary(&self, p: &mut Parser) -> Parsed {
         if p.syntax.id == "rattle" {
+            if p.syntax.preserve_borrows && p.accept("match") {
+                return match_value(p);
+            }
             if p.syntax.preserve_borrows && p.accept("if") {
                 return if_value(p);
             }
@@ -1132,6 +1135,43 @@ fn value_branch(p: &mut Parser) -> Parsed {
         tail.kind = "RattleYield".to_owned();
     }
     Ok(body)
+}
+
+fn match_value(p: &mut Parser) -> Parsed {
+    let value = p.expression()?;
+    p.expect("{")?;
+    let mut arms = Vec::new();
+    p.skip_newlines();
+    while !p.accept("}") {
+        let pattern = crate::formal::rattle_contracts::read_pattern(p, 0)?;
+        let guard = if p.accept("if") {
+            Some(p.expression()?)
+        } else {
+            None
+        };
+        p.expect("=>")?;
+        p.skip_newlines();
+        let block = p.is("{");
+        let body = if block {
+            value_branch(p)?
+        } else {
+            p.expression()?
+        };
+        arms.push(
+            Node::new("RattleArm")
+                .with("pattern", pattern)
+                .with_opt("guard", guard)
+                .with("body", body),
+        );
+        p.skip_newlines();
+        if !p.accept(",") && !block && !p.is("}") {
+            p.expect(",")?;
+        }
+        p.skip_newlines();
+    }
+    Ok(Node::new("RattleMatch")
+        .with("value", value)
+        .with("arms", arms))
 }
 
 fn if_value(p: &mut Parser) -> Parsed {

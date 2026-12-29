@@ -3383,6 +3383,24 @@ ontology:
     carries elements
     elements expressions
     surface rattle
+  RattleMatch:
+    is expression
+    carries value arms
+    value expression
+    arms nodes
+    surface rattle
+  RattleArm:
+    is node
+    carries pattern guard body
+    pattern node
+    guard expression
+    body node
+  RattlePattern:
+    is node
+    carries mode name patterns
+    mode word
+    name word
+    patterns nodes
   RattleIfValue:
     is expression
     carries test then otherwise

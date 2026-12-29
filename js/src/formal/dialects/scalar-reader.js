@@ -1,5 +1,6 @@
 import {
   closureParameters,
+  readPattern,
   typeAnnotation,
   closureWrites,
 } from '../rattle-types.js';
@@ -992,6 +993,9 @@ export const scalarReader = (Base) =>
       return super.statement();
     }
     primary() {
+      if (this.syntax.preserveBorrows && this.accept('match')) {
+        return matchValue(this);
+      }
       if (this.syntax.preserveBorrows && this.accept('if')) {
         return ifValue(this);
       }
@@ -1108,6 +1112,28 @@ function valueBranch(parser) {
     tail.kind = 'RattleYield';
   }
   return body;
+}
+
+function matchValue(parser) {
+  const value = parser.expression();
+  parser.expect('{');
+  const arms = [];
+  parser.skipLineEnds();
+  while (!parser.accept('}')) {
+    const pattern = readPattern(parser);
+    const guard = parser.accept('if') ? parser.expression() : undefined;
+    parser.expect('=>');
+    parser.skipLineEnds();
+    const block = parser.is('{');
+    const body = block ? valueBranch(parser) : parser.expression();
+    arms.push(node('RattleArm', { pattern, ...(guard && { guard }), body }));
+    parser.skipLineEnds();
+    if (!parser.accept(',') && !block && !parser.is('}')) {
+      parser.expect(',');
+    }
+    parser.skipLineEnds();
+  }
+  return node('RattleMatch', { value, arms });
 }
 
 function ifValue(parser) {

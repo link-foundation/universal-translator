@@ -300,3 +300,42 @@ impl<T> Source for [T; 0] as Empty { type Item = T; }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps Rattle tuple and slice alternatives with guards and owned arms', () => {
+  const code = `#![dialect(Rust)]
+fn select(items: &[Option<u8>]) -> u8 {
+    match items {
+        [] | [None, ..] => 0,
+        [Some(first), ..] if *first > 0 => *first,
+        _ => { 1 },
+    }
+}
+fn size(pair: (u8, u8)) -> usize {
+    match pair {
+        (0, _) | (_, 0) => 3,
+        _ => 0,
+    }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'match items {',
+    '[] | [None, ..] => 0',
+    '[Some(first), ..] if *first > 0 => *first',
+    '(0, _) | (_, 0) => 3',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('rejects invalid Rattle match patterns and missing arm delimiters', () => {
+  for (const arm of [
+    '[a b] => 1',
+    '0 @ _ => 1',
+    'Some(x) => 0 _ => 1',
+    '_ = 0',
+  ]) {
+    const source = `#![dialect(Rust)]\nfn f(n: u8) -> u8 { match n { ${arm} } }`;
+    assert.throws(() => translator.toMeta(source, 'rattle'), arm);
+  }
+});

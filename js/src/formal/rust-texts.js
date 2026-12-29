@@ -16,6 +16,7 @@ import {
   invalid,
   closureWrites,
   projectedValue,
+  patternText,
   identifier as rattleIdentifier,
 } from './rattle-types.js';
 import { rattleCastType, rustIntegerType } from './type-metadata.js';
@@ -294,7 +295,21 @@ function receiverNumber(expression, parent) {
   return parent >= 9 && value.startsWith('-') ? `(${value})` : value;
 }
 
+function matchText(emitter, expression, parent) {
+  const arms = expression.arms.map(({ pattern, guard, body }) => {
+    const condition = guard ? ` if ${emitter.expression(guard)}` : '';
+    return `${patternText(pattern) + condition} => ${closureValue(emitter, body)}`;
+  });
+  const value = `match ${emitter.expression(expression.value)} { ${arms.join(
+    ', '
+  )} }`;
+  return parent ? `(${value})` : value;
+}
+
 function rattleExpression(emitter, expression, parent) {
+  if (expression.kind === 'RattleMatch') {
+    return matchText(emitter, expression, parent);
+  }
   if (
     emitter.syntax.id === 'rattle' &&
     expression.kind === 'FunctionReference'
