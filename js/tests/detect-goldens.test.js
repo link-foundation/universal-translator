@@ -52,7 +52,17 @@ describe('detecting the language of every golden', () => {
       ['python', true, 100],
       ['java', true, 100],
     ]);
-    const [whole, partial] = translator.detectLanguage('x = 1\n% hello');
+    // A line-leading remainder operator is legal in Rust and Rattle.
+    // Both complete readings outrank Python's first-line assignment.
+    const readings = translator.detectLanguage('x = 1\n% hello');
+    expect(readings.slice(0, 4).map(({ id, reads }) => [id, reads])).toEqual([
+      ['matlab', true],
+      ['rust', true],
+      ['rattle', true],
+      ['python', false],
+    ]);
+    // The period rules out a complete remainder expression.
+    const [whole, partial] = translator.detectLanguage('x = 1\n% done.');
     expect([whole.id, whole.reads, partial.id, partial.reads]).toEqual([
       'matlab',
       true,
