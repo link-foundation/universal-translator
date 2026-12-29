@@ -3682,7 +3682,8 @@ ontology:
     leadingComments nodes
   RattleAssociatedGhost:
     is node
-    carries name term leadingComments
+    carries name term defaultTerm leadingComments
+    defaultTerm word
     leadingComments nodes
     name word
     term word

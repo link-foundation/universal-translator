@@ -550,3 +550,33 @@ fn rattle_pattern_method_locals() {
     assert!(out.contains("(a, b)"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_associated_ghost_defaults() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"trait Clone { ghost exact: { Type 0 } = { None }; ghost ok: { Self → Type 0 } = { λ _. ⊤ }; }"##,
+    );
+    assert!(out.contains("exact: { Type 0 } = { None };"), "{out}");
+    assert!(out.contains("ok: { Self → Type 0 } = { λ _. ⊤ };"), "{out}");
+    assert_eq!(translate(&out), out);
+}
+
+#[test]
+fn rattle_ghost_names() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"impl Hash for Item { ghost hash = { specs.hash.text }; fn hash(&self) -> u8 { 7 } }"##,
+    );
+    assert!(out.contains("ghost hash = { specs.hash.text };"), "{out}");
+    assert!(out.contains("fn hash(&self)"), "{out}");
+    assert_eq!(translate(&out), out);
+}

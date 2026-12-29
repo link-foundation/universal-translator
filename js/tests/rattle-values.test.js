@@ -679,3 +679,21 @@ it('reads tuple and variant bindings inside Rattle methods', () => {
   assert.ok(out.includes('(a, b)'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('retains trait ghost defaults independently from their proposition types', () => {
+  const code =
+    'trait Clone { ghost exact: { Type 0 } = { None }; ghost ok: { Self → Type 0 } = { λ _. ⊤ }; }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('exact: { Type 0 } = { None };'), out);
+  assert.ok(out.includes('ok: { Self → Type 0 } = { λ _. ⊤ };'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
+
+it('tracks ghost names separately from runtime methods', () => {
+  const code =
+    'impl Hash for Item { ghost hash = { specs.hash.text }; fn hash(&self) -> u8 { 7 } }';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('ghost hash = { specs.hash.text };'), out);
+  assert.ok(out.includes('fn hash(&self)'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

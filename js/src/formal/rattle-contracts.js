@@ -35,7 +35,7 @@ import { parseProgram } from './parser.js';
 import { languageSyntax } from './languages.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
-  nativeMethodBlock,
+  methodBody,
   constantValue,
   writeConstant,
   readStorage,
@@ -50,11 +50,6 @@ import {
   writeMethodBlock,
 } from './rattle-blocks.js';
 import {
-  resultValue,
-  methodTokens,
-  methodState,
-  methodStep,
-  methodStatement,
   writeMethodStatement,
   writeBody,
   readInitializers,
@@ -706,59 +701,6 @@ function constructorFields(code, body, scope) {
   return readInitializers(tokens, scope);
 }
 
-function methodBody(source, body, method) {
-  if (body?.word !== '{') {
-    invalid('expected method body');
-  }
-  const code = source.slice(body.start + 1, body.end - 1);
-  const tokens = methodTokens(code, topLevel);
-  const block = nativeMethodBlock(tokens, source, body);
-  if (block) {
-    return block;
-  }
-  const state = methodState(method, tokens);
-  const { scope } = state;
-  const cursor = { pos: 0 };
-  method.updates = [];
-  while (cursor.pos < tokens.length) {
-    const step = methodStep(tokens, cursor, state, 0);
-    if (step) {
-      method.updates.push(step);
-      continue;
-    }
-    const expression = resultValue(
-      code,
-      tokens,
-      cursor,
-      scope,
-      constructorFields
-    );
-    if (cursor.pos === tokens.length) {
-      if (
-        !method.result &&
-        ![
-          'RattleInvocation',
-          'RattleGenericCall',
-          'Invoke',
-          'RattleUnitLiteral',
-          'RattleBlock',
-        ].includes(expression.kind)
-      ) {
-        invalid('expected unit method body');
-      }
-      return expression;
-    }
-    method.updates.push(methodStatement(tokens, cursor, state, expression));
-  }
-  if (
-    method.result &&
-    !['Return', 'RattleLoop'].includes(method.updates.at(-1)?.kind)
-  ) {
-    invalid('missing method result');
-  }
-  return { kind: 'RattleUnit' };
-}
-
 function readMethod(code, tokens, cursor, trait) {
   const start = tokens[cursor.pos].start;
   cursor.pos = afterAttributes(tokens, cursor.pos);
@@ -795,7 +737,13 @@ function readMethod(code, tokens, cursor, trait) {
   if (trait && tokens[cursor.pos]?.word === ';') {
     cursor.pos++;
   } else {
-    node.body = methodBody(code, tokens[cursor.pos++], node);
+    node.body = methodBody(
+      code,
+      tokens[cursor.pos++],
+      node,
+      topLevel,
+      constructorFields
+    );
   }
   return node;
 }
@@ -842,16 +790,22 @@ function readMembers(code, trait) {
       const name = identifier(tokens[cursor.pos++]);
       expectToken(tokens, cursor, trait ? ':' : '=');
       const term = proposition(code, tokens[cursor.pos++]);
-      expectToken(tokens, cursor, ';');
       item = { kind: 'RattleAssociatedGhost', name, term };
+      if (trait && tokens[cursor.pos]?.word === '=') {
+        cursor.pos++;
+        item.defaultTerm = proposition(code, tokens[cursor.pos++]);
+      }
+      expectToken(tokens, cursor, ';');
     } else {
       item = readMethod(code, tokens, cursor, trait);
     }
-    if (names.has(item.name)) {
+    const key =
+      item.kind === 'RattleAssociatedGhost' ? `ghost ${item.name}` : item.name;
+    if (names.has(key)) {
       invalid('duplicate associated member');
     }
     attachLeading(item, first);
-    names.add(item.name);
+    names.add(key);
     members.push(item);
   }
   return members;
@@ -905,7 +859,8 @@ function writeMember(item, trait) {
     return `    type ${item.name}${writeTypeParameters(item.parameters)}${suffix}${writeWhere(item, '    ', true)};\n`;
   }
   if (item.kind === 'RattleAssociatedGhost') {
-    return `    ghost ${item.name}${trait ? ':' : ' ='} { ${item.term} };\n`;
+    const initial = item.defaultTerm ? ` = { ${item.defaultTerm} }` : '';
+    return `    ghost ${item.name}${trait ? ':' : ' ='} { ${item.term} }${initial};\n`;
   }
   if (item.kind !== 'RattleMethod') {
     invalid('unexpected associated member');

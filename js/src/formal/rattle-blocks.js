@@ -3,7 +3,15 @@ import { tokenize } from './lexer.js';
 import { parserFor } from './parser.js';
 import { languageSyntax } from './languages.js';
 import { emitterFor } from './emitter.js';
-import { methodValue, resultValue, writeBody } from './rattle-values.js';
+import {
+  methodValue,
+  resultValue,
+  methodTokens,
+  methodState,
+  methodStep,
+  methodStatement,
+  writeBody,
+} from './rattle-values.js';
 import {
   invalid,
   identifier,
@@ -41,7 +49,7 @@ function nativeMethodSyntax(tokens, i) {
 // The statement reader already understands pattern bindings, loops and match
 // arms. Use it for complete method blocks with these forms, keeping the
 // specialized contract checks on ordinary receiver updates and constructors.
-export function nativeMethodBlock(tokens, source, body) {
+function nativeMethodBlock(tokens, source, body) {
   const code = source.slice(body.start + 1, body.end - 1);
   if (
     !tokens.some(
@@ -60,6 +68,59 @@ export function nativeMethodBlock(tokens, source, body) {
     return undefined;
   }
   return parseNative(source, body).body;
+}
+
+export function methodBody(source, body, method, topLevel, constructorFields) {
+  if (body?.word !== '{') {
+    invalid('expected method body');
+  }
+  const code = source.slice(body.start + 1, body.end - 1);
+  const tokens = methodTokens(code, topLevel);
+  const block = nativeMethodBlock(tokens, source, body);
+  if (block) {
+    return block;
+  }
+  const state = methodState(method, tokens);
+  const { scope } = state;
+  const cursor = { pos: 0 };
+  method.updates = [];
+  while (cursor.pos < tokens.length) {
+    const step = methodStep(tokens, cursor, state, 0);
+    if (step) {
+      method.updates.push(step);
+      continue;
+    }
+    const expression = resultValue(
+      code,
+      tokens,
+      cursor,
+      scope,
+      constructorFields
+    );
+    if (cursor.pos === tokens.length) {
+      if (
+        !method.result &&
+        ![
+          'RattleInvocation',
+          'RattleGenericCall',
+          'Invoke',
+          'RattleUnitLiteral',
+          'RattleBlock',
+        ].includes(expression.kind)
+      ) {
+        invalid('expected unit method body');
+      }
+      return expression;
+    }
+    method.updates.push(methodStatement(tokens, cursor, state, expression));
+  }
+  if (
+    method.result &&
+    !['Return', 'RattleLoop'].includes(method.updates.at(-1)?.kind)
+  ) {
+    invalid('missing method result');
+  }
+  return { kind: 'RattleUnit' };
 }
 
 function parseNative(source, body, kinds = ['RattleBlock']) {

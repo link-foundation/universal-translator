@@ -1060,15 +1060,23 @@ fn members(code: &str, is_trait: bool) -> Result<Vec<Node>, GrammarError> {
             expect(&tokens, &mut pos, if is_trait { ":" } else { "=" })?;
             let term = proposition(code, tokens.get(pos))?;
             pos += 1;
-            expect(&tokens, &mut pos, ";")?;
-            Node::new("RattleAssociatedGhost")
+            let mut ghost = Node::new("RattleAssociatedGhost")
                 .with("name", name)
-                .with("term", term)
+                .with("term", term);
+            if is_trait && token(&tokens, pos) == "=" {
+                ghost.set("defaultTerm", proposition(code, tokens.get(pos + 1))?);
+                pos += 2;
+            }
+            expect(&tokens, &mut pos, ";")?;
+            ghost
         } else {
             method(code, &tokens, &mut pos, is_trait)?
         };
         attach_leading(&mut node, first);
-        if !names.insert(node.str("name").unwrap_or_default().to_owned()) {
+        if !names.insert((
+            node.is("RattleAssociatedGhost"),
+            node.str("name").unwrap_or_default().to_owned(),
+        )) {
             return Err(invalid("duplicate associated member"));
         }
         items.push(node);
@@ -1472,12 +1480,16 @@ pub(super) fn write_member(
     }
     if node.is("RattleAssociatedGhost") {
         let op = if is_trait { ":" } else { " =" };
-        writeln!(
+        write!(
             output,
-            "    ghost {name}{op} {{ {} }};",
+            "    ghost {name}{op} {{ {} }}",
             node.str("term").unwrap_or_default()
         )
         .unwrap();
+        if let Some(initial) = node.str("defaultTerm") {
+            write!(output, " = {{ {initial} }}").unwrap();
+        }
+        output.push_str(";\n");
         return Ok(());
     }
     if !node.is("RattleMethod") {
