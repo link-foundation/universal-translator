@@ -887,3 +887,19 @@ fn main() {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps nested lifetimes and raw pointer qualifiers on functions', () => {
+  const code = `struct Wrap<T>(T);
+fn variant<'a>(long: Wrap<&'static u8>) -> Wrap<&'a u8> { long }
+fn pass(p: *const u8) -> *const u8 { p }
+fn nested(p: Wrap<&mut u8>) -> Wrap<&mut u8> { p }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    "long: Wrap<&'static u8>",
+    'p: *const u8) -> *const u8',
+    'p: Wrap<&mut u8>) -> Wrap<&mut u8>',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

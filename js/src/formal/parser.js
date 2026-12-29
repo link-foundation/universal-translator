@@ -627,6 +627,14 @@ class BaseParser extends FunctionParser {
     return parameters;
   }
 
+  preserveType(words) {
+    return (
+      words.some((word) => ['(', 'mut', '*'].includes(word)) ||
+      (words.includes("'static") && words.join(' ') !== "& 'static str") ||
+      (words[0] === '&' && words.includes('['))
+    );
+  }
+
   typeExpression() {
     const words = [];
     let parens = 0;
@@ -655,12 +663,7 @@ class BaseParser extends FunctionParser {
       }
       words.push(this.next().value);
     }
-    if (
-      this.syntax.preserveBorrows &&
-      (words.includes('(') ||
-        words.includes('mut') ||
-        (words[0] === '&' && words.includes('[')))
-    ) {
+    if (this.syntax.preserveBorrows && this.preserveType(words)) {
       return `source:${words.join(' ')}`;
     }
     return sourceType(words.join(' '));

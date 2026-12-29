@@ -207,7 +207,10 @@ function valueType(spelling) {
 export function namedType(type, target, rattle = false) {
   if (
     rattle &&
-    (type.includes('(') || type.includes("'") || /&.*&|\bmut\b/u.test(type))
+    (type.includes('(') ||
+      type.includes('*') ||
+      type.includes("'") ||
+      /&.*&|\bmut\b/u.test(type))
   ) {
     const tokens = Array.from(
       sourceTokens(type.slice('source:'.length)),

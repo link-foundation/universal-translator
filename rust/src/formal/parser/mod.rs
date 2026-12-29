@@ -965,7 +965,8 @@ impl Parser {
         if self.syntax.preserve_borrows
             && (words
                 .iter()
-                .any(|word| matches!(word.as_str(), "(" | "mut"))
+                .any(|word| matches!(word.as_str(), "(" | "mut" | "*"))
+                || (words.iter().any(|word| word == "'static") && words != ["&", "'static", "str"])
                 || (words.first().is_some_and(|word| word == "&")
                     && words.iter().any(|word| word == "[")))
         {
