@@ -298,7 +298,7 @@ modules:
     files
       shared
         examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.f90
-          sha256 ac0287140e608388691f2a413257697fc74a8234f650f0a667ed22cfab33ab2f
+          sha256 b719c291cd7ff3275573df34ba3e6ef7cf2f33a70ea2d36b2bd31fee9609756e
   'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.gml'
     kind golden
     files
@@ -1018,7 +1018,7 @@ modules:
     files
       shared
         examples/programs/translated/bubble-sort/bubble-sort.f90
-          sha256 58bf202b4435f5a1f821842ecaee67525481fa8bc9aa94774a4ba9af6230dd10
+          sha256 8150ba6cd64d9996783e4417063441b629a822b1cd5eb8260b7f543dd6a81fec
   'golden:examples/programs/translated/bubble-sort/bubble-sort.gml'
     kind golden
     files

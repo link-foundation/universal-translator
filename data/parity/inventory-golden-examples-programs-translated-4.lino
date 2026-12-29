@@ -376,7 +376,7 @@ modules:
     files
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.f90
-          sha256 52cae53f305ba10bc33eaeda335e88aeb3480ff6ded0886c50b9c100b4c2a3e6
+          sha256 58d5c3cab2adc5835c3587373fdd4b8e6a32f6d1a2a3732b4718062d70da6457
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.gml'
     kind golden
     files
@@ -616,7 +616,7 @@ modules:
     files
       shared
         examples/programs/translated/linear-search/linear-search.f90
-          sha256 526184ac15a062c35aebc07ce9fd8b132e4f6db969ddf59b0fd7d1927be8dcc5
+          sha256 d150e2acd2ebd6471d01399ae7eed6cba97a8d2ad2eb21c7f8790bd04277a7a9
   'golden:examples/programs/translated/linear-search/linear-search.gml'
     kind golden
     files
@@ -856,7 +856,7 @@ modules:
     files
       shared
         examples/programs/translated/loops-foreach/loops-foreach.f90
-          sha256 8c24af2f2fd79828bbd4c3d0e692266906923697f7c230bee0e859fa25fcd5cf
+          sha256 1fa6b0561f8119f88d157eea068b7de2f6abf7325b67491f596fc14b50a2eaf5
   'golden:examples/programs/translated/loops-foreach/loops-foreach.gml'
     kind golden
     files

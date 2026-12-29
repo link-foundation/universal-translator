@@ -670,7 +670,7 @@ modules:
     files
       shared
         examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.f90
-          sha256 8118cf3df1a53db1b1da99c732057147808c73a532d4df1fdc7f93837ab35c5b
+          sha256 8140937c00a5a0da1ce211287b483e2edd3efea65facffc47a253c22beaa3181
   'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.gml'
     kind golden
     files

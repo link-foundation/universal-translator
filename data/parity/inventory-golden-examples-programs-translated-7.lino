@@ -694,7 +694,7 @@ modules:
     files
       shared
         examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.f90
-          sha256 a2a32cd2b5108345efad02a6ce57427fe25109034a5b671909778eb1c670d80f
+          sha256 62d7217975e6ae84a762b5a913d94927882fe959c04c3626029b78d118d34f0e
   'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.gml'
     kind golden
     files
