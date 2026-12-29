@@ -1585,6 +1585,8 @@ catalog-mappings:
       means RattleMethod
     method_parameter
       means RattleParameter
+    method_local
+      means RattleLocal
     field_update
       means RattleUpdate
     method_value

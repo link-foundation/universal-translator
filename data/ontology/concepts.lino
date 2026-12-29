@@ -3643,6 +3643,13 @@ ontology:
     fieldType node
   RattleUnit:
     is node
+  RattleLocal:
+    is node
+    carries name mutable annotation value
+    name word
+    mutable truth
+    annotation node
+    value node
   RattleUpdate:
     is node
     carries target operator value

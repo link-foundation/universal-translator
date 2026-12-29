@@ -93,6 +93,40 @@ function childText(node, min) {
   return rank < min ? `(${text})` : text;
 }
 
+export function methodLocal(tokens, cursor, scope) {
+  expectToken(tokens, cursor, 'let');
+  const mutable = tokens[cursor.pos]?.word === 'mut';
+  if (mutable) {
+    cursor.pos++;
+  }
+  const name = identifier(tokens[cursor.pos++]);
+  const local = { kind: 'RattleLocal', name, mutable };
+  if (tokens[cursor.pos]?.word === ':') {
+    cursor.pos++;
+    local.annotation = readType(tokens, cursor);
+  }
+  expectToken(tokens, cursor, '=');
+  local.value = methodValue(tokens, cursor, scope);
+  expectToken(tokens, cursor, ';');
+  // A shadowing initializer must resolve against the previous scope.
+  if (name !== '_') {
+    scope.add(name);
+  }
+  return local;
+}
+
+export function writeMethodStatement(item) {
+  if (item.kind === 'Evaluate') {
+    return `${writeBody(item.expression)};`;
+  }
+  if (item.kind === 'RattleLocal') {
+    const ty = item.annotation ? `: ${typeText(item.annotation)}` : '';
+    const name = identifier({ word: item.name });
+    return `let ${item.mutable ? 'mut ' : ''}${name}${ty} = ${writeBody(item.value)};`;
+  }
+  return `${writeBody(item.target)} ${item.operator} ${writeBody(item.value)};`;
+}
+
 function binaryText(node) {
   const op = operators.get(node.operator);
   if (!op) {

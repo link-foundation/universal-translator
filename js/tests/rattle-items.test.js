@@ -593,3 +593,24 @@ fn range(end: u8) {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves scoped local bindings in Rattle methods', () => {
+  const code = `#![dialect(Rust)]
+struct Ring { slots: Vec<u8> }
+impl Ring {
+    fn at(&self, index: usize) -> &u8 {
+        let size: usize = self.slots.len();
+        let pos = index % size;
+        &self.slots[pos]
+    }
+}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    'let size: usize = self.slots.len();',
+    'let pos = index % size;',
+    '&self.slots[pos]',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

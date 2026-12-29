@@ -1055,3 +1055,31 @@ fn range(end: u8) {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_method_locals() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+struct Ring { slots: Vec<u8> }
+impl Ring {
+    fn at(&self, index: usize) -> &u8 {
+        let size: usize = self.slots.len();
+        let pos = index % size;
+        &self.slots[pos]
+    }
+}"#,
+    );
+    for part in [
+        "let size: usize = self.slots.len();",
+        "let pos = index % size;",
+        "&self.slots[pos]",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

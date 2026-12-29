@@ -24,6 +24,8 @@ import {
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import {
   methodValue,
+  methodLocal,
+  writeMethodStatement,
   writeBody,
   readStorage,
   writeStorage,
@@ -802,6 +804,10 @@ function methodBody(source, body, method) {
   const cursor = { pos: 0 };
   method.updates = [];
   while (cursor.pos < tokens.length) {
+    if (tokens[cursor.pos].word === 'let') {
+      method.updates.push(methodLocal(tokens, cursor, scope));
+      continue;
+    }
     if (
       method.result &&
       tokens.length === cursor.pos + 2 &&
@@ -1000,11 +1006,7 @@ function writeMethod(item, trait) {
   if (!item.body && trait) {
     return `${text};\n`;
   }
-  const statements = (item.updates ?? []).map((u) =>
-    u.kind === 'Evaluate'
-      ? `${writeBody(u.expression)};`
-      : `${writeBody(u.target)} ${u.operator} ${writeBody(u.value)};`
-  );
+  const statements = (item.updates ?? []).map(writeMethodStatement);
   if (item.body.kind !== 'RattleUnit') {
     statements.push(writeBody(item.body));
   }

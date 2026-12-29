@@ -381,6 +381,34 @@ fn method_statement(
         .with("value", value))
 }
 
+fn method_local<'a>(
+    tokens: &[Token<'a>],
+    pos: &mut usize,
+    scope: &mut HashSet<&'a str>,
+) -> Result<Node, GrammarError> {
+    expect(tokens, pos, "let")?;
+    let mutable = token(tokens, *pos) == "mut";
+    if mutable {
+        *pos += 1;
+    }
+    let name = identifier(token(tokens, *pos))?;
+    *pos += 1;
+    let mut local = Node::new("RattleLocal")
+        .with("name", name)
+        .with("mutable", mutable);
+    if token(tokens, *pos) == ":" {
+        *pos += 1;
+        local.set("annotation", read_type(tokens, pos, 0)?);
+    }
+    expect(tokens, pos, "=")?;
+    local.set("value", method_value(tokens, pos, scope, 0)?);
+    expect(tokens, pos, ";")?;
+    if name != "_" {
+        scope.insert(name);
+    }
+    Ok(local)
+}
+
 fn method_body(
     source: &str,
     body: Option<&Token<'_>>,
@@ -418,6 +446,10 @@ fn method_body(
                 return Err(invalid("missing method result"));
             }
             break Node::new("RattleUnit");
+        }
+        if token(&tokens, pos) == "let" {
+            updates.push(method_local(&tokens, &mut pos, &mut scope)?);
+            continue;
         }
         if let [name, fields] = &tokens[pos..]
             && fields.word == "{"
@@ -824,7 +856,18 @@ pub(super) fn write_member(
         output.push('{');
         for update in node.nodes("updates") {
             output.push_str("\n        ");
-            if update.is("Evaluate") {
+            if update.is("RattleLocal") {
+                output.push_str("let ");
+                if update.flag("mutable") == Some(true) {
+                    output.push_str("mut ");
+                }
+                output.push_str(identifier(update.str("name").unwrap_or_default())?);
+                if let Some(annotation) = update.node("annotation") {
+                    write!(output, ": {}", type_text(annotation)?).unwrap();
+                }
+                output.push_str(" = ");
+                write_body(child(update, "value")?, output)?;
+            } else if update.is("Evaluate") {
                 write_body(child(update, "expression")?, output)?;
             } else {
                 write_body(child(update, "target")?, output)?;
