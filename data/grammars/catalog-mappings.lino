@@ -1417,8 +1417,14 @@ catalog-mappings:
       means RattleStruct
     type_parameters
       syntax declaration
+    type_parameter
+      means RattleTypeParameter
+    trait_bound
+      means RattleTraitBound
     field_type
       syntax declaration
+    named_type
+      means RattleNamedType
     capacity
       means Number
     data_field

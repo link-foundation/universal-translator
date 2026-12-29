@@ -608,3 +608,55 @@ it('keeps private libraries distinct from an explicit empty entry point', () => 
   }
   assert.match(translator.translate(helper, 'rattle', 'rust'), /fn local\(/u);
 });
+
+it('keeps method generics separate from value parameters and receiver types', () => {
+  const code = readFileSync('examples/rattle/relay/src/lib.rt', 'utf8');
+  const tree = translator.toMeta(code, 'rattle');
+  const [trait, , impl, inherent] = tree.rattle.structures;
+  for (const node of [trait, impl, inherent]) {
+    const [method] = node.members;
+    assert.equal(method.typeParameters[0].name, 'T');
+    assert.equal(method.parameters[0].name, 'value');
+    assert.equal(method.result.name, 'T');
+  }
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  const [bound] = inherent.members[0].typeParameters[0].bounds;
+  assert.equal(bound.traitType.name, 'Keep');
+  bound.traitType.name = 'crate::Keep';
+  assert.equal(
+    translator.fromMeta(tree, 'rattle'),
+    code.replace('T: Keep', 'T: crate::Keep')
+  );
+});
+
+it('retains ordered, qualified and relaxed trait bounds', () => {
+  const code = `pub struct Slot<T: a::View<u8> + ?Sized> {
+    value: T,
+}
+impl<T: a::View<u8> + ?Sized> Slot<T> {
+    pub fn pass<U: From<T> + Copy>(&self, value: U) -> U {
+        value
+    }
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  assert.equal(
+    tree.rattle.structures[0].parameters[0].bounds[1].mode,
+    'relaxed'
+  );
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  for (const invalid of [
+    'U, U',
+    'U:',
+    'U: + Copy',
+    'U: From<T> +',
+    'U: &Copy',
+    'U: ?',
+  ]) {
+    assert.throws(
+      () =>
+        translator.toMeta(code.replace('U: From<T> + Copy', invalid), 'rattle'),
+      /Rattle contract/u
+    );
+  }
+});

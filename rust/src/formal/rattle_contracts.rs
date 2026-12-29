@@ -401,6 +401,10 @@ fn type_list(
         *pos += 1;
         match delimiter {
             ">" => return Ok(items),
+            "," if token(tokens, *pos) == ">" => {
+                *pos += 1;
+                return Ok(items);
+            }
             "," => (),
             _ => return Err(invalid("expected comma or closing angle bracket")),
         }
@@ -524,7 +528,33 @@ fn type_parameters(tokens: &[Token<'_>], index: &mut usize) -> Result<Vec<Node>,
             return Err(invalid("duplicate type parameter"));
         }
         *i += 1;
-        Ok(Node::new("RattleTypeParameter").with("name", name))
+        let mut parameter = Node::new("RattleTypeParameter").with("name", name);
+        if token(tokens, *i) == ":" {
+            let mut bounds = Vec::new();
+            loop {
+                *i += 1;
+                let mode = if token(tokens, *i) == "?" {
+                    *i += 1;
+                    "relaxed"
+                } else {
+                    "required"
+                };
+                let ty = read_type(tokens, i, 0)?;
+                if !ty.is("RattleNamedType") {
+                    return Err(invalid("expected trait name"));
+                }
+                bounds.push(
+                    Node::new("RattleTraitBound")
+                        .with("mode", mode)
+                        .with("traitType", ty),
+                );
+                if token(tokens, *i) != "+" {
+                    break;
+                }
+            }
+            parameter.set("bounds", bounds);
+        }
+        Ok(parameter)
     })
 }
 
@@ -590,15 +620,43 @@ fn structure(
     )))
 }
 
-fn write_parameters(node: &Node, output: &mut String) {
-    let params = node
-        .nodes("parameters")
-        .into_iter()
-        .map(|p| p.str("name").unwrap_or_default())
-        .collect::<Vec<_>>();
+fn write_bound(bound: &Node) -> Result<String, GrammarError> {
+    let ty = bound
+        .node("traitType")
+        .filter(|t| t.is("RattleNamedType"))
+        .ok_or_else(|| invalid("expected trait bound"))?;
+    let prefix = match (bound.kind.as_str(), bound.str("mode")) {
+        ("RattleTraitBound", Some("relaxed")) => "?",
+        ("RattleTraitBound", Some("required")) => "",
+        _ => return Err(invalid("expected trait bound")),
+    };
+    Ok(format!("{prefix}{}", type_text(ty)?))
+}
+
+fn write_parameters(node: &Node, output: &mut String) -> Result<(), GrammarError> {
+    let key = if node.is("RattleMethod") {
+        "typeParameters"
+    } else {
+        "parameters"
+    };
+    let mut params = Vec::new();
+    for param in node.nodes(key) {
+        let name = param.str("name").unwrap_or_default();
+        let bounds = param
+            .nodes("bounds")
+            .into_iter()
+            .map(write_bound)
+            .collect::<Result<Vec<_>, _>>()?;
+        params.push(if bounds.is_empty() {
+            name.to_owned()
+        } else {
+            format!("{name}: {}", bounds.join(" + "))
+        });
+    }
     if !params.is_empty() {
         write!(output, "<{}>", params.join(", ")).unwrap();
     }
+    Ok(())
 }
 
 fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError> {
@@ -606,7 +664,7 @@ fn write_structure(node: &Node, output: &mut String) -> Result<(), GrammarError>
         write!(output, "{attrs} ").unwrap();
     }
     write!(output, "struct {}", node.str("name").unwrap_or_default()).unwrap();
-    write_parameters(node, output);
+    write_parameters(node, output)?;
     output.push_str(" {\n");
     for field in node.nodes("fields") {
         let name = field.str("name").unwrap_or_default();

@@ -3361,9 +3361,10 @@ ontology:
     term word
   RattleMethod:
     is node
-    carries attributes name receiver parameters result conditions updates body
+    carries attributes name typeParameters receiver parameters result conditions updates body
     attributes word
     name word
+    typeParameters nodes
     receiver word
     parameters nodes
     result node
@@ -3418,8 +3419,14 @@ ontology:
     fields nodes
   RattleTypeParameter:
     is node
-    carries name
+    carries name bounds
     name word
+    bounds nodes
+  RattleTraitBound:
+    is node
+    carries mode traitType
+    mode word
+    traitType node
   RattleReferenceType:
     is node
     carries mode element

@@ -345,6 +345,10 @@ function typeList(tokens, cursor, read) {
     if (delimiter === '>') {
       return items;
     }
+    if (delimiter === ',' && tokens[cursor.pos]?.word === '>') {
+      cursor.pos++;
+      return items;
+    }
     if (delimiter !== ',') {
       invalid('expected comma or closing angle bracket');
     }
@@ -489,7 +493,7 @@ function readFields(code, members) {
 }
 
 function writeStructure({ name, attributes, fields, parameters }) {
-  const suffix = angles(parameters?.map((p) => p.name));
+  const suffix = writeTypeParameters(parameters);
   const parts = [
     attributes ? `${attributes} ` : '',
     `struct ${name}${suffix} {\n`,
@@ -513,6 +517,41 @@ function isGhostImport(tokens, pos) {
   return tokens[pos].word === 'ghost' && tokens[pos + 1]?.word === '{';
 }
 
+function traitBound(tokens, cursor) {
+  const relaxed = tokens[cursor.pos]?.word === '?';
+  if (relaxed) {
+    cursor.pos++;
+  }
+  const traitType = readType(tokens, cursor);
+  if (traitType.kind !== 'RattleNamedType') {
+    invalid('expected trait name');
+  }
+  return {
+    kind: 'RattleTraitBound',
+    mode: relaxed ? 'relaxed' : 'required',
+    traitType,
+  };
+}
+
+function writeBound({ kind, mode, traitType }) {
+  if (
+    kind !== 'RattleTraitBound' ||
+    !['required', 'relaxed'].includes(mode) ||
+    traitType?.kind !== 'RattleNamedType'
+  ) {
+    invalid('expected trait bound');
+  }
+  return (mode === 'relaxed' ? '?' : '') + typeText(traitType);
+}
+
+function writeTypeParameters(params) {
+  return angles(
+    params?.map(({ name, bounds }) =>
+      bounds?.length ? `${name}: ${bounds.map(writeBound).join(' + ')}` : name
+    )
+  );
+}
+
 function typeParameters(tokens, cursor) {
   const names = new Set();
   return typeList(tokens, cursor, () => {
@@ -521,7 +560,16 @@ function typeParameters(tokens, cursor) {
       invalid('duplicate type parameter');
     }
     names.add(name);
-    return { kind: 'RattleTypeParameter', name };
+    const parameter = { kind: 'RattleTypeParameter', name };
+    if (tokens[cursor.pos]?.word === ':') {
+      cursor.pos++;
+      parameter.bounds = [traitBound(tokens, cursor)];
+      while (tokens[cursor.pos]?.word === '+') {
+        cursor.pos++;
+        parameter.bounds.push(traitBound(tokens, cursor));
+      }
+    }
+    return parameter;
   });
 }
 
@@ -766,6 +814,7 @@ function readMethod(code, tokens, cursor, trait) {
   const attributes = code.slice(start, tokens[cursor.pos]?.start).trim();
   expectToken(tokens, cursor, 'fn');
   const name = identifier(tokens[cursor.pos++]);
+  const generics = typeParameters(tokens, cursor);
   expectToken(tokens, cursor, '(');
   const inputs = methodInputs(tokens, cursor);
   expectToken(tokens, cursor, ')');
@@ -785,6 +834,7 @@ function readMethod(code, tokens, cursor, trait) {
     kind: 'RattleMethod',
     attributes,
     name,
+    ...(generics.length && { typeParameters: generics }),
     ...inputs,
     ...(result && { result }),
     conditions,
@@ -889,7 +939,8 @@ function writeMember(item, trait) {
   for (const p of item.parameters ?? []) {
     inputs.push(`${p.name}: ${typeText(p.fieldType)}`);
   }
-  let text = `    ${prefix}fn ${item.name}(${inputs.join(', ')})`;
+  const params = writeTypeParameters(item.typeParameters);
+  let text = `    ${prefix}fn ${item.name}${params}(${inputs.join(', ')})`;
   if (item.result) {
     text += ` -> ${typeText(item.result)}`;
   }
@@ -914,7 +965,7 @@ function writeMember(item, trait) {
 function writeAssociated(node) {
   const trait = node.kind === 'RattleTrait';
   const prefix = node.attributes ? `${node.attributes} ` : '';
-  const params = angles(node.parameters.map((p) => p.name));
+  const params = writeTypeParameters(node.parameters);
   const target = node.traitType ? `${typeText(node.traitType)} for ` : '';
   const header = trait
     ? `trait ${node.name}${params}`

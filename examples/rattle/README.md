@@ -180,3 +180,12 @@ calling `take()`. This grammar and round-trip fixture reproduces the
 with blank lines removed. See its [license](stack/LICENSE) and
 [notice](stack/NOTICE). Type-checking it as a complete crate would require
 the surrounding definitions of `Slot`, `Model` and `specs`.
+
+### Generic methods
+
+[Relay](relay/src/lib.rt) defines a generic method on a trait and implements
+it on a concrete type. The separate method `pass<T: Keep>` restricts its
+argument to implementors of that trait. Translate the complete library with
+`node bin/universal-translator.js translate rattle rattle examples/rattle/relay/src/lib.rt --all-or-nothing`.
+The result retains the method's own type parameters and the bounds in
+their original order.

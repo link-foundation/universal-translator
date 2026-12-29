@@ -209,3 +209,18 @@ through translation. The project command now translates each source under
 `src/` and retains the original proof files. The project tests require a
 change to a nested function body and check that one malformed module stops
 the translation without damaging an existing output directory.
+
+### Generic methods and trait bounds
+
+The pinned compiler's mixed dialect example declares a generic method.
+Translating `examples/rattle/relay/src/lib.rt` from Rattle to Rattle with
+`--all-or-nothing` reproduced the failure `Rattle contract: expected (`.
+The reader assumed the argument list immediately followed the method name.
+Both engines now record method type parameters separately from value
+parameters and preserve ordered bounds on methods, traits, implementations
+and structures. Paired Rattle contract tests cover nested type arguments,
+qualified and relaxed bounds and malformed lists.
+
+For Relay, the JavaScript translation matches the source byte for byte.
+The pinned Rattle compiler emitted the same interface (1,341 bytes) and
+MIR (382 bytes) for each. The library has no attached proof.

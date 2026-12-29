@@ -702,3 +702,58 @@ fn private_modules_and_entry_points() {
             .contains("fn local(")
     );
 }
+
+#[test]
+fn method_generics_and_trait_bounds() {
+    let t = Translator::new();
+    let code = include_str!("../../examples/rattle/relay/src/lib.rt");
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("structures");
+    for item in [items[0], items[2], items[3]] {
+        let method = item.nodes("members")[0];
+        assert_eq!(method.nodes("typeParameters")[0].str("name"), Some("T"));
+        assert_eq!(method.nodes("parameters")[0].str("name"), Some("value"));
+        assert_eq!(method.node("result").unwrap().str("name"), Some("T"));
+    }
+    let bound = items[3].nodes("members")[0].nodes("typeParameters")[0].nodes("bounds")[0];
+    assert_eq!(bound.node("traitType").unwrap().str("name"), Some("Keep"));
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+
+    let code = "pub struct Slot<T: a::View<u8> + ?Sized> {
+    value: T,
+}
+impl<T: a::View<u8> + ?Sized> Slot<T> {
+    pub fn pass<U: From<T> + Copy>(&self, value: U) -> U {
+        value
+    }
+}
+";
+    let tree = t.to_meta(code, "rattle").unwrap();
+    let items = tree.node("rattle").unwrap().nodes("structures");
+    assert_eq!(
+        items[0].nodes("parameters")[0].nodes("bounds")[1].str("mode"),
+        Some("relaxed")
+    );
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    for invalid in [
+        "U, U",
+        "U:",
+        "U: + Copy",
+        "U: From<T> +",
+        "U: &Copy",
+        "U: ?",
+    ] {
+        assert!(
+            t.to_meta(&code.replace("U: From<T> + Copy", invalid), "rattle")
+                .is_err()
+        );
+    }
+}

@@ -257,6 +257,7 @@ fn method(
     let attrs = code[start..tokens[*pos - 1].start].trim();
     let name = identifier(token(tokens, *pos))?;
     *pos += 1;
+    let generics = type_parameters(tokens, pos)?;
     expect(tokens, pos, "(")?;
     let (receiver, parameters) = method_inputs(tokens, pos)?;
     expect(tokens, pos, ")")?;
@@ -265,6 +266,9 @@ fn method(
         .with("name", name)
         .with("receiver", receiver)
         .with("parameters", parameters);
+    if !generics.is_empty() {
+        node.set("typeParameters", generics);
+    }
     if token(tokens, *pos) == "-" {
         *pos += 1;
         expect(tokens, pos, ">")?;
@@ -432,7 +436,9 @@ fn write_member(node: &Node, is_trait: bool, output: &mut String) -> Result<(), 
             type_text(child(p, "fieldType")?)?
         ));
     }
-    write!(output, "fn {name}({})", inputs.join(", ")).unwrap();
+    write!(output, "fn {name}").unwrap();
+    write_parameters(node, output)?;
+    write!(output, "({})", inputs.join(", ")).unwrap();
     if let Some(result) = node.node("result") {
         write!(output, " -> {}", type_text(result)?).unwrap();
     }
@@ -472,10 +478,10 @@ pub(super) fn write(node: &Node, output: &mut String) -> Result<(), GrammarError
     let is_trait = node.is("RattleTrait");
     if is_trait {
         write!(output, "trait {}", node.str("name").unwrap_or_default()).unwrap();
-        write_parameters(node, output);
+        write_parameters(node, output)?;
     } else if node.is("RattleImpl") {
         output.push_str("impl");
-        write_parameters(node, output);
+        write_parameters(node, output)?;
         if let Some(target) = node.node("traitType") {
             write!(output, " {} for", type_text(target)?).unwrap();
         }
