@@ -550,3 +550,26 @@ mod nested { #[path = "parts/leaf.rs"] pub mod far; }"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn module_docs() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"//! Crate docs
+/// Item docs
+#[path = "other.rs"] mod sibling;
+mod plain;
+fn main() {}"#,
+    );
+    for part in [
+        "//! Crate docs\nmod plain;",
+        "/// Item docs\n#[path = \"other.rs\"] mod sibling;",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
+    assert_eq!(translate(&out), out);
+}

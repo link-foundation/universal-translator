@@ -866,6 +866,21 @@ fn crate_attribute(tokens: &[Token<'_>], pos: &mut usize) -> Result<Node, Gramma
 }
 
 // Keep the exact doc-comment markers with items removed from executable input.
+fn item_docs(contracts: &mut Node, item: &mut Node, token: &Token<'_>, first: bool) -> usize {
+    let leading = &token.leading;
+    let split = if first {
+        leading
+            .iter()
+            .rposition(|(_, s)| s.starts_with("//!") || s.starts_with("/*!"))
+            .map_or(0, |i| i + 1)
+    } else {
+        0
+    };
+    attach_comments(contracts, &leading[..split], token.start);
+    attach_comments(item, &leading[split..], token.start);
+    leading.first().map_or(token.start, |x| x.0)
+}
+
 fn attach_leading(node: &mut Node, token: &Token<'_>) -> usize {
     attach_comments(node, &token.leading, token.start)
 }
@@ -1106,7 +1121,8 @@ pub(crate) fn read(
         pos = after_attributes(&tokens, pos)?;
         let item = read_item(source, &tokens, pos, start, 0)?;
         if let Some((mut node, index)) = item {
-            erase(attach_leading(&mut node, &tokens[first]), tokens[index].end);
+            let docs = item_docs(&mut contracts, &mut node, &tokens[first], first == 0);
+            erase(docs, tokens[index].end);
             structures.push(node);
             pos = index + 1;
             continue;
@@ -1126,14 +1142,10 @@ pub(crate) fn read(
             .iter()
             .any(|entry| inner(entry) || entry.1.starts_with("///") || entry.1.starts_with("/**"))
         {
-            let split = if first == 0 {
-                leading.iter().rposition(inner).map_or(0, |i| i + 1)
-            } else {
-                0
-            };
-            attach_comments(&mut contracts, &leading[..split], start);
-            attach_comments(&mut declaration, &leading[split..], start);
-            erase(leading[0].0, start);
+            erase(
+                item_docs(&mut contracts, &mut declaration, &tokens[first], first == 0),
+                start,
+            );
         }
         if first != pos {
             erase(start, tokens[pos].start);

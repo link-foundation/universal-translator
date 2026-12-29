@@ -1267,18 +1267,7 @@ function importComments(tokens, erase) {
   return prelude;
 }
 
-function routineDocs(declaration, prelude, { leading, start }, erase) {
-  if (
-    !leading.some(
-      ({ word }) =>
-        word.startsWith('//!') ||
-        word.startsWith('///') ||
-        word.startsWith('/*!') ||
-        word.startsWith('/**')
-    )
-  ) {
-    return;
-  }
+function itemDocs(declaration, prelude, { leading, start }) {
   const split = prelude
     ? leading.findLastIndex(
         ({ word }) => word.startsWith('//!') || word.startsWith('/*!')
@@ -1288,7 +1277,7 @@ function routineDocs(declaration, prelude, { leading, start }, erase) {
     attachLeading(prelude, { start, leading: leading.slice(0, split) });
   }
   attachLeading(declaration, { start, leading: leading.slice(split) });
-  erase(leading[0].start, start);
+  return leading[0]?.start ?? start;
 }
 
 function readRoutine(source, tokens, pos, first, erase, prelude) {
@@ -1299,7 +1288,9 @@ function readRoutine(source, tokens, pos, first, erase, prelude) {
     pos,
     start
   );
-  routineDocs(declaration, prelude, first, erase);
+  if (first.leading.some(({ word }) => /^\/(?:\/[!/]|\*[!*])/u.test(word))) {
+    erase(itemDocs(declaration, prelude, first), start);
+  }
   if (declaration.attributes) {
     erase(start, tokens[pos].start);
   }
@@ -1357,12 +1348,14 @@ export function readContracts(source, syntax) {
       erase(attachLeading(ghost, first), tokens[pos].end);
       continue;
     }
+    const crateDocs = first === tokens[0] ? prelude : undefined;
     pos = afterAttributes(tokens, pos);
     const structure = readStructure(source, tokens, pos, start);
     if (structure) {
       structures.push(structure.node);
       pos = structure.index;
-      erase(attachLeading(structure.node, first), tokens[pos].end);
+      const docs = itemDocs(structure.node, crateDocs, first);
+      erase(docs, tokens[pos].end);
       continue;
     }
     const word = tokens[pos]?.word;
@@ -1381,7 +1374,7 @@ export function readContracts(source, syntax) {
       pos,
       first,
       erase,
-      first === tokens[0] ? prelude : undefined
+      crateDocs
     );
     routines.push(declaration);
     pos = index;

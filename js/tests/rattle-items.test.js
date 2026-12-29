@@ -1254,3 +1254,19 @@ mod nested { #[path = "parts/leaf.rs"] pub mod far; }`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('keeps crate documentation before external module imports', () => {
+  const code = `//! Crate docs
+/// Item docs
+#[path = "other.rs"] mod sibling;
+mod plain;
+fn main() {}`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of [
+    '//! Crate docs\nmod plain;',
+    '/// Item docs\n#[path = "other.rs"] mod sibling;',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
