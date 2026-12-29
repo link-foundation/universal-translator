@@ -279,6 +279,30 @@ function addReadNames(tree, names) {
   });
 }
 
+// A write to a tuple binding targets an existing local even when it
+// shadows an immutable parameter. Keep it out of parameter-copy inference.
+function tupleStore(statement, names, added) {
+  if (statement.kind === 'RattleTupleBinding') {
+    for (const binding of statement.bindings) {
+      if (binding.name !== '_' && !names.has(binding.name)) {
+        names.add(binding.name);
+        added.push(binding.name);
+      }
+    }
+  }
+  if (
+    statement.kind === 'Assignment' &&
+    statement.operator === '=' &&
+    names.has(statement.name)
+  ) {
+    return node('RattleStore', {
+      target: node('Name', { name: statement.name }),
+      value: statement.value,
+    });
+  }
+  return statement;
+}
+
 // Languages without declarations (Python, Ruby, PHP) declare a variable by
 // assigning it for the first time. A variable read before its first
 // assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
@@ -308,12 +332,15 @@ export function declareOnFirstAssignment(program, { from } = {}) {
   const declareIn = (body, known) => {
     const counter = lexical ? counterBindings(body, known) : undefined;
     const scope = new Set(known);
+    const tupleNames = new Set();
     const read = new Set();
     const visitBlock = (current) => {
       // A later initializer cannot reuse a declaration from a closed
       // block. Keep existing outer bindings and preceding reads.
       const introduced = [];
-      const statements = mapOrigins(current.statements, (statement) => {
+      const added = [];
+      const statements = mapOrigins(current.statements, (original) => {
+        const statement = tupleStore(original, tupleNames, added);
         const local =
           blockScoped &&
           statement.kind === 'Declaration' &&
@@ -329,6 +356,9 @@ export function declareOnFirstAssignment(program, { from } = {}) {
         }
         return next;
       });
+      for (const name of added) {
+        tupleNames.delete(name);
+      }
       for (const name of introduced) {
         scope.delete(name);
         read.delete(name);

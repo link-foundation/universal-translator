@@ -1286,3 +1286,27 @@ it('preserves conditional values and precedence in Rattle method bodies', () => 
     );
   }
 });
+
+it('retains tuple values and simultaneous Rattle bindings', () => {
+  const code = `#![dialect(Rust)]
+fn reorder(x: u8, y: u8) -> u8 {
+    let (mut x, _, y) = (y, (x,), x);
+    let (z,) = (x,);
+    x = y;
+    return z;
+}
+`;
+  const tree = translator.toMeta(code, 'rattle');
+  const first = tree.functions[0].body.statements[0];
+  assert.equal(first.kind, 'RattleTupleBinding');
+  assert.equal(first.bindings[0].mutable, true);
+  assert.equal(first.bindings[1].name, '_');
+  assert.equal(first.value.elements[1].kind, 'RattleTuple');
+  assert.equal(translator.fromMeta(tree, 'rattle'), code);
+  assert.throws(() =>
+    translator.toMeta(code.replace('(z,)', '(z,,)'), 'rattle')
+  );
+  assert.throws(() =>
+    translator.toMeta(code.replace('y, (x,)', 'y, ,'), 'rattle')
+  );
+});

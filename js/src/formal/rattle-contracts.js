@@ -237,7 +237,7 @@ function routine(source, tokens, pos, start) {
 function localSlots(tokens) {
   const slots = [];
   for (const [i, token] of tokens.entries()) {
-    if (token.word !== 'let') {
+    if (token.word !== 'let' || tokens[i + 1]?.word === '(') {
       continue;
     }
     const index = i + (tokens[i + 1]?.word === 'mut' ? 2 : 1);
@@ -277,8 +277,20 @@ function localAnnotation(tokens, pos) {
   return { fieldType };
 }
 
+function traceLocals(locals, slots) {
+  if (globalThis.process?.env?.UT_RATTLE_TRACE === '1') {
+    console.error(
+      'Rattle locals',
+      locals.map((local) => local.name),
+      'emitted',
+      slots.map(({ name }) => name.word)
+    );
+  }
+}
+
 function writeLocals(code, locals) {
   const slots = localSlots(topLevel(code, true));
+  traceLocals(locals, slots);
   if (slots.length !== locals.length) {
     invalid('local binding count changed during emission');
   }

@@ -301,7 +301,7 @@ fn local_slots<'a, 'b>(
 ) -> impl Iterator<Item = (&'b Token<'a>, usize, &'a str, bool)> {
     let word = move |i| tokens.get(i).map_or("", |t: &Token<'_>| t.word);
     tokens.iter().enumerate().filter_map(move |(i, token)| {
-        if token.word != "let" {
+        if token.word != "let" || word(i + 1) == "(" {
             return None;
         }
         let index = i + if word(i + 1) == "mut" { 2 } else { 1 };
@@ -318,6 +318,17 @@ fn local_slots<'a, 'b>(
 
 fn write_locals(code: &str, node: &Node) -> Result<String, GrammarError> {
     let tokens = top_level(code, true)?;
+    if std::env::var("UT_RATTLE_TRACE").as_deref() == Ok("1") {
+        let locals = node
+            .nodes("locals")
+            .into_iter()
+            .filter_map(|item| item.str("name"))
+            .collect::<Vec<_>>();
+        let emitted = local_slots(&tokens)
+            .map(|(name, ..)| name.word)
+            .collect::<Vec<_>>();
+        eprintln!("Rattle locals {locals:?} emitted {emitted:?}");
+    }
     let mut slots = local_slots(&tokens);
     let mut result = String::new();
     let mut cursor = 0;

@@ -361,6 +361,7 @@ struct Declarer {
     block_scoped: bool,
     scope: HashSet<String>,
     read: HashSet<String>,
+    tuple_names: HashSet<String>,
 }
 
 impl Declarer {
@@ -387,17 +388,49 @@ impl Declarer {
             },
             scope,
             read: HashSet::new(),
+            tuple_names: HashSet::new(),
         }
+    }
+
+    // Writes to tuple bindings must not introduce another declaration
+    // or a mutable copy of a parameter hidden by the binding.
+    fn tuple_store(&mut self, statement: Node, added: &mut Vec<String>) -> Node {
+        if statement.is("RattleTupleBinding") {
+            for binding in statement.nodes("bindings") {
+                if let Some(name) = binding.str("name")
+                    && name != "_"
+                    && self.tuple_names.insert(name.to_owned())
+                {
+                    added.push(name.to_owned());
+                }
+            }
+        }
+        if statement.is("Assignment")
+            && statement.str("operator") == Some("=")
+            && let Some(name) = statement.str("name")
+            && self.tuple_names.contains(name)
+            && let Some(value) = statement.node("value")
+        {
+            return crate::source_origins::inherit(
+                Node::new("RattleStore")
+                    .with("target", crate::meta::name(name))
+                    .with("value", value.clone()),
+                &statement,
+            );
+        }
+        statement
     }
 
     fn visit_block(&mut self, mut current: Node) -> Node {
         // A later initializer cannot reuse a declaration from a closed
         // block. Keep existing outer bindings and preceding reads.
         let mut introduced = Vec::new();
+        let mut added = Vec::new();
         let statements: Vec<Node> = current
             .node_list("statements")
             .into_iter()
             .map(|statement| {
+                let statement = self.tuple_store(statement, &mut added);
                 let local = self.block_scoped
                     && statement.is("Declaration")
                     && statement.flag("functionScoped") != Some(true)
@@ -412,6 +445,9 @@ impl Declarer {
                 next
             })
             .collect();
+        for name in added {
+            self.tuple_names.remove(&name);
+        }
         for name in introduced {
             self.scope.remove(&name);
             self.read.remove(&name);

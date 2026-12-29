@@ -117,6 +117,34 @@ impl ParserDialect for Scalar {
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.preserve_borrows && p.is("let") && p.is_at("(", 1) {
+            p.position += 2;
+            let mut bindings = Vec::new();
+            p.skip_newlines();
+            loop {
+                let mutable = p.accept("mut");
+                bindings.push(
+                    Node::new("RattlePatternName")
+                        .with("name", p.expect_name()?)
+                        .with("mutable", mutable),
+                );
+                p.skip_newlines();
+                if bindings.len() > 1 && p.accept(")") {
+                    break;
+                }
+                p.expect(",")?;
+                p.skip_newlines();
+                if p.accept(")") {
+                    break;
+                }
+            }
+            p.expect("=")?;
+            let value = p.expression()?;
+            p.expect(";")?;
+            return Ok(Node::new("RattleTupleBinding")
+                .with("bindings", bindings)
+                .with("value", value));
+        }
         if p.syntax.preserve_borrows && p.is("let") && p.is_at("_", 1) && p.is_at("=", 2) {
             p.position += 3;
             let value = p.expression()?;

@@ -50,3 +50,30 @@ fn method_values_respect_binary_precedence_and_branch_structure() {
         );
     }
 }
+
+#[test]
+fn retain_tuple_values_and_simultaneous_bindings() {
+    let t = Translator::new();
+    let code = "#![dialect(Rust)]
+fn reorder(x: u8, y: u8) -> u8 {
+    let (mut x, _, y) = (y, (x,), x);
+    let (z,) = (x,);
+    x = y;
+    return z;
+}
+";
+    assert_eq!(
+        t.translate_with(code, "rattle", "rattle", Options::default())
+            .unwrap(),
+        code
+    );
+    for bad in [
+        code.replace("(z,)", "(z,,)"),
+        code.replace("y, (x,)", "y, ,"),
+    ] {
+        assert!(
+            t.translate_with(&bad, "rattle", "rattle", Options::default())
+                .is_err()
+        );
+    }
+}

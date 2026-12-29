@@ -99,12 +99,29 @@ fn appended<'a>(value: &'a Node, identifier: &str) -> Option<&'a Node> {
     .then_some(appended)
 }
 
+// A singleton needs the trailing comma to distinguish it from grouping.
+fn tuple_text(items: &[String]) -> String {
+    let suffix = if items.len() == 1 { "," } else { "" };
+    format!("({}{suffix})", items.join(", "))
+}
+
 impl ParserDialect for Rust {
     /// `&text` and `&mut text` denote the value they borrow.
     fn primary(&self, p: &mut Parser) -> Parsed {
-        if p.syntax.preserve_borrows && p.is("(") && p.is_at(")", 1) {
-            p.position += 2;
-            return Ok(Node::new("RattleUnitLiteral"));
+        if p.syntax.preserve_borrows && p.accept("(") {
+            p.skip_newlines();
+            if p.accept(")") {
+                return Ok(Node::new("RattleUnitLiteral"));
+            }
+            let first = p.expression()?;
+            p.skip_newlines();
+            if p.accept(")") {
+                return Ok(first);
+            }
+            p.expect(",")?;
+            let mut elements = vec![first];
+            elements.extend(p.element_list(")")?);
+            return Ok(Node::new("RattleTuple").with("elements", elements));
         }
         if p.syntax.preserve_borrows && p.accept("*") {
             return Ok(Node::new("RattleDeref").with("operand", p.postfix()?));
@@ -188,6 +205,23 @@ impl EmitterDialect for Rust {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.is("RattleTupleBinding") {
+            let names = statement
+                .nodes("bindings")
+                .into_iter()
+                .map(|item| {
+                    let prefix = if item.flag("mutable") == Some(true) {
+                        "mut "
+                    } else {
+                        ""
+                    };
+                    format!("{prefix}{}", item.str("name").unwrap_or_default())
+                })
+                .collect::<Vec<_>>();
+            let value = e.expression(field(statement, "value")?)?;
+            e.line(&format!("let {} = {value};", tuple_text(&names)));
+            return Ok(());
+        }
         if statement.is("RattleDiscard") {
             let value = e.expression(field(statement, "value")?)?;
             e.line(&format!("let _ = {value};"));
@@ -227,6 +261,14 @@ impl EmitterDialect for Rust {
                 ));
             }
             return Ok(format!("{value}{width}"));
+        }
+        if expression.is("RattleTuple") {
+            let items = expression
+                .nodes("elements")
+                .into_iter()
+                .map(|item| e.expression(item))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(tuple_text(&items));
         }
         if expression.is("RattleUnitLiteral") {
             return Ok("()".to_owned());

@@ -953,6 +953,25 @@ export const scalarReader = (Base) =>
       return node('Import', { text });
     }
     statement() {
+      if (this.syntax.preserveBorrows && this.is('let') && this.is('(', 1)) {
+        this.position += 2;
+        const binding = () => {
+          const mutable = Boolean(this.accept('mut'));
+          return node('RattlePatternName', {
+            name: this.expectName(),
+            mutable,
+          });
+        };
+        this.skipLineEnds();
+        const first = binding();
+        this.skipLineEnds();
+        this.expect(',');
+        const bindings = [first, ...this.elementList(')', binding)];
+        this.expect('=');
+        const value = this.expression();
+        this.expect(';');
+        return node('RattleTupleBinding', { bindings, value });
+      }
       if (
         this.syntax.preserveBorrows &&
         this.is('let') &&

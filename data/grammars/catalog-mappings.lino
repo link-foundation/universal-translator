@@ -1421,6 +1421,12 @@ catalog-mappings:
       means expression
     evaluated_call
       means Evaluate
+    tuple_binding
+      means RattleTupleBinding
+    tuple_value
+      means RattleTuple
+    pattern_name
+      means RattlePatternName
     discarded_value
       means RattleDiscard
     unit_literal

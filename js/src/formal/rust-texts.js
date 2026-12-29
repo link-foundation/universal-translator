@@ -175,6 +175,25 @@ function typedInteger(expression) {
   return String(expression.value) + expression.rattleSuffix;
 }
 
+// The trailing comma distinguishes a singleton from a grouped expression.
+function tupleText(items) {
+  return `(${items.join(', ')}${items.length === 1 ? ',' : ''})`;
+}
+
+function tupleBinding(emitter, { bindings, value }) {
+  const names = bindings.map(
+    (item) => (item.mutable ? 'mut ' : '') + item.name
+  );
+  return `let ${tupleText(names)} = ${emitter.expression(value)};`;
+}
+
+function numericCast(emitter, expression) {
+  if (!rattleCastType(expression.castType)) {
+    throw new Error('Invalid Rattle numeric cast');
+  }
+  return `(${emitter.expression(expression.operand, 9)} as ${expression.castType})`;
+}
+
 function tupleField(emitter, { object, name: field }) {
   if (!/^(?:0|[1-9]\d*)$/u.test(field)) {
     throw new Error('Invalid Rattle tuple field');
@@ -211,12 +230,14 @@ function rattleExpression(emitter, expression) {
     return sliceExpression(emitter, expression);
   }
   if (expression.kind === 'RattleNumericCast') {
-    if (!rattleCastType(expression.castType)) {
-      throw new Error('Invalid Rattle numeric cast');
-    }
-    return `(${emitter.expression(expression.operand, 9)} as ${expression.castType})`;
+    return numericCast(emitter, expression);
   }
 
+  if (expression.kind === 'RattleTuple') {
+    return tupleText(
+      expression.elements.map((item) => emitter.expression(item))
+    );
+  }
   if (expression.kind === 'RattleUnitLiteral') {
     return '()';
   }
@@ -297,6 +318,9 @@ export const withOwnedTexts = (Base) =>
     }
 
     statement(statement) {
+      if (statement.kind === 'RattleTupleBinding') {
+        return this.line(tupleBinding(this, statement));
+      }
       if (statement.kind === 'RattleDiscard') {
         return this.line(`let _ = ${this.expression(statement.value)};`);
       }
@@ -423,9 +447,20 @@ export const withBorrows = (Base) =>
     }
 
     primary() {
-      if (this.syntax.preserveBorrows && this.is('(') && this.is(')', 1)) {
-        this.position += 2;
-        return node('RattleUnitLiteral');
+      if (this.syntax.preserveBorrows && this.accept('(')) {
+        this.skipLineEnds();
+        if (this.accept(')')) {
+          return node('RattleUnitLiteral');
+        }
+        const first = this.expression();
+        this.skipLineEnds();
+        if (this.accept(')')) {
+          return first;
+        }
+        this.expect(',');
+        return node('RattleTuple', {
+          elements: [first, ...this.elementList(')')],
+        });
       }
       if (this.syntax.preserveBorrows && this.accept('*')) {
         return node('RattleDeref', { operand: this.postfix() });

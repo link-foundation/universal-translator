@@ -3376,6 +3376,22 @@ ontology:
   RattleUnitLiteral:
     is expression
     surface rattle
+  RattleTuple:
+    is expression
+    carries elements
+    elements expressions
+    surface rattle
+  RattleTupleBinding:
+    is statement
+    carries bindings value
+    bindings nodes
+    value expression
+    surface rattle
+  RattlePatternName:
+    is node
+    carries name mutable
+    name word
+    mutable truth
   RattleDiscard:
     is statement
     carries value
