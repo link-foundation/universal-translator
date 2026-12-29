@@ -74,3 +74,13 @@ fn main() {}`;
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('updates a dereferenced Rattle call exactly once', () => {
+  const code = `static CALLS: Mutex<u8> = Mutex::new(0);
+fn work() { *CALLS.lock() += 1; *CALLS.lock() %= 5; }`;
+  const out = translator.translate(code, 'rattle', 'rattle');
+  for (const part of ['*CALLS.lock() += 1;', '*CALLS.lock() %= 5;']) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

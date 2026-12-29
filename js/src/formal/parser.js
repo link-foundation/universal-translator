@@ -923,8 +923,12 @@ class BaseParser extends FunctionParser {
       return command;
     }
     const expression = questionSuffix(this, this.expression());
-    if (this.accept('=')) {
-      return propertyAssignment(this, expression);
+    if (
+      this.is('=') ||
+      (expression.kind === 'RattleDeref' &&
+        ['+=', '-=', '*=', '/=', '%='].some((op) => this.is(op)))
+    ) {
+      return propertyAssignment(this, expression, this.next().value);
     }
     const terminated = this.is(';');
     this.endStatement();

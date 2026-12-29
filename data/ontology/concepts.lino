@@ -3458,7 +3458,8 @@ ontology:
     surface rattle
   RattleStore:
     is statement
-    carries target value
+    carries target operator value
+    operator word
     target expression
     value expression
     surface rattle

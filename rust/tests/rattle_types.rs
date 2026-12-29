@@ -364,3 +364,20 @@ fn main() {}"#,
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_deref_compound() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"static CALLS: Mutex<u8> = Mutex::new(0);
+fn work() { *CALLS.lock() += 1; *CALLS.lock() %= 5; }"#,
+    );
+    for part in ["*CALLS.lock() += 1;", "*CALLS.lock() %= 5;"] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

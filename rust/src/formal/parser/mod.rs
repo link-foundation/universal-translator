@@ -1374,8 +1374,12 @@ impl Parser {
         }
         let expression = self.expression()?;
         let expression = self.question_suffix(expression)?;
-        if self.accept("=") {
-            return self.property_assignment(expression);
+        if self.is("=")
+            || (expression.is("RattleDeref")
+                && ["+=", "-=", "*=", "/=", "%="].iter().any(|op| self.is(op)))
+        {
+            let operator = self.next_value()?;
+            return self.property_assignment(expression, &operator);
         }
         let terminated = self.is(";");
         self.end_statement()?;

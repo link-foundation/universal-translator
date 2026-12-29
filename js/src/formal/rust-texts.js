@@ -230,7 +230,7 @@ function nativeBinding(emitter, statement) {
     case 'RattleDiscard':
       return `let _ = ${emitter.expression(statement.value)};`;
     case 'RattleStore':
-      return `${emitter.expression(statement.target)} = ${emitter.expression(statement.value)};`;
+      return `${emitter.expression(statement.target)} ${statement.operator ?? '='} ${emitter.expression(statement.value)};`;
     default:
       return undefined;
   }

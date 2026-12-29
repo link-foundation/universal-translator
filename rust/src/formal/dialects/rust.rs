@@ -288,7 +288,8 @@ impl EmitterDialect for Rust {
         if statement.is("RattleStore") {
             let target = e.expression(field(statement, "target")?)?;
             let value = e.expression(field(statement, "value")?)?;
-            e.line(&format!("{target} = {value};"));
+            let operator = statement.str("operator").unwrap_or("=");
+            e.line(&format!("{target} {operator} {value};"));
             return Ok(());
         }
         e.base_statement(statement)

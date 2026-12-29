@@ -16,11 +16,11 @@ export function questionSuffix(parser, expression) {
   return node('Question', { aspect: 'details', subject: expression });
 }
 
-export function propertyAssignment(parser, expression) {
+export function propertyAssignment(parser, expression, operator) {
   if (expression.kind === 'RattleDeref') {
     const value = parser.expression();
     parser.endStatement();
-    return node('RattleStore', { target: expression, value });
+    return node('RattleStore', { target: expression, operator, value });
   }
   const property =
     expression.kind === 'Name'
