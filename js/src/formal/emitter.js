@@ -1327,7 +1327,7 @@ export function emitProgram(program, languageId) {
   const stored = prepareStorage(program, scalar, syntax);
   const output =
     syntax.id === 'rattle' && program.rattle
-      ? { ...scalar, nativeNumbers: true }
+      ? { ...scalar, preserveBorrows: true }
       : scalar;
   const writer = mappedEmitter(new LanguageEmitter(output));
   return writeDartAsync(

@@ -869,7 +869,7 @@ impl EmitterDialect for Rust {
     /// `result = result + text` appends to the owned text it already is.
     fn assignment(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let identifier = statement.str("name").unwrap_or_default();
-        // Native method blocks retain the literal operator and unlowered RHS.
+        // Native Rattle blocks retain the literal operator and unlowered RHS.
         if e.syntax.preserve_borrows {
             let op = statement.str("operator").unwrap_or("=");
             if !crate::formal::rattle_contracts::closure_write(op) {

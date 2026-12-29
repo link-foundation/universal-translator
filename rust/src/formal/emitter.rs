@@ -2030,7 +2030,7 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
         return Ok(written);
     }
     let mut syntax = super::wide_accumulators::scalar_syntax(program, syntax);
-    syntax.native_numbers = syntax.id == "rattle" && program.node("rattle").is_some();
+    syntax.preserve_borrows = syntax.id == "rattle" && program.node("rattle").is_some();
     let carried = super::c_array_lengths::carry(program, &syntax)?;
     let (program, prelude) = carried
         .as_ref()

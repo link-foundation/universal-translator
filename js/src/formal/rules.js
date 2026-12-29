@@ -629,6 +629,10 @@ const compoundMeanings = {
 // `x += v` means `x = x + v`; the meta language keeps only the plain form.
 // `/=` divides like the language's `/`.
 export function expandCompoundAssignment(program, { from } = {}) {
+  // Native Rattle operators may resolve to distinct traits.
+  if (program.nativeRattle) {
+    return program;
+  }
   const meanings = {
     ...compoundMeanings,
     '/=': from ? slashOperator(languageSyntax(from)) : 'divide',

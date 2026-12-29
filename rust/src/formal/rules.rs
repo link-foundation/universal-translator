@@ -1163,6 +1163,10 @@ fn compound_meaning(operator: &str, from: Option<&Syntax>) -> Option<&'static st
 /// Operators without a meaning (the parser produces none) stay as written.
 /// `/=` divides like the `/` of the source language.
 pub fn expand_compound_assignment(program: Node, from: Option<&Syntax>) -> Node {
+    // Native Rattle operators may resolve to distinct traits.
+    if program.flag("nativeRattle") == Some(true) {
+        return program;
+    }
     rewrite(program, |current| {
         if !current.is("Assignment") {
             return current;

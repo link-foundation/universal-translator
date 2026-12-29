@@ -4,14 +4,14 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 e6ba8645b52cdee54025e41051d51ae7ad1b787e6d2eccaa6a1f7c56bfbfe41d
+          sha256 71167cb5c0520e0a8915393a3ddb42a7e3d5b45308b4550e8bb15f92cc8c82b4
           reexports
       rust
         rust/src/formal/dialects/rust.rs
-          sha256 56c7d045ea171577f3810d19e0852dbc0b295c8074b7a8af9ce132264fef4522
+          sha256 c5c481fe84d6f73684e2216f644f7da37067281b690c07510e0346702d263201
           reexports
         rust/src/formal/rust_texts.rs
-          sha256 ddef702e2c5a61de4a17ce2440334373e4d88437afc6fc620c340b9537ef8f26
+          sha256 91c086c804df086924e7ec67d59224a96a04fb0d27648d7244759d95feb57921
           reexports
     api
       arraytext
@@ -63,9 +63,9 @@ modules:
       lowervectorclones
         implementations
           javascript
-            js/src/formal/rust-texts.js function lowerVectorClones 1015
+            js/src/formal/rust-texts.js function lowerVectorClones 1020
           rust
-            rust/src/formal/rust_texts.rs function lower_vector_clones 378
+            rust/src/formal/rust_texts.rs function lower_vector_clones 381
       mainscope
         implementations
           javascript

@@ -317,8 +317,7 @@ pub fn with_real_operands(expression: &Node, syntax: &Syntax) -> Option<Node> {
     // Native Rattle already expresses its own promotions. Portable inference
     // can mistake a user-defined type or an indexed element for an integer.
     if syntax.id == "rattle"
-        && (syntax.native_numbers
-            || syntax.preserve_borrows
+        && (syntax.preserve_borrows
             || ["left", "right"].iter().any(|side| {
                 expression.node(side).is_some_and(|n| {
                     n.str("rattleSuffix").is_some() || n.flag("rattleIndex") == Some(true)

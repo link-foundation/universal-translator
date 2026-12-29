@@ -269,8 +269,7 @@ function convertedSides(expression, syntax) {
   // can mistake a user-defined type or an indexed element for an integer.
   if (
     id === 'rattle' &&
-    (syntax.nativeNumbers ||
-      syntax.preserveBorrows ||
+    (syntax.preserveBorrows ||
       [left, right].some((n) => n?.rattleSuffix || n?.rattleIndex))
   ) {
     return [false, false];

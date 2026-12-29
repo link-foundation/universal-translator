@@ -106,3 +106,25 @@ const TAB: &[u8; 3] = &[
     assert!(out.contains("3, // three\n"), "{out}");
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn native_library_operations() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"pub fn append(f: &mut Formatter, text: &str, mut pos: usize) {
+    let label = text.clone();
+    f.push_str(if pos == 0 { label } else { text });
+    pos += 1;
+    pos = pos + 2;
+}"##,
+    );
+    assert!(out.contains("text.clone()"), "{out}");
+    assert!(out.contains("f.push_str(if"), "{out}");
+    assert!(out.contains("pos += 1;"), "{out}");
+    assert!(out.contains("pos = pos + 2;"), "{out}");
+    assert_eq!(translate(&out), out);
+}

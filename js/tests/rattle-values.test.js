@@ -1311,3 +1311,14 @@ it('preserves macro matcher notes and the boundaries of documented array rows', 
   assert.ok(out.includes('3, // three\n'), out);
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves native Rattle push_str calls, clones and assignment operators', () => {
+  const code =
+    'pub fn append(f: &mut Formatter, text: &str, mut pos: usize) {\n    let label = text.clone();\n    f.push_str(if pos == 0 { label } else { text });\n    pos += 1;\n    pos = pos + 2;\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('text.clone()'), out);
+  assert.ok(out.includes('f.push_str(if'), out);
+  assert.ok(out.includes('pos += 1;'), out);
+  assert.ok(out.includes('pos = pos + 2;'), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});
