@@ -215,3 +215,33 @@ inputs to SQL and passed the local native SQLite and readback checks.
 Pages 11753 and 6730 also passed generated and independent readbacks for
 all 131 profiles in the priority check. The SQL result for 19517 covers
 only that target.
+
+### Long loops and grouped calls
+
+The scalar planner allowed up to 2,400,000 rows, scaled by plan width.
+Adding even a two-cell array cut the ceiling to 120,000. A 40,001-step
+loop with an assignment and increment failed translation. The JS and Rust
+planners now share the width-adjusted row limit across both cases. The
+600,000-transition limit, cumulative vector payload budget and text limits
+still apply. The focused flow tests check that an invalid write in the
+last iteration is rejected and that growing decimal cells exhaust the
+payload budget.
+
+Two independent problems appeared in the direct inputs. Page 12768
+prints a sequence of prime periods followed by general periods. The
+second function conditionally invokes the first. Expanding the first
+function at every call exhausted the expression planner's call limit.
+Consecutive calls now execute in a loop over their own input columns,
+with the inner helper still inside its branch. The paired helper tests
+include a guarded division by zero. On page 13998 a nested return
+survived inside the array loop. The array planner now propagates it to
+the current call boundary, preserving later calls.
+
+```sh
+bun experiments/issue-89/sql-survey.mjs 12478 12735 12738 12768 13455 13582 13998 14397 18429
+UT_TRANSLATION_ONLY=1 bun experiments/issue-89/priority-page.mjs --readback 12478 12735 12768 13582 13998
+```
+
+All nine independent queries passed local SQLite execution and readback.
+The five pages in the second command passed both generated and independent
+readback checks across 131 profiles through the JavaScript engine.
