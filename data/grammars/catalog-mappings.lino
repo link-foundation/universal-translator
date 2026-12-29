@@ -1425,6 +1425,8 @@ catalog-mappings:
       means RattleClosure
     closure_parameter
       means RattleClosureParameter
+    native_for
+      means RattleFor
     tuple_binding
       means RattleTupleBinding
     tuple_value

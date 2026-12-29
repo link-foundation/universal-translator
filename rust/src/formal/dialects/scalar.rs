@@ -117,27 +117,12 @@ impl ParserDialect for Scalar {
     }
 
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.preserve_borrows && p.accept("for") {
+            return native_for(p);
+        }
         if p.syntax.preserve_borrows && p.is("let") && p.is_at("(", 1) {
             p.position += 2;
-            let mut bindings = Vec::new();
-            p.skip_newlines();
-            loop {
-                let mutable = p.accept("mut");
-                bindings.push(
-                    Node::new("RattlePatternName")
-                        .with("name", p.expect_name()?)
-                        .with("mutable", mutable),
-                );
-                p.skip_newlines();
-                if bindings.len() > 1 && p.accept(")") {
-                    break;
-                }
-                p.expect(",")?;
-                p.skip_newlines();
-                if p.accept(")") {
-                    break;
-                }
-            }
+            let bindings = tuple_bindings(p)?;
             p.expect("=")?;
             let value = p.expression()?;
             p.expect(";")?;
@@ -1072,6 +1057,54 @@ impl EmitterDialect for Scalar {
 
 // Keep the body separate from its enclosing call or statement. In particular
 // a closure assignment need not end in a semicolon.
+fn pattern_name(p: &mut Parser) -> Parsed {
+    let mutable = p.accept("mut");
+    Ok(Node::new("RattlePatternName")
+        .with("name", p.expect_name()?)
+        .with("mutable", mutable))
+}
+
+fn tuple_bindings(p: &mut Parser) -> Parsed<Vec<Node>> {
+    let mut bindings = Vec::new();
+    p.skip_newlines();
+    loop {
+        bindings.push(pattern_name(p)?);
+        p.skip_newlines();
+        if bindings.len() > 1 && p.accept(")") {
+            break;
+        }
+        p.expect(",")?;
+        p.skip_newlines();
+        if p.accept(")") {
+            break;
+        }
+    }
+    Ok(bindings)
+}
+
+// Keep native patterns and inclusive endpoints, including integer maxima.
+fn native_for(p: &mut Parser) -> Parsed {
+    let reference = p.accept("&");
+    let tuple = p.accept("(");
+    let bindings = if tuple {
+        tuple_bindings(p)?
+    } else {
+        vec![pattern_name(p)?]
+    };
+    p.expect("in")?;
+    let mut result = Node::new("RattleFor")
+        .with("bindings", bindings)
+        .with("byRef", reference)
+        .with("tuple", tuple)
+        .with("source", p.expression()?);
+    let inclusive = p.accept("..=");
+    if inclusive || p.accept("..") {
+        result.set("inclusive", inclusive);
+        result.set("limit", p.expression()?);
+    }
+    Ok(result.with("body", p.block()?))
+}
+
 fn read_closure(p: &mut Parser) -> Parsed {
     use crate::formal::rattle_contracts::{closure_parameters, closure_result, closure_write};
     let moved = p.accept("move");

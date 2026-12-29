@@ -1453,3 +1453,29 @@ it('keeps nested move closures and typed writes in Rattle', () => {
   }
   assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
 });
+
+it('preserves Rattle range bounds, iterator bindings and explicit clones', () => {
+  const code = `#![dialect(Rust)]
+fn visit(items: &[u8], end: u8) {
+    for _ in 0..end {
+        let items = items.clone();
+        for item in items { consume(*item); }
+    }
+    for mut i in 0..=255u8 { consume(i); }
+    for (index, item) in items.iter().enumerate() { send(index, *item); }
+    for &value in items { consume(value); }
+}`;
+  const out = translator.fromMeta(translator.toMeta(code, 'rattle'), 'rattle');
+  assert.equal(translator.translate(code, 'rattle', 'rattle'), out);
+  for (const part of [
+    'for _ in 0..end {',
+    'let items = items.clone();',
+    'for item in items {',
+    'for mut i in 0..=255u8 {',
+    'for (index, item) in items.iter().enumerate() {',
+    'for &value in items {',
+  ]) {
+    assert.ok(out.includes(part), out);
+  }
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

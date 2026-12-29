@@ -193,11 +193,39 @@ function tupleText(items) {
   return `(${items.join(', ')}${items.length === 1 ? ',' : ''})`;
 }
 
-function tupleBinding(emitter, { bindings, value }) {
-  const names = bindings.map(
-    (item) => (item.mutable ? 'mut ' : '') + item.name
+function nativeFor(emitter, loop) {
+  const names = bindingNames(loop.bindings);
+  const pattern =
+    (loop.byRef ? '&' : '') + (loop.tuple ? tupleText(names) : names[0]);
+  const end = loop.limit
+    ? (loop.inclusive ? '..=' : '..') + emitter.expression(loop.limit)
+    : '';
+  emitter.openBlock(
+    `for ${pattern} in ${emitter.expression(loop.source)}${end}`
   );
-  return `let ${tupleText(names)} = ${emitter.expression(value)};`;
+  emitter.body(loop.body);
+  emitter.closeBlock();
+}
+
+function nativeBinding(emitter, statement) {
+  switch (statement.kind) {
+    case 'RattleTupleBinding':
+      return tupleBinding(emitter, statement);
+    case 'RattleDiscard':
+      return `let _ = ${emitter.expression(statement.value)};`;
+    case 'RattleStore':
+      return `${emitter.expression(statement.target)} = ${emitter.expression(statement.value)};`;
+    default:
+      return undefined;
+  }
+}
+
+function bindingNames(bindings) {
+  return bindings.map((item) => (item.mutable ? 'mut ' : '') + item.name);
+}
+
+function tupleBinding(emitter, { bindings, value }) {
+  return `let ${tupleText(bindingNames(bindings))} = ${emitter.expression(value)};`;
 }
 
 function numericCast(emitter, expression) {
@@ -346,15 +374,12 @@ export const withOwnedTexts = (Base) =>
     }
 
     statement(statement) {
-      if (statement.kind === 'RattleTupleBinding') {
-        return this.line(tupleBinding(this, statement));
+      if (statement.kind === 'RattleFor') {
+        return nativeFor(this, statement);
       }
-      if (statement.kind === 'RattleDiscard') {
-        return this.line(`let _ = ${this.expression(statement.value)};`);
-      }
-      if (statement.kind === 'RattleStore') {
-        const target = this.expression(statement.target);
-        return this.line(`${target} = ${this.expression(statement.value)};`);
+      const binding = nativeBinding(this, statement);
+      if (binding !== undefined) {
+        return this.line(binding);
       }
       return super.statement(statement);
     }

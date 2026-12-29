@@ -477,7 +477,7 @@ it('converts every scalar grammar offline and replays handwritten and generated 
           .translate(counting, 'python', language)
           .replace('λ i →', 'λ i')
           .replace('//1', '//0')
-          .replace(/\.\.(?:\.|<)?5/u, '..=5'),
+          .replace(/\.\.(?:\.|<)?5/u, language === 'rattle' ? '..==5' : '..=5'),
       ];
       for (const malformed of [
         ...invalidControls,

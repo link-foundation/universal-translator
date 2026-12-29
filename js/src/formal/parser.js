@@ -1286,7 +1286,7 @@ class BaseParser extends FunctionParser {
       this.syntax.preserveBorrows &&
       separator === '.' &&
       this.is('(') &&
-      this.is('&', 1)
+      (member === 'clone' || this.is('&', 1))
     ) {
       return node('RattleMethodCall', {
         receiver: expression,

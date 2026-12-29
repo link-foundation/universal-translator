@@ -100,6 +100,48 @@ fn appended<'a>(value: &'a Node, identifier: &str) -> Option<&'a Node> {
 }
 
 // A singleton needs the trailing comma to distinguish it from grouping.
+fn binding_names(statement: &Node) -> Vec<String> {
+    statement
+        .nodes("bindings")
+        .into_iter()
+        .map(|item| {
+            let prefix = if item.flag("mutable") == Some(true) {
+                "mut "
+            } else {
+                ""
+            };
+            format!("{prefix}{}", item.str("name").unwrap_or_default())
+        })
+        .collect::<Vec<_>>()
+}
+
+fn native_for(e: &mut Emitter, statement: &Node) -> Result<()> {
+    let names = binding_names(statement);
+    let prefix = if statement.flag("byRef") == Some(true) {
+        "&"
+    } else {
+        ""
+    };
+    let pattern = if statement.flag("tuple") == Some(true) {
+        tuple_text(&names)
+    } else {
+        names.first().cloned().unwrap_or_default()
+    };
+    let mut source = e.expression(field(statement, "source")?)?;
+    if let Some(limit) = statement.node("limit") {
+        source.push_str(if statement.flag("inclusive") == Some(true) {
+            "..="
+        } else {
+            ".."
+        });
+        source.push_str(&e.expression(limit)?);
+    }
+    e.open_block(&format!("for {prefix}{pattern} in {source}"));
+    e.body(field(statement, "body")?)?;
+    e.close_block();
+    Ok(())
+}
+
 fn tuple_text(items: &[String]) -> String {
     let suffix = if items.len() == 1 { "," } else { "" };
     format!("({}{suffix})", items.join(", "))
@@ -205,19 +247,11 @@ impl EmitterDialect for Rust {
     }
 
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        if statement.is("RattleFor") {
+            return native_for(e, statement);
+        }
         if statement.is("RattleTupleBinding") {
-            let names = statement
-                .nodes("bindings")
-                .into_iter()
-                .map(|item| {
-                    let prefix = if item.flag("mutable") == Some(true) {
-                        "mut "
-                    } else {
-                        ""
-                    };
-                    format!("{prefix}{}", item.str("name").unwrap_or_default())
-                })
-                .collect::<Vec<_>>();
+            let names = binding_names(statement);
             let value = e.expression(field(statement, "value")?)?;
             e.line(&format!("let {} = {value};", tuple_text(&names)));
             return Ok(());

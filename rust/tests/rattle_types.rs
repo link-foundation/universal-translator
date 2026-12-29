@@ -252,3 +252,35 @@ fn nested_rattle_closures() {
     }
     assert_eq!(translate(&out), out);
 }
+
+#[test]
+fn rattle_loop_patterns() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r#"#![dialect(Rust)]
+fn visit(items: &[u8], end: u8) {
+    for _ in 0..end {
+        let items = items.clone();
+        for item in items { consume(*item); }
+    }
+    for mut i in 0..=255u8 { consume(i); }
+    for (index, item) in items.iter().enumerate() { send(index, *item); }
+    for &value in items { consume(value); }
+}"#,
+    );
+    for part in [
+        "for _ in 0..end {",
+        "let items = items.clone();",
+        "for item in items {",
+        "for mut i in 0..=255u8 {",
+        "for (index, item) in items.iter().enumerate() {",
+        "for &value in items {",
+    ] {
+        assert!(out.contains(part), "{out}");
+    }
+    assert_eq!(translate(&out), out);
+}

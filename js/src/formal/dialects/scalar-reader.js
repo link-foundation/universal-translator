@@ -958,20 +958,12 @@ export const scalarReader = (Base) =>
       return node('Import', { text });
     }
     statement() {
+      if (this.syntax.preserveBorrows && this.accept('for')) {
+        return nativeFor(this);
+      }
       if (this.syntax.preserveBorrows && this.is('let') && this.is('(', 1)) {
         this.position += 2;
-        const binding = () => {
-          const mutable = Boolean(this.accept('mut'));
-          return node('RattlePatternName', {
-            name: this.expectName(),
-            mutable,
-          });
-        };
-        this.skipLineEnds();
-        const first = binding();
-        this.skipLineEnds();
-        this.expect(',');
-        const bindings = [first, ...this.elementList(')', binding)];
+        const bindings = tupleBindings(this);
         this.expect('=');
         const value = this.expression();
         this.expect(';');
@@ -1115,6 +1107,40 @@ function closureBody(parser) {
   }
   const operator = parser.next().value;
   return node('RattleUpdate', { target, operator, value: parser.expression() });
+}
+
+function patternName(parser) {
+  const mutable = Boolean(parser.accept('mut'));
+  return node('RattlePatternName', { name: parser.expectName(), mutable });
+}
+
+function tupleBindings(parser) {
+  parser.skipLineEnds();
+  const first = patternName(parser);
+  parser.skipLineEnds();
+  parser.expect(',');
+  return [first, ...parser.elementList(')', () => patternName(parser))];
+}
+
+// The iterator supplies the binding type. Adding a borrow or rewriting an
+// inclusive endpoint as end + 1 can change the type or overflow the range.
+function nativeFor(parser) {
+  const byRef = Boolean(parser.accept('&'));
+  const tuple = Boolean(parser.accept('('));
+  const bindings = tuple ? tupleBindings(parser) : [patternName(parser)];
+  parser.expect('in');
+  const source = parser.expression();
+  const inclusive = Boolean(parser.accept('..='));
+  const range = inclusive || parser.accept('..');
+  const limit = range ? parser.expression() : undefined;
+  return node('RattleFor', {
+    bindings,
+    byRef,
+    tuple,
+    source,
+    ...(range && { inclusive, limit }),
+    body: parser.block(),
+  });
 }
 
 function readClosure(parser) {
