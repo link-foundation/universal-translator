@@ -1007,12 +1007,16 @@ fn method_body(
     }
     if tokens
         .iter()
-        .any(|token| matches!(token.word, "for" | "match" | "fn"))
+        .any(|token| matches!(token.word, "for" | "match" | "fn" | "continue" | "break"))
         || tokens.iter().enumerate().any(|(i, t)| {
-            (super::macros::native(&tokens, i)
-                && t.word != "cfg"
-                && (t.word == "matches"
-                    || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
+            (t.word == "static" && (token(&tokens, i + 1) == "mut" || token(&tokens, i + 2) == ":"))
+                || (t.word == "_"
+                    && token(&tokens, i + 1) == "="
+                    && (i == 0 || tokens[i - 1].word != "let"))
+                || (super::macros::native(&tokens, i)
+                    && t.word != "cfg"
+                    && (t.word == "matches"
+                        || (token(&tokens, i + 3) != ")" && token(&tokens, i + 4) != ")")))
                 || t.word == "'"
                     && token(&tokens, i + 2) == ":"
                     && matches!(token(&tokens, i + 3), "while" | "loop")

@@ -110,10 +110,20 @@ function methodMacro(tokens, i) {
   );
 }
 
+function nativeStatementStart(tokens, i, next, after) {
+  const { word } = tokens[i];
+  return (
+    ['for', 'match', 'fn', 'continue', 'break'].includes(word) ||
+    (word === 'static' && (next === 'mut' || after === ':')) ||
+    (word === '_' && next === '=' && tokens[i - 1]?.word !== 'let')
+  );
+}
+
 function nativeMethodSyntax(tokens, i) {
   const next = tokens[i + 1]?.word;
   const after = tokens[i + 2]?.word;
   if (
+    nativeStatementStart(tokens, i, next, after) ||
     methodMacro(tokens, i) ||
     nativeArgument(tokens[i].word, next, after) ||
     (tokens[i].word === '<' && next === 'dyn') ||
@@ -165,7 +175,6 @@ function nativeMethodBlock(tokens, source, body) {
     !unsafeStatements(tokens) &&
     !tokens.some(
       ({ word }, i) =>
-        ['for', 'match', 'fn'].includes(word) ||
         (word === '?' && tokens[i + 1]?.word === ';') ||
         (['|', '=', '+', '-', '*', '/', '%', '&', '^'].includes(word) &&
           tokens[i + 1]?.word === '{') ||

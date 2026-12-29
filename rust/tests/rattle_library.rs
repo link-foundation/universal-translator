@@ -665,3 +665,31 @@ fn keep_borrowed_records_and_record_valued_closures_inside_methods() {
         &["&mut Searching", "|| Listings"],
     );
 }
+
+#[test]
+fn keep_local_statics_and_discard_assignments_inside_methods() {
+    stable(
+        r##"impl Log {
+  fn note(&self, name: &str) -> String { _ = self.changed.set(name.to_string()); has_changed(name) }
+  fn missing(&self) -> &Term { static MISSING: Term = Term::Missing; &MISSING }
+}"##,
+        &["_ = self.changed.set", "static MISSING: Term", "&MISSING"],
+    );
+}
+
+#[test]
+fn preserve_continue_inside_an_ordinary_method_loop() {
+    stable(
+        r##"impl Index {
+  fn insert(&mut self, n: u32) {
+    let mut pos: u32 = 0;
+    while pos < n {
+      pos += 1;
+      if pos % 2 == 0 { continue; }
+      self.add(pos);
+    }
+  }
+}"##,
+        &["continue;", "self.add(pos)"],
+    );
+}

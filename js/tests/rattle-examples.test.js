@@ -364,3 +364,29 @@ it('keep borrowed records and record valued closures inside methods', () => {
     ['&mut Searching', '|| Listings']
   );
 });
+
+it('keep local statics and discard assignments inside methods', () => {
+  stable(
+    `impl Log {
+  fn note(&self, name: &str) -> String { _ = self.changed.set(name.to_string()); has_changed(name) }
+  fn missing(&self) -> &Term { static MISSING: Term = Term::Missing; &MISSING }
+}`,
+    ['_ = self.changed.set', 'static MISSING: Term', '&MISSING']
+  );
+});
+
+it('preserve continue inside an ordinary method loop', () => {
+  stable(
+    `impl Index {
+  fn insert(&mut self, n: u32) {
+    let mut pos: u32 = 0;
+    while pos < n {
+      pos += 1;
+      if pos % 2 == 0 { continue; }
+      self.add(pos);
+    }
+  }
+}`,
+    ['continue;', 'self.add(pos)']
+  );
+});
