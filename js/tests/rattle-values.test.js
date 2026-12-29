@@ -226,3 +226,12 @@ it('rejects non-ASCII and multi-byte Rattle byte literals', () => {
     );
   }
 });
+
+it('round trips character and text patterns in Rattle matches', () => {
+  const code =
+    'fn check(text: &str, ch: char) -> bool {\n    matches!(text, "a" | "b") && matches!(ch, \'a\' | \'\\n\')\n}';
+  const out = translator.translate(code, 'rattle', 'rattle');
+  assert.ok(out.includes('matches!(text, "a" | "b")'), out);
+  assert.ok(out.includes("matches!(ch, '\\u{61}' | '\\u{a}')"), out);
+  assert.equal(translator.translate(out, 'rattle', 'rattle'), out);
+});

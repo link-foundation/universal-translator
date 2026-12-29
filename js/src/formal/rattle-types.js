@@ -1,5 +1,6 @@
 // Shared types for fields, generic routines, traits and implementations.
 import { rustCharacter } from './lexer.js';
+import { escapeQuoted } from './runtime-operations.js';
 
 export function invalid(reason) {
   throw new Error(`Rattle contract: ${reason}`);
@@ -1085,6 +1086,14 @@ function simplePattern(parser, depth) {
   if (parser.accept('..')) {
     return { kind: 'RattlePattern', mode: 'rest' };
   }
+  if (parser.peek().type === 'text') {
+    const { value, quote } = parser.next();
+    return {
+      kind: 'RattlePattern',
+      mode: quote === "'" ? 'character' : 'text',
+      name: value,
+    };
+  }
   if (parser.peek().type === 'number') {
     const name = parser.next().value;
     if (!/^[0-9]+$/u.test(name)) {
@@ -1183,6 +1192,10 @@ export function patternText(pattern) {
 
 function bindingText(mode, name, items) {
   switch (mode) {
+    case 'character':
+      return characterText(name);
+    case 'text':
+      return `"${escapeQuoted(name, 'rust')}"`;
     case 'name':
       return patternName(name);
     case 'number':

@@ -1162,6 +1162,17 @@ fn simple_pattern(p: &mut Parser, depth: usize) -> Result<Node, GrammarError> {
     if p.accept("..") {
         return Ok(Node::new("RattlePattern").with("mode", "rest"));
     }
+    if p.kind(0) == crate::formal::lexer::TokenType::Text {
+        let token = p.next()?;
+        let mode = if token.quote == Some('\'') {
+            "character"
+        } else {
+            "text"
+        };
+        return Ok(Node::new("RattlePattern")
+            .with("mode", mode)
+            .with("name", token.value));
+    }
     if p.kind(0) == crate::formal::lexer::TokenType::Number {
         let name = p.next_value()?;
         integer_pattern(&name)?;
@@ -1251,6 +1262,8 @@ pub(crate) fn pattern_text(pattern: &Node) -> Result<String, GrammarError> {
         "record" => format!("{} {{ {items} }}", pattern_name(name)?),
         "field" => format!("{}: {items}", pattern_name(name)?),
         "name" => pattern_name(name)?.to_owned(),
+        "character" => character_text(name)?,
+        "text" => format!("\"{}\"", crate::formal::quotes::escape_quoted(name, "rust")),
         "number" => integer_pattern(name)?.to_owned(),
         "from" => format!("{}..", integer_pattern(name)?),
         "bind" => format!("{} @ {items}", pattern_name(name)?),

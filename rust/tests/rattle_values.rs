@@ -1168,3 +1168,20 @@ fn malformed_rattle_byte_literals() {
         );
     }
 }
+
+#[test]
+fn text_and_character_match_patterns() {
+    let t = Translator::new();
+    let translate = |s: &str| {
+        t.translate_with(s, "rattle", "rattle", Options::default())
+            .unwrap()
+    };
+    let out = translate(
+        r##"fn check(text: &str, ch: char) -> bool {
+    matches!(text, "a" | "b") && matches!(ch, 'a' | '\n')
+}"##,
+    );
+    assert!(out.contains("matches!(text, \"a\" | \"b\")"), "{out}");
+    assert!(out.contains("matches!(ch, '\\u{61}' | '\\u{a}')"), "{out}");
+    assert_eq!(translate(&out), out);
+}
